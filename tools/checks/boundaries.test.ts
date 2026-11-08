@@ -19,21 +19,21 @@ function fixture(
 	context.after(() => rmSync(root, { recursive: true, force: true }));
 	const manifests: Record<string, Record<string, unknown>> = {
 		'': { name: 'werker' },
-		'packages/domain': { name: '@werker/domain' },
+		'packages/domain': { name: '@werkerai/domain' },
 		'packages/rules': {
-			name: '@werker/rules',
-			dependencies: { '@werker/domain': 'workspace:*' },
+			name: '@werkerai/rules',
+			dependencies: { '@werkerai/domain': 'workspace:*' },
 		},
 		'packages/core': {
-			name: '@werker/core',
+			name: '@werkerai/core',
 			dependencies: {
-				'@werker/domain': 'workspace:*',
-				'@werker/rules': 'workspace:*',
+				'@werkerai/domain': 'workspace:*',
+				'@werkerai/rules': 'workspace:*',
 			},
 		},
 		'apps/web': {
-			name: '@werker/web',
-			dependencies: { '@werker/core': 'workspace:*' },
+			name: '@werkerai/web',
+			dependencies: { '@werkerai/core': 'workspace:*' },
 		},
 	};
 	for (const [path, manifest] of Object.entries(manifests)) {
@@ -60,9 +60,9 @@ function fixture(
 await test('accepts the domain to rules to core dependency direction', (context) => {
 	const root = fixture(context, {
 		'packages/rules/src/index.ts':
-			"import type {} from '@werker/domain';",
-		'packages/core/src/index.ts': "export {} from '@werker/rules';",
-		'apps/web/src/index.ts': "import {} from '@werker/core';",
+			"import type {} from '@werkerai/domain';",
+		'packages/core/src/index.ts': "export {} from '@werkerai/rules';",
+		'apps/web/src/index.ts': "import {} from '@werkerai/core';",
 	});
 	assert.deepEqual(inspect_boundaries(root).issues, []);
 });
@@ -73,36 +73,36 @@ await test('rejects forbidden dependencies even before they are imported', (cont
 		{},
 		{
 			'packages/domain': {
-				dependencies: { '@werker/core': 'workspace:*' },
+				dependencies: { '@werkerai/core': 'workspace:*' },
 			},
 		},
 	);
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
-		/must not depend on @werker\/core/,
+		/must not depend on @werkerai\/core/,
 	);
 });
 
 await test('rules cannot import application orchestration', (context) => {
 	const root = fixture(context, {
-		'packages/rules/src/index.ts': "import {} from '@werker/core';",
+		'packages/rules/src/index.ts': "import {} from '@werkerai/core';",
 	});
 	assert.ok(
 		inspect_boundaries(root).issues.some(
 			(issue) =>
 				issue.message ===
-				'@werker/rules must not import @werker/core.',
+				'@werkerai/rules must not import @werkerai/core.',
 		),
 	);
 });
 
 await test('workspace imports must be declared by the importing package', (context) => {
 	const root = fixture(context, {
-		'apps/web/src/index.ts': "import {} from '@werker/rules';",
+		'apps/web/src/index.ts': "import {} from '@werkerai/rules';",
 	});
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
-		/Declare @werker\/rules/,
+		/Declare @werkerai\/rules/,
 	);
 });
 
@@ -111,9 +111,9 @@ await test('rejects private package imports and permits exported subpaths', (con
 		context,
 		{
 			'packages/rules/src/index.ts':
-				"import {} from '@werker/domain/src/index.ts';",
+				"import {} from '@werkerai/domain/src/index.ts';",
 			'packages/core/src/index.ts':
-				"import {} from '@werker/domain/requests';",
+				"import {} from '@werkerai/domain/requests';",
 		},
 		{
 			'packages/domain': {
@@ -142,7 +142,7 @@ await test('rejects relative source imports across workspaces', (context) => {
 
 await test('packages cannot import application workspaces', (context) => {
 	const root = fixture(context, {
-		'packages/core/src/index.ts': "import {} from '@werker/web';",
+		'packages/core/src/index.ts': "import {} from '@werkerai/web';",
 	});
 	assert.ok(
 		inspect_boundaries(root).issues.some(
@@ -155,11 +155,12 @@ await test('packages cannot import application workspaces', (context) => {
 
 await test('rejects unknown workspace names', (context) => {
 	const root = fixture(context, {
-		'packages/core/src/index.ts': "import {} from '@werker/missing';",
+		'packages/core/src/index.ts':
+			"import {} from '@werkerai/missing';",
 	});
 	assert.equal(
 		inspect_boundaries(root).issues[0].message,
-		'Unknown workspace @werker/missing.',
+		'Unknown workspace @werkerai/missing.',
 	);
 });
 
@@ -177,7 +178,7 @@ await test('checks Svelte imports, not text that resembles imports', (context) =
 	const root = fixture(context, {
 		'apps/web/src/Page.svelte': [
 			'<script lang="ts">',
-			"import {} from '@werker/core/src/index.ts';",
+			"import {} from '@werkerai/core/src/index.ts';",
 			'</script>',
 			'<p>import anything</p>',
 		].join('\n'),
@@ -189,8 +190,9 @@ await test('checks Svelte imports, not text that resembles imports', (context) =
 await test('does not scan dependencies or generated output', (context) => {
 	const root = fixture(context, {
 		'packages/core/node_modules/dependency/index.ts':
-			"import '@werker/missing';",
-		'apps/web/.svelte-kit/generated.ts': "import '@werker/missing';",
+			"import '@werkerai/missing';",
+		'apps/web/.svelte-kit/generated.ts':
+			"import '@werkerai/missing';",
 	});
 	assert.deepEqual(inspect_boundaries(root).issues, []);
 });

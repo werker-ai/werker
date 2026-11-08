@@ -1,5 +1,5 @@
-import type { WorkflowRequest } from '@werker/domain';
-import { has_workflow_instructions } from '@werker/rules';
+import type { WorkflowRequest } from '@werkerai/domain';
+import { has_workflow_instructions } from '@werkerai/rules';
 
 export function prepare_workflow_request(
 	instructions: string,

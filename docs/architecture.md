@@ -20,30 +20,39 @@ Source entrypoints are under each package's `src/index.ts`.
 
 ## Domain
 
-[@werker/domain](../packages/domain/README.md) owns the
+[@werkerai/domain](../packages/domain/README.md) owns the
 `WorkflowRequest` type. Its only field is the plain-language
 instructions. There is no workflow graph, agent schema, run lifecycle,
 or persistence model yet.
+
+It also owns the connection, capability, binding and tool descriptor
+types described in
+[Connections, capabilities and tools](capabilities.md).
 
 Domain has no dependencies on other Werker workspaces.
 
 ## Rules
 
-[@werker/rules](../packages/rules/README.md) owns deterministic
+[@werkerai/rules](../packages/rules/README.md) owns deterministic
 decisions. It may depend on domain, but not core or application code.
 
 The starter rule, `has_workflow_instructions`, distinguishes a
-non-blank instruction from an empty request. No length limits,
-execution policies, provider choices, or billing rules are defined.
+non-blank instruction from an empty request. `unmet_capabilities`
+lists the capabilities a program needs that are missing or at a
+different version. No length limits, execution policies, provider
+choices, or billing rules are defined.
 
 ## Core
 
-[@werker/core](../packages/core/README.md) composes domain contracts
+[@werkerai/core](../packages/core/README.md) composes domain contracts
 and rules into application use cases.
 
 Currently `prepare_workflow_request` trims instructions and rejects an
 empty request. It does not create workflow steps, call a model, or
 execute anything.
+
+`create_tool_registry` and `bind_capabilities` hold the tool registry
+and turn operator bindings into tools. No concrete adapters exist yet.
 
 Core can gain dependencies on implementation packages as those
 capabilities are built. The checker does not invent an allowlist of

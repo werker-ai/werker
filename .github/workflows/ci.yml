@@ -25,6 +25,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run:
-          pnpm --filter @werker/web exec playwright install
+          pnpm --filter @werkerai/web exec playwright install
           --with-deps chromium
       - run: pnpm verify

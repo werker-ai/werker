@@ -1,5 +1,5 @@
+import { has_workflow_instructions } from '@werkerai/rules';
 import { expect, test } from 'vitest';
-import { has_workflow_instructions } from '@werker/rules';
 
 test.each(['', ' ', '\n\t'])(
 	'rejects blank workflow instructions: %j',

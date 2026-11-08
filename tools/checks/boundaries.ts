@@ -31,8 +31,8 @@ export type BoundaryIssue = {
 };
 
 const dependency_policy: Record<string, readonly string[]> = {
-	'@werker/domain': [],
-	'@werker/rules': ['@werker/domain'],
+	'@werkerai/domain': [],
+	'@werkerai/rules': ['@werkerai/domain'],
 };
 
 const ignored = new Set([
@@ -188,7 +188,7 @@ export function inspect_boundaries(root: string) {
 						`${manifest.name} is runtime-agnostic; Node built-ins belong outside domain and rules.`,
 					);
 				}
-				if (!specifier.startsWith('@werker/')) continue;
+				if (!specifier.startsWith('@werkerai/')) continue;
 				const parts = specifier.split('/');
 				const name = parts.slice(0, 2).join('/');
 				const target = packages.get(name);

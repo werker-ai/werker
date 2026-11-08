@@ -56,7 +56,7 @@ pnpm verify        # checks, tests, build, and documentation validation
 Install Chromium before running browser tests for the first time:
 
 ```sh
-pnpm --filter @werker/web exec playwright install chromium
+pnpm --filter @werkerai/web exec playwright install chromium
 ```
 
 CI installs the browser and runs `pnpm verify`.

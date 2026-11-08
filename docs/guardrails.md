@@ -17,7 +17,7 @@ is also the first stage of `pnpm check`, so CI runs it.
 - Imports must match the target package's public exports.
 - Relative imports cannot reach outside their workspace.
 - Application workspaces cannot be imported as package APIs.
-- Unknown `@werker/*` workspace imports are rejected.
+- Unknown `@werkerai/*` workspace imports are rejected.
 
 These checks establish package responsibility and import direction.
 They do not impose workflow graph semantics, runtime limits, or

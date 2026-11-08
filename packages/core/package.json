@@ -1,5 +1,5 @@
 {
-	"name": "@werker/core",
+	"name": "@werkerai/core",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -10,8 +10,8 @@
 		"check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@werker/domain": "workspace:*",
-		"@werker/rules": "workspace:*"
+		"@werkerai/domain": "workspace:*",
+		"@werkerai/rules": "workspace:*"
 	},
 	"devDependencies": {
 		"typescript": "catalog:",

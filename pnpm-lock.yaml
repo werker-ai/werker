@@ -236,7 +236,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@werker/core':
+      '@werkerai/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -288,10 +288,10 @@ importers:
 
   packages/core:
     dependencies:
-      '@werker/domain':
+      '@werkerai/domain':
         specifier: workspace:*
         version: link:../domain
-      '@werker/rules':
+      '@werkerai/rules':
         specifier: workspace:*
         version: link:../rules
     devDependencies:
@@ -310,7 +310,7 @@ importers:
 
   packages/rules:
     dependencies:
-      '@werker/domain':
+      '@werkerai/domain':
         specifier: workspace:*
         version: link:../domain
     devDependencies:

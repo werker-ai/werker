@@ -1,5 +1,5 @@
+import { prepare_workflow_request } from '@werkerai/core';
 import { expect, test } from 'vitest';
-import { prepare_workflow_request } from '@werker/core';
 
 test('prepares instructions without inventing workflow steps', () => {
 	expect(
