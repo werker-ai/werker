@@ -15,6 +15,7 @@ foundation, not a working workflow engine.
 - [Database, queue and live updates](database-and-events.md)
 - [Sandboxes](sandboxes.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)
+- [Run traces, audit log and telemetry](observability.md)
 - [Executable boundary checks](guardrails.md)
 - [Domain package](../packages/domain/README.md)
 - [Rules package](../packages/rules/README.md)
