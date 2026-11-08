@@ -1,0 +1,26 @@
+{
+	"name": "@werkerai/worker",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "tsc --noEmit",
+		"db:migrate": "node src/migrate.ts",
+		"db:seed": "node src/seed.ts",
+		"enqueue": "node src/enqueue.ts",
+		"rls:check": "node src/rls-check.ts",
+		"start": "pnpx nopeek run ../../.env --only=OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY -- node src/worker.ts"
+	},
+	"dependencies": {
+		"@earendil-works/chord": "catalog:",
+		"@earendil-works/pi-ai": "catalog:",
+		"@earendil-works/pi-codemode": "catalog:",
+		"@earendil-works/pi-durable": "catalog:",
+		"pg": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@types/pg": "catalog:",
+		"typescript": "catalog:"
+	}
+}

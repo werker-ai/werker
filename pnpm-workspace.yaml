@@ -18,6 +18,12 @@ catalog:
   svelte-check: 4.7.8
   '@tailwindcss/vite': 4.3.4
   tailwindcss: 4.3.4
+  pg: 8.23.1
+  '@types/pg': 8.23.1
+  '@earendil-works/chord': 1.5.0
+  '@earendil-works/pi-ai': 1.5.0
+  '@earendil-works/pi-codemode': 1.5.0
+  '@earendil-works/pi-durable': 1.5.0
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@1.5.0
@@ -29,5 +35,8 @@ peerDependencyRules:
     vite: 1.5.0
 
 allowBuilds:
+  # pi-ai's transitive Google SDK ships built files; its preinstall is a no-op.
+  '@google/genai': false
+  protobufjs: true
   esbuild: true
   '@tailwindcss/oxide': true

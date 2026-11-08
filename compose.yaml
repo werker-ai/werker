@@ -1,0 +1,20 @@
+# Local Postgres for development. Credentials are local-only defaults.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: werker
+      POSTGRES_USER: werker
+      POSTGRES_PASSWORD: werker
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-54329}:5432'
+    volumes:
+      - werker-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U werker -d werker']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  werker-postgres:
