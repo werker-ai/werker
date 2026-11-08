@@ -31,6 +31,29 @@ Git).
 - A model ID the connection's provider does not have fails the run
   with `no_model`.
 
+### Workflows
+
+`src/workflow.ts` runs a workflow as one durable task
+(`werker.workflow`). Each step is an agent in a child conversation the
+task owns; earlier steps' outputs are added to the next step's prompt.
+The checkpoint holds the step index, the outputs so far and the
+current step's conversation ID.
+
+```sh
+pnpm --filter @werkerai/worker enqueue \
+  --step "facts: List three facts about X." \
+  --step "draft: Explain X using only the facts." \
+  --step "check: Check the draft against the facts; reply PASS or FAIL."
+```
+
+- A three-step workflow (facts, draft, check) completed; each step
+  used the previous steps' outputs.
+- `kill -9` after step 2 started: after the restart the run was
+  claimed again (attempt 2), step 1 did not run again, step 2 resumed
+  in its existing conversation (same request ID), and step 3 ran.
+- A failed step ends the workflow `failed` with the outputs so far
+  (written, not yet exercised).
+
 ## Shortcuts taken
 
 - `secret_ref` values are `env:NAME`, read from the worker's

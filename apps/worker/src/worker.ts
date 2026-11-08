@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import {
@@ -8,9 +7,16 @@ import {
 } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
+import { mkdirSync } from 'node:fs';
 import pg from 'pg';
 import { models_for, type ConnectionRow } from './connections.ts';
 import { APP_URL, create_pool, with_tenant } from './db.ts';
+import {
+	workflow_extension,
+	WORKFLOW_TASK,
+	type WorkflowInput,
+	type WorkflowResult,
+} from './workflow.ts';
 
 const context = BACKGROUND_CONTEXT;
 const LEASE = '30 seconds';
@@ -31,6 +37,7 @@ type RunRow = ConnectionRow & {
 	id: string;
 	model_id: string;
 	instructions: string;
+	workflow: WorkflowInput | null;
 };
 
 function log(run_id: string, message: string) {
@@ -84,7 +91,7 @@ async function execute(claimed: Claimed) {
 	try {
 		const run = await with_tenant(pool, tenant_id, async (client) => {
 			const { rows } = await client.query<RunRow>(
-				`SELECT r.id, r.model_id, r.instructions,
+				`SELECT r.id, r.model_id, r.instructions, r.workflow,
 				        c.adapter, c.base_url, c.secret_ref
 				 FROM runs r JOIN connections c ON c.id = r.connection_id
 				 WHERE r.id = $1`,
@@ -102,6 +109,13 @@ async function execute(claimed: Claimed) {
 				}),
 			}),
 		);
+		let harness_ref: Harness | undefined;
+		const workflow = workflow_extension(
+			() => harness_ref!,
+			text_of,
+			(message) => log(run_id, message),
+		);
+		registry.install(workflow.extension);
 		const storage = await openNodeSqliteStorage(
 			new URL(`${run_id}.sqlite`, RUNS_DIR).pathname,
 		);
@@ -114,6 +128,7 @@ async function execute(claimed: Claimed) {
 			},
 			context,
 		);
+		harness_ref = harness;
 		try {
 			const root = await harness.root(context, {
 				agent: {
@@ -136,6 +151,42 @@ async function execute(claimed: Claimed) {
 			watch.start(async (call) => {
 				if (call.kind === 'value') show(call.value.entries);
 			});
+
+			if (run.workflow) {
+				// Create the workflow task once; after a restart, find it.
+				const task_id = await root.commit(async (tx) => {
+					const existing = (
+						await tx.scanTasks({ kind: WORKFLOW_TASK }, 1)
+					).items[0];
+					if (existing) return existing.id;
+					return tx.createTask(workflow.Workflow, run.workflow!, {
+						ownership: { kind: 'conversation' },
+					});
+				}, context);
+				const settled = await harness.waitForTask(
+					task_id as Parameters<
+						typeof harness.waitForTask<WorkflowResult>
+					>[0],
+					context,
+				);
+				await watch.stop();
+				const outcome = settled.state.outcome;
+				if (outcome.status === 'completed') {
+					const result = outcome.result.outputs
+						.map((o) => `## ${o.name}\n${o.output}`)
+						.join('\n\n');
+					await finish(tenant_id, run_id, 'done', result, null);
+					log(run_id, 'workflow done');
+				} else {
+					const reason =
+						outcome.status === 'failed'
+							? outcome.error.message
+							: outcome.status;
+					await finish(tenant_id, run_id, 'failed', null, reason);
+					log(run_id, `workflow failed: ${reason}`);
+				}
+				return;
+			}
 
 			// The same request ID after a restart finds the same submission.
 			const submission = await root.submit(
