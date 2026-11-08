@@ -2,7 +2,8 @@
 
 Use cases the apps call, composed from db, rules and domain.
 
-- `queue_run`: queue one agent run or a workflow (validated).
+- `queue_run`: queue one agent run, a workflow (steps), or a workflow
+  generated from a description (`describe`).
 - `list_runs`, `get_run`, `read_run_events`, `watch_run`,
   `is_finished`: reading runs and following them live.
 - `connect_database`, `resolve_dev_tenant`: connection setup and the

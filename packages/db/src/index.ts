@@ -14,10 +14,12 @@ export {
 	insert_run,
 	insert_run_event,
 	list_runs,
+	load_run_workflow,
 	read_run_events,
 	renew_run_lease,
 	RUN_EVENTS_CHANNEL,
 	RUNS_QUEUED_CHANNEL,
+	save_generated_workflow,
 	type ClaimedRun,
 	type RunForExecution,
 } from './runs.ts';

@@ -3,17 +3,15 @@
 		"oxfmt": {
 			"initialization_options": {
 				"settings": {
-					"fmt.configPath": "./vite.config.ts"
+					"fmt.configPath": "./vite.config.ts",
+					"fmt.disableNestedConfig": true,
+					"run": "onSave"
 				}
 			}
 		},
 		"vscode-css-language-server": {
 			"settings": {
-				"css": {
-					"lint": {
-						"unknownAtRules": "ignore"
-					}
-				}
+				"css": { "lint": { "unknownAtRules": "ignore" } }
 			}
 		}
 	},

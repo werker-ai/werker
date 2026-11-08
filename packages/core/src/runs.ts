@@ -1,11 +1,11 @@
 import {
 	create_db,
-	dev_tenant_id,
 	get_run as db_get_run,
-	insert_run,
 	list_runs as db_list_runs,
-	local_app_url,
 	read_run_events as db_read_run_events,
+	dev_tenant_id,
+	insert_run,
+	local_app_url,
 	RUN_EVENTS_CHANNEL,
 	type Db,
 } from '@werkerai/db';
@@ -25,8 +25,9 @@ export function resolve_dev_tenant(db: Database, name: string) {
 }
 
 /**
- * Queues one agent run (instructions) or a workflow (steps). A workflow
- * without instructions is described by its step names.
+ * Queues one agent run (instructions), a workflow (steps), or a
+ * workflow generated from a description. A workflow without
+ * instructions is described by its step names.
  */
 export function queue_run(
 	db: Database,
@@ -35,8 +36,23 @@ export function queue_run(
 		model_id: string;
 		instructions?: string;
 		steps?: readonly WorkflowStep[];
+		/** Generate the workflow's steps from this description. */
+		describe?: string;
 	},
 ) {
+	const description = input.describe?.trim();
+	if (description) {
+		if (input.steps?.length) {
+			throw new TypeError('Give steps or a description, not both.');
+		}
+		return insert_run(db, tenant_id, {
+			model_id: input.model_id,
+			instructions:
+				prepare_workflow_request(description).instructions,
+			workflow: null,
+			generate: true,
+		});
+	}
 	const steps = (input.steps ?? []).map((step) => ({
 		name: step.name.trim(),
 		instructions: step.instructions.trim(),

@@ -13,9 +13,11 @@
 		"@earendil-works/chord": "catalog:",
 		"@earendil-works/pi-codemode": "catalog:",
 		"@earendil-works/pi-durable": "catalog:",
+		"@earendil-works/pi-schema": "catalog:",
 		"@werkerai/connections": "workspace:*",
 		"@werkerai/db": "workspace:*",
-		"@werkerai/domain": "workspace:*"
+		"@werkerai/domain": "workspace:*",
+		"@werkerai/rules": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",

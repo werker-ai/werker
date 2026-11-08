@@ -23,6 +23,7 @@ export type RunForExecution = {
 	model_id: string;
 	instructions: string;
 	workflow: WorkflowInput | null;
+	generate: boolean;
 	adapter: string;
 	base_url: string | null;
 	secret_ref: string | null;
@@ -44,7 +45,7 @@ export function get_run_for_execution(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
-			`SELECT r.id, r.model_id, r.instructions, r.workflow,
+			`SELECT r.id, r.model_id, r.instructions, r.workflow, r.generate,
 			        c.adapter, c.base_url, c.secret_ref
 			 FROM runs r JOIN connections c ON c.id = r.connection_id
 			 WHERE r.id = $1`,
@@ -113,6 +114,8 @@ export function insert_run(
 		model_id: string;
 		instructions: string;
 		workflow: WorkflowInput | null;
+		/** Generate the workflow from the instructions before running. */
+		generate?: boolean;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
@@ -122,15 +125,16 @@ export function insert_run(
 		const connection_id = connection.rows[0]?.id;
 		if (!connection_id) throw new Error('Tenant has no connection');
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO runs
-			   (tenant_id, connection_id, model_id, instructions, workflow)
-			 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+			`INSERT INTO runs (tenant_id, connection_id, model_id,
+			                   instructions, workflow, generate)
+			 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
 			[
 				tenant_id,
 				connection_id,
 				run.model_id,
 				run.instructions,
 				run.workflow,
+				run.generate ?? false,
 			],
 		);
 		return rows[0]!.id;
@@ -141,7 +145,7 @@ export function list_runs(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunSummary>(
 			`SELECT id, status, instructions, attempts,
-			        queued_at::text, workflow IS NOT NULL AS is_workflow
+			        queued_at::text, (workflow IS NOT NULL OR generate) AS is_workflow
 			 FROM runs ORDER BY queued_at DESC LIMIT 50`,
 		);
 		return rows;
@@ -152,7 +156,7 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunDetail>(
 			`SELECT id, status, instructions, attempts, model_id, result,
-			        error, queued_at::text, workflow IS NOT NULL AS is_workflow
+			        error, queued_at::text, (workflow IS NOT NULL OR generate) AS is_workflow
 			 FROM runs WHERE id = $1`,
 			[run_id],
 		);
@@ -178,5 +182,33 @@ export function read_run_events(
 			[run_id],
 		);
 		return { events: events.rows, run: run.rows[0] };
+	});
+}
+
+/** Stores a generated workflow on its run. Repeatable: the latest wins. */
+export function save_generated_workflow(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	workflow: WorkflowInput,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		client.query('UPDATE runs SET workflow = $2 WHERE id = $1', [
+			run_id,
+			workflow,
+		]),
+	);
+}
+
+export function load_run_workflow(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{
+			workflow: WorkflowInput | null;
+		}>('SELECT workflow FROM runs WHERE id = $1', [run_id]);
+		return rows[0]?.workflow ?? null;
 	});
 }

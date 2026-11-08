@@ -1,25 +1,52 @@
 import type { Context } from '@earendil-works/chord';
 import {
+	configure,
 	defineExtension,
 	defineTask,
+	defineTool,
 	type ConversationId,
 	type EntryRecord,
 	type Harness,
 } from '@earendil-works/pi-durable';
-
+import { arr, obj, str } from '@earendil-works/pi-schema';
 import type { WorkflowInput, WorkflowStep } from '@werkerai/domain';
+import { workflow_step_problems } from '@werkerai/rules';
 
-type StepOutput = { name: string; output: string };
-type Checkpoint = {
-	phase: 'step';
-	index: number;
-	outputs: StepOutput[];
-	/** The child conversation running the current step, once created. */
-	conversation?: ConversationId;
+/** Either the steps to run, or a description to generate them from. */
+export type WorkflowTaskInput = {
+	steps?: readonly WorkflowStep[];
+	description?: string;
 };
+type StepOutput = { name: string; output: string };
+type Checkpoint =
+	| {
+			phase: 'generate';
+			/** The conversation generating the steps, once created. */
+			conversation?: ConversationId;
+	  }
+	| {
+			phase: 'step';
+			steps: readonly WorkflowStep[];
+			index: number;
+			outputs: StepOutput[];
+			/** The child conversation running the current step. */
+			conversation?: ConversationId;
+	  };
 export type WorkflowResult = { outputs: StepOutput[] };
 
 export const WORKFLOW_TASK = 'werker.workflow';
+
+/** Durable storage for a generated workflow, outside the transcript. */
+export type GeneratedWorkflowStore = {
+	save(workflow: WorkflowInput): Promise<void>;
+	load(): Promise<WorkflowInput | null>;
+};
+
+const GENERATE_INSTRUCTIONS = `You turn a description of work into a workflow for Werker.
+
+A workflow is an ordered list of steps. Each step is run by its own AI agent, which receives the step's instructions and the outputs of every earlier step. Agents can reason and can run JavaScript in a sandbox; they cannot browse the web, read files or call external services.
+
+Call define_workflow once with the steps. Give each step a short name and self-contained instructions that say what to produce. If define_workflow reports problems, fix them and call it again. Do not answer in prose.`;
 
 function prompt_for(
 	step: WorkflowStep,
@@ -34,27 +61,145 @@ function prompt_for(
 }
 
 /**
- * A workflow as one durable task: each step is an agent in a child
- * conversation the task owns. The checkpoint holds the step index and
- * the outputs so far, so a restart resumes at the current step.
+ * A workflow as one durable task. An optional first phase generates
+ * the steps from a description; each step is then an agent in a child
+ * conversation the task owns. The checkpoint holds the steps, the step
+ * index and the outputs so far, so a restart resumes where it was.
  */
 export function workflow_extension(
 	harness: () => Harness,
 	text_of: (entry: EntryRecord) => string,
 	log: (kind: string, text: string) => void,
+	store: GeneratedWorkflowStore,
 ) {
+	const define_workflow = defineTool({
+		name: 'define_workflow',
+		description:
+			'Define the workflow: the ordered steps, each with a short name and self-contained instructions.',
+		parameters: obj({
+			steps: arr(obj({ name: str(), instructions: str() })),
+		}),
+		// Saving the same steps again is harmless.
+		replay: 'safe',
+		execute: async (args) => {
+			const steps = args.steps.map((step) => ({
+				name: step.name.trim(),
+				instructions: step.instructions.trim(),
+			}));
+			const problems = workflow_step_problems(steps);
+			if (problems.length) throw new Error(problems.join(' '));
+			await store.save({ steps });
+			return {
+				output: [
+					{ type: 'text', text: `Saved ${steps.length} steps.` },
+				],
+				control: { terminate: true },
+			};
+		},
+	});
+	const Generate = defineExtension({
+		name: 'werker-generate',
+		tools: [define_workflow],
+	});
+
 	const Workflow = defineTask<
-		WorkflowInput,
+		WorkflowTaskInput,
 		Checkpoint,
 		WorkflowResult
 	>({
 		name: WORKFLOW_TASK,
-		version: 1,
-		initial: () => ({ phase: 'step', index: 0, outputs: [] }),
+		version: 2,
+		initial: (input) =>
+			input.steps?.length
+				? { phase: 'step', steps: input.steps, index: 0, outputs: [] }
+				: { phase: 'generate' },
 		phases: {
+			generate: async (task, runtime, context: Context) => {
+				const checkpoint = task.state.checkpoint;
+				let conversation_id = checkpoint.conversation;
+				if (!conversation_id) {
+					await runtime.commit(async (tx) => {
+						const created = await tx.createConversation({
+							ownership: { kind: 'task', taskId: task.id },
+						});
+						// Only the define_workflow tool, and the generator's brief.
+						await configure(tx, created.id, {
+							extensions: [Generate],
+							instructions: GENERATE_INSTRUCTIONS,
+						});
+						conversation_id = created.id;
+						return {
+							status: 'running',
+							checkpoint: {
+								phase: 'generate',
+								conversation: created.id,
+							},
+						};
+					}, context);
+					log('step', 'generating workflow');
+				} else {
+					log('step', 'generating workflow (resumed)');
+				}
+
+				const handle = await runtime.conversation(
+					conversation_id!,
+					context,
+				);
+				if (!handle)
+					throw new Error('Generation conversation missing');
+				const submission = await handle.submit(
+					{
+						type: 'input',
+						content: task.input.description ?? '',
+						requestId: `${task.id}:generate`,
+					},
+					context,
+				);
+				await submission.wait(context);
+
+				const workflow = await store.load();
+				const problems = workflow
+					? workflow_step_problems(workflow.steps)
+					: ['No workflow was defined.'];
+				if (!workflow || problems.length) {
+					const reason = `Generation failed: ${problems.join(' ')}`;
+					log('step', reason);
+					await runtime.commit(
+						() => ({
+							status: 'terminal',
+							outcome: {
+								status: 'failed',
+								error: { message: reason },
+								result: { outputs: [] },
+							},
+						}),
+						context,
+					);
+					return;
+				}
+				log(
+					'generated',
+					workflow.steps
+						.map((s, i) => `${i + 1}. ${s.name}: ${s.instructions}`)
+						.join('\n'),
+				);
+				await runtime.commit(
+					() => ({
+						status: 'running',
+						checkpoint: {
+							phase: 'step',
+							steps: workflow.steps,
+							index: 0,
+							outputs: [],
+						},
+					}),
+					context,
+				);
+			},
 			step: async (task, runtime, context: Context) => {
 				const checkpoint = task.state.checkpoint;
-				const step = task.input.steps[checkpoint.index]!;
+				const step = checkpoint.steps[checkpoint.index]!;
+				const label = `step ${checkpoint.index + 1} "${step.name}"`;
 
 				// Create this step's conversation once; the checkpoint keeps
 				// its ID so a rerun of this phase finds it again.
@@ -70,15 +215,9 @@ export function workflow_extension(
 							checkpoint: { ...checkpoint, conversation: created.id },
 						};
 					}, context);
-					log(
-						'step',
-						`step ${checkpoint.index + 1} "${step.name}" started`,
-					);
+					log('step', `${label} started`);
 				} else {
-					log(
-						'step',
-						`step ${checkpoint.index + 1} "${step.name}" resumed`,
-					);
+					log('step', `${label} resumed`);
 				}
 
 				const handle = await runtime.conversation(
@@ -101,10 +240,7 @@ export function workflow_extension(
 						'reason' in settled
 							? String(settled.reason)
 							: settled.status;
-					log(
-						'step',
-						`step ${checkpoint.index + 1} "${step.name}" failed: ${reason}`,
-					);
+					log('step', `${label} failed: ${reason}`);
 					await runtime.commit(
 						() => ({
 							status: 'terminal',
@@ -136,19 +272,21 @@ export function workflow_extension(
 					...checkpoint.outputs,
 					{ name: step.name, output },
 				];
-				log(
-					'step',
-					`step ${checkpoint.index + 1} "${step.name}" done`,
-				);
+				log('step', `${label} done`);
 				log('step-output', `${step.name}: ${output}`);
 
 				const next = checkpoint.index + 1;
 				await runtime.commit(
 					() =>
-						next < task.input.steps.length
+						next < checkpoint.steps.length
 							? {
 									status: 'running',
-									checkpoint: { phase: 'step', index: next, outputs },
+									checkpoint: {
+										phase: 'step',
+										steps: checkpoint.steps,
+										index: next,
+										outputs,
+									},
 								}
 							: {
 									status: 'terminal',
@@ -177,5 +315,6 @@ export function workflow_extension(
 			name: 'werker-workflow',
 			tasks: [Workflow],
 		}),
+		generate_extension: Generate,
 	};
 }

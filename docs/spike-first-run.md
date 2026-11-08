@@ -95,3 +95,23 @@ events.
 - The web app closes its Postgres pool and `LISTEN` connection on
   adapter-node's `sveltekit:shutdown` event; without that, the open
   connections kept the server running after SIGTERM.
+
+### Generated workflows
+
+`pnpm enqueue --describe "<description>"` queues a run with `generate`
+set (migration 005). The workflow task starts in a `generate` phase: a
+child conversation whose only tool is `define_workflow`, with a brief
+describing what step agents can do. The tool checks the steps with
+`workflow_step_problems` (in `@werkerai/rules`: at least one step,
+each named with instructions, unique names); problems go back to the
+model as an error so it can retry. Valid steps are saved on the run
+row and the task continues with them as an ordinary workflow. Other
+conversations do not get the `define_workflow` tool.
+
+- "Plan a three-day beginner running schedule, then check it is safe…,
+  then write it up…" generated three steps (plan, safety check,
+  friendly message) in about 5 seconds; the safety step's concerns
+  were carried into the final message.
+- `kill -9` during generation: after the restart the run was claimed
+  again (attempt 2), generation resumed in the same conversation, and
+  the generated workflow ran.

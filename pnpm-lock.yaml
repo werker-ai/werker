@@ -176,6 +176,9 @@ catalogs:
     '@earendil-works/pi-durable':
       specifier: 1.5.0
       version: 1.5.0
+    '@earendil-works/pi-schema':
+      specifier: 1.5.0
+      version: 1.5.0
     '@sveltejs/adapter-node':
       specifier: 6.0.1
       version: 6.0.1
@@ -416,6 +419,9 @@ importers:
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
         version: 1.5.0(@aws-sdk/credential-provider-node@3.972.94)(@smithy/signature-v4@5.7.5)
+      '@earendil-works/pi-schema':
+        specifier: 'catalog:'
+        version: 1.5.0
       '@werkerai/connections':
         specifier: workspace:*
         version: link:../connections
@@ -425,6 +431,9 @@ importers:
       '@werkerai/domain':
         specifier: workspace:*
         version: link:../domain
+      '@werkerai/rules':
+        specifier: workspace:*
+        version: link:../rules
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

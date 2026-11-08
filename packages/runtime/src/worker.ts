@@ -13,8 +13,10 @@ import {
 	finish_run,
 	get_run_for_execution,
 	insert_run_event,
+	load_run_workflow,
 	renew_run_lease,
 	RUNS_QUEUED_CHANNEL,
+	save_generated_workflow,
 	type ClaimedRun,
 	type Db,
 } from '@werkerai/db';
@@ -120,20 +122,31 @@ async function execute(
 		if (!run) throw new Error('Run not visible to its tenant');
 
 		const registry = createRegistry();
-		registry.install(
-			createCodemodeExtension({
-				sandbox: new CodemodeSandbox({
-					memoryLimitBytes: 256 * 1024 * 1024,
-				}),
+		const codemode = createCodemodeExtension({
+			sandbox: new CodemodeSandbox({
+				memoryLimitBytes: 256 * 1024 * 1024,
 			}),
-		);
+		});
+		registry.install(codemode);
 		let harness_ref: Harness | undefined;
 		const workflow = workflow_extension(
 			() => harness_ref!,
 			text_of,
 			(kind, text) => events.record(kind, text),
+			{
+				save: async (generated) => {
+					await save_generated_workflow(
+						db,
+						tenant_id,
+						run_id,
+						generated,
+					);
+				},
+				load: () => load_run_workflow(db, tenant_id, run_id),
+			},
 		);
 		registry.install(workflow.extension);
+		registry.install(workflow.generate_extension);
 		const storage = await openNodeSqliteStorage(
 			join(options.runs_dir, `${run_id}.sqlite`),
 		);
@@ -142,6 +155,8 @@ async function execute(
 			{
 				models: models_for(run),
 				registry,
+				// The generator's tool is selected only where generation runs.
+				settings: { extensions: [codemode, workflow.extension] },
 				onReport: (report) => log(run_id, `report ${report.kind}`),
 			},
 			context,
@@ -169,14 +184,17 @@ async function execute(
 				if (call.kind === 'value') show(call.value.entries);
 			});
 
-			if (run.workflow) {
+			if (run.workflow || run.generate) {
 				// Create the workflow task once; after a restart, find it.
 				const task_id = await root.commit(async (tx) => {
 					const existing = (
 						await tx.scanTasks({ kind: WORKFLOW_TASK }, 1)
 					).items[0];
 					if (existing) return existing.id;
-					return tx.createTask(workflow.Workflow, run.workflow!, {
+					const input = run.generate
+						? { description: run.instructions }
+						: { steps: run.workflow!.steps };
+					return tx.createTask(workflow.Workflow, input, {
 						ownership: { kind: 'conversation' },
 					});
 				}, context);

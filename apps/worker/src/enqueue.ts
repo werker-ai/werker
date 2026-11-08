@@ -12,6 +12,8 @@ const { values, positionals } = parseArgs({
 		model: { type: 'string', default: 'gpt-5.6-luna' },
 		// Repeatable "name: instructions"; any step makes this a workflow.
 		step: { type: 'string', multiple: true, default: [] },
+		// Generate the workflow's steps from this description.
+		describe: { type: 'string' },
 	},
 });
 
@@ -33,6 +35,7 @@ try {
 		model_id: values.model,
 		instructions: positionals.join(' '),
 		steps,
+		describe: values.describe,
 	});
 	console.log(`queued run ${run_id}`);
 } finally {
