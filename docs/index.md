@@ -13,6 +13,8 @@ foundation, not a working workflow engine.
 - [Connections, capabilities and tools](capabilities.md)
 - [Hosting and pricing plan](hosting-plan.md)
 - [Database, queue and live updates](database-and-events.md)
+- [Sandboxes](sandboxes.md)
+- [Agents, workflows and factories](agents-workflows-factories.md)
 - [Executable boundary checks](guardrails.md)
 - [Domain package](../packages/domain/README.md)
 - [Rules package](../packages/rules/README.md)
