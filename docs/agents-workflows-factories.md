@@ -21,10 +21,22 @@ it on later runs. Equipment is how an agent learns.
 Steps of agents that run in order and share their outputs. Steps are
 durable: an interrupted workflow continues from its last completed
 step.
+
+## Harness
+
+Agents run on upstream Pi's libraries:
 [Pi Durable](https://github.com/earendil-works/pi/tree/main/packages/durable)
-is the candidate for this (durable child tasks, a task graph and
-stored sleeps), with each run's storage owned by the worker that
-claimed it from the [queue](database-and-events.md).
+(durable conversations, tasks, child tasks, a task graph and stored
+sleeps), `pi-ai`, `pi-codemode` and `pi-mcp`. Each run's storage is
+owned by the worker that claimed it from the
+[queue](database-and-events.md).
+
+Pi is a library here, not what users see. Werker's web UI shows runs:
+Pi Durable's `watch()` streams each committed change to a conversation
+(transcript, streamed partial answers, tool calls and their output,
+usage), which the server forwards to the browser.
+
+## Workflow options
 
 A workflow can optionally have:
 

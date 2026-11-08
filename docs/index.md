@@ -16,6 +16,7 @@ foundation, not a working workflow engine.
 - [Sandboxes](sandboxes.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)
 - [Run traces, audit log and telemetry](observability.md)
+- [Tenancy and access](tenancy-and-access.md)
 - [Executable boundary checks](guardrails.md)
 - [Domain package](../packages/domain/README.md)
 - [Rules package](../packages/rules/README.md)

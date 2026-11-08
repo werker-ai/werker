@@ -27,6 +27,8 @@ it already works.
 - Import workspace packages through their declared public exports.
 - Product copy lives in `apps/web/src/lib/messaging.ts`.
 - Keep credentials and local data out of source control and logs.
+- Code from earlier projects is a reference for ideas, not something
+  to port wholesale. Build to Werker's own design in `docs/`.
 
 ## Validation
 
