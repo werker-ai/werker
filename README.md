@@ -15,6 +15,12 @@ a request through to a finished result.
 Werker is planned as open source, with self-hosted and managed cloud
 options.
 
+## Names
+
+- Domain: [werker.cloud](https://werker.cloud) (nothing is live there
+  yet).
+- npm scope: `@werkerai`.
+
 ## Current state
 
 This repository is a runnable project scaffold, not a working

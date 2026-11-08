@@ -15,6 +15,9 @@ tools/checks/          Executable package and import boundaries
 docs/                  Architecture and development documentation
 ```
 
+Workspace packages use the `@werkerai` npm scope. The project domain
+is `werker.cloud`.
+
 Workspace package imports use their public `package.json` exports.
 Source entrypoints are under each package's `src/index.ts`.
 
