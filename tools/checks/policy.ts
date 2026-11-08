@@ -32,12 +32,13 @@ export const workspace_policy: Readonly<
 	'@werkerai/connections': {
 		workspaces: ['@werkerai/domain', '@werkerai/rules'],
 	},
-	// Use cases the apps call.
+	// Use cases the apps call. Connections, to encrypt keys it stores.
 	'@werkerai/core': {
 		workspaces: [
 			'@werkerai/domain',
 			'@werkerai/rules',
 			'@werkerai/db',
+			'@werkerai/connections',
 		],
 	},
 	// The run engine: queue claims, the Pi harness, workflows.
@@ -93,3 +94,15 @@ export const external_owners: readonly {
 
 /** SQL (schema, migrations, seeds) lives only under this directory. */
 export const sql_owner = 'packages/db/';
+
+/**
+ * Property names owned types must mirror from external contracts, so
+ * the snake_case naming check allows them. Add a key only when an
+ * external API requires it.
+ */
+export const external_property_names: ReadonlySet<string> = new Set([
+	// package.json manifest keys
+	'devDependencies',
+	'optionalDependencies',
+	'peerDependencies',
+]);

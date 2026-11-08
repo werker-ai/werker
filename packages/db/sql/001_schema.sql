@@ -16,13 +16,22 @@ CREATE TABLE tenants (
 	created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Encrypted credentials. `sealed` is AES-256-GCM ciphertext under the
+-- install's master key, bound to its tenant and ID; the database never
+-- sees a plaintext secret.
+CREATE TABLE secrets (
+	id uuid PRIMARY KEY,
+	tenant_id uuid NOT NULL REFERENCES tenants (id),
+	sealed text NOT NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE connections (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	tenant_id uuid NOT NULL REFERENCES tenants (id),
 	adapter text NOT NULL,
 	base_url text,
-	-- A reference to a stored secret, never the secret itself.
-	secret_ref text,
+	secret_id uuid REFERENCES secrets (id),
 	created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -52,11 +61,15 @@ CREATE INDEX runs_claimable_idx ON runs (queued_at)
 
 -- Row-level security: the app sets app.tenant_id per transaction.
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE secrets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE runs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON tenants
 	USING (id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON secrets
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 CREATE POLICY tenant_isolation ON connections
 	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
@@ -65,6 +78,7 @@ CREATE POLICY tenant_isolation ON runs
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
 GRANT SELECT ON tenants TO werker_app;
+GRANT SELECT, INSERT ON secrets TO werker_app;
 GRANT SELECT, INSERT, UPDATE ON connections, runs TO werker_app;
 
 -- Wake workers when a run is queued.

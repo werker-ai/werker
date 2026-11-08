@@ -6,6 +6,7 @@ export {
 	type NotificationHandler,
 	type Queryable,
 } from './client.ts';
+export { insert_connection } from './connections.ts';
 export {
 	claim_next_run,
 	finish_run,
@@ -17,8 +18,8 @@ export {
 	load_run_workflow,
 	read_run_events,
 	renew_run_lease,
-	RUN_EVENTS_CHANNEL,
-	RUNS_QUEUED_CHANNEL,
+	run_events_channel,
+	runs_queued_channel,
 	save_generated_workflow,
 	type ClaimedRun,
 	type RunForExecution,

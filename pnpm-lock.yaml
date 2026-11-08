@@ -350,6 +350,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@werkerai/connections':
+        specifier: workspace:*
+        version: link:../connections
       '@werkerai/db':
         specifier: workspace:*
         version: link:../db

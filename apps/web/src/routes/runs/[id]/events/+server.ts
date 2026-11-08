@@ -7,8 +7,8 @@ import {
 } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 
-const FALLBACK_POLL_MS = 30_000;
-const HEARTBEAT_MS = 15_000;
+const fallback_poll_ms = 30_000;
+const heartbeat_ms = 15_000;
 
 /**
  * Server-sent events for one run: stored events after `?after=`, then
@@ -86,11 +86,11 @@ export const GET: RequestHandler = async ({
 				params.id,
 				() => void pump(),
 			);
-			const poll = setInterval(() => void pump(), FALLBACK_POLL_MS);
+			const poll = setInterval(() => void pump(), fallback_poll_ms);
 			const heartbeat = setInterval(() => {
 				if (!closed)
 					controller.enqueue(encoder.encode(': keep-alive\n\n'));
-			}, HEARTBEAT_MS);
+			}, heartbeat_ms);
 
 			cleanup = () => {
 				if (closed) return;

@@ -8,9 +8,9 @@ import type {
 import type { Db } from './client.ts';
 
 /** Channel a trigger notifies when a run is queued. */
-export const RUNS_QUEUED_CHANNEL = 'runs_queued';
+export const runs_queued_channel = 'runs_queued';
 /** Channel notified with a run ID on each event or status change. */
-export const RUN_EVENTS_CHANNEL = 'run_events';
+export const run_events_channel = 'run_events';
 
 export type ClaimedRun = {
 	run_id: string;
@@ -26,7 +26,9 @@ export type RunForExecution = {
 	generate: boolean;
 	adapter: string;
 	base_url: string | null;
-	secret_ref: string | null;
+	secret_id: string | null;
+	/** Encrypted key; opened by the runtime with the master key. */
+	sealed: string | null;
 };
 
 /** Claims the next queued run, or one whose lease expired, across tenants. */
@@ -46,8 +48,10 @@ export function get_run_for_execution(
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.model_id, r.instructions, r.workflow, r.generate,
-			        c.adapter, c.base_url, c.secret_ref
-			 FROM runs r JOIN connections c ON c.id = r.connection_id
+			        c.adapter, c.base_url, c.secret_id, s.sealed
+			 FROM runs r
+			 JOIN connections c ON c.id = r.connection_id
+			 LEFT JOIN secrets s ON s.id = c.secret_id
 			 WHERE r.id = $1`,
 			[run_id],
 		);

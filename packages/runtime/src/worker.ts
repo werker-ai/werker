@@ -7,7 +7,11 @@ import {
 } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
-import { models_for } from '@werkerai/connections';
+import {
+	models_for,
+	open_secret,
+	secret_context,
+} from '@werkerai/connections';
 import {
 	claim_next_run,
 	finish_run,
@@ -15,7 +19,7 @@ import {
 	insert_run_event,
 	load_run_workflow,
 	renew_run_lease,
-	RUNS_QUEUED_CHANNEL,
+	runs_queued_channel,
 	save_generated_workflow,
 	type ClaimedRun,
 	type Db,
@@ -24,18 +28,20 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	workflow_extension,
-	WORKFLOW_TASK,
+	workflow_task_kind,
 	type WorkflowResult,
 } from './workflow.ts';
 
 const context = BACKGROUND_CONTEXT;
-const LEASE = '30 seconds';
-const LEASE_RENEW_MS = 10_000;
-const FALLBACK_POLL_MS = 30_000;
+const lease = '30 seconds';
+const lease_renew_ms = 10_000;
+const fallback_poll_ms = 30_000;
 
 export type WorkerOptions = {
 	/** Directory for each run's durable storage file. */
 	runs_dir: string;
+	/** The install's master key, to open connection secrets. */
+	master_key: Buffer;
 };
 
 function log(run_id: string, message: string) {
@@ -112,14 +118,23 @@ async function execute(
 	};
 
 	const renew = setInterval(() => {
-		void renew_run_lease(db, tenant_id, run_id, LEASE).catch(
+		void renew_run_lease(db, tenant_id, run_id, lease).catch(
 			(error) => log(run_id, `lease renewal failed: ${error}`),
 		);
-	}, LEASE_RENEW_MS);
+	}, lease_renew_ms);
 
 	try {
 		const run = await get_run_for_execution(db, tenant_id, run_id);
 		if (!run) throw new Error('Run not visible to its tenant');
+		if (!run.secret_id || !run.sealed) {
+			throw new Error("The run's connection has no key");
+		}
+		// Decrypted only here, for this run; never stored or logged.
+		const key = open_secret(
+			options.master_key,
+			run.sealed,
+			secret_context(tenant_id, run.secret_id),
+		);
 
 		const registry = createRegistry();
 		const codemode = createCodemodeExtension({
@@ -153,7 +168,7 @@ async function execute(
 		const harness = await Harness.open(
 			storage,
 			{
-				models: models_for(run),
+				models: models_for({ adapter: run.adapter, key }),
 				registry,
 				// The generator's tool is selected only where generation runs.
 				settings: { extensions: [codemode, workflow.extension] },
@@ -188,13 +203,13 @@ async function execute(
 				// Create the workflow task once; after a restart, find it.
 				const task_id = await root.commit(async (tx) => {
 					const existing = (
-						await tx.scanTasks({ kind: WORKFLOW_TASK }, 1)
+						await tx.scanTasks({ kind: workflow_task_kind }, 1)
 					).items[0];
 					if (existing) return existing.id;
 					const input = run.generate
 						? { description: run.instructions }
 						: { steps: run.workflow!.steps };
-					return tx.createTask(workflow.Workflow, input, {
+					return tx.createTask(workflow.workflow_task, input, {
 						ownership: { kind: 'conversation' },
 					});
 				}, context);
@@ -284,9 +299,9 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		draining = true;
 		try {
 			for (
-				let claimed = await claim_next_run(db, LEASE);
+				let claimed = await claim_next_run(db, lease);
 				claimed;
-				claimed = await claim_next_run(db, LEASE)
+				claimed = await claim_next_run(db, lease)
 			) {
 				await execute(db, options, claimed);
 			}
@@ -295,9 +310,9 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		}
 	};
 
-	await db.listen(RUNS_QUEUED_CHANNEL, () => void drain());
-	console.log(`worker listening on ${RUNS_QUEUED_CHANNEL}`);
-	const poll = setInterval(() => void drain(), FALLBACK_POLL_MS);
+	await db.listen(runs_queued_channel, () => void drain());
+	console.log(`worker listening on ${runs_queued_channel}`);
+	const poll = setInterval(() => void drain(), fallback_poll_ms);
 	// Anything queued before this process started.
 	await drain();
 	return {

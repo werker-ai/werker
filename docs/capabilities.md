@@ -41,6 +41,7 @@ resolves the secret through a caller-supplied function.
 
 ## Not built yet
 
-Concrete adapters, capability argument and result shapes, secret
-storage, connection persistence, an operator UI and Code Mode
-integration.
+Capability argument and result shapes, binding the capability registry
+into runs, and an operator UI. Connections and their encrypted keys
+are stored in Postgres (see
+[the spike notes](spike-first-run.md#stored-secrets)).

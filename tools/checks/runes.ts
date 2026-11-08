@@ -7,7 +7,7 @@ export const runes_scope = 'apps/web/src/';
 // Reading effect status is fine; creating an effect is not.
 const effect_queries = new Set(['tracking', 'pending']);
 
-export const NO_EFFECT =
+export const no_effect_message =
 	'Do not use $effect: derive state with $derived, update it in event handlers, and set up DOM or library work with {@attach} or onMount.';
 
 /**

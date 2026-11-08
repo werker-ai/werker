@@ -26,6 +26,16 @@ The policy is `tools/checks/policy.ts`.
 - Relative imports cannot reach outside their workspace.
 - Application workspaces cannot be imported as package APIs.
 - Unknown `@werkerai/*` workspace imports are rejected.
+- Names: application-owned variables, functions, parameters and type
+  or class members use snake_case (no `UPPER_CASE` constants); types,
+  interfaces and classes use PascalCase. Object-literal keys and
+  third-party names are left alone, and library exports are not given
+  snake_case aliases. External contract keys an owned type must mirror
+  are allowlisted in `external_property_names`
+  (`tools/checks/naming.ts`).
+- `$effect` is not used in `apps/web/src/`: derive state with
+  `$derived`, update it in event handlers, and set up DOM or library
+  work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).
 
 These checks establish package responsibility and import direction.
 They do not impose workflow semantics, runtime limits, or provider

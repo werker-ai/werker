@@ -11,6 +11,7 @@
 		"preview": "pnpm --filter @werkerai/web preview",
 		"worker": "pnpm --filter @werkerai/worker start",
 		"enqueue": "pnpm --filter @werkerai/worker enqueue",
+		"connect": "pnpm --filter @werkerai/worker connect",
 		"db:up": "docker compose up -d --wait",
 		"db:migrate": "pnpm --filter @werkerai/db migrate",
 		"db:seed": "pnpm --filter @werkerai/db seed",

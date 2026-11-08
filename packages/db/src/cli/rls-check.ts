@@ -26,7 +26,8 @@ const { rows: counts } = await owner.query<{
 const { rows: connections } = await owner.query<{
 	id: string;
 	tenant_id: string;
-}>('SELECT id, tenant_id FROM connections');
+	secret_id: string | null;
+}>('SELECT id, tenant_id, secret_id FROM connections');
 await owner.end();
 assert.equal(tenants.length, 2, 'run db:seed first');
 const [a, b] = tenants as [
@@ -70,6 +71,31 @@ assert.equal(
 	"b cannot read a's connection",
 );
 console.log("tenant-b cannot read tenant-a's connection");
+
+if (a_connection.secret_id) {
+	const b_sees_a_secret = await app.with_tenant(b.id, (client) =>
+		client.query('SELECT id FROM secrets WHERE id = $1', [
+			a_connection.secret_id,
+		]),
+	);
+	assert.equal(
+		b_sees_a_secret.rowCount,
+		0,
+		"b cannot read a's secret",
+	);
+	console.log("tenant-b cannot read tenant-a's secret");
+	const a_sees_own_secret = await app.with_tenant(a.id, (client) =>
+		client.query<{ sealed: string }>(
+			'SELECT sealed FROM secrets WHERE id = $1',
+			[a_connection.secret_id],
+		),
+	);
+	assert.ok(
+		a_sees_own_secret.rows[0]?.sealed.startsWith('v1:'),
+		'a reads its own secret, stored sealed',
+	);
+	console.log('tenant-a reads its own secret, stored sealed');
+}
 
 await assert.rejects(
 	app.with_tenant(b.id, (client) =>

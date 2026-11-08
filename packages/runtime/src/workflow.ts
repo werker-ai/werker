@@ -34,7 +34,7 @@ type Checkpoint =
 	  };
 export type WorkflowResult = { outputs: StepOutput[] };
 
-export const WORKFLOW_TASK = 'werker.workflow';
+export const workflow_task_kind = 'werker.workflow';
 
 /** Durable storage for a generated workflow, outside the transcript. */
 export type GeneratedWorkflowStore = {
@@ -42,7 +42,7 @@ export type GeneratedWorkflowStore = {
 	load(): Promise<WorkflowInput | null>;
 };
 
-const GENERATE_INSTRUCTIONS = `You turn a description of work into a workflow for Werker.
+const generate_instructions = `You turn a description of work into a workflow for Werker.
 
 A workflow is an ordered list of steps. Each step is run by its own AI agent, which receives the step's instructions and the outputs of every earlier step. Agents can reason and can run JavaScript in a sandbox; they cannot browse the web, read files or call external services.
 
@@ -97,17 +97,17 @@ export function workflow_extension(
 			};
 		},
 	});
-	const Generate = defineExtension({
+	const generate_extension = defineExtension({
 		name: 'werker-generate',
 		tools: [define_workflow],
 	});
 
-	const Workflow = defineTask<
+	const workflow_task = defineTask<
 		WorkflowTaskInput,
 		Checkpoint,
 		WorkflowResult
 	>({
-		name: WORKFLOW_TASK,
+		name: workflow_task_kind,
 		version: 2,
 		initial: (input) =>
 			input.steps?.length
@@ -124,8 +124,8 @@ export function workflow_extension(
 						});
 						// Only the define_workflow tool, and the generator's brief.
 						await configure(tx, created.id, {
-							extensions: [Generate],
-							instructions: GENERATE_INSTRUCTIONS,
+							extensions: [generate_extension],
+							instructions: generate_instructions,
 						});
 						conversation_id = created.id;
 						return {
@@ -310,11 +310,11 @@ export function workflow_extension(
 	});
 
 	return {
-		Workflow,
+		workflow_task,
 		extension: defineExtension({
 			name: 'werker-workflow',
-			tasks: [Workflow],
+			tasks: [workflow_task],
 		}),
-		generate_extension: Generate,
+		generate_extension,
 	};
 }

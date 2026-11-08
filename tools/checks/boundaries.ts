@@ -13,7 +13,12 @@ import {
 	sql_owner,
 	workspace_policy,
 } from './policy.ts';
-import { effect_lines, NO_EFFECT, runes_scope } from './runes.ts';
+import { naming_issues } from './naming.ts';
+import {
+	effect_lines,
+	no_effect_message,
+	runes_scope,
+} from './runes.ts';
 import { collect_imports } from './source.ts';
 
 type Manifest = {
@@ -224,9 +229,12 @@ export function inspect_boundaries(root: string) {
 				report(1, `Could not parse imports: ${String(error)}`);
 				continue;
 			}
+			for (const issue of naming_issues(file, text)) {
+				report(issue.line, issue.message);
+			}
 			if (relative(root, file).startsWith(runes_scope)) {
 				for (const line of effect_lines(file, text)) {
-					report(line, NO_EFFECT);
+					report(line, no_effect_message);
 				}
 			}
 			for (const { specifier, line } of imports) {

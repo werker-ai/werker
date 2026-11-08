@@ -6,7 +6,7 @@ import {
 	dev_tenant_id,
 	insert_run,
 	local_app_url,
-	RUN_EVENTS_CHANNEL,
+	run_events_channel,
 	type Db,
 } from '@werkerai/db';
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
@@ -106,7 +106,7 @@ export function watch_run(
 	run_id: string,
 	wake: () => void,
 ) {
-	return db.listen(RUN_EVENTS_CHANNEL, (payload) => {
+	return db.listen(run_events_channel, (payload) => {
 		if (payload === undefined || payload === run_id) wake();
 	});
 }

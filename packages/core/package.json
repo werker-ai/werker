@@ -10,6 +10,7 @@
 		"check": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@werkerai/connections": "workspace:*",
 		"@werkerai/db": "workspace:*",
 		"@werkerai/domain": "workspace:*",
 		"@werkerai/rules": "workspace:*"

@@ -1,3 +1,4 @@
+export { add_connection, read_master_key } from './connections.ts';
 export {
 	connect_database,
 	get_run,

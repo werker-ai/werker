@@ -5,6 +5,12 @@ export {
 } from './capability-bindings.ts';
 export { models_for, type ModelConnection } from './models.ts';
 export {
+	open_secret,
+	parse_master_key,
+	seal_secret,
+	secret_context,
+} from './secrets.ts';
+export {
 	create_tool_registry,
 	type Tool,
 	type ToolHandler,

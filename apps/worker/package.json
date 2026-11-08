@@ -6,7 +6,8 @@
 	"scripts": {
 		"check": "tsc --noEmit",
 		"enqueue": "node src/enqueue.ts",
-		"start": "pnpx nopeek run ../../.env --only=OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY -- node src/main.ts"
+		"connect": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY -- node src/connect.ts",
+		"start": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/main.ts"
 	},
 	"dependencies": {
 		"@werkerai/core": "workspace:*",

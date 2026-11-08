@@ -15,8 +15,10 @@ storage, Code Mode, and model keys supplied by connection rows.
 pnpm db:up        # Postgres on 127.0.0.1:54329
 pnpm db:migrate
 pnpm db:seed
+pnpm connect --tenant tenant-a --adapter openai --key-env OPENAI_API_KEY
+pnpm connect --tenant tenant-b --adapter fireworks --key-env FIREWORKS_API_KEY
 pnpm enqueue "Use the codemode tool to sum 1 to 100."
-pnpm worker   # keys loaded from the root .env with nopeek
+pnpm worker   # needs only WERKER_SECRET_KEY, loaded with nopeek
 pnpm db:rls-check
 ```
 
@@ -62,12 +64,8 @@ pnpm enqueue \
 
 ## Shortcuts taken
 
-- `secret_ref` values are `env:NAME`, read from the worker's
-  environment, instead of stored encrypted secrets. pi-ai's own
-  environment lookup is switched off, so keys only come through
-  connections.
-- The classifier key is read the same way rather than from an operator
-  connection.
+- The classifier (`models.classify()` in Code Mode) has no connection
+  yet, so it is unavailable in runs.
 - One run at a time per worker; the lease is 30 seconds, renewed
   every 10.
 - No validation that a run's model exists for its connection.
@@ -115,3 +113,14 @@ conversations do not get the `define_workflow` tool.
 - `kill -9` during generation: after the restart the run was claimed
   again (attempt 2), generation resumed in the same conversation, and
   the generated workflow ran.
+
+### Stored secrets
+
+Each connection's key is stored encrypted in the `secrets` table
+(row-level security like every tenant table). `pnpm connect` reads the
+key from an environment variable through nopeek, seals it with
+AES-256-GCM under `WERKER_SECRET_KEY` (bound to the tenant and secret
+ID) and stores only the sealed value. The worker is started with only
+`WERKER_SECRET_KEY`; it opens a run's key when the run starts and
+passes it to pi-ai, whose own environment lookup is off. Provider keys
+are no longer in the worker's environment.
