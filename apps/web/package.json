@@ -16,7 +16,8 @@
 		"test:unit": "vp test run"
 	},
 	"dependencies": {
-		"@werkerai/core": "workspace:*"
+		"@werkerai/core": "workspace:*",
+		"pg": "catalog:"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-node": "catalog:",
@@ -24,6 +25,7 @@
 		"@sveltejs/vite-plugin-svelte": "catalog:",
 		"@tailwindcss/vite": "catalog:",
 		"@types/node": "catalog:",
+		"@types/pg": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
 		"playwright": "catalog:",
 		"svelte": "catalog:",

@@ -1,0 +1,110 @@
+import { error } from '@sveltejs/kit';
+import { dev_tenant, subscribe } from '#lib/server/db.js';
+import { FINISHED, read_run_events } from '#lib/server/runs.js';
+import type { RequestHandler } from './$types';
+
+const FALLBACK_POLL_MS = 30_000;
+const HEARTBEAT_MS = 15_000;
+
+/**
+ * Server-sent events for one run: stored events after `?after=`, then
+ * new ones as they are published. Notifications only wake the stream;
+ * every send comes from a query under the tenant's row-level security.
+ */
+export const GET: RequestHandler = async ({
+	params,
+	url,
+	request,
+}) => {
+	const tenant_id = await dev_tenant(url);
+	let after = Number(url.searchParams.get('after') ?? 0);
+	const first = await read_run_events(tenant_id, params.id, after);
+	if (!first.run) error(404, 'Not found');
+
+	const encoder = new TextEncoder();
+	let cleanup = () => {};
+
+	const stream = new ReadableStream<Uint8Array>({
+		async start(controller) {
+			let closed = false;
+			let busy = false;
+			let again = false;
+			let last_status = '';
+			const send = (event: string, data: unknown) =>
+				!closed &&
+				controller.enqueue(
+					encoder.encode(
+						`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
+					),
+				);
+
+			const deliver = (batch: typeof first) => {
+				for (const event of batch.events) {
+					send('run-event', event);
+					after = event.id;
+				}
+				const status = JSON.stringify(batch.run ?? null);
+				if (batch.run && status !== last_status) {
+					last_status = status;
+					send('run-status', batch.run);
+				}
+				if (batch.run && FINISHED.has(batch.run.status)) cleanup();
+			};
+
+			const pump = async () => {
+				if (closed) return;
+				if (busy) {
+					again = true;
+					return;
+				}
+				busy = true;
+				try {
+					do {
+						again = false;
+						deliver(
+							await read_run_events(tenant_id, params.id, after),
+						);
+					} while (again && !closed);
+				} catch {
+					cleanup();
+				} finally {
+					busy = false;
+				}
+			};
+
+			const unsubscribe = await subscribe(
+				params.id,
+				() => void pump(),
+			);
+			const poll = setInterval(() => void pump(), FALLBACK_POLL_MS);
+			const heartbeat = setInterval(() => {
+				if (!closed)
+					controller.enqueue(encoder.encode(': keep-alive\n\n'));
+			}, HEARTBEAT_MS);
+
+			cleanup = () => {
+				if (closed) return;
+				closed = true;
+				unsubscribe();
+				clearInterval(poll);
+				clearInterval(heartbeat);
+				controller.close();
+			};
+			request.signal.addEventListener('abort', () => cleanup());
+
+			deliver(first);
+			// Anything published between the first read and subscribing.
+			void pump();
+		},
+		cancel() {
+			cleanup();
+		},
+	});
+
+	return new Response(stream, {
+		headers: {
+			'content-type': 'text/event-stream',
+			'cache-control': 'no-cache',
+		},
+	});
+};

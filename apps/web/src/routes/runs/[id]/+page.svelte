@@ -1,0 +1,103 @@
+<script lang="ts">
+	import { product, runs_copy } from '#lib/messaging.js';
+	import type { RunEvent } from '#lib/server/runs.js';
+
+	let { data } = $props();
+
+	type Status = {
+		status: string;
+		result: string | null;
+		error: string | null;
+	};
+
+	let events = $state<RunEvent[]>([]);
+	let live = $state<Status | undefined>();
+	const current = $derived<Status>(live ?? data.run);
+
+	$effect(() => {
+		const source = new EventSource(
+			`/runs/${data.run.id}/events?tenant=${encodeURIComponent(data.tenant)}`,
+		);
+		source.addEventListener('run-event', (message) => {
+			const event: RunEvent = JSON.parse(message.data);
+			if (!events.some((e) => e.id === event.id)) events.push(event);
+		});
+		source.addEventListener('run-status', (message) => {
+			live = JSON.parse(message.data);
+			if (live?.status === 'done' || live?.status === 'failed')
+				source.close();
+		});
+		return () => source.close();
+	});
+
+	const time = (at: string) => new Date(at).toLocaleTimeString();
+</script>
+
+<svelte:head>
+	<title>{runs_copy.title} | {product.name}</title>
+</svelte:head>
+
+<main class="mx-auto max-w-3xl px-6 py-12">
+	<a
+		class="text-sm text-[#266b50] hover:underline"
+		href="/runs?tenant={data.tenant}"
+	>
+		← {runs_copy.back}
+	</a>
+
+	<header class="mt-6">
+		<div class="flex items-center gap-3">
+			<h1 class="text-2xl font-semibold tracking-tight">
+				{data.run.is_workflow ? runs_copy.workflow : runs_copy.agent}
+			</h1>
+			<span
+				class="rounded-full bg-[#e8efe9] px-2 py-0.5 text-xs font-medium"
+			>
+				{current.status}
+			</span>
+		</div>
+		<p class="mt-2 text-[#486257]">{data.run.instructions}</p>
+		<p class="mt-1 text-xs text-[#486257]">
+			{runs_copy.model}: {data.run.model_id}
+		</p>
+	</header>
+
+	<section class="mt-8" aria-labelledby="events">
+		<h2 id="events" class="font-semibold">{runs_copy.events}</h2>
+		{#if events.length === 0}
+			<p class="mt-3 text-sm text-[#486257]">{runs_copy.no_events}</p>
+		{:else}
+			<ol class="mt-3 flex flex-col gap-2">
+				{#each events as event (event.id)}
+					<li
+						class="rounded-lg border border-[#d6e0d8] bg-white p-3 text-sm"
+					>
+						<div
+							class="flex justify-between gap-4 text-xs text-[#486257]"
+						>
+							<span class="font-mono">{event.kind}</span>
+							<span>{time(event.at)}</span>
+						</div>
+						<p class="mt-1 wrap-break-word whitespace-pre-wrap">
+							{event.text}
+						</p>
+					</li>
+				{/each}
+			</ol>
+		{/if}
+	</section>
+
+	{#if current.result}
+		<section class="mt-8" aria-labelledby="result">
+			<h2 id="result" class="font-semibold">{runs_copy.result}</h2>
+			<pre
+				class="mt-3 rounded-lg border border-[#d6e0d8] bg-white p-4 text-sm whitespace-pre-wrap">{current.result}</pre>
+		</section>
+	{/if}
+	{#if current.error}
+		<section class="mt-8" aria-labelledby="error">
+			<h2 id="error" class="font-semibold">{runs_copy.error}</h2>
+			<p class="mt-3 text-sm text-red-800">{current.error}</p>
+		</section>
+	{/if}
+</main>

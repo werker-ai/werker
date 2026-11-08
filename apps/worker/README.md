@@ -52,7 +52,8 @@ pnpm --filter @werkerai/worker enqueue \
   claimed again (attempt 2), step 1 did not run again, step 2 resumed
   in its existing conversation (same request ID), and step 3 ran.
 - A failed step ends the workflow `failed` with the outputs so far
-  (written, not yet exercised).
+  (tested: a step with a model its provider lacks ended the workflow
+  `failed: Step "one" failed: no_model`).
 
 ## Shortcuts taken
 
@@ -67,3 +68,25 @@ pnpm --filter @werkerai/worker enqueue \
 - No validation that a run's model exists for its connection.
 - Pi Durable 1.5.0 removed `viewState()`, which 1.4.0 documented;
   `watch()` replaces it.
+
+### Live run view
+
+The worker writes progress to `run_events` (migration 003); a trigger
+sends `pg_notify('run_events', run_id)` on each event and on status
+changes. The web app (`apps/web/src/routes/runs`) lists a tenant's
+runs and streams one run over server-sent events
+(`/runs/<id>/events`): a notification only wakes the stream, which
+then reads new rows under the tenant's row-level security. The worker
+flushes its event writes before setting a run's final status, so the
+stream, which closes on `done` or `failed`, does not miss the last
+events.
+
+- Tested against the production build: every step event, each step's
+  output and the final status arrived in order; another tenant gets
+  404 for the run.
+- The tenant comes from `?tenant=<name>` through `dev_tenant_id()`
+  (migration 004) until sign-in exists. The web app connects only as
+  the restricted `werker_app` role.
+- The web app closes its Postgres pool and `LISTEN` connection on
+  adapter-node's `sveltekit:shutdown` event; without that, the open
+  connections kept the server running after SIGTERM.

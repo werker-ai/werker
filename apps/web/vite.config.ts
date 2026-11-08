@@ -6,6 +6,15 @@ import { defineConfig, loadEnv } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
 
 export default defineConfig(({ mode }) => ({
+	// A fixed port so Werker can run alongside other local projects.
+	server: {
+		port: 5230,
+		strictPort: true,
+	},
+	preview: {
+		port: 5230,
+		strictPort: true,
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit({

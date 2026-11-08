@@ -48,7 +48,7 @@ the starter.
 ## Commands
 
 ```sh
-pnpm dev           # local development
+pnpm dev           # local development on http://localhost:5230
 pnpm check         # package boundaries, Svelte, and TypeScript
 pnpm lint          # type-aware linting
 pnpm format        # format the repository

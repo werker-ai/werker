@@ -46,6 +46,35 @@ function log(run_id: string, message: string) {
 	);
 }
 
+/**
+ * Logs a run event and stores it for live views. Writes are chained per
+ * run so events keep their order.
+ */
+function recorder(tenant_id: string, run_id: string) {
+	let chain = Promise.resolve();
+	const record = (kind: string, text: string) => {
+		log(
+			run_id,
+			kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
+		);
+		chain = chain
+			.then(() =>
+				with_tenant(pool, tenant_id, (client) =>
+					client.query(
+						`INSERT INTO run_events (run_id, tenant_id, kind, text)
+						 VALUES ($1, $2, $3, $4)`,
+						[run_id, tenant_id, kind, text],
+					),
+				),
+			)
+			.then(
+				() => {},
+				(error) => log(run_id, `event write failed: ${error}`),
+			);
+	};
+	return { record, flushed: () => chain };
+}
+
 function text_of(entry: EntryRecord): string {
 	return (entry.model ?? [])
 		.flatMap((message) =>
@@ -76,7 +105,8 @@ async function claim(): Promise<Claimed | null> {
 
 async function execute(claimed: Claimed) {
 	const { run_id, run_tenant_id: tenant_id, run_attempts } = claimed;
-	log(run_id, `claimed (attempt ${run_attempts})`);
+	const events = recorder(tenant_id, run_id);
+	events.record('status', `claimed (attempt ${run_attempts})`);
 
 	const renew = setInterval(() => {
 		void with_tenant(pool, tenant_id, (client) =>
@@ -113,7 +143,7 @@ async function execute(claimed: Claimed) {
 		const workflow = workflow_extension(
 			() => harness_ref!,
 			text_of,
-			(message) => log(run_id, message),
+			(kind, text) => events.record(kind, text),
 		);
 		registry.install(workflow.extension);
 		const storage = await openNodeSqliteStorage(
@@ -142,8 +172,7 @@ async function execute(claimed: Claimed) {
 					if (seen.has(entry.id)) continue;
 					seen.add(entry.id);
 					const text = text_of(entry);
-					if (text)
-						log(run_id, `${entry.kind}: ${text.slice(0, 300)}`);
+					if (text) events.record(entry.kind, text);
 				}
 			};
 			const watch = await root.watch(context);
@@ -175,15 +204,17 @@ async function execute(claimed: Claimed) {
 					const result = outcome.result.outputs
 						.map((o) => `## ${o.name}\n${o.output}`)
 						.join('\n\n');
+					events.record('status', 'workflow done');
+					await events.flushed();
 					await finish(tenant_id, run_id, 'done', result, null);
-					log(run_id, 'workflow done');
 				} else {
 					const reason =
 						outcome.status === 'failed'
 							? outcome.error.message
 							: outcome.status;
+					events.record('status', `workflow failed: ${reason}`);
+					await events.flushed();
 					await finish(tenant_id, run_id, 'failed', null, reason);
-					log(run_id, `workflow failed: ${reason}`);
 				}
 				return;
 			}
@@ -209,15 +240,17 @@ async function execute(claimed: Claimed) {
 				);
 				const answer = page.items[0];
 				const result = answer ? text_of(answer) : '';
+				events.record('status', 'done');
+				await events.flushed();
 				await finish(tenant_id, run_id, 'done', result, null);
-				log(run_id, 'done');
 			} else {
 				const reason =
 					'reason' in settled
 						? String(settled.reason)
 						: settled.status;
+				events.record('status', `failed: ${reason}`);
+				await events.flushed();
 				await finish(tenant_id, run_id, 'failed', null, reason);
-				log(run_id, `failed: ${reason}`);
 			}
 		} finally {
 			await harness.close(context);
@@ -225,10 +258,12 @@ async function execute(claimed: Claimed) {
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message : String(error);
+		events.record('status', `failed: ${message}`);
+		await events.flushed();
 		await finish(tenant_id, run_id, 'failed', null, message);
-		log(run_id, `failed: ${message}`);
 	} finally {
 		clearInterval(renew);
+		await events.flushed();
 	}
 }
 

@@ -257,6 +257,9 @@ importers:
       '@werkerai/core':
         specifier: workspace:*
         version: link:../../packages/core
+      pg:
+        specifier: 'catalog:'
+        version: 8.23.1
     devDependencies:
       '@sveltejs/adapter-node':
         specifier: 'catalog:'
@@ -273,6 +276,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      '@types/pg':
+        specifier: 'catalog:'
+        version: 8.23.1
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.0(@types/node@24.19.2)(jiti@2.7.0)(playwright@1.64.0)(typescript@6.0.3)(vitest@5.1.0)

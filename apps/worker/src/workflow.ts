@@ -41,7 +41,7 @@ function prompt_for(
 export function workflow_extension(
 	harness: () => Harness,
 	text_of: (entry: EntryRecord) => string,
-	log: (message: string) => void,
+	log: (kind: string, text: string) => void,
 ) {
 	const Workflow = defineTask<
 		WorkflowInput,
@@ -70,9 +70,15 @@ export function workflow_extension(
 							checkpoint: { ...checkpoint, conversation: created.id },
 						};
 					}, context);
-					log(`step ${checkpoint.index + 1} "${step.name}" started`);
+					log(
+						'step',
+						`step ${checkpoint.index + 1} "${step.name}" started`,
+					);
 				} else {
-					log(`step ${checkpoint.index + 1} "${step.name}" resumed`);
+					log(
+						'step',
+						`step ${checkpoint.index + 1} "${step.name}" resumed`,
+					);
 				}
 
 				const handle = await runtime.conversation(
@@ -96,6 +102,7 @@ export function workflow_extension(
 							? String(settled.reason)
 							: settled.status;
 					log(
+						'step',
 						`step ${checkpoint.index + 1} "${step.name}" failed: ${reason}`,
 					);
 					await runtime.commit(
@@ -129,7 +136,11 @@ export function workflow_extension(
 					...checkpoint.outputs,
 					{ name: step.name, output },
 				];
-				log(`step ${checkpoint.index + 1} "${step.name}" done`);
+				log(
+					'step',
+					`step ${checkpoint.index + 1} "${step.name}" done`,
+				);
+				log('step-output', `${step.name}: ${output}`);
 
 				const next = checkpoint.index + 1;
 				await runtime.commit(
