@@ -1,0 +1,92 @@
+# Werker
+
+Describe the work.
+
+Werker is being built so you can describe a task and have it turned
+into AI agents and a workflow that runs. You say what you want done;
+Werker builds the agents and the steps, then runs them. Instead of
+wiring blocks together by hand, you describe the outcome.
+
+The agents work in sandboxes, where they can run code and produce
+files, rather than only calling APIs. Agents and workflows can be
+combined into software factories: chains of agents that take work from
+a request through to a finished result.
+
+Werker is planned as open source, with self-hosted and managed cloud
+options.
+
+## Current state
+
+This repository is a runnable project scaffold, not a working
+automation service yet. It includes domain, rules, and core packages
+with a small workflow-request contract, executable architecture
+checks, a starter page, a health endpoint, tests, CI, and
+documentation.
+
+Workflow generation, execution, persistence, authentication, and
+billing are not implemented.
+
+## Getting started
+
+Requires Node 24.15+ and pnpm 12. The repository pins the pnpm version
+in `package.json`.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+No service accounts, API keys, or environment files are required for
+the starter.
+
+## Commands
+
+```sh
+pnpm dev           # local development
+pnpm check         # package boundaries, Svelte, and TypeScript
+pnpm lint          # type-aware linting
+pnpm format        # format the repository
+pnpm format:check  # check formatting without changing files
+pnpm test:unit     # boundary checks, package, browser, and Node tests
+pnpm build         # production build
+pnpm start         # run the production Node server
+pnpm verify        # checks, tests, build, and documentation validation
+```
+
+Install Chromium before running browser tests for the first time:
+
+```sh
+pnpm --filter @werker/web exec playwright install chromium
+```
+
+CI installs the browser and runs `pnpm verify`.
+
+## Self-hosting the scaffold
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start
+```
+
+The Node server defaults to port 3000. It needs the build output,
+workspace package files, and installed dependencies.
+
+Optional settings are documented in [.env.example](.env.example). If
+needed, copy it to `.env` at the repository root. `ORIGIN` is read at
+build time; rebuild after changing it. `HOST` and `PORT` are read when
+the production server starts.
+
+`GET /api/health` returns `{"status":"ok"}`. This is a process
+liveness check, not a check of external services.
+
+## Project documentation
+
+- [Documentation index](docs/index.md)
+- [Architecture and current boundaries](docs/architecture.md)
+- [Executable checks](docs/guardrails.md)
+- [Agent guidance](AGENTS.md)
+
+## Licence
+
+[MIT](LICENSE)

@@ -1,0 +1,37 @@
+{
+	"name": "werker",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"dev": "pnpm --filter @werker/web dev",
+		"build": "pnpm --filter @werker/web build",
+		"start": "pnpm --filter @werker/web start",
+		"preview": "pnpm --filter @werker/web preview",
+		"check": "pnpm check:boundaries && pnpm -r check && tsc --noEmit",
+		"check:boundaries": "node tools/checks/run.ts",
+		"lint": "pnpm --filter @werker/web prepare && vp lint",
+		"format": "vp fmt",
+		"format:check": "vp fmt --check",
+		"test:unit": "pnpm test:boundaries && pnpm test:packages && pnpm --filter @werker/web test:unit",
+		"test:boundaries": "node --test tools/checks/*.test.ts",
+		"test:packages": "vp test run --config vitest.packages.config.ts",
+		"test": "pnpm test:unit",
+		"docs:index": "pnpx @wiki0/cli@0.1.0 index",
+		"docs:lint": "pnpx @wiki0/cli@0.1.0 lint",
+		"verify": "pnpm check && pnpm lint && pnpm format:check && pnpm test:unit && pnpm build && pnpm docs:index && pnpm docs:lint"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"svelte": "catalog:",
+		"typescript": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": ">=24.15.0",
+		"pnpm": ">=12.0.0"
+	},
+	"packageManager": "pnpm@12.11.2"
+}

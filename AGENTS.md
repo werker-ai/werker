@@ -1,0 +1,50 @@
+# Working on Werker
+
+Start with the [README](README.md) and
+[documentation index](docs/index.md).
+
+## Current state
+
+Werker is planned as a platform where a user describes a task and it
+is turned into AI agents and a workflow that runs in sandboxes, where
+agents can run code and produce files. Agents and workflows can be
+combined into software factories.
+
+This is a new project scaffold. The workflow engine and its
+integrations have not been implemented, and the design is still
+changing. Describe planned behaviour as planned, rather than implying
+it already works.
+
+## Code
+
+- The web app lives in `apps/web`.
+- Follow the existing Svelte 5 and TypeScript patterns.
+- Keep server-only code in SvelteKit server-only modules.
+- Prefer derived values and event handlers for reactive UI logic.
+- Shared vocabulary lives in `packages/domain`.
+- Deterministic rules live in `packages/rules`.
+- Application use cases live in `packages/core`.
+- Import workspace packages through their declared public exports.
+- Product copy lives in `apps/web/src/lib/messaging.ts`.
+- Keep credentials and local data out of source control and logs.
+
+## Validation
+
+- `pnpm check`: package boundaries, Svelte, and TypeScript.
+- `pnpm check:boundaries`: import and dependency boundaries.
+- `pnpm lint`: type-aware linting.
+- `pnpm format:check`: formatting.
+- `pnpm test:unit`: boundary, package, browser component, and Node
+  tests.
+- `pnpm test:boundaries`: checker regression tests.
+- `pnpm test:packages`: domain/rules/core package tests.
+- `pnpm verify`: the complete CI sequence.
+
+Browser tests use `*.svelte.test.ts`; Node tests use `*.test.ts`.
+Every test needs an assertion. SvelteKit reserves the `+` prefix for
+route files, so test filenames do not use it.
+
+The [architecture notes](docs/architecture.md) distinguish the current
+structure from the intended product.
+[Executable checks](docs/guardrails.md) list exactly what the boundary
+checker enforces.
