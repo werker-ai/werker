@@ -9,8 +9,16 @@ is also the first stage of `pnpm check`, so CI runs it.
 
 ## Enforced boundaries
 
-- Domain cannot depend on or import other Werker workspaces.
-- Rules can depend on and import domain, not other workspaces.
+The policy is `tools/checks/policy.ts`.
+
+- Every workspace must have a policy; a new package without one fails.
+- A workspace may depend on and import only the Werker workspaces its
+  policy lists (see the table in [Architecture](architecture.md)).
+- Third-party packages with an owner may only be declared or imported
+  by that owner: `pg` by `@werkerai/db`, `@earendil-works/pi-ai` by
+  `@werkerai/connections`, other `@earendil-works/*` packages by
+  `@werkerai/runtime`.
+- `.sql` files may only live under `packages/db/`.
 - Production domain and rules modules cannot import Node built-ins.
   Test files can use Node's test and assertion tools.
 - Workspace imports must be declared by the importing workspace.
@@ -20,8 +28,8 @@ is also the first stage of `pnpm check`, so CI runs it.
 - Unknown `@werkerai/*` workspace imports are rejected.
 
 These checks establish package responsibility and import direction.
-They do not impose workflow graph semantics, runtime limits, or
-provider policies.
+They do not impose workflow semantics, runtime limits, or provider
+policies.
 
 ## Implementation
 

@@ -31,6 +31,10 @@ function fixture(
 				'@werkerai/rules': 'workspace:*',
 			},
 		},
+		'packages/db': {
+			name: '@werkerai/db',
+			dependencies: { '@werkerai/domain': 'workspace:*' },
+		},
 		'apps/web': {
 			name: '@werkerai/web',
 			dependencies: { '@werkerai/core': 'workspace:*' },
@@ -221,5 +225,99 @@ await test('reports Svelte parse failures instead of silently skipping a file', 
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
 		/Could not parse imports/,
+	);
+});
+
+const messages = (root: string) =>
+	inspect_boundaries(root).issues.map((issue) => issue.message);
+
+await test('requires every workspace to have a boundary policy', (context) => {
+	const root = fixture(
+		context,
+		{},
+		{ 'packages/db': { name: '@werkerai/unlisted' } },
+	);
+	assert.ok(
+		messages(root).includes(
+			'@werkerai/unlisted has no boundary policy; add it to tools/checks/policy.ts.',
+		),
+	);
+});
+
+await test('apps cannot reach past core into the database package', (context) => {
+	const root = fixture(
+		context,
+		{ 'apps/web/src/index.ts': "import {} from '@werkerai/db';" },
+		{
+			'apps/web': {
+				dependencies: {
+					'@werkerai/core': 'workspace:*',
+					'@werkerai/db': 'workspace:*',
+				},
+			},
+		},
+	);
+	assert.ok(
+		messages(root).includes(
+			'@werkerai/web must not depend on @werkerai/db.',
+		),
+	);
+	assert.ok(
+		messages(root).includes(
+			'@werkerai/web must not import @werkerai/db.',
+		),
+	);
+});
+
+await test('only the database package may use pg', (context) => {
+	const root = fixture(
+		context,
+		{
+			'apps/web/src/index.ts': "import pg from 'pg';",
+			'packages/db/src/index.ts': "import pg from 'pg';",
+		},
+		{ 'packages/core': { dependencies: { pg: '8.0.0' } } },
+	);
+	const found = messages(root).filter((message) =>
+		message.startsWith('pg belongs to @werkerai/db'),
+	);
+	// The web import and the core manifest; the db import is allowed.
+	assert.equal(found.length, 2);
+});
+
+await test('keeps Pi inside the runtime and connections packages', (context) => {
+	const root = fixture(context, {
+		'packages/core/src/index.ts': [
+			"import {} from '@earendil-works/pi-durable';",
+			"import {} from '@earendil-works/pi-ai/providers/openai';",
+		].join('\n'),
+	});
+	assert.ok(
+		messages(root).some((message) =>
+			message.startsWith(
+				'@earendil-works/pi-durable belongs to @werkerai/runtime',
+			),
+		),
+	);
+	assert.ok(
+		messages(root).some((message) =>
+			message.startsWith(
+				'@earendil-works/pi-ai belongs to @werkerai/connections',
+			),
+		),
+	);
+});
+
+await test('SQL files live only in the database package', (context) => {
+	const root = fixture(context, {
+		'packages/db/sql/001_init.sql': 'SELECT 1;',
+		'apps/web/src/schema.sql': 'SELECT 1;',
+	});
+	const issues = inspect_boundaries(root).issues.filter((issue) =>
+		issue.message.startsWith('SQL belongs under packages/db/'),
+	);
+	assert.deepEqual(
+		issues.map((issue) => issue.file),
+		['apps/web/src/schema.sql'],
 	);
 });

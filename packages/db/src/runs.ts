@@ -1,0 +1,182 @@
+import type {
+	RunDetail,
+	RunEvent,
+	RunOutcome,
+	RunSummary,
+	WorkflowInput,
+} from '@werkerai/domain';
+import type { Db } from './client.ts';
+
+/** Channel a trigger notifies when a run is queued. */
+export const RUNS_QUEUED_CHANNEL = 'runs_queued';
+/** Channel notified with a run ID on each event or status change. */
+export const RUN_EVENTS_CHANNEL = 'run_events';
+
+export type ClaimedRun = {
+	run_id: string;
+	run_tenant_id: string;
+	run_attempts: number;
+};
+
+export type RunForExecution = {
+	id: string;
+	model_id: string;
+	instructions: string;
+	workflow: WorkflowInput | null;
+	adapter: string;
+	base_url: string | null;
+	secret_ref: string | null;
+};
+
+/** Claims the next queued run, or one whose lease expired, across tenants. */
+export async function claim_next_run(db: Db, lease: string) {
+	const { rows } = await db.query<ClaimedRun>(
+		'SELECT * FROM claim_next_run($1::interval)',
+		[lease],
+	);
+	return rows[0] ?? null;
+}
+
+export function get_run_for_execution(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<RunForExecution>(
+			`SELECT r.id, r.model_id, r.instructions, r.workflow,
+			        c.adapter, c.base_url, c.secret_ref
+			 FROM runs r JOIN connections c ON c.id = r.connection_id
+			 WHERE r.id = $1`,
+			[run_id],
+		);
+		return rows[0];
+	});
+}
+
+export function renew_run_lease(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	lease: string,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		client.query(
+			`UPDATE runs SET lease_until = now() + $2::interval
+			 WHERE id = $1 AND status = 'running'`,
+			[run_id, lease],
+		),
+	);
+}
+
+export function finish_run(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	outcome: Omit<RunOutcome, 'status'> & { status: 'done' | 'failed' },
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		client.query(
+			`UPDATE runs SET status = $2, result = $3, error = $4,
+			        finished_at = now(), lease_until = NULL
+			 WHERE id = $1`,
+			[
+				run_id,
+				outcome.status,
+				outcome.result,
+				outcome.error?.slice(0, 2000) ?? null,
+			],
+		),
+	);
+}
+
+export function insert_run_event(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	kind: string,
+	text: string,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		client.query(
+			`INSERT INTO run_events (run_id, tenant_id, kind, text)
+			 VALUES ($1, $2, $3, $4)`,
+			[run_id, tenant_id, kind, text],
+		),
+	);
+}
+
+export function insert_run(
+	db: Db,
+	tenant_id: string,
+	run: {
+		model_id: string;
+		instructions: string;
+		workflow: WorkflowInput | null;
+	},
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const connection = await client.query<{ id: string }>(
+			'SELECT id FROM connections ORDER BY created_at LIMIT 1',
+		);
+		const connection_id = connection.rows[0]?.id;
+		if (!connection_id) throw new Error('Tenant has no connection');
+		const { rows } = await client.query<{ id: string }>(
+			`INSERT INTO runs
+			   (tenant_id, connection_id, model_id, instructions, workflow)
+			 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+			[
+				tenant_id,
+				connection_id,
+				run.model_id,
+				run.instructions,
+				run.workflow,
+			],
+		);
+		return rows[0]!.id;
+	});
+}
+
+export function list_runs(db: Db, tenant_id: string) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<RunSummary>(
+			`SELECT id, status, instructions, attempts,
+			        queued_at::text, workflow IS NOT NULL AS is_workflow
+			 FROM runs ORDER BY queued_at DESC LIMIT 50`,
+		);
+		return rows;
+	});
+}
+
+export function get_run(db: Db, tenant_id: string, run_id: string) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<RunDetail>(
+			`SELECT id, status, instructions, attempts, model_id, result,
+			        error, queued_at::text, workflow IS NOT NULL AS is_workflow
+			 FROM runs WHERE id = $1`,
+			[run_id],
+		);
+		return rows[0];
+	});
+}
+
+/** Events after `after`, plus the run's current outcome. */
+export function read_run_events(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	after: number,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const events = await client.query<RunEvent>(
+			`SELECT id::int, at::text, kind, text FROM run_events
+			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
+			[run_id, after],
+		);
+		const run = await client.query<RunOutcome>(
+			'SELECT status, result, error FROM runs WHERE id = $1',
+			[run_id],
+		);
+		return { events: events.rows, run: run.rows[0] };
+	});
+}

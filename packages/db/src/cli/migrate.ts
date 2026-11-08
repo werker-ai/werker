@@ -1,8 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { create_pool, OWNER_URL } from './db.ts';
+import pg from 'pg';
+import { local_owner_url } from '../client.ts';
 
-const directory = new URL('../sql/', import.meta.url);
-const pool = create_pool(OWNER_URL);
+const directory = new URL('../../sql/', import.meta.url);
+const pool = new pg.Pool({
+	connectionString:
+		process.env.WERKER_OWNER_DATABASE_URL ??
+		local_owner_url(process.env.POSTGRES_PORT),
+});
 
 await pool.query(
 	`CREATE TABLE IF NOT EXISTS schema_migrations (

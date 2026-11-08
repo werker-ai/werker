@@ -2,7 +2,7 @@ import {
 	bind_capabilities,
 	create_tool_registry,
 	type CapabilityImplementation,
-} from '@werkerai/core';
+} from '@werkerai/connections';
 import { expect, test } from 'vitest';
 
 const echo_classifier: CapabilityImplementation = {

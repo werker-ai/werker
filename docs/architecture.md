@@ -7,10 +7,14 @@ title: Werker architecture
 ## Workspace structure
 
 ```text
-apps/web/              SvelteKit transport, UI, and Node server
-packages/domain/       Shared runtime-agnostic vocabulary
+apps/web/              SvelteKit UI and Node server; calls core
+apps/worker/           Starts the run engine; enqueue script
+packages/domain/       Shared types; no dependencies
 packages/rules/        Deterministic decisions over domain values
-packages/core/         Application use cases
+packages/db/           Postgres access, migrations, row-level security
+packages/connections/  Provider adapters, secrets, capability bindings
+packages/core/         Use cases the apps call
+packages/runtime/      Run engine: queue claims, Pi harness, workflows
 tools/checks/          Executable package and import boundaries
 docs/                  Architecture and development documentation
 ```
@@ -21,54 +25,54 @@ is `werker.cloud`.
 Workspace package imports use their public `package.json` exports.
 Source entrypoints are under each package's `src/index.ts`.
 
-## Domain
+## Dependency direction
 
-[@werkerai/domain](../packages/domain/README.md) owns the
-`WorkflowRequest` type. Its only field is the plain-language
-instructions. There is no workflow graph, agent schema, run lifecycle,
-or persistence model yet.
+| Workspace   | May depend on                  |
+| ----------- | ------------------------------ |
+| domain      | nothing                        |
+| rules       | domain                         |
+| db          | domain                         |
+| connections | domain, rules                  |
+| core        | domain, rules, db              |
+| runtime     | domain, rules, db, connections |
+| web         | core, domain                   |
+| worker      | runtime, core, domain          |
 
-It also owns the connection, capability, binding and tool descriptor
-types described in
-[Connections, capabilities and tools](capabilities.md).
+Each workspace may depend only on the workspaces its policy lists in
+`tools/checks/policy.ts`, and third-party packages with an owner are
+used only by that owner: `pg` by db, `@earendil-works/pi-ai` by
+connections, other `@earendil-works/*` packages by runtime. SQL lives
+only in `packages/db`. See
+[Executable boundary checks](guardrails.md).
 
-Domain has no dependencies on other Werker workspaces.
+## Packages
 
-## Rules
+- **[domain](../packages/domain/README.md):** workflow requests, runs
+  and run events, connections and capabilities. Types only.
+- **[rules](../packages/rules/README.md):**
+  `has_workflow_instructions` and `unmet_capabilities`.
+- **[db](../packages/db/README.md):** `create_db` (pool, tenant-scoped
+  transactions, a shared `LISTEN` connection), the run queries and the
+  migration, seed and RLS-check scripts.
+- **[connections](../packages/connections/README.md):** `models_for`
+  (a pi-ai model collection whose keys come from a connection),
+  `bind_capabilities` and `create_tool_registry`
+  ([design](capabilities.md)).
+- **[core](../packages/core/README.md):** `queue_run`, `list_runs`,
+  `get_run`, `read_run_events`, `watch_run`, `connect_database` and
+  the development tenant lookup.
+- **[runtime](../packages/runtime/README.md):** `start_worker`, which
+  claims runs, runs them in Pi Durable and records run events; the
+  durable workflow task.
 
-[@werkerai/rules](../packages/rules/README.md) owns deterministic
-decisions. It may depend on domain, but not core or application code.
+## Apps
 
-The starter rule, `has_workflow_instructions`, distinguishes a
-non-blank instruction from an empty request. `unmet_capabilities`
-lists the capabilities a program needs that are missing or at a
-different version. No length limits, execution policies, provider
-choices, or billing rules are defined.
-
-## Core
-
-[@werkerai/core](../packages/core/README.md) composes domain contracts
-and rules into application use cases.
-
-Currently `prepare_workflow_request` trims instructions and rejects an
-empty request. It does not create workflow steps, call a model, or
-execute anything.
-
-`create_tool_registry` and `bind_capabilities` hold the tool registry
-and turn operator bindings into tools. No concrete adapters exist yet.
-
-Core can gain dependencies on implementation packages as those
-capabilities are built. The checker does not invent an allowlist of
-future providers or runtime services.
-
-## Web
-
-`apps/web` owns SvelteKit routes and presentation. It declares core as
-its application-layer dependency. No workflow route or form is
-connected yet.
-
-The starter page reads copy from `apps/web/src/lib/messaging.ts`.
-`GET /api/health` reports process liveness only.
+- `apps/web`: the starter page, `/runs` and `/runs/<id>` with a live
+  event stream ([details](spike-first-run.md#live-run-view)). Product
+  copy lives in `apps/web/src/lib/messaging.ts`. `GET /api/health`
+  reports process liveness only.
+- `apps/worker`: `src/main.ts` starts the run engine; `src/enqueue.ts`
+  queues a run or workflow.
 
 ## Tooling and checks
 
@@ -96,7 +100,9 @@ checks, and root tooling type checks.
 
 ## Configuration and deployment
 
-No environment configuration is required for the starter.
+Local development uses Postgres from `compose.yaml` (`pnpm db:up`,
+port 54329). The worker reads model keys from the root `.env` through
+`nopeek`.
 
 SvelteKit configuration lives in `apps/web/vite.config.ts`. The
 optional root `.env` is read during development and builds, and loaded
@@ -110,6 +116,7 @@ non-secret examples.
 ## Product direction
 
 Werker is intended to scaffold and run workflows from instructions,
-with self-hosted and managed cloud options. Workflow generation,
-execution, scheduling, storage, authentication, provider integration,
-and billing are not implemented.
+with self-hosted and managed cloud options. Runs and workflows execute
+in a spike-quality engine; workflow generation, scheduling,
+authentication, stored secrets, sandboxes and billing are not
+implemented.

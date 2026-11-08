@@ -1,4 +1,5 @@
-import { create_pool, OWNER_URL } from './db.ts';
+import pg from 'pg';
+import { local_owner_url } from '../client.ts';
 
 // Operator action: create two tenants, each with one AI connection.
 // secret_ref "env:NAME" is a spike shortcut for a stored secret.
@@ -15,7 +16,11 @@ const tenants = [
 	},
 ];
 
-const pool = create_pool(OWNER_URL);
+const pool = new pg.Pool({
+	connectionString:
+		process.env.WERKER_OWNER_DATABASE_URL ??
+		local_owner_url(process.env.POSTGRES_PORT),
+});
 for (const tenant of tenants) {
 	const existing = await pool.query<{ id: string }>(
 		'SELECT id FROM tenants WHERE name = $1',

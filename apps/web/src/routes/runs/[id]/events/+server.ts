@@ -1,6 +1,10 @@
 import { error } from '@sveltejs/kit';
-import { dev_tenant, subscribe } from '#lib/server/db.js';
-import { FINISHED, read_run_events } from '#lib/server/runs.js';
+import { db, dev_tenant } from '#lib/server/db.js';
+import {
+	is_finished,
+	read_run_events,
+	watch_run,
+} from '@werkerai/core';
 import type { RequestHandler } from './$types';
 
 const FALLBACK_POLL_MS = 30_000;
@@ -18,7 +22,12 @@ export const GET: RequestHandler = async ({
 }) => {
 	const tenant_id = await dev_tenant(url);
 	let after = Number(url.searchParams.get('after') ?? 0);
-	const first = await read_run_events(tenant_id, params.id, after);
+	const first = await read_run_events(
+		db,
+		tenant_id,
+		params.id,
+		after,
+	);
 	if (!first.run) error(404, 'Not found');
 
 	const encoder = new TextEncoder();
@@ -48,7 +57,7 @@ export const GET: RequestHandler = async ({
 					last_status = status;
 					send('run-status', batch.run);
 				}
-				if (batch.run && FINISHED.has(batch.run.status)) cleanup();
+				if (batch.run && is_finished(batch.run.status)) cleanup();
 			};
 
 			const pump = async () => {
@@ -62,7 +71,7 @@ export const GET: RequestHandler = async ({
 					do {
 						again = false;
 						deliver(
-							await read_run_events(tenant_id, params.id, after),
+							await read_run_events(db, tenant_id, params.id, after),
 						);
 					} while (again && !closed);
 				} catch {
@@ -72,7 +81,8 @@ export const GET: RequestHandler = async ({
 				}
 			};
 
-			const unsubscribe = await subscribe(
+			const unsubscribe = await watch_run(
+				db,
 				params.id,
 				() => void pump(),
 			);

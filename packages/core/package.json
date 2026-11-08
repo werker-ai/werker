@@ -10,10 +10,12 @@
 		"check": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@werkerai/db": "workspace:*",
 		"@werkerai/domain": "workspace:*",
 		"@werkerai/rules": "workspace:*"
 	},
 	"devDependencies": {
+		"@types/node": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	}

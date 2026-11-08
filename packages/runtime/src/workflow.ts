@@ -7,8 +7,8 @@ import {
 	type Harness,
 } from '@earendil-works/pi-durable';
 
-export type WorkflowStep = { name: string; instructions: string };
-export type WorkflowInput = { steps: WorkflowStep[] };
+import type { WorkflowInput, WorkflowStep } from '@werkerai/domain';
+
 type StepOutput = { name: string; output: string };
 type Checkpoint = {
 	phase: 'step';

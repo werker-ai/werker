@@ -16,8 +16,9 @@ This is an early design and will change as code is built on it.
 - **Capability** (`CapabilityRef`): a contract Werker owns, identified
   by name and version, such as a classifier or a reasoning call. A
   provider's own request format does not leak into it.
-- **Implementation** (`CapabilityImplementation` in `@werkerai/core`):
-  code that serves one capability version through one adapter.
+- **Implementation** (`CapabilityImplementation` in
+  `@werkerai/connections`): code that serves one capability version
+  through one adapter.
 - **Binding** (`CapabilityBinding`): the operator's choice of
   connection for a capability.
 - **Tool** (`Tool`, `create_tool_registry`): what programs call. Bound

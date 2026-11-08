@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
+import pg from 'pg';
 import {
-	APP_URL,
-	create_pool,
-	OWNER_URL,
-	with_tenant,
-} from './db.ts';
+	create_db,
+	local_app_url,
+	local_owner_url,
+} from '../client.ts';
 
 // Checks that the app role only sees its tenant's rows.
-const owner = create_pool(OWNER_URL);
+const port = process.env.POSTGRES_PORT;
+const owner = new pg.Pool({
+	connectionString:
+		process.env.WERKER_OWNER_DATABASE_URL ?? local_owner_url(port),
+});
 const { rows: tenants } = await owner.query<{
 	id: string;
 	name: string;
@@ -32,13 +36,15 @@ const [a, b] = tenants as [
 const total_for = (id: string) =>
 	Number(counts.find((row) => row.tenant_id === id)?.count ?? 0);
 
-const app = create_pool(APP_URL);
+const app = create_db(
+	process.env.WERKER_DATABASE_URL ?? local_app_url(port),
+);
 
 const unscoped = await app.query('SELECT id FROM runs');
 assert.equal(unscoped.rowCount, 0, 'no tenant set: no rows');
 
 for (const tenant of [a, b]) {
-	await with_tenant(app, tenant.id, async (client) => {
+	await app.with_tenant(tenant.id, async (client) => {
 		const { rows } = await client.query<{ tenant_id: string }>(
 			'SELECT tenant_id FROM runs',
 		);
@@ -53,7 +59,7 @@ const a_connection = connections.find(
 );
 assert.ok(a_connection, 'tenant-a has a connection');
 
-const b_sees_a_connection = await with_tenant(app, b.id, (client) =>
+const b_sees_a_connection = await app.with_tenant(b.id, (client) =>
 	client.query('SELECT id FROM connections WHERE id = $1', [
 		a_connection.id,
 	]),
@@ -66,7 +72,7 @@ assert.equal(
 console.log("tenant-b cannot read tenant-a's connection");
 
 await assert.rejects(
-	with_tenant(app, b.id, (client) =>
+	app.with_tenant(b.id, (client) =>
 		client.query(
 			`INSERT INTO runs (tenant_id, connection_id, model_id, instructions)
 			 VALUES ($1, $2, 'x', 'x')`,
@@ -77,5 +83,5 @@ await assert.rejects(
 	'inserting a row for another tenant is refused',
 );
 console.log('cross-tenant insert refused');
-await app.end();
+await app.close();
 console.log('RLS check passed');

@@ -1,0 +1,24 @@
+{
+	"name": "@werkerai/runtime",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@earendil-works/chord": "catalog:",
+		"@earendil-works/pi-codemode": "catalog:",
+		"@earendil-works/pi-durable": "catalog:",
+		"@werkerai/connections": "workspace:*",
+		"@werkerai/db": "workspace:*",
+		"@werkerai/domain": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:"
+	}
+}

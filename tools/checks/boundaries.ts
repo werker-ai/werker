@@ -8,6 +8,11 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
+import {
+	external_owners,
+	sql_owner,
+	workspace_policy,
+} from './policy.ts';
 import { collect_imports } from './source.ts';
 
 type Manifest = {
@@ -30,10 +35,41 @@ export type BoundaryIssue = {
 	message: string;
 };
 
-const dependency_policy: Record<string, readonly string[]> = {
-	'@werkerai/domain': [],
-	'@werkerai/rules': ['@werkerai/domain'],
-};
+/** The npm package a bare import specifier refers to. */
+function package_of(specifier: string) {
+	const parts = specifier.split('/');
+	return specifier.startsWith('@')
+		? parts.slice(0, 2).join('/')
+		: parts[0]!;
+}
+
+/** Why `workspace` may not use third-party `name`, or undefined. */
+function external_violation(workspace: string, name: string) {
+	for (const rule of external_owners) {
+		const matches =
+			typeof rule.package === 'string'
+				? rule.package === name
+				: rule.package.test(name);
+		if (!matches) continue;
+		// The first matching rule decides, so specific rules come first.
+		return rule.owners.includes(workspace)
+			? undefined
+			: `${name} belongs to ${rule.owners.join(', ')}: ${rule.reason}.`;
+	}
+	return undefined;
+}
+
+function sql_files(directory: string): string[] {
+	if (!existsSync(directory)) return [];
+	return readdirSync(directory, { withFileTypes: true }).flatMap(
+		(entry) => {
+			if (ignored.has(entry.name)) return [];
+			const path = resolve(directory, entry.name);
+			if (entry.isDirectory()) return sql_files(path);
+			return extname(path) === '.sql' ? [path] : [];
+		},
+	);
+}
 
 const ignored = new Set([
 	'node_modules',
@@ -131,17 +167,35 @@ export function inspect_boundaries(root: string) {
 			...manifest.optionalDependencies,
 			...manifest.peerDependencies,
 		};
-		const allowed = dependency_policy[manifest.name];
+		const policy = workspace_policy[manifest.name];
+		const allowed = policy?.workspaces;
 		const manifest_file = relative(
 			root,
 			resolve(path, 'package.json'),
 		);
+		if (!policy) {
+			issues.push({
+				file: manifest_file,
+				line: 1,
+				message: `${manifest.name} has no boundary policy; add it to tools/checks/policy.ts.`,
+			});
+		}
 		for (const name of Object.keys(dependencies)) {
 			if (allowed && packages.has(name) && !allowed.includes(name)) {
 				issues.push({
 					file: manifest_file,
 					line: 1,
 					message: `${manifest.name} must not depend on ${name}.`,
+				});
+			}
+			const external = packages.has(name)
+				? undefined
+				: external_violation(manifest.name, name);
+			if (external) {
+				issues.push({
+					file: manifest_file,
+					line: 1,
+					message: external,
 				});
 			}
 		}
@@ -179,7 +233,7 @@ export function inspect_boundaries(root: string) {
 					continue;
 				}
 				if (
-					allowed &&
+					policy?.runtime_agnostic &&
 					isBuiltin(specifier) &&
 					!/\.(test|spec)\.[jt]sx?$/.test(file)
 				) {
@@ -188,7 +242,16 @@ export function inspect_boundaries(root: string) {
 						`${manifest.name} is runtime-agnostic; Node built-ins belong outside domain and rules.`,
 					);
 				}
-				if (!specifier.startsWith('@werkerai/')) continue;
+				if (!specifier.startsWith('@werkerai/')) {
+					const external = isBuiltin(specifier)
+						? undefined
+						: external_violation(
+								manifest.name,
+								package_of(specifier),
+							);
+					if (external) report(line, external);
+					continue;
+				}
 				const parts = specifier.split('/');
 				const name = parts.slice(0, 2).join('/');
 				const target = packages.get(name);
@@ -224,6 +287,16 @@ export function inspect_boundaries(root: string) {
 					);
 				}
 			}
+		}
+	}
+	for (const file of sql_files(root)) {
+		const path = relative(root, file);
+		if (!path.startsWith(sql_owner)) {
+			issues.push({
+				file: path,
+				line: 1,
+				message: `SQL belongs under ${sql_owner}; schema and migrations are owned by @werkerai/db.`,
+			});
 		}
 	}
 	return { issues, source_count };

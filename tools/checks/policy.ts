@@ -1,0 +1,95 @@
+/**
+ * Package boundaries, enforced by `pnpm check:boundaries`.
+ *
+ * Every workspace must appear here. `workspaces` lists the Werker
+ * packages it may depend on and import; anything else is a violation.
+ * Add a package by giving it a policy, and widen a policy only when the
+ * dependency direction is intended.
+ */
+export type WorkspacePolicy = {
+	/** Werker workspaces this one may depend on and import. */
+	readonly workspaces: readonly string[];
+	/** No Node built-ins outside tests: the code must run anywhere. */
+	readonly runtime_agnostic?: boolean;
+};
+
+export const workspace_policy: Readonly<
+	Record<string, WorkspacePolicy>
+> = {
+	// Repository tooling (tools/, root *.config.ts).
+	werker: { workspaces: [] },
+
+	// Shared vocabulary: types only, no dependencies.
+	'@werkerai/domain': { workspaces: [], runtime_agnostic: true },
+	// Deterministic decisions over domain values.
+	'@werkerai/rules': {
+		workspaces: ['@werkerai/domain'],
+		runtime_agnostic: true,
+	},
+	// Postgres access, migrations and row-level security.
+	'@werkerai/db': { workspaces: ['@werkerai/domain'] },
+	// Provider adapters, secrets, capability bindings, tool registry.
+	'@werkerai/connections': {
+		workspaces: ['@werkerai/domain', '@werkerai/rules'],
+	},
+	// Use cases the apps call.
+	'@werkerai/core': {
+		workspaces: [
+			'@werkerai/domain',
+			'@werkerai/rules',
+			'@werkerai/db',
+		],
+	},
+	// The run engine: queue claims, the Pi harness, workflows.
+	'@werkerai/runtime': {
+		workspaces: [
+			'@werkerai/domain',
+			'@werkerai/rules',
+			'@werkerai/db',
+			'@werkerai/connections',
+		],
+	},
+
+	// Apps stay thin: they call use cases, or start the runtime.
+	'@werkerai/web': {
+		workspaces: ['@werkerai/core', '@werkerai/domain'],
+	},
+	'@werkerai/worker': {
+		workspaces: [
+			'@werkerai/runtime',
+			'@werkerai/core',
+			'@werkerai/domain',
+		],
+	},
+};
+
+/**
+ * Third-party packages that belong to one layer. Only the listed
+ * workspaces may depend on or import them; everyone else goes through
+ * that layer's public API.
+ */
+export const external_owners: readonly {
+	readonly package: string | RegExp;
+	readonly owners: readonly string[];
+	readonly reason: string;
+}[] = [
+	{
+		package: 'pg',
+		owners: ['@werkerai/db'],
+		reason: 'database access goes through @werkerai/db',
+	},
+	{
+		package: '@earendil-works/pi-ai',
+		owners: ['@werkerai/connections'],
+		reason:
+			'model providers are reached through @werkerai/connections',
+	},
+	{
+		package: /^@earendil-works\//,
+		owners: ['@werkerai/runtime'],
+		reason: 'the Pi harness is contained in @werkerai/runtime',
+	},
+];
+
+/** SQL (schema, migrations, seeds) lives only under this directory. */
+export const sql_owner = 'packages/db/';

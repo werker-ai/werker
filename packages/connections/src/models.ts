@@ -9,10 +9,11 @@ import { fireworksProvider } from '@earendil-works/pi-ai/providers/fireworks';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { typesafeProvider } from '@earendil-works/pi-ai/providers/typesafe';
 
-export type ConnectionRow = {
+/** The parts of a connection needed to reach its provider. */
+export type ModelConnection = {
 	adapter: string;
-	base_url: string | null;
-	secret_ref: string | null;
+	base_url?: string | null;
+	secret_ref?: string | null;
 };
 
 const providers = {
@@ -24,7 +25,9 @@ const providers = {
  * Resolves a connection's secret. "env:NAME" is a spike shortcut for a
  * stored, encrypted secret.
  */
-function resolve_secret(ref: string | null): string | undefined {
+function resolve_secret(
+	ref: string | null | undefined,
+): string | undefined {
 	if (!ref) return undefined;
 	if (ref.startsWith('env:')) return process.env[ref.slice(4)];
 	throw new Error(`Unsupported secret reference: ${ref}`);
@@ -64,7 +67,7 @@ const no_ambient_auth: AuthContext = {
  * A pi-ai model collection serving one connection. The classifier is
  * an operator capability here, resolved the same way.
  */
-export function models_for(connection: ConnectionRow) {
+export function models_for(connection: ModelConnection) {
 	const create =
 		providers[connection.adapter as keyof typeof providers];
 	if (!create) {

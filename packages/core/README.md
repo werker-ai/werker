@@ -1,15 +1,10 @@
 # @werkerai/core
 
-Application use cases composed from domain contracts and rules.
+Use cases the apps call, composed from db, rules and domain.
 
-Currently exports `prepare_workflow_request`. It trims the submitted
-instructions and rejects an empty request using the rules package. It
-does not generate workflow steps or launch agents.
-
-`create_tool_registry` holds everything a program can call.
-`bind_capabilities` turns operator bindings into tools through
-capability implementations. See
-[Connections, capabilities and tools](../../docs/capabilities.md).
-
-Import through `@werkerai/core`. The web app declares this package as
-its application-layer dependency. No workflow route is connected yet.
+- `queue_run`: queue one agent run or a workflow (validated).
+- `list_runs`, `get_run`, `read_run_events`, `watch_run`,
+  `is_finished`: reading runs and following them live.
+- `connect_database`, `resolve_dev_tenant`: connection setup and the
+  development stand-in for sign-in.
+- `prepare_workflow_request`: trims and validates instructions.

@@ -17,13 +17,17 @@ it already works.
 
 ## Code
 
-- The web app lives in `apps/web`.
+- Package boundaries are enforced: `tools/checks/policy.ts` lists what
+  each workspace may depend on. Put code in the package that owns it
+  ([architecture](docs/architecture.md)); change a policy only when
+  the new dependency direction is intended.
+- Apps stay thin: `apps/web` calls `packages/core`; `apps/worker`
+  starts `packages/runtime`.
+- Postgres (`pg`) and SQL only in `packages/db`; pi-ai only in
+  `packages/connections`; Pi Durable only in `packages/runtime`.
 - Follow the existing Svelte 5 and TypeScript patterns.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
-- Shared vocabulary lives in `packages/domain`.
-- Deterministic rules live in `packages/rules`.
-- Application use cases live in `packages/core`.
 - Import workspace packages through their declared public exports.
 - Product copy lives in `apps/web/src/lib/messaging.ts`.
 - Keep credentials and local data out of source control and logs.
@@ -39,7 +43,7 @@ it already works.
 - `pnpm test:unit`: boundary, package, browser component, and Node
   tests.
 - `pnpm test:boundaries`: checker regression tests.
-- `pnpm test:packages`: domain/rules/core package tests.
+- `pnpm test:packages`: package tests.
 - `pnpm verify`: the complete CI sequence.
 
 Browser tests use `*.svelte.test.ts`; Node tests use `*.test.ts`.

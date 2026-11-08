@@ -7,14 +7,22 @@ import {
 } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
+import { models_for } from '@werkerai/connections';
+import {
+	claim_next_run,
+	finish_run,
+	get_run_for_execution,
+	insert_run_event,
+	renew_run_lease,
+	RUNS_QUEUED_CHANNEL,
+	type ClaimedRun,
+	type Db,
+} from '@werkerai/db';
 import { mkdirSync } from 'node:fs';
-import pg from 'pg';
-import { models_for, type ConnectionRow } from './connections.ts';
-import { APP_URL, create_pool, with_tenant } from './db.ts';
+import { join } from 'node:path';
 import {
 	workflow_extension,
 	WORKFLOW_TASK,
-	type WorkflowInput,
 	type WorkflowResult,
 } from './workflow.ts';
 
@@ -22,22 +30,10 @@ const context = BACKGROUND_CONTEXT;
 const LEASE = '30 seconds';
 const LEASE_RENEW_MS = 10_000;
 const FALLBACK_POLL_MS = 30_000;
-const RUNS_DIR = new URL('../../../data/runs/', import.meta.url);
-mkdirSync(RUNS_DIR, { recursive: true });
 
-const pool = create_pool(APP_URL);
-let draining = false;
-
-type Claimed = {
-	run_id: string;
-	run_tenant_id: string;
-	run_attempts: number;
-};
-type RunRow = ConnectionRow & {
-	id: string;
-	model_id: string;
-	instructions: string;
-	workflow: WorkflowInput | null;
+export type WorkerOptions = {
+	/** Directory for each run's durable storage file. */
+	runs_dir: string;
 };
 
 function log(run_id: string, message: string) {
@@ -46,36 +42,7 @@ function log(run_id: string, message: string) {
 	);
 }
 
-/**
- * Logs a run event and stores it for live views. Writes are chained per
- * run so events keep their order.
- */
-function recorder(tenant_id: string, run_id: string) {
-	let chain = Promise.resolve();
-	const record = (kind: string, text: string) => {
-		log(
-			run_id,
-			kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
-		);
-		chain = chain
-			.then(() =>
-				with_tenant(pool, tenant_id, (client) =>
-					client.query(
-						`INSERT INTO run_events (run_id, tenant_id, kind, text)
-						 VALUES ($1, $2, $3, $4)`,
-						[run_id, tenant_id, kind, text],
-					),
-				),
-			)
-			.then(
-				() => {},
-				(error) => log(run_id, `event write failed: ${error}`),
-			);
-	};
-	return { record, flushed: () => chain };
-}
-
-function text_of(entry: EntryRecord): string {
+export function text_of(entry: EntryRecord): string {
 	return (entry.model ?? [])
 		.flatMap((message) =>
 			typeof message.content === 'string'
@@ -95,40 +62,61 @@ function text_of(entry: EntryRecord): string {
 		.trim();
 }
 
-async function claim(): Promise<Claimed | null> {
-	const { rows } = await pool.query<Claimed>(
-		'SELECT * FROM claim_next_run($1::interval)',
-		[LEASE],
-	);
-	return rows[0] ?? null;
+/**
+ * Logs a run event and stores it for live views. Writes are chained per
+ * run so events keep their order.
+ */
+function recorder(db: Db, tenant_id: string, run_id: string) {
+	let chain = Promise.resolve();
+	const record = (kind: string, text: string) => {
+		log(
+			run_id,
+			kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
+		);
+		chain = chain
+			.then(() => insert_run_event(db, tenant_id, run_id, kind, text))
+			.then(
+				() => {},
+				(error) => log(run_id, `event write failed: ${error}`),
+			);
+	};
+	return { record, flushed: () => chain };
 }
 
-async function execute(claimed: Claimed) {
+async function execute(
+	db: Db,
+	options: WorkerOptions,
+	claimed: ClaimedRun,
+) {
 	const { run_id, run_tenant_id: tenant_id, run_attempts } = claimed;
-	const events = recorder(tenant_id, run_id);
+	const events = recorder(db, tenant_id, run_id);
 	events.record('status', `claimed (attempt ${run_attempts})`);
 
+	// Final events are flushed before the status changes, so live views
+	// that close on a final status do not miss them.
+	const finish = async (
+		status: 'done' | 'failed',
+		message: string,
+		result: string | null,
+		error: string | null,
+	) => {
+		events.record('status', message);
+		await events.flushed();
+		await finish_run(db, tenant_id, run_id, {
+			status,
+			result,
+			error,
+		});
+	};
+
 	const renew = setInterval(() => {
-		void with_tenant(pool, tenant_id, (client) =>
-			client.query(
-				`UPDATE runs SET lease_until = now() + $2::interval
-				 WHERE id = $1 AND status = 'running'`,
-				[run_id, LEASE],
-			),
-		).catch((error) => log(run_id, `lease renewal failed: ${error}`));
+		void renew_run_lease(db, tenant_id, run_id, LEASE).catch(
+			(error) => log(run_id, `lease renewal failed: ${error}`),
+		);
 	}, LEASE_RENEW_MS);
 
 	try {
-		const run = await with_tenant(pool, tenant_id, async (client) => {
-			const { rows } = await client.query<RunRow>(
-				`SELECT r.id, r.model_id, r.instructions, r.workflow,
-				        c.adapter, c.base_url, c.secret_ref
-				 FROM runs r JOIN connections c ON c.id = r.connection_id
-				 WHERE r.id = $1`,
-				[run_id],
-			);
-			return rows[0];
-		});
+		const run = await get_run_for_execution(db, tenant_id, run_id);
 		if (!run) throw new Error('Run not visible to its tenant');
 
 		const registry = createRegistry();
@@ -147,7 +135,7 @@ async function execute(claimed: Claimed) {
 		);
 		registry.install(workflow.extension);
 		const storage = await openNodeSqliteStorage(
-			new URL(`${run_id}.sqlite`, RUNS_DIR).pathname,
+			join(options.runs_dir, `${run_id}.sqlite`),
 		);
 		const harness = await Harness.open(
 			storage,
@@ -204,17 +192,18 @@ async function execute(claimed: Claimed) {
 					const result = outcome.result.outputs
 						.map((o) => `## ${o.name}\n${o.output}`)
 						.join('\n\n');
-					events.record('status', 'workflow done');
-					await events.flushed();
-					await finish(tenant_id, run_id, 'done', result, null);
+					await finish('done', 'workflow done', result, null);
 				} else {
 					const reason =
 						outcome.status === 'failed'
 							? outcome.error.message
 							: outcome.status;
-					events.record('status', `workflow failed: ${reason}`);
-					await events.flushed();
-					await finish(tenant_id, run_id, 'failed', null, reason);
+					await finish(
+						'failed',
+						`workflow failed: ${reason}`,
+						null,
+						reason,
+					);
 				}
 				return;
 			}
@@ -239,18 +228,18 @@ async function execute(claimed: Claimed) {
 					context,
 				);
 				const answer = page.items[0];
-				const result = answer ? text_of(answer) : '';
-				events.record('status', 'done');
-				await events.flushed();
-				await finish(tenant_id, run_id, 'done', result, null);
+				await finish(
+					'done',
+					'done',
+					answer ? text_of(answer) : '',
+					null,
+				);
 			} else {
 				const reason =
 					'reason' in settled
 						? String(settled.reason)
 						: settled.status;
-				events.record('status', `failed: ${reason}`);
-				await events.flushed();
-				await finish(tenant_id, run_id, 'failed', null, reason);
+				await finish('failed', `failed: ${reason}`, null, reason);
 			}
 		} finally {
 			await harness.close(context);
@@ -258,62 +247,44 @@ async function execute(claimed: Claimed) {
 	} catch (error) {
 		const message =
 			error instanceof Error ? error.message : String(error);
-		events.record('status', `failed: ${message}`);
-		await events.flushed();
-		await finish(tenant_id, run_id, 'failed', null, message);
+		await finish('failed', `failed: ${message}`, null, message);
 	} finally {
 		clearInterval(renew);
 		await events.flushed();
 	}
 }
 
-async function finish(
-	tenant_id: string,
-	run_id: string,
-	status: 'done' | 'failed',
-	result: string | null,
-	error: string | null,
-) {
-	await with_tenant(pool, tenant_id, (client) =>
-		client.query(
-			`UPDATE runs SET status = $2, result = $3, error = $4,
-			        finished_at = now(), lease_until = NULL
-			 WHERE id = $1`,
-			[run_id, status, result, error?.slice(0, 2000) ?? null],
-		),
-	);
-}
-
-async function drain() {
-	if (draining) return;
-	draining = true;
-	try {
-		for (
-			let claimed = await claim();
-			claimed;
-			claimed = await claim()
-		) {
-			await execute(claimed);
+/**
+ * Claims and runs queued runs one at a time: woken by the queue's
+ * notification, and by a slow fallback poll in case one is missed.
+ */
+export async function start_worker(db: Db, options: WorkerOptions) {
+	mkdirSync(options.runs_dir, { recursive: true });
+	let draining = false;
+	const drain = async () => {
+		if (draining) return;
+		draining = true;
+		try {
+			for (
+				let claimed = await claim_next_run(db, LEASE);
+				claimed;
+				claimed = await claim_next_run(db, LEASE)
+			) {
+				await execute(db, options, claimed);
+			}
+		} finally {
+			draining = false;
 		}
-	} finally {
-		draining = false;
-	}
-}
+	};
 
-// LISTEN needs its own session, not a pooled connection.
-async function listen() {
-	const client = new pg.Client({ connectionString: APP_URL });
-	client.on('error', (error) =>
-		console.warn(`listener error: ${error.message}`),
-	);
-	client.on('end', () => setTimeout(() => void listen(), 1_000));
-	await client.connect();
-	client.on('notification', () => void drain());
-	await client.query('LISTEN runs_queued');
-	console.log('worker listening on runs_queued');
-	// Anything queued before this process started or while disconnected.
+	await db.listen(RUNS_QUEUED_CHANNEL, () => void drain());
+	console.log(`worker listening on ${RUNS_QUEUED_CHANNEL}`);
+	const poll = setInterval(() => void drain(), FALLBACK_POLL_MS);
+	// Anything queued before this process started.
 	await drain();
+	return {
+		async stop() {
+			clearInterval(poll);
+		},
+	};
 }
-
-await listen();
-setInterval(() => void drain(), FALLBACK_POLL_MS);

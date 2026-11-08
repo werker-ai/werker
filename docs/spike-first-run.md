@@ -1,4 +1,9 @@
-# @werkerai/worker (spike)
+---
+title: Spike - first runs
+aliases: [spike, worker spike]
+---
+
+# Spike: first runs
 
 Throwaway spike: one agent run end to end. Postgres queue with
 row-level security, a worker that claims runs, Pi Durable per-run
@@ -7,12 +12,12 @@ storage, Code Mode, and model keys supplied by connection rows.
 ## Run it
 
 ```sh
-docker compose up -d --wait        # Postgres on 127.0.0.1:54329
-pnpm --filter @werkerai/worker db:migrate
-pnpm --filter @werkerai/worker db:seed
-pnpm --filter @werkerai/worker enqueue "Use the codemode tool to sum 1 to 100."
-pnpm --filter @werkerai/worker start   # keys loaded from the root .env with nopeek
-pnpm --filter @werkerai/worker rls:check
+pnpm db:up        # Postgres on 127.0.0.1:54329
+pnpm db:migrate
+pnpm db:seed
+pnpm enqueue "Use the codemode tool to sum 1 to 100."
+pnpm worker   # keys loaded from the root .env with nopeek
+pnpm db:rls-check
 ```
 
 Run storage is written to `data/runs/<run id>.sqlite` (ignored by
@@ -33,14 +38,14 @@ Git).
 
 ### Workflows
 
-`src/workflow.ts` runs a workflow as one durable task
+`packages/runtime/src/workflow.ts` runs a workflow as one durable task
 (`werker.workflow`). Each step is an agent in a child conversation the
 task owns; earlier steps' outputs are added to the next step's prompt.
 The checkpoint holds the step index, the outputs so far and the
 current step's conversation ID.
 
 ```sh
-pnpm --filter @werkerai/worker enqueue \
+pnpm enqueue \
   --step "facts: List three facts about X." \
   --step "draft: Explain X using only the facts." \
   --step "check: Check the draft against the facts; reply PASS or FAIL."

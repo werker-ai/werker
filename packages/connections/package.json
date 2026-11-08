@@ -1,0 +1,22 @@
+{
+	"name": "@werkerai/connections",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@earendil-works/pi-ai": "catalog:",
+		"@werkerai/domain": "workspace:*",
+		"@werkerai/rules": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

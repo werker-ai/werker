@@ -1,18 +1,12 @@
 <script lang="ts">
 	import { product, runs_copy } from '#lib/messaging.js';
-	import type { RunEvent } from '#lib/server/runs.js';
+	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
 	let { data } = $props();
 
-	type Status = {
-		status: string;
-		result: string | null;
-		error: string | null;
-	};
-
 	let events = $state<RunEvent[]>([]);
-	let live = $state<Status | undefined>();
-	const current = $derived<Status>(live ?? data.run);
+	let live = $state<RunOutcome | undefined>();
+	const current = $derived<RunOutcome>(live ?? data.run);
 
 	$effect(() => {
 		const source = new EventSource(
