@@ -8,7 +8,10 @@
 	let live = $state<RunOutcome | undefined>();
 	const current = $derived<RunOutcome>(live ?? data.run);
 
-	$effect(() => {
+	// Follows the run's event stream while the page is mounted; the
+	// attachment reruns if the run changes and closes the stream on
+	// teardown.
+	const follow_run = (_node: HTMLElement) => {
 		const source = new EventSource(
 			`/runs/${data.run.id}/events?tenant=${encodeURIComponent(data.tenant)}`,
 		);
@@ -22,7 +25,7 @@
 				source.close();
 		});
 		return () => source.close();
-	});
+	};
 
 	const time = (at: string) => new Date(at).toLocaleTimeString();
 </script>
@@ -31,7 +34,7 @@
 	<title>{runs_copy.title} | {product.name}</title>
 </svelte:head>
 
-<main class="mx-auto max-w-3xl px-6 py-12">
+<main class="mx-auto max-w-3xl px-6 py-12" {@attach follow_run}>
 	<a
 		class="text-sm text-[#266b50] hover:underline"
 		href="/runs?tenant={data.tenant}"

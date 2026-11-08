@@ -76,22 +76,22 @@ pnpm enqueue \
 
 ### Live run view
 
-The worker writes progress to `run_events` (migration 003); a trigger
-sends `pg_notify('run_events', run_id)` on each event and on status
-changes. The web app (`apps/web/src/routes/runs`) lists a tenant's
-runs and streams one run over server-sent events
-(`/runs/<id>/events`): a notification only wakes the stream, which
-then reads new rows under the tenant's row-level security. The worker
-flushes its event writes before setting a run's final status, so the
-stream, which closes on `done` or `failed`, does not miss the last
-events.
+The worker writes progress to `run_events` (in
+`packages/db/sql/001_schema.sql`); a trigger sends
+`pg_notify('run_events', run_id)` on each event and on status changes.
+The web app (`apps/web/src/routes/runs`) lists a tenant's runs and
+streams one run over server-sent events (`/runs/<id>/events`): a
+notification only wakes the stream, which then reads new rows under
+the tenant's row-level security. The worker flushes its event writes
+before setting a run's final status, so the stream, which closes on
+`done` or `failed`, does not miss the last events.
 
 - Tested against the production build: every step event, each step's
   output and the final status arrived in order; another tenant gets
   404 for the run.
 - The tenant comes from `?tenant=<name>` through `dev_tenant_id()`
-  (migration 004) until sign-in exists. The web app connects only as
-  the restricted `werker_app` role.
+  until sign-in exists. The web app connects only as the restricted
+  `werker_app` role.
 - The web app closes its Postgres pool and `LISTEN` connection on
   adapter-node's `sveltekit:shutdown` event; without that, the open
   connections kept the server running after SIGTERM.
@@ -99,8 +99,8 @@ events.
 ### Generated workflows
 
 `pnpm enqueue --describe "<description>"` queues a run with `generate`
-set (migration 005). The workflow task starts in a `generate` phase: a
-child conversation whose only tool is `define_workflow`, with a brief
+set. The workflow task starts in a `generate` phase: a child
+conversation whose only tool is `define_workflow`, with a brief
 describing what step agents can do. The tool checks the steps with
 `workflow_step_problems` (in `@werkerai/rules`: at least one step,
 each named with instructions, unique names); problems go back to the

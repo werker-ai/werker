@@ -6,8 +6,19 @@ export type SourceImport = {
 	line: number;
 };
 
-export function collect_imports(file: string, source: string) {
-	const imports: SourceImport[] = [];
+export type ScriptRegion = {
+	start: number;
+	parsed: ts.SourceFile;
+};
+
+/**
+ * The TypeScript in a file, parsed: the whole file, or for Svelte
+ * components their module and instance scripts (markup is skipped).
+ */
+export function script_regions(
+	file: string,
+	source: string,
+): ScriptRegion[] {
 	let regions = [{ start: 0, end: source.length }];
 	if (file.endsWith('.svelte')) {
 		const root = parse(source, { modern: true, filename: file });
@@ -29,14 +40,32 @@ export function collect_imports(file: string, source: string) {
 		});
 	}
 
-	for (const region of regions) {
-		const parsed = ts.createSourceFile(
+	return regions.map((region) => ({
+		start: region.start,
+		parsed: ts.createSourceFile(
 			file,
 			source.slice(region.start, region.end),
 			ts.ScriptTarget.Latest,
 			true,
 			file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-		);
+		),
+	}));
+}
+
+/** 1-based line of an offset within one script region. */
+export function line_of(
+	source: string,
+	region: ScriptRegion,
+	node: ts.Node,
+) {
+	const position = region.start + node.getStart(region.parsed);
+	return source.slice(0, position).split('\n').length;
+}
+
+export function collect_imports(file: string, source: string) {
+	const imports: SourceImport[] = [];
+	for (const region of script_regions(file, source)) {
+		const parsed = region.parsed;
 
 		function visit(node: ts.Node) {
 			let specifier: ts.Expression | undefined;
@@ -60,10 +89,9 @@ export function collect_imports(file: string, source: string) {
 			}
 
 			if (specifier && ts.isStringLiteralLike(specifier)) {
-				const position = region.start + specifier.getStart(parsed);
 				imports.push({
 					specifier: specifier.text,
-					line: source.slice(0, position).split('\n').length,
+					line: line_of(source, region, specifier),
 				});
 			}
 			ts.forEachChild(node, visit);

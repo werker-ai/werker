@@ -13,6 +13,7 @@ import {
 	sql_owner,
 	workspace_policy,
 } from './policy.ts';
+import { effect_lines, NO_EFFECT, runes_scope } from './runes.ts';
 import { collect_imports } from './source.ts';
 
 type Manifest = {
@@ -216,11 +217,17 @@ export function inspect_boundaries(root: string) {
 				issues.push({ file: relative(root, file), line, message });
 			};
 			let imports;
+			const text = readFileSync(file, 'utf8');
 			try {
-				imports = collect_imports(file, readFileSync(file, 'utf8'));
+				imports = collect_imports(file, text);
 			} catch (error) {
 				report(1, `Could not parse imports: ${String(error)}`);
 				continue;
+			}
+			if (relative(root, file).startsWith(runes_scope)) {
+				for (const line of effect_lines(file, text)) {
+					report(line, NO_EFFECT);
+				}
 			}
 			for (const { specifier, line } of imports) {
 				if (specifier.startsWith('.')) {

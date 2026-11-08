@@ -1,5 +1,5 @@
--- Spike schema: tenants, connections and a run queue with row-level
--- security. Run as the database owner.
+-- Werker schema, squashed while the design is changing quickly.
+-- Run as the database owner by `pnpm db:migrate`.
 
 DO $$
 BEGIN
@@ -32,6 +32,10 @@ CREATE TABLE runs (
 	connection_id uuid NOT NULL REFERENCES connections (id),
 	model_id text NOT NULL,
 	instructions text NOT NULL,
+	-- A workflow's steps; null for a single agent run until generated.
+	workflow jsonb,
+	-- Generate the workflow from the instructions before running.
+	generate boolean NOT NULL DEFAULT false,
 	status text NOT NULL DEFAULT 'queued'
 		CHECK (status IN ('queued', 'running', 'done', 'failed')),
 	result text,
@@ -100,3 +104,61 @@ $$;
 
 REVOKE ALL ON FUNCTION claim_next_run(interval) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION claim_next_run(interval) TO werker_app;
+
+-- Progress events a run publishes for live views. A notification only
+-- says which run changed; readers query the rows.
+CREATE TABLE run_events (
+	id bigserial PRIMARY KEY,
+	run_id uuid NOT NULL REFERENCES runs (id),
+	tenant_id uuid NOT NULL REFERENCES tenants (id),
+	at timestamptz NOT NULL DEFAULT now(),
+	kind text NOT NULL,
+	text text NOT NULL
+);
+
+CREATE INDEX run_events_run_idx ON run_events (run_id, id);
+
+ALTER TABLE run_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON run_events
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+GRANT SELECT, INSERT ON run_events TO werker_app;
+GRANT USAGE ON SEQUENCE run_events_id_seq TO werker_app;
+
+CREATE FUNCTION notify_run_event() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM pg_notify('run_events', NEW.run_id::text);
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER run_events_notify
+	AFTER INSERT ON run_events
+	FOR EACH ROW EXECUTE FUNCTION notify_run_event();
+
+-- Status changes are events too, so a live view sees them.
+CREATE FUNCTION notify_run_status() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	IF NEW.status IS DISTINCT FROM OLD.status THEN
+		PERFORM pg_notify('run_events', NEW.id::text);
+	END IF;
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER runs_notify_status
+	AFTER UPDATE ON runs
+	FOR EACH ROW EXECUTE FUNCTION notify_run_status();
+
+-- Spike stand-in for sign-in: resolve a tenant by name so the web app
+-- can scope itself without the owner role. Remove once auth exists.
+CREATE FUNCTION dev_tenant_id(tenant_name text) RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT id FROM tenants WHERE name = tenant_name;
+$$;
+
+REVOKE ALL ON FUNCTION dev_tenant_id(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION dev_tenant_id(text) TO werker_app;
