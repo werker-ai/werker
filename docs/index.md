@@ -12,6 +12,7 @@ foundation, not a working workflow engine.
 - [Architecture](architecture.md)
 - [Connections, capabilities and tools](capabilities.md)
 - [Hosting and pricing plan](hosting-plan.md)
+- [Database, queue and live updates](database-and-events.md)
 - [Executable boundary checks](guardrails.md)
 - [Domain package](../packages/domain/README.md)
 - [Rules package](../packages/rules/README.md)
