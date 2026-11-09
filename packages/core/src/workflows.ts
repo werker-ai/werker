@@ -116,7 +116,8 @@ export async function save_workflow(
 	}));
 	const problems = [
 		...(name ? [] : ['A workflow needs a name.']),
-		...workflow_step_problems(steps),
+		// The builder calls a step's instructions its task.
+		...workflow_step_problems(steps, { instructions: 'a task' }),
 		...steps.flatMap((step, index) =>
 			is_id(step.agent_id)
 				? []

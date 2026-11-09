@@ -2,11 +2,15 @@ import type { GeneratedWorkflow } from '@werkerai/domain';
 
 /**
  * Problems that stop a list of steps being run as a workflow, as
- * sentences a model can act on. Empty when the steps are usable.
+ * sentences a model or person can act on. Empty when the steps are
+ * usable. `instructions` names that field as the reader knows it:
+ * "instructions" for the generator, "a task" in the builder.
  */
 export function workflow_step_problems(
 	steps: readonly { name: string; instructions: string }[],
+	options: { instructions?: string } = {},
 ): string[] {
+	const instructions = options.instructions ?? 'instructions';
 	if (steps.length === 0)
 		return ['A workflow needs at least one step.'];
 	const problems: string[] = [];
@@ -16,7 +20,7 @@ export function workflow_step_problems(
 		const label = name ? `Step "${name}"` : `Step ${index + 1}`;
 		if (!name) problems.push(`${label} needs a name.`);
 		if (!step.instructions.trim()) {
-			problems.push(`${label} needs instructions.`);
+			problems.push(`${label} needs ${instructions}.`);
 		}
 		if (name && seen.has(name.toLowerCase())) {
 			problems.push(`${label} uses a name another step already has.`);

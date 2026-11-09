@@ -80,9 +80,12 @@ function failure_reason(settled: {
 	reason?: unknown;
 	detail?: unknown;
 }) {
-	const reason = settled.reason
-		? String(settled.reason)
-		: settled.status;
+	const reason =
+		typeof settled.reason === 'string' && settled.reason
+			? settled.reason
+			: settled.reason
+				? JSON.stringify(settled.reason)
+				: settled.status;
 	if (settled.detail === undefined || settled.detail === null)
 		return reason;
 	const detail =

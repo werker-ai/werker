@@ -19,6 +19,14 @@ test('rejects an empty workflow', () => {
 	]);
 });
 
+test('names the instructions field as the reader knows it', () => {
+	expect(
+		workflow_step_problems([{ name: 'draft', instructions: ' ' }], {
+			instructions: 'a task',
+		}),
+	).toEqual(['Step "draft" needs a task.']);
+});
+
 test('reports missing names, missing instructions and duplicates', () => {
 	expect(
 		workflow_step_problems([
