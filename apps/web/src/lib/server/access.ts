@@ -39,7 +39,9 @@ export function require_permission(
 
 /** A same-site path to return to after sign-in. */
 export function safe_next(next: string | null) {
-	return next?.startsWith('/') && !next.startsWith('//')
+	return next?.startsWith('/') &&
+		!next.startsWith('//') &&
+		!/[\\\p{Cc}]/u.test(next)
 		? next
 		: '/new';
 }
