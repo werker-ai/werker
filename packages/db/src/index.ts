@@ -18,6 +18,18 @@ export {
 	type BoundConnection,
 } from './connections.ts';
 export {
+	connection_tenants,
+	list_allowed_models,
+	list_connection_models,
+	list_model_check_connections,
+	models_check_channel,
+	replace_allowed_models,
+	request_models_check,
+	save_connection_models,
+	type ConnectionModels,
+	type ModelCheckConnection,
+} from './models.ts';
+export {
 	claim_next_run,
 	finish_run,
 	get_run,

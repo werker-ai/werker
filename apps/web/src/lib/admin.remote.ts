@@ -1,10 +1,16 @@
 import { require_permission } from '#lib/server/access.js';
 import { auth, db } from '#lib/server/db.js';
-import { getRequestEvent, query } from '$app/server';
+import { get_run_models } from '#lib/runs.remote.js';
+import { command, getRequestEvent, query } from '$app/server';
+import { error } from '@sveltejs/kit';
 import {
+	allow_all_models as core_allow_all_models,
+	check_models as core_check_models,
 	has_permission,
 	list_members,
 	list_tenant_connections,
+	list_tenant_models,
+	set_allowed_models as core_set_allowed_models,
 } from '@werkerai/core';
 import type {
 	Action,
@@ -12,6 +18,7 @@ import type {
 	Resource,
 	Role,
 } from '@werkerai/domain';
+import * as v from 'valibot';
 
 const roles: Role[] = ['owner', 'admin', 'member', 'viewer'];
 const resources: Resource[] = [
@@ -71,4 +78,64 @@ export const get_connections = query(() => {
 		{ redirect_to_sign_in: false },
 	);
 	return list_tenant_connections(db, membership.tenant_id);
+});
+
+const model_admin = () =>
+	require_permission(getRequestEvent(), 'update:connection', {
+		redirect_to_sign_in: false,
+	});
+
+/** A use case's TypeError is the caller's mistake: a 400 with its message. */
+async function checked<T>(work: () => Promise<T>) {
+	try {
+		return await work();
+	} catch (failure) {
+		if (failure instanceof TypeError) error(400, failure.message);
+		throw failure;
+	}
+}
+
+/**
+ * Every chat model the tenant's connections offer, whether its key can
+ * use it, and whether the tenant allows it; with each connection's
+ * last check.
+ */
+export const get_models = query(() => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:connection',
+		{ redirect_to_sign_in: false },
+	);
+	return list_tenant_models(db, membership.tenant_id);
+});
+
+/** Allows only these models in the tenant. */
+export const set_allowed_models = command(
+	v.array(v.string()),
+	async (model_ids) => {
+		const membership = model_admin();
+		await checked(() =>
+			core_set_allowed_models(db, membership.tenant_id, model_ids),
+		);
+		void get_models().refresh();
+		void get_run_models().refresh();
+	},
+);
+
+/** Allows every available model again. */
+export const allow_all_models = command(async () => {
+	const membership = model_admin();
+	await core_allow_all_models(db, membership.tenant_id);
+	void get_models().refresh();
+	void get_run_models().refresh();
+});
+
+/**
+ * Asks workers to check the tenant's models with each provider. The
+ * check runs in a worker (it holds the keys); the page re-reads the
+ * results when the admin refreshes them.
+ */
+export const check_models = command(async () => {
+	const membership = model_admin();
+	await core_check_models(db, membership.tenant_id);
 });

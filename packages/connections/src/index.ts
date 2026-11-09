@@ -6,8 +6,10 @@ export {
 export { classify_implementations } from './classify.ts';
 export {
 	adapter_chat_models,
+	adapter_lists_models,
 	adapter_offers_model,
 	adapter_origin,
+	fetch_available_models,
 	models_for,
 	type ModelConnection,
 	type ModelType,

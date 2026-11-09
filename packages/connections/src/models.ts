@@ -119,6 +119,72 @@ export function adapter_origin(adapter: string) {
 	return model?.baseUrl ? new URL(model.baseUrl).origin : undefined;
 }
 
+/**
+ * Where each adapter lists the models a key can use (OpenAI's
+ * `GET /models` shape). pi-ai has no availability check for these
+ * providers, and their catalogue base URLs are for chat requests.
+ */
+const model_list_urls: Readonly<Record<string, string>> = {
+	openai: 'https://api.openai.com/v1/models',
+	fireworks: 'https://api.fireworks.ai/inference/v1/models',
+};
+
+/** Whether Werker can ask this adapter which models a key can use. */
+export function adapter_lists_models(adapter: string) {
+	return adapter in model_list_urls;
+}
+
+/**
+ * The model IDs the provider says this key can use, following pages.
+ * A connection's base URL replaces the default endpoint's base. Throws
+ * with the provider's status and message when the request fails.
+ */
+export async function fetch_available_models(
+	connection: ModelConnection,
+	options: { signal?: AbortSignal } = {},
+): Promise<string[]> {
+	const default_url = model_list_urls[connection.adapter];
+	if (!default_url) {
+		throw new Error(`${connection.adapter} cannot list its models`);
+	}
+	const url = connection.base_url
+		? `${connection.base_url.replace(/\/+$/, '')}/models`
+		: default_url;
+	const ids: string[] = [];
+	let page_token = '';
+	// A provider that keeps returning pages is cut off, not followed forever.
+	for (let page = 0; page < 20; page++) {
+		const response = await fetch(
+			page_token
+				? `${url}?page_token=${encodeURIComponent(page_token)}`
+				: url,
+			{
+				headers: { authorization: `Bearer ${connection.key}` },
+				signal: options.signal ?? AbortSignal.timeout(15_000),
+			},
+		);
+		if (!response.ok) {
+			const detail = (await response.text()).slice(0, 300);
+			throw new Error(
+				`${connection.adapter} models request failed (${response.status}): ${detail}`,
+			);
+		}
+		const body = (await response.json()) as {
+			data?: { id?: unknown }[];
+			next_page_token?: unknown;
+		};
+		for (const model of body.data ?? []) {
+			if (typeof model.id === 'string') ids.push(model.id);
+		}
+		page_token =
+			typeof body.next_page_token === 'string'
+				? body.next_page_token
+				: '';
+		if (!page_token) break;
+	}
+	return ids;
+}
+
 /** An adapter's chat models from its catalogue: ID and display name. */
 export function adapter_chat_models(adapter: string) {
 	const create = providers[adapter as keyof typeof providers];

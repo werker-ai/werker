@@ -63,3 +63,33 @@ export type RunModel = {
 	/** The connection's adapter, e.g. `openai`. */
 	readonly adapter: string;
 };
+
+/**
+ * A chat model in the tenant's model settings: whether its provider
+ * says the key can use it, and whether the tenant allows it.
+ */
+export type TenantModel = RunModel & {
+	/** The connection a run with this model uses. */
+	readonly connection_id: string;
+	/** Null until the connection's models have been checked. */
+	readonly available: boolean | null;
+	readonly allowed: boolean;
+};
+
+/** A model connection's last check of which models its key can use. */
+export type ModelCheckStatus = {
+	readonly connection_id: string;
+	readonly adapter: string;
+	/** Null before the first check. */
+	readonly checked_at: string | null;
+	/** Why the last check failed; null when it worked. */
+	readonly error: string | null;
+};
+
+/** A tenant's models, for its admins. */
+export type TenantModels = {
+	readonly checks: readonly ModelCheckStatus[];
+	readonly models: readonly TenantModel[];
+	/** False while every available model is allowed. */
+	readonly restricted: boolean;
+};

@@ -22,6 +22,7 @@ export type {
 	ToolDescriptor,
 } from './capabilities.ts';
 export type {
+	ModelCheckStatus,
 	RunDetail,
 	RunEvent,
 	RunModel,
@@ -29,6 +30,8 @@ export type {
 	RunStatus,
 	RunSummary,
 	StepAgent,
+	TenantModel,
+	TenantModels,
 	WorkflowInput,
 	WorkflowStep,
 } from './runs.ts';

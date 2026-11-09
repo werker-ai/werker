@@ -1,5 +1,6 @@
 import {
 	adapter_chat_models,
+	adapter_lists_models,
 	adapter_offers_model,
 	parse_master_key,
 	sandbox_adapters,
@@ -8,11 +9,19 @@ import {
 } from '@werkerai/connections';
 import {
 	insert_connection,
+	list_allowed_models,
+	list_connection_models,
 	list_connection_summaries,
 	list_connections,
+	replace_allowed_models,
+	request_models_check,
 	upsert_capability_binding,
 } from '@werkerai/db';
-import type { RunModel } from '@werkerai/domain';
+import type {
+	RunModel,
+	TenantModel,
+	TenantModels,
+} from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import type { Database } from './runs.ts';
 
@@ -139,26 +148,132 @@ export function list_tenant_connections(
 }
 
 /**
- * The chat models the tenant's connections offer, oldest connection
- * first; a model offered twice is listed once, under the connection a
- * run would use. There is no default model setting yet.
+ * Every chat model the tenant's connections offer, oldest connection
+ * first, with whether its provider says the key can use it and whether
+ * the tenant allows it. A model offered twice is listed once, under the
+ * first connection that can use it.
+ */
+export async function list_tenant_models(
+	db: Database,
+	tenant_id: string,
+): Promise<TenantModels> {
+	const [connections, allowed_ids] = await Promise.all([
+		list_connection_models(db, tenant_id),
+		list_allowed_models(db, tenant_id),
+	]);
+	const restricted = allowed_ids.length > 0;
+	const allowed = new Set(allowed_ids);
+	const models = new Map<string, TenantModel>();
+	for (const connection of connections) {
+		// No models from a check that worked: availability is unknown.
+		const available = connection.model_ids.length
+			? new Set(connection.model_ids)
+			: null;
+		for (const model of adapter_chat_models(connection.adapter)) {
+			const entry: TenantModel = {
+				id: model.id,
+				label: model.name,
+				adapter: connection.adapter,
+				connection_id: connection.id,
+				available: available ? available.has(model.id) : null,
+				allowed: !restricted || allowed.has(model.id),
+			};
+			const earlier = models.get(model.id);
+			if (
+				!earlier ||
+				(earlier.available === false && entry.available !== false)
+			) {
+				models.set(model.id, entry);
+			}
+		}
+	}
+	return {
+		checks: connections
+			.filter((connection) =>
+				adapter_lists_models(connection.adapter),
+			)
+			.map((connection) => ({
+				connection_id: connection.id,
+				adapter: connection.adapter,
+				checked_at: connection.models_checked_at,
+				error: connection.models_check_error,
+			})),
+		models: [...models.values()],
+		restricted,
+	};
+}
+
+/** Whether a run may use this model: not known unavailable, and allowed. */
+const usable = (model: TenantModel) =>
+	model.available !== false && model.allowed;
+
+/**
+ * The models a run can use: offered by a connection, available to its
+ * key (or not yet checked) and allowed by the tenant.
  */
 export async function list_run_models(
 	db: Database,
 	tenant_id: string,
 ): Promise<RunModel[]> {
-	const seen = new Set<string>();
-	const models: RunModel[] = [];
-	for (const connection of await list_connections(db, tenant_id)) {
-		for (const model of adapter_chat_models(connection.adapter)) {
-			if (seen.has(model.id)) continue;
-			seen.add(model.id);
-			models.push({
-				id: model.id,
-				label: model.name,
-				adapter: connection.adapter,
-			});
+	const { models } = await list_tenant_models(db, tenant_id);
+	return models
+		.filter(usable)
+		.map(({ id, label, adapter }) => ({ id, label, adapter }));
+}
+
+/** The connection a run with this model uses, or why it cannot run. */
+export async function run_model_connection(
+	db: Database,
+	tenant_id: string,
+	model_id: string,
+) {
+	const { models } = await list_tenant_models(db, tenant_id);
+	const model = models.find((candidate) => candidate.id === model_id);
+	if (!model)
+		throw new TypeError(`No connection offers model ${model_id}.`);
+	if (model.available === false) {
+		throw new TypeError(
+			`The ${model.adapter} key cannot use model ${model_id}.`,
+		);
+	}
+	if (!model.allowed) {
+		throw new TypeError(
+			`Model ${model_id} is not allowed in this tenant.`,
+		);
+	}
+	return model.connection_id;
+}
+
+/**
+ * Sets the models the tenant allows. Each must be offered and not known
+ * to be unavailable; an empty list is refused (use `allow_all_models`).
+ */
+export async function set_allowed_models(
+	db: Database,
+	tenant_id: string,
+	model_ids: readonly string[],
+) {
+	if (!model_ids.length) {
+		throw new TypeError('Allow at least one model, or allow all.');
+	}
+	const { models } = await list_tenant_models(db, tenant_id);
+	for (const id of model_ids) {
+		const model = models.find((candidate) => candidate.id === id);
+		if (!model || model.available === false) {
+			throw new TypeError(
+				`Model ${id} is not available to this tenant.`,
+			);
 		}
 	}
-	return models;
+	await replace_allowed_models(db, tenant_id, model_ids);
+}
+
+/** Allows every available model again. */
+export function allow_all_models(db: Database, tenant_id: string) {
+	return replace_allowed_models(db, tenant_id, []);
+}
+
+/** Asks workers to check the tenant's models with each provider now. */
+export function check_models(db: Database, tenant_id: string) {
+	return request_models_check(db, tenant_id);
 }

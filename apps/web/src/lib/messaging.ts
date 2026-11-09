@@ -252,6 +252,33 @@ export const admin_copy = {
 	no_connections:
 		'No connections yet. Add one with the worker’s connect script.',
 	no_tools: 'No tools bound yet.',
+	models: 'Models',
+	models_noun: 'models',
+	models_label: 'Chat models this tenant’s connections offer',
+	models_description:
+		'Chat models from this tenant’s connections. Werker asks each provider which models its key can use; runs can only pick models that are available and allowed.',
+	model: 'Model',
+	availability: 'Availability',
+	allowed: 'Allowed',
+	allow_model: (model: string) => `Allow ${model}`,
+	available: 'Available',
+	unavailable: 'Not available',
+	unchecked: 'Not checked',
+	all_allowed: 'Every available model is allowed.',
+	some_allowed: (count: number) =>
+		`Only the ${count} allowed ${count === 1 ? 'model' : 'models'} can be used.`,
+	check_never: (provider: string) => `${provider}: not checked yet`,
+	check_ok: (provider: string, when: string) =>
+		`${provider}: checked ${when}`,
+	check_failed: (provider: string, reason: string) =>
+		`${provider}: check failed: ${reason}`,
+	check_now: 'Check now',
+	checking: 'Checking…',
+	allow_all: 'Allow all',
+	save: 'Save',
+	saving: 'Saving…',
+	cancel: 'Cancel',
+	no_models: 'No chat models. Add a model connection first.',
 } as const;
 
 export const error_copy = {

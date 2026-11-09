@@ -345,3 +345,66 @@ CREATE POLICY tenant_isolation ON workflow_steps
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON agents, workflows, workflow_steps
 	TO werker_app;
+
+-- Which models a tenant can use. Workers ask each model connection's
+-- provider which models its key can use (`connection_models`, with
+-- when and how the last check went on the connection). An admin can
+-- narrow that to an allowed list (`tenant_models`); no rows means
+-- every available model is allowed.
+
+ALTER TABLE connections
+	ADD COLUMN models_checked_at timestamptz,
+	-- Why the last check failed; null when it worked.
+	ADD COLUMN models_check_error text;
+
+CREATE TABLE connection_models (
+	connection_id uuid NOT NULL REFERENCES connections (id) ON DELETE CASCADE,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	model_id text NOT NULL,
+	PRIMARY KEY (connection_id, model_id)
+);
+
+CREATE TABLE tenant_models (
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	model_id text NOT NULL CHECK (btrim(model_id) <> ''),
+	created_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (tenant_id, model_id)
+);
+
+ALTER TABLE connection_models ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_models ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON connection_models
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON tenant_models
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+GRANT SELECT, INSERT, DELETE ON connection_models, tenant_models
+	TO werker_app;
+
+-- Ask workers to check a tenant's models (payload: tenant ID): when a
+-- connection is added, and from the admin page.
+CREATE FUNCTION notify_models_check() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM pg_notify('models_check', NEW.tenant_id::text);
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER connections_notify_models_check
+	AFTER INSERT ON connections
+	FOR EACH ROW EXECUTE FUNCTION notify_models_check();
+
+-- The periodic check's one cross-tenant read: which tenants have
+-- connections. Returns only tenant IDs.
+CREATE FUNCTION connection_tenants()
+RETURNS TABLE (tenant_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT DISTINCT c.tenant_id FROM connections c;
+$$;
+
+REVOKE ALL ON FUNCTION connection_tenants() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION connection_tenants() TO werker_app;

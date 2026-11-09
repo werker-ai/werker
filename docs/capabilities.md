@@ -61,6 +61,18 @@ resolves the secret through a caller-supplied function.
   a `docker-gvisor` connection, which needs no key.
 - **Chat model:** a run uses the tenant's oldest connection that
   offers its model.
+- **Model check:** workers ask each `openai` and `fireworks`
+  connection's `GET /models` which models its key can use, on
+  start-up, hourly, when a connection is added, and from Admin →
+  Models → Check now (`packages/runtime/src/model-check.ts`). Results
+  are in `connection_models`. A catalogue model the provider does not
+  list is not offered; before the first check, every catalogue model
+  is. Fireworks does not list its `*-latest` router models, so they
+  are not offered.
+- **Allowed models:** an admin can limit a tenant to chosen models in
+  Admin → Models (`tenant_models`; no rows allows every available
+  model). The model menu and `queue_run` only accept models that are
+  available and allowed.
 
 ## Not built yet
 

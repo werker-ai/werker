@@ -39,6 +39,7 @@ import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capability_extension } from './capabilities.ts';
+import { start_model_checks } from './model-check.ts';
 import {
 	workflow_extension,
 	workflow_task_kind,
@@ -571,12 +572,17 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	const poll = setInterval(() => void drain(), fallback_poll_ms);
 	const sweep = setInterval(() => void sweep_sandboxes(db), sweep_ms);
 	void sweep_sandboxes(db);
+	const stop_model_checks = await start_model_checks(
+		db,
+		options.master_key,
+	);
 	// Anything queued before this process started.
 	await drain();
 	return {
 		async stop() {
 			clearInterval(poll);
 			clearInterval(sweep);
+			stop_model_checks();
 		},
 	};
 }

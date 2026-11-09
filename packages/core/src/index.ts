@@ -14,14 +14,19 @@ export {
 	type CookieToSet,
 } from './access.ts';
 export { call_capability } from './capabilities.ts';
-export { dev_user, ensure_dev_user } from './dev-user.ts';
 export {
 	add_connection,
+	allow_all_models,
 	bind_capability,
+	check_models,
 	list_run_models,
 	list_tenant_connections,
+	list_tenant_models,
 	read_master_key,
+	run_model_connection,
+	set_allowed_models,
 } from './connections.ts';
+export { dev_user, ensure_dev_user } from './dev-user.ts';
 export {
 	connect_database,
 	get_run,

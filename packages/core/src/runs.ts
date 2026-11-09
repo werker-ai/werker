@@ -1,4 +1,3 @@
-import { adapter_offers_model } from '@werkerai/connections';
 import {
 	create_db,
 	get_run as db_get_run,
@@ -15,6 +14,7 @@ import {
 	type Db,
 } from '@werkerai/db';
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
+import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
 import { prepare_workflow_request } from './workflow-request.ts';
 
@@ -59,18 +59,14 @@ export async function queue_run(
 	const connections = await list_connections(db, tenant_id);
 	if (!connections.length)
 		throw new Error('Tenant has no connection.');
-	// The oldest connection whose adapter offers the model.
-	const connection = connections.find((candidate) =>
-		adapter_offers_model(candidate.adapter, run.model_id),
+	const connection_id = await run_model_connection(
+		db,
+		tenant_id,
+		run.model_id,
 	);
-	if (!connection) {
-		throw new TypeError(
-			`No connection offers model ${run.model_id}.`,
-		);
-	}
 	return insert_run(db, tenant_id, {
 		...run,
-		connection_id: connection.id,
+		connection_id,
 	});
 }
 
