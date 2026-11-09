@@ -1,0 +1,170 @@
+import { workflows_copy } from '#lib/messaging.js';
+import { require_permission } from '#lib/server/access.js';
+import { db } from '#lib/server/db.js';
+import { command, form, getRequestEvent, query } from '$app/server';
+import { error, invalid, redirect } from '@sveltejs/kit';
+import {
+	create_agent as core_create_agent,
+	create_workflow as core_create_workflow,
+	get_agent as core_get_agent,
+	get_workflow as core_get_workflow,
+	save_workflow as core_save_workflow,
+	update_agent as core_update_agent,
+	list_agents,
+	list_workflows,
+	queue_run,
+} from '@werkerai/core';
+import type { Permission } from '@werkerai/domain';
+import * as v from 'valibot';
+
+const membership_for = (permission: Permission) =>
+	require_permission(getRequestEvent(), permission, {
+		redirect_to_sign_in: false,
+	});
+
+/** The active tenant's saved workflows, newest first. */
+export const get_workflows = query(() => {
+	const membership = membership_for('view:workflow');
+	return list_workflows(db, membership.tenant_id);
+});
+
+/** One saved workflow with its steps and latest runs; 404 if absent. */
+export const get_workflow = query(v.string(), async (id) => {
+	const membership = membership_for('view:workflow');
+	const workflow = await core_get_workflow(
+		db,
+		membership.tenant_id,
+		id,
+	);
+	if (!workflow) error(404, 'Not found');
+	return workflow;
+});
+
+/** The active tenant's saved agents, newest first. */
+export const get_agents = query(() => {
+	const membership = membership_for('view:agent');
+	return list_agents(db, membership.tenant_id);
+});
+
+/** One saved agent and the workflows using it; 404 if absent. */
+export const get_agent = query(v.string(), async (id) => {
+	const membership = membership_for('view:agent');
+	const agent = await core_get_agent(db, membership.tenant_id, id);
+	if (!agent) error(404, 'Not found');
+	return agent;
+});
+
+/** Runs a saved workflow with its agents as they are now, then opens the run. */
+export const run_workflow = form(
+	v.object({
+		workflow_id: v.pipe(v.string(), v.minLength(1)),
+		model_id: v.pipe(v.string(), v.minLength(1)),
+	}),
+	async ({ workflow_id, model_id }) => {
+		const membership = membership_for('run:workflow');
+		let run_id: string;
+		try {
+			run_id = await queue_run(db, membership.tenant_id, {
+				model_id,
+				workflow_id,
+			});
+		} catch (failure) {
+			if (failure instanceof TypeError) invalid(failure.message);
+			throw failure;
+		}
+		redirect(303, `/runs/${run_id}`);
+	},
+);
+
+/** Changes an agent's name and standing instructions. */
+export const update_agent = form(
+	v.object({
+		agent_id: v.pipe(v.string(), v.minLength(1)),
+		name: v.pipe(v.string(), v.trim(), v.minLength(1)),
+		instructions: v.pipe(v.string(), v.trim(), v.minLength(1)),
+	}),
+	async ({ agent_id, name, instructions }) => {
+		const membership = membership_for('update:agent');
+		let updated: boolean;
+		try {
+			updated = await core_update_agent(
+				db,
+				membership.tenant_id,
+				agent_id,
+				{ name, instructions },
+			);
+		} catch (failure) {
+			if (failure instanceof TypeError) invalid(failure.message);
+			throw failure;
+		}
+		if (!updated) error(404, 'Not found');
+		void get_agent(agent_id).refresh();
+	},
+);
+
+/** Turns a validation failure into a 400 whose message the page shows. */
+async function checked<T>(work: () => Promise<T>) {
+	try {
+		return await work();
+	} catch (failure) {
+		if (failure instanceof TypeError) error(400, failure.message);
+		throw failure;
+	}
+}
+
+/** Creates an empty workflow and opens it in the editor. */
+export const create_workflow = form(
+	v.object({ name: v.optional(v.string(), '') }),
+	async ({ name }) => {
+		const membership = membership_for('create:workflow');
+		const id = await checked(() =>
+			core_create_workflow(db, membership.tenant_id, {
+				name: name.trim() || workflows_copy.untitled,
+			}),
+		);
+		redirect(303, `/workflows/${id}`);
+	},
+);
+
+/** Saves a workflow's name, description and steps from the editor. */
+export const save_workflow = command(
+	v.object({
+		workflow_id: v.string(),
+		name: v.string(),
+		description: v.string(),
+		steps: v.array(
+			v.object({
+				name: v.string(),
+				agent_id: v.string(),
+				instructions: v.string(),
+			}),
+		),
+	}),
+	async ({ workflow_id, ...workflow }) => {
+		const membership = membership_for('update:workflow');
+		const saved = await checked(() =>
+			core_save_workflow(
+				db,
+				membership.tenant_id,
+				workflow_id,
+				workflow,
+			),
+		);
+		if (!saved) error(404, 'Not found');
+		void get_workflow(workflow_id).refresh();
+		void get_workflows().refresh();
+	},
+);
+
+/** Creates an agent from the editor's picker; returns it. */
+export const create_agent = command(
+	v.object({ name: v.string(), instructions: v.string() }),
+	async (agent) => {
+		const membership = membership_for('create:agent');
+		const created = await checked(() =>
+			core_create_agent(db, membership.tenant_id, agent),
+		);
+		void get_agents().refresh();
+		return created;
+	},
+);

@@ -35,3 +35,13 @@ export {
 	type Database,
 } from './runs.ts';
 export { prepare_workflow_request } from './workflow-request.ts';
+export {
+	create_agent,
+	create_workflow,
+	get_agent,
+	get_workflow,
+	list_agents,
+	list_workflows,
+	save_workflow,
+	update_agent,
+} from './workflows.ts';

@@ -46,6 +46,7 @@
 		"@types/d3-shape": "catalog:",
 		"@types/node": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
+		"@xyflow/svelte": "catalog:",
 		"bits-ui": "catalog:",
 		"clsx": "catalog:",
 		"d3-scale": "catalog:",

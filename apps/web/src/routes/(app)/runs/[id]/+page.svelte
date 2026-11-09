@@ -7,14 +7,18 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
+	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
 	import { product, runs_copy } from '#lib/messaging.js';
 	import { run_plan } from '#lib/run-steps.js';
-	import { get_run } from '#lib/runs.remote.js';
+	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
 	const run = $derived(await get_run(page.params.id ?? ''));
+	const snapshot = $derived(
+		run.is_workflow ? await get_run_workflow(run.id) : null,
+	);
 
 	let events = $state<RunEvent[]>([]);
 	let live = $state<RunOutcome | undefined>();
@@ -23,6 +27,19 @@
 		current.status === 'done' || current.status === 'failed',
 	);
 	const plan = $derived(run_plan(events, current.status));
+	// The run's steps with their agents, and how far each got.
+	const canvas_steps = $derived(
+		(snapshot?.steps ?? plan.steps).map((step, index) => ({
+			key: `step-${index}`,
+			name: step.name,
+			agent_name: snapshot?.steps[index]?.agent?.name ?? null,
+			instructions: step.instructions,
+			// Plan steps are numbered from 1 and may skip a step.
+			state:
+				plan.steps.find((planned) => planned.index === index + 1)
+					?.state ?? 'pending',
+		})),
+	);
 
 	// Follows the run's event stream while the page is mounted; the
 	// attachment reruns when the run changes and closes the stream on
@@ -34,7 +51,12 @@
 		const source = new EventSource(`/runs/${id}/events`);
 		source.addEventListener('run-event', (message) => {
 			const event: RunEvent = JSON.parse(message.data);
-			if (!events.some((e) => e.id === event.id)) events.push(event);
+			if (events.some((e) => e.id === event.id)) return;
+			events.push(event);
+			// Generation has just saved the steps and their agents. Only
+			// while they are missing: a replayed event must not refetch.
+			if (event.kind === 'generated' && !snapshot)
+				void get_run_workflow(id).refresh();
 		});
 		source.addEventListener('run-status', (message) => {
 			live = JSON.parse(message.data);
@@ -85,6 +107,19 @@
 			<p class="whitespace-pre-wrap text-muted-foreground">
 				{run.instructions}
 			</p>
+			{#if run.workflow_id}
+				<p class="text-sm">
+					<span class="text-muted-foreground">
+						{runs_copy.saved_workflow}:
+					</span>
+					<a
+						href={`/workflows/${run.workflow_id}`}
+						class="font-medium underline-offset-4 hover:underline"
+					>
+						{run.workflow_name}
+					</a>
+				</p>
+			{/if}
 		</div>
 		<Button
 			variant="outline"
@@ -95,6 +130,15 @@
 			{runs_copy.run_again}
 		</Button>
 	</header>
+
+	{#if run.is_workflow && canvas_steps.length > 0}
+		<div class="min-w-0">
+			<WorkflowCanvas
+				title={run.workflow_name ?? runs_copy.workflow}
+				steps={canvas_steps}
+			/>
+		</div>
+	{/if}
 
 	<div
 		class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"

@@ -1,0 +1,106 @@
+<script lang="ts">
+	import PageHeader from '#lib/components/page-header.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { agents_copy, product } from '#lib/messaging.js';
+	import { get_agent, update_agent } from '#lib/workflows.remote.js';
+	import { page } from '$app/state';
+
+	const agent = $derived(await get_agent(page.params.id ?? ''));
+	const { fields } = update_agent;
+</script>
+
+<svelte:head>
+	<title>{agent.name} | {product.name}</title>
+</svelte:head>
+
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
+	<PageHeader
+		title={agent.name}
+		description={agents_copy.description}
+	/>
+
+	<Card.Root>
+		<Card.Content>
+			<!-- Keyed so the fields start from the saved agent again when
+			     another agent opens. -->
+			{#key agent.id}
+				<form {...update_agent}>
+					<input {...fields.agent_id.as('hidden', agent.id)} />
+					<Field.Group>
+						{#each fields.issues() ?? [] as issue, index (index)}
+							<Alert.Root variant="destructive">
+								<Alert.Description>{issue.message}</Alert.Description>
+							</Alert.Root>
+						{/each}
+						<Field.Field>
+							<Field.Label for="agent-name">
+								{agents_copy.name}
+							</Field.Label>
+							<Input
+								id="agent-name"
+								{...fields.name.as('text')}
+								value={fields.name.value() ?? agent.name}
+							/>
+						</Field.Field>
+						<Field.Field>
+							<Field.Label for="agent-instructions">
+								{agents_copy.instructions}
+							</Field.Label>
+							<Textarea
+								id="agent-instructions"
+								rows={8}
+								{...fields.instructions.as('text')}
+								value={fields.instructions.value() ??
+									agent.instructions}
+							/>
+							<Field.Description>
+								{agents_copy.instructions_description}
+							</Field.Description>
+						</Field.Field>
+						<div class="flex items-center gap-3">
+							<Button
+								type="submit"
+								disabled={update_agent.pending > 0}
+							>
+								{update_agent.pending > 0
+									? agents_copy.saving
+									: agents_copy.save}
+							</Button>
+						</div>
+					</Field.Group>
+				</form>
+			{/key}
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>{agents_copy.used_by}</Card.Title>
+		</Card.Header>
+		<Card.Content>
+			{#if agent.workflows.length === 0}
+				<p class="text-sm text-muted-foreground">
+					{agents_copy.unused}
+				</p>
+			{:else}
+				<ul class="divide-y rounded-lg border">
+					{#each agent.workflows as workflow (workflow.id)}
+						<li>
+							<a
+								href={`/workflows/${workflow.id}`}
+								class="block px-4 py-3 text-sm font-medium hover:bg-accent"
+							>
+								{workflow.name}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+</div>

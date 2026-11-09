@@ -4,6 +4,7 @@ import { form, getRequestEvent, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import {
 	get_run as core_get_run,
+	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	list_run_models,
 	list_runs,
@@ -38,6 +39,22 @@ export const get_run = query(v.string(), async (id) => {
 	const run = await core_get_run(db, membership.tenant_id, id);
 	if (!run) error(404, 'Not found');
 	return run;
+});
+
+/**
+ * The steps a workflow run executes, each with its agent; null for an
+ * agent run, or before generation has defined them.
+ */
+export const get_run_workflow = query(v.string(), async (id) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{
+			redirect_to_sign_in: false,
+		},
+	);
+	if (!/^[0-9a-f-]{36}$/i.test(id)) error(404, 'Not found');
+	return core_get_run_workflow(db, membership.tenant_id, id);
 });
 
 /**

@@ -52,6 +52,10 @@ end to end by hand, not yet hardened.
   ([sandboxes](sandboxes.md#whats-built-docker-with-gvisor)).
 - **Web app shell:** dashboard, runs, settings and admin, on SvelteKit
   remote functions.
+- **Saved agents and workflows:** generation saves the agents and
+  workflow it makes; a saved workflow can be run again and its agents
+  edited
+  ([agents, workflows and factories](agents-workflows-factories.md)).
 
 ## Gaps, most important first
 

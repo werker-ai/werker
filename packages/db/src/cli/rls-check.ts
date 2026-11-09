@@ -114,6 +114,29 @@ await assert.rejects(
 );
 console.log('cross-tenant insert refused');
 await assert.rejects(
+	app.with_tenant(b.id, (client) =>
+		client.query(
+			`INSERT INTO agents (tenant_id, name, instructions)
+			 VALUES ($1, 'x', 'x')`,
+			[a.id],
+		),
+	),
+	/row-level security/,
+	'inserting an agent for another tenant is refused',
+);
+for (const table of ['agents', 'workflows', 'workflow_steps']) {
+	const { rows } = await app.with_tenant(b.id, (client) =>
+		client.query<{ tenant_id: string }>(
+			`SELECT tenant_id FROM ${table}`,
+		),
+	);
+	assert.ok(
+		rows.every((row) => row.tenant_id === b.id),
+		`tenant-b sees only its own ${table}`,
+	);
+}
+console.log('agents and workflows are scoped to their tenant');
+await assert.rejects(
 	app.query('SELECT 1 FROM auth."user"'),
 	/permission denied/,
 	'the app role cannot read Better Auth tables',

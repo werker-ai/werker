@@ -1,4 +1,7 @@
-import { workflow_step_problems } from '@werkerai/rules';
+import {
+	generated_workflow_problems,
+	workflow_step_problems,
+} from '@werkerai/rules';
 import { expect, test } from 'vitest';
 
 test('accepts named steps with instructions', () => {
@@ -27,5 +30,52 @@ test('reports missing names, missing instructions and duplicates', () => {
 		'Step 1 needs a name.',
 		'Step "draft" needs instructions.',
 		'Step "Draft" uses a name another step already has.',
+	]);
+});
+
+test('accepts a generated workflow whose steps use its agents', () => {
+	expect(
+		generated_workflow_problems({
+			name: 'Weekly report',
+			agents: [
+				{ name: 'researcher', instructions: 'You gather facts.' },
+				{ name: 'writer', instructions: 'You write plainly.' },
+			],
+			steps: [
+				{
+					name: 'facts',
+					agent: 'researcher',
+					instructions: 'List facts.',
+				},
+				{
+					name: 'draft',
+					agent: 'Writer',
+					instructions: 'Write it up.',
+				},
+			],
+		}),
+	).toEqual([]);
+});
+
+test('reports undefined, unused and duplicate agents', () => {
+	expect(
+		generated_workflow_problems({
+			name: ' ',
+			agents: [
+				{ name: 'writer', instructions: 'You write.' },
+				{ name: 'Writer', instructions: '' },
+				{ name: 'editor', instructions: 'You edit.' },
+			],
+			steps: [
+				{ name: 'draft', agent: 'writer', instructions: 'Write.' },
+				{ name: 'check', agent: 'checker', instructions: 'Check.' },
+			],
+		}),
+	).toEqual([
+		'The workflow needs a name.',
+		'Agent "Writer" needs instructions.',
+		'Agent "Writer" uses a name another agent already has.',
+		'Step "check" uses agent "checker", which is not defined.',
+		'Agent "editor" is not used by any step.',
 	]);
 });

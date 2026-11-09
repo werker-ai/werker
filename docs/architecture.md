@@ -49,8 +49,9 @@ packages by runtime. SQL lives only in `packages/db`. See
 
 ## Packages
 
-- **[domain](../packages/domain/README.md):** workflow requests, runs
-  and run events, connections and capabilities. Types only.
+- **[domain](../packages/domain/README.md):** workflow requests,
+  agents and saved workflows, runs and run events, connections and
+  capabilities. Types only.
 - **[rules](../packages/rules/README.md):**
   `has_workflow_instructions` and `unmet_capabilities`.
 - **[db](../packages/db/README.md):** `create_db` (pool, tenant-scoped
@@ -74,9 +75,10 @@ packages by runtime. SQL lives only in `packages/db`. See
 ## Apps
 
 - `apps/web`: the starter page, `/runs` and `/runs/<id>` with a live
-  event stream ([details](spike-first-run.md#live-run-view)). Product
-  copy lives in `apps/web/src/lib/messaging.ts`. `GET /api/health`
-  reports process liveness only.
+  event stream, `/workflows` and `/agents` with their detail pages
+  ([details](spike-first-run.md#live-run-view)). Product copy lives in
+  `apps/web/src/lib/messaging.ts`. `GET /api/health` reports process
+  liveness only.
 - `apps/worker`: `src/main.ts` starts the run engine; `src/enqueue.ts`
   queues a run or workflow.
 

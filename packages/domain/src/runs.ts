@@ -1,10 +1,25 @@
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed';
 
-export type WorkflowStep = {
+/**
+ * The agent a step runs as, copied into the run when it is queued so
+ * editing the saved agent does not change a run in progress. `id` is
+ * the saved agent, when there is one.
+ */
+export type StepAgent = {
+	readonly id?: string;
 	readonly name: string;
 	readonly instructions: string;
 };
 
+/** One step of a run's workflow: the task, and the agent doing it. */
+export type WorkflowStep = {
+	readonly name: string;
+	readonly instructions: string;
+	/** Absent for steps given by hand without an agent. */
+	readonly agent?: StepAgent;
+};
+
+/** The steps a run executes (`runs.workflow`). */
 export type WorkflowInput = {
 	readonly steps: readonly WorkflowStep[];
 };
@@ -20,6 +35,9 @@ export type RunSummary = {
 
 export type RunDetail = RunSummary & {
 	readonly model_id: string;
+	/** The saved workflow this run ran, or null. */
+	readonly workflow_id: string | null;
+	readonly workflow_name: string | null;
 	readonly result: string | null;
 	readonly error: string | null;
 };

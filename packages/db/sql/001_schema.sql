@@ -280,3 +280,68 @@ $$;
 
 REVOKE ALL ON FUNCTION sandbox_hosts(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sandbox_hosts(text) TO werker_app;
+
+-- Saved agents and workflows. A workflow's steps each use an agent:
+-- the agent holds standing instructions (its role), the step holds
+-- the task. Generation saves the agents and workflow it makes; a run
+-- keeps a snapshot of the steps it ran in `runs.workflow` and points
+-- at the saved workflow in `runs.workflow_id`.
+
+CREATE TABLE agents (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	name text NOT NULL CHECK (btrim(name) <> ''),
+	instructions text NOT NULL CHECK (btrim(instructions) <> ''),
+	-- The run whose generation made it; null when made by hand.
+	source_run_id uuid REFERENCES runs (id) ON DELETE SET NULL,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE workflows (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	name text NOT NULL CHECK (btrim(name) <> ''),
+	-- What the user asked for.
+	description text NOT NULL,
+	-- The run whose generation made it; null when made by hand.
+	source_run_id uuid UNIQUE REFERENCES runs (id) ON DELETE SET NULL,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE workflow_steps (
+	workflow_id uuid NOT NULL REFERENCES workflows (id) ON DELETE CASCADE,
+	position integer NOT NULL CHECK (position >= 0),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	name text NOT NULL CHECK (btrim(name) <> ''),
+	-- An agent in use by a step cannot be deleted.
+	agent_id uuid NOT NULL REFERENCES agents (id) ON DELETE RESTRICT,
+	instructions text NOT NULL CHECK (btrim(instructions) <> ''),
+	PRIMARY KEY (workflow_id, position)
+);
+
+CREATE INDEX workflow_steps_agent_idx ON workflow_steps (agent_id);
+
+ALTER TABLE runs
+	ADD COLUMN workflow_id uuid REFERENCES workflows (id) ON DELETE SET NULL;
+
+CREATE INDEX runs_workflow_idx ON runs (workflow_id, queued_at)
+	WHERE workflow_id IS NOT NULL;
+
+ALTER TABLE agents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workflows ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workflow_steps ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON agents
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON workflows
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON workflow_steps
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON agents, workflows, workflow_steps
+	TO werker_app;

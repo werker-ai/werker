@@ -11,9 +11,11 @@ import {
 	read_instance_settings,
 	run_events_channel,
 	tenant_id_by_name,
+	workflow_snapshot,
 	type Db,
 } from '@werkerai/db';
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
+import { is_id } from './ids.ts';
 import { prepare_workflow_request } from './workflow-request.ts';
 
 export type Database = Db;
@@ -29,9 +31,10 @@ export function resolve_tenant(db: Database, name: string) {
 }
 
 /**
- * Queues one agent run (instructions), a workflow (steps), or a
- * workflow generated from a description. A workflow without
- * instructions is described by its step names. The run uses the
+ * Queues one agent run (instructions), a workflow (steps), a saved
+ * workflow (`workflow_id`), or a workflow generated from a
+ * description. A workflow without instructions is described by its
+ * step names; a saved one by what it was made from. The run uses the
  * tenant's oldest connection that offers the model.
  */
 export async function queue_run(
@@ -43,9 +46,16 @@ export async function queue_run(
 		steps?: readonly WorkflowStep[];
 		/** Generate the workflow's steps from this description. */
 		describe?: string;
+		/** Run this saved workflow, with its agents as they are now. */
+		workflow_id?: string;
 	},
 ) {
-	const run = prepare_run(input);
+	const run = input.workflow_id
+		? await prepare_saved_run(db, tenant_id, {
+				model_id: input.model_id,
+				workflow_id: input.workflow_id,
+			})
+		: prepare_run(input);
 	const connections = await list_connections(db, tenant_id);
 	if (!connections.length)
 		throw new Error('Tenant has no connection.');
@@ -62,6 +72,30 @@ export async function queue_run(
 		...run,
 		connection_id: connection.id,
 	});
+}
+
+async function prepare_saved_run(
+	db: Database,
+	tenant_id: string,
+	input: { model_id: string; workflow_id: string },
+) {
+	const model_id = input.model_id.trim();
+	if (!model_id) throw new TypeError('A model is required.');
+	const saved = is_id(input.workflow_id)
+		? await workflow_snapshot(db, tenant_id, input.workflow_id)
+		: undefined;
+	if (!saved) throw new TypeError('No such workflow.');
+	if (!saved.snapshot.steps.length)
+		throw new TypeError('The workflow has no steps.');
+	return {
+		model_id,
+		instructions: prepare_workflow_request(
+			saved.description || saved.name,
+		).instructions,
+		workflow: saved.snapshot,
+		generate: false,
+		workflow_id: input.workflow_id,
+	};
 }
 
 function prepare_run(input: {

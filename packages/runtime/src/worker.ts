@@ -344,6 +344,7 @@ async function execute(
 			(kind, text) => events.record(kind, text),
 			{
 				save: async (generated) => {
+					// Saves the agents and workflow, and the run's snapshot.
 					await save_generated_workflow(
 						db,
 						tenant_id,

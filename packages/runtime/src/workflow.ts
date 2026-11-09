@@ -9,8 +9,15 @@ import {
 	type Harness,
 } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
-import type { WorkflowInput, WorkflowStep } from '@werkerai/domain';
-import { workflow_step_problems } from '@werkerai/rules';
+import type {
+	GeneratedWorkflow,
+	WorkflowInput,
+	WorkflowStep,
+} from '@werkerai/domain';
+import {
+	generated_workflow_problems,
+	workflow_step_problems,
+} from '@werkerai/rules';
 
 /** Either the steps to run, or a description to generate them from. */
 export type WorkflowTaskInput = {
@@ -36,9 +43,13 @@ export type WorkflowResult = { outputs: StepOutput[] };
 
 export const workflow_task_kind = 'werker.workflow';
 
-/** Durable storage for a generated workflow, outside the transcript. */
+/**
+ * Durable storage for a generated workflow, outside the transcript:
+ * `save` keeps the agents and workflow the generator defined, and
+ * `load` returns the steps to run, each with its agent.
+ */
 export type GeneratedWorkflowStore = {
-	save(workflow: WorkflowInput): Promise<void>;
+	save(workflow: GeneratedWorkflow): Promise<void>;
 	load(): Promise<WorkflowInput | null>;
 };
 
@@ -50,14 +61,41 @@ export type GeneratedWorkflowStore = {
 function generate_instructions(abilities: string) {
 	return `You turn a description of work into a workflow for Werker.
 
-A workflow is an ordered list of steps. Each step is run by its own AI agent, which receives the step's instructions and the outputs of every earlier step.
+A workflow is a short name, the agents it needs, and an ordered list of steps. An agent is one job: a short name and standing instructions describing its role and how it works. Each step is a task done by one of the agents, in its own conversation; it receives the step's instructions and the outputs of every earlier step. Several steps can use the same agent.
 
 What step agents can do:
 ${abilities}
 
 If the work cannot be done with what step agents can do (for example it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
 
-Otherwise call define_workflow once with the steps. Give each step a short name and self-contained instructions that say what to produce, using only what step agents can do. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
+Otherwise call define_workflow once with the workflow's name, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
+}
+
+/**
+ * Why a model run ended without an answer: its reason, and the
+ * provider's error text when there is one (`model_error`).
+ */
+function failure_reason(settled: {
+	status: string;
+	reason?: unknown;
+	detail?: unknown;
+}) {
+	const reason = settled.reason
+		? String(settled.reason)
+		: settled.status;
+	if (settled.detail === undefined || settled.detail === null)
+		return reason;
+	const detail =
+		typeof settled.detail === 'string'
+			? settled.detail
+			: JSON.stringify(settled.detail);
+	return `${reason}: ${detail}`;
+}
+
+function agent_instructions(
+	agent: NonNullable<WorkflowStep['agent']>,
+) {
+	return `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}`;
 }
 
 function prompt_for(
@@ -89,23 +127,38 @@ export function workflow_extension(
 	const define_workflow = defineTool({
 		name: 'define_workflow',
 		description:
-			'Define the workflow: the ordered steps, each with a short name and self-contained instructions.',
+			'Define the workflow: a short name, its agents (each a short name and standing instructions for its role), and the ordered steps (each a short name, the agent that does it, and self-contained instructions).',
 		parameters: obj({
-			steps: arr(obj({ name: str(), instructions: str() })),
+			name: str(),
+			agents: arr(obj({ name: str(), instructions: str() })),
+			steps: arr(
+				obj({ name: str(), agent: str(), instructions: str() }),
+			),
 		}),
 		// Saving the same steps again is harmless.
 		replay: 'safe',
 		execute: async (args) => {
-			const steps = args.steps.map((step) => ({
-				name: step.name.trim(),
-				instructions: step.instructions.trim(),
-			}));
-			const problems = workflow_step_problems(steps);
+			const workflow: GeneratedWorkflow = {
+				name: args.name.trim(),
+				agents: args.agents.map((agent) => ({
+					name: agent.name.trim(),
+					instructions: agent.instructions.trim(),
+				})),
+				steps: args.steps.map((step) => ({
+					name: step.name.trim(),
+					agent: step.agent.trim(),
+					instructions: step.instructions.trim(),
+				})),
+			};
+			const problems = generated_workflow_problems(workflow);
 			if (problems.length) throw new Error(problems.join(' '));
-			await store.save({ steps });
+			await store.save(workflow);
 			return {
 				output: [
-					{ type: 'text', text: `Saved ${steps.length} steps.` },
+					{
+						type: 'text',
+						text: `Saved ${workflow.agents.length} agents and ${workflow.steps.length} steps.`,
+					},
 				],
 				control: { terminate: true },
 			};
@@ -175,6 +228,13 @@ export function workflow_extension(
 				let problems = workflow
 					? workflow_step_problems(workflow.steps)
 					: ['No workflow was defined.'];
+				// The model call itself failed: say why.
+				if (
+					!workflow &&
+					(settled.status !== 'done' || settled.type !== 'input')
+				) {
+					problems = [failure_reason(settled)];
+				}
 				// Without a workflow, the generator's answer says why.
 				if (
 					!workflow &&
@@ -214,6 +274,18 @@ export function workflow_extension(
 					return;
 				}
 				log(
+					'agents',
+					[
+						...new Map(
+							workflow.steps.flatMap((s) =>
+								s.agent ? [[s.agent.name, s.agent] as const] : [],
+							),
+						).values(),
+					]
+						.map((a) => `${a.name}: ${a.instructions}`)
+						.join('\n'),
+				);
+				log(
 					'generated',
 					workflow.steps
 						.map((s, i) => `${i + 1}. ${s.name}: ${s.instructions}`)
@@ -245,6 +317,13 @@ export function workflow_extension(
 						const created = await tx.createConversation({
 							ownership: { kind: 'task', taskId: task.id },
 						});
+						// The step runs as its agent: the agent's standing
+						// instructions, with the tools every step has.
+						if (step.agent) {
+							await configure(tx, created.id, {
+								instructions: agent_instructions(step.agent),
+							});
+						}
 						conversation_id = created.id;
 						return {
 							status: 'running',
@@ -272,10 +351,7 @@ export function workflow_extension(
 				const settled = await submission.wait(context);
 
 				if (settled.status !== 'done' || settled.type !== 'input') {
-					const reason =
-						'reason' in settled
-							? String(settled.reason)
-							: settled.status;
+					const reason = failure_reason(settled);
 					log('step', `${label} failed: ${reason}`);
 					await runtime.commit(
 						() => ({

@@ -1,0 +1,42 @@
+<script lang="ts">
+	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
+	import WorkflowEditor from '#lib/components/workflow/workflow-editor.svelte';
+	import { product, workflows_copy } from '#lib/messaging.js';
+	import { get_run_models } from '#lib/runs.remote.js';
+	import { get_agents, get_workflow } from '#lib/workflows.remote.js';
+	import { page } from '$app/state';
+
+	// Loaded here, not in the run form: an await inside the editor's
+	// snippet trips a Svelte invariant ("Batch has scheduled effects").
+	const [workflow, agents, models] = $derived(
+		await Promise.all([
+			get_workflow(page.params.id ?? ''),
+			get_agents(),
+			get_run_models(),
+		]),
+	);
+</script>
+
+<svelte:head>
+	<title>
+		{workflows_copy.builder} · {workflow.name} | {product.name}
+	</title>
+</svelte:head>
+
+<!-- Fills the space under the app header, so the canvas gets the rest. -->
+<div
+	class="flex flex-col p-4 lg:h-[calc(100svh-3.5rem)] lg:min-h-128"
+>
+	{#key workflow.id}
+		<WorkflowEditor {workflow} {agents} fill>
+			{#snippet run(dirty)}
+				<RunWorkflowForm
+					workflow_id={workflow.id}
+					{models}
+					step_count={workflow.steps.length}
+					{dirty}
+				/>
+			{/snippet}
+		</WorkflowEditor>
+	{/key}
+</div>

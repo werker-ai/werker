@@ -7,6 +7,14 @@ export type {
 	TenantMember,
 } from './access.ts';
 export type {
+	Agent,
+	AgentSummary,
+	GeneratedWorkflow,
+	SavedWorkflowStep,
+	Workflow,
+	WorkflowSummary,
+} from './agents.ts';
+export type {
 	CapabilityBinding,
 	CapabilityRef,
 	Connection,
@@ -20,6 +28,7 @@ export type {
 	RunOutcome,
 	RunStatus,
 	RunSummary,
+	StepAgent,
 	WorkflowInput,
 	WorkflowStep,
 } from './runs.ts';

@@ -126,13 +126,15 @@ export function insert_run(
 		workflow: WorkflowInput | null;
 		/** Generate the workflow from the instructions before running. */
 		generate?: boolean;
+		/** The saved workflow `workflow` is a snapshot of. */
+		workflow_id?: string | null;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO runs (tenant_id, connection_id, model_id,
-			                   instructions, workflow, generate)
-			 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+			                   instructions, workflow, generate, workflow_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
 			[
 				tenant_id,
 				run.connection_id,
@@ -140,6 +142,7 @@ export function insert_run(
 				run.instructions,
 				run.workflow,
 				run.generate ?? false,
+				run.workflow_id ?? null,
 			],
 		);
 		return rows[0]!.id;
@@ -160,9 +163,12 @@ export function list_runs(db: Db, tenant_id: string) {
 export function get_run(db: Db, tenant_id: string, run_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunDetail>(
-			`SELECT id, status, instructions, attempts, model_id, result,
-			        error, queued_at::text, (workflow IS NOT NULL OR generate) AS is_workflow
-			 FROM runs WHERE id = $1`,
+			`SELECT r.id, r.status, r.instructions, r.attempts, r.model_id,
+			        r.result, r.error, r.queued_at::text,
+			        (r.workflow IS NOT NULL OR r.generate) AS is_workflow,
+			        r.workflow_id, w.name AS workflow_name
+			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
+			 WHERE r.id = $1`,
 			[run_id],
 		);
 		return rows[0];
@@ -188,21 +194,6 @@ export function read_run_events(
 		);
 		return { events: events.rows, run: run.rows[0] };
 	});
-}
-
-/** Stores a generated workflow on its run. Repeatable: the latest wins. */
-export function save_generated_workflow(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-	workflow: WorkflowInput,
-) {
-	return db.with_tenant(tenant_id, (client) =>
-		client.query('UPDATE runs SET workflow = $2 WHERE id = $1', [
-			run_id,
-			workflow,
-		]),
-	);
 }
 
 export function load_run_workflow(

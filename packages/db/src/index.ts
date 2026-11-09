@@ -33,9 +33,20 @@ export {
 	run_is_live,
 	runs_queued_channel,
 	sandbox_hosts,
-	save_generated_workflow,
 	type ClaimedRun,
 	type InstanceSettings,
 	type RunForExecution,
 } from './runs.ts';
 export { tenant_id_by_name } from './tenants.ts';
+export {
+	get_agent,
+	get_workflow,
+	insert_agent,
+	insert_workflow,
+	list_agents,
+	list_workflows,
+	replace_workflow,
+	save_generated_workflow,
+	update_agent,
+	workflow_snapshot,
+} from './workflows.ts';

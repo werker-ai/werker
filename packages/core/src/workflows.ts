@@ -1,0 +1,144 @@
+import {
+	get_agent as db_get_agent,
+	get_workflow as db_get_workflow,
+	list_agents as db_list_agents,
+	list_workflows as db_list_workflows,
+	update_agent as db_update_agent,
+	insert_agent,
+	insert_workflow,
+	replace_workflow,
+	type Db,
+} from '@werkerai/db';
+import { workflow_step_problems } from '@werkerai/rules';
+import { is_id } from './ids.ts';
+
+function agent_input(change: { name: string; instructions: string }) {
+	const name = change.name.trim();
+	const instructions = change.instructions.trim();
+	if (!name) throw new TypeError('An agent needs a name.');
+	if (!instructions)
+		throw new TypeError('An agent needs instructions.');
+	return { name, instructions };
+}
+
+export function list_agents(db: Db, tenant_id: string) {
+	return db_list_agents(db, tenant_id);
+}
+
+/** An agent and the saved workflows that use it; undefined if absent. */
+export async function get_agent(
+	db: Db,
+	tenant_id: string,
+	agent_id: string,
+) {
+	if (!is_id(agent_id)) return undefined;
+	return db_get_agent(db, tenant_id, agent_id);
+}
+
+/** A new agent with a name and standing instructions for its role. */
+export function create_agent(
+	db: Db,
+	tenant_id: string,
+	agent: { name: string; instructions: string },
+) {
+	return insert_agent(db, tenant_id, agent_input(agent));
+}
+
+/**
+ * Changes an agent's name and standing instructions. Runs already
+ * queued keep the agent as it was; later runs use the change.
+ * False when the agent is not in the tenant.
+ */
+export async function update_agent(
+	db: Db,
+	tenant_id: string,
+	agent_id: string,
+	change: { name: string; instructions: string },
+) {
+	const input = agent_input(change);
+	if (!is_id(agent_id)) return false;
+	return db_update_agent(db, tenant_id, agent_id, input);
+}
+
+export function list_workflows(db: Db, tenant_id: string) {
+	return db_list_workflows(db, tenant_id);
+}
+
+/** A workflow, its steps and its latest runs; undefined if absent. */
+export async function get_workflow(
+	db: Db,
+	tenant_id: string,
+	workflow_id: string,
+) {
+	if (!is_id(workflow_id)) return undefined;
+	return db_get_workflow(db, tenant_id, workflow_id);
+}
+
+/** A new workflow with no steps yet. Returns its ID. */
+export function create_workflow(
+	db: Db,
+	tenant_id: string,
+	workflow: { name: string; description?: string },
+) {
+	const name = workflow.name.trim();
+	if (!name) throw new TypeError('A workflow needs a name.');
+	return insert_workflow(db, tenant_id, {
+		name,
+		description: workflow.description?.trim() ?? '',
+	});
+}
+
+/**
+ * Saves a workflow's name, description and steps, replacing its
+ * steps. Each step names one of the tenant's agents. Problems are
+ * thrown as a TypeError; false when the workflow is not in the
+ * tenant.
+ */
+export async function save_workflow(
+	db: Db,
+	tenant_id: string,
+	workflow_id: string,
+	workflow: {
+		name: string;
+		description: string;
+		steps: readonly {
+			name: string;
+			agent_id: string;
+			instructions: string;
+		}[];
+	},
+) {
+	const name = workflow.name.trim();
+	const steps = workflow.steps.map((step) => ({
+		name: step.name.trim(),
+		agent_id: step.agent_id,
+		instructions: step.instructions.trim(),
+	}));
+	const problems = [
+		...(name ? [] : ['A workflow needs a name.']),
+		...workflow_step_problems(steps),
+		...steps.flatMap((step, index) =>
+			is_id(step.agent_id)
+				? []
+				: [`Step ${index + 1} needs an agent.`],
+		),
+	];
+	if (problems.length) throw new TypeError(problems.join(' '));
+	if (!is_id(workflow_id)) return false;
+	const saved = await replace_workflow(db, tenant_id, workflow_id, {
+		name,
+		description: workflow.description.trim(),
+		steps,
+	});
+	if (saved.status === 'unknown_agents') {
+		throw new TypeError(
+			saved.steps
+				.map(
+					(index) =>
+						`Step ${index + 1} uses an agent that no longer exists.`,
+				)
+				.join(' '),
+		);
+	}
+	return saved.status === 'saved';
+}

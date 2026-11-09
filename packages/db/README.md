@@ -9,6 +9,9 @@ Postgres access for Werker: the only package that uses `pg`.
 - `insert_connection`: a sealed secret and its connection in one
   transaction; the database never receives a plaintext key.
 - Run queries: claiming, leases, finishing, run events, listing.
+- Agent and workflow queries (`workflows.ts`): saving what a run's
+  generator defined, listing, reading, editing an agent, and a saved
+  workflow as a run snapshot.
 - `sql/`: migrations, applied in order by `pnpm db:migrate`.
 - `create_auth_pool(url)`: the pool Better Auth uses, as the
   `werker_auth` role with `search_path=auth`.

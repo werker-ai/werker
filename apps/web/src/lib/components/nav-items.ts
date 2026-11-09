@@ -1,9 +1,11 @@
 import { app_copy } from '#lib/messaging.js';
+import BotIcon from '@lucide/svelte/icons/bot';
 import HistoryIcon from '@lucide/svelte/icons/history';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 import PlusIcon from '@lucide/svelte/icons/plus';
 import SettingsIcon from '@lucide/svelte/icons/settings';
 import ShieldIcon from '@lucide/svelte/icons/shield';
+import WorkflowIcon from '@lucide/svelte/icons/workflow';
 
 /** Pages in the signed-in app, shared by the sidebar and palette. */
 export const workspace_nav = [
@@ -14,6 +16,12 @@ export const workspace_nav = [
 		icon: LayoutDashboardIcon,
 	},
 	{ title: app_copy.runs, href: '/runs', icon: HistoryIcon },
+	{
+		title: app_copy.workflows,
+		href: '/workflows',
+		icon: WorkflowIcon,
+	},
+	{ title: app_copy.agents, href: '/agents', icon: BotIcon },
 ];
 
 export const settings_nav = {
