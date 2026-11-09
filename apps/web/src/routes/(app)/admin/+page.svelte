@@ -4,192 +4,319 @@
 		get_members,
 		get_permission_matrix,
 	} from '#lib/admin.remote.js';
+	import {
+		DataTable,
+		type Column,
+		type RowAction,
+	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { admin_copy, product } from '#lib/messaging.js';
+	import { get_capabilities } from '#lib/runs.remote.js';
 	import PlugIcon from '@lucide/svelte/icons/plug';
+	import ShieldIcon from '@lucide/svelte/icons/shield';
+	import UsersIcon from '@lucide/svelte/icons/users';
+	import WrenchIcon from '@lucide/svelte/icons/wrench';
+	import type {
+		ConnectionSummary,
+		TenantMember,
+	} from '@werkerai/domain';
 
 	let { data } = $props();
 
-	const permissions = $derived(await get_permission_matrix());
-	const members = $derived(await get_members());
-	const connections = $derived(await get_connections());
+	// One await for all four, so none waits for another.
+	const [permissions, members, connections, tools] = $derived(
+		await Promise.all([
+			get_permission_matrix(),
+			get_members(),
+			get_connections(),
+			get_capabilities(),
+		]),
+	);
+
+	let tab = $state('members');
 
 	const date = (value: string) =>
 		new Date(value).toLocaleDateString(undefined, {
 			dateStyle: 'medium',
 		});
+
+	const stats = $derived([
+		{
+			key: 'members',
+			label: admin_copy.members,
+			value: members.length,
+			icon: UsersIcon,
+		},
+		{
+			key: 'connections',
+			label: admin_copy.connections,
+			value: connections.length,
+			icon: PlugIcon,
+		},
+		{
+			key: 'connections',
+			label: admin_copy.tools,
+			value: tools.length,
+			icon: WrenchIcon,
+		},
+	]);
+
+	const member_columns: Column<TenantMember>[] = [
+		{
+			key: 'email',
+			label: admin_copy.email,
+			text: (member) => member.email,
+			sort: (member) => member.email,
+		},
+		{
+			key: 'role',
+			label: admin_copy.role,
+			sort: (member) => member.role,
+			filter: (member) => member.role,
+		},
+		{
+			key: 'joined',
+			label: admin_copy.joined,
+			sort: (member) => Date.parse(member.joined_at),
+			text: (member) => date(member.joined_at),
+			class: 'text-end',
+			cell_class: 'text-muted-foreground',
+		},
+	];
+	const member_actions = (member: TenantMember): RowAction[] => [
+		{
+			label: admin_copy.copy_email,
+			run: () => navigator.clipboard.writeText(member.email),
+		},
+	];
+
+	const connection_columns: Column<ConnectionSummary>[] = [
+		{
+			key: 'provider',
+			label: admin_copy.provider,
+			text: (connection) => connection.adapter,
+			sort: (connection) => connection.adapter,
+			filter: (connection) => connection.adapter,
+			cell_class: 'font-medium',
+		},
+		{
+			key: 'base_url',
+			label: admin_copy.base_url,
+			text: (connection) => connection.base_url ?? '—',
+			class: 'hidden md:table-cell',
+			cell_class: 'font-mono text-xs text-muted-foreground',
+		},
+		{ key: 'tools', label: admin_copy.tools },
+		{
+			key: 'added',
+			label: admin_copy.added,
+			sort: (connection) => Date.parse(connection.created_at),
+			text: (connection) => date(connection.created_at),
+			class: 'text-end',
+			cell_class: 'text-muted-foreground',
+		},
+	];
+	const connection_actions = (
+		connection: ConnectionSummary,
+	): RowAction[] => [
+		{
+			label: admin_copy.copy_id,
+			run: () => navigator.clipboard.writeText(connection.id),
+		},
+	];
 </script>
 
 <svelte:head>
 	<title>{admin_copy.title} | {product.name}</title>
 </svelte:head>
 
-<div class="flex flex-col gap-6 p-4 md:p-6">
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={admin_copy.title}
-		description={admin_copy.description}
-	/>
+		description={admin_copy.description(
+			data.membership?.tenant_name ?? '',
+		)}
+	>
+		{#snippet actions()}
+			<Badge variant="outline" class="gap-1.5 py-1">
+				<ShieldIcon />
+				{admin_copy.your_role}: {data.membership?.role}
+			</Badge>
+		{/snippet}
+	</PageHeader>
 
-	<div class="grid gap-4 sm:grid-cols-2">
-		<Card.Root class="gap-2">
-			<Card.Header>
-				<Card.Description>{admin_copy.tenant}</Card.Description>
-				<Card.Title class="text-xl">
-					{data.membership?.tenant_name}
-				</Card.Title>
-			</Card.Header>
-		</Card.Root>
-		<Card.Root class="gap-2">
-			<Card.Header>
-				<Card.Description>{admin_copy.your_role}</Card.Description>
-				<Card.Title class="text-xl"
-					>{data.membership?.role}</Card.Title
-				>
-			</Card.Header>
-		</Card.Root>
+	<div class="grid gap-4 sm:grid-cols-3">
+		{#each stats as stat (stat.label)}
+			<button
+				type="button"
+				class="rounded-xl text-start focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+				onclick={() => (tab = stat.key)}
+			>
+				<Card.Root class="gap-2 transition-colors hover:bg-accent/50">
+					<Card.Header>
+						<Card.Description>{stat.label}</Card.Description>
+						<Card.Action>
+							<stat.icon class="size-4 text-muted-foreground" />
+						</Card.Action>
+						<Card.Title class="text-3xl tabular-nums">
+							{stat.value}
+						</Card.Title>
+					</Card.Header>
+				</Card.Root>
+			</button>
+		{/each}
 	</div>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{admin_copy.members}</Card.Title>
-			<Card.Description
-				>{admin_copy.members_description}</Card.Description
+	<Tabs.Root bind:value={tab} class="gap-4">
+		<Tabs.List>
+			<Tabs.Trigger value="members">{admin_copy.members}</Tabs.Trigger
 			>
-		</Card.Header>
-		<Card.Content>
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head>{admin_copy.email}</Table.Head>
-						<Table.Head>{admin_copy.role}</Table.Head>
-						<Table.Head class="text-end"
-							>{admin_copy.joined}</Table.Head
-						>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each members as member (member.user_id)}
-						<Table.Row>
-							<Table.Cell class="font-medium"
-								>{member.email}</Table.Cell
-							>
-							<Table.Cell>
-								<Badge variant="outline">{member.role}</Badge>
-							</Table.Cell>
-							<Table.Cell class="text-end text-muted-foreground">
-								{date(member.joined_at)}
-							</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		</Card.Content>
-	</Card.Root>
+			<Tabs.Trigger value="connections">
+				{admin_copy.connections}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="roles">{admin_copy.roles}</Tabs.Trigger>
+		</Tabs.List>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{admin_copy.connections}</Card.Title>
-			<Card.Description>
+		<Tabs.Content value="members">
+			<div class="overflow-hidden rounded-xl border bg-card">
+				<DataTable
+					rows={[...members]}
+					columns={member_columns}
+					key={(member) => member.user_id}
+					label={admin_copy.members_label}
+					noun={admin_copy.members_noun}
+					row_actions={member_actions}
+				>
+					{#snippet cell(member, column)}
+						{#if column === 'role'}
+							<div class="flex items-center gap-1.5">
+								<Badge variant="outline">{member.role}</Badge>
+								{#if member.email === data.email}
+									<Badge variant="secondary">{admin_copy.you}</Badge>
+								{/if}
+							</div>
+						{/if}
+					{/snippet}
+				</DataTable>
+			</div>
+		</Tabs.Content>
+
+		<Tabs.Content value="connections" class="grid gap-4">
+			<p class="text-sm text-muted-foreground">
 				{admin_copy.connections_description}
-			</Card.Description>
-		</Card.Header>
-		<Card.Content>
-			{#if connections.length === 0}
-				<Empty.Root class="border border-dashed">
-					<Empty.Header>
-						<Empty.Media variant="icon"><PlugIcon /></Empty.Media>
-						<Empty.Description
-							>{admin_copy.no_connections}</Empty.Description
+			</p>
+			<div class="overflow-hidden rounded-xl border bg-card">
+				<DataTable
+					rows={[...connections]}
+					columns={connection_columns}
+					key={(connection) => connection.id}
+					label={admin_copy.connections_label}
+					noun={admin_copy.connections_noun}
+					row_actions={connection_actions}
+				>
+					{#snippet cell(connection, column)}
+						{#if column === 'tools'}
+							<div class="flex flex-wrap gap-1">
+								{#each connection.capabilities as capability (capability)}
+									<Badge variant="secondary">{capability}</Badge>
+								{:else}
+									<span class="text-muted-foreground">—</span>
+								{/each}
+							</div>
+						{/if}
+					{/snippet}
+					{#snippet empty()}
+						<Empty.Root>
+							<Empty.Header>
+								<Empty.Media variant="icon"><PlugIcon /></Empty.Media>
+								<Empty.Description>
+									{admin_copy.no_connections}
+								</Empty.Description>
+							</Empty.Header>
+						</Empty.Root>
+					{/snippet}
+				</DataTable>
+			</div>
+			<Card.Root class="gap-3">
+				<Card.Header>
+					<Card.Title>{admin_copy.tools}</Card.Title>
+					<Card.Description
+						>{admin_copy.tools_description}</Card.Description
+					>
+				</Card.Header>
+				<Card.Content class="flex flex-wrap gap-1.5">
+					{#each tools as tool (tool)}
+						<Badge variant="secondary" class="font-mono">{tool}</Badge
 						>
-					</Empty.Header>
-				</Empty.Root>
-			{:else}
+					{:else}
+						<span class="text-sm text-muted-foreground">
+							{admin_copy.no_tools}
+						</span>
+					{/each}
+				</Card.Content>
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="roles" class="grid gap-4">
+			<p class="text-sm text-muted-foreground">
+				{admin_copy.roles_description}
+			</p>
+			<div class="overflow-hidden rounded-xl border bg-card">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head>{admin_copy.provider}</Table.Head>
-							<Table.Head>{admin_copy.base_url}</Table.Head>
-							<Table.Head>{admin_copy.capabilities}</Table.Head>
-							<Table.Head class="text-end"
-								>{admin_copy.added}</Table.Head
+							<Table.Head class="ps-4"
+								>{admin_copy.resource}</Table.Head
 							>
+							{#each permissions.roles as role (role)}
+								<Table.Head
+									class={role === data.membership?.role
+										? 'bg-muted/50'
+										: ''}
+								>
+									{role}
+									{#if role === data.membership?.role}
+										<Badge variant="secondary" class="ms-1">
+											{admin_copy.you}
+										</Badge>
+									{/if}
+								</Table.Head>
+							{/each}
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
-						{#each connections as connection (connection.id)}
+						{#each permissions.matrix as row (row.resource)}
 							<Table.Row>
-								<Table.Cell class="font-medium">
-									{connection.adapter}
+								<Table.Cell class="ps-4 font-medium">
+									{row.resource}
 								</Table.Cell>
-								<Table.Cell
-									class="font-mono text-xs text-muted-foreground"
-								>
-									{connection.base_url ?? '—'}
-								</Table.Cell>
-								<Table.Cell>
-									<div class="flex flex-wrap gap-1">
-										{#each connection.capabilities as capability (capability)}
-											<Badge variant="secondary">{capability}</Badge>
-										{:else}
+								{#each row.roles as cell (cell.role)}
+									<Table.Cell
+										class={cell.role === data.membership?.role
+											? 'bg-muted/50'
+											: ''}
+									>
+										{#if cell.actions.length === 0}
 											<span class="text-muted-foreground">—</span>
-										{/each}
-									</div>
-								</Table.Cell>
-								<Table.Cell class="text-end text-muted-foreground">
-									{date(connection.created_at)}
-								</Table.Cell>
+										{:else}
+											<div class="flex flex-wrap gap-1">
+												{#each cell.actions as action (action)}
+													<Badge variant="outline">{action}</Badge>
+												{/each}
+											</div>
+										{/if}
+									</Table.Cell>
+								{/each}
 							</Table.Row>
 						{/each}
 					</Table.Body>
 				</Table.Root>
-			{/if}
-		</Card.Content>
-	</Card.Root>
-
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{admin_copy.roles}</Card.Title>
-			<Card.Description
-				>{admin_copy.roles_description}</Card.Description
-			>
-		</Card.Header>
-		<Card.Content>
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head>{admin_copy.resource}</Table.Head>
-						{#each permissions.roles as role (role)}
-							<Table.Head>{role}</Table.Head>
-						{/each}
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each permissions.matrix as row (row.resource)}
-						<Table.Row>
-							<Table.Cell class="font-medium"
-								>{row.resource}</Table.Cell
-							>
-							{#each row.roles as cell (cell.role)}
-								<Table.Cell>
-									{#if cell.actions.length === 0}
-										<span class="text-muted-foreground">—</span>
-									{:else}
-										<div class="flex flex-wrap gap-1">
-											{#each cell.actions as action (action)}
-												<Badge variant="outline">{action}</Badge>
-											{/each}
-										</div>
-									{/if}
-								</Table.Cell>
-							{/each}
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		</Card.Content>
-	</Card.Root>
+			</div>
+		</Tabs.Content>
+	</Tabs.Root>
 </div>

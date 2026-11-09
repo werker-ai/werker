@@ -108,40 +108,51 @@ export const dashboard_copy = {
 
 export const settings_copy = {
 	title: 'Settings',
-	description: 'Your account and how Werker looks.',
+	description: 'Your account, how Werker looks, and your tenants.',
 	profile: 'Profile',
+	profile_description: 'The account you are signed in with.',
 	email: 'Email',
+	role_in: (tenant: string) => `Role in ${tenant}`,
+	sign_out: 'Sign out',
 	appearance: 'Appearance',
 	appearance_description: 'Saved in this browser.',
 	tenants: 'Tenants',
-	tenants_description: 'Tenants you belong to and your role in each.',
-	tenant: 'Tenant',
-	role: 'Role',
+	tenants_description:
+		'Tenants you belong to. Runs, connections and members belong to the active one.',
 	active: 'Active',
+	switch: 'Switch',
 } as const;
 
 export const admin_copy = {
 	title: 'Admin',
-	description: 'Tenant settings and access.',
-	tenant: 'Tenant',
+	description: (tenant: string) =>
+		`Access and connections for ${tenant}.`,
 	your_role: 'Your role',
-	roles: 'Roles and permissions',
+	members: 'Members',
+	members_noun: 'members',
+	members_label: 'Members of this tenant',
+	connections: 'Connections',
+	connections_noun: 'connections',
+	connections_label: 'Model provider connections',
+	connections_description:
+		'Model providers this tenant can use. Secrets are never shown.',
+	tools: 'Tools',
+	tools_description: 'Every run in this tenant can use these.',
+	roles: 'Roles',
 	roles_description: 'What each role can do in this tenant.',
 	resource: 'Resource',
-	members: 'Members',
-	members_description: 'People in this tenant and their roles.',
+	you: 'You',
 	email: 'Email',
 	role: 'Role',
 	joined: 'Joined',
-	connections: 'Connections',
-	connections_description:
-		'Model providers this tenant can use. Secrets are never shown.',
 	provider: 'Provider',
 	base_url: 'Base URL',
-	capabilities: 'Capabilities',
 	added: 'Added',
+	copy_email: 'Copy email',
+	copy_id: 'Copy connection ID',
 	no_connections:
 		'No connections yet. Add one with the worker’s connect script.',
+	no_tools: 'No tools bound yet.',
 } as const;
 
 export const error_copy = {
