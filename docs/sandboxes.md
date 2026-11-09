@@ -198,7 +198,16 @@ token got 403, and no key was in the sandbox's environment.
 On start and every 10 minutes, a worker lists sandboxes on every
 sandbox host (`sandbox_hosts()`, the one cross-tenant read: host URLs
 only) and removes those whose run is finished or gone, with their
-grants. Tested by planting a sandbox labelled with a finished run.
+grants. A run waiting for input (`needs_input`) keeps its sandbox: its
+files are the work so far. Tested by planting a sandbox labelled with
+a finished run.
+
+## Files out of the sandbox
+
+`Sandbox.read_file` reads a file a step listed in `finish_step`: a
+script checks it is a regular file under `/work` after following
+links, and not over the size limit, then prints it as base64. The path
+is an argument to the script, never part of it.
 
 ## Not built
 

@@ -38,8 +38,43 @@ interrupted workflow continues from its last completed step.
   workflow with its agents as they are now. The web app's
   `/workflows/<id>` page does this.
 - **Editing:** an agent's name and instructions can be changed at
-  `/agents/<id>`. Steps cannot be edited yet, and an agent a step uses
-  cannot be deleted.
+  `/agents/<id>`; steps are added, reordered and edited in the builder
+  at `/workflows/<id>/builder`. An agent a step uses cannot be
+  deleted.
+
+## Step results
+
+Each step ends by calling `finish_step`
+(`packages/runtime/src/workflow.ts`) with one of three statuses:
+
+- **done:** a markdown summary, plus paths of files under `/work` to
+  keep. The worker copies those files out of the sandbox into
+  `run_files` (at most 20 files of 10 MB each per step,
+  `packages/runtime/src/files.ts`). The next step gets the summary and
+  the file paths. The run's result is the last step's summary.
+- **needs_input:** a question only the person who asked can answer.
+  The run stops as `needs_input` with where it stopped in
+  `runs.pause`; its sandbox is kept. The answer (`answer_run`) queues
+  it again, and that step starts over with the question and answer.
+  Each resume is a new durable task (`runs.resumes` counts them).
+- **failed:** why the task cannot be done; the run fails.
+
+A step that answers in prose without calling `finish_step` is taken as
+done, with its answer as the summary. Every report is kept in
+`run_steps`.
+
+Agent runs (one agent, no workflow: "agent" on `/new`) do not have
+`finish_step`: their answer is the result, rendered as markdown, and
+they cannot keep files or stop for input.
+
+Results render as markdown from tokens (`marked`'s lexer) into
+components; no HTML from model output is inserted. Fenced blocks
+become components: ` ```csv ` and ` ```tsv ` a table, ` ```chart ` a
+chart (JSON `{type, data, x, y, title}`), ` ```file ` one of the run's
+files. Links only open web and mail addresses, and images are shown as
+links, so model output cannot load URLs by itself. Files are served
+from `/runs/<id>/files/<file_id>` as untrusted: HTML as plain text, no
+type sniffing, and a sandboxing content security policy.
 
 ## Harness
 

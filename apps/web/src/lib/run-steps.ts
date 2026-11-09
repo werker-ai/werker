@@ -1,6 +1,11 @@
 import type { RunEvent, RunStatus } from '@werkerai/domain';
 
-export type StepState = 'pending' | 'running' | 'done' | 'failed';
+export type StepState =
+	| 'pending'
+	| 'running'
+	| 'done'
+	| 'failed'
+	| 'needs_input';
 
 export type RunStep = {
 	readonly index: number;
@@ -18,9 +23,10 @@ export type RunPlan = {
 };
 
 // Formats the worker writes (packages/runtime/src/workflow.ts).
-const planned_step = /^(\d+)\.\s+([^:\s]+):\s*([\s\S]*)$/;
+// Step names may hold spaces; the first colon ends the name.
+const planned_step = /^(\d+)\.\s+(.+?):\s*([\s\S]*)$/;
 const step_change =
-	/^step (\d+) "([^"]+)" (started|resumed|done|failed)(?::\s*([\s\S]*))?$/;
+	/^step (\d+) "([^"]+)" (started|resumed|done|failed|needs input)(?::\s*([\s\S]*))?$/;
 
 /**
  * A workflow run's steps and how far each got, from its events. Agent
@@ -84,8 +90,17 @@ export function run_plan(
 					? 'done'
 					: change === 'failed'
 						? 'failed'
-						: 'running';
-			if (change === 'failed') found.error = match[4] ?? null;
+						: change === 'needs input'
+							? 'needs_input'
+							: 'running';
+			// A step that starts again (after an answer) clears what it
+			// asked; failing or asking records why.
+			found.error =
+				change === 'failed' || change === 'needs input'
+					? (match[4] ?? null)
+					: change === 'started'
+						? null
+						: found.error;
 		} else if (event.kind === 'step-output') {
 			const split = event.text.indexOf(': ');
 			if (split < 0) continue;

@@ -10,7 +10,10 @@ The run engine. The only package that uses Pi Durable and the other
   child conversation configured with its agent's instructions. An
   optional first phase generates the agents and steps from a
   description with a `define_workflow` tool; the worker saves them as
-  agents and a workflow.
+  agents and a workflow. Steps end with `finish_step`: done, failed,
+  or stopped for the user's input
+  ([step results](../../docs/agents-workflows-factories.md#step-results)).
+- `files.ts`: reads the files a step keeps out of its sandbox.
 
 See [the spike notes](../../docs/spike-first-run.md) for what has been
 tested.

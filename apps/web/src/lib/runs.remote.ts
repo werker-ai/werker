@@ -3,11 +3,13 @@ import { db } from '#lib/server/db.js';
 import { form, getRequestEvent, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import {
+	answer_run as core_answer_run,
 	get_run as core_get_run,
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	list_run_models,
 	list_runs,
+	list_step_results,
 	list_tenant_connections,
 } from '@werkerai/core';
 import * as v from 'valibot';
@@ -130,5 +132,44 @@ export const queue_run = form(
 			throw failure;
 		}
 		redirect(303, `/runs/${run_id}`);
+	},
+);
+
+/** A run's step reports, oldest first, each with its files. */
+export const get_run_steps = query(v.string(), async (id) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{ redirect_to_sign_in: false },
+	);
+	return list_step_results(db, membership.tenant_id, id);
+});
+
+/** Answers a run waiting for input; the run continues from that step. */
+export const answer_run = form(
+	v.object({
+		run_id: v.pipe(v.string(), v.minLength(1)),
+		answer: v.pipe(v.string(), v.trim(), v.minLength(1)),
+	}),
+	async ({ run_id, answer }) => {
+		const membership = require_permission(
+			getRequestEvent(),
+			'run:workflow',
+			{ redirect_to_sign_in: false },
+		);
+		let answered: boolean;
+		try {
+			answered = await core_answer_run(
+				db,
+				membership.tenant_id,
+				run_id,
+				answer,
+			);
+		} catch (failure) {
+			if (failure instanceof TypeError) invalid(failure.message);
+			throw failure;
+		}
+		if (!answered) error(404, 'Not found');
+		void get_run(run_id).refresh();
 	},
 );

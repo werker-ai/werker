@@ -1,10 +1,12 @@
 import {
+	answer_run,
 	call_capability,
 	connect_database,
 	get_run,
 	get_run_workflow,
 	instance_settings,
 	is_finished,
+	list_step_results,
 	list_tenant_connections,
 	queue_run,
 	read_master_key,
@@ -43,6 +45,10 @@ type Outcome = {
 	skipped?: string;
 	status?: string;
 	generated_steps?: number;
+	/** Whether a step stopped to ask for input. */
+	asked?: boolean;
+	/** Files the run's steps kept. */
+	files?: number;
 	seconds?: number;
 	contains_ok?: boolean;
 	missing?: string[];
@@ -184,9 +190,22 @@ try {
 	while (waiting.size && Date.now() < deadline) {
 		for (const run_id of waiting) {
 			const run = await get_run(db, tenant_id, run_id);
+			const outcome = outcomes.find((o) => o.run_id === run_id)!;
+			const test = cases.find((c) => c.name === outcome.name)!;
+			// A case that expects a question gets its answer once; the
+			// run then continues from the step that asked.
+			if (
+				run?.status === 'needs_input' &&
+				test.answer &&
+				!outcome.asked
+			) {
+				outcome.asked = true;
+				await answer_run(db, tenant_id, run_id, test.answer);
+				console.log(`answered ${outcome.name}: ${run.needs}`);
+				continue;
+			}
 			if (run && is_finished(run.status)) {
 				waiting.delete(run_id);
-				const outcome = outcomes.find((o) => o.run_id === run_id)!;
 				outcome.seconds = Math.round(
 					(Date.now() - started.get(run_id)!) / 1000,
 				);
@@ -222,9 +241,18 @@ try {
 			(expected) => !text.includes(expected.toLowerCase()),
 		);
 		outcome.contains_ok = outcome.missing.length === 0;
+		outcome.files = (
+			await list_step_results(db, tenant_id, outcome.run_id)
+		).reduce((count, step) => count + step.files.length, 0);
+		// With an answer given, the judge sees the task as answered.
 		const verdict = await judge(
 			tenant_id,
-			test,
+			test.answer
+				? {
+						...test,
+						description: `${test.description}\n\nAsked which one, the user answered: ${test.answer}`,
+					}
+				: test,
 			run.result ?? run.error ?? '',
 		);
 		if (verdict !== undefined) outcome.judge = verdict;
@@ -238,7 +266,9 @@ try {
 		outcome.pass =
 			finished &&
 			outcome.contains_ok &&
-			(test.contains?.length ? true : judged);
+			(test.contains?.length ? true : judged) &&
+			outcome.files >= (test.files ?? 0) &&
+			(!test.answer || outcome.asked === true);
 	}
 
 	console.log('');
@@ -248,6 +278,12 @@ try {
 			: [
 					outcome.status,
 					`${outcome.generated_steps ?? '?'} steps`,
+					outcome.files ? `${outcome.files} files` : null,
+					cases.find((c) => c.name === outcome.name)?.answer
+						? outcome.asked
+							? 'asked'
+							: 'did not ask'
+						: null,
 					`${outcome.seconds ?? '?'}s`,
 					outcome.contains_ok === false
 						? `missing ${outcome.missing!.join(', ')}`

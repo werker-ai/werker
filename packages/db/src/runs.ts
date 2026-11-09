@@ -2,6 +2,7 @@ import type {
 	RunDetail,
 	RunEvent,
 	RunOutcome,
+	RunPause,
 	RunSummary,
 	WorkflowInput,
 } from '@werkerai/domain';
@@ -25,6 +26,10 @@ export type RunForExecution = {
 	instructions: string;
 	workflow: WorkflowInput | null;
 	generate: boolean;
+	/** Where it stopped for input, with the answer once given. */
+	pause: RunPause | null;
+	/** How many times it has been resumed after input. */
+	resumes: number;
 	adapter: string;
 	base_url: string | null;
 	secret_id: string | null;
@@ -53,6 +58,7 @@ export function get_run_for_execution(
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
+			        r.pause, r.resumes,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r
 			 JOIN connections c ON c.id = r.connection_id
@@ -83,12 +89,16 @@ export function finish_run(
 	db: Db,
 	tenant_id: string,
 	run_id: string,
-	outcome: Omit<RunOutcome, 'status'> & { status: 'done' | 'failed' },
+	outcome: {
+		status: 'done' | 'failed';
+		result: string | null;
+		error: string | null;
+	},
 ) {
 	return db.with_tenant(tenant_id, (client) =>
 		client.query(
 			`UPDATE runs SET status = $2, result = $3, error = $4,
-			        finished_at = now(), lease_until = NULL
+			        pause = NULL, finished_at = now(), lease_until = NULL
 			 WHERE id = $1`,
 			[
 				run_id,
@@ -98,6 +108,45 @@ export function finish_run(
 			],
 		),
 	);
+}
+
+/** Stops a run until the user answers what `pause.needs` asks. */
+export function pause_run(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	pause: RunPause,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		client.query(
+			`UPDATE runs SET status = 'needs_input', pause = $2,
+			        lease_until = NULL
+			 WHERE id = $1`,
+			[run_id, pause],
+		),
+	);
+}
+
+/**
+ * Gives a waiting run the user's answer and queues it again. False
+ * when the run is not waiting for input.
+ */
+export function answer_run(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	answer: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const updated = await client.query(
+			`UPDATE runs SET status = 'queued',
+			        pause = pause || jsonb_build_object('answer', $2::text),
+			        resumes = resumes + 1
+			 WHERE id = $1 AND status = 'needs_input'`,
+			[run_id, answer],
+		);
+		return updated.rowCount === 1;
+	});
 }
 
 export function insert_run_event(
@@ -164,7 +213,8 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunDetail>(
 			`SELECT r.id, r.status, r.instructions, r.attempts, r.model_id,
-			        r.result, r.error, r.queued_at::text,
+			        r.result, r.error, r.pause->>'needs' AS needs,
+			        r.queued_at::text,
 			        (r.workflow IS NOT NULL OR r.generate) AS is_workflow,
 			        r.workflow_id, w.name AS workflow_name
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
@@ -189,7 +239,8 @@ export function read_run_events(
 			[run_id, after],
 		);
 		const run = await client.query<RunOutcome>(
-			'SELECT status, result, error FROM runs WHERE id = $1',
+			`SELECT status, result, error, pause->>'needs' AS needs
+			 FROM runs WHERE id = $1`,
 			[run_id],
 		);
 		return { events: events.rows, run: run.rows[0] };
@@ -241,7 +292,7 @@ export async function sandbox_hosts(db: Db, adapter: string) {
 	return rows.map((row) => row.base_url);
 }
 
-/** Whether a run is still queued or running in its tenant. */
+/** Whether a run is queued, running or waiting for input in its tenant. */
 export function run_is_live(
 	db: Db,
 	tenant_id: string,
@@ -253,6 +304,12 @@ export function run_is_live(
 			[run_id],
 		);
 		const status = rows[0]?.status;
-		return status === 'queued' || status === 'running';
+		// A run waiting for input keeps its sandbox: its files are the
+		// work so far.
+		return (
+			status === 'queued' ||
+			status === 'running' ||
+			status === 'needs_input'
+		);
 	});
 }

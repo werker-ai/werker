@@ -25,25 +25,31 @@ import {
 	insert_run_event,
 	list_capability_bindings,
 	load_run_workflow,
+	load_step_report,
+	pause_run,
 	read_instance_settings,
 	renew_run_lease,
 	run_is_live,
 	runs_queued_channel,
 	sandbox_hosts,
 	save_generated_workflow,
+	save_step_report,
 	type ClaimedRun,
 	type Db,
 	type InstanceSettings,
+	type RunForExecution,
 } from '@werkerai/db';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capability_extension } from './capabilities.ts';
+import { read_step_files } from './files.ts';
 import { start_model_checks } from './model-check.ts';
 import {
 	workflow_extension,
 	workflow_task_kind,
 	type WorkflowResult,
+	type WorkflowTaskInput,
 } from './workflow.ts';
 
 const context = BACKGROUND_CONTEXT;
@@ -126,12 +132,59 @@ function step_abilities(
 	return lines.join('\n');
 }
 
+/**
+ * What a workflow task starts from: the description to generate from,
+ * the steps, or (after the user answered) the step that asked.
+ */
+function task_input(
+	run: RunForExecution,
+	segment: number,
+): WorkflowTaskInput {
+	if (segment === 0) {
+		return run.generate
+			? { description: run.instructions, segment }
+			: { steps: run.workflow!.steps, segment };
+	}
+	const pause = run.pause;
+	if (!run.workflow || !pause || pause.answer === undefined) {
+		throw new Error('The run was resumed without an answer');
+	}
+	return {
+		steps: run.workflow.steps,
+		resume: {
+			index: pause.index,
+			outputs: pause.outputs,
+			needs: pause.needs,
+			answer: pause.answer,
+		},
+		segment,
+	};
+}
+
 function log(run_id: string, message: string) {
 	console.log(
 		`[${new Date().toISOString()}] run ${run_id.slice(0, 8)} ${message}`,
 	);
 }
 
+/**
+ * An answer's text, keeping its line breaks (it is markdown). Tool
+ * calls are left out: they are activity, not the answer.
+ */
+export function answer_of(entry: EntryRecord): string {
+	return (entry.model ?? [])
+		.flatMap((message) =>
+			typeof message.content === 'string'
+				? [message.content]
+				: message.content.flatMap((part) =>
+						part.type === 'text' ? [part.text] : [],
+					),
+		)
+		.join('\n\n')
+		.trim();
+}
+
+/** One line for the activity log: text and tool calls, whitespace folded. */
 export function text_of(entry: EntryRecord): string {
 	return (entry.model ?? [])
 		.flatMap((message) =>
@@ -339,11 +392,12 @@ async function execute(
 		registry.install(codemode);
 		registry.install(capabilities);
 		let harness_ref: Harness | undefined;
-		const workflow = workflow_extension(
-			() => harness_ref!,
-			text_of,
-			(kind, text) => events.record(kind, text),
-			{
+		const run_sandbox = sandbox as Sandbox | null;
+		const workflow = workflow_extension({
+			harness: () => harness_ref!,
+			answer_of,
+			log: (kind, text) => events.record(kind, text),
+			store: {
 				save: async (generated) => {
 					// Saves the agents and workflow, and the run's snapshot.
 					await save_generated_workflow(
@@ -355,13 +409,48 @@ async function execute(
 				},
 				load: () => load_run_workflow(db, tenant_id, run_id),
 			},
-			step_abilities(
+			reports: {
+				save: async (position, name, report) => {
+					const files = await read_step_files(
+						run_sandbox,
+						report.files,
+					);
+					await save_step_report(db, tenant_id, run_id, {
+						resume: run.resumes,
+						position,
+						name,
+						status: report.status,
+						summary: report.summary,
+						reason: report.reason,
+						files,
+					});
+				},
+				load: async (position) => {
+					const saved = await load_step_report(
+						db,
+						tenant_id,
+						run_id,
+						run.resumes,
+						position,
+					);
+					return saved
+						? {
+								status: saved.status,
+								summary: saved.summary,
+								reason: saved.reason,
+								files: saved.paths,
+							}
+						: undefined;
+				},
+			},
+			abilities: step_abilities(
 				capability_tools.map((tool) => tool.name),
 				sandbox_settings,
 			),
-		);
+		});
 		registry.install(workflow.extension);
 		registry.install(workflow.generate_extension);
+		registry.install(workflow.step_extension);
 		const storage = await openNodeSqliteStorage(
 			join(options.runs_dir, `${run_id}.sqlite`),
 		);
@@ -402,15 +491,19 @@ async function execute(
 			});
 
 			if (run.workflow || run.generate) {
-				// Create the workflow task once; after a restart, find it.
+				// One task per segment: the first run, then each resume
+				// after input. Created once; after a restart, found again.
+				const segment = run.resumes;
 				const task_id = await root.commit(async (tx) => {
 					const existing = (
-						await tx.scanTasks({ kind: workflow_task_kind }, 1)
-					).items[0];
+						await tx.scanTasks({ kind: workflow_task_kind }, 100)
+					).items.find(
+						(item) =>
+							((item.input as WorkflowTaskInput | null)?.segment ??
+								0) === segment,
+					);
 					if (existing) return existing.id;
-					const input = run.generate
-						? { description: run.instructions }
-						: { steps: run.workflow!.steps };
+					const input: WorkflowTaskInput = task_input(run, segment);
 					return tx.createTask(workflow.workflow_task, input, {
 						ownership: { kind: 'conversation' },
 					});
@@ -423,11 +516,27 @@ async function execute(
 				);
 				await watch.stop();
 				const outcome = settled.state.outcome;
-				if (outcome.status === 'completed') {
-					const result = outcome.result.outputs
-						.map((o) => `## ${o.name}\n${o.output}`)
-						.join('\n\n');
-					await finish('done', 'workflow done', result, null);
+				if (outcome.status === 'completed' && outcome.result.paused) {
+					// Waits for the user. The sandbox stays: its files are
+					// the run's work so far.
+					const { index, needs } = outcome.result.paused;
+					events.record('status', `needs input: ${needs}`);
+					await events.flushed();
+					await pause_run(db, tenant_id, run_id, {
+						index,
+						needs,
+						outputs: outcome.result.outputs,
+					});
+				} else if (outcome.status === 'completed') {
+					// The result is the last step's summary; every step's
+					// own report is kept with the run.
+					const last = outcome.result.outputs.at(-1);
+					await finish(
+						'done',
+						'workflow done',
+						last?.summary ?? '',
+						null,
+					);
 				} else {
 					const reason =
 						outcome.status === 'failed'
@@ -466,7 +575,7 @@ async function execute(
 				await finish(
 					'done',
 					'done',
-					answer ? text_of(answer) : '',
+					answer ? answer_of(answer) : '',
 					null,
 				);
 			} else {

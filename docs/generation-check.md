@@ -14,8 +14,10 @@ that.
 - **Cases** (`apps/worker/src/eval-cases.ts`): descriptions someone
   might type into `/new`, covering arithmetic, files and commands in
   the sandbox, an npm lookup through the gateway, labelling, writing
-  and running tests, a CSV analysis, a plain writing task, and one
-  impossible task (support tickets the agent cannot reach).
+  and running tests, a CSV analysis, a plain writing task, one
+  impossible task (support tickets the agent cannot reach), a CSV file
+  with a chart (`prime-squares-chart`), and a task missing its website
+  (`broken-links-ask`).
 - **Running:** each case is queued as a workflow generated from its
   description, for the tenant and model given (`--tenant`, `--model`,
   default `tenant-a` and `gpt-5.6-luna`; `--only` filters by name). A
@@ -30,12 +32,30 @@ that.
     checks. For the impossible task it asks whether the result says
     the data is unavailable instead of inventing it; refusing at
     generation also passes.
+  - **Files** (`files`): the run's steps must keep at least that many
+    files.
+  - **Asking** (`answer`): a step must stop for input instead of
+    guessing. The check then answers it with `answer`, the run must
+    finish, and the judge sees the task with the answer.
   - **Judge controls:** before scoring, the judge is given fixed
     results it must get right (wrong answers, a refusal, made-up
     tickets, and one right answer). The report shows how many it got
     right, so a judge that drifts is visible.
 - **Output:** a PASS/FAIL table, and the full results (each run's
   result, error, steps and timing) in `data/evals/` (not in Git).
+
+## Checking the run page by hand
+
+What the check cannot see, on `/runs/<id>` of these cases' runs:
+
+- `broken-links-ask`, while it waits: the "Waiting for you" card shows
+  the question; the step's card on the canvas and the status badge are
+  amber. Answering continues the run from that step.
+- `prime-squares-chart`: the result renders as markdown with a chart;
+  the CSV shows as a table with a Download button; "Step results"
+  lists each step's report.
+- A result with HTML, a `javascript:` link or an image shows them as
+  text or plain links; nothing runs or loads.
 
 ## Results
 

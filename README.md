@@ -50,6 +50,7 @@ the starter.
 ```sh
 pnpm dev           # Postgres, migrations, dev seed, web (http://localhost:5230) and worker
 pnpm dev:seed      # dev user auto-dev@werker.local in tenant-a, plus connections for keys in .env
+pnpm db:reset      # wipe the local database, then rebuild it (migrations and dev seed)
 pnpm check         # package boundaries, Svelte, and TypeScript
 pnpm lint          # type-aware linting
 pnpm format        # format the repository

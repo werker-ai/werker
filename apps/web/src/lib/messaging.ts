@@ -38,6 +38,7 @@ export const runs_copy = {
 		running: 'Running',
 		done: 'Done',
 		failed: 'Failed',
+		needs_input: 'Needs input',
 	},
 	search_noun: 'runs',
 	table_label: 'Runs in this tenant',
@@ -50,6 +51,36 @@ export const runs_copy = {
 	result: 'Result',
 	error: 'Error',
 	saved_workflow: 'Saved workflow',
+	status_label: {
+		queued: 'queued',
+		running: 'running',
+		done: 'done',
+		failed: 'failed',
+		needs_input: 'needs input',
+	},
+	needs_title: 'Waiting for you',
+	needs_description:
+		'A step needs something only you can give. Answer and the run continues from that step.',
+	answer: 'Your answer',
+	send_answer: 'Continue the run',
+	sending_answer: 'Continuing…',
+	step_results: 'Step results',
+	step_result_status: {
+		done: 'Done',
+		failed: 'Failed',
+		needs_input: 'Asked for input',
+	},
+	files: 'Files',
+	no_summary: 'No summary.',
+} as const;
+
+export const markdown_copy = {
+	download: 'Download',
+	loading: 'Loading…',
+	load_failed: 'This file could not be loaded.',
+	no_preview: 'No preview for this file. Download it to open it.',
+	missing_file: (path: string) => `File not found: ${path}`,
+	rows_cut: (shown: number) => `Showing the first ${shown} rows.`,
 } as const;
 
 export const workflows_copy = {
@@ -91,6 +122,7 @@ export const workflows_copy = {
 		running: 'Running',
 		done: 'Done',
 		failed: 'Failed',
+		needs_input: 'Needs input',
 	},
 	workflow_name: 'Workflow name',
 	workflow_description: 'What it does',

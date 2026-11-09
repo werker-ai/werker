@@ -1,4 +1,13 @@
-export type RunStatus = 'queued' | 'running' | 'done' | 'failed';
+/**
+ * `needs_input`: a step is blocked on something only the user can
+ * give; the run waits, and the user's answer queues it again.
+ */
+export type RunStatus =
+	| 'queued'
+	| 'running'
+	| 'done'
+	| 'failed'
+	| 'needs_input';
 
 /**
  * The agent a step runs as, copied into the run when it is queued so
@@ -40,12 +49,70 @@ export type RunDetail = RunSummary & {
 	readonly workflow_name: string | null;
 	readonly result: string | null;
 	readonly error: string | null;
+	/** What the run is waiting for, while it is `needs_input`. */
+	readonly needs: string | null;
 };
 
 export type RunOutcome = {
 	readonly status: RunStatus;
+	/** Markdown: the last step's summary, or an agent run's answer. */
 	readonly result: string | null;
 	readonly error: string | null;
+	/** What the run is waiting for, while it is `needs_input`. */
+	readonly needs: string | null;
+};
+
+/**
+ * How a workflow step ended, as it reported with `finish_step`.
+ * `needs_input` stops the run until the user answers `reason`.
+ */
+export type StepStatus = 'done' | 'failed' | 'needs_input';
+
+/** A file a step produced, copied out of the run's sandbox. */
+export type RunFile = {
+	readonly id: string;
+	/** Which step made it (0-based) and in which resume of the run. */
+	readonly position: number;
+	readonly resume: number;
+	/** Where it was in the sandbox, such as /work/report.csv. */
+	readonly path: string;
+	readonly name: string;
+	readonly media_type: string;
+	readonly size: number;
+};
+
+/** What a finished step hands to the steps after it. */
+export type StepOutput = {
+	readonly name: string;
+	/** Markdown. */
+	readonly summary: string;
+	/** Sandbox paths of the files it produced. */
+	readonly files: readonly string[];
+};
+
+/**
+ * Where a run stopped for input (`runs.pause`): the step that asked,
+ * what it asked, the outputs before it, and the user's answer once
+ * given.
+ */
+export type RunPause = {
+	readonly index: number;
+	readonly needs: string;
+	readonly outputs: readonly StepOutput[];
+	readonly answer?: string;
+};
+
+/** One step's report, with the files it produced. */
+export type StepResult = {
+	readonly position: number;
+	readonly resume: number;
+	readonly name: string;
+	readonly status: StepStatus;
+	/** Markdown. */
+	readonly summary: string;
+	/** What it needs from the user, or why it failed. */
+	readonly reason: string | null;
+	readonly files: readonly RunFile[];
 };
 
 /** A progress event a run publishes for live views. */

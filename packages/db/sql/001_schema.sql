@@ -79,7 +79,7 @@ CREATE TABLE runs (
 	-- Generate the workflow from the instructions before running.
 	generate boolean NOT NULL DEFAULT false,
 	status text NOT NULL DEFAULT 'queued'
-		CHECK (status IN ('queued', 'running', 'done', 'failed')),
+		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input')),
 	result text,
 	error text,
 	attempts integer NOT NULL DEFAULT 0,
@@ -408,3 +408,67 @@ $$;
 
 REVOKE ALL ON FUNCTION connection_tenants() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION connection_tenants() TO werker_app;
+
+-- Step results. Each workflow step ends by reporting what it did
+-- (`run_steps`): done with a markdown summary, failed with a reason,
+-- or blocked on something only the user can give (`needs`). Files it
+-- names are copied out of the run's sandbox (`run_files`).
+-- A run whose step needs input stops as `needs_input` with where it
+-- stopped in `pause`; the user's answer queues it again.
+
+ALTER TABLE runs
+	-- { index, outputs, needs } while waiting; `answer` once given.
+	ADD COLUMN pause jsonb,
+	-- How many times the run has been resumed after input.
+	ADD COLUMN resumes integer NOT NULL DEFAULT 0;
+
+CREATE TABLE run_steps (
+	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+	-- Which resume of the run reported it; a step can be reported again
+	-- after the user answers.
+	resume integer NOT NULL DEFAULT 0,
+	position integer NOT NULL CHECK (position >= 0),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	name text NOT NULL,
+	status text NOT NULL CHECK (status IN ('done', 'failed', 'needs_input')),
+	summary text NOT NULL DEFAULT '',
+	-- What the step needs from the user, or why it failed.
+	reason text,
+	reported_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (run_id, resume, position)
+);
+
+CREATE TABLE run_files (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	resume integer NOT NULL DEFAULT 0,
+	position integer NOT NULL CHECK (position >= 0),
+	-- Where it was in the sandbox, such as /work/report.csv.
+	path text NOT NULL,
+	name text NOT NULL,
+	media_type text NOT NULL,
+	size integer NOT NULL CHECK (size >= 0),
+	content bytea NOT NULL,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	UNIQUE (run_id, resume, position, path)
+);
+
+CREATE INDEX run_files_run_idx ON run_files (run_id, created_at);
+
+ALTER TABLE run_steps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE run_files ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON run_steps
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON run_files
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON run_steps, run_files TO werker_app;
+
+-- Wake workers when an answered run is queued again.
+CREATE TRIGGER runs_notify_requeued
+	AFTER UPDATE OF status ON runs
+	FOR EACH ROW
+	WHEN (NEW.status = 'queued' AND OLD.status <> 'queued')
+	EXECUTE FUNCTION notify_run_queued();

@@ -8,7 +8,10 @@ Postgres access for Werker: the only package that uses `pg`.
   have been missed.
 - `insert_connection`: a sealed secret and its connection in one
   transaction; the database never receives a plaintext key.
-- Run queries: claiming, leases, finishing, run events, listing.
+- Run queries: claiming, leases, finishing, pausing for input and
+  answering, run events, listing.
+- Step results (`run-results.ts`): each step's report and the files it
+  kept.
 - Agent and workflow queries (`workflows.ts`): saving what a run's
   generator defined, listing, reading, editing an agent, and a saved
   workflow as a run snapshot.

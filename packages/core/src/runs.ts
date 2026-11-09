@@ -1,7 +1,10 @@
 import {
 	create_db,
+	answer_run as db_answer_run,
 	get_run as db_get_run,
+	get_run_file as db_get_run_file,
 	list_runs as db_list_runs,
+	list_step_results as db_list_step_results,
 	read_run_events as db_read_run_events,
 	insert_run,
 	list_connections,
@@ -174,8 +177,54 @@ export function watch_run(
 	});
 }
 
+/**
+ * Whether a run has stopped: done, failed, or waiting for input.
+ * Nothing changes after that until someone acts on it.
+ */
 export function is_finished(status: RunStatus) {
-	return status === 'done' || status === 'failed';
+	return (
+		status === 'done' ||
+		status === 'failed' ||
+		status === 'needs_input'
+	);
+}
+
+/**
+ * Gives a run that stopped for input the user's answer and queues it
+ * again; the step that asked starts over with the answer. False when
+ * the run is not waiting for input.
+ */
+export async function answer_run(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+	answer: string,
+) {
+	const text = answer.trim();
+	if (!text) throw new TypeError('An answer is required.');
+	if (!is_id(run_id)) return false;
+	return db_answer_run(db, tenant_id, run_id, text);
+}
+
+/** Every step report of a run, oldest first, with its files. */
+export async function list_step_results(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	if (!is_id(run_id)) return [];
+	return db_list_step_results(db, tenant_id, run_id);
+}
+
+/** One of a run's files with its content; undefined if absent. */
+export async function get_run_file(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+	file_id: string,
+) {
+	if (!is_id(run_id) || !is_id(file_id)) return undefined;
+	return db_get_run_file(db, tenant_id, run_id, file_id);
 }
 
 /** A run's workflow steps (generated or given), or null. */

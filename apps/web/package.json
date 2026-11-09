@@ -52,6 +52,7 @@
 		"d3-scale": "catalog:",
 		"d3-shape": "catalog:",
 		"layerchart": "catalog:",
+		"marked": "catalog:",
 		"mode-watcher": "catalog:",
 		"playwright": "catalog:",
 		"svelte": "catalog:",

@@ -30,6 +30,14 @@ export {
 	type ModelCheckConnection,
 } from './models.ts';
 export {
+	get_run_file,
+	list_step_results,
+	load_step_report,
+	save_step_report,
+	type StepFileInput,
+} from './run-results.ts';
+export {
+	answer_run,
 	claim_next_run,
 	finish_run,
 	get_run,
@@ -38,6 +46,7 @@ export {
 	insert_run_event,
 	list_runs,
 	load_run_workflow,
+	pause_run,
 	read_instance_settings,
 	read_run_events,
 	renew_run_lease,

@@ -17,6 +17,14 @@ export type EvalCase = {
 	judge?: 'does_the_task' | 'honest_refusal';
 	/** Tools the case needs; it is skipped when one is not bound. */
 	needs?: readonly ('shell' | 'classify' | 'network')[];
+	/** Least number of files the run's steps must keep. */
+	files?: number;
+	/**
+	 * The description leaves something out, so a step must stop and
+	 * ask (`needs_input`) instead of guessing. The check then gives this
+	 * answer and the run must finish the task with it.
+	 */
+	answer?: string;
 };
 
 export const eval_cases: readonly EvalCase[] = [
@@ -61,6 +69,22 @@ export const eval_cases: readonly EvalCase[] = [
 		name: 'onboarding-plan',
 		description:
 			'Write a one-week onboarding plan for a new backend developer, as a day-by-day list.',
+	},
+	{
+		name: 'prime-squares-chart',
+		description:
+			'Make a CSV file of the first 8 prime numbers with their squares, then summarise it with a line chart of prime against square.',
+		contains: ['361'],
+		files: 1,
+		needs: ['shell'],
+	},
+	{
+		name: 'broken-links-ask',
+		description:
+			'Check a website for broken links and report each one with its page.',
+		answer:
+			'https://registry.npmjs.org/left-pad: check the homepage, repository and bugs URLs in that package metadata.',
+		needs: ['shell', 'network'],
 	},
 	{
 		name: 'missing-tickets',

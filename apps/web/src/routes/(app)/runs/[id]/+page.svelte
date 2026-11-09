@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
+	import RunResults from '#lib/components/run/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -23,9 +25,14 @@
 	let events = $state<RunEvent[]>([]);
 	let live = $state<RunOutcome | undefined>();
 	const current = $derived<RunOutcome>(live ?? run);
-	const finished = $derived(
-		current.status === 'done' || current.status === 'failed',
-	);
+	// Stopped: done, failed, or waiting for an answer.
+	const stopped = (status: RunOutcome['status']) =>
+		status === 'done' ||
+		status === 'failed' ||
+		status === 'needs_input';
+	const finished = $derived(stopped(current.status));
+	// Bumped after an answer, to follow the run again from the start.
+	let stream = $state(0);
 	const plan = $derived(run_plan(events, current.status));
 	// The run's steps with their agents, and how far each got.
 	const canvas_steps = $derived(
@@ -45,6 +52,7 @@
 	// attachment reruns when the run changes and closes the stream on
 	// teardown.
 	const follow_run = (_node: HTMLElement) => {
+		void stream;
 		const id = run.id;
 		events = [];
 		live = undefined;
@@ -60,8 +68,7 @@
 		});
 		source.addEventListener('run-status', (message) => {
 			live = JSON.parse(message.data);
-			if (live?.status === 'done' || live?.status === 'failed')
-				source.close();
+			if (live && stopped(live.status)) source.close();
 		});
 		return () => source.close();
 	};
@@ -144,24 +151,18 @@
 		class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
 	>
 		<div class="grid min-w-0 gap-6">
-			{#if current.result}
-				<Card.Root class="gap-3 py-5">
-					<Card.Header class="px-5">
-						<Card.Title class="text-base">
-							{runs_copy.result}
-						</Card.Title>
-						<Card.Action>
-							<CopyButton value={current.result} />
-						</Card.Action>
-					</Card.Header>
-					<Card.Content class="px-5">
-						<p
-							class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap"
-						>
-							{current.result}
-						</p>
-					</Card.Content>
-				</Card.Root>
+			{#if current.status === 'needs_input' && current.needs}
+				<NeedsInput
+					run_id={run.id}
+					needs={current.needs}
+					onanswered={() => {
+						void get_run(run.id).refresh();
+						stream++;
+					}}
+				/>
+			{/if}
+			{#if finished}
+				<RunResults run_id={run.id} result={current.result} />
 			{/if}
 			<section class="grid min-w-0 gap-3" aria-labelledby="activity">
 				<h2 id="activity" class="text-sm font-medium">

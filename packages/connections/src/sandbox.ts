@@ -30,6 +30,15 @@ export type SandboxGrant = {
 export type Sandbox = {
 	readonly name: string;
 	shell(command: string, signal?: AbortSignal): Promise<ShellResult>;
+	/**
+	 * Reads a file under /work (a relative path is taken from /work),
+	 * up to `max_bytes`. Throws a message a model can act on when the
+	 * file is missing, outside /work, a directory, or too large.
+	 */
+	read_file(
+		path: string,
+		max_bytes: number,
+	): Promise<{ path: string; content: Buffer }>;
 	/** Deletes the sandbox and its grant, retrying a few times. */
 	destroy(): Promise<void>;
 };
@@ -62,6 +71,28 @@ const gateway_name = 'werker-gateway';
 const gateway_image = 'node:22-alpine';
 const gateway_url = `http://${gateway_name}:8080`;
 const delete_attempts = 3;
+
+/**
+ * Prints a file's resolved path and its bytes as base64, after checking
+ * it is a regular file under /work and not over the limit. The path
+ * and limit are arguments, never part of the script, so a file name
+ * cannot inject commands. Exit codes say what was wrong.
+ */
+const read_file_script = `case "$1" in /*) q="$1" ;; *) q="/work/$1" ;; esac
+[ -e "$q" ] || exit 3
+p=$(readlink -f -- "$q") || exit 3
+case "$p" in /work/*) ;; *) exit 4 ;; esac
+[ -f "$p" ] || exit 5
+s=$(stat -c %s -- "$p") || exit 3
+[ "$s" -le "$2" ] || { echo "$s"; exit 6; }
+printf '%s\n' "$p"
+base64 "$p" | tr -d '\n'`;
+
+const read_file_problems: Record<number, string> = {
+	3: 'does not exist',
+	4: 'is outside /work',
+	5: 'is not a file',
+};
 
 /**
  * Runs the Docker CLI against `host` (for example `ssh://user@box`).
@@ -397,6 +428,42 @@ export const docker_gvisor: SandboxAdapter = {
 				return docker(base_url, ['exec', name, 'sh', '-c', command], {
 					signal,
 				});
+			},
+			async read_file(path, max_bytes) {
+				ready ??= ensure().catch((failure: unknown) => {
+					ready = undefined;
+					throw failure;
+				});
+				await ready;
+				const result = await docker(base_url, [
+					'exec',
+					name,
+					'sh',
+					'-c',
+					read_file_script,
+					'sh',
+					path,
+					String(max_bytes),
+				]);
+				if (result.exit_code === 6) {
+					throw new Error(
+						`${path} is ${result.stdout.trim()} bytes; files can be at most ${max_bytes} bytes.`,
+					);
+				}
+				if (result.exit_code !== 0) {
+					const problem =
+						read_file_problems[result.exit_code] ??
+						`could not be read (${result.stderr.trim() || `exit ${result.exit_code}`})`;
+					throw new Error(`${path} ${problem}.`);
+				}
+				const split = result.stdout.indexOf('\n');
+				return {
+					path: result.stdout.slice(0, split),
+					content: Buffer.from(
+						result.stdout.slice(split + 1),
+						'base64',
+					),
+				};
 			},
 			destroy: () => remove_run(base_url, run_id),
 		};

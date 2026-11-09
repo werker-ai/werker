@@ -28,12 +28,15 @@ export {
 } from './connections.ts';
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 export {
+	answer_run,
 	connect_database,
 	get_run,
+	get_run_file,
 	get_run_workflow,
 	instance_settings,
 	is_finished,
 	list_runs,
+	list_step_results,
 	queue_run,
 	read_run_events,
 	resolve_tenant,

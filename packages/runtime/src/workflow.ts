@@ -8,9 +8,11 @@ import {
 	type EntryRecord,
 	type Harness,
 } from '@earendil-works/pi-durable';
-import { arr, obj, str } from '@earendil-works/pi-schema';
+import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 import type {
 	GeneratedWorkflow,
+	StepOutput,
+	StepStatus,
 	WorkflowInput,
 	WorkflowStep,
 } from '@werkerai/domain';
@@ -19,12 +21,22 @@ import {
 	workflow_step_problems,
 } from '@werkerai/rules';
 
-/** Either the steps to run, or a description to generate them from. */
+/**
+ * Either the steps to run, or a description to generate them from.
+ * `resume` continues a run that stopped for input, from the step that
+ * asked. `segment` counts those resumes, so each gets its own task.
+ */
 export type WorkflowTaskInput = {
 	steps?: readonly WorkflowStep[];
 	description?: string;
+	resume?: {
+		index: number;
+		outputs: readonly StepOutput[];
+		needs: string;
+		answer: string;
+	};
+	segment?: number;
 };
-type StepOutput = { name: string; output: string };
 type Checkpoint =
 	| {
 			phase: 'generate';
@@ -35,11 +47,43 @@ type Checkpoint =
 			phase: 'step';
 			steps: readonly WorkflowStep[];
 			index: number;
-			outputs: StepOutput[];
+			outputs: readonly StepOutput[];
 			/** The child conversation running the current step. */
 			conversation?: ConversationId;
 	  };
-export type WorkflowResult = { outputs: StepOutput[] };
+/**
+ * The outputs of the steps that finished. `paused` when a step stopped
+ * for input: which one, and what it needs.
+ */
+export type WorkflowResult = {
+	outputs: readonly StepOutput[];
+	paused?: { index: number; needs: string };
+};
+
+/** How a step reported its end with `finish_step`. */
+export type StepReport = {
+	status: StepStatus;
+	/** Markdown. */
+	summary: string;
+	/** Sandbox paths of files to keep. */
+	files: readonly string[];
+	/** What it needs from the user, or why it failed. */
+	reason: string | null;
+};
+
+/** Durable storage for step reports, outside the transcript. */
+export type StepReports = {
+	/**
+	 * Saves a step's report and copies its files out of the sandbox.
+	 * Throws a message the model can act on when a file cannot be kept.
+	 */
+	save(
+		position: number,
+		name: string,
+		report: StepReport,
+	): Promise<void>;
+	load(position: number): Promise<StepReport | undefined>;
+};
 
 export const workflow_task_kind = 'werker.workflow';
 
@@ -68,6 +112,8 @@ ${abilities}
 
 If the work cannot be done with what step agents can do (for example it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
 
+If the description leaves out something only the person who asked can give (for example which website or file), still define the workflow for the real work. Do not make a step whose task is to point out what is missing: the step that needs it asks the person and waits for the answer.
+
 Otherwise call define_workflow once with the workflow's name, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
 }
 
@@ -95,22 +141,41 @@ function failure_reason(settled: {
 	return `${reason}: ${detail}`;
 }
 
-function agent_instructions(
-	agent: NonNullable<WorkflowStep['agent']>,
-) {
-	return `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}`;
+/** How every step ends, appended to its agent's instructions. */
+const finishing = `When the task is done, or cannot be done, call finish_step once. It ends the step.
+- status "done": summary is the result in markdown, for the next step and the person who asked. Put long or tabular output in files under /work and list their paths in files; say in the summary what each file holds. In the summary you can use a \`\`\`csv block for a small table, a \`\`\`chart block for a chart (JSON: {"type": "bar" | "line" | "area", "data": [{...}], "x": "<key>", "y": ["<key>", ...], "title": "..."}), and a \`\`\`file block holding one listed path to show that file.
+- status "needs_input": you are missing something only the person who asked can give (for example which website to check). reason says exactly what you need, as a question. Do not guess or invent it. The run waits for their answer and this step starts again with it.
+- status "failed": the task cannot be done with what you have. reason says why.
+Do not report done when you did not do the work.`;
+
+function step_instructions(agent: WorkflowStep['agent']) {
+	return agent
+		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}\n\n${finishing}`
+		: `You do one step of a Werker workflow.\n\n${finishing}`;
+}
+
+/** What later steps see of an earlier one. */
+function output_text(output: StepOutput) {
+	const files = output.files.length
+		? `\n\nFiles: ${output.files.join(', ')}`
+		: '';
+	return `## Output of step "${output.name}"\n\n${output.summary}${files}`;
 }
 
 function prompt_for(
 	step: WorkflowStep,
-	outputs: StepOutput[],
+	outputs: readonly StepOutput[],
+	answered?: { needs: string; answer: string },
 ): string {
-	const earlier = outputs
-		.map((o) => `## Output of step "${o.name}"\n\n${o.output}`)
-		.join('\n\n');
-	return earlier
-		? `${step.instructions}\n\nEarlier steps produced:\n\n${earlier}`
-		: step.instructions;
+	const earlier = outputs.map(output_text).join('\n\n');
+	const parts = [step.instructions];
+	if (earlier) parts.push(`Earlier steps produced:\n\n${earlier}`);
+	if (answered) {
+		parts.push(
+			`This step stopped earlier to ask: ${answered.needs}\nThe answer: ${answered.answer}`,
+		);
+	}
+	return parts.join('\n\n');
 }
 
 /**
@@ -119,14 +184,77 @@ function prompt_for(
  * conversation the task owns. The checkpoint holds the steps, the step
  * index and the outputs so far, so a restart resumes where it was.
  */
-export function workflow_extension(
-	harness: () => Harness,
-	text_of: (entry: EntryRecord) => string,
-	log: (kind: string, text: string) => void,
-	store: GeneratedWorkflowStore,
+export function workflow_extension({
+	harness,
+	answer_of,
+	log,
+	store,
+	reports,
+	abilities,
+}: {
+	harness: () => Harness;
+	/** An answer's text, with its line breaks. */
+	answer_of: (entry: EntryRecord) => string;
+	log: (kind: string, text: string) => void;
+	store: GeneratedWorkflowStore;
+	reports: StepReports;
 	/** What step agents can do in this run, for the generator. */
-	abilities: string,
-) {
+	abilities: string;
+}) {
+	// The step running now. Steps run one at a time, and a restarted
+	// phase sets it again before its model call is replayed.
+	let current: { position: number; name: string } | null = null;
+
+	const finish_step = defineTool({
+		name: 'finish_step',
+		description:
+			'End this step and report how it went: done with a markdown summary and any files under /work to keep; needs_input with the question only the person who asked can answer; or failed with why.',
+		parameters: obj({
+			status: oneOf(['done', 'needs_input', 'failed']),
+			summary: str(),
+			files: opt(arr(str())),
+			reason: opt(str()),
+		}),
+		// Saving the same report again replaces it, files included.
+		replay: 'safe',
+		execute: async (args) => {
+			if (!current) throw new Error('No step is running.');
+			const report: StepReport = {
+				status: args.status,
+				summary: args.summary.trim(),
+				files: [
+					...new Set(
+						(args.files ?? [])
+							.map((file) => file.trim())
+							.filter(Boolean),
+					),
+				],
+				reason: args.reason?.trim() || null,
+			};
+			if (report.status === 'done' && !report.summary) {
+				throw new Error('A done step needs a summary.');
+			}
+			if (report.status !== 'done' && !report.reason) {
+				throw new Error(
+					report.status === 'needs_input'
+						? 'Say what you need in reason, as a question.'
+						: 'Say why the step failed in reason.',
+				);
+			}
+			await reports.save(current.position, current.name, report);
+			return {
+				output: [
+					{ type: 'text', text: `Reported ${report.status}.` },
+				],
+				control: { terminate: true },
+			};
+		},
+	});
+	const step_extension = defineExtension({
+		name: 'werker-step',
+		tools: [finish_step],
+	});
+
 	const define_workflow = defineTool({
 		name: 'define_workflow',
 		description:
@@ -178,11 +306,23 @@ export function workflow_extension(
 		WorkflowResult
 	>({
 		name: workflow_task_kind,
-		version: 2,
+		version: 3,
 		initial: (input) =>
-			input.steps?.length
-				? { phase: 'step', steps: input.steps, index: 0, outputs: [] }
-				: { phase: 'generate' },
+			input.resume && input.steps?.length
+				? {
+						phase: 'step',
+						steps: input.steps,
+						index: input.resume.index,
+						outputs: input.resume.outputs,
+					}
+				: input.steps?.length
+					? {
+							phase: 'step',
+							steps: input.steps,
+							index: 0,
+							outputs: [],
+						}
+					: { phase: 'generate' },
 		phases: {
 			generate: async (task, runtime, context: Context) => {
 				const checkpoint = task.state.checkpoint;
@@ -257,7 +397,7 @@ export function workflow_extension(
 						undefined,
 						context,
 					);
-					const said = page.items[0] ? text_of(page.items[0]) : '';
+					const said = page.items[0] ? answer_of(page.items[0]) : '';
 					if (said) problems = [said];
 				}
 				if (!workflow || problems.length) {
@@ -311,6 +451,13 @@ export function workflow_extension(
 				const checkpoint = task.state.checkpoint;
 				const step = checkpoint.steps[checkpoint.index]!;
 				const label = `step ${checkpoint.index + 1} "${step.name}"`;
+				current = { position: checkpoint.index, name: step.name };
+				// The step that asked for input gets the answer.
+				const resume = task.input.resume;
+				const answered =
+					resume && resume.index === checkpoint.index
+						? resume
+						: undefined;
 
 				// Create this step's conversation once; the checkpoint keeps
 				// its ID so a rerun of this phase finds it again.
@@ -321,12 +468,12 @@ export function workflow_extension(
 							ownership: { kind: 'task', taskId: task.id },
 						});
 						// The step runs as its agent: the agent's standing
-						// instructions, with the tools every step has.
-						if (step.agent) {
-							await configure(tx, created.id, {
-								instructions: agent_instructions(step.agent),
-							});
-						}
+						// instructions and the tools every step has, plus
+						// finish_step to report how it went.
+						await configure(tx, created.id, {
+							extensions: { add: [step_extension] },
+							instructions: step_instructions(step.agent),
+						});
 						conversation_id = created.id;
 						return {
 							status: 'running',
@@ -346,7 +493,7 @@ export function workflow_extension(
 				const submission = await handle.submit(
 					{
 						type: 'input',
-						content: prompt_for(step, checkpoint.outputs),
+						content: prompt_for(step, checkpoint.outputs, answered),
 						requestId: `${task.id}:step:${checkpoint.index}`,
 					},
 					context,
@@ -372,23 +519,78 @@ export function workflow_extension(
 					return;
 				}
 
-				const child = await harness().conversation(
-					conversation_id!,
-					context,
-				);
-				const page = await child!.entries(
-					{ minEntryId: settled.answer, maxEntryId: settled.answer },
-					1,
-					undefined,
-					context,
-				);
-				const output = page.items[0] ? text_of(page.items[0]) : '';
+				// The step's report; a step that answered in prose without
+				// reporting is taken as done with that answer.
+				let report = await reports.load(checkpoint.index);
+				if (!report) {
+					const child = await harness().conversation(
+						conversation_id!,
+						context,
+					);
+					const page = await child!.entries(
+						{
+							minEntryId: settled.answer,
+							maxEntryId: settled.answer,
+						},
+						1,
+						undefined,
+						context,
+					);
+					report = {
+						status: 'done',
+						summary: page.items[0] ? answer_of(page.items[0]) : '',
+						files: [],
+						reason: null,
+					};
+					await reports.save(checkpoint.index, step.name, report);
+				}
+
+				if (report.status === 'failed') {
+					log('step', `${label} failed: ${report.reason}`);
+					await runtime.commit(
+						() => ({
+							status: 'terminal',
+							outcome: {
+								status: 'failed',
+								error: {
+									message: `Step "${step.name}" failed: ${report.reason}`,
+								},
+								result: { outputs: checkpoint.outputs },
+							},
+						}),
+						context,
+					);
+					return;
+				}
+				if (report.status === 'needs_input') {
+					const needs = report.reason ?? '';
+					log('step', `${label} needs input: ${needs}`);
+					await runtime.commit(
+						() => ({
+							status: 'terminal',
+							outcome: {
+								status: 'completed',
+								result: {
+									outputs: checkpoint.outputs,
+									paused: { index: checkpoint.index, needs },
+								},
+							},
+						}),
+						context,
+					);
+					return;
+				}
+
 				const outputs = [
 					...checkpoint.outputs,
-					{ name: step.name, output },
+					{
+						name: step.name,
+						summary: report.summary,
+						files: report.files,
+					},
 				];
 				log('step', `${label} done`);
-				log('step-output', `${step.name}: ${output}`);
+				log('step-output', `${step.name}: ${report.summary}`);
 
 				const next = checkpoint.index + 1;
 				await runtime.commit(
@@ -431,5 +633,6 @@ export function workflow_extension(
 			tasks: [workflow_task],
 		}),
 		generate_extension,
+		step_extension,
 	};
 }

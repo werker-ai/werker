@@ -5,6 +5,7 @@
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
+	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 
 	let { plan }: { plan: RunPlan } = $props();
 
@@ -13,12 +14,14 @@
 		running: LoaderIcon,
 		done: CircleCheckIcon,
 		failed: CircleXIcon,
+		needs_input: MessageCircleQuestionMarkIcon,
 	};
 	const colours: Record<StepState, string> = {
 		pending: 'text-muted-foreground',
 		running: 'animate-spin text-foreground',
 		done: 'text-emerald-600 dark:text-emerald-400',
 		failed: 'text-destructive',
+		needs_input: 'text-amber-600 dark:text-amber-400',
 	};
 </script>
 

@@ -5,6 +5,7 @@
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import LoaderIcon from '@lucide/svelte/icons/loader-circle';
+	import MessageCircleQuestionIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { get_canvas } from './canvas-context.js';
 	import NodeHandles from './node-handles.svelte';
@@ -27,9 +28,11 @@
 				? 'border-violet-500'
 				: state === 'failed'
 					? 'border-destructive'
-					: selected
-						? 'border-primary'
-						: 'border-border',
+					: state === 'needs_input'
+						? 'border-amber-500'
+						: selected
+							? 'border-primary'
+							: 'border-border',
 	);
 </script>
 
@@ -43,12 +46,16 @@
 				? 'bg-emerald-500'
 				: state === 'running'
 					? 'bg-violet-500'
-					: 'bg-destructive'}"
+					: state === 'needs_input'
+						? 'bg-amber-500'
+						: 'bg-destructive'}"
 		>
 			{#if state === 'done'}
 				<CheckIcon class="size-3" strokeWidth={3} />
 			{:else if state === 'running'}
 				<LoaderIcon class="size-3 animate-spin" strokeWidth={3} />
+			{:else if state === 'needs_input'}
+				<MessageCircleQuestionIcon class="size-3" strokeWidth={3} />
 			{:else}
 				<XIcon class="size-3" strokeWidth={3} />
 			{/if}
