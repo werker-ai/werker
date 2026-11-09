@@ -111,19 +111,6 @@ export function insert_run_event(
 	);
 }
 
-/** The tenant's connection that new runs use: its oldest. */
-export function default_connection(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			id: string;
-			adapter: string;
-		}>(
-			'SELECT id, adapter FROM connections ORDER BY created_at LIMIT 1',
-		);
-		return rows[0];
-	});
-}
-
 export function insert_run(
 	db: Db,
 	tenant_id: string,

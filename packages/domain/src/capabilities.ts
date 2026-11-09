@@ -25,4 +25,6 @@ export type ToolDescriptor = CapabilityRef & {
 /** Operator choice: serve this capability through this connection. */
 export type CapabilityBinding = CapabilityRef & {
 	readonly connection_id: string;
+	/** The connection's model that serves it, for model capabilities. */
+	readonly model_id?: string;
 };

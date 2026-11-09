@@ -56,6 +56,18 @@ CREATE TABLE connections (
 	created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Which connection (and model) serves a capability for a tenant, such
+-- as classify@1 through a classifier connection.
+CREATE TABLE capability_bindings (
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	name text NOT NULL,
+	version text NOT NULL,
+	connection_id uuid NOT NULL REFERENCES connections (id),
+	model_id text,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (tenant_id, name, version)
+);
+
 CREATE TABLE runs (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
@@ -83,6 +95,7 @@ CREATE INDEX runs_claimable_idx ON runs (queued_at)
 -- Row-level security: the app sets app.tenant_id per transaction.
 ALTER TABLE secrets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE capability_bindings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE runs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON secrets
@@ -91,12 +104,15 @@ CREATE POLICY tenant_isolation ON secrets
 CREATE POLICY tenant_isolation ON connections
 	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON capability_bindings
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 CREATE POLICY tenant_isolation ON runs
 	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
 GRANT SELECT, INSERT ON secrets TO werker_app;
-GRANT SELECT, INSERT, UPDATE ON connections, runs TO werker_app;
+GRANT SELECT, INSERT, UPDATE ON connections, runs, capability_bindings TO werker_app;
 
 -- Wake workers when a run is queued.
 CREATE FUNCTION notify_run_queued() RETURNS trigger

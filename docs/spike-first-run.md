@@ -19,6 +19,7 @@ WERKER_USER_PASSWORD=... pnpm add-user --email you@example.com --tenant tenant-a
 WERKER_USER_PASSWORD=... pnpm add-user --email b@example.com --tenant tenant-b
 pnpm connect --tenant tenant-a --adapter openai --key-env OPENAI_API_KEY
 pnpm connect --tenant tenant-b --adapter fireworks --key-env FIREWORKS_API_KEY
+pnpm connect --tenant tenant-a --adapter typesafe --key-env TYPESAFE_API_KEY --bind classify@1 --model jev-latest
 pnpm enqueue "Use the codemode tool to sum 1 to 100."
 pnpm worker   # needs only WERKER_SECRET_KEY, loaded with nopeek
 pnpm db:rls-check
@@ -70,8 +71,6 @@ pnpm enqueue \
 - Runs execute Code Mode in the worker process, not in a sandbox. The
   design is one sandbox per run ([sandboxes](sandboxes.md)); the only
   tool so far, `define_workflow`, only validates and saves steps.
-- The classifier (`models.classify()` in Code Mode) has no connection
-  yet, so it is unavailable in runs.
 - One run at a time per worker; the lease is 30 seconds, renewed
   every 10.
 - Pi Durable 1.5.0 removed `viewState()`, which 1.4.0 documented;

@@ -9,10 +9,15 @@ export {
 	type NotificationHandler,
 	type Queryable,
 } from './client.ts';
-export { insert_connection } from './connections.ts';
+export {
+	insert_connection,
+	list_capability_bindings,
+	list_connections,
+	upsert_capability_binding,
+	type BoundConnection,
+} from './connections.ts';
 export {
 	claim_next_run,
-	default_connection,
 	finish_run,
 	get_run,
 	get_run_for_execution,

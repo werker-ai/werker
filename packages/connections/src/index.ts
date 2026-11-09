@@ -3,10 +3,12 @@ export {
 	type CapabilityImplementation,
 	type ResolveSecret,
 } from './capability-bindings.ts';
+export { classify_implementations } from './classify.ts';
 export {
 	adapter_offers_model,
 	models_for,
 	type ModelConnection,
+	type ModelType,
 } from './models.ts';
 export {
 	open_secret,

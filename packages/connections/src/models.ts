@@ -7,6 +7,7 @@ import {
 } from '@earendil-works/pi-ai';
 import { fireworksProvider } from '@earendil-works/pi-ai/providers/fireworks';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
+import { typesafeProvider } from '@earendil-works/pi-ai/providers/typesafe';
 
 /** A connection's adapter and its decrypted key. */
 export type ModelConnection = {
@@ -15,9 +16,12 @@ export type ModelConnection = {
 	key: string;
 };
 
+export type ModelType = 'chat' | 'classifier';
+
 const providers = {
 	openai: openaiProvider,
 	fireworks: fireworksProvider,
+	typesafe: typesafeProvider,
 } as const;
 
 /** Read-only credentials from Werker connections, keyed by provider. */
@@ -51,32 +55,33 @@ const no_ambient_auth: AuthContext = {
 };
 
 /**
- * Whether the adapter's model catalogue lists this chat model. Reads
- * the built-in catalogue; no key or network call is needed.
+ * Whether the adapter's model catalogue lists this model of this type
+ * (chat by default). Reads the built-in catalogue; no key or network
+ * call is needed.
  */
 export function adapter_offers_model(
 	adapter: string,
 	model_id: string,
+	type: ModelType = 'chat',
 ) {
 	const create = providers[adapter as keyof typeof providers];
 	if (!create) return false;
-	return create()
-		.getModels()
-		.some((model) => model.id === model_id);
+	const provider = create();
+	const models =
+		type === 'chat'
+			? provider.getModels()
+			: (provider.getAllModels?.() ?? []).filter(
+					(model) => model.type === type,
+				);
+	return models.some((model) => model.id === model_id);
 }
 
-/** A pi-ai model collection serving one connection. */
-export function models_for(connection: ModelConnection) {
-	const create =
-		providers[connection.adapter as keyof typeof providers];
-	if (!create) {
-		throw new Error(
-			`No adapter implementation for ${connection.adapter}`,
-		);
-	}
-	if (!connection.key) throw new Error('Connection has no key');
-	const keys = new Map([[connection.adapter, connection.key]]);
-
+/**
+ * A pi-ai model collection serving the given connections, one per
+ * adapter. Keys come only from the connections.
+ */
+export function models_for(...connections: ModelConnection[]) {
+	const keys = new Map<string, string>();
 	const models = createModels({
 		credentials: new ConnectionCredentials(keys),
 		authContext: no_ambient_auth,
@@ -84,6 +89,18 @@ export function models_for(connection: ModelConnection) {
 			attribution: { name: 'werker', url: 'https://werker.cloud' },
 		},
 	});
-	models.setProvider(create());
+	for (const connection of connections) {
+		if (keys.has(connection.adapter)) continue;
+		const create =
+			providers[connection.adapter as keyof typeof providers];
+		if (!create) {
+			throw new Error(
+				`No adapter implementation for ${connection.adapter}`,
+			);
+		}
+		if (!connection.key) throw new Error('Connection has no key');
+		keys.set(connection.adapter, connection.key);
+		models.setProvider(create());
+	}
 	return models;
 }

@@ -39,9 +39,27 @@ resolves the secret through a caller-supplied function.
   `@werkerai/rules`) reports what a saved program needs that the
   current configuration does not provide.
 
+## What's built
+
+- **classify@1:** label a JSON `state` against `questions` (choice,
+  score or bool) and get `{ answers }`. Implemented through pi-ai's
+  classifier API for the `typesafe` (Jev) and `openai` adapters
+  (`packages/connections/src/classify.ts`).
+- **Bindings:** `capability_bindings` (under RLS) records which
+  connection and model serve a capability for a tenant.
+  `pnpm connect --adapter typesafe --key-env TYPESAFE_API_KEY --bind classify@1 --model jev-latest`
+  adds the connection and binds it; the model is checked against the
+  adapter's classifier catalogue.
+- **In runs:** the worker turns the tenant's bindings into tools that
+  Code Mode scripts call as `tools.classify(...)`, each with its own
+  connection's key. They are not offered to the model directly, and
+  Code Mode's own `models.*` is off, so scripts never name a provider.
+  These calls run in the worker, scoped to the run's tenant (see
+  [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)).
+- **Chat model:** a run uses the tenant's oldest connection that
+  offers its model.
+
 ## Not built yet
 
-Capability argument and result shapes, binding the capability registry
-into runs, and an operator UI. Connections and their encrypted keys
-are stored in Postgres (see
-[the spike notes](spike-first-run.md#stored-secrets)).
+Other capabilities, operator UI for bindings, and recording capability
+calls in the audit log.

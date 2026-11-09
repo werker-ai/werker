@@ -11,7 +11,11 @@ export {
 	type Auth,
 	type CookieToSet,
 } from './access.ts';
-export { add_connection, read_master_key } from './connections.ts';
+export {
+	add_connection,
+	bind_capability,
+	read_master_key,
+} from './connections.ts';
 export {
 	connect_database,
 	get_run,

@@ -15,6 +15,8 @@ export type CapabilityImplementation = CapabilityRef & {
 	create(context: {
 		connection: Connection;
 		secret: string | undefined;
+		/** The bound model, for model capabilities. */
+		model_id: string | undefined;
 	}): ToolHandler;
 };
 
@@ -64,7 +66,11 @@ export async function bind_capabilities(input: {
 				name: binding.name,
 				version: binding.version,
 				description: implementation.description,
-				run: implementation.create({ connection, secret }),
+				run: implementation.create({
+					connection,
+					secret,
+					model_id: binding.model_id,
+				}),
 			};
 		}),
 	);

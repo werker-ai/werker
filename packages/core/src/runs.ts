@@ -4,8 +4,8 @@ import {
 	get_run as db_get_run,
 	list_runs as db_list_runs,
 	read_run_events as db_read_run_events,
-	default_connection,
 	insert_run,
+	list_connections,
 	local_app_url,
 	run_events_channel,
 	tenant_id_by_name,
@@ -30,7 +30,7 @@ export function resolve_tenant(db: Database, name: string) {
  * Queues one agent run (instructions), a workflow (steps), or a
  * workflow generated from a description. A workflow without
  * instructions is described by its step names. The run uses the
- * tenant's default connection, which must offer the model.
+ * tenant's oldest connection that offers the model.
  */
 export async function queue_run(
 	db: Database,
@@ -44,11 +44,16 @@ export async function queue_run(
 	},
 ) {
 	const run = prepare_run(input);
-	const connection = await default_connection(db, tenant_id);
-	if (!connection) throw new Error('Tenant has no connection.');
-	if (!adapter_offers_model(connection.adapter, run.model_id)) {
+	const connections = await list_connections(db, tenant_id);
+	if (!connections.length)
+		throw new Error('Tenant has no connection.');
+	// The oldest connection whose adapter offers the model.
+	const connection = connections.find((candidate) =>
+		adapter_offers_model(candidate.adapter, run.model_id),
+	);
+	if (!connection) {
 		throw new TypeError(
-			`The ${connection.adapter} connection does not offer model ${run.model_id}.`,
+			`No connection offers model ${run.model_id}.`,
 		);
 	}
 	return insert_run(db, tenant_id, {

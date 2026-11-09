@@ -1,5 +1,6 @@
 import {
 	add_connection,
+	bind_capability,
 	connect_database,
 	read_master_key,
 	resolve_tenant,
@@ -15,6 +16,10 @@ const { values } = parseArgs({
 		adapter: { type: 'string', default: 'openai' },
 		'key-env': { type: 'string', default: 'OPENAI_API_KEY' },
 		'base-url': { type: 'string' },
+		// Serve a capability through this connection, e.g. classify@1.
+		bind: { type: 'string' },
+		// The connection's model that serves --bind, e.g. jev-latest.
+		model: { type: 'string' },
 	},
 });
 
@@ -34,6 +39,17 @@ try {
 	console.log(
 		`connection ${connection_id} (${values.adapter}) added to ${values.tenant}`,
 	);
+	if (values.bind) {
+		if (!values.model) throw new Error('--bind needs --model');
+		await bind_capability(db, tenant_id, {
+			capability: values.bind,
+			connection_id,
+			model_id: values.model,
+		});
+		console.log(
+			`${values.bind} served by ${values.adapter}/${values.model}`,
+		);
+	}
 } finally {
 	await db.close();
 }

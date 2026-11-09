@@ -8,6 +8,8 @@ import {
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import {
+	bind_capabilities,
+	classify_implementations,
 	models_for,
 	open_secret,
 	secret_context,
@@ -17,6 +19,7 @@ import {
 	finish_run,
 	get_run_for_execution,
 	insert_run_event,
+	list_capability_bindings,
 	load_run_workflow,
 	renew_run_lease,
 	runs_queued_channel,
@@ -26,6 +29,7 @@ import {
 } from '@werkerai/db';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { capability_extension } from './capabilities.ts';
 import {
 	workflow_extension,
 	workflow_task_kind,
@@ -136,13 +140,44 @@ async function execute(
 			secret_context(tenant_id, run.secret_id),
 		);
 
+		// The tenant's bound capabilities, each with its own key.
+		const bindings = await list_capability_bindings(db, tenant_id);
+		const capability_tools = await bind_capabilities({
+			bindings,
+			connections: bindings.map((binding) => ({
+				id: binding.connection_id,
+				adapter: binding.adapter,
+				...(binding.secret_id
+					? { secret_ref: binding.secret_id }
+					: {}),
+			})),
+			implementations: classify_implementations,
+			resolve_secret: async (secret_id) => {
+				const sealed = bindings.find(
+					(binding) => binding.secret_id === secret_id,
+				)?.sealed;
+				return sealed
+					? open_secret(
+							options.master_key,
+							sealed,
+							secret_context(tenant_id, secret_id),
+						)
+					: undefined;
+			},
+		});
+		const capabilities = capability_extension(capability_tools);
+
 		const registry = createRegistry();
 		const codemode = createCodemodeExtension({
 			sandbox: new CodemodeSandbox({
 				memoryLimitBytes: 256 * 1024 * 1024,
 			}),
+			// Scripts reach models only through bound capabilities, so
+			// they never name a provider.
+			models: false,
 		});
 		registry.install(codemode);
+		registry.install(capabilities);
 		let harness_ref: Harness | undefined;
 		const workflow = workflow_extension(
 			() => harness_ref!,
@@ -171,7 +206,9 @@ async function execute(
 				models: models_for({ adapter: run.adapter, key }),
 				registry,
 				// The generator's tool is selected only where generation runs.
-				settings: { extensions: [codemode, workflow.extension] },
+				settings: {
+					extensions: [codemode, capabilities, workflow.extension],
+				},
 				onReport: (report) => log(run_id, `report ${report.kind}`),
 			},
 			context,

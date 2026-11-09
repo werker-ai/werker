@@ -1,9 +1,14 @@
 import {
+	adapter_offers_model,
 	parse_master_key,
 	seal_secret,
 	secret_context,
 } from '@werkerai/connections';
-import { insert_connection } from '@werkerai/db';
+import {
+	insert_connection,
+	list_connections,
+	upsert_capability_binding,
+} from '@werkerai/db';
 import { randomUUID } from 'node:crypto';
 import type { Database } from './runs.ts';
 
@@ -40,5 +45,50 @@ export function add_connection(
 				secret_context(tenant_id, secret_id),
 			),
 		},
+	});
+}
+
+/** Capabilities Werker can bind, and the model type each one uses. */
+const bindable = { 'classify@1': 'classifier' } as const;
+
+/**
+ * Serves a capability (for example `classify@1`) for a tenant through
+ * one of its connections and that connection's model.
+ */
+export async function bind_capability(
+	db: Database,
+	tenant_id: string,
+	input: {
+		capability: string;
+		connection_id: string;
+		model_id: string;
+	},
+) {
+	const type = bindable[input.capability as keyof typeof bindable];
+	if (!type) {
+		throw new TypeError(
+			`Unknown capability ${input.capability}; known: ${Object.keys(bindable).join(', ')}.`,
+		);
+	}
+	const connection = (await list_connections(db, tenant_id)).find(
+		(candidate) => candidate.id === input.connection_id,
+	);
+	if (!connection) throw new TypeError('Unknown connection.');
+	if (
+		!adapter_offers_model(connection.adapter, input.model_id, type)
+	) {
+		throw new TypeError(
+			`The ${connection.adapter} connection has no ${type} model ${input.model_id}.`,
+		);
+	}
+	const [name, version] = input.capability.split('@') as [
+		string,
+		string,
+	];
+	await upsert_capability_binding(db, tenant_id, {
+		name,
+		version,
+		connection_id: connection.id,
+		model_id: input.model_id,
 	});
 }
