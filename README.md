@@ -48,7 +48,8 @@ the starter.
 ## Commands
 
 ```sh
-pnpm dev           # Postgres, migrations, web (http://localhost:5230) and worker
+pnpm dev           # Postgres, migrations, dev seed, web (http://localhost:5230) and worker
+pnpm dev:seed      # dev user auto-dev@werker.local in tenant-a, plus connections for keys in .env
 pnpm check         # package boundaries, Svelte, and TypeScript
 pnpm lint          # type-aware linting
 pnpm format        # format the repository

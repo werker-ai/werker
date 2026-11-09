@@ -14,6 +14,7 @@ export {
 	type CookieToSet,
 } from './access.ts';
 export { call_capability } from './capabilities.ts';
+export { dev_user, ensure_dev_user } from './dev-user.ts';
 export {
 	add_connection,
 	bind_capability,

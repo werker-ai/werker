@@ -5,7 +5,7 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm db:up && pnpm db:migrate && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker dev",
+		"dev": "pnpm db:up && pnpm db:migrate && pnpm dev:seed && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker dev",
 		"build": "pnpm --filter @werkerai/web build",
 		"start": "pnpm --filter @werkerai/web start",
 		"preview": "pnpm --filter @werkerai/web preview",
@@ -13,6 +13,7 @@
 		"enqueue": "pnpm --filter @werkerai/worker enqueue",
 		"connect": "pnpm --filter @werkerai/worker connect",
 		"add-user": "pnpm --filter @werkerai/worker add-user",
+		"dev:seed": "pnpm --filter @werkerai/worker dev:seed",
 		"ui:add": "node tools/shadcn/add.ts",
 		"db:up": "docker compose up -d --wait",
 		"db:migrate": "pnpm --filter @werkerai/db migrate",

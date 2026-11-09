@@ -91,6 +91,11 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   `pnpm add-user --email <email> --tenant <slug> --role <role>`
   (password from `WERKER_USER_PASSWORD`). A new tenant is created with
   that user as its owner.
+- **Dev sign-in:** under `vite dev` only, a request with no session is
+  signed in as `auto-dev@werker.local`
+  (`packages/core/src/dev-user.ts`), which is created if missing, so a
+  database reset needs no new sign-up. `/sign-in` still shows the
+  form.
 - **Active tenant:** the session's active organization (Better Auth's
   `organization/set-active`), or the user's first.
 - **Roles:** owner, admin, member and viewer, defined with Better
