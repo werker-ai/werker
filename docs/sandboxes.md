@@ -167,7 +167,8 @@ With `sandbox_network = gateway`:
   the host) is a forward proxy for hosts on `sandbox_allowed_hosts`
   (`.example.com` allows subdomains). Sandboxes get `HTTP_PROXY` and
   `HTTPS_PROXY` pointing at it, so `npm install` works when
-  `registry.npmjs.org` is allowed. Everything else is refused.
+  `registry.npmjs.org` is allowed, and `NODE_USE_ENV_PROXY=1` so
+  Node's built-in `fetch` uses it too. Everything else is refused.
 - **Key references:** when a run starts, the worker writes a grant to
   the gateway over the same SSH connection: the run's token and, per
   connection ID, its API origin and key (the run's chat connection and

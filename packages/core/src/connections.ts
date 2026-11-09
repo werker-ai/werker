@@ -1,4 +1,5 @@
 import {
+	adapter_chat_models,
 	adapter_offers_model,
 	parse_master_key,
 	sandbox_adapters,
@@ -11,6 +12,7 @@ import {
 	list_connections,
 	upsert_capability_binding,
 } from '@werkerai/db';
+import type { RunModel } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import type { Database } from './runs.ts';
 
@@ -134,4 +136,29 @@ export function list_tenant_connections(
 	tenant_id: string,
 ) {
 	return list_connection_summaries(db, tenant_id);
+}
+
+/**
+ * The chat models the tenant's connections offer, oldest connection
+ * first; a model offered twice is listed once, under the connection a
+ * run would use. There is no default model setting yet.
+ */
+export async function list_run_models(
+	db: Database,
+	tenant_id: string,
+): Promise<RunModel[]> {
+	const seen = new Set<string>();
+	const models: RunModel[] = [];
+	for (const connection of await list_connections(db, tenant_id)) {
+		for (const model of adapter_chat_models(connection.adapter)) {
+			if (seen.has(model.id)) continue;
+			seen.add(model.id);
+			models.push({
+				id: model.id,
+				label: model.name,
+				adapter: connection.adapter,
+			});
+		}
+	}
+	return models;
 }

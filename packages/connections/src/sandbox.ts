@@ -282,6 +282,8 @@ function gateway_env(run_id: string, grant: SandboxGrant | null) {
 		https_proxy: gateway_url,
 		NO_PROXY: gateway_name,
 		no_proxy: gateway_name,
+		// Node's built-in fetch uses the proxy variables only with this.
+		NODE_USE_ENV_PROXY: '1',
 		WERKER_GATEWAY: gateway_url,
 		WERKER_RUN_ID: run_id,
 	};

@@ -58,12 +58,11 @@ end to end by hand, not yet hardened.
 1. **The core bet is unmeasured.** Nothing checks whether generated
    workflows are good enough to run without editing. A small set of
    descriptions with a pass/fail check per result would show it.
-2. **The generator's brief is out of date.**
-   `packages/runtime/src/workflow.ts:47` tells step agents they cannot
-   read files or call external services. With `shell@1` bound (and the
-   gateway on) they can, so generated workflows never plan to use
-   files, commands or network. The brief should come from the tools
-   the run actually has.
+2. **Done 2026-11-09: the generator's brief** is built per run from
+   its tools (`step_abilities` in `packages/runtime/src/worker.ts`):
+   Code Mode, `classify`, and the shell with its image and network.
+   Tested: a generated workflow fetched npm metadata through the
+   gateway, wrote a report file in the sandbox and returned it.
 3. **Runs cannot move between worker machines.** Durable run state is
    a SQLite file on the worker's disk (`data/runs/<id>.sqlite`). If a
    run's lease expires and a worker on another machine claims it, that
@@ -74,8 +73,10 @@ end to end by hand, not yet hardened.
    one; [observability](observability.md) calls for an append-only
    audit log with idempotency keys (so a restart does not repeat
    external actions) and the Pi version per run. None of it exists.
-5. **Runs cannot be started from the web app.** Only `pnpm enqueue`
-   queues runs, so "describe the work" is not in the product yet.
+5. **Starting runs from the web app: server side done.**
+   `apps/web/src/lib/runs.remote.ts` has `queue_run` (description,
+   model, kind), `get_run_models` and `get_capabilities`; the `/new`
+   page that uses them is in progress.
 6. **Not started:**
    - equipment (saving a procedure an agent worked out, and replaying
      it);
@@ -91,8 +92,7 @@ end to end by hand, not yet hardened.
 
 ## Suggested order
 
-1. Gaps 2 and 5: an accurate generator brief, and queuing a run from
-   the web app.
+1. Finish gap 5: the `/new` page.
 2. Gap 1: a small check of generation quality, as the evidence for the
    core bet.
 3. Gap 3, before running more than one worker machine.

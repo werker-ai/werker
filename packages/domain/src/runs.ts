@@ -37,3 +37,11 @@ export type RunEvent = {
 	readonly kind: string;
 	readonly text: string;
 };
+
+/** A chat model a tenant's connections offer, for picking a run's model. */
+export type RunModel = {
+	readonly id: string;
+	readonly label: string;
+	/** The connection's adapter, e.g. `openai`. */
+	readonly adapter: string;
+};

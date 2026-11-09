@@ -5,6 +5,7 @@ export {
 } from './capability-bindings.ts';
 export { classify_implementations } from './classify.ts';
 export {
+	adapter_chat_models,
 	adapter_offers_model,
 	adapter_origin,
 	models_for,

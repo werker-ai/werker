@@ -118,3 +118,12 @@ export function adapter_origin(adapter: string) {
 	)[0];
 	return model?.baseUrl ? new URL(model.baseUrl).origin : undefined;
 }
+
+/** An adapter's chat models from its catalogue: ID and display name. */
+export function adapter_chat_models(adapter: string) {
+	const create = providers[adapter as keyof typeof providers];
+	if (!create) return [];
+	return create()
+		.getModels()
+		.map((model) => ({ id: model.id, name: model.name || model.id }));
+}

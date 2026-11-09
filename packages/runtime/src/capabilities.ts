@@ -74,7 +74,7 @@ function shell_tool(sandbox: Sandbox) {
 	return defineTool({
 		name: 'shell',
 		description:
-			"shell@1: run a shell command (sh -c) in this run's own sandbox, a Linux container with no network. Files persist between calls for the whole run; the working directory is /work. Resolves to { stdout, stderr, exit_code }; a non-zero exit_code is a result, not an error.",
+			"shell@1: run a shell command (sh -c) in this run's own sandbox, a Linux container with no network. Files persist between calls for the whole run; the working directory is /work. Not every command exists in every image: check with `command -v` before relying on one, and for HTTP fall back to node's fetch or wget when curl is missing. Resolves to { stdout, stderr, exit_code }; a non-zero exit_code is a result, not an error.",
 		parameters: obj({ command: str() }),
 		structuredOutputSchema: obj({
 			stdout: str(),

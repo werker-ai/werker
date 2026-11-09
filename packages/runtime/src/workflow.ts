@@ -42,11 +42,21 @@ export type GeneratedWorkflowStore = {
 	load(): Promise<WorkflowInput | null>;
 };
 
-const generate_instructions = `You turn a description of work into a workflow for Werker.
+/**
+ * The generator's brief. `abilities` says what step agents can do in
+ * this run, from the tools it actually has, so generated steps plan
+ * for them and nothing more.
+ */
+function generate_instructions(abilities: string) {
+	return `You turn a description of work into a workflow for Werker.
 
-A workflow is an ordered list of steps. Each step is run by its own AI agent, which receives the step's instructions and the outputs of every earlier step. Agents can reason and can run JavaScript in a sandbox; they cannot browse the web, read files or call external services.
+A workflow is an ordered list of steps. Each step is run by its own AI agent, which receives the step's instructions and the outputs of every earlier step.
 
-Call define_workflow once with the steps. Give each step a short name and self-contained instructions that say what to produce. If define_workflow reports problems, fix them and call it again. Do not answer in prose.`;
+What step agents can do:
+${abilities}
+
+Call define_workflow once with the steps. Give each step a short name and self-contained instructions that say what to produce, using only what step agents can do. If define_workflow reports problems, fix them and call it again. Do not answer in prose.`;
+}
 
 function prompt_for(
 	step: WorkflowStep,
@@ -71,6 +81,8 @@ export function workflow_extension(
 	text_of: (entry: EntryRecord) => string,
 	log: (kind: string, text: string) => void,
 	store: GeneratedWorkflowStore,
+	/** What step agents can do in this run, for the generator. */
+	abilities: string,
 ) {
 	const define_workflow = defineTool({
 		name: 'define_workflow',
@@ -125,7 +137,7 @@ export function workflow_extension(
 						// Only the define_workflow tool, and the generator's brief.
 						await configure(tx, created.id, {
 							extensions: [generate_extension],
-							instructions: generate_instructions,
+							instructions: generate_instructions(abilities),
 						});
 						conversation_id = created.id;
 						return {

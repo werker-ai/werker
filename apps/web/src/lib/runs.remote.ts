@@ -1,8 +1,14 @@
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
-import { getRequestEvent, query } from '$app/server';
-import { error } from '@sveltejs/kit';
-import { get_run as core_get_run, list_runs } from '@werkerai/core';
+import { form, getRequestEvent, query } from '$app/server';
+import { error, invalid, redirect } from '@sveltejs/kit';
+import {
+	get_run as core_get_run,
+	queue_run as core_queue_run,
+	list_run_models,
+	list_runs,
+	list_tenant_connections,
+} from '@werkerai/core';
 import * as v from 'valibot';
 
 /** The active tenant's latest runs (up to 50). */
@@ -33,3 +39,79 @@ export const get_run = query(v.string(), async (id) => {
 	if (!run) error(404, 'Not found');
 	return run;
 });
+
+/**
+ * Chat models the active tenant's connections offer, oldest connection
+ * first, for picking a run's model. No default is marked: there is no
+ * default model setting yet, so a form can start on the first.
+ */
+export const get_run_models = query(() => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{
+			redirect_to_sign_in: false,
+		},
+	);
+	return list_run_models(db, membership.tenant_id);
+});
+
+/** Capabilities bound for the active tenant, as `name@version`. */
+export const get_capabilities = query(async () => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{
+			redirect_to_sign_in: false,
+		},
+	);
+	const connections = await list_tenant_connections(
+		db,
+		membership.tenant_id,
+	);
+	return [
+		...new Set(
+			connections.flatMap((connection) => connection.capabilities),
+		),
+	].sort();
+});
+
+/**
+ * Queues a run in the active tenant, then opens it.
+ * - `workflow` and `auto`: Werker generates the workflow's steps from
+ *   the description (the generator decides how many; one step is an
+ *   agent). `auto` is the same as `workflow` for now.
+ * - `agent`: one agent runs with the description as its instructions.
+ * A model no connection offers is refused before anything is queued.
+ */
+export const queue_run = form(
+	v.object({
+		description: v.pipe(v.string(), v.trim(), v.minLength(1)),
+		model_id: v.pipe(v.string(), v.minLength(1)),
+		kind: v.optional(
+			v.picklist(['auto', 'agent', 'workflow']),
+			'auto',
+		),
+	}),
+	async ({ description, model_id, kind }) => {
+		const membership = require_permission(
+			getRequestEvent(),
+			kind === 'agent' ? 'run:agent' : 'run:workflow',
+			{ redirect_to_sign_in: false },
+		);
+		let run_id: string;
+		try {
+			run_id = await core_queue_run(
+				db,
+				membership.tenant_id,
+				kind === 'agent'
+					? { model_id, instructions: description }
+					: { model_id, describe: description },
+			);
+		} catch (failure) {
+			if (failure instanceof TypeError) invalid(failure.message);
+			throw failure;
+		}
+		redirect(303, `/runs/${run_id}`);
+	},
+);

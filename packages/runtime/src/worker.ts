@@ -33,6 +33,7 @@ import {
 	save_generated_workflow,
 	type ClaimedRun,
 	type Db,
+	type InstanceSettings,
 } from '@werkerai/db';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -93,6 +94,35 @@ function sandbox_grant(
 			.digest('hex'),
 		connections: granted,
 	};
+}
+
+/** What step agents can do, from the run's tools, for the generator. */
+function step_abilities(
+	tools: readonly string[],
+	sandbox: InstanceSettings | null,
+) {
+	const lines = [
+		'- Reason, and run JavaScript with the codemode tool (QuickJS: no files, no network on its own).',
+	];
+	if (tools.includes('classify')) {
+		lines.push(
+			'- Label or score data against questions with tools.classify from a codemode script.',
+		);
+	}
+	if (sandbox) {
+		const network =
+			sandbox.sandbox_network === 'gateway'
+				? sandbox.sandbox_allowed_hosts.length
+					? `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`
+					: 'no network except provider API calls by reference'
+				: 'no network';
+		lines.push(
+			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (image ${sandbox.sandbox_image}; ${network}). Files under /work persist for the whole run and are shared by all steps.`,
+		);
+	} else {
+		lines.push('- No shell, no files and no network.');
+	}
+	return lines.join('\n');
 }
 
 function log(run_id: string, message: string) {
@@ -210,6 +240,7 @@ async function execute(
 					implementation.version === binding.version,
 			),
 		);
+		let sandbox_settings: InstanceSettings | null = null;
 		// shell@1: this run's own sandbox, created on its first command.
 		const shell = bindings.find(
 			(binding) =>
@@ -221,6 +252,7 @@ async function execute(
 				throw new Error(`No sandbox adapter ${shell.adapter}`);
 			}
 			const settings = await read_instance_settings(db);
+			sandbox_settings = settings;
 			const network = settings.sandbox_network;
 			sandbox = adapter.open({
 				base_url: shell.base_url,
@@ -321,6 +353,10 @@ async function execute(
 				},
 				load: () => load_run_workflow(db, tenant_id, run_id),
 			},
+			step_abilities(
+				capability_tools.map((tool) => tool.name),
+				sandbox_settings,
+			),
 		);
 		registry.install(workflow.extension);
 		registry.install(workflow.generate_extension);

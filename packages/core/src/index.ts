@@ -16,6 +16,7 @@ export {
 export {
 	add_connection,
 	bind_capability,
+	list_run_models,
 	list_tenant_connections,
 	read_master_key,
 } from './connections.ts';
