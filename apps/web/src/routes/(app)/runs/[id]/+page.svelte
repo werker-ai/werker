@@ -178,7 +178,7 @@
 						</Empty.Header>
 					</Empty.Root>
 				{:else}
-					<ol class="flex flex-col gap-3">
+					<ol class="flex min-w-0 flex-col gap-3">
 						{#each events as event (event.id)}
 							<li class="flex flex-col">
 								<RunEventItem {event} />

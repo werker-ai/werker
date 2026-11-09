@@ -50,10 +50,10 @@
 
 {#snippet marker(icon: typeof CircleDotIcon, text: string)}
 	{@const Icon = icon}
-	<div class="flex items-center gap-2 text-xs text-muted-foreground">
-		<Icon class="size-3.5 shrink-0" />
-		<span class="min-w-0 flex-1 truncate">{text}</span>
-		<time class="tabular-nums">{time}</time>
+	<div class="flex items-start gap-2 text-xs text-muted-foreground">
+		<Icon class="mt-px size-3.5 shrink-0" />
+		<span class="min-w-0 flex-1 wrap-anywhere">{text}</span>
+		<time class="shrink-0 tabular-nums">{time}</time>
 	</div>
 {/snippet}
 
