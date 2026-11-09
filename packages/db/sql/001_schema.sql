@@ -127,30 +127,77 @@ CREATE TRIGGER runs_notify_queued
 	AFTER INSERT ON runs
 	FOR EACH STATEMENT EXECUTE FUNCTION notify_run_queued();
 
+-- Instance-wide settings, one row, written by the owner role
+-- (`pnpm db:settings`); the app role can only read them. Workers
+-- re-read them whenever they look for work.
+CREATE TABLE instance_settings (
+	id boolean PRIMARY KEY DEFAULT true CHECK (id),
+	-- Runs one worker executes at once (a machine may override it with
+	-- WERKER_WORKER_CONCURRENCY).
+	worker_concurrency integer NOT NULL DEFAULT 1
+		CHECK (worker_concurrency > 0),
+	-- Running-runs cap for tenants without a tenant_limits row; null
+	-- for no cap.
+	default_tenant_run_limit integer CHECK (default_tenant_run_limit > 0)
+);
+INSERT INTO instance_settings DEFAULT VALUES;
+GRANT SELECT ON instance_settings TO werker_app;
+
+-- Operator-set cap on how many runs a tenant may have running at once,
+-- across all workers. Written by the owner role (`pnpm db:tenant-limit`);
+-- the app role can only read it.
+CREATE TABLE tenant_limits (
+	tenant_id uuid PRIMARY KEY REFERENCES auth.organization (id),
+	max_running_runs integer NOT NULL CHECK (max_running_runs > 0)
+);
+
+CREATE INDEX runs_running_tenant_idx ON runs (tenant_id)
+	WHERE status = 'running';
+
 -- The one cross-tenant read: claim the next queued run, or a running
--- run whose lease has expired (its worker died). Owned by the table
--- owner, so it sees every tenant; it returns only the claimed run.
+-- run whose lease has expired (its worker died), from a tenant below
+-- its running-runs cap (its tenant_limits row, else
+-- instance_settings.default_tenant_run_limit; null for no cap). Claims are serialised by
+-- a transaction lock so concurrent workers cannot overshoot a cap.
+-- Owned by the table owner, so it sees every tenant; it returns only
+-- the claimed run.
 CREATE FUNCTION claim_next_run(lease interval)
 RETURNS TABLE (run_id uuid, run_tenant_id uuid, run_attempts integer)
-LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	PERFORM pg_advisory_xact_lock(hashtext('werker.claim_next_run'));
+	RETURN QUERY
 	UPDATE runs r
 	SET status = 'running',
 	    started_at = coalesce(r.started_at, now()),
 	    attempts = r.attempts + 1,
 	    lease_until = now() + lease
 	WHERE r.id = (
-		SELECT id FROM runs
-		WHERE status = 'queued'
-		   OR (status = 'running' AND lease_until < now())
-		ORDER BY queued_at
-		FOR UPDATE SKIP LOCKED
+		SELECT q.id FROM runs q
+		LEFT JOIN tenant_limits l ON l.tenant_id = q.tenant_id
+		CROSS JOIN instance_settings i
+		WHERE (q.status = 'queued'
+		       OR (q.status = 'running' AND q.lease_until < now()))
+		  AND (
+			coalesce(l.max_running_runs, i.default_tenant_run_limit) IS NULL
+			OR (
+				SELECT count(*) FROM runs a
+				WHERE a.tenant_id = q.tenant_id
+				  AND a.status = 'running'
+				  AND a.lease_until >= now()
+			) < coalesce(l.max_running_runs, i.default_tenant_run_limit)
+		  )
+		ORDER BY q.queued_at
+		FOR UPDATE OF q SKIP LOCKED
 		LIMIT 1
 	)
 	RETURNING r.id, r.tenant_id, r.attempts;
+END
 $$;
 
 REVOKE ALL ON FUNCTION claim_next_run(interval) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION claim_next_run(interval) TO werker_app;
+GRANT SELECT ON tenant_limits TO werker_app;
 
 -- Progress events a run publishes for live views. A notification only
 -- says which run changed; readers query the rows.

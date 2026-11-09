@@ -25,12 +25,14 @@ export {
 	insert_run_event,
 	list_runs,
 	load_run_workflow,
+	read_instance_settings,
 	read_run_events,
 	renew_run_lease,
 	run_events_channel,
 	runs_queued_channel,
 	save_generated_workflow,
 	type ClaimedRun,
+	type InstanceSettings,
 	type RunForExecution,
 } from './runs.ts';
 export { tenant_id_by_name } from './tenants.ts';

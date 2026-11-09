@@ -31,7 +31,11 @@ export type RunForExecution = {
 	sealed: string | null;
 };
 
-/** Claims the next queued run, or one whose lease expired, across tenants. */
+/**
+ * Claims the next queued run, or one whose lease expired, across
+ * tenants, skipping tenants at their running-runs cap (`tenant_limits`,
+ * else the instance default).
+ */
 export async function claim_next_run(db: Db, lease: string) {
 	const { rows } = await db.query<ClaimedRun>(
 		'SELECT * FROM claim_next_run($1::interval)',
@@ -211,4 +215,18 @@ export function load_run_workflow(
 		}>('SELECT workflow FROM runs WHERE id = $1', [run_id]);
 		return rows[0]?.workflow ?? null;
 	});
+}
+
+export type InstanceSettings = {
+	worker_concurrency: number;
+	default_tenant_run_limit: number | null;
+};
+
+/** The instance's operator-set settings. */
+export async function read_instance_settings(db: Db) {
+	const { rows } = await db.query<InstanceSettings>(
+		'SELECT worker_concurrency, default_tenant_run_limit FROM instance_settings',
+	);
+	if (!rows[0]) throw new Error('instance_settings has no row');
+	return rows[0];
 }

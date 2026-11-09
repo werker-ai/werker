@@ -9,7 +9,9 @@
 	"scripts": {
 		"check": "tsc --noEmit",
 		"migrate": "node src/cli/migrate.ts",
-		"rls-check": "node src/cli/rls-check.ts"
+		"rls-check": "node src/cli/rls-check.ts",
+		"tenant-limit": "node src/cli/tenant-limit.ts",
+		"settings": "node src/cli/settings.ts"
 	},
 	"dependencies": {
 		"@werkerai/domain": "workspace:*",

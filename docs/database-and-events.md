@@ -5,7 +5,8 @@ aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 
 # Database, queue and live updates
 
-Planned design; nothing here is built yet.
+Mostly built; see the [spike notes](spike-first-run.md) for what was
+tested.
 
 ## Postgres, multi-tenant
 
@@ -45,6 +46,36 @@ RETURNING id;
 - `pg_try_advisory_lock` can limit a queue to a single worker when
   that is wanted, for example while debugging. The lock is released
   when the holder's connection drops.
+
+## Running several runs at once
+
+One server's CPU, memory and sandboxes are shared by every tenant, so
+a tenant must not be able to take them all.
+
+Settings live in the database, not environment variables, so the
+operator can change them without a restart; workers re-read them
+whenever they look for work. Only the owner role can write them; the
+app role can read them.
+
+- `instance_settings` (one row), set with `pnpm db:settings`:
+  - `worker_concurrency`: runs one worker executes at once (default
+    1). A machine can override it with `WERKER_WORKER_CONCURRENCY`,
+    since it depends on that machine's size.
+  - `default_tenant_run_limit`: the running-runs cap for tenants
+    without their own; none by default.
+- `tenant_limits`, set with
+  `pnpm db:tenant-limit --tenant <slug> --max-running-runs <n>` (or
+  `--clear`): one tenant's cap.
+- The cap counts running runs with a live lease across all workers.
+  `claim_next_run()` skips runs of tenants at their cap and claims the
+  oldest other run; claims take a transaction lock so two workers
+  cannot overshoot a cap. Each run gets its own sandbox (planned), so
+  the cap also bounds a tenant's sandboxes.
+- Leases are 30 seconds, renewed every 10.
+
+Tested: with a cap of 1 (per tenant, and separately as the instance
+default) and 3 runs at once, tenant-a's first run and tenant-b's run
+ran together, and tenant-a's second started when its first finished.
 
 ## Live updates (pub/sub)
 

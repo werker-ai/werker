@@ -21,6 +21,7 @@ import {
 	insert_run_event,
 	list_capability_bindings,
 	load_run_workflow,
+	read_instance_settings,
 	renew_run_lease,
 	runs_queued_channel,
 	save_generated_workflow,
@@ -46,6 +47,11 @@ export type WorkerOptions = {
 	runs_dir: string;
 	/** The install's master key, to open connection secrets. */
 	master_key: Buffer;
+	/**
+	 * Runs this worker executes at once, overriding the instance's
+	 * `worker_concurrency` setting on this machine; null to use it.
+	 */
+	concurrency: number | null;
 };
 
 function log(run_id: string, message: string) {
@@ -325,30 +331,60 @@ async function execute(
 }
 
 /**
- * Claims and runs queued runs one at a time: woken by the queue's
- * notification, and by a slow fallback poll in case one is missed.
+ * Claims and runs up to `concurrency` runs at once: woken by the
+ * queue's notification, when a run finishes, and by a slow fallback
+ * poll in case a notification is missed. The claim skips tenants at
+ * their running-runs cap, so one tenant cannot take every slot.
  */
 export async function start_worker(db: Db, options: WorkerOptions) {
+	if (
+		options.concurrency !== null &&
+		(!Number.isInteger(options.concurrency) ||
+			options.concurrency < 1)
+	) {
+		throw new Error(
+			'Worker concurrency must be a whole number above 0',
+		);
+	}
 	mkdirSync(options.runs_dir, { recursive: true });
-	let draining = false;
+	let active = 0;
+	let filling = false;
+	let again = false;
 	const drain = async () => {
-		if (draining) return;
-		draining = true;
+		if (filling) {
+			again = true;
+			return;
+		}
+		filling = true;
 		try {
-			for (
-				let claimed = await claim_next_run(db, lease);
-				claimed;
-				claimed = await claim_next_run(db, lease)
-			) {
-				await execute(db, options, claimed);
-			}
+			do {
+				again = false;
+				const slots =
+					options.concurrency ??
+					(await read_instance_settings(db)).worker_concurrency;
+				while (active < slots) {
+					const claimed = await claim_next_run(db, lease);
+					if (!claimed) break;
+					active++;
+					void execute(db, options, claimed).finally(() => {
+						active--;
+						void drain();
+					});
+				}
+			} while (again);
+		} catch (error) {
+			console.error(
+				`claim failed: ${error instanceof Error ? error.message : String(error)}`,
+			);
 		} finally {
-			draining = false;
+			filling = false;
 		}
 	};
 
 	await db.listen(runs_queued_channel, () => void drain());
-	console.log(`worker listening on ${runs_queued_channel}`);
+	console.log(
+		`worker listening on ${runs_queued_channel} (${options.concurrency ?? 'instance setting'} at once)`,
+	);
 	const poll = setInterval(() => void drain(), fallback_poll_ms);
 	// Anything queued before this process started.
 	await drain();

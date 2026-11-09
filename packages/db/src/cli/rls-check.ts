@@ -122,5 +122,25 @@ console.log(
 	'werker_app cannot read Better Auth tables (users, sessions)',
 );
 
+await assert.rejects(
+	app.with_tenant(a.id, (client) =>
+		client.query(
+			`INSERT INTO tenant_limits (tenant_id, max_running_runs)
+			 VALUES ($1, 1000)`,
+			[a.id],
+		),
+	),
+	/permission denied/,
+	'a tenant cannot set its own running-runs cap',
+);
+await assert.rejects(
+	app.query('UPDATE instance_settings SET worker_concurrency = 1000'),
+	/permission denied/,
+	'the app role cannot change instance settings',
+);
+console.log(
+	'the app role cannot change running-runs caps or instance settings',
+);
+
 await app.close();
 console.log('RLS check passed');

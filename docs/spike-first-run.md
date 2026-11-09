@@ -71,8 +71,6 @@ pnpm enqueue \
 - Runs execute Code Mode in the worker process, not in a sandbox. The
   design is one sandbox per run ([sandboxes](sandboxes.md)); the only
   tool so far, `define_workflow`, only validates and saves steps.
-- One run at a time per worker; the lease is 30 seconds, renewed
-  every 10.
 - Pi Durable 1.5.0 removed `viewState()`, which 1.4.0 documented;
   `watch()` replaces it.
 
