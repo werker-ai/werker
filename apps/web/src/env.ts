@@ -1,10 +1,26 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
-// Optional: the web app falls back to the local development database.
+// Optional in development: the web app falls back to the local
+// development database. WERKER_AUTH_SECRET is required in production.
 export const variables = defineEnvVars({
 	WERKER_DATABASE_URL: {
 		schema: (input) => input || undefined,
 		description: 'Postgres URL for the restricted werker_app role.',
+	},
+	WERKER_AUTH_DATABASE_URL: {
+		schema: (input) => input || undefined,
+		description:
+			'Postgres URL for the werker_auth role, with search_path=auth.',
+	},
+	ORIGIN: {
+		schema: (input) => input || undefined,
+		description:
+			"The app's public origin; also Better Auth's base URL.",
+	},
+	WERKER_AUTH_SECRET: {
+		schema: (input) => input || undefined,
+		description:
+			'Secret that signs session cookies. Required in production.',
 	},
 	POSTGRES_PORT: {
 		schema: (input) => input || '54329',

@@ -5,10 +5,10 @@ import {
 	list_runs as db_list_runs,
 	read_run_events as db_read_run_events,
 	default_connection,
-	dev_tenant_id,
 	insert_run,
 	local_app_url,
 	run_events_channel,
+	tenant_id_by_name,
 	type Db,
 } from '@werkerai/db';
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
@@ -21,9 +21,9 @@ export function connect_database(url?: string): Database {
 	return create_db(url || local_app_url(process.env.POSTGRES_PORT));
 }
 
-/** Spike stand-in for sign-in: a tenant ID from its name, or null. */
-export function resolve_dev_tenant(db: Database, name: string) {
-	return dev_tenant_id(db, name);
+/** For operator scripts: a tenant ID from its name, or null. */
+export function resolve_tenant(db: Database, name: string) {
+	return tenant_id_by_name(db, name);
 }
 
 /**

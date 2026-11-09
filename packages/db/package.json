@@ -9,7 +9,6 @@
 	"scripts": {
 		"check": "tsc --noEmit",
 		"migrate": "node src/cli/migrate.ts",
-		"seed": "node src/cli/seed.ts",
 		"rls-check": "node src/cli/rls-check.ts"
 	},
 	"dependencies": {

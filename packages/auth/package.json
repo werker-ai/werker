@@ -1,0 +1,23 @@
+{
+	"name": "@werkerai/auth",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit",
+		"schema-sql": "node src/cli/schema-sql.ts"
+	},
+	"dependencies": {
+		"@werkerai/db": "workspace:*",
+		"@werkerai/domain": "workspace:*",
+		"better-auth": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

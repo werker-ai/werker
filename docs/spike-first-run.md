@@ -14,7 +14,9 @@ storage, Code Mode, and model keys supplied by connection rows.
 ```sh
 pnpm db:up        # Postgres on 127.0.0.1:54329
 pnpm db:migrate
-pnpm db:seed
+# Creates the user, and the tenant if new (the user becomes its owner).
+WERKER_USER_PASSWORD=... pnpm add-user --email you@example.com --tenant tenant-a
+WERKER_USER_PASSWORD=... pnpm add-user --email b@example.com --tenant tenant-b
 pnpm connect --tenant tenant-a --adapter openai --key-env OPENAI_API_KEY
 pnpm connect --tenant tenant-b --adapter fireworks --key-env FIREWORKS_API_KEY
 pnpm enqueue "Use the codemode tool to sum 1 to 100."
@@ -87,9 +89,10 @@ before setting a run's final status, so the stream, which closes on
 - Tested against the production build: every step event, each step's
   output and the final status arrived in order; another tenant gets
   404 for the run.
-- The tenant comes from `?tenant=<name>` through `dev_tenant_id()`
-  until sign-in exists. The web app connects only as the restricted
-  `werker_app` role.
+- Run pages and the event stream need a signed-in user whose role in
+  the tenant holds `view:run`
+  ([sign-in](tenancy-and-access.md#whats-built)). The web app connects
+  only as the restricted `werker_app` role.
 - The web app closes its Postgres pool and `LISTEN` connection on
   adapter-node's `sveltekit:shutdown` event; without that, the open
   connections kept the server running after SIGTERM.

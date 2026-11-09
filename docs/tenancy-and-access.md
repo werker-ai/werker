@@ -5,8 +5,9 @@ aliases: [tenants, rbac, roles, permissions, row-level security, rls]
 
 # Tenancy and access
 
-Planned design; none of it is built yet. The starting lists below are
-expected to grow as features need them.
+Mostly planned design; [what's built](#whats-built) lists the parts
+that work. The starting lists below are expected to grow as features
+need them.
 
 ## Tenants
 
@@ -26,8 +27,8 @@ expected to grow as features need them.
 ### Nesting
 
 Tenants are flat. Nesting only matters for a white-label agency whose
-clients log in under the agency's brand; `tenants.parent_tenant_id`
-(nullable, unused at first) keeps that possible later.
+clients log in under the agency's brand; a nullable parent tenant
+field on the organization would make that possible later.
 
 ## Roles and permissions (RBAC)
 
@@ -73,3 +74,36 @@ read another tenant's rows.
 - Workers claim runs across all tenants from the
   [queue](database-and-events.md). That needs a narrow exception, such
   as a database function that claims a run and sets its tenant.
+
+## What's built
+
+Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
+(`packages/auth`) with email and password and its organization plugin.
+
+- **Tenants are organizations.** Better Auth's tables (`user`,
+  `session`, `account`, `organization`, `member`, `invitation`) live
+  in the `auth` schema, used by the `werker_auth` role. Werker's
+  tenant-owned tables reference `auth.organization (id)`, and RLS on
+  them works as before. `werker_app` cannot read the `auth` schema.
+- **Sign-in:** email and password through Better Auth, from a
+  SvelteKit form action; Better Auth's endpoints are mounted at
+  `/api/auth`. Public sign-up is off: an operator adds users with
+  `pnpm add-user --email <email> --tenant <slug> --role <role>`
+  (password from `WERKER_USER_PASSWORD`). A new tenant is created with
+  that user as its owner.
+- **Active tenant:** the session's active organization (Better Auth's
+  `organization/set-active`), or the user's first.
+- **Roles:** owner, admin, member and viewer, defined with Better
+  Auth's access control in `packages/auth/src/access.ts`. Each role
+  lists Better Auth's own organization permissions (members,
+  invitations) plus Werker's resources, written out per role.
+- **Web:** run pages and `/runs/<id>/events` require `view:run`; a
+  denied permission is a 404.
+- **Settings:** `WERKER_AUTH_SECRET` signs cookies and is required in
+  production; `WERKER_AUTH_DATABASE_URL` and `ORIGIN` (Better Auth's
+  base URL) are optional locally.
+
+Not built yet: the instance operator role, managing members or
+switching tenants from the app's pages, role overrides in the
+database, the boundary check against comparing role names, audit
+events, and a parent tenant field for nested white-label tenants.

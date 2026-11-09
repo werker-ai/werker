@@ -13,6 +13,7 @@ packages/domain/       Shared types; no dependencies
 packages/rules/        Deterministic decisions over domain values
 packages/db/           Postgres access, migrations, row-level security
 packages/connections/  Provider adapters, secrets, capability bindings
+packages/auth/         Sign-in, sessions, tenants and roles (Better Auth)
 packages/core/         Use cases the apps call
 packages/runtime/      Run engine: queue claims, Pi harness, workflows
 tools/checks/          Executable package and import boundaries
@@ -27,22 +28,23 @@ Source entrypoints are under each package's `src/index.ts`.
 
 ## Dependency direction
 
-| Workspace   | May depend on                  |
-| ----------- | ------------------------------ |
-| domain      | nothing                        |
-| rules       | domain                         |
-| db          | domain                         |
-| connections | domain, rules                  |
-| core        | domain, rules, db              |
-| runtime     | domain, rules, db, connections |
-| web         | core, domain                   |
-| worker      | runtime, core, domain          |
+| Workspace   | May depend on                        |
+| ----------- | ------------------------------------ |
+| domain      | nothing                              |
+| rules       | domain                               |
+| db          | domain                               |
+| connections | domain, rules                        |
+| auth        | domain, db                           |
+| core        | domain, rules, db, connections, auth |
+| runtime     | domain, rules, db, connections       |
+| web         | core, domain                         |
+| worker      | runtime, core, domain                |
 
 Each workspace may depend only on the workspaces its policy lists in
 `tools/checks/policy.ts`, and third-party packages with an owner are
-used only by that owner: `pg` by db, `@earendil-works/pi-ai` by
-connections, other `@earendil-works/*` packages by runtime. SQL lives
-only in `packages/db`. See
+used only by that owner: `pg` by db, `better-auth` by auth,
+`@earendil-works/pi-ai` by connections, other `@earendil-works/*`
+packages by runtime. SQL lives only in `packages/db`. See
 [Executable boundary checks](guardrails.md).
 
 ## Packages
@@ -53,14 +55,18 @@ only in `packages/db`. See
   `has_workflow_instructions` and `unmet_capabilities`.
 - **[db](../packages/db/README.md):** `create_db` (pool, tenant-scoped
   transactions, a shared `LISTEN` connection), the run queries and the
-  migration, seed and RLS-check scripts.
+  migration and RLS-check scripts, and the pool Better Auth uses.
 - **[connections](../packages/connections/README.md):** `models_for`
   (a pi-ai model collection whose keys come from a connection),
   `bind_capabilities` and `create_tool_registry`
   ([design](capabilities.md)).
+- **[auth](../packages/auth/README.md):** Better Auth with email and
+  password and the organization plugin (an organization is a tenant),
+  Werker's roles and permissions, session lookup and the operator's
+  add-user action ([tenancy and access](tenancy-and-access.md)).
 - **[core](../packages/core/README.md):** `queue_run`, `list_runs`,
-  `get_run`, `read_run_events`, `watch_run`, `connect_database` and
-  the development tenant lookup.
+  `get_run`, `read_run_events`, `watch_run`, `connect_database`,
+  `connect_auth` and the sign-in and permission use cases.
 - **[runtime](../packages/runtime/README.md):** `start_worker`, which
   claims runs, runs them in Pi Durable and records run events; the
   durable workflow task.

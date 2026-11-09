@@ -32,6 +32,10 @@ export const workspace_policy: Readonly<
 	'@werkerai/connections': {
 		workspaces: ['@werkerai/domain', '@werkerai/rules'],
 	},
+	// Sign-in, sessions, tenants (organizations) and roles: Better Auth.
+	'@werkerai/auth': {
+		workspaces: ['@werkerai/domain', '@werkerai/db'],
+	},
 	// Use cases the apps call. Connections, to encrypt keys it stores.
 	'@werkerai/core': {
 		workspaces: [
@@ -39,6 +43,7 @@ export const workspace_policy: Readonly<
 			'@werkerai/rules',
 			'@werkerai/db',
 			'@werkerai/connections',
+			'@werkerai/auth',
 		],
 	},
 	// The run engine: queue claims, the Pi harness, workflows.
@@ -80,6 +85,11 @@ export const external_owners: readonly {
 		reason: 'database access goes through @werkerai/db',
 	},
 	{
+		package: 'better-auth',
+		owners: ['@werkerai/auth'],
+		reason: 'authentication goes through @werkerai/auth',
+	},
+	{
 		package: '@earendil-works/pi-ai',
 		owners: ['@werkerai/connections'],
 		reason:
@@ -105,4 +115,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'devDependencies',
 	'optionalDependencies',
 	'peerDependencies',
+	// Better Auth's member table
+	'organizationId',
 ]);

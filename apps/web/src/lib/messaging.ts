@@ -19,6 +19,14 @@ export const runs_copy = {
 	result: 'Result',
 	error: 'Error',
 	back: 'All runs',
-	dev_note:
-		'Development view: the tenant comes from ?tenant= until sign-in exists.',
+	signed_in_as: 'Signed in as',
+	sign_out: 'Sign out',
+} as const;
+
+export const sign_in_copy = {
+	title: 'Sign in',
+	email: 'Email',
+	password: 'Password',
+	submit: 'Sign in',
+	failed: 'That email and password do not match an account.',
 } as const;

@@ -2,7 +2,7 @@ import {
 	add_connection,
 	connect_database,
 	read_master_key,
-	resolve_dev_tenant,
+	resolve_tenant,
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
 
@@ -23,7 +23,7 @@ if (!key) throw new Error(`${values['key-env']} is not set`);
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 try {
-	const tenant_id = await resolve_dev_tenant(db, values.tenant);
+	const tenant_id = await resolve_tenant(db, values.tenant);
 	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
 	const connection_id = await add_connection(db, tenant_id, {
 		adapter: values.adapter,

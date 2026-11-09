@@ -8,6 +8,18 @@ export function local_owner_url(port = '54329') {
 	return `postgres://werker:werker@127.0.0.1:${port}/werker`;
 }
 
+export function local_auth_url(port = '54329') {
+	return `postgres://werker_auth:werker_auth@127.0.0.1:${port}/werker?options=-c%20search_path%3Dauth`;
+}
+
+/** Postgres pool for Better Auth (role `werker_auth`, schema `auth`). */
+export type AuthPool = pg.Pool;
+
+/** A pool for Better Auth's own tables; it runs its own queries. */
+export function create_auth_pool(url: string): AuthPool {
+	return new pg.Pool({ connectionString: url, max: 5 });
+}
+
 export type Queryable = Pick<pg.PoolClient, 'query'>;
 
 /**
@@ -25,6 +37,14 @@ export type Db = {
 	/** A transaction scoped to one tenant by row-level security. */
 	with_tenant<T>(
 		tenant_id: string,
+		fn: (client: Queryable) => Promise<T>,
+	): Promise<T>;
+	/**
+	 * A transaction scoped to one signed-in user: their own user row,
+	 * sessions and memberships, and the tenants they belong to.
+	 */
+	with_user<T>(
+		user_id: string,
 		fn: (client: Queryable) => Promise<T>,
 	): Promise<T>;
 	/** Shared LISTEN connection; returns an unsubscribe function. */
@@ -68,25 +88,37 @@ export function create_db(url: string): Db {
 		return listener;
 	};
 
+	/** One transaction with a row-level security setting applied. */
+	const scoped = async <T>(
+		setting: 'app.tenant_id' | 'app.user_id',
+		value: string,
+		fn: (client: Queryable) => Promise<T>,
+	) => {
+		const client = await pool.connect();
+		try {
+			await client.query('BEGIN');
+			await client.query(`SELECT set_config($1, $2, true)`, [
+				setting,
+				value,
+			]);
+			const result = await fn(client);
+			await client.query('COMMIT');
+			return result;
+		} catch (failure) {
+			await client.query('ROLLBACK').catch(() => {});
+			throw failure;
+		} finally {
+			client.release();
+		}
+	};
+
 	return {
 		query: pool.query.bind(pool) as Queryable['query'],
-		async with_tenant(tenant_id, fn) {
-			const client = await pool.connect();
-			try {
-				await client.query('BEGIN');
-				await client.query(
-					`SELECT set_config('app.tenant_id', $1, true)`,
-					[tenant_id],
-				);
-				const result = await fn(client);
-				await client.query('COMMIT');
-				return result;
-			} catch (failure) {
-				await client.query('ROLLBACK').catch(() => {});
-				throw failure;
-			} finally {
-				client.release();
-			}
+		with_tenant(tenant_id, fn) {
+			return scoped('app.tenant_id', tenant_id, fn);
+		},
+		with_user(user_id, fn) {
+			return scoped('app.user_id', user_id, fn);
 		},
 		async listen(channel, handler) {
 			if (!/^[a-z_][a-z0-9_]*$/.test(channel)) {

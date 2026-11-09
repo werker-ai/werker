@@ -10,9 +10,12 @@ Postgres access for Werker: the only package that uses `pg`.
   transaction; the database never receives a plaintext key.
 - Run queries: claiming, leases, finishing, run events, listing.
 - `sql/`: migrations, applied in order by `pnpm db:migrate`.
-- `pnpm db:seed` creates two development tenants (add their
-  connections with `pnpm connect`); `pnpm db:rls-check` checks tenant
-  isolation.
+- `create_auth_pool(url)`: the pool Better Auth uses, as the
+  `werker_auth` role with `search_path=auth`.
+- `pnpm db:rls-check` checks tenant isolation, and that `werker_app`
+  cannot read Better Auth's tables.
 
-Migrations and seeds run as the database owner; everything else
-connects as the restricted `werker_app` role.
+Better Auth's tables live in the `auth` schema; Werker's tenant-owned
+tables reference `auth.organization (id)`. Migrations run as the
+database owner; Werker's queries connect as the restricted
+`werker_app` role.

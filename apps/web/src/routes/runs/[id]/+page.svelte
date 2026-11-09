@@ -12,9 +12,7 @@
 	// attachment reruns if the run changes and closes the stream on
 	// teardown.
 	const follow_run = (_node: HTMLElement) => {
-		const source = new EventSource(
-			`/runs/${data.run.id}/events?tenant=${encodeURIComponent(data.tenant)}`,
-		);
+		const source = new EventSource(`/runs/${data.run.id}/events`);
 		source.addEventListener('run-event', (message) => {
 			const event: RunEvent = JSON.parse(message.data);
 			if (!events.some((e) => e.id === event.id)) events.push(event);
@@ -35,10 +33,7 @@
 </svelte:head>
 
 <main class="mx-auto max-w-3xl px-6 py-12" {@attach follow_run}>
-	<a
-		class="text-sm text-[#266b50] hover:underline"
-		href="/runs?tenant={data.tenant}"
-	>
+	<a class="text-sm text-[#266b50] hover:underline" href="/runs">
 		← {runs_copy.back}
 	</a>
 

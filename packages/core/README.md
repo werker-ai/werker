@@ -8,6 +8,11 @@ Use cases the apps call, composed from db, rules and domain.
   `is_finished`: reading runs and following them live.
 - `add_connection`, `read_master_key`: store a tenant connection with
   its key encrypted before it leaves the process.
-- `connect_database`, `resolve_dev_tenant`: connection setup and the
-  development stand-in for sign-in.
+- `connect_database`, `resolve_tenant`: connection setup, and a tenant
+  ID from its slug for operator scripts.
+- `connect_auth`, `handle_auth_request`, `sign_in_email`, `sign_out`,
+  `current_user`, `choose_membership`, `has_permission`,
+  `add_user_to_tenant`: sign-in and permission checks through
+  `@werkerai/auth`
+  ([tenancy and access](../../docs/tenancy-and-access.md)).
 - `prepare_workflow_request`: trims and validates instructions.

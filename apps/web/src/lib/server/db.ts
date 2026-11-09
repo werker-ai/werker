@@ -1,23 +1,35 @@
-import { POSTGRES_PORT, WERKER_DATABASE_URL } from '$app/env/private';
-import { connect_database, resolve_dev_tenant } from '@werkerai/core';
-import { error } from '@sveltejs/kit';
+import {
+	ORIGIN,
+	POSTGRES_PORT,
+	WERKER_AUTH_DATABASE_URL,
+	WERKER_AUTH_SECRET,
+	WERKER_DATABASE_URL,
+} from '$app/env/private';
+import { connect_auth, connect_database } from '@werkerai/core';
 
 export const db = connect_database(
 	WERKER_DATABASE_URL ??
 		`postgres://werker_app:werker_app@127.0.0.1:${POSTGRES_PORT}/werker`,
 );
 
+let auth_connection: ReturnType<typeof connect_auth> | undefined;
+
+/**
+ * Better Auth, created on first use: it refuses to start in production
+ * without WERKER_AUTH_SECRET, and the build imports this module.
+ */
+export function auth() {
+	auth_connection ??= connect_auth({
+		url: WERKER_AUTH_DATABASE_URL,
+		secret: WERKER_AUTH_SECRET,
+		base_url: ORIGIN,
+	});
+	return auth_connection.auth;
+}
+
 // adapter-node emits this on SIGTERM/SIGINT; open connections would
 // otherwise keep the process alive.
-process.once(
-	'sveltekit:shutdown',
-	() => void db.close().catch(() => {}),
-);
-
-/** Spike stand-in for sign-in: the tenant comes from `?tenant=` by name. */
-export async function dev_tenant(url: URL): Promise<string> {
-	const name = url.searchParams.get('tenant') ?? 'tenant-a';
-	const id = await resolve_dev_tenant(db, name);
-	if (!id) error(404, 'Not found');
-	return id;
-}
+process.once('sveltekit:shutdown', () => {
+	void db.close().catch(() => {});
+	void auth_connection?.close().catch(() => {});
+});

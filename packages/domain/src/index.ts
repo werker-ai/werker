@@ -1,4 +1,11 @@
 export type {
+	Action,
+	Membership,
+	Permission,
+	Resource,
+	Role,
+} from './access.ts';
+export type {
 	CapabilityBinding,
 	CapabilityRef,
 	Connection,

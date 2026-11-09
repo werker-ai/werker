@@ -1,3 +1,16 @@
+export {
+	add_user_to_tenant,
+	choose_membership,
+	connect_auth,
+	current_user,
+	handle_auth_request,
+	has_permission,
+	is_role,
+	sign_in_email,
+	sign_out,
+	type Auth,
+	type CookieToSet,
+} from './access.ts';
 export { add_connection, read_master_key } from './connections.ts';
 export {
 	connect_database,
@@ -6,7 +19,7 @@ export {
 	list_runs,
 	queue_run,
 	read_run_events,
-	resolve_dev_tenant,
+	resolve_tenant,
 	watch_run,
 	type Database,
 } from './runs.ts';

@@ -16,8 +16,8 @@ const { rows: tenants } = await owner.query<{
 	id: string;
 	name: string;
 }>(
-	`SELECT id, name FROM tenants WHERE name IN ('tenant-a', 'tenant-b')
-	 ORDER BY name`,
+	`SELECT id, slug AS name FROM auth.organization
+	 WHERE slug IN ('tenant-a', 'tenant-b') ORDER BY slug`,
 );
 const { rows: counts } = await owner.query<{
 	tenant_id: string;
@@ -29,7 +29,11 @@ const { rows: connections } = await owner.query<{
 	secret_id: string | null;
 }>('SELECT id, tenant_id, secret_id FROM connections');
 await owner.end();
-assert.equal(tenants.length, 2, 'run db:seed first');
+assert.equal(
+	tenants.length,
+	2,
+	'add tenant-a and tenant-b with pnpm add-user',
+);
 const [a, b] = tenants as [
 	{ id: string; name: string },
 	{ id: string; name: string },
@@ -109,5 +113,14 @@ await assert.rejects(
 	'inserting a row for another tenant is refused',
 );
 console.log('cross-tenant insert refused');
+await assert.rejects(
+	app.query('SELECT 1 FROM auth."user"'),
+	/permission denied/,
+	'the app role cannot read Better Auth tables',
+);
+console.log(
+	'werker_app cannot read Better Auth tables (users, sessions)',
+);
+
 await app.close();
 console.log('RLS check passed');

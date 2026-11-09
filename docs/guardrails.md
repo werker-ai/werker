@@ -15,7 +15,8 @@ The policy is `tools/checks/policy.ts`.
 - A workspace may depend on and import only the Werker workspaces its
   policy lists (see the table in [Architecture](architecture.md)).
 - Third-party packages with an owner may only be declared or imported
-  by that owner: `pg` by `@werkerai/db`, `@earendil-works/pi-ai` by
+  by that owner: `pg` by `@werkerai/db`, `better-auth` by
+  `@werkerai/auth`, `@earendil-works/pi-ai` by
   `@werkerai/connections`, other `@earendil-works/*` packages by
   `@werkerai/runtime`.
 - `.sql` files may only live under `packages/db/`.

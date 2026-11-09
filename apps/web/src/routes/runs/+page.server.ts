@@ -1,11 +1,13 @@
-import { db, dev_tenant } from '#lib/server/db.js';
+import { db } from '#lib/server/db.js';
+import { require_permission } from '#lib/server/access.js';
 import { list_runs } from '@werkerai/core';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ url }) => {
-	const tenant_id = await dev_tenant(url);
+export const load: PageServerLoad = async (event) => {
+	const membership = require_permission(event, 'view:run');
 	return {
-		tenant: url.searchParams.get('tenant') ?? 'tenant-a',
-		runs: await list_runs(db, tenant_id),
+		tenant_name: membership.tenant_name,
+		email: event.locals.user?.email ?? '',
+		runs: await list_runs(db, membership.tenant_id),
 	};
 };

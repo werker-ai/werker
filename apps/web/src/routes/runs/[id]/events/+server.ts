@@ -1,5 +1,6 @@
+import { require_permission } from '#lib/server/access.js';
+import { db } from '#lib/server/db.js';
 import { error } from '@sveltejs/kit';
-import { db, dev_tenant } from '#lib/server/db.js';
 import {
 	is_finished,
 	read_run_events,
@@ -15,12 +16,11 @@ const heartbeat_ms = 15_000;
  * new ones as they are published. Notifications only wake the stream;
  * every send comes from a query under the tenant's row-level security.
  */
-export const GET: RequestHandler = async ({
-	params,
-	url,
-	request,
-}) => {
-	const tenant_id = await dev_tenant(url);
+export const GET: RequestHandler = async (event) => {
+	const { params, url, request } = event;
+	const { tenant_id } = require_permission(event, 'view:run', {
+		redirect_to_sign_in: false,
+	});
 	let after = Number(url.searchParams.get('after') ?? 0);
 	const first = await read_run_events(
 		db,

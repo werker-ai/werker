@@ -1,7 +1,7 @@
 import {
 	connect_database,
 	queue_run,
-	resolve_dev_tenant,
+	resolve_tenant,
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
 
@@ -29,7 +29,7 @@ const steps = values.step.map((raw) => {
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 try {
-	const tenant_id = await resolve_dev_tenant(db, values.tenant);
+	const tenant_id = await resolve_tenant(db, values.tenant);
 	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
 	const run_id = await queue_run(db, tenant_id, {
 		model_id: values.model,

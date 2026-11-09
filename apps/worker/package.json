@@ -6,6 +6,7 @@
 	"scripts": {
 		"check": "tsc --noEmit",
 		"enqueue": "node src/enqueue.ts",
+		"add-user": "node src/add-user.ts",
 		"connect": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY -- node src/connect.ts",
 		"start": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/main.ts"
 	},

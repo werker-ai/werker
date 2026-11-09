@@ -1,7 +1,10 @@
 export {
+	create_auth_pool,
 	create_db,
 	local_app_url,
+	local_auth_url,
 	local_owner_url,
+	type AuthPool,
 	type Db,
 	type NotificationHandler,
 	type Queryable,
@@ -25,4 +28,4 @@ export {
 	type ClaimedRun,
 	type RunForExecution,
 } from './runs.ts';
-export { dev_tenant_id } from './tenants.ts';
+export { tenant_id_by_name } from './tenants.ts';
