@@ -36,5 +36,5 @@ export function require_permission(
 export function safe_next(next: string | null) {
 	return next?.startsWith('/') && !next.startsWith('//')
 		? next
-		: '/runs';
+		: '/dashboard';
 }

@@ -1,11 +1,9 @@
 <script lang="ts">
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { product, runs_copy } from '#lib/messaging.js';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
 	let { data } = $props();
@@ -38,13 +36,8 @@
 	<title>{runs_copy.title} | {product.name}</title>
 </svelte:head>
 
-<main class="mx-auto max-w-3xl px-6 py-12" {@attach follow_run}>
-	<Button variant="ghost" size="sm" href="/runs" class="-ms-3">
-		<ArrowLeftIcon />
-		{runs_copy.back}
-	</Button>
-
-	<header class="mt-6">
+<div class="flex max-w-4xl flex-col p-4 md:p-6" {@attach follow_run}>
+	<header>
 		<div class="flex items-center gap-3">
 			<h1 class="text-2xl font-semibold tracking-tight">
 				{data.run.is_workflow ? runs_copy.workflow : runs_copy.agent}
@@ -62,7 +55,11 @@
 		{#if events.length === 0}
 			<Empty.Root class="mt-3 border border-dashed">
 				<Empty.Header>
-					<Empty.Description>{runs_copy.no_events}</Empty.Description>
+					<Empty.Description>
+						{current.status === 'done' || current.status === 'failed'
+							? runs_copy.no_events_finished
+							: runs_copy.no_events}
+					</Empty.Description>
 				</Empty.Header>
 			</Empty.Root>
 		{:else}
@@ -101,4 +98,4 @@
 			<Alert.Description>{current.error}</Alert.Description>
 		</Alert.Root>
 	{/if}
-</main>
+</div>
