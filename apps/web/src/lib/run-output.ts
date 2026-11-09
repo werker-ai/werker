@@ -1,0 +1,64 @@
+/** How to show a piece of run output: optional plain lead-in, then code. */
+export type OutputParts = {
+	readonly lead: string;
+	readonly code: string;
+	readonly language: 'json' | 'javascript' | 'markdown' | 'text';
+};
+
+/**
+ * Finds JSON in tool and step output (often after a lead-in such as
+ * "Script completed … Output:") and pretty-prints it for highlighting.
+ * Anything else is shown as plain text.
+ */
+export function output_parts(text: string): OutputParts {
+	const start = text.search(/[{[]/);
+	if (start >= 0) {
+		try {
+			const value: unknown = JSON.parse(text.slice(start));
+			return {
+				lead: text.slice(0, start).trim(),
+				code: JSON.stringify(value, null, 2),
+				language: 'json',
+			};
+		} catch {
+			// Not JSON, or JSON cut short; fall through to plain text.
+		}
+	}
+	return { lead: '', code: text, language: 'text' };
+}
+
+/**
+ * The script in codemode's arguments, `{"code":"…"}`. The worker stores
+ * at most 160 characters of a tool call's arguments, so the JSON is often
+ * cut short; the script is then read up to where it stops.
+ */
+export function codemode_parts(
+	args: string,
+	cut_short_note: string,
+): OutputParts | null {
+	try {
+		const parsed: unknown = JSON.parse(args);
+		if (
+			parsed &&
+			typeof parsed === 'object' &&
+			'code' in parsed &&
+			typeof parsed.code === 'string'
+		)
+			return { lead: '', code: parsed.code, language: 'javascript' };
+		return null;
+	} catch {
+		const match = /^\{"code":"([\s\S]*)$/.exec(args);
+		if (!match) return null;
+		// Undo JSON string escapes; a cut may split one, so it is left as is.
+		const code = match[1]
+			.replace(/\\n/g, '\n')
+			.replace(/\\t/g, '\t')
+			.replace(/\\"/g, '"')
+			.replace(/\\\\/g, '\\');
+		return {
+			lead: cut_short_note,
+			code: `${code}…`,
+			language: 'javascript',
+		};
+	}
+}

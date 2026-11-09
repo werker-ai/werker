@@ -9,7 +9,7 @@ export const product = {
 
 export const runs_copy = {
 	title: 'Runs',
-	empty: 'No runs yet. Queue one with the worker’s enqueue script.',
+	empty: 'No runs yet. Start one from New.',
 	workflow: 'Workflow',
 	agent: 'Agent',
 	attempts: 'Attempts',
@@ -17,6 +17,36 @@ export const runs_copy = {
 	events: 'Live events',
 	no_events: 'Waiting for the worker…',
 	no_events_finished: 'This run recorded no events.',
+	activity: 'Activity',
+	live: 'Live',
+	steps: 'Steps',
+	generating: 'Planning the steps…',
+	details: 'Details',
+	id: 'Run ID',
+	queued: 'Queued',
+	run_again: 'Run again',
+	copy: 'Copy',
+	copied: 'Copied',
+	tool: (name: string) => `Tool: ${name}`,
+	tool_result: 'Tool result',
+	cut_short: 'Only the start of the call is recorded.',
+	output_of: (name: string) => `Output of ${name}`,
+	planned: (count: number) =>
+		`Planned ${count} ${count === 1 ? 'step' : 'steps'}`,
+	step_state: {
+		pending: 'Waiting',
+		running: 'Running',
+		done: 'Done',
+		failed: 'Failed',
+	},
+	search_noun: 'runs',
+	table_label: 'Runs in this tenant',
+	kind: 'Kind',
+	instructions: 'Instructions',
+	status: 'Status',
+	open: 'Open',
+	open_new_tab: 'Open in a new tab',
+	copy_id: 'Copy run ID',
 	result: 'Result',
 	error: 'Error',
 } as const;
@@ -73,7 +103,7 @@ export const dashboard_copy = {
 	instructions: 'Instructions',
 	status: 'Status',
 	queued: 'Queued',
-	empty: 'No runs yet. Queue one with the worker’s enqueue script.',
+	empty: 'No runs yet. Start one from New.',
 } as const;
 
 export const settings_copy = {
@@ -155,4 +185,25 @@ export const new_copy = {
 		'Check a website for broken links and report each one with its page.',
 		'Turn a meeting transcript into action items with owners and dates.',
 	],
+} as const;
+
+/** Shared by every data table (components/data-table). */
+export const table_copy = {
+	search: (noun: string) => `Search ${noun}`,
+	count: (shown: number, total: number, noun: string) =>
+		shown === total
+			? `${total} ${noun}`
+			: `${shown} of ${total} ${noun}`,
+	clear: 'Clear',
+	select_all: (noun: string) => `Select all shown ${noun}`,
+	select: (row: string) => `Select ${row}`,
+	actions: 'Actions',
+	more_actions: 'More actions',
+	no_match: (noun: string) => `No ${noun} match.`,
+	chosen: 'chosen',
+	show_all: 'Show all',
+	not_stated: 'Not stated',
+	selected: (count: number) => `${count} selected`,
+	clear_selection: 'Clear selection',
+	cancel: 'Cancel',
 } as const;

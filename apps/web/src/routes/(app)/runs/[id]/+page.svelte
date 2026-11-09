@@ -1,11 +1,17 @@
 <script lang="ts">
+	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunEventItem from '#lib/components/run/run-event.svelte';
+	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { product, runs_copy } from '#lib/messaging.js';
+	import { run_plan } from '#lib/run-steps.js';
 	import { get_run } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
 	const run = $derived(await get_run(page.params.id ?? ''));
@@ -13,6 +19,10 @@
 	let events = $state<RunEvent[]>([]);
 	let live = $state<RunOutcome | undefined>();
 	const current = $derived<RunOutcome>(live ?? run);
+	const finished = $derived(
+		current.status === 'done' || current.status === 'failed',
+	);
+	const plan = $derived(run_plan(events, current.status));
 
 	// Follows the run's event stream while the page is mounted; the
 	// attachment reruns when the run changes and closes the stream on
@@ -34,73 +44,152 @@
 		return () => source.close();
 	};
 
-	const time = (at: string) => new Date(at).toLocaleTimeString();
+	const date_time = (value: string) =>
+		new Date(value).toLocaleString(undefined, {
+			dateStyle: 'medium',
+			timeStyle: 'short',
+		});
 </script>
 
 <svelte:head>
 	<title>{runs_copy.title} | {product.name}</title>
 </svelte:head>
 
-<div class="flex max-w-4xl flex-col p-4 md:p-6" {@attach follow_run}>
-	<header>
-		<div class="flex items-center gap-3">
-			<h1 class="text-2xl font-semibold tracking-tight">
-				{run.is_workflow ? runs_copy.workflow : runs_copy.agent}
-			</h1>
-			<RunStatusBadge status={current.status} />
+<div
+	class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6"
+	{@attach follow_run}
+>
+	<header class="flex flex-wrap items-start justify-between gap-4">
+		<div class="grid max-w-3xl min-w-0 gap-2">
+			<div class="flex items-center gap-3">
+				<h1 class="text-2xl font-semibold tracking-tight">
+					{run.is_workflow ? runs_copy.workflow : runs_copy.agent}
+				</h1>
+				<RunStatusBadge status={current.status} />
+				{#if !finished}
+					<span
+						class="flex items-center gap-1.5 text-xs text-muted-foreground"
+					>
+						<span class="relative flex size-2">
+							<span
+								class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75"
+							></span>
+							<span
+								class="relative inline-flex size-2 rounded-full bg-emerald-500"
+							></span>
+						</span>
+						{runs_copy.live}
+					</span>
+				{/if}
+			</div>
+			<p class="whitespace-pre-wrap text-muted-foreground">
+				{run.instructions}
+			</p>
 		</div>
-		<p class="mt-2 text-muted-foreground">{run.instructions}</p>
-		<p class="mt-1 text-xs text-muted-foreground">
-			{runs_copy.model}: {run.model_id}
-		</p>
+		<Button
+			variant="outline"
+			size="sm"
+			href={`/new?q=${encodeURIComponent(run.instructions)}`}
+		>
+			<RotateCwIcon />
+			{runs_copy.run_again}
+		</Button>
 	</header>
 
-	<section class="mt-8" aria-labelledby="events">
-		<h2 id="events" class="font-semibold">{runs_copy.events}</h2>
-		{#if events.length === 0}
-			<Empty.Root class="mt-3 border border-dashed">
-				<Empty.Header>
-					<Empty.Description>
-						{current.status === 'done' || current.status === 'failed'
-							? runs_copy.no_events_finished
-							: runs_copy.no_events}
-					</Empty.Description>
-				</Empty.Header>
-			</Empty.Root>
-		{:else}
-			<Card.Root class="mt-3 py-0">
-				<ol class="divide-y">
-					{#each events as event (event.id)}
-						<li class="px-4 py-3 text-sm">
-							<div
-								class="flex justify-between gap-4 text-xs text-muted-foreground"
-							>
-								<span class="font-mono">{event.kind}</span>
-								<span>{time(event.at)}</span>
-							</div>
-							<p class="mt-1 wrap-break-word whitespace-pre-wrap">
-								{event.text}
-							</p>
-						</li>
-					{/each}
-				</ol>
-			</Card.Root>
-		{/if}
-	</section>
+	<div
+		class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
+	>
+		<div class="grid min-w-0 gap-6">
+			{#if current.result}
+				<Card.Root class="gap-3 py-5">
+					<Card.Header class="px-5">
+						<Card.Title class="text-base">
+							{runs_copy.result}
+						</Card.Title>
+						<Card.Action>
+							<CopyButton value={current.result} />
+						</Card.Action>
+					</Card.Header>
+					<Card.Content class="px-5">
+						<p
+							class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap"
+						>
+							{current.result}
+						</p>
+					</Card.Content>
+				</Card.Root>
+			{/if}
+			<section class="grid min-w-0 gap-3" aria-labelledby="activity">
+				<h2 id="activity" class="text-sm font-medium">
+					{runs_copy.activity}
+				</h2>
+				{#if events.length === 0}
+					<Empty.Root class="border border-dashed">
+						<Empty.Header>
+							<Empty.Description>
+								{finished
+									? runs_copy.no_events_finished
+									: runs_copy.no_events}
+							</Empty.Description>
+						</Empty.Header>
+					</Empty.Root>
+				{:else}
+					<ol class="flex flex-col gap-3">
+						{#each events as event (event.id)}
+							<li class="flex flex-col">
+								<RunEventItem {event} />
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</section>
+		</div>
 
-	{#if current.result}
-		<section class="mt-8" aria-labelledby="result">
-			<h2 id="result" class="font-semibold">{runs_copy.result}</h2>
-			<Card.Root class="mt-3 py-0">
-				<pre
-					class="p-4 text-sm wrap-break-word whitespace-pre-wrap">{current.result}</pre>
+		<aside class="grid gap-4 lg:sticky lg:top-20">
+			{#if current.error}
+				<Alert.Root variant="destructive">
+					<Alert.Title>{runs_copy.error}</Alert.Title>
+					<Alert.Description class="wrap-anywhere">
+						{current.error}
+					</Alert.Description>
+				</Alert.Root>
+			{/if}
+
+			{#if run.is_workflow && (plan.generating || plan.steps.length > 0)}
+				<Card.Root class="gap-3 py-4">
+					<Card.Header class="px-4">
+						<Card.Title class="text-sm">{runs_copy.steps}</Card.Title>
+					</Card.Header>
+					<Card.Content class="px-4">
+						<RunSteps {plan} />
+					</Card.Content>
+				</Card.Root>
+			{/if}
+
+			<Card.Root class="gap-3 py-4">
+				<Card.Header class="px-4">
+					<Card.Title class="text-sm">{runs_copy.details}</Card.Title>
+				</Card.Header>
+				<Card.Content class="px-4">
+					<dl
+						class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm"
+					>
+						<dt class="text-muted-foreground">{runs_copy.model}</dt>
+						<dd class="truncate font-mono text-xs">{run.model_id}</dd>
+						<dt class="text-muted-foreground">
+							{runs_copy.attempts}
+						</dt>
+						<dd class="tabular-nums">{run.attempts}</dd>
+						<dt class="text-muted-foreground">{runs_copy.queued}</dt>
+						<dd>{date_time(run.queued_at)}</dd>
+						<dt class="text-muted-foreground">{runs_copy.id}</dt>
+						<dd class="flex min-w-0 items-center gap-1">
+							<span class="truncate font-mono text-xs">{run.id}</span>
+							<CopyButton value={run.id} label={runs_copy.copy_id} />
+						</dd>
+					</dl>
+				</Card.Content>
 			</Card.Root>
-		</section>
-	{/if}
-	{#if current.error}
-		<Alert.Root variant="destructive" class="mt-8">
-			<Alert.Title>{runs_copy.error}</Alert.Title>
-			<Alert.Description>{current.error}</Alert.Description>
-		</Alert.Root>
-	{/if}
+		</aside>
+	</div>
 </div>

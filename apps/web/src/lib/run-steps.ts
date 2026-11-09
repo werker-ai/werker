@@ -1,0 +1,112 @@
+import type { RunEvent, RunStatus } from '@werkerai/domain';
+
+export type StepState = 'pending' | 'running' | 'done' | 'failed';
+
+export type RunStep = {
+	readonly index: number;
+	readonly name: string;
+	readonly instructions: string;
+	readonly state: StepState;
+	readonly output: string | null;
+	readonly error: string | null;
+};
+
+export type RunPlan = {
+	/** The generator is still writing the steps. */
+	readonly generating: boolean;
+	readonly steps: readonly RunStep[];
+};
+
+// Formats the worker writes (packages/runtime/src/workflow.ts).
+const planned_step = /^(\d+)\.\s+([^:\s]+):\s*([\s\S]*)$/;
+const step_change =
+	/^step (\d+) "([^"]+)" (started|resumed|done|failed)(?::\s*([\s\S]*))?$/;
+
+/**
+ * A workflow run's steps and how far each got, from its events. Agent
+ * runs have no `generated` or `step` events, so they get no steps.
+ */
+export function run_plan(
+	events: readonly RunEvent[],
+	status: RunStatus,
+): RunPlan {
+	const steps = new Map<
+		number,
+		{
+			name: string;
+			instructions: string;
+			state: StepState;
+			output: string | null;
+			error: string | null;
+		}
+	>();
+	let generating = false;
+	const step = (index: number, name: string) => {
+		let found = steps.get(index);
+		if (!found) {
+			found = {
+				name,
+				instructions: '',
+				state: 'pending',
+				output: null,
+				error: null,
+			};
+			steps.set(index, found);
+		}
+		return found;
+	};
+
+	for (const event of events) {
+		if (event.kind === 'generated') {
+			generating = false;
+			// One step per numbered line; a line may wrap onto the next.
+			let current: ReturnType<typeof step> | undefined;
+			for (const line of event.text.split('\n')) {
+				const match = planned_step.exec(line);
+				if (match) {
+					current = step(Number(match[1]), match[2]);
+					current.instructions = match[3].trim();
+				} else if (current && line.trim()) {
+					current.instructions += `\n${line.trim()}`;
+				}
+			}
+		} else if (event.kind === 'step') {
+			const match = step_change.exec(event.text);
+			if (!match) {
+				// "generating workflow", or a generation failure.
+				generating = event.text.startsWith('generating');
+				continue;
+			}
+			const found = step(Number(match[1]), match[2]);
+			const change = match[3];
+			found.state =
+				change === 'done'
+					? 'done'
+					: change === 'failed'
+						? 'failed'
+						: 'running';
+			if (change === 'failed') found.error = match[4] ?? null;
+		} else if (event.kind === 'step-output') {
+			const split = event.text.indexOf(': ');
+			if (split < 0) continue;
+			const name = event.text.slice(0, split);
+			const found = [...steps.values()].find((s) => s.name === name);
+			if (found) found.output = event.text.slice(split + 2);
+		}
+	}
+
+	// A finished run leaves nothing running.
+	if (status === 'done' || status === 'failed') {
+		generating = false;
+		for (const found of steps.values())
+			if (found.state === 'running')
+				found.state = status === 'done' ? 'done' : 'failed';
+	}
+
+	return {
+		generating,
+		steps: [...steps.entries()]
+			.sort(([a], [b]) => a - b)
+			.map(([index, found]) => ({ index, ...found })),
+	};
+}
