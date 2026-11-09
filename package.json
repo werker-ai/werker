@@ -5,7 +5,7 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm --filter @werkerai/web dev",
+		"dev": "pnpm db:up && pnpm db:migrate && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker dev",
 		"build": "pnpm --filter @werkerai/web build",
 		"start": "pnpm --filter @werkerai/web start",
 		"preview": "pnpm --filter @werkerai/web preview",
