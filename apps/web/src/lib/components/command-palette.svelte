@@ -5,11 +5,15 @@
 	} from '#lib/components/nav-items.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import { app_copy } from '#lib/messaging.js';
+	import { goto } from '$app/navigation';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
+	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import { setMode } from 'mode-watcher';
+
+	let search = $state('');
 
 	let {
 		open = $bindable(false),
@@ -43,8 +47,27 @@
 <svelte:window onkeydown={on_keydown} />
 
 <Command.Dialog bind:open>
-	<Command.Input placeholder={app_copy.search_placeholder} />
+	<Command.Input
+		placeholder={app_copy.search_placeholder}
+		bind:value={search}
+	/>
 	<Command.List>
+		{#if search.trim()}
+			<!-- Always shown: anything typed can become new work. -->
+			<Command.Group heading={app_copy.describe} forceMount>
+				<Command.Item
+					forceMount
+					onSelect={() => {
+						open = false;
+						goto(`/new?q=${encodeURIComponent(search.trim())}`);
+						search = '';
+					}}
+				>
+					<SparklesIcon />
+					<span class="truncate">{search.trim()}</span>
+				</Command.Item>
+			</Command.Group>
+		{/if}
 		<Command.Empty>{app_copy.no_results}</Command.Empty>
 		<Command.Group heading={app_copy.navigate}>
 			{#each pages as item (item.href)}

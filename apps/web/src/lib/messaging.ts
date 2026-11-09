@@ -38,6 +38,7 @@ export const sign_in_copy = {
 export const app_copy = {
 	nav_workspace: 'Workspace',
 	nav_account: 'Account',
+	new: 'New',
 	dashboard: 'Dashboard',
 	runs: 'Runs',
 	settings: 'Settings',
@@ -45,6 +46,7 @@ export const app_copy = {
 	search: 'Search…',
 	search_placeholder: 'Type a command or search…',
 	no_results: 'No results.',
+	describe: 'Describe the work',
 	navigate: 'Navigate',
 	theme: 'Theme',
 	light: 'Light',
@@ -122,4 +124,35 @@ export const error_copy = {
 	dashboard: 'Go to the dashboard',
 	home: 'Go home',
 	retry: 'Try again',
+} as const;
+
+export const new_copy = {
+	title: 'New',
+	heading: 'Describe the work.',
+	placeholder:
+		'What should Werker do? Describe the task, and it plans the agents and steps.',
+	kind: 'Kind',
+	kinds: {
+		auto: { label: 'Auto', description: 'Werker decides' },
+		agent: { label: 'Agent', description: 'One agent does the task' },
+		workflow: {
+			label: 'Workflow',
+			description: 'Planned as several steps',
+		},
+	},
+	model: 'Model',
+	search_models: 'Search models',
+	no_models: 'No models. Add a connection first.',
+	no_matching_models: 'No models match.',
+	submit: 'Start',
+	tools: (count: number) =>
+		`${count} ${count === 1 ? 'tool' : 'tools'}`,
+	tools_description: 'Tools every run in this tenant can use.',
+	ideas: 'Or start from one of these.',
+	disclaimer: 'Werker uses AI. Check its results.',
+	idea_list: [
+		'Summarise yesterday’s support tickets and flag the urgent ones.',
+		'Check a website for broken links and report each one with its page.',
+		'Turn a meeting transcript into action items with owners and dates.',
+	],
 } as const;
