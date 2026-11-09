@@ -141,7 +141,7 @@ export function text_of(entry: EntryRecord): string {
 							? [part.text]
 							: part.type === 'toolCall'
 								? [
-										`tool ${part.name}(${JSON.stringify(part.arguments).slice(0, 160)})`,
+										`tool ${part.name}(${JSON.stringify(part.arguments)})`,
 									]
 								: [],
 					),

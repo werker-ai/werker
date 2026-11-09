@@ -55,7 +55,9 @@ A workflow is an ordered list of steps. Each step is run by its own AI agent, wh
 What step agents can do:
 ${abilities}
 
-Call define_workflow once with the steps. Give each step a short name and self-contained instructions that say what to produce, using only what step agents can do. If define_workflow reports problems, fix them and call it again. Do not answer in prose.`;
+If the work cannot be done with what step agents can do (for example it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
+
+Otherwise call define_workflow once with the steps. Give each step a short name and self-contained instructions that say what to produce, using only what step agents can do. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
 }
 
 function prompt_for(
@@ -167,12 +169,34 @@ export function workflow_extension(
 					},
 					context,
 				);
-				await submission.wait(context);
+				const settled = await submission.wait(context);
 
 				const workflow = await store.load();
-				const problems = workflow
+				let problems = workflow
 					? workflow_step_problems(workflow.steps)
 					: ['No workflow was defined.'];
+				// Without a workflow, the generator's answer says why.
+				if (
+					!workflow &&
+					settled.status === 'done' &&
+					settled.type === 'input'
+				) {
+					const generator = await harness().conversation(
+						conversation_id!,
+						context,
+					);
+					const page = await generator!.entries(
+						{
+							minEntryId: settled.answer,
+							maxEntryId: settled.answer,
+						},
+						1,
+						undefined,
+						context,
+					);
+					const said = page.items[0] ? text_of(page.items[0]) : '';
+					if (said) problems = [said];
+				}
 				if (!workflow || problems.length) {
 					const reason = `Generation failed: ${problems.join(' ')}`;
 					log('step', reason);

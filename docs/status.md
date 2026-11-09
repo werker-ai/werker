@@ -73,10 +73,11 @@ end to end by hand, not yet hardened.
    one; [observability](observability.md) calls for an append-only
    audit log with idempotency keys (so a restart does not repeat
    external actions) and the Pi version per run. None of it exists.
-5. **Starting runs from the web app: server side done.**
-   `apps/web/src/lib/runs.remote.ts` has `queue_run` (description,
-   model, kind), `get_run_models` and `get_capabilities`; the `/new`
-   page that uses them is in progress.
+5. **Done 2026-11-09: starting runs from the web app.** The `/new`
+   page describes the work and calls `queue_run` in
+   `apps/web/src/lib/runs.remote.ts`. Generation that cannot proceed
+   reports the generator's reason instead of "No workflow was
+   defined".
 6. **Not started:**
    - equipment (saving a procedure an agent worked out, and replaying
      it);
@@ -92,9 +93,8 @@ end to end by hand, not yet hardened.
 
 ## Suggested order
 
-1. Finish gap 5: the `/new` page.
-2. Gap 1: a small check of generation quality, as the evidence for the
+1. Gap 1: a small check of generation quality, as the evidence for the
    core bet.
-3. Gap 3, before running more than one worker machine.
-4. Gaps 4 and 7.
-5. Gap 6, once workflows finish reliably.
+2. Gap 3, before running more than one worker machine.
+3. Gaps 4 and 7.
+4. Gap 6, once workflows finish reliably.
