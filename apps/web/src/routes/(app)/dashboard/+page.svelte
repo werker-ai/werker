@@ -124,7 +124,7 @@
 		description={dashboard_copy.description}
 	/>
 
-	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+	<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
 		{#each stats as stat (stat.label)}
 			<Card.Root class="gap-2">
 				<Card.Header>
@@ -169,7 +169,10 @@
 							area: { curve: curveMonotoneX },
 							xAxis: {
 								rule: true,
-								ticks: 7,
+								// Four labels, ending today, so they fit on a phone.
+								ticks: activity
+									.filter((_, index) => index % 4 === 1)
+									.map((point) => point.date),
 								format: (value: Date) => short_date(value),
 							},
 							yAxis: {
@@ -209,33 +212,41 @@
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
-							<Table.Head>{dashboard_copy.kind}</Table.Head>
+							<Table.Head class="hidden sm:table-cell">
+								{dashboard_copy.kind}
+							</Table.Head>
 							<Table.Head>{dashboard_copy.instructions}</Table.Head>
 							<Table.Head>{dashboard_copy.status}</Table.Head>
-							<Table.Head class="text-end">
+							<Table.Head class="hidden text-end sm:table-cell">
 								{dashboard_copy.queued}
 							</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
 						{#each recent as run (run.id)}
-							<Table.Row>
-								<Table.Cell class="font-medium">
-									<a class="hover:underline" href="/runs/{run.id}">
-										{run.is_workflow
-											? runs_copy.workflow
-											: runs_copy.agent}
-									</a>
+							<Table.Row class="relative">
+								<Table.Cell class="hidden font-medium sm:table-cell">
+									{run.is_workflow
+										? runs_copy.workflow
+										: runs_copy.agent}
 								</Table.Cell>
 								<Table.Cell
-									class="max-w-xs truncate text-muted-foreground"
+									class="max-w-48 truncate text-muted-foreground sm:max-w-xs"
 								>
-									{run.instructions}
+									<!-- The link covers the row, so the whole row opens the run. -->
+									<a
+										class="after:absolute after:inset-0 hover:text-foreground focus-visible:outline-none"
+										href="/runs/{run.id}"
+									>
+										{run.instructions}
+									</a>
 								</Table.Cell>
 								<Table.Cell>
 									<RunStatusBadge status={run.status} />
 								</Table.Cell>
-								<Table.Cell class="text-end text-muted-foreground">
+								<Table.Cell
+									class="hidden text-end text-muted-foreground sm:table-cell"
+								>
 									{date_time(run.queued_at)}
 								</Table.Cell>
 							</Table.Row>

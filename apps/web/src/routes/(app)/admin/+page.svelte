@@ -84,7 +84,7 @@
 			label: admin_copy.joined,
 			sort: (member) => Date.parse(member.joined_at),
 			text: (member) => date(member.joined_at),
-			class: 'text-end',
+			class: 'hidden text-end sm:table-cell',
 			cell_class: 'text-muted-foreground',
 		},
 	];
@@ -117,7 +117,7 @@
 			label: admin_copy.added,
 			sort: (connection) => Date.parse(connection.created_at),
 			text: (connection) => date(connection.created_at),
-			class: 'text-end',
+			class: 'hidden text-end sm:table-cell',
 			cell_class: 'text-muted-foreground',
 		},
 	];
@@ -150,7 +150,7 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid gap-4 sm:grid-cols-3">
+	<div class="grid grid-cols-3 gap-3 sm:gap-4">
 		{#each stats as stat (stat.label)}
 			<button
 				type="button"
@@ -161,9 +161,11 @@
 					<Card.Header>
 						<Card.Description>{stat.label}</Card.Description>
 						<Card.Action>
-							<stat.icon class="size-4 text-muted-foreground" />
+							<stat.icon
+								class="hidden size-4 text-muted-foreground sm:block"
+							/>
 						</Card.Action>
-						<Card.Title class="text-3xl tabular-nums">
+						<Card.Title class="text-2xl tabular-nums sm:text-3xl">
 							{stat.value}
 						</Card.Title>
 					</Card.Header>

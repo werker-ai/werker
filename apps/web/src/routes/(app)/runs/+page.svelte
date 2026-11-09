@@ -31,13 +31,15 @@
 			text: kind,
 			sort: kind,
 			filter: kind,
+			class: 'hidden sm:table-cell',
 			cell_class: 'font-medium',
 		},
 		{
 			key: 'instructions',
 			label: runs_copy.instructions,
 			text: (run) => run.instructions,
-			cell_class: 'max-w-md truncate text-muted-foreground',
+			cell_class:
+				'max-w-48 truncate text-muted-foreground sm:max-w-md',
 		},
 		{
 			key: 'status',
@@ -58,7 +60,7 @@
 			label: runs_copy.queued,
 			sort: (run) => Date.parse(run.queued_at),
 			text: (run) => date_time(run.queued_at),
-			class: 'text-end',
+			class: 'hidden text-end sm:table-cell',
 			cell_class: 'text-muted-foreground',
 		},
 	];
