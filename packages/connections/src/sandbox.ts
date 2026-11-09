@@ -39,6 +39,11 @@ export type Sandbox = {
 		path: string,
 		max_bytes: number,
 	): Promise<{ path: string; content: Buffer }>;
+	/**
+	 * Stops the sandbox without deleting it: its files stay, and it
+	 * starts again on its next command.
+	 */
+	stop(): Promise<void>;
 	/** Deletes the sandbox and its grant, retrying a few times. */
 	destroy(): Promise<void>;
 };
@@ -60,6 +65,10 @@ export type SandboxAdapter = {
 	}>;
 	/** Removes a run's sandbox and grant (sweep). */
 	remove(base_url: string | null, run_id: string): Promise<void>;
+	/** The host's CPUs and memory, for sizing how many sandboxes fit. */
+	info(
+		base_url: string | null,
+	): Promise<{ cpus: number; memory_mb: number }>;
 };
 
 const max_output_bytes = 16 * 1024 * 1024;
@@ -465,6 +474,12 @@ export const docker_gvisor: SandboxAdapter = {
 					),
 				};
 			},
+			async stop() {
+				// A sandbox never created has nothing to stop.
+				if (!ready) return;
+				await docker(base_url, ['stop', '--time', '5', name]);
+				ready = undefined;
+			},
 			destroy: () => remove_run(base_url, run_id),
 		};
 	},
@@ -505,6 +520,21 @@ export const docker_gvisor: SandboxAdapter = {
 	},
 
 	remove: remove_run,
+
+	async info(base_url) {
+		const result = await must(
+			base_url,
+			['info', '--format', '{{.NCPU}} {{.MemTotal}}'],
+			'host check',
+		);
+		const [cpus, bytes] = result.stdout.trim().split(' ').map(Number);
+		if (!cpus || !bytes) {
+			throw new Error(
+				`host check: unexpected "${result.stdout.trim()}"`,
+			);
+		}
+		return { cpus, memory_mb: Math.round(bytes / 1024 / 1024) };
+	},
 };
 
 /** Sandbox adapters by connection adapter name. */

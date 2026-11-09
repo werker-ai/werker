@@ -1,5 +1,6 @@
 import type { AuthPool } from '@werkerai/db';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import { admin } from 'better-auth/plugins/admin';
 import { organization } from 'better-auth/plugins/organization';
 import { access_control, roles } from './access.ts';
 
@@ -24,6 +25,11 @@ export function auth_options(settings: AuthSettings) {
 		// Users are added by an operator for now, not by signing up.
 		emailAndPassword: { enabled: true, disableSignUp: true },
 		plugins: [
+			// Instance admins (user role `admin`): above every tenant, they
+			// set what the whole instance shares, such as its sandboxes.
+			// Everyone else has role `user`. The first user added becomes
+			// one (`add_user_to_tenant`).
+			admin({ defaultRole: 'user', adminRoles: ['admin'] }),
 			organization({
 				ac: access_control,
 				roles,

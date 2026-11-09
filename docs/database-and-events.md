@@ -54,15 +54,20 @@ a tenant must not be able to take them all.
 
 Settings live in the database, not environment variables, so the
 operator can change them without a restart; workers re-read them
-whenever they look for work. Only the owner role can write them; the
-app role can read them.
+whenever they look for work. An instance admin sets them in Admin →
+Sandboxes. The app role can read them but not write them: the web app
+changes them through `update_instance_settings()` after checking the
+user is an instance admin.
 
-- `instance_settings` (one row), set with `pnpm db:settings`:
+- `instance_settings` (one row):
   - `worker_concurrency`: runs one worker executes at once (default
     1). A machine can override it with `WERKER_WORKER_CONCURRENCY`,
     since it depends on that machine's size.
   - `default_tenant_run_limit`: the running-runs cap for tenants
     without their own; none by default.
+  - `sandbox_max_running`: most sandboxes at once on the sandbox host,
+    counting running runs and waiting runs whose sandbox keeps
+    running; none by default.
 - `tenant_limits`, set with
   `pnpm db:tenant-limit --tenant <slug> --max-running-runs <n>` (or
   `--clear`): one tenant's cap.

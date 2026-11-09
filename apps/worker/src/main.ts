@@ -17,6 +17,6 @@ await start_worker(db, {
 	runs_dir: new URL('../../../data/runs/', import.meta.url).pathname,
 	master_key: read_master_key(process.env.WERKER_SECRET_KEY),
 	// Optional override for this machine of the instance's
-	// worker_concurrency setting (`pnpm db:settings`).
+	// worker_concurrency setting (Admin → Sandboxes).
 	concurrency: whole_number('WERKER_WORKER_CONCURRENCY'),
 });

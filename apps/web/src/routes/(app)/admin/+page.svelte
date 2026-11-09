@@ -3,11 +3,13 @@
 		allow_all_models,
 		check_models,
 		get_connections,
+		get_instance,
 		get_members,
 		get_models,
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
+	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
 	import {
 		DataTable,
 		type Column,
@@ -21,7 +23,11 @@
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import { admin_copy, product } from '#lib/messaging.js';
+	import {
+		admin_copy,
+		product,
+		sandboxes_copy,
+	} from '#lib/messaging.js';
 	import { get_capabilities } from '#lib/runs.remote.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import PlugIcon from '@lucide/svelte/icons/plug';
@@ -36,17 +42,25 @@
 
 	let { data } = $props();
 
-	// One await for all five, so none waits for another.
-	const [permissions, members, connections, tools, model_settings] =
-		$derived(
-			await Promise.all([
-				get_permission_matrix(),
-				get_members(),
-				get_connections(),
-				get_capabilities(),
-				get_models(),
-			]),
-		);
+	// One await for all six, so none waits for another. The instance's
+	// settings only for instance admins.
+	const [
+		permissions,
+		members,
+		connections,
+		tools,
+		model_settings,
+		instance,
+	] = $derived(
+		await Promise.all([
+			get_permission_matrix(),
+			get_members(),
+			get_connections(),
+			get_capabilities(),
+			get_models(),
+			data.instance_admin ? get_instance() : null,
+		]),
+	);
 
 	let tab = $state('members');
 
@@ -298,6 +312,11 @@
 			</Tabs.Trigger>
 			<Tabs.Trigger value="models">{admin_copy.models}</Tabs.Trigger>
 			<Tabs.Trigger value="roles">{admin_copy.roles}</Tabs.Trigger>
+			{#if instance}
+				<Tabs.Trigger value="sandboxes"
+					>{sandboxes_copy.tab}</Tabs.Trigger
+				>
+			{/if}
 		</Tabs.List>
 
 		<Tabs.Content value="members">
@@ -566,5 +585,11 @@
 				</Table.Root>
 			</div>
 		</Tabs.Content>
+
+		{#if instance}
+			<Tabs.Content value="sandboxes">
+				<SandboxSettings settings={instance} />
+			</Tabs.Content>
+		{/if}
 	</Tabs.Root>
 </div>

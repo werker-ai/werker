@@ -1,16 +1,21 @@
-import { require_permission } from '#lib/server/access.js';
-import { auth, db } from '#lib/server/db.js';
 import { get_run_models } from '#lib/runs.remote.js';
+import {
+	require_instance_admin,
+	require_permission,
+} from '#lib/server/access.js';
+import { auth, db } from '#lib/server/db.js';
 import { command, getRequestEvent, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
 	allow_all_models as core_allow_all_models,
 	check_models as core_check_models,
+	set_allowed_models as core_set_allowed_models,
+	get_instance_settings,
 	has_permission,
 	list_members,
 	list_tenant_connections,
 	list_tenant_models,
-	set_allowed_models as core_set_allowed_models,
+	update_instance_settings,
 } from '@werkerai/core';
 import type {
 	Action,
@@ -139,3 +144,42 @@ export const check_models = command(async () => {
 	const membership = model_admin();
 	await core_check_models(db, membership.tenant_id);
 });
+
+const instance_admin = () =>
+	require_instance_admin(getRequestEvent());
+
+/** The instance's settings and its sandbox host's last check. */
+export const get_instance = query(() => {
+	instance_admin();
+	return get_instance_settings(db);
+});
+
+const count = v.nullable(
+	v.pipe(v.number(), v.integer(), v.minValue(1)),
+);
+
+/** Saves the instance's run and sandbox settings. */
+export const save_instance = command(
+	v.object({
+		worker_concurrency: v.pipe(
+			v.number(),
+			v.integer(),
+			v.minValue(1),
+		),
+		default_tenant_run_limit: count,
+		sandbox_host: v.nullable(v.string()),
+		sandbox_image: v.string(),
+		sandbox_memory_mb: count,
+		sandbox_cpus: v.nullable(v.pipe(v.number(), v.minValue(0.1))),
+		sandbox_pids_limit: count,
+		sandbox_max_running: count,
+		sandbox_stop_waiting: v.boolean(),
+		sandbox_network: v.picklist(['none', 'gateway']),
+		sandbox_allowed_hosts: v.array(v.string()),
+	}),
+	async (change) => {
+		instance_admin();
+		await checked(() => update_instance_settings(db, change));
+		void get_instance().refresh();
+	},
+);

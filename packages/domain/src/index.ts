@@ -22,6 +22,10 @@ export type {
 	ToolDescriptor,
 } from './capabilities.ts';
 export type {
+	InstanceSettings,
+	SandboxHostCheck,
+} from './instance.ts';
+export type {
 	ModelCheckStatus,
 	RunDetail,
 	RunEvent,

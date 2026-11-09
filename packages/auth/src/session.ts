@@ -119,15 +119,39 @@ export async function current_user(auth: Auth, headers: Headers) {
 	return {
 		id: session.user.id,
 		email: session.user.email,
+		/** Above every tenant: sets what the whole instance shares. */
+		instance_admin: session.user.role === 'admin',
 		active_tenant_id: session.session.activeOrganizationId ?? null,
 		memberships,
 	};
 }
 
 /**
+ * Makes the user an instance admin when the instance has none: the
+ * first user added (whoever installed Werker) runs the instance.
+ * Returns whether the user is one.
+ */
+async function claim_instance_admin(auth: Auth, user_id: string) {
+	const { adapter } = await auth.$context;
+	const admins = await adapter.findMany<{ id: string }>({
+		model: 'user',
+		where: [{ field: 'role', value: 'admin' }],
+		limit: 1,
+	});
+	if (admins[0]) return admins[0].id === user_id;
+	await adapter.update({
+		model: 'user',
+		where: [{ field: 'id', value: user_id }],
+		update: { role: 'admin' },
+	});
+	return true;
+}
+
+/**
  * Operator action: makes sure a user exists, then adds them to the
  * tenant with this slug. A new tenant is created with the user as its
- * owner. An existing membership is left as it is.
+ * owner. An existing membership is left as it is. The first user added
+ * to an instance becomes its instance admin.
  */
 export async function add_user_to_tenant(
 	auth: Auth,
@@ -157,6 +181,7 @@ export async function add_user_to_tenant(
 			password: await context.password.hash(input.password),
 		});
 	}
+	const instance_admin = await claim_instance_admin(auth, user.id);
 	const organization = await context.adapter.findOne<OrganizationRow>(
 		{
 			model: 'organization',
@@ -171,7 +196,12 @@ export async function add_user_to_tenant(
 				userId: user.id,
 			},
 		});
-		return { user_created, tenant_created: true, role: 'owner' };
+		return {
+			user_created,
+			instance_admin,
+			tenant_created: true,
+			role: 'owner',
+		};
 	}
 	const existing = await context.adapter.findOne<MemberRow>({
 		model: 'member',
@@ -183,6 +213,7 @@ export async function add_user_to_tenant(
 	if (existing) {
 		return {
 			user_created,
+			instance_admin,
 			tenant_created: false,
 			role: existing.role,
 		};
@@ -194,7 +225,12 @@ export async function add_user_to_tenant(
 			role: input.role,
 		},
 	});
-	return { user_created, tenant_created: false, role: input.role };
+	return {
+		user_created,
+		instance_admin,
+		tenant_created: false,
+		role: input.role,
+	};
 }
 
 type UserRow = { id: string; email: string };

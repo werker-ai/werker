@@ -140,13 +140,18 @@ value of at least 1024 on this 4-CPU host.
   the run to be resumed and cleaned up, not an orphan. Tested by
   killing the worker as a run logged `done`: the next worker resumed
   it without repeating the command and deleted the sandbox.
-- **Settings** (`instance_settings`, `pnpm db:settings`):
-  `sandbox_image` (default `node:22-alpine`), `sandbox_memory_mb`,
-  `sandbox_cpus`, `sandbox_pids_limit` (limits are off unless set),
-  `sandbox_network` (`none` by default, or `gateway`) and
-  `sandbox_allowed_hosts`.
-- **Tool:** `shell@1`, bound per tenant like any capability:
-  `pnpm connect --tenant <slug> --adapter docker-gvisor --key-env none --base-url ssh://<host> --bind shell@1`.
+- **Settings** (Admin → Sandboxes, instance admins only; stored in
+  `instance_settings`): the sandbox host (`ssh://user@host`; none
+  means no sandboxes), image (default `node:22-alpine`), CPUs, memory
+  and processes per sandbox (off unless set), most sandboxes at once,
+  whether a waiting run's sandbox is stopped (default on), and network
+  (`none` by default, or `gateway` with allowed sites). Workers check
+  the host's CPUs and memory (`docker info`) when the host changes and
+  every 10 minutes; Admin shows them and how many sandboxes fit (host
+  memory less 10%, divided by memory per sandbox). `docker --cpus` is
+  a ceiling, not a reservation, so memory is what limits how many fit.
+- **Tool:** `shell@1`, for every tenant when the instance has a
+  sandbox host. Tenants bringing their own sandbox host is not built.
   Code Mode scripts call `tools.shell({ command })` and get
   `{ stdout, stderr, exit_code }`. It is not replay-safe: a command
   cut off by a crash is reported as interrupted, not run again.

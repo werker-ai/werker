@@ -15,8 +15,8 @@ need them.
   runs, the audit log, usage and credits.
 - Users join tenants through memberships. One user can belong to
   several tenants.
-- The instance operator (whoever installed Werker) manages the
-  instance and its tenants. Setup creates the first tenant.
+- The instance admin (whoever installed Werker) manages the instance
+  and its tenants. Setup creates the first tenant.
 - Connections exist at two levels:
   - **Instance:** the operator's providers and sandboxes, shared with
     tenants. This is how the cloud with included AI works.
@@ -39,7 +39,10 @@ field on the organization would make that possible later.
   deliberately.
 - A role belongs to a membership, not to a user: someone can be an
   admin in one tenant and a member in another.
-- Instance operator is a separate role above all tenants.
+- Instance admin is a separate role above all tenants: Better Auth's
+  admin plugin, user role `admin` (everyone else has `user`). The
+  first user added becomes one (`add_user_to_tenant`). Instance admins
+  see Admin → Sandboxes, the settings the whole instance shares.
 - `can()` answers a check; `assert_can()` refuses with 404, so a
   denied request does not reveal that the thing exists.
 - `can_grant_role()` stops privilege escalation: a role can only be
@@ -108,7 +111,7 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   production; `WERKER_AUTH_DATABASE_URL` and `ORIGIN` (Better Auth's
   base URL) are optional locally.
 
-Not built yet: the instance operator role, managing members or
-switching tenants from the app's pages, role overrides in the
+Not built yet: managing instance admins from the app, managing members
+or switching tenants from the app's pages, role overrides in the
 database, the boundary check against comparing role names, audit
 events, and a parent tenant field for nested white-label tenants.

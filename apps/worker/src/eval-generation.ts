@@ -3,6 +3,7 @@ import {
 	call_capability,
 	connect_database,
 	get_run,
+	get_run_file,
 	get_run_workflow,
 	instance_settings,
 	is_finished,
@@ -49,6 +50,8 @@ type Outcome = {
 	asked?: boolean;
 	/** Files the run's steps kept. */
 	files?: number;
+	/** Where they were saved, beside this report. */
+	saved_files?: string[];
 	seconds?: number;
 	contains_ok?: boolean;
 	missing?: string[];
@@ -123,9 +126,15 @@ try {
 		);
 	}
 	const settings = await instance_settings(db);
+	// The shell comes with the instance's sandbox host; network with
+	// its gateway.
 	const available = new Set<string>([
 		...bound,
-		...(settings.sandbox_network === 'gateway' ? ['network'] : []),
+		...(settings.sandbox_host ? ['shell'] : []),
+		...(settings.sandbox_host &&
+		settings.sandbox_network === 'gateway'
+			? ['network']
+			: []),
 	]);
 
 	// The judge must get the controls right before its verdicts count.
@@ -152,6 +161,11 @@ try {
 	console.log(
 		`judge controls: ${controls_right} of ${judge_controls.length} right`,
 	);
+
+	// This report's name, and the folder its runs' files go in.
+	const dir = new URL('../../../data/evals/', import.meta.url);
+	const stamp = `generation-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+	const files_dir = new URL(`${stamp}/`, dir);
 
 	const cases = eval_cases.filter(
 		(test) => !values.only || test.name.includes(values.only),
@@ -241,9 +255,36 @@ try {
 			(expected) => !text.includes(expected.toLowerCase()),
 		);
 		outcome.contains_ok = outcome.missing.length === 0;
-		outcome.files = (
-			await list_step_results(db, tenant_id, outcome.run_id)
-		).reduce((count, step) => count + step.files.length, 0);
+		const steps = await list_step_results(
+			db,
+			tenant_id,
+			outcome.run_id,
+		);
+		outcome.files = steps.reduce(
+			(count, step) => count + step.files.length,
+			0,
+		);
+		// Kept files are saved beside the report, one folder per case,
+		// so they can be opened (a chart, a CSV) without the run page.
+		for (const step of steps) {
+			for (const kept of step.files) {
+				const read = await get_run_file(
+					db,
+					tenant_id,
+					outcome.run_id,
+					kept.id,
+				);
+				if (!read) continue;
+				const folder = new URL(`${outcome.name}/`, files_dir);
+				mkdirSync(folder, { recursive: true });
+				const saved = new URL(
+					`step-${step.position + 1}-${kept.name}`,
+					folder,
+				);
+				writeFileSync(saved, read.content);
+				(outcome.saved_files ??= []).push(saved.pathname);
+			}
+		}
 		// With an answer given, the judge sees the task as answered.
 		const verdict = await judge(
 			tenant_id,
@@ -302,12 +343,8 @@ try {
 		`\n${passed} of ${ran.length} passed (model ${values.model}); judge controls ${controls_right} of ${judge_controls.length} right`,
 	);
 
-	const dir = new URL('../../../data/evals/', import.meta.url);
 	mkdirSync(dir, { recursive: true });
-	const file = new URL(
-		`generation-${new Date().toISOString().replace(/[:.]/g, '-')}.json`,
-		dir,
-	);
+	const file = new URL(`${stamp}.json`, dir);
 	writeFileSync(
 		file,
 		JSON.stringify(
@@ -325,6 +362,8 @@ try {
 		),
 	);
 	console.log(`saved ${file.pathname}`);
+	if (outcomes.some((outcome) => outcome.saved_files?.length))
+		console.log(`files in ${files_dir.pathname}`);
 } finally {
 	await db.close();
 }

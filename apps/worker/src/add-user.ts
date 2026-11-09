@@ -45,7 +45,10 @@ try {
 			values.tenant,
 			'as',
 			result.role,
-		].join(' '),
+			result.instance_admin ? '(instance admin)' : '',
+		]
+			.join(' ')
+			.trim(),
 	);
 } finally {
 	await close();

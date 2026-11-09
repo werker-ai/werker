@@ -12,6 +12,7 @@ test('reads listed files from the sandbox with their names', async () => {
 	const sandbox = {
 		name: 'test',
 		shell: async () => ({ stdout: '', stderr: '', exit_code: 0 }),
+		stop: async () => {},
 		destroy: async () => {},
 		read_file: async (path: string) => ({
 			path: `/work/${path}`,

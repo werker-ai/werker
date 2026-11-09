@@ -1,9 +1,11 @@
 import type {
+	InstanceSettings,
 	RunDetail,
 	RunEvent,
 	RunOutcome,
 	RunPause,
 	RunSummary,
+	SandboxHostCheck,
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
@@ -260,36 +262,57 @@ export function load_run_workflow(
 	});
 }
 
-export type InstanceSettings = {
-	worker_concurrency: number;
-	default_tenant_run_limit: number | null;
-	sandbox_image: string;
-	sandbox_memory_mb: number | null;
-	sandbox_cpus: number | null;
-	sandbox_pids_limit: number | null;
-	sandbox_network: 'none' | 'gateway';
-	sandbox_allowed_hosts: string[];
-};
+export type { InstanceSettings } from '@werkerai/domain';
 
 /** The instance's operator-set settings. */
 export async function read_instance_settings(db: Db) {
-	const { rows } = await db.query<InstanceSettings>(
-		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_image,
-		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit,
-		        sandbox_network, sandbox_allowed_hosts
+	const { rows } = await db.query<
+		InstanceSettings & { host_check: SandboxHostCheck }
+	>(
+		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_host,
+		        sandbox_image, sandbox_memory_mb, sandbox_cpus,
+		        sandbox_pids_limit, sandbox_max_running, sandbox_stop_waiting,
+		        sandbox_network, sandbox_allowed_hosts,
+		        json_build_object(
+		          'host', sandbox_host_checked,
+		          'cpus', sandbox_host_cpus,
+		          'memory_mb', sandbox_host_memory_mb,
+		          'checked_at', sandbox_host_checked_at,
+		          'error', sandbox_host_error
+		        ) AS host_check
 		 FROM instance_settings`,
 	);
 	if (!rows[0]) throw new Error('instance_settings has no row');
 	return rows[0];
 }
 
-/** Hosts with sandboxes of this adapter, across tenants (the sweep). */
-export async function sandbox_hosts(db: Db, adapter: string) {
-	const { rows } = await db.query<{ base_url: string | null }>(
-		'SELECT base_url FROM sandbox_hosts($1)',
-		[adapter],
-	);
-	return rows.map((row) => row.base_url);
+/**
+ * Changes instance settings (the web app checks the user is an
+ * instance admin first). Keys left out keep their value.
+ */
+export async function update_instance_settings(
+	db: Db,
+	change: Partial<InstanceSettings>,
+) {
+	await db.query('SELECT update_instance_settings($1)', [change]);
+}
+
+/** Records what a worker found when it checked the sandbox host. */
+export async function record_sandbox_host_check(
+	db: Db,
+	check: {
+		host: string;
+		cpus: number | null;
+		memory_mb: number | null;
+		error: string | null;
+	},
+) {
+	await db.query('SELECT record_sandbox_host_check($1, $2, $3, $4)', [
+		check.host,
+		check.cpus,
+		check.memory_mb,
+		check.error?.slice(0, 500) ?? null,
+	]);
 }
 
 /** Whether a run is queued, running or waiting for input in its tenant. */

@@ -43,6 +43,8 @@ that.
     right, so a judge that drifts is visible.
 - **Output:** a PASS/FAIL table, and the full results (each run's
   result, error, steps and timing) in `data/evals/` (not in Git).
+  Files the runs kept, such as a chart or a CSV, are saved beside the
+  report in `data/evals/generation-<time>/<case>/`.
 
 ## Checking the run page by hand
 

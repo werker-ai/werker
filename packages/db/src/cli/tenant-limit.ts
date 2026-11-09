@@ -4,7 +4,7 @@ import { local_owner_url } from '../client.ts';
 
 // Operator action: caps how many runs a tenant may have running at
 // once, across all workers. --clear removes the cap, so the instance's
-// default_tenant_run_limit (`pnpm db:settings`) applies instead.
+// default_tenant_run_limit (Admin → Sandboxes) applies instead.
 const { values } = parseArgs({
 	options: {
 		tenant: { type: 'string', default: 'tenant-a' },

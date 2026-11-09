@@ -5,14 +5,18 @@ import {
 	connect_database,
 	dev_user,
 	ensure_dev_user,
+	get_instance_settings,
 	list_tenant_connections,
 	read_master_key,
 	resolve_tenant,
+	update_instance_settings,
 } from '@werkerai/core';
 
 // Dev only: creates the dev user and its tenant, then adds a
 // connection for each provider key set in .env that the tenant does
-// not have yet. Safe to run again; `pnpm dev` runs it after migrating.
+// not have yet. With no sandbox host set, it sets WERKER_SANDBOX_HOST
+// (such as ssh://user@box) as the instance's. Safe to run again;
+// `pnpm dev` runs it after migrating.
 const providers = [
 	{ adapter: 'openai', key_env: 'OPENAI_API_KEY' },
 	{ adapter: 'fireworks', key_env: 'FIREWORKS_API_KEY' },
@@ -65,6 +69,22 @@ try {
 			}
 			console.log(`connection ${provider.adapter} added`);
 		}
+	}
+	// The instance's sandbox host, until an instance admin sets one in
+	// Admin → Sandboxes; with dev network access to the npm registry.
+	const sandbox_host = process.env.WERKER_SANDBOX_HOST?.trim();
+	const settings = await get_instance_settings(db);
+	if (sandbox_host && !settings.sandbox_host) {
+		await update_instance_settings(db, {
+			sandbox_host,
+			sandbox_network: 'gateway',
+			sandbox_allowed_hosts: ['registry.npmjs.org'],
+		});
+		console.log(`sandbox host ${sandbox_host}`);
+	} else if (!settings.sandbox_host) {
+		console.log(
+			'no sandbox host: set one in Admin → Sandboxes, or WERKER_SANDBOX_HOST in .env',
+		);
 	}
 } finally {
 	await db.close();

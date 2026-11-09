@@ -7,6 +7,8 @@ declare global {
 			user: {
 				id: string;
 				email: string;
+				/** Above every tenant: sets what the whole instance shares. */
+				instance_admin: boolean;
 				/** The tenant the session last switched to, if any. */
 				active_tenant_id: string | null;
 				memberships: Membership[];

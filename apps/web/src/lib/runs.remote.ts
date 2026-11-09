@@ -7,6 +7,7 @@ import {
 	get_run as core_get_run,
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
+	get_instance_settings,
 	list_run_models,
 	list_runs,
 	list_step_results,
@@ -84,14 +85,16 @@ export const get_capabilities = query(async () => {
 			redirect_to_sign_in: false,
 		},
 	);
-	const connections = await list_tenant_connections(
-		db,
-		membership.tenant_id,
-	);
+	const [connections, settings] = await Promise.all([
+		list_tenant_connections(db, membership.tenant_id),
+		get_instance_settings(db),
+	]);
+	// The shell comes with the instance's sandbox host.
 	return [
-		...new Set(
-			connections.flatMap((connection) => connection.capabilities),
-		),
+		...new Set([
+			...connections.flatMap((connection) => connection.capabilities),
+			...(settings.sandbox_host ? ['shell@1'] : []),
+		]),
 	].sort();
 });
 

@@ -37,6 +37,19 @@ export function require_permission(
 	return membership;
 }
 
+/**
+ * The signed-in user, if they are an instance admin (above every
+ * tenant: they set what the whole instance shares). Anyone else gets a
+ * 404, so a refusal does not reveal the settings exist.
+ */
+export function require_instance_admin(
+	event: Pick<RequestEvent, 'locals'>,
+) {
+	const user = event.locals.user;
+	if (!user?.instance_admin) error(404, 'Not found');
+	return user;
+}
+
 /** A same-site path to return to after sign-in. */
 export function safe_next(next: string | null) {
 	return next?.startsWith('/') &&

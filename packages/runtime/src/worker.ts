@@ -31,7 +31,7 @@ import {
 	renew_run_lease,
 	run_is_live,
 	runs_queued_channel,
-	sandbox_hosts,
+	record_sandbox_host_check,
 	save_generated_workflow,
 	save_step_report,
 	type ClaimedRun,
@@ -294,22 +294,15 @@ async function execute(
 					implementation.version === binding.version,
 			),
 		);
-		let sandbox_settings: InstanceSettings | null = null;
-		// shell@1: this run's own sandbox, created on its first command.
-		const shell = bindings.find(
-			(binding) =>
-				binding.name === 'shell' && binding.version === '1',
-		);
-		if (shell) {
-			const adapter = sandbox_adapters[shell.adapter];
-			if (!adapter) {
-				throw new Error(`No sandbox adapter ${shell.adapter}`);
-			}
-			const settings = await read_instance_settings(db);
-			sandbox_settings = settings;
+		// shell@1: this run's own sandbox on the instance's sandbox host
+		// (Admin → Sandboxes), created on its first command.
+		const settings = await read_instance_settings(db);
+		const sandbox_settings: InstanceSettings | null =
+			settings.sandbox_host ? settings : null;
+		if (settings.sandbox_host) {
 			const network = settings.sandbox_network;
-			sandbox = adapter.open({
-				base_url: shell.base_url,
+			sandbox = sandbox_adapter.open({
+				base_url: settings.sandbox_host,
 				run_id,
 				tenant_id,
 				settings: {
@@ -527,6 +520,17 @@ async function execute(
 						needs,
 						outputs: outcome.result.outputs,
 					});
+					// Its files stay; it starts again when the run resumes.
+					if (settings.sandbox_stop_waiting && sandbox) {
+						await sandbox
+							.stop()
+							.catch((error: unknown) =>
+								log(
+									run_id,
+									`sandbox stop failed: ${error instanceof Error ? error.message : String(error)}`,
+								),
+							);
+					}
 				} else if (outcome.status === 'completed') {
 					// The result is the last step's summary; every step's
 					// own report is kept with the run.
@@ -598,28 +602,64 @@ async function execute(
 	}
 }
 
+/** Every run's sandbox runs on the instance's host with this adapter. */
+const sandbox_adapter = sandbox_adapters['docker-gvisor']!;
+
 /**
  * Removes sandboxes (and their grants) whose run is finished or gone:
  * ones a failed delete or a lost worker left behind. Runs that are
- * queued or running keep theirs.
+ * queued, running or waiting for input keep theirs.
  */
 async function sweep_sandboxes(db: Db) {
-	for (const [name, adapter] of Object.entries(sandbox_adapters)) {
-		for (const host of await sandbox_hosts(db, name)) {
-			try {
-				const { sandboxes } = await adapter.list(host);
-				for (const left of sandboxes) {
-					if (await run_is_live(db, left.tenant_id, left.run_id))
-						continue;
-					await adapter.remove(host, left.run_id);
-					log(left.run_id, 'swept a leftover sandbox');
-				}
-			} catch (error) {
-				console.error(
-					`sandbox sweep failed: ${error instanceof Error ? error.message : String(error)}`,
-				);
-			}
+	const host = (await read_instance_settings(db)).sandbox_host;
+	if (!host) return;
+	try {
+		const { sandboxes } = await sandbox_adapter.list(host);
+		for (const left of sandboxes) {
+			if (await run_is_live(db, left.tenant_id, left.run_id))
+				continue;
+			await sandbox_adapter.remove(host, left.run_id);
+			log(left.run_id, 'swept a leftover sandbox');
 		}
+	} catch (error) {
+		console.error(
+			`sandbox sweep failed: ${error instanceof Error ? error.message : String(error)}`,
+		);
+	}
+}
+
+/** How often a worker checks the sandbox host's size, and the oldest check kept. */
+const host_check_ms = 30_000;
+const host_check_max_age_ms = 10 * 60_000;
+
+/**
+ * Records the sandbox host's CPUs and memory, for Admin → Sandboxes to
+ * size how many sandboxes fit: when the host setting changed since the
+ * last check, or that check is old.
+ */
+async function check_sandbox_host(db: Db) {
+	const settings = await read_instance_settings(db);
+	const host = settings.sandbox_host;
+	const last = settings.host_check;
+	if (!host) return;
+	const age = last.checked_at
+		? Date.now() - Date.parse(last.checked_at)
+		: Infinity;
+	if (last.host === host && age < host_check_max_age_ms) return;
+	try {
+		const info = await sandbox_adapter.info(host);
+		await record_sandbox_host_check(db, {
+			host,
+			...info,
+			error: null,
+		});
+	} catch (error) {
+		await record_sandbox_host_check(db, {
+			host,
+			cpus: null,
+			memory_mb: null,
+			error: error instanceof Error ? error.message : String(error),
+		});
 	}
 }
 
@@ -681,6 +721,14 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	const poll = setInterval(() => void drain(), fallback_poll_ms);
 	const sweep = setInterval(() => void sweep_sandboxes(db), sweep_ms);
 	void sweep_sandboxes(db);
+	const host_check = () =>
+		void check_sandbox_host(db).catch((error: unknown) =>
+			console.error(
+				`sandbox host check failed: ${error instanceof Error ? error.message : String(error)}`,
+			),
+		);
+	const host_checks = setInterval(host_check, host_check_ms);
+	host_check();
 	const stop_model_checks = await start_model_checks(
 		db,
 		options.master_key,
@@ -691,6 +739,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		async stop() {
 			clearInterval(poll);
 			clearInterval(sweep);
+			clearInterval(host_checks);
 			stop_model_checks();
 		},
 	};

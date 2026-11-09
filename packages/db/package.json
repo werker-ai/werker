@@ -11,8 +11,7 @@
 		"migrate": "node src/cli/migrate.ts",
 		"reset": "node src/cli/reset.ts",
 		"rls-check": "node src/cli/rls-check.ts",
-		"tenant-limit": "node src/cli/tenant-limit.ts",
-		"settings": "node src/cli/settings.ts"
+		"tenant-limit": "node src/cli/tenant-limit.ts"
 	},
 	"dependencies": {
 		"@werkerai/domain": "workspace:*",

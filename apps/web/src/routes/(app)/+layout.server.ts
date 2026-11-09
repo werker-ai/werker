@@ -1,5 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import { is_apple } from '#lib/shortcut.js';
+import { redirect } from '@sveltejs/kit';
 import { choose_membership, has_permission } from '@werkerai/core';
 import type { LayoutServerLoad } from './$types';
 
@@ -18,7 +18,12 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 		email: locals.user.email,
 		memberships: locals.user.memberships,
 		membership,
-		can_admin: has_permission(membership, 'configure:settings'),
+		// Admin shows tenant settings to a tenant's admins, and the
+		// instance's (Sandboxes) to instance admins.
+		can_admin:
+			has_permission(membership, 'configure:settings') ||
+			locals.user.instance_admin,
+		instance_admin: locals.user.instance_admin,
 		// For shortcut labels: ⌘ on Apple devices, Ctrl elsewhere.
 		apple: is_apple(request.headers.get('user-agent')),
 	};

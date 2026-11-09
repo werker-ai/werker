@@ -57,8 +57,9 @@ resolves the secret through a caller-supplied function.
   These calls run in the worker, scoped to the run's tenant (see
   [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)).
 - **shell@1:** runs a command in the run's own sandbox (see
-  [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); bound to
-  a `docker-gvisor` connection, which needs no key.
+  [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); every
+  tenant has it when the instance has a sandbox host (Admin →
+  Sandboxes).
 - **Chat model:** a run uses the tenant's oldest connection that
   offers its model.
 - **Model check:** workers ask each `openai` and `fireworks`

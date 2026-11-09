@@ -43,6 +43,11 @@ export {
 	watch_run,
 	type Database,
 } from './runs.ts';
+export {
+	check_instance_settings,
+	get_instance_settings,
+	update_instance_settings,
+} from './instance.ts';
 export { prepare_workflow_request } from './workflow-request.ts';
 export {
 	create_agent,

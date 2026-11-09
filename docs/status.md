@@ -57,6 +57,11 @@ end to end by hand, not yet hardened.
   run until the user answers; results render as safe markdown with
   tables, charts and file previews
   ([step results](agents-workflows-factories.md#step-results)).
+- **Instance admin and sandbox settings:** the first user is the
+  instance admin (Better Auth admin plugin); Admin → Sandboxes sets
+  the sandbox host, limits per sandbox, how many at once, and network,
+  and shows the host's CPUs and memory
+  ([sandboxes](sandboxes.md#whats-built-docker-with-gvisor)).
 - **Saved agents and workflows:** generation saves the agents and
   workflow it makes; a saved workflow can be run again and its agents
   edited
@@ -92,9 +97,8 @@ end to end by hand, not yet hardened.
    - equipment (saving a procedure an agent worked out, and replaying
      it);
    - factory triggers, verification and the improvement loop;
-   - instance connections that the operator shares with tenants (for
-     the cloud offering);
-   - the instance operator role;
+   - instance model connections shared with tenants (for the cloud
+     offering), and tenants bringing their own sandbox host;
    - a self-host install script;
    - credits and billing.
 7. **Little automated testing of the backend.** Row-level security,

@@ -74,6 +74,62 @@ export const runs_copy = {
 	no_summary: 'No summary.',
 } as const;
 
+export const sandboxes_copy = {
+	tab: 'Sandboxes',
+	description:
+		'Every run gets its own sandbox: a container where its agents run commands and keep files. These settings apply to the whole instance, every tenant included.',
+	instance_only: 'Instance admins only',
+	host: 'Sandbox host',
+	host_description:
+		'A Docker host with gVisor where sandboxes run. Leave empty for no sandboxes: runs then have no shell and keep no files.',
+	host_placeholder: 'ssh://user@host',
+	host_size: (cpus: number, memory_gb: string) =>
+		`${cpus} CPUs · ${memory_gb} GB memory`,
+	host_checking:
+		'Checking the host… (workers check within 30 seconds)',
+	host_failed: 'The last check failed:',
+	checked: (when: string) => `checked ${when}`,
+	each: 'Each sandbox',
+	each_description:
+		'Limits for one sandbox. Empty means no limit: one sandbox can use the whole host.',
+	cpus: 'CPUs',
+	cpus_hint:
+		'A ceiling, not a reservation: sandboxes are idle while the model thinks, so they share CPUs well.',
+	memory: 'Memory (MB)',
+	memory_hint: 'Memory is what limits how many sandboxes fit.',
+	processes: 'Processes',
+	image: 'Image',
+	image_hint: 'The container image every sandbox starts from.',
+	at_once: 'How many at once',
+	at_once_description:
+		'Caps that keep the host from being overloaded and one tenant from taking every slot.',
+	max_sandboxes: 'Sandboxes at once',
+	fits: (count: number) =>
+		`About ${count} fit: the host's memory divided by memory per sandbox.`,
+	fits_unknown:
+		'Set memory per sandbox to see how many fit on the host.',
+	runs_per_worker: 'Runs per worker',
+	runs_per_worker_hint: 'Each worker process runs this many at once.',
+	runs_per_tenant: 'Runs per tenant',
+	runs_per_tenant_hint: 'Empty for no cap.',
+	stop_waiting: 'Stop sandboxes of runs waiting for input',
+	stop_waiting_hint:
+		'Frees their CPU and memory. Files stay, and the sandbox starts again when the run continues. Off: waiting sandboxes keep running and count towards the limit.',
+	network: 'Network',
+	network_description:
+		'Sandboxes never get keys: the gateway adds them on the way out.',
+	network_none: 'No network',
+	network_gateway: 'Only the allowed sites',
+	allowed: 'Allowed sites',
+	allowed_hint:
+		'One per line, such as api.github.com, or .example.com for every subdomain.',
+	no_limit: 'No limit',
+	save: 'Save',
+	saving: 'Saving…',
+	discard: 'Discard changes',
+	unsaved: 'Unsaved changes',
+} as const;
+
 export const markdown_copy = {
 	download: 'Download',
 	loading: 'Loading…',
