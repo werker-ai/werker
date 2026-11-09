@@ -20,6 +20,9 @@ export default defineConfig(({ mode }) => ({
 		sveltekit({
 			adapter: adapter(),
 			preprocess: vitePreprocess(),
+			// Remote functions (*.remote.ts) and await in components.
+			compilerOptions: { experimental: { async: true } },
+			experimental: { remoteFunctions: true },
 			env: { dir: '../..' },
 			paths: {
 				origin:

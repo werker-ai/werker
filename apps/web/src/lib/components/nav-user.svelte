@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sign_out } from '#lib/auth.remote.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
@@ -23,12 +24,7 @@
 	] as const;
 </script>
 
-<form
-	id="sign-out-form"
-	method="POST"
-	action="/sign-out"
-	hidden
-></form>
+<form id="sign-out-form" {...sign_out} hidden></form>
 
 <Sidebar.Menu>
 	<Sidebar.MenuItem>

@@ -11,14 +11,15 @@
 		product,
 		runs_copy,
 	} from '#lib/messaging.js';
+	import { get_runs } from '#lib/runs.remote.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
-	import { scaleBand } from 'd3-scale';
-	import { BarChart } from 'layerchart';
+	import { curveMonotoneX } from 'd3-shape';
+	import { AreaChart } from 'layerchart';
 
-	let { data } = $props();
+	const data = $derived(await get_runs());
 
 	const count = (statuses: string[]) =>
 		data.runs.filter((run) => statuses.includes(run.status)).length;
@@ -46,16 +47,21 @@
 		},
 	]);
 
-	const day_key = (date: Date) => date.toISOString().slice(0, 10);
+	// Local calendar day, so a run late in the evening counts that day.
+	const day_key = (date: Date) =>
+		`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 
 	// Runs queued per day for the last 14 days, split by outcome.
 	const activity = $derived.by(() => {
 		const days = Array.from({ length: 14 }, (_, index) => {
 			const date = new Date();
+			date.setHours(0, 0, 0, 0);
 			date.setDate(date.getDate() - (13 - index));
-			return { day: day_key(date), done: 0, failed: 0, other: 0 };
+			return { date, done: 0, failed: 0, other: 0 };
 		});
-		const by_day = new Map(days.map((day) => [day.day, day]));
+		const by_day = new Map(
+			days.map((day) => [day_key(day.date), day]),
+		);
 		for (const run of data.runs) {
 			const day = by_day.get(day_key(new Date(run.queued_at)));
 			if (!day) continue;
@@ -66,8 +72,10 @@
 		return days;
 	});
 
+	type ActivityPoint = (typeof activity)[number];
+
 	// The zinc theme's chart colours are greys; outcomes read better in
-	// green and amber.
+	// green, red and amber.
 	const chart_config = {
 		done: {
 			label: dashboard_copy.done,
@@ -83,9 +91,19 @@
 		},
 	} satisfies Chart.ChartConfig;
 
+	// Stacked areas, as on svortie's dashboard usage chart.
+	const activity_series = (['other', 'failed', 'done'] as const).map(
+		(key) => ({
+			key,
+			label: chart_config[key].label,
+			value: (point: ActivityPoint) => point[key],
+			color: chart_config[key].color,
+		}),
+	);
+
 	const recent = $derived(data.runs.slice(0, 5));
-	const short_date = (value: string) =>
-		new Date(value).toLocaleDateString(undefined, {
+	const short_date = (value: Date) =>
+		value.toLocaleDateString(undefined, {
 			month: 'short',
 			day: 'numeric',
 		});
@@ -141,39 +159,39 @@
 					config={chart_config}
 					class="aspect-auto h-56 w-full"
 				>
-					<BarChart
+					<AreaChart
 						data={activity}
-						xScale={scaleBand().padding(0.25)}
-						x="day"
-						axis="x"
+						x="date"
+						series={activity_series}
 						seriesLayout="stack"
-						series={[
-							{
-								key: 'done',
-								label: chart_config.done.label,
-								color: chart_config.done.color,
-							},
-							{
-								key: 'failed',
-								label: chart_config.failed.label,
-								color: chart_config.failed.color,
-							},
-							{
-								key: 'other',
-								label: chart_config.other.label,
-								color: chart_config.other.color,
-							},
-						]}
+						legend
 						props={{
-							bars: { stroke: 'none' },
-							highlight: { area: { fill: 'none' } },
-							xAxis: { format: (day: string) => short_date(day) },
+							area: { curve: curveMonotoneX },
+							xAxis: {
+								rule: true,
+								ticks: 7,
+								format: (value: Date) => short_date(value),
+							},
+							yAxis: {
+								grid: true,
+								rule: true,
+								format: (value: number) =>
+									Number.isInteger(value) ? String(value) : '',
+							},
+							tooltip: {
+								root: {
+									variant: 'none',
+									classes: {
+										container:
+											'bg-popover text-popover-foreground rounded-md border px-3 py-1.5 text-sm shadow-md',
+									},
+								},
+								header: {
+									format: (value: Date) => short_date(value),
+								},
+							},
 						}}
-					>
-						{#snippet tooltip()}
-							<Chart.Tooltip />
-						{/snippet}
-					</BarChart>
+					/>
 				</Chart.Container>
 			</Card.Content>
 		</Card.Root>

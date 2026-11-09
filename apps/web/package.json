@@ -17,7 +17,8 @@
 	},
 	"dependencies": {
 		"@werkerai/core": "workspace:*",
-		"@werkerai/domain": "workspace:*"
+		"@werkerai/domain": "workspace:*",
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
 		"@internationalized/date": "catalog:",
@@ -42,11 +43,13 @@
 		"@twinkleplop/typescript": "catalog:",
 		"@twinkleplop/yaml": "catalog:",
 		"@types/d3-scale": "catalog:",
+		"@types/d3-shape": "catalog:",
 		"@types/node": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
 		"bits-ui": "catalog:",
 		"clsx": "catalog:",
 		"d3-scale": "catalog:",
+		"d3-shape": "catalog:",
 		"layerchart": "catalog:",
 		"mode-watcher": "catalog:",
 		"playwright": "catalog:",

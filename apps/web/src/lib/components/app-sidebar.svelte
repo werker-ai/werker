@@ -4,18 +4,21 @@
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
 	import NavUser from '#lib/components/nav-user.svelte';
+	import TenantSwitcher from '#lib/components/tenant-switcher.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { app_copy, product } from '#lib/messaging.js';
+	import { app_copy } from '#lib/messaging.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Membership } from '@werkerai/domain';
 
 	let {
 		email,
+		memberships,
 		membership,
 		can_admin,
 	}: {
 		email: string;
+		memberships: readonly Membership[];
 		membership: Membership | null;
 		can_admin: boolean;
 	} = $props();
@@ -37,35 +40,7 @@
 
 <Sidebar.Root collapsible="icon">
 	<Sidebar.Header>
-		<Sidebar.Menu>
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton size="lg">
-					{#snippet child({ props })}
-						<a href="/dashboard" {...props}>
-							<div
-								class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground"
-							>
-								W
-							</div>
-							<div
-								class="grid flex-1 text-start text-sm leading-tight"
-							>
-								<span class="truncate font-semibold">
-									{product.name}
-								</span>
-								{#if membership}
-									<span
-										class="truncate text-xs text-muted-foreground"
-									>
-										{membership.tenant_name}
-									</span>
-								{/if}
-							</div>
-						</a>
-					{/snippet}
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
-		</Sidebar.Menu>
+		<TenantSwitcher {memberships} {membership} />
 	</Sidebar.Header>
 	<Sidebar.Content>
 		{#each groups as group (group.label)}

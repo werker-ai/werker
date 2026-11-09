@@ -4,19 +4,24 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { product, runs_copy } from '#lib/messaging.js';
+	import { get_run } from '#lib/runs.remote.js';
+	import { page } from '$app/state';
 	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
-	let { data } = $props();
+	const run = $derived(await get_run(page.params.id ?? ''));
 
 	let events = $state<RunEvent[]>([]);
 	let live = $state<RunOutcome | undefined>();
-	const current = $derived<RunOutcome>(live ?? data.run);
+	const current = $derived<RunOutcome>(live ?? run);
 
 	// Follows the run's event stream while the page is mounted; the
-	// attachment reruns if the run changes and closes the stream on
+	// attachment reruns when the run changes and closes the stream on
 	// teardown.
 	const follow_run = (_node: HTMLElement) => {
-		const source = new EventSource(`/runs/${data.run.id}/events`);
+		const id = run.id;
+		events = [];
+		live = undefined;
+		const source = new EventSource(`/runs/${id}/events`);
 		source.addEventListener('run-event', (message) => {
 			const event: RunEvent = JSON.parse(message.data);
 			if (!events.some((e) => e.id === event.id)) events.push(event);
@@ -40,13 +45,13 @@
 	<header>
 		<div class="flex items-center gap-3">
 			<h1 class="text-2xl font-semibold tracking-tight">
-				{data.run.is_workflow ? runs_copy.workflow : runs_copy.agent}
+				{run.is_workflow ? runs_copy.workflow : runs_copy.agent}
 			</h1>
 			<RunStatusBadge status={current.status} />
 		</div>
-		<p class="mt-2 text-muted-foreground">{data.run.instructions}</p>
+		<p class="mt-2 text-muted-foreground">{run.instructions}</p>
 		<p class="mt-1 text-xs text-muted-foreground">
-			{runs_copy.model}: {data.run.model_id}
+			{runs_copy.model}: {run.model_id}
 		</p>
 	</header>
 

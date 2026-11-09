@@ -9,8 +9,9 @@
 		product,
 		runs_copy,
 	} from '#lib/messaging.js';
+	import { get_runs } from '#lib/runs.remote.js';
 
-	let { data } = $props();
+	const data = $derived(await get_runs());
 
 	const date_time = (value: string) =>
 		new Date(value).toLocaleString(undefined, {
@@ -40,13 +41,14 @@
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						<Table.Head class="ps-4">{dashboard_copy.kind}</Table.Head
-						>
+						<Table.Head class="ps-4">
+							{dashboard_copy.kind}
+						</Table.Head>
 						<Table.Head>{dashboard_copy.instructions}</Table.Head>
 						<Table.Head>{dashboard_copy.status}</Table.Head>
-						<Table.Head class="text-end"
-							>{runs_copy.attempts}</Table.Head
-						>
+						<Table.Head class="text-end">
+							{runs_copy.attempts}
+						</Table.Head>
 						<Table.Head class="pe-4 text-end">
 							{dashboard_copy.queued}
 						</Table.Head>

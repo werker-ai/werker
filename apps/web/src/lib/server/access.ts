@@ -6,18 +6,23 @@ import type { Permission } from '@werkerai/domain';
  * The membership a request acts through (the session's active tenant,
  * or the user's first), if its role holds the permission. Signed-out
  * page requests go to sign-in; a missing permission is a 404, so a
- * refusal does not reveal that the thing exists.
+ * refusal does not reveal that the thing exists. Remote functions
+ * pass `redirect_to_sign_in: false`.
  */
 export function require_permission(
-	{ locals, url }: Pick<RequestEvent, 'locals' | 'url'>,
+	event: Pick<RequestEvent, 'locals' | 'url'>,
 	permission: Permission,
 	options: { redirect_to_sign_in?: boolean } = {},
 ) {
+	const { locals } = event;
 	if (!locals.user) {
+		// Read url only here: remote queries may not access it, and they
+		// pass redirect_to_sign_in: false.
 		if (options.redirect_to_sign_in ?? true) {
+			const { pathname, search } = event.url;
 			redirect(
 				303,
-				`/sign-in?next=${encodeURIComponent(url.pathname + url.search)}`,
+				`/sign-in?next=${encodeURIComponent(pathname + search)}`,
 			);
 		}
 		error(404, 'Not found');

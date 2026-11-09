@@ -81,3 +81,28 @@ table or empty state when a primitive covers it.
 - Keep changes to copied files small, and leave a comment where one
   differs from upstream, so it can be compared with shadcn-svelte
   later.
+
+## Data and forms
+
+- Page data comes from remote functions in
+  `apps/web/src/lib/*.remote.ts`, not `+page.server.ts` loads: `query`
+  to read, `form` to submit. Read in the component with
+  `const data = $derived(await get_x())`. Keep load only for guards,
+  such as the sign-in redirect in `routes/(app)/+layout.server.ts`.
+- Each query or form checks access itself with `require_permission`
+  (`lib/server/access.ts`) and `redirect_to_sign_in: false`, because a
+  remote function can be called by URL without the page.
+- Form rules live in a valibot schema in a shared module (see
+  `lib/auth-schemas.ts`) with the messages from `messaging.ts`. The
+  server form uses it, and the page runs it first with
+  `form.preflight(schema)`.
+- Forms use `novalidate`, not HTML validation. Show the first issue
+  per field with
+  `<Field.Error errors={field.issues()?.slice(0, 1)} />` and
+  `data-invalid` on the `Field.Field`. Call
+  `form.validate({ preflightOnly: true })` on `input` and `focusout`.
+  Remote forms show a field's issues once it is edited and left, or
+  after a submit. See `routes/sign-in/+page.svelte`.
+- A server-side failure that should keep the entered values (such as
+  wrong credentials) calls `invalid(message)` from `@sveltejs/kit`;
+  show those with `form.fields.issues()`.

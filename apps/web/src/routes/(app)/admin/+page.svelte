@@ -1,4 +1,9 @@
 <script lang="ts">
+	import {
+		get_connections,
+		get_members,
+		get_permission_matrix,
+	} from '#lib/admin.remote.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -6,22 +11,17 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { admin_copy, product } from '#lib/messaging.js';
 	import PlugIcon from '@lucide/svelte/icons/plug';
-	import UsersIcon from '@lucide/svelte/icons/users';
 
 	let { data } = $props();
 
-	const planned = [
-		{
-			title: admin_copy.members,
-			text: admin_copy.members_planned,
-			icon: UsersIcon,
-		},
-		{
-			title: admin_copy.connections,
-			text: admin_copy.connections_planned,
-			icon: PlugIcon,
-		},
-	];
+	const permissions = $derived(await get_permission_matrix());
+	const members = $derived(await get_members());
+	const connections = $derived(await get_connections());
+
+	const date = (value: string) =>
+		new Date(value).toLocaleDateString(undefined, {
+			dateStyle: 'medium',
+		});
 </script>
 
 <svelte:head>
@@ -55,6 +55,103 @@
 
 	<Card.Root>
 		<Card.Header>
+			<Card.Title>{admin_copy.members}</Card.Title>
+			<Card.Description
+				>{admin_copy.members_description}</Card.Description
+			>
+		</Card.Header>
+		<Card.Content>
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>{admin_copy.email}</Table.Head>
+						<Table.Head>{admin_copy.role}</Table.Head>
+						<Table.Head class="text-end"
+							>{admin_copy.joined}</Table.Head
+						>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each members as member (member.user_id)}
+						<Table.Row>
+							<Table.Cell class="font-medium"
+								>{member.email}</Table.Cell
+							>
+							<Table.Cell>
+								<Badge variant="outline">{member.role}</Badge>
+							</Table.Cell>
+							<Table.Cell class="text-end text-muted-foreground">
+								{date(member.joined_at)}
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>{admin_copy.connections}</Card.Title>
+			<Card.Description>
+				{admin_copy.connections_description}
+			</Card.Description>
+		</Card.Header>
+		<Card.Content>
+			{#if connections.length === 0}
+				<Empty.Root class="border border-dashed">
+					<Empty.Header>
+						<Empty.Media variant="icon"><PlugIcon /></Empty.Media>
+						<Empty.Description
+							>{admin_copy.no_connections}</Empty.Description
+						>
+					</Empty.Header>
+				</Empty.Root>
+			{:else}
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>{admin_copy.provider}</Table.Head>
+							<Table.Head>{admin_copy.base_url}</Table.Head>
+							<Table.Head>{admin_copy.capabilities}</Table.Head>
+							<Table.Head class="text-end"
+								>{admin_copy.added}</Table.Head
+							>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each connections as connection (connection.id)}
+							<Table.Row>
+								<Table.Cell class="font-medium">
+									{connection.adapter}
+								</Table.Cell>
+								<Table.Cell
+									class="font-mono text-xs text-muted-foreground"
+								>
+									{connection.base_url ?? '—'}
+								</Table.Cell>
+								<Table.Cell>
+									<div class="flex flex-wrap gap-1">
+										{#each connection.capabilities as capability (capability)}
+											<Badge variant="secondary">{capability}</Badge>
+										{:else}
+											<span class="text-muted-foreground">—</span>
+										{/each}
+									</div>
+								</Table.Cell>
+								<Table.Cell class="text-end text-muted-foreground">
+									{date(connection.created_at)}
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
 			<Card.Title>{admin_copy.roles}</Card.Title>
 			<Card.Description
 				>{admin_copy.roles_description}</Card.Description
@@ -65,13 +162,13 @@
 				<Table.Header>
 					<Table.Row>
 						<Table.Head>{admin_copy.resource}</Table.Head>
-						{#each data.roles as role (role)}
+						{#each permissions.roles as role (role)}
 							<Table.Head>{role}</Table.Head>
 						{/each}
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#each data.matrix as row (row.resource)}
+					{#each permissions.matrix as row (row.resource)}
 						<Table.Row>
 							<Table.Cell class="font-medium"
 								>{row.resource}</Table.Cell
@@ -95,24 +192,4 @@
 			</Table.Root>
 		</Card.Content>
 	</Card.Root>
-
-	<div class="grid gap-4 md:grid-cols-2">
-		{#each planned as section (section.title)}
-			<Card.Root>
-				<Card.Header>
-					<Card.Title>{section.title}</Card.Title>
-				</Card.Header>
-				<Card.Content>
-					<Empty.Root class="border border-dashed">
-						<Empty.Header>
-							<Empty.Media variant="icon">
-								<section.icon />
-							</Empty.Media>
-							<Empty.Description>{section.text}</Empty.Description>
-						</Empty.Header>
-					</Empty.Root>
-				</Card.Content>
-			</Card.Root>
-		{/each}
-	</div>
 </div>

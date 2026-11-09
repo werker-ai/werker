@@ -27,6 +27,12 @@ export const sign_in_copy = {
 	password: 'Password',
 	submit: 'Sign in',
 	failed: 'That email and password do not match an account.',
+	email_required: 'Enter your email.',
+	email_invalid: 'Enter a valid email address.',
+	password_required: 'Enter your password.',
+	too_long: (maximum: number) =>
+		`Use ${maximum} characters or fewer.`,
+	submitting: 'Signing in…',
 } as const;
 
 export const app_copy = {
@@ -47,6 +53,7 @@ export const app_copy = {
 	account: 'Account',
 	sign_out: 'Sign out',
 	toggle_sidebar: 'Toggle sidebar',
+	tenants: 'Tenants',
 } as const;
 
 export const dashboard_copy = {
@@ -90,8 +97,29 @@ export const admin_copy = {
 	roles_description: 'What each role can do in this tenant.',
 	resource: 'Resource',
 	members: 'Members',
-	members_planned: 'Listing and inviting members is not built yet.',
+	members_description: 'People in this tenant and their roles.',
+	email: 'Email',
+	role: 'Role',
+	joined: 'Joined',
 	connections: 'Connections',
-	connections_planned:
-		'Listing model provider connections here is not built yet. Add one with the worker’s connect script.',
+	connections_description:
+		'Model providers this tenant can use. Secrets are never shown.',
+	provider: 'Provider',
+	base_url: 'Base URL',
+	capabilities: 'Capabilities',
+	added: 'Added',
+	no_connections:
+		'No connections yet. Add one with the worker’s connect script.',
+} as const;
+
+export const error_copy = {
+	not_found_title: 'Page not found',
+	not_found:
+		'This page does not exist, or you do not have access to it.',
+	error_title: 'Something went wrong',
+	error:
+		'Werker could not show this page. Try again, or go back to the dashboard.',
+	dashboard: 'Go to the dashboard',
+	home: 'Go home',
+	retry: 'Try again',
 } as const;

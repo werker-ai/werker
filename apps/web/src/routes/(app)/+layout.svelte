@@ -11,10 +11,15 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { app_copy } from '#lib/messaging.js';
+	import { provide_shortcut } from '#lib/shortcut.js';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
 
 	let { data, children } = $props();
+
+	// The platform does not change during a visit, so read it once.
+	// svelte-ignore state_referenced_locally
+	const shortcut = provide_shortcut(data.apple);
 
 	let palette_open = $state(false);
 
@@ -42,6 +47,7 @@
 <Sidebar.Provider>
 	<AppSidebar
 		email={data.email}
+		memberships={data.memberships}
 		membership={data.membership}
 		can_admin={data.can_admin}
 	/>
@@ -82,7 +88,7 @@
 				<span class="hidden flex-1 text-start sm:inline">
 					{app_copy.search}
 				</span>
-				<Kbd class="hidden sm:inline-flex">⌘K</Kbd>
+				<Kbd class="hidden sm:inline-flex">{shortcut('K')}</Kbd>
 			</Button>
 		</header>
 		<div class="flex flex-1 flex-col">
