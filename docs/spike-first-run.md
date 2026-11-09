@@ -67,6 +67,9 @@ pnpm enqueue \
 
 ## Shortcuts taken
 
+- Runs execute Code Mode in the worker process, not in a sandbox. The
+  design is one sandbox per run ([sandboxes](sandboxes.md)); the only
+  tool so far, `define_workflow`, only validates and saves steps.
 - The classifier (`models.classify()` in Code Mode) has no connection
   yet, so it is unavailable in runs.
 - One run at a time per worker; the lease is 30 seconds, renewed

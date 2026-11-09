@@ -21,8 +21,37 @@ reach.
 
 A sandbox provider is a [connection](capabilities.md) with an adapter,
 like an AI provider. The operator chooses which adapters a server
-uses. Runs that only call tools through Code Mode (QuickJS/WASM) do
-not need a sandbox.
+uses: hosted (Daytona, E2B) or local on the server (gVisor,
+microsandbox).
+
+## Every run gets its own sandbox
+
+Each run executes in its own sandbox, created for the run and deleted
+after it. Nothing a run generates executes in the worker process.
+
+- **Code Mode is not a sandbox.** QuickJS isolates the program an
+  agent writes, but the tools that program calls run wherever they are
+  implemented. A tool implemented in the worker acts with the worker's
+  authority: every tenant's rows and, through `WERKER_SECRET_KEY`,
+  every tenant's keys. So tools that run code, touch files, or reach
+  the network run inside the run's sandbox.
+- **What stays outside:** the worker keeps what must be trusted and
+  durable: the queue claim, durable run state, model calls with the
+  tenant's keys, and writing run events. Tools that must act outside
+  the sandbox (for example calling a provider with a stored key) are
+  scoped to the run's tenant and capability, and recorded in the
+  [audit log](observability.md#audit-log).
+- **Credentials:** keys are not copied into a sandbox unless a
+  capability needs one there, and then only that tenant's key for that
+  capability.
+- **A compromised step is not a compromised app:** whatever runs in
+  the sandbox can be thrown away with it.
+
+Open: whether the agent loop (the Pi harness) runs in the worker and
+sends code and tool calls into the sandbox, or runs inside the sandbox
+itself. Running it in the worker keeps durable state and model keys on
+the host; running it inside puts every action behind the boundary but
+needs keys and state inside the sandbox.
 
 ## Options
 
