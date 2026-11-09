@@ -91,7 +91,7 @@
 		},
 	} satisfies Chart.ChartConfig;
 
-	// Stacked areas, as on svortie's dashboard usage chart.
+	// Stacked areas: one per run status.
 	const activity_series = (['other', 'failed', 'done'] as const).map(
 		(key) => ({
 			key,

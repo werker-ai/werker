@@ -20,6 +20,7 @@ export type ClaimedRun = {
 
 export type RunForExecution = {
 	id: string;
+	connection_id: string;
 	model_id: string;
 	instructions: string;
 	workflow: WorkflowInput | null;
@@ -51,7 +52,7 @@ export function get_run_for_execution(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
-			`SELECT r.id, r.model_id, r.instructions, r.workflow, r.generate,
+			`SELECT r.id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r
 			 JOIN connections c ON c.id = r.connection_id
@@ -224,15 +225,43 @@ export type InstanceSettings = {
 	sandbox_memory_mb: number | null;
 	sandbox_cpus: number | null;
 	sandbox_pids_limit: number | null;
+	sandbox_network: 'none' | 'gateway';
+	sandbox_allowed_hosts: string[];
 };
 
 /** The instance's operator-set settings. */
 export async function read_instance_settings(db: Db) {
 	const { rows } = await db.query<InstanceSettings>(
 		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_image,
-		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit
+		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit,
+		        sandbox_network, sandbox_allowed_hosts
 		 FROM instance_settings`,
 	);
 	if (!rows[0]) throw new Error('instance_settings has no row');
 	return rows[0];
+}
+
+/** Hosts with sandboxes of this adapter, across tenants (the sweep). */
+export async function sandbox_hosts(db: Db, adapter: string) {
+	const { rows } = await db.query<{ base_url: string | null }>(
+		'SELECT base_url FROM sandbox_hosts($1)',
+		[adapter],
+	);
+	return rows.map((row) => row.base_url);
+}
+
+/** Whether a run is still queued or running in its tenant. */
+export function run_is_live(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{ status: string }>(
+			'SELECT status FROM runs WHERE id = $1',
+			[run_id],
+		);
+		const status = rows[0]?.status;
+		return status === 'queued' || status === 'running';
+	});
 }

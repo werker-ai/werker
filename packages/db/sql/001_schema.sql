@@ -144,7 +144,13 @@ CREATE TABLE instance_settings (
 	sandbox_image text NOT NULL DEFAULT 'node:22-alpine',
 	sandbox_memory_mb integer CHECK (sandbox_memory_mb > 0),
 	sandbox_cpus real CHECK (sandbox_cpus > 0),
-	sandbox_pids_limit integer CHECK (sandbox_pids_limit > 0)
+	sandbox_pids_limit integer CHECK (sandbox_pids_limit > 0),
+	-- `none`: sandboxes have no network. `gateway`: they reach only the
+	-- sandbox gateway, which forwards to sandbox_allowed_hosts and adds
+	-- connection keys by reference.
+	sandbox_network text NOT NULL DEFAULT 'none'
+		CHECK (sandbox_network IN ('none', 'gateway')),
+	sandbox_allowed_hosts text[] NOT NULL DEFAULT '{}'
 );
 INSERT INTO instance_settings DEFAULT VALUES;
 GRANT SELECT ON instance_settings TO werker_app;
@@ -262,3 +268,15 @@ $$;
 
 REVOKE ALL ON FUNCTION tenant_id_by_name(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tenant_id_by_name(text) TO werker_app;
+
+-- The sweep's one cross-tenant read: where sandboxes of an adapter run.
+-- Returns only base URLs (hosts), nothing tenant-owned.
+CREATE FUNCTION sandbox_hosts(sandbox_adapter text)
+RETURNS TABLE (base_url text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT DISTINCT c.base_url FROM connections c
+	WHERE c.adapter = sandbox_adapter;
+$$;
+
+REVOKE ALL ON FUNCTION sandbox_hosts(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sandbox_hosts(text) TO werker_app;

@@ -6,6 +6,7 @@ export {
 export { classify_implementations } from './classify.ts';
 export {
 	adapter_offers_model,
+	adapter_origin,
 	models_for,
 	type ModelConnection,
 	type ModelType,
@@ -15,6 +16,7 @@ export {
 	sandbox_adapters,
 	type Sandbox,
 	type SandboxAdapter,
+	type SandboxGrant,
 	type SandboxSettings,
 	type ShellResult,
 } from './sandbox.ts';

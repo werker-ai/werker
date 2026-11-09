@@ -13,6 +13,10 @@ const { values } = parseArgs({
 		'sandbox-memory-mb': { type: 'string' },
 		'sandbox-cpus': { type: 'string' },
 		'sandbox-pids-limit': { type: 'string' },
+		// none | gateway
+		'sandbox-network': { type: 'string' },
+		// Comma-separated; "none" for an empty allowlist.
+		'sandbox-allowed-hosts': { type: 'string' },
 	},
 });
 
@@ -60,15 +64,45 @@ try {
 			[values['sandbox-image']],
 		);
 	}
+	const network = values['sandbox-network'];
+	if (network !== undefined) {
+		if (network !== 'none' && network !== 'gateway') {
+			throw new Error('--sandbox-network must be none or gateway');
+		}
+		await pool.query(
+			'UPDATE instance_settings SET sandbox_network = $1',
+			[network],
+		);
+	}
+	const hosts = values['sandbox-allowed-hosts'];
+	if (hosts !== undefined) {
+		const list =
+			hosts === 'none'
+				? []
+				: hosts
+						.split(',')
+						.map((host) => host.trim().toLowerCase())
+						.filter(Boolean);
+		await pool.query(
+			'UPDATE instance_settings SET sandbox_allowed_hosts = $1',
+			[list],
+		);
+	}
 	const { rows } = await pool.query<
 		Record<string, string | number | null>
 	>(
 		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_image,
-		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit
+		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit,
+		        sandbox_network, sandbox_allowed_hosts
 		 FROM instance_settings`,
 	);
 	for (const [key, value] of Object.entries(rows[0]!)) {
-		console.log(`${key}: ${value === null ? 'none' : String(value)}`);
+		const shown = Array.isArray(value)
+			? value.join(',') || 'none'
+			: value === null
+				? 'none'
+				: String(value);
+		console.log(`${key}: ${shown}`);
 	}
 } finally {
 	await pool.end();

@@ -104,3 +104,17 @@ export function models_for(...connections: ModelConnection[]) {
 	}
 	return models;
 }
+
+/**
+ * The origin of an adapter's API (for example `https://api.openai.com`),
+ * from its model catalogue; undefined for an unknown adapter.
+ */
+export function adapter_origin(adapter: string) {
+	const create = providers[adapter as keyof typeof providers];
+	if (!create) return undefined;
+	const provider = create();
+	const model = (
+		provider.getAllModels?.() ?? provider.getModels()
+	)[0];
+	return model?.baseUrl ? new URL(model.baseUrl).origin : undefined;
+}

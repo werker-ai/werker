@@ -1,11 +1,17 @@
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { gateway_script } from './gateway-script.ts';
 
-/** Operator-set limits and image for every sandbox. */
+/** Operator-set image, limits and network for every sandbox. */
 export type SandboxSettings = {
 	image: string;
 	memory_mb: number | null;
 	cpus: number | null;
 	pids_limit: number | null;
+	/** `none`: no network. `gateway`: only the sandbox gateway. */
+	network: 'none' | 'gateway';
+	/** Hosts the gateway forwards to (`.example.com` for subdomains). */
+	allowed_hosts: readonly string[];
 };
 
 export type ShellResult = {
@@ -14,32 +20,58 @@ export type ShellResult = {
 	exit_code: number;
 };
 
+/** One run's keys, held by the gateway, never by the sandbox. */
+export type SandboxGrant = {
+	token: string;
+	connections: Record<string, { origin: string; key: string }>;
+};
+
 /** One run's sandbox: created on first use, reused after a restart. */
 export type Sandbox = {
 	readonly name: string;
 	shell(command: string, signal?: AbortSignal): Promise<ShellResult>;
-	/** Deletes the sandbox, whether or not this process created it. */
+	/** Deletes the sandbox and its grant, retrying a few times. */
 	destroy(): Promise<void>;
 };
 
-export type SandboxAdapter = (input: {
-	/** The connection's base URL: where the sandboxes run. */
-	base_url: string | null;
-	run_id: string;
-	settings: SandboxSettings;
-}) => Sandbox;
+export type SandboxAdapter = {
+	open(input: {
+		/** The connection's base URL: where the sandboxes run. */
+		base_url: string | null;
+		run_id: string;
+		tenant_id: string;
+		settings: SandboxSettings;
+		/** Keys the run may use through the gateway (gateway network). */
+		grant: SandboxGrant | null;
+	}): Sandbox;
+	/** Sandboxes and grants on a host, for the sweep. */
+	list(base_url: string | null): Promise<{
+		sandboxes: { run_id: string; tenant_id: string }[];
+		grants: string[];
+	}>;
+	/** Removes a run's sandbox and grant (sweep). */
+	remove(base_url: string | null, run_id: string): Promise<void>;
+};
 
 const max_output_bytes = 16 * 1024 * 1024;
+/** Internal: sandboxes and the gateway, no route out. */
+const sandbox_network = 'werker-sandboxes';
+/** The gateway's way out. */
+const egress_network = 'werker-egress';
+const gateway_name = 'werker-gateway';
+const gateway_image = 'node:22-alpine';
+const gateway_url = `http://${gateway_name}:8080`;
+const delete_attempts = 3;
 
 /**
  * Runs the Docker CLI against `host` (for example `ssh://user@box`).
  * The child gets only what it needs to reach Docker over SSH, not the
- * worker's environment.
+ * worker's environment. `input` is written to its stdin.
  */
 function docker(
 	host: string | null,
 	args: readonly string[],
-	signal?: AbortSignal,
+	options: { input?: string; signal?: AbortSignal | undefined } = {},
 ) {
 	const env: Record<string, string> = {};
 	for (const key of ['PATH', 'HOME', 'SSH_AUTH_SOCK']) {
@@ -48,103 +80,362 @@ function docker(
 	}
 	if (host) env.DOCKER_HOST = host;
 	return new Promise<ShellResult>((resolve, reject) => {
-		execFile(
-			'docker',
-			args,
-			{ env, maxBuffer: max_output_bytes, signal },
-			(failure, stdout, stderr) => {
-				if (failure && typeof failure.code !== 'number') {
-					reject(failure);
-					return;
-				}
-				resolve({
-					stdout,
-					stderr,
-					exit_code: failure ? Number(failure.code) : 0,
-				});
-			},
-		);
+		const child = spawn('docker', args, {
+			env,
+			stdio: ['pipe', 'pipe', 'pipe'],
+			...(options.signal ? { signal: options.signal } : {}),
+		});
+		let stdout = '';
+		let stderr = '';
+		let size = 0;
+		const collect = (into: 'out' | 'err') => (chunk: Buffer) => {
+			size += chunk.length;
+			if (size > max_output_bytes) return;
+			if (into === 'out') stdout += chunk.toString();
+			else stderr += chunk.toString();
+		};
+		child.stdout.on('data', collect('out'));
+		child.stderr.on('data', collect('err'));
+		child.on('error', reject);
+		child.on('close', (code) => {
+			if (size > max_output_bytes) {
+				stderr += `\n[output cut at ${max_output_bytes} bytes]`;
+			}
+			resolve({ stdout, stderr, exit_code: code ?? 1 });
+		});
+		child.stdin.end(options.input ?? '');
 	});
 }
 
-/**
- * Docker with gVisor (`runsc`): each run gets its own container with no
- * network, named after the run so a restarted worker finds it again.
- */
-export const docker_gvisor: SandboxAdapter = ({
-	base_url,
-	run_id,
-	settings,
-}) => {
-	const name = `werker-run-${run_id}`;
-	let ready: Promise<void> | undefined;
+async function must(
+	host: string | null,
+	args: readonly string[],
+	what: string,
+	input?: string,
+) {
+	const result = await docker(
+		host,
+		args,
+		input === undefined ? {} : { input },
+	);
+	if (result.exit_code !== 0) {
+		throw new Error(`${what} failed: ${result.stderr.trim()}`);
+	}
+	return result;
+}
 
-	const ensure = async () => {
-		const state = await docker(base_url, [
-			'inspect',
-			'--format',
-			'{{.State.Running}}',
-			name,
-		]);
-		if (state.exit_code === 0) {
-			if (state.stdout.trim() !== 'true') {
-				const started = await docker(base_url, ['start', name]);
-				if (started.exit_code !== 0) {
-					throw new Error(
-						`sandbox start failed: ${started.stderr.trim()}`,
+/** The gateway's identity: its program and allowlist. */
+function gateway_version(allowed_hosts: readonly string[]) {
+	return createHash('sha256')
+		.update(gateway_script)
+		.update(allowed_hosts.join(','))
+		.digest('hex')
+		.slice(0, 16);
+}
+
+/**
+ * Makes sure the host has the sandbox network (internal: no route out)
+ * and a gateway matching this allowlist. A changed allowlist replaces
+ * the gateway, which drops the grants of runs in progress.
+ */
+async function ensure_network(
+	host: string | null,
+	name: string,
+	internal: boolean,
+) {
+	const network = await docker(host, ['network', 'inspect', name]);
+	if (network.exit_code === 0) return;
+	const created = await docker(host, [
+		'network',
+		'create',
+		...(internal ? ['--internal'] : []),
+		name,
+	]);
+	if (
+		created.exit_code !== 0 &&
+		!created.stderr.includes('already exists')
+	) {
+		throw new Error(
+			`network ${name} failed: ${created.stderr.trim()}`,
+		);
+	}
+}
+
+/**
+ * Makes sure the host has the sandbox network (internal: no route out),
+ * the egress network, and a gateway on both matching this allowlist.
+ * Returns the gateway's address on the sandbox network. A changed
+ * allowlist replaces the gateway, which drops the grants of runs in
+ * progress.
+ *
+ * The gateway runs Werker's own program, never agent code, under
+ * Docker's default runtime: gVisor cannot use Docker's DNS on custom
+ * networks. It is read-only, with no capabilities.
+ */
+async function ensure_gateway(
+	host: string | null,
+	allowed_hosts: readonly string[],
+) {
+	await ensure_network(host, sandbox_network, true);
+	await ensure_network(host, egress_network, false);
+	const version = gateway_version(allowed_hosts);
+	const address = `{{(index .NetworkSettings.Networks "${sandbox_network}").IPAddress}}`;
+	const current = await docker(host, [
+		'inspect',
+		'--format',
+		`{{index .Config.Labels "werker.gateway"}} {{.State.Running}} ${address}`,
+		gateway_name,
+	]);
+	const [label, running, ip] = current.stdout.trim().split(' ');
+	if (label === version && running === 'true' && ip) return ip;
+	if (current.exit_code === 0) {
+		await docker(host, ['rm', '--force', gateway_name]);
+	}
+	const created = await docker(host, [
+		'run',
+		'--detach',
+		'--name',
+		gateway_name,
+		'--network',
+		sandbox_network,
+		'--network',
+		egress_network,
+		'--restart',
+		'unless-stopped',
+		'--read-only',
+		'--cap-drop',
+		'ALL',
+		'--security-opt',
+		'no-new-privileges',
+		'--label',
+		`werker.gateway=${version}`,
+		'--tmpfs',
+		'/run/grants:mode=0700,uid=1000',
+		'--user',
+		'1000',
+		'--env',
+		`WERKER_ALLOWED_HOSTS=${allowed_hosts.join(',')}`,
+		gateway_image,
+		'node',
+		'-e',
+		gateway_script,
+	]);
+	// Another run may have created it at the same time.
+	if (
+		created.exit_code !== 0 &&
+		!created.stderr.includes('already in use')
+	) {
+		throw new Error(`gateway failed: ${created.stderr.trim()}`);
+	}
+	const started = await must(
+		host,
+		['inspect', '--format', address, gateway_name],
+		'gateway address',
+	);
+	return started.stdout.trim();
+}
+
+const grant_path = (run_id: string) => `/run/grants/${run_id}.json`;
+
+/** Removes a run's sandbox, then its grant; retries the removal. */
+async function remove_run(host: string | null, run_id: string) {
+	const name = `werker-run-${run_id}`;
+	let last = '';
+	for (let attempt = 1; attempt <= delete_attempts; attempt++) {
+		const removed = await docker(host, ['rm', '--force', name]).catch(
+			(error: unknown) => ({
+				exit_code: 1,
+				stdout: '',
+				stderr:
+					error instanceof Error ? error.message : String(error),
+			}),
+		);
+		// Already gone counts as removed, so the grant still goes.
+		if (
+			removed.exit_code === 0 ||
+			removed.stderr.includes('No such container')
+		) {
+			// No gateway (network none) is fine.
+			await docker(host, [
+				'exec',
+				gateway_name,
+				'rm',
+				'-f',
+				grant_path(run_id),
+			]).catch(() => undefined);
+			return;
+		}
+		last = removed.stderr.trim();
+		await new Promise((done) => setTimeout(done, attempt * 1000));
+	}
+	throw new Error(
+		`sandbox delete failed after ${delete_attempts} tries: ${last}`,
+	);
+}
+
+/** Environment that points a sandbox at the gateway. */
+function gateway_env(run_id: string, grant: SandboxGrant | null) {
+	const variables: Record<string, string> = {
+		HTTP_PROXY: gateway_url,
+		HTTPS_PROXY: gateway_url,
+		http_proxy: gateway_url,
+		https_proxy: gateway_url,
+		NO_PROXY: gateway_name,
+		no_proxy: gateway_name,
+		WERKER_GATEWAY: gateway_url,
+		WERKER_RUN_ID: run_id,
+	};
+	if (grant) {
+		variables.WERKER_RUN_TOKEN = grant.token;
+		variables.WERKER_CONNECTIONS = Object.keys(
+			grant.connections,
+		).join(',');
+	}
+	return Object.entries(variables).flatMap(([name, value]) => [
+		'--env',
+		`${name}=${value}`,
+	]);
+}
+
+/**
+ * Docker with gVisor (`runsc`): each run gets its own container, named
+ * after the run so a restarted worker finds it again. With network
+ * `none` it has no network; with `gateway` it can reach only the
+ * gateway, which forwards to allowed hosts and adds keys by reference.
+ */
+export const docker_gvisor: SandboxAdapter = {
+	open({ base_url, run_id, tenant_id, settings, grant }) {
+		const name = `werker-run-${run_id}`;
+		const gateway = settings.network === 'gateway';
+		let ready: Promise<void> | undefined;
+
+		const ensure = async () => {
+			let gateway_ip = '';
+			if (gateway) {
+				gateway_ip = await ensure_gateway(
+					base_url,
+					settings.allowed_hosts,
+				);
+				if (grant) {
+					await must(
+						base_url,
+						[
+							'exec',
+							'--interactive',
+							gateway_name,
+							'sh',
+							'-c',
+							`umask 077 && cat > ${grant_path(run_id)}`,
+						],
+						'grant',
+						JSON.stringify(grant),
 					);
 				}
 			}
-			return;
-		}
-		const created = await docker(base_url, [
-			'run',
-			'--detach',
-			'--name',
-			name,
-			'--runtime=runsc',
-			'--network',
-			'none',
-			'--label',
-			`werker.run=${run_id}`,
-			'--workdir',
-			'/work',
-			...(settings.memory_mb
-				? ['--memory', `${settings.memory_mb}m`]
-				: []),
-			...(settings.cpus ? ['--cpus', String(settings.cpus)] : []),
-			...(settings.pids_limit
-				? ['--pids-limit', String(settings.pids_limit)]
-				: []),
-			settings.image,
-			'sleep',
-			'infinity',
-		]);
-		if (created.exit_code !== 0) {
-			throw new Error(
-				`sandbox create failed: ${created.stderr.trim()}`,
-			);
-		}
-	};
-
-	return {
-		name,
-		async shell(command, signal) {
-			ready ??= ensure().catch((failure: unknown) => {
-				ready = undefined;
-				throw failure;
-			});
-			await ready;
-			return docker(
+			const state = await docker(base_url, [
+				'inspect',
+				'--format',
+				'{{.State.Running}}',
+				name,
+			]);
+			if (state.exit_code === 0) {
+				if (state.stdout.trim() !== 'true') {
+					await must(base_url, ['start', name], 'sandbox start');
+				}
+				return;
+			}
+			await must(
 				base_url,
-				['exec', '--interactive=false', name, 'sh', '-c', command],
-				signal,
+				[
+					'run',
+					'--detach',
+					'--name',
+					name,
+					'--runtime=runsc',
+					'--network',
+					gateway ? sandbox_network : 'none',
+					'--label',
+					`werker.run=${run_id}`,
+					'--label',
+					`werker.tenant=${tenant_id}`,
+					'--workdir',
+					'/work',
+					// gVisor cannot use Docker's DNS, so the gateway's
+					// name goes in the sandbox's hosts file.
+					...(gateway
+						? [
+								'--add-host',
+								`${gateway_name}:${gateway_ip}`,
+								...gateway_env(run_id, grant),
+							]
+						: []),
+					...(settings.memory_mb
+						? ['--memory', `${settings.memory_mb}m`]
+						: []),
+					...(settings.cpus ? ['--cpus', String(settings.cpus)] : []),
+					...(settings.pids_limit
+						? ['--pids-limit', String(settings.pids_limit)]
+						: []),
+					settings.image,
+					'sleep',
+					'infinity',
+				],
+				'sandbox create',
 			);
-		},
-		async destroy() {
-			await docker(base_url, ['rm', '--force', name]);
-		},
-	};
+		};
+
+		return {
+			name,
+			async shell(command, signal) {
+				ready ??= ensure().catch((failure: unknown) => {
+					ready = undefined;
+					throw failure;
+				});
+				await ready;
+				return docker(base_url, ['exec', name, 'sh', '-c', command], {
+					signal,
+				});
+			},
+			destroy: () => remove_run(base_url, run_id),
+		};
+	},
+
+	async list(base_url) {
+		const containers = await must(
+			base_url,
+			[
+				'ps',
+				'--all',
+				'--filter',
+				'label=werker.run',
+				'--format',
+				'{{.Label "werker.run"}} {{.Label "werker.tenant"}}',
+			],
+			'sandbox list',
+		);
+		const sandboxes = containers.stdout
+			.split('\n')
+			.map((line) => line.trim().split(' '))
+			.flatMap(([run_id, tenant_id]) =>
+				run_id && tenant_id ? [{ run_id, tenant_id }] : [],
+			);
+		const listed = await docker(base_url, [
+			'exec',
+			gateway_name,
+			'ls',
+			'/run/grants',
+		]);
+		const grants =
+			listed.exit_code === 0
+				? listed.stdout
+						.split('\n')
+						.map((file) => file.trim().replace(/\.json$/, ''))
+						.filter(Boolean)
+				: [];
+		return { sandboxes, grants };
+	},
+
+	remove: remove_run,
 };
 
 /** Sandbox adapters by connection adapter name. */

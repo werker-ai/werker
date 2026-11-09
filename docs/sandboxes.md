@@ -132,17 +132,18 @@ value of at least 1024 on this 4-CPU host.
   (`ssh://user@host`, or a forwarded `unix://` socket). The child
   process gets only `PATH`, `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
 - **One sandbox per run:** a container named `werker-run-<run id>`,
-  `--runtime=runsc`, `--network none`, working directory `/work`,
-  created on the run's first command. A restarted worker finds it by
-  name and reuses it.
-- **Cleanup:** the sandbox is deleted before the run is marked
-  finished, so a worker that dies during cleanup leaves the run to be
-  resumed and cleaned up, not an orphan. Tested by killing the worker
-  as a run logged `done`: the next worker resumed it without repeating
-  the command and deleted the sandbox.
+  `--runtime=runsc`, working directory `/work`, created on the run's
+  first command. A restarted worker finds it by name and reuses it.
+- **Cleanup:** the sandbox is deleted (retried three times) before the
+  run is marked finished, so a worker that dies during cleanup leaves
+  the run to be resumed and cleaned up, not an orphan. Tested by
+  killing the worker as a run logged `done`: the next worker resumed
+  it without repeating the command and deleted the sandbox.
 - **Settings** (`instance_settings`, `pnpm db:settings`):
   `sandbox_image` (default `node:22-alpine`), `sandbox_memory_mb`,
-  `sandbox_cpus`, `sandbox_pids_limit`; limits are off unless set.
+  `sandbox_cpus`, `sandbox_pids_limit` (limits are off unless set),
+  `sandbox_network` (`none` by default, or `gateway`) and
+  `sandbox_allowed_hosts`.
 - **Tool:** `shell@1`, bound per tenant like any capability:
   `pnpm connect --tenant <slug> --adapter docker-gvisor --key-env none --base-url ssh://<host> --bind shell@1`.
   Code Mode scripts call `tools.shell({ command })` and get
@@ -153,11 +154,52 @@ value of at least 1024 on this 4-CPU host.
   create about 1.3 s, each command about 0.9 s. A worker on the
   sandbox host avoids the network round trips.
 
-Known gaps: no network in sandboxes yet (so no package installs); a
-sandbox whose deletion fails (host unreachable) is logged, not
-retried; no sweep for sandboxes left by other causes.
+## Network and key references: the gateway
+
+With `sandbox_network = gateway`:
+
+- Sandboxes join `werker-sandboxes`, an internal Docker network with
+  no route out. The only thing on it they can reach is
+  `werker-gateway`, which is also on `werker-egress`.
+- The gateway (`packages/connections/src/gateway-script.ts`, Node
+  built-ins only, started with `node -e`, so nothing is installed on
+  the host) is a forward proxy for hosts on `sandbox_allowed_hosts`
+  (`.example.com` allows subdomains). Sandboxes get `HTTP_PROXY` and
+  `HTTPS_PROXY` pointing at it, so `npm install` works when
+  `registry.npmjs.org` is allowed. Everything else is refused.
+- **Key references:** when a run starts, the worker writes a grant to
+  the gateway over the same SSH connection: the run's token and, per
+  connection ID, its API origin and key (the run's chat connection and
+  the tenant's bound connections). It sits in the gateway's
+  memory-only `/run/grants`. The sandbox gets only `WERKER_RUN_ID`,
+  `WERKER_RUN_TOKEN` and `WERKER_CONNECTIONS` (connection IDs). A
+  request to `$WERKER_GATEWAY/v1/connections/<id>/<path>` with the
+  `x-werker-run-id` and `x-werker-run-token` headers is sent to that
+  connection's API with its key added. The grant is removed with the
+  sandbox. The token is derived from the master key and run ID, so a
+  restarted worker grants the token the sandbox already has.
+- The gateway runs Werker's own program, never agent code, under
+  Docker's default runtime (gVisor cannot use Docker's DNS on custom
+  networks), read-only, as a non-root user, with no capabilities. For
+  the same reason sandboxes get the gateway's address in their hosts
+  file. It logs why it refuses a key request, never keys or tokens.
+- Changing the allowlist replaces the gateway, which drops the grants
+  of runs in progress.
+
+Tested on the cloud VM with `registry.npmjs.org` allowed:
+`npm view left-pad version` worked, `https://example.com` was blocked,
+a request through a key reference got 200 from OpenAI's API, a wrong
+token got 403, and no key was in the sandbox's environment.
+
+## Sweep
+
+On start and every 10 minutes, a worker lists sandboxes on every
+sandbox host (`sandbox_hosts()`, the one cross-tenant read: host URLs
+only) and removes those whose run is finished or gone, with their
+grants. Tested by planting a sandbox labelled with a finished run.
 
 ## Not built
 
-The secret-reference proxy, network access for sandboxes, other
-adapters (microsandbox, hosted), and installing microsandbox.
+Other adapters (microsandbox, hosted), installing microsandbox,
+per-tenant allowlists, and recording gateway requests in the audit
+log.

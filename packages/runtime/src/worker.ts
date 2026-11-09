@@ -8,6 +8,7 @@ import {
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import {
+	adapter_origin,
 	bind_capabilities,
 	classify_implementations,
 	models_for,
@@ -15,6 +16,7 @@ import {
 	sandbox_adapters,
 	secret_context,
 	type Sandbox,
+	type SandboxGrant,
 } from '@werkerai/connections';
 import {
 	claim_next_run,
@@ -25,11 +27,14 @@ import {
 	load_run_workflow,
 	read_instance_settings,
 	renew_run_lease,
+	run_is_live,
 	runs_queued_channel,
+	sandbox_hosts,
 	save_generated_workflow,
 	type ClaimedRun,
 	type Db,
 } from '@werkerai/db';
+import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capability_extension } from './capabilities.ts';
@@ -43,6 +48,8 @@ const context = BACKGROUND_CONTEXT;
 const lease = '30 seconds';
 const lease_renew_ms = 10_000;
 const fallback_poll_ms = 30_000;
+/** How often a worker looks for sandboxes left behind. */
+const sweep_ms = 10 * 60_000;
 
 export type WorkerOptions = {
 	/** Directory for each run's durable storage file. */
@@ -55,6 +62,38 @@ export type WorkerOptions = {
 	 */
 	concurrency: number | null;
 };
+
+/**
+ * The keys a run's sandbox may use through the gateway, by connection
+ * reference. The token is derived from the master key and run ID, so a
+ * restarted worker grants the same token the sandbox already holds.
+ */
+function sandbox_grant(
+	master_key: Buffer,
+	tenant_id: string,
+	run_id: string,
+	connections: readonly {
+		id: string;
+		adapter: string;
+		base_url: string | null;
+		key: string;
+	}[],
+): SandboxGrant {
+	const granted: SandboxGrant['connections'] = {};
+	for (const connection of connections) {
+		const origin = connection.base_url
+			? new URL(connection.base_url).origin
+			: adapter_origin(connection.adapter);
+		if (origin)
+			granted[connection.id] = { origin, key: connection.key };
+	}
+	return {
+		token: createHmac('sha256', master_key)
+			.update(`werker.sandbox:${tenant_id}:${run_id}`)
+			.digest('hex'),
+		connections: granted,
+	};
+}
 
 function log(run_id: string, message: string) {
 	console.log(
@@ -182,15 +221,49 @@ async function execute(
 				throw new Error(`No sandbox adapter ${shell.adapter}`);
 			}
 			const settings = await read_instance_settings(db);
-			sandbox = adapter({
+			const network = settings.sandbox_network;
+			sandbox = adapter.open({
 				base_url: shell.base_url,
 				run_id,
+				tenant_id,
 				settings: {
 					image: settings.sandbox_image,
 					memory_mb: settings.sandbox_memory_mb,
 					cpus: settings.sandbox_cpus,
 					pids_limit: settings.sandbox_pids_limit,
+					network,
+					allowed_hosts: settings.sandbox_allowed_hosts,
 				},
+				grant:
+					network === 'gateway'
+						? sandbox_grant(options.master_key, tenant_id, run_id, [
+								{
+									id: run.connection_id,
+									adapter: run.adapter,
+									base_url: run.base_url,
+									key,
+								},
+								...bindings.flatMap((binding) =>
+									binding.secret_id && binding.sealed
+										? [
+												{
+													id: binding.connection_id,
+													adapter: binding.adapter,
+													base_url: binding.base_url,
+													key: open_secret(
+														options.master_key,
+														binding.sealed,
+														secret_context(
+															tenant_id,
+															binding.secret_id,
+														),
+													),
+												},
+											]
+										: [],
+								),
+							])
+						: null,
 			});
 		}
 		const capability_tools = await bind_capabilities({
@@ -379,6 +452,31 @@ async function execute(
 }
 
 /**
+ * Removes sandboxes (and their grants) whose run is finished or gone:
+ * ones a failed delete or a lost worker left behind. Runs that are
+ * queued or running keep theirs.
+ */
+async function sweep_sandboxes(db: Db) {
+	for (const [name, adapter] of Object.entries(sandbox_adapters)) {
+		for (const host of await sandbox_hosts(db, name)) {
+			try {
+				const { sandboxes } = await adapter.list(host);
+				for (const left of sandboxes) {
+					if (await run_is_live(db, left.tenant_id, left.run_id))
+						continue;
+					await adapter.remove(host, left.run_id);
+					log(left.run_id, 'swept a leftover sandbox');
+				}
+			} catch (error) {
+				console.error(
+					`sandbox sweep failed: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			}
+		}
+	}
+}
+
+/**
  * Claims and runs up to `concurrency` runs at once: woken by the
  * queue's notification, when a run finishes, and by a slow fallback
  * poll in case a notification is missed. The claim skips tenants at
@@ -434,11 +532,14 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		`worker listening on ${runs_queued_channel} (${options.concurrency ?? 'instance setting'} at once)`,
 	);
 	const poll = setInterval(() => void drain(), fallback_poll_ms);
+	const sweep = setInterval(() => void sweep_sandboxes(db), sweep_ms);
+	void sweep_sandboxes(db);
 	// Anything queued before this process started.
 	await drain();
 	return {
 		async stop() {
 			clearInterval(poll);
+			clearInterval(sweep);
 		},
 	};
 }
