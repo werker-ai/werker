@@ -8,12 +8,13 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
+import { naming_issues } from './naming.ts';
 import {
 	external_owners,
 	sql_owner,
+	vendored_paths,
 	workspace_policy,
 } from './policy.ts';
-import { naming_issues } from './naming.ts';
 import {
 	effect_lines,
 	no_effect_message,
@@ -229,8 +230,13 @@ export function inspect_boundaries(root: string) {
 				report(1, `Could not parse imports: ${String(error)}`);
 				continue;
 			}
-			for (const issue of naming_issues(file, text)) {
-				report(issue.line, issue.message);
+			const vendored = vendored_paths.some((prefix) =>
+				relative(root, file).startsWith(prefix),
+			);
+			if (!vendored) {
+				for (const issue of naming_issues(file, text)) {
+					report(issue.line, issue.message);
+				}
 			}
 			if (relative(root, file).startsWith(runes_scope)) {
 				for (const line of effect_lines(file, text)) {

@@ -321,3 +321,18 @@ await test('SQL files live only in the database package', (context) => {
 		['apps/web/src/schema.sql'],
 	);
 });
+
+await test('skips the naming check only in vendored directories', (context) => {
+	const source = 'export const camelCase = 1;';
+	const root = fixture(context, {
+		'apps/web/src/lib/components/ui/button/index.ts': source,
+		'apps/web/src/lib/owned.ts': source,
+	});
+	const issues = inspect_boundaries(root).issues.filter((issue) =>
+		issue.message.includes('snake_case (camelCase)'),
+	);
+	assert.deepEqual(
+		issues.map((issue) => issue.file),
+		['apps/web/src/lib/owned.ts'],
+	);
+});

@@ -26,7 +26,12 @@ export default defineConfig({
 		ignorePatterns: [...generated, 'pnpm-lock.yaml'],
 	},
 	lint: {
-		ignorePatterns: generated,
+		ignorePatterns: [
+			...generated,
+			// The type-aware linter cannot see exports from a Svelte
+			// <script module>; svelte-check covers these files.
+			'apps/web/src/lib/components/ui/**/index.ts',
+		],
 		options: { typeAware: true, typeCheck: true },
 	},
 });

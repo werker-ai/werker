@@ -33,7 +33,10 @@ The policy is `tools/checks/policy.ts`.
   third-party names are left alone, and library exports are not given
   snake_case aliases. External contract keys an owned type must mirror
   are allowlisted in `external_property_names`
-  (`tools/checks/naming.ts`).
+  (`tools/checks/naming.ts`). Code copied from upstream projects,
+  listed in `vendored_paths` (`tools/checks/policy.ts`), keeps its
+  upstream names: the shadcn-svelte primitives in
+  `apps/web/src/lib/components/ui/` and `apps/web/src/lib/hooks/`.
 - `$effect` is not used in `apps/web/src/`: derive state with
   `$derived`, update it in event handlers, and set up DOM or library
   work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).

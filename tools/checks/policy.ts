@@ -102,6 +102,17 @@ export const external_owners: readonly {
 	},
 ];
 
+/**
+ * Code copied from upstream projects and kept close to its source so
+ * it can be compared and updated. The snake_case naming check skips
+ * these directories; every other check still applies.
+ */
+export const vendored_paths: readonly string[] = [
+	// UI primitives copied from shadcn-svelte
+	'apps/web/src/lib/components/ui/',
+	'apps/web/src/lib/hooks/',
+];
+
 /** SQL (schema, migrations, seeds) lives only under this directory. */
 export const sql_owner = 'packages/db/';
 
