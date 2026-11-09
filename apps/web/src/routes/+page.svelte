@@ -25,12 +25,16 @@
 		</p>
 	</header>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>A fresh start</Card.Title>
-			<Card.Description>{product.status}</Card.Description>
-		</Card.Header>
-	</Card.Root>
+	<section aria-labelledby="project-status">
+		<Card.Root>
+			<Card.Header>
+				<Card.Title id="project-status">
+					<h2>A fresh start</h2>
+				</Card.Title>
+				<Card.Description>{product.status}</Card.Description>
+			</Card.Header>
+		</Card.Root>
+	</section>
 
 	<footer class="text-sm text-muted-foreground">
 		Werker is Dutch for worker.
