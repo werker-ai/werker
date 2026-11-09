@@ -6,8 +6,9 @@ aliases:
 
 # Sandboxes
 
-Where agent code runs. Planned design; no sandbox adapter is built
-yet.
+Where agent code runs. The Docker with gVisor adapter is built (see
+[what's built](#whats-built-docker-with-gvisor)); the rest is planned
+design.
 
 ## Why sandbox
 
