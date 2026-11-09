@@ -13,6 +13,7 @@ export {
 	type Auth,
 	type CookieToSet,
 } from './access.ts';
+export { call_capability } from './capabilities.ts';
 export {
 	add_connection,
 	bind_capability,
@@ -23,6 +24,8 @@ export {
 export {
 	connect_database,
 	get_run,
+	get_run_workflow,
+	instance_settings,
 	is_finished,
 	list_runs,
 	queue_run,

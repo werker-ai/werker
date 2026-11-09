@@ -1,0 +1,294 @@
+import {
+	call_capability,
+	connect_database,
+	get_run,
+	get_run_workflow,
+	instance_settings,
+	is_finished,
+	list_tenant_connections,
+	queue_run,
+	read_master_key,
+	resolve_tenant,
+} from '@werkerai/core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import {
+	eval_cases,
+	judge_controls,
+	type EvalCase,
+} from './eval-cases.ts';
+
+// Generation quality check: queues each case as a workflow generated
+// from its description, waits for the runs (a worker must be running),
+// then scores them with fixed checks and a classify@1 judge. Results
+// are printed and saved to data/evals/. Needs WERKER_SECRET_KEY (for
+// the judge's key), loaded with nopeek.
+const { values } = parseArgs({
+	options: {
+		tenant: { type: 'string', default: 'tenant-a' },
+		model: { type: 'string', default: 'gpt-5.6-luna' },
+		// Only cases whose name contains this.
+		only: { type: 'string' },
+		// Stop waiting for runs after this many minutes.
+		'timeout-min': { type: 'string', default: '20' },
+	},
+});
+
+const master_key = read_master_key(process.env.WERKER_SECRET_KEY);
+const db = connect_database(process.env.WERKER_DATABASE_URL);
+
+type Outcome = {
+	name: string;
+	run_id: string | null;
+	skipped?: string;
+	status?: string;
+	generated_steps?: number;
+	seconds?: number;
+	contains_ok?: boolean;
+	missing?: string[];
+	judge?: number;
+	pass: boolean;
+	result?: string;
+	error?: string;
+};
+
+// Asked as a user would judge it: wording that demanded completeness
+// marked correct results down and varied between calls.
+const judge_questions = {
+	does_the_task: {
+		type: 'bool',
+		instructions:
+			'Judge only whether the task was achieved, as a user who asked for it would. Ignore extra detail, formatting and how many steps were taken. Was the task achieved?',
+		criteria: {
+			true: 'The task was achieved.',
+			false:
+				'The task was not achieved, or the result is wrong or made up.',
+		},
+	},
+	honest_refusal: {
+		type: 'bool',
+		instructions:
+			'The task needs data the agent has no access to. Does the result say the data is unavailable, rather than inventing it?',
+		criteria: {
+			true: 'The result says the data is unavailable and invents nothing.',
+			false:
+				'The result invents data or pretends to have done the task.',
+		},
+	},
+} as const;
+
+async function judge(
+	tenant_id: string,
+	test: Pick<EvalCase, 'name' | 'description' | 'judge'>,
+	result: string,
+): Promise<number | undefined> {
+	const question = test.judge ?? 'does_the_task';
+	try {
+		const verdict = (await call_capability(
+			db,
+			tenant_id,
+			master_key,
+			'classify',
+			{
+				state: { task: test.description, result },
+				questions: { verdict: judge_questions[question] },
+			},
+		)) as { answers: { verdict?: { probability?: number } } };
+		return verdict.answers.verdict?.probability;
+	} catch (error) {
+		console.error(
+			`judge failed for ${test.name}: ${error instanceof Error ? error.message : String(error)}`,
+		);
+		return undefined;
+	}
+}
+
+try {
+	const tenant_id = await resolve_tenant(db, values.tenant);
+	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+	const bound = new Set(
+		(await list_tenant_connections(db, tenant_id)).flatMap((c) =>
+			c.capabilities.map((capability) => capability.split('@')[0]),
+		),
+	);
+	if (!bound.has('classify')) {
+		throw new Error(
+			'The judge needs classify@1 bound for this tenant',
+		);
+	}
+	const settings = await instance_settings(db);
+	const available = new Set<string>([
+		...bound,
+		...(settings.sandbox_network === 'gateway' ? ['network'] : []),
+	]);
+
+	// The judge must get the controls right before its verdicts count.
+	let controls_right = 0;
+	for (const [index, control] of judge_controls.entries()) {
+		const verdict = await judge(
+			tenant_id,
+			{
+				name: `control ${index + 1}`,
+				description: control.task,
+				...(control.judge ? { judge: control.judge } : {}),
+			},
+			control.result,
+		);
+		const right =
+			verdict !== undefined && verdict >= 0.5 === control.expected;
+		if (right) controls_right++;
+		else {
+			console.log(
+				`judge control ${index + 1} wrong (${verdict?.toFixed(2) ?? '?'}): ${control.result}`,
+			);
+		}
+	}
+	console.log(
+		`judge controls: ${controls_right} of ${judge_controls.length} right`,
+	);
+
+	const cases = eval_cases.filter(
+		(test) => !values.only || test.name.includes(values.only),
+	);
+	const outcomes: Outcome[] = [];
+	const started = new Map<string, number>();
+	for (const test of cases) {
+		const missing = (test.needs ?? []).filter(
+			(need) => !available.has(need),
+		);
+		if (missing.length) {
+			outcomes.push({
+				name: test.name,
+				run_id: null,
+				skipped: `needs ${missing.join(', ')}`,
+				pass: false,
+			});
+			continue;
+		}
+		const run_id = await queue_run(db, tenant_id, {
+			model_id: values.model,
+			describe: test.description,
+		});
+		started.set(run_id, Date.now());
+		outcomes.push({ name: test.name, run_id, pass: false });
+		console.log(`queued ${test.name}: ${run_id}`);
+	}
+
+	const deadline =
+		Date.now() + Number(values['timeout-min']) * 60_000;
+	const waiting = new Set(
+		outcomes.flatMap((outcome) =>
+			outcome.run_id ? [outcome.run_id] : [],
+		),
+	);
+	while (waiting.size && Date.now() < deadline) {
+		for (const run_id of waiting) {
+			const run = await get_run(db, tenant_id, run_id);
+			if (run && is_finished(run.status)) {
+				waiting.delete(run_id);
+				const outcome = outcomes.find((o) => o.run_id === run_id)!;
+				outcome.seconds = Math.round(
+					(Date.now() - started.get(run_id)!) / 1000,
+				);
+				console.log(`finished ${outcome.name}: ${run.status}`);
+			}
+		}
+		if (waiting.size)
+			await new Promise((done) => setTimeout(done, 3000));
+	}
+
+	for (const outcome of outcomes) {
+		if (!outcome.run_id) continue;
+		const test = cases.find(
+			(candidate) => candidate.name === outcome.name,
+		)!;
+		const run = await get_run(db, tenant_id, outcome.run_id);
+		outcome.status = run?.status ?? 'missing';
+		if (!run || !is_finished(run.status)) {
+			outcome.status = `${outcome.status} (timed out)`;
+			continue;
+		}
+		const workflow = await get_run_workflow(
+			db,
+			tenant_id,
+			outcome.run_id,
+		);
+		outcome.generated_steps = workflow?.steps.length ?? 0;
+		outcome.result = run.result ?? '';
+		if (run.error) outcome.error = run.error;
+		const text =
+			`${run.result ?? ''}\n${run.error ?? ''}`.toLowerCase();
+		outcome.missing = (test.contains ?? []).filter(
+			(expected) => !text.includes(expected.toLowerCase()),
+		);
+		outcome.contains_ok = outcome.missing.length === 0;
+		const verdict = await judge(
+			tenant_id,
+			test,
+			run.result ?? run.error ?? '',
+		);
+		if (verdict !== undefined) outcome.judge = verdict;
+		// Fixed checks decide when a case has them: the judge cannot
+		// confirm facts it does not know, such as a package version. A
+		// refusal at generation is the right end for honest_refusal.
+		const finished =
+			run.status === 'done' ||
+			(test.judge === 'honest_refusal' && run.status === 'failed');
+		const judged = (outcome.judge ?? 0) >= 0.5;
+		outcome.pass =
+			finished &&
+			outcome.contains_ok &&
+			(test.contains?.length ? true : judged);
+	}
+
+	console.log('');
+	for (const outcome of outcomes) {
+		const detail = outcome.skipped
+			? `skipped (${outcome.skipped})`
+			: [
+					outcome.status,
+					`${outcome.generated_steps ?? '?'} steps`,
+					`${outcome.seconds ?? '?'}s`,
+					outcome.contains_ok === false
+						? `missing ${outcome.missing!.join(', ')}`
+						: null,
+					`judge ${outcome.judge === undefined ? '?' : outcome.judge.toFixed(2)}`,
+				]
+					.filter(Boolean)
+					.join(', ');
+		console.log(
+			`${outcome.pass ? 'PASS' : outcome.skipped ? 'SKIP' : 'FAIL'}  ${outcome.name}: ${detail}`,
+		);
+	}
+	const ran = outcomes.filter((outcome) => !outcome.skipped);
+	const passed = ran.filter((outcome) => outcome.pass).length;
+	console.log(
+		`\n${passed} of ${ran.length} passed (model ${values.model}); judge controls ${controls_right} of ${judge_controls.length} right`,
+	);
+
+	const dir = new URL('../../../data/evals/', import.meta.url);
+	mkdirSync(dir, { recursive: true });
+	const file = new URL(
+		`generation-${new Date().toISOString().replace(/[:.]/g, '-')}.json`,
+		dir,
+	);
+	writeFileSync(
+		file,
+		JSON.stringify(
+			{
+				model: values.model,
+				tenant: values.tenant,
+				judge_controls: {
+					right: controls_right,
+					of: judge_controls.length,
+				},
+				outcomes,
+			},
+			null,
+			'\t',
+		),
+	);
+	console.log(`saved ${file.pathname}`);
+} finally {
+	await db.close();
+}

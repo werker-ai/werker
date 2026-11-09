@@ -6,7 +6,9 @@ import {
 	read_run_events as db_read_run_events,
 	insert_run,
 	list_connections,
+	load_run_workflow,
 	local_app_url,
+	read_instance_settings,
 	run_events_channel,
 	tenant_id_by_name,
 	type Db,
@@ -144,4 +146,18 @@ export function watch_run(
 
 export function is_finished(status: RunStatus) {
 	return status === 'done' || status === 'failed';
+}
+
+/** A run's workflow steps (generated or given), or null. */
+export function get_run_workflow(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	return load_run_workflow(db, tenant_id, run_id);
+}
+
+/** The instance's operator-set settings (read-only for the app). */
+export function instance_settings(db: Database) {
+	return read_instance_settings(db);
 }

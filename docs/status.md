@@ -55,9 +55,10 @@ end to end by hand, not yet hardened.
 
 ## Gaps, most important first
 
-1. **The core bet is unmeasured.** Nothing checks whether generated
-   workflows are good enough to run without editing. A small set of
-   descriptions with a pass/fail check per result would show it.
+1. **Measured, first version: the core bet.** `pnpm eval:generation`
+   ([generation quality check](generation-check.md)) ran 8 cases on
+   2026-11-09 and all 8 passed, once each. Next: several runs per case
+   for a pass rate, and harder cases.
 2. **Done 2026-11-09: the generator's brief** is built per run from
    its tools (`step_abilities` in `packages/runtime/src/worker.ts`):
    Code Mode, `classify`, and the shell with its image and network.
@@ -93,8 +94,6 @@ end to end by hand, not yet hardened.
 
 ## Suggested order
 
-1. Gap 1: a small check of generation quality, as the evidence for the
-   core bet.
-2. Gap 3, before running more than one worker machine.
-3. Gaps 4 and 7.
-4. Gap 6, once workflows finish reliably.
+1. Gap 3, before running more than one worker machine.
+2. Gaps 4 and 7.
+3. Gap 6, once workflows finish reliably.

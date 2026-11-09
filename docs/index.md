@@ -10,6 +10,7 @@ foundation, not a working workflow engine.
 
 - [Getting started and commands](../README.md)
 - [Status and next steps](status.md)
+- [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)
 - [Connections, capabilities and tools](capabilities.md)
 - [Hosting and pricing plan](hosting-plan.md)

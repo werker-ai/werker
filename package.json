@@ -30,7 +30,8 @@
 		"docs:lint": "pnpx @wiki0/cli@0.1.0 lint",
 		"verify": "pnpm check && pnpm lint && pnpm format:check && pnpm test:unit && pnpm build && pnpm docs:index && pnpm docs:lint",
 		"db:tenant-limit": "pnpm --filter @werkerai/db tenant-limit",
-		"db:settings": "pnpm --filter @werkerai/db settings"
+		"db:settings": "pnpm --filter @werkerai/db settings",
+		"eval:generation": "pnpm --filter @werkerai/worker eval:generation"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
