@@ -1,0 +1,83 @@
+---
+name: ui-primitives
+description:
+  Build Werker web UI from the shadcn-svelte primitives copied into
+  apps/web, and copy in a new primitive when one is missing. Use when
+  adding or changing markup in apps/web (pages, forms, lists, dialogs,
+  buttons, badges, empty states) or when a shadcn-svelte component is
+  mentioned.
+---
+
+# UI primitives
+
+Werker's UI is built from shadcn-svelte primitives that are copied
+into the repo as owned code. shadcn-svelte is not a dependency, and
+there is no `components.json`, so the shadcn-svelte CLI does not work
+here.
+
+## Use what is there first
+
+- Primitives: `apps/web/src/lib/components/ui/<name>/`. List them with
+  `ls apps/web/src/lib/components/ui`.
+- Import through the folder's `index.js`, with the `#lib` alias:
+  `import * as Card from '#lib/components/ui/card/index.js';` or
+  `import { Button } from '#lib/components/ui/button/index.js';`
+- Usage docs: `https://shadcn-svelte.com/docs/components/<name>`.
+- Werker components built from primitives live in
+  `apps/web/src/lib/components/` (for example
+  `run-status-badge.svelte`). Reuse one before writing a new one.
+- Style with the theme tokens (`bg-background`,
+  `text-muted-foreground`, `border`, `bg-primary`,
+  `text-destructive`), not hex colours. The tokens are in
+  `apps/web/src/routes/layout.css`.
+- Icons: `@lucide/svelte/icons/<name>`.
+- Copy text goes in `apps/web/src/lib/messaging.ts`.
+
+Do not hand-roll a button, input, card, badge, alert, dialog, sheet,
+table or empty state when a primitive covers it.
+
+## Add a missing primitive
+
+1. Confirm it exists:
+   `https://shadcn-svelte.com/docs/components/<name>`.
+2. Copy it, with its registry dependencies:
+
+   ```sh
+   pnpm ui:add <name>...
+   ```
+
+   If it is documented but not yet published to the registry (for
+   example `code-block`), add `--main` to take it from shadcn-svelte's
+   GitHub main branch. Existing files are kept; `--force` overwrites
+   them.
+
+3. Add each npm package the script prints to the `catalog:` in
+   `pnpm-workspace.yaml`, pinned to an exact version, and to
+   `apps/web/package.json` `devDependencies` as `"catalog:"`. Then run
+   `pnpm install`.
+4. Fix what the script warns about:
+   - `IconPlaceholder` (from `--main`): replace it with the matching
+     `@lucide/svelte/icons/<name>` import.
+   - `$effect`: banned in `apps/web/src` (`tools/checks/runes.ts`).
+     Rewrite with `$derived`, event handlers, `{@attach}` or
+     `onMount`. See
+     `apps/web/src/lib/hooks/use-highlighted-code.svelte.ts`.
+   - A size or variant our copy of `button` lacks (for example
+     `icon-xs`): use the nearest one that exists.
+5. Syntax highlighting uses twinkleplop
+   (`apps/web/src/lib/highlighter.ts`), not shiki. Do not add `shiki`,
+   and keep the existing `highlighter.ts` when the script lists it.
+6. If the script wrote a file outside `components/ui/` and `hooks/`,
+   add its path to `vendored_paths` in `tools/checks/policy.ts` so the
+   snake_case naming check skips it.
+7. Run `pnpm vp fmt`, then `pnpm check`, `pnpm lint` and
+   `pnpm test:unit`.
+
+## Rules for copied code
+
+- Copied files keep their upstream names (camelCase is fine there).
+  Code you write in routes and in `apps/web/src/lib/components/` uses
+  snake_case.
+- Keep changes to copied files small, and leave a comment where one
+  differs from upstream, so it can be compared with shadcn-svelte
+  later.

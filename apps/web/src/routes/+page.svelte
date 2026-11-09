@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
 	import { product } from '#lib/messaging.js';
 </script>
 
@@ -17,22 +18,21 @@
 		<h1 class="text-5xl font-semibold tracking-tight sm:text-7xl">
 			{product.tagline}
 		</h1>
-		<p class="mt-6 max-w-xl text-lg leading-relaxed text-[#486257]">
+		<p
+			class="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground"
+		>
 			{product.description}
 		</p>
 	</header>
 
-	<section
-		aria-labelledby="project-status"
-		class="rounded-2xl border border-[#d6e0d8] bg-white p-6"
-	>
-		<h2 id="project-status" class="font-semibold">A fresh start</h2>
-		<p class="mt-2 text-sm leading-relaxed text-[#486257]">
-			{product.status}
-		</p>
-	</section>
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>A fresh start</Card.Title>
+			<Card.Description>{product.status}</Card.Description>
+		</Card.Header>
+	</Card.Root>
 
-	<footer class="text-sm text-[#486257]">
+	<footer class="text-sm text-muted-foreground">
 		Werker is Dutch for worker.
 	</footer>
 </main>

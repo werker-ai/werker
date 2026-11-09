@@ -30,6 +30,9 @@ it already works.
 - Prefer derived values and event handlers for reactive UI logic.
 - Import workspace packages through their declared public exports.
 - Product copy lives in `apps/web/src/lib/messaging.ts`.
+- Build web UI from the shadcn-svelte primitives in
+  `apps/web/src/lib/components/ui/`; add a missing one with
+  `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
 - Keep credentials and local data out of source control and logs.
 - Code from earlier projects is a reference for ideas, not something
   to port wholesale. Build to Werker's own design in `docs/`.

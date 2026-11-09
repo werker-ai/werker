@@ -129,4 +129,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'peerDependencies',
 	// Better Auth's member table
 	'organizationId',
+	// shadcn-svelte registry items (tools/shadcn/add.ts)
+	'registryDependencies',
 ]);

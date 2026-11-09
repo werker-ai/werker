@@ -1,5 +1,11 @@
 <script lang="ts">
+	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { product, runs_copy } from '#lib/messaging.js';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
 	let { data } = $props();
@@ -33,23 +39,20 @@
 </svelte:head>
 
 <main class="mx-auto max-w-3xl px-6 py-12" {@attach follow_run}>
-	<a class="text-sm text-[#266b50] hover:underline" href="/runs">
-		← {runs_copy.back}
-	</a>
+	<Button variant="ghost" size="sm" href="/runs" class="-ms-3">
+		<ArrowLeftIcon />
+		{runs_copy.back}
+	</Button>
 
 	<header class="mt-6">
 		<div class="flex items-center gap-3">
 			<h1 class="text-2xl font-semibold tracking-tight">
 				{data.run.is_workflow ? runs_copy.workflow : runs_copy.agent}
 			</h1>
-			<span
-				class="rounded-full bg-[#e8efe9] px-2 py-0.5 text-xs font-medium"
-			>
-				{current.status}
-			</span>
+			<RunStatusBadge status={current.status} />
 		</div>
-		<p class="mt-2 text-[#486257]">{data.run.instructions}</p>
-		<p class="mt-1 text-xs text-[#486257]">
+		<p class="mt-2 text-muted-foreground">{data.run.instructions}</p>
+		<p class="mt-1 text-xs text-muted-foreground">
 			{runs_copy.model}: {data.run.model_id}
 		</p>
 	</header>
@@ -57,39 +60,45 @@
 	<section class="mt-8" aria-labelledby="events">
 		<h2 id="events" class="font-semibold">{runs_copy.events}</h2>
 		{#if events.length === 0}
-			<p class="mt-3 text-sm text-[#486257]">{runs_copy.no_events}</p>
+			<Empty.Root class="mt-3 border border-dashed">
+				<Empty.Header>
+					<Empty.Description>{runs_copy.no_events}</Empty.Description>
+				</Empty.Header>
+			</Empty.Root>
 		{:else}
-			<ol class="mt-3 flex flex-col gap-2">
-				{#each events as event (event.id)}
-					<li
-						class="rounded-lg border border-[#d6e0d8] bg-white p-3 text-sm"
-					>
-						<div
-							class="flex justify-between gap-4 text-xs text-[#486257]"
-						>
-							<span class="font-mono">{event.kind}</span>
-							<span>{time(event.at)}</span>
-						</div>
-						<p class="mt-1 wrap-break-word whitespace-pre-wrap">
-							{event.text}
-						</p>
-					</li>
-				{/each}
-			</ol>
+			<Card.Root class="mt-3 py-0">
+				<ol class="divide-y">
+					{#each events as event (event.id)}
+						<li class="px-4 py-3 text-sm">
+							<div
+								class="flex justify-between gap-4 text-xs text-muted-foreground"
+							>
+								<span class="font-mono">{event.kind}</span>
+								<span>{time(event.at)}</span>
+							</div>
+							<p class="mt-1 wrap-break-word whitespace-pre-wrap">
+								{event.text}
+							</p>
+						</li>
+					{/each}
+				</ol>
+			</Card.Root>
 		{/if}
 	</section>
 
 	{#if current.result}
 		<section class="mt-8" aria-labelledby="result">
 			<h2 id="result" class="font-semibold">{runs_copy.result}</h2>
-			<pre
-				class="mt-3 rounded-lg border border-[#d6e0d8] bg-white p-4 text-sm whitespace-pre-wrap">{current.result}</pre>
+			<Card.Root class="mt-3 py-0">
+				<pre
+					class="p-4 text-sm wrap-break-word whitespace-pre-wrap">{current.result}</pre>
+			</Card.Root>
 		</section>
 	{/if}
 	{#if current.error}
-		<section class="mt-8" aria-labelledby="error">
-			<h2 id="error" class="font-semibold">{runs_copy.error}</h2>
-			<p class="mt-3 text-sm text-red-800">{current.error}</p>
-		</section>
+		<Alert.Root variant="destructive" class="mt-8">
+			<Alert.Title>{runs_copy.error}</Alert.Title>
+			<Alert.Description>{current.error}</Alert.Description>
+		</Alert.Root>
 	{/if}
 </main>

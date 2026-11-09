@@ -13,6 +13,7 @@
 		"enqueue": "pnpm --filter @werkerai/worker enqueue",
 		"connect": "pnpm --filter @werkerai/worker connect",
 		"add-user": "pnpm --filter @werkerai/worker add-user",
+		"ui:add": "node tools/shadcn/add.ts",
 		"db:up": "docker compose up -d --wait",
 		"db:migrate": "pnpm --filter @werkerai/db migrate",
 		"db:rls-check": "pnpm --filter @werkerai/db rls-check",
