@@ -56,6 +56,9 @@ resolves the secret through a caller-supplied function.
   Code Mode's own `models.*` is off, so scripts never name a provider.
   These calls run in the worker, scoped to the run's tenant (see
   [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)).
+- **shell@1:** runs a command in the run's own sandbox (see
+  [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); bound to
+  a `docker-gvisor` connection, which needs no key.
 - **Chat model:** a run uses the tenant's oldest connection that
   offers its model.
 

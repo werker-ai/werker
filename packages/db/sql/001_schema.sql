@@ -138,7 +138,13 @@ CREATE TABLE instance_settings (
 		CHECK (worker_concurrency > 0),
 	-- Running-runs cap for tenants without a tenant_limits row; null
 	-- for no cap.
-	default_tenant_run_limit integer CHECK (default_tenant_run_limit > 0)
+	default_tenant_run_limit integer CHECK (default_tenant_run_limit > 0),
+	-- Every run's sandbox: its image and limits (null for no limit).
+	-- Under gVisor the process limit also counts gVisor's own threads.
+	sandbox_image text NOT NULL DEFAULT 'node:22-alpine',
+	sandbox_memory_mb integer CHECK (sandbox_memory_mb > 0),
+	sandbox_cpus real CHECK (sandbox_cpus > 0),
+	sandbox_pids_limit integer CHECK (sandbox_pids_limit > 0)
 );
 INSERT INTO instance_settings DEFAULT VALUES;
 GRANT SELECT ON instance_settings TO werker_app;

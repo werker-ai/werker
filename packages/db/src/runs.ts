@@ -220,12 +220,18 @@ export function load_run_workflow(
 export type InstanceSettings = {
 	worker_concurrency: number;
 	default_tenant_run_limit: number | null;
+	sandbox_image: string;
+	sandbox_memory_mb: number | null;
+	sandbox_cpus: number | null;
+	sandbox_pids_limit: number | null;
 };
 
 /** The instance's operator-set settings. */
 export async function read_instance_settings(db: Db) {
 	const { rows } = await db.query<InstanceSettings>(
-		'SELECT worker_concurrency, default_tenant_run_limit FROM instance_settings',
+		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_image,
+		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit
+		 FROM instance_settings`,
 	);
 	if (!rows[0]) throw new Error('instance_settings has no row');
 	return rows[0];

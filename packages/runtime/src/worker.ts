@@ -12,7 +12,9 @@ import {
 	classify_implementations,
 	models_for,
 	open_secret,
+	sandbox_adapters,
 	secret_context,
+	type Sandbox,
 } from '@werkerai/connections';
 import {
 	claim_next_run,
@@ -112,6 +114,7 @@ async function execute(
 
 	// Final events are flushed before the status changes, so live views
 	// that close on a final status do not miss them.
+	let sandbox: Sandbox | null = null;
 	const finish = async (
 		status: 'done' | 'failed',
 		message: string,
@@ -120,6 +123,19 @@ async function execute(
 	) => {
 		events.record('status', message);
 		await events.flushed();
+		// The sandbox goes before the run is marked finished: if this
+		// process dies first, the run is resumed (finding its work done)
+		// and the sandbox is removed then, instead of being orphaned.
+		if (sandbox) {
+			await sandbox
+				.destroy()
+				.catch((error: unknown) =>
+					log(
+						run_id,
+						`sandbox cleanup failed: ${error instanceof Error ? error.message : String(error)}`,
+					),
+				);
+		}
 		await finish_run(db, tenant_id, run_id, {
 			status,
 			result,
@@ -148,8 +164,37 @@ async function execute(
 
 		// The tenant's bound capabilities, each with its own key.
 		const bindings = await list_capability_bindings(db, tenant_id);
+		const tool_bindings = bindings.filter((binding) =>
+			classify_implementations.some(
+				(implementation) =>
+					implementation.name === binding.name &&
+					implementation.version === binding.version,
+			),
+		);
+		// shell@1: this run's own sandbox, created on its first command.
+		const shell = bindings.find(
+			(binding) =>
+				binding.name === 'shell' && binding.version === '1',
+		);
+		if (shell) {
+			const adapter = sandbox_adapters[shell.adapter];
+			if (!adapter) {
+				throw new Error(`No sandbox adapter ${shell.adapter}`);
+			}
+			const settings = await read_instance_settings(db);
+			sandbox = adapter({
+				base_url: shell.base_url,
+				run_id,
+				settings: {
+					image: settings.sandbox_image,
+					memory_mb: settings.sandbox_memory_mb,
+					cpus: settings.sandbox_cpus,
+					pids_limit: settings.sandbox_pids_limit,
+				},
+			});
+		}
 		const capability_tools = await bind_capabilities({
-			bindings,
+			bindings: tool_bindings,
 			connections: bindings.map((binding) => ({
 				id: binding.connection_id,
 				adapter: binding.adapter,
@@ -171,7 +216,10 @@ async function execute(
 					: undefined;
 			},
 		});
-		const capabilities = capability_extension(capability_tools);
+		const capabilities = capability_extension(
+			capability_tools,
+			sandbox,
+		);
 
 		const registry = createRegistry();
 		const codemode = createCodemodeExtension({

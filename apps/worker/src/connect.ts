@@ -23,8 +23,14 @@ const { values } = parseArgs({
 	},
 });
 
-const key = process.env[values['key-env']];
-if (!key) throw new Error(`${values['key-env']} is not set`);
+// --key-env none: a connection without a key (a sandbox host over SSH).
+const key =
+	values['key-env'] === 'none'
+		? undefined
+		: process.env[values['key-env']];
+if (values['key-env'] !== 'none' && !key) {
+	throw new Error(`${values['key-env']} is not set`);
+}
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 try {
@@ -40,14 +46,13 @@ try {
 		`connection ${connection_id} (${values.adapter}) added to ${values.tenant}`,
 	);
 	if (values.bind) {
-		if (!values.model) throw new Error('--bind needs --model');
 		await bind_capability(db, tenant_id, {
 			capability: values.bind,
 			connection_id,
 			model_id: values.model,
 		});
 		console.log(
-			`${values.bind} served by ${values.adapter}/${values.model}`,
+			`${values.bind} served by ${values.adapter}${values.model ? `/${values.model}` : ''}`,
 		);
 	}
 } finally {

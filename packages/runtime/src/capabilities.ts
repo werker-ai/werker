@@ -3,8 +3,14 @@ import {
 	defineExtension,
 	defineTool,
 } from '@earendil-works/pi-durable';
-import { map, obj, unknown } from '@earendil-works/pi-schema';
-import type { Tool } from '@werkerai/connections';
+import {
+	map,
+	num,
+	obj,
+	str,
+	unknown,
+} from '@earendil-works/pi-schema';
+import type { Sandbox, Tool } from '@werkerai/connections';
 
 /** Argument and result shapes of each capability Werker can bind. */
 const shapes = {
@@ -23,34 +29,73 @@ const shapes = {
  * version; the binding decides which provider serves it. Each call
  * uses the run's tenant's key, inside the worker.
  */
-export function capability_extension(tools: readonly Tool[]) {
+export function capability_extension(
+	tools: readonly Tool[],
+	sandbox: Sandbox | null,
+) {
+	const bound = tools.map((tool) => {
+		const shape = shapes[tool.name as keyof typeof shapes];
+		if (!shape) {
+			throw new Error(
+				`No tool shape for ${tool.name}@${tool.version}`,
+			);
+		}
+		return defineTool({
+			name: tool.name,
+			description: `${tool.name}@${tool.version}: ${tool.description}`,
+			parameters: shape.parameters,
+			structuredOutputSchema: shape.result,
+			// Called from scripts, not offered to the model directly.
+			callers: ['tools'],
+			// A classification has no side effects; repeating it is safe.
+			replay: 'safe',
+			execute: async (args) => {
+				// Capability results are plain JSON from the provider.
+				const value = (await tool.run(args)) as JsonValue;
+				return {
+					output: [{ type: 'text', text: JSON.stringify(value) }],
+					structuredOutput: value,
+				};
+			},
+		});
+	});
 	return defineExtension({
 		name: 'werker-capabilities',
-		tools: tools.map((tool) => {
-			const shape = shapes[tool.name as keyof typeof shapes];
-			if (!shape) {
-				throw new Error(
-					`No tool shape for ${tool.name}@${tool.version}`,
-				);
-			}
-			return defineTool({
-				name: tool.name,
-				description: `${tool.name}@${tool.version}: ${tool.description}`,
-				parameters: shape.parameters,
-				structuredOutputSchema: shape.result,
-				// Called from scripts, not offered to the model directly.
-				callers: ['tools'],
-				// A classification has no side effects; repeating it is safe.
-				replay: 'safe',
-				execute: async (args) => {
-					// Capability results are plain JSON from the provider.
-					const value = (await tool.run(args)) as JsonValue;
-					return {
-						output: [{ type: 'text', text: JSON.stringify(value) }],
-						structuredOutput: value,
-					};
-				},
-			});
+		tools: sandbox ? [...bound, shell_tool(sandbox)] : bound,
+	});
+}
+
+/**
+ * shell@1: runs a command with `sh -c` in the run's own sandbox, never
+ * in the worker. Not replay-safe: after a crash mid-command the script
+ * gets an interrupted result instead of the command running twice.
+ */
+function shell_tool(sandbox: Sandbox) {
+	return defineTool({
+		name: 'shell',
+		description:
+			"shell@1: run a shell command (sh -c) in this run's own sandbox, a Linux container with no network. Files persist between calls for the whole run; the working directory is /work. Resolves to { stdout, stderr, exit_code }; a non-zero exit_code is a result, not an error.",
+		parameters: obj({ command: str() }),
+		structuredOutputSchema: obj({
+			stdout: str(),
+			stderr: str(),
+			exit_code: num(),
 		}),
+		callers: ['tools'],
+		execute: async (args, _api, context) => {
+			const result = await sandbox.shell(
+				args.command,
+				context.abortSignal,
+			);
+			return {
+				output: [
+					{
+						type: 'text',
+						text: `exit ${result.exit_code}\n${result.stdout}${result.stderr ? `\nstderr:\n${result.stderr}` : ''}`,
+					},
+				],
+				structuredOutput: result,
+			};
+		},
 	});
 }

@@ -1,6 +1,7 @@
 import {
 	adapter_offers_model,
 	parse_master_key,
+	sandbox_adapters,
 	seal_secret,
 	secret_context,
 } from '@werkerai/connections';
@@ -28,33 +29,52 @@ export function add_connection(
 	tenant_id: string,
 	input: {
 		adapter: string;
-		key: string;
-		base_url?: string;
+		/** Omitted for a connection that needs no key, such as a sandbox host reached over SSH. */
+		key?: string | undefined;
+		base_url?: string | undefined;
 		master_key: Buffer;
 	},
 ) {
-	if (!input.key.trim()) throw new TypeError('A key is required.');
+	const key = input.key?.trim();
+	if (input.key !== undefined && !key) {
+		throw new TypeError('The key is empty.');
+	}
 	const secret_id = randomUUID();
 	return insert_connection(db, tenant_id, {
 		adapter: input.adapter,
 		base_url: input.base_url ?? null,
-		secret: {
-			id: secret_id,
-			sealed: seal_secret(
-				input.master_key,
-				input.key.trim(),
-				secret_context(tenant_id, secret_id),
-			),
-		},
+		secret: key
+			? {
+					id: secret_id,
+					sealed: seal_secret(
+						input.master_key,
+						key,
+						secret_context(tenant_id, secret_id),
+					),
+				}
+			: null,
 	});
 }
 
-/** Capabilities Werker can bind, and the model type each one uses. */
-const bindable = { 'classify@1': 'classifier' } as const;
+/**
+ * Capabilities Werker can bind: model capabilities name the model type
+ * they need; others name the adapters that can serve them.
+ */
+const bindable: Readonly<
+	Record<
+		string,
+		| { model_type: 'classifier'; adapters?: undefined }
+		| { model_type?: undefined; adapters: readonly string[] }
+	>
+> = {
+	'classify@1': { model_type: 'classifier' },
+	'shell@1': { adapters: Object.keys(sandbox_adapters) },
+};
 
 /**
- * Serves a capability (for example `classify@1`) for a tenant through
- * one of its connections and that connection's model.
+ * Serves a capability (for example `classify@1` or `shell@1`) for a
+ * tenant through one of its connections, and for model capabilities
+ * that connection's model.
  */
 export async function bind_capability(
 	db: Database,
@@ -62,11 +82,11 @@ export async function bind_capability(
 	input: {
 		capability: string;
 		connection_id: string;
-		model_id: string;
+		model_id?: string | undefined;
 	},
 ) {
-	const type = bindable[input.capability as keyof typeof bindable];
-	if (!type) {
+	const rule = bindable[input.capability];
+	if (!rule) {
 		throw new TypeError(
 			`Unknown capability ${input.capability}; known: ${Object.keys(bindable).join(', ')}.`,
 		);
@@ -75,11 +95,22 @@ export async function bind_capability(
 		(candidate) => candidate.id === input.connection_id,
 	);
 	if (!connection) throw new TypeError('Unknown connection.');
-	if (
-		!adapter_offers_model(connection.adapter, input.model_id, type)
-	) {
+	if (rule.model_type) {
+		if (
+			!input.model_id ||
+			!adapter_offers_model(
+				connection.adapter,
+				input.model_id,
+				rule.model_type,
+			)
+		) {
+			throw new TypeError(
+				`The ${connection.adapter} connection has no ${rule.model_type} model ${input.model_id ?? '(none given)'}.`,
+			);
+		}
+	} else if (!rule.adapters.includes(connection.adapter)) {
 		throw new TypeError(
-			`The ${connection.adapter} connection has no ${type} model ${input.model_id}.`,
+			`${input.capability} needs one of: ${rule.adapters.join(', ')}.`,
 		);
 	}
 	const [name, version] = input.capability.split('@') as [
@@ -90,7 +121,7 @@ export async function bind_capability(
 		name,
 		version,
 		connection_id: connection.id,
-		model_id: input.model_id,
+		...(rule.model_type ? { model_id: input.model_id } : {}),
 	});
 }
 

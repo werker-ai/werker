@@ -102,7 +102,62 @@ Checked 2026-11-08:
 
 Neither had `runsc` installed; both run Docker with cgroup v2.
 
+## gVisor on the cloud VM
+
+Installed 2026-11-09 with `scripts/install-gvisor.sh` (gVisor
+release-20261102.0, Docker 27, Ubuntu 24.04, arm64). Docker was
+reloaded, not restarted, and the containers already on the host kept
+running.
+
+| Check                         | Result                                          |
+| ----------------------------- | ----------------------------------------------- |
+| Kernel seen in the container  | `4.19.0-gvisor` (host `6.8.0`)                  |
+| Start and stop, `alpine`      | about 330 ms (runc: about 370 ms)               |
+| Node script, `node:22-alpine` | about 1 s including start                       |
+| `--network none`              | outbound request blocked                        |
+| Default network               | outbound request reached                        |
+| `--memory 64m`                | process killed (exit 137) past the cap          |
+| `--cpus 0.5`                  | CPU-bound script took 2.5 times as long         |
+| Host files                    | `/etc/docker` not visible in the container      |
+| `--pids-limit`                | 512 or lower: gVisor fails to start; 1024 works |
+
+`--pids-limit` counts gVisor's own host threads as well as the
+sandbox's processes, so under runsc it bounds host threads and needs a
+value of at least 1024 on this 4-CPU host.
+
+## What's built: Docker with gVisor
+
+- **Adapter** `docker-gvisor` (`packages/connections/src/sandbox.ts`):
+  drives the Docker CLI against the connection's base URL
+  (`ssh://user@host`, or a forwarded `unix://` socket). The child
+  process gets only `PATH`, `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
+- **One sandbox per run:** a container named `werker-run-<run id>`,
+  `--runtime=runsc`, `--network none`, working directory `/work`,
+  created on the run's first command. A restarted worker finds it by
+  name and reuses it.
+- **Cleanup:** the sandbox is deleted before the run is marked
+  finished, so a worker that dies during cleanup leaves the run to be
+  resumed and cleaned up, not an orphan. Tested by killing the worker
+  as a run logged `done`: the next worker resumed it without repeating
+  the command and deleted the sandbox.
+- **Settings** (`instance_settings`, `pnpm db:settings`):
+  `sandbox_image` (default `node:22-alpine`), `sandbox_memory_mb`,
+  `sandbox_cpus`, `sandbox_pids_limit`; limits are off unless set.
+- **Tool:** `shell@1`, bound per tenant like any capability:
+  `pnpm connect --tenant <slug> --adapter docker-gvisor --key-env none --base-url ssh://<host> --bind shell@1`.
+  Code Mode scripts call `tools.shell({ command })` and get
+  `{ stdout, stderr, exit_code }`. It is not replay-safe: a command
+  cut off by a crash is reported as interrupted, not run again.
+- **Timing over SSH** from a remote worker: about 3 s per Docker call
+  (a new SSH connection each time); through one kept-open connection,
+  create about 1.3 s, each command about 0.9 s. A worker on the
+  sandbox host avoids the network round trips.
+
+Known gaps: no network in sandboxes yet (so no package installs); a
+sandbox whose deletion fails (host unreachable) is logged, not
+retried; no sweep for sandboxes left by other causes.
+
 ## Not built
 
-The sandbox adapter interface (launch, inspect, cancel, outputs,
-cleanup), any adapter, and installing gVisor or microsandbox.
+The secret-reference proxy, network access for sandboxes, other
+adapters (microsandbox, hosted), and installing microsandbox.

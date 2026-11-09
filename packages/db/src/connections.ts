@@ -15,14 +15,17 @@ export function insert_connection(
 	connection: {
 		adapter: string;
 		base_url?: string | null;
-		secret: { id: string; sealed: string };
+		/** Null for a connection that needs no key. */
+		secret: { id: string; sealed: string } | null;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
-		await client.query(
-			'INSERT INTO secrets (id, tenant_id, sealed) VALUES ($1, $2, $3)',
-			[connection.secret.id, tenant_id, connection.secret.sealed],
-		);
+		if (connection.secret) {
+			await client.query(
+				'INSERT INTO secrets (id, tenant_id, sealed) VALUES ($1, $2, $3)',
+				[connection.secret.id, tenant_id, connection.secret.sealed],
+			);
+		}
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO connections (tenant_id, adapter, base_url, secret_id)
 			 VALUES ($1, $2, $3, $4) RETURNING id`,
@@ -30,7 +33,7 @@ export function insert_connection(
 				tenant_id,
 				connection.adapter,
 				connection.base_url ?? null,
-				connection.secret.id,
+				connection.secret?.id ?? null,
 			],
 		);
 		return rows[0]!.id;

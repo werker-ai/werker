@@ -68,9 +68,10 @@ pnpm enqueue \
 
 ## Shortcuts taken
 
-- Runs execute Code Mode in the worker process, not in a sandbox. The
-  design is one sandbox per run ([sandboxes](sandboxes.md)); the only
-  tool so far, `define_workflow`, only validates and saves steps.
+- Code Mode's QuickJS runs in the worker; commands and files go
+  through `tools.shell` into the run's own sandbox when the tenant has
+  `shell@1` bound ([sandboxes](sandboxes.md)). Without that binding a
+  run has no shell at all.
 - Pi Durable 1.5.0 removed `viewState()`, which 1.4.0 documented;
   `watch()` replaces it.
 

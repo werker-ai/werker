@@ -11,6 +11,14 @@ export {
 	type ModelType,
 } from './models.ts';
 export {
+	docker_gvisor,
+	sandbox_adapters,
+	type Sandbox,
+	type SandboxAdapter,
+	type SandboxSettings,
+	type ShellResult,
+} from './sandbox.ts';
+export {
 	open_secret,
 	parse_master_key,
 	seal_secret,

@@ -3,25 +3,32 @@ import pg from 'pg';
 import { local_owner_url } from '../client.ts';
 
 // Operator action: shows or changes the instance settings. Workers
-// re-read them whenever they look for work, so no restart is needed.
+// re-read them whenever they look for work or start a run, so no
+// restart is needed. A setting given as "none" is cleared (no limit).
 const { values } = parseArgs({
 	options: {
 		'worker-concurrency': { type: 'string' },
 		'default-tenant-run-limit': { type: 'string' },
-		'clear-default-tenant-run-limit': {
-			type: 'boolean',
-			default: false,
-		},
+		'sandbox-image': { type: 'string' },
+		'sandbox-memory-mb': { type: 'string' },
+		'sandbox-cpus': { type: 'string' },
+		'sandbox-pids-limit': { type: 'string' },
 	},
 });
 
-const whole_number = (flag: string, raw: string) => {
-	const value = Number(raw);
-	if (!Number.isInteger(value) || value < 1) {
-		throw new Error(`--${flag} must be a whole number above 0`);
-	}
-	return value;
-};
+/** Flag, column, and whether it can be cleared and must be whole. */
+const numeric = [
+	['worker-concurrency', 'worker_concurrency', false, true],
+	[
+		'default-tenant-run-limit',
+		'default_tenant_run_limit',
+		true,
+		true,
+	],
+	['sandbox-memory-mb', 'sandbox_memory_mb', true, true],
+	['sandbox-cpus', 'sandbox_cpus', true, false],
+	['sandbox-pids-limit', 'sandbox_pids_limit', true, true],
+] as const;
 
 const pool = new pg.Pool({
 	connectionString:
@@ -29,44 +36,40 @@ const pool = new pg.Pool({
 		local_owner_url(process.env.POSTGRES_PORT),
 });
 try {
-	if (values['worker-concurrency']) {
+	for (const [flag, column, clearable, whole] of numeric) {
+		const raw = values[flag];
+		if (raw === undefined) continue;
+		let value: number | null = null;
+		if (raw === 'none') {
+			if (!clearable) throw new Error(`--${flag} cannot be none`);
+		} else {
+			value = Number(raw);
+			if (!(value > 0) || (whole && !Number.isInteger(value))) {
+				throw new Error(
+					`--${flag} must be ${whole ? 'a whole number' : 'a number'} above 0`,
+				);
+			}
+		}
+		await pool.query(`UPDATE instance_settings SET ${column} = $1`, [
+			value,
+		]);
+	}
+	if (values['sandbox-image']) {
 		await pool.query(
-			'UPDATE instance_settings SET worker_concurrency = $1',
-			[
-				whole_number(
-					'worker-concurrency',
-					values['worker-concurrency'],
-				),
-			],
+			'UPDATE instance_settings SET sandbox_image = $1',
+			[values['sandbox-image']],
 		);
 	}
-	if (values['default-tenant-run-limit']) {
-		await pool.query(
-			'UPDATE instance_settings SET default_tenant_run_limit = $1',
-			[
-				whole_number(
-					'default-tenant-run-limit',
-					values['default-tenant-run-limit'],
-				),
-			],
-		);
-	}
-	if (values['clear-default-tenant-run-limit']) {
-		await pool.query(
-			'UPDATE instance_settings SET default_tenant_run_limit = NULL',
-		);
-	}
-	const { rows } = await pool.query<{
-		worker_concurrency: number;
-		default_tenant_run_limit: number | null;
-	}>(
-		'SELECT worker_concurrency, default_tenant_run_limit FROM instance_settings',
+	const { rows } = await pool.query<
+		Record<string, string | number | null>
+	>(
+		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_image,
+		        sandbox_memory_mb, sandbox_cpus, sandbox_pids_limit
+		 FROM instance_settings`,
 	);
-	const settings = rows[0]!;
-	console.log(`worker_concurrency: ${settings.worker_concurrency}`);
-	console.log(
-		`default_tenant_run_limit: ${settings.default_tenant_run_limit ?? 'none'}`,
-	);
+	for (const [key, value] of Object.entries(rows[0]!)) {
+		console.log(`${key}: ${value === null ? 'none' : String(value)}`);
+	}
 } finally {
 	await pool.end();
 }
