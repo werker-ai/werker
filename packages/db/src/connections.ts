@@ -1,4 +1,7 @@
-import type { CapabilityBinding } from '@werkerai/domain';
+import type {
+	CapabilityBinding,
+	ConnectionSummary,
+} from '@werkerai/domain';
 import type { Db } from './client.ts';
 
 /**
@@ -91,5 +94,21 @@ export function list_capability_bindings(db: Db, tenant_id: string) {
 			...row,
 			model_id: row.model_id ?? undefined,
 		}));
+	});
+}
+
+/** The tenant's connections for display, with what each serves. */
+export function list_connection_summaries(db: Db, tenant_id: string) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<ConnectionSummary>(
+			`SELECT c.id, c.adapter, c.base_url, c.created_at::text,
+			        coalesce(array_agg(b.name || '@' || b.version
+			                 ORDER BY b.name) FILTER (WHERE b.name IS NOT NULL),
+			                 '{}') AS capabilities
+			 FROM connections c
+			 LEFT JOIN capability_bindings b ON b.connection_id = c.id
+			 GROUP BY c.id ORDER BY c.created_at`,
+		);
+		return rows;
 	});
 }

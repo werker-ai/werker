@@ -39,13 +39,18 @@ export const GET: RequestHandler = async (event) => {
 			let busy = false;
 			let again = false;
 			let last_status = '';
+			// The client can cancel the stream at any moment; writing to or
+			// closing a cancelled stream throws, so both are guarded.
+			const write = (text: string) => {
+				if (closed) return;
+				try {
+					controller.enqueue(encoder.encode(text));
+				} catch {
+					cleanup();
+				}
+			};
 			const send = (event: string, data: unknown) =>
-				!closed &&
-				controller.enqueue(
-					encoder.encode(
-						`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
-					),
-				);
+				write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
 			const deliver = (batch: typeof first) => {
 				for (const event of batch.events) {
@@ -87,10 +92,10 @@ export const GET: RequestHandler = async (event) => {
 				() => void pump(),
 			);
 			const poll = setInterval(() => void pump(), fallback_poll_ms);
-			const heartbeat = setInterval(() => {
-				if (!closed)
-					controller.enqueue(encoder.encode(': keep-alive\n\n'));
-			}, heartbeat_ms);
+			const heartbeat = setInterval(
+				() => write(': keep-alive\n\n'),
+				heartbeat_ms,
+			);
 
 			cleanup = () => {
 				if (closed) return;
@@ -98,7 +103,11 @@ export const GET: RequestHandler = async (event) => {
 				unsubscribe();
 				clearInterval(poll);
 				clearInterval(heartbeat);
-				controller.close();
+				try {
+					controller.close();
+				} catch {
+					// Already cancelled by the client.
+				}
 			};
 			request.signal.addEventListener('abort', () => cleanup());
 

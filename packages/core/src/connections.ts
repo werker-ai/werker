@@ -6,6 +6,7 @@ import {
 } from '@werkerai/connections';
 import {
 	insert_connection,
+	list_connection_summaries,
 	list_connections,
 	upsert_capability_binding,
 } from '@werkerai/db';
@@ -91,4 +92,15 @@ export async function bind_capability(
 		connection_id: connection.id,
 		model_id: input.model_id,
 	});
+}
+
+/**
+ * The tenant's connections for display: adapter, base URL, when added,
+ * and the capabilities each serves. Never keys.
+ */
+export function list_tenant_connections(
+	db: Database,
+	tenant_id: string,
+) {
+	return list_connection_summaries(db, tenant_id);
 }

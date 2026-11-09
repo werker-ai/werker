@@ -28,3 +28,13 @@ export type CapabilityBinding = CapabilityRef & {
 	/** The connection's model that serves it, for model capabilities. */
 	readonly model_id?: string;
 };
+
+/** A tenant's connection for display: never its key. */
+export type ConnectionSummary = {
+	readonly id: string;
+	readonly adapter: string;
+	readonly base_url: string | null;
+	readonly created_at: string;
+	/** Capabilities it serves, as `name@version`. */
+	readonly capabilities: readonly string[];
+};

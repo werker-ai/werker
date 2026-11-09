@@ -3,7 +3,9 @@ import {
 	create_auth,
 	current_user,
 	is_role,
+	list_tenant_members,
 	role_can,
+	set_active_tenant,
 	sign_in_email,
 	sign_out,
 	type Auth,
@@ -16,10 +18,16 @@ export {
 	add_user_to_tenant,
 	current_user,
 	is_role,
+	set_active_tenant,
 	sign_in_email,
 	sign_out,
 };
 export type { Auth, CookieToSet };
+
+/** A tenant's members; the caller checks the viewer may see them. */
+export function list_members(auth: Auth, tenant_id: string) {
+	return list_tenant_members(auth, tenant_id);
+}
 
 /** Sets up Better Auth on its own pool (role `werker_auth`). */
 export function connect_auth(settings: {

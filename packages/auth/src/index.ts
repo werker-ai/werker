@@ -13,6 +13,8 @@ export {
 export {
 	add_user_to_tenant,
 	current_user,
+	list_tenant_members,
+	set_active_tenant,
 	sign_in_email,
 	sign_out,
 	type CookieToSet,

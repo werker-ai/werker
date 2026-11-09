@@ -6,6 +6,8 @@ export {
 	handle_auth_request,
 	has_permission,
 	is_role,
+	list_members,
+	set_active_tenant,
 	sign_in_email,
 	sign_out,
 	type Auth,
@@ -14,6 +16,7 @@ export {
 export {
 	add_connection,
 	bind_capability,
+	list_tenant_connections,
 	read_master_key,
 } from './connections.ts';
 export {

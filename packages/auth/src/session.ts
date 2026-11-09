@@ -1,4 +1,8 @@
-import type { Membership, Role } from '@werkerai/domain';
+import type {
+	Membership,
+	Role,
+	TenantMember,
+} from '@werkerai/domain';
 import { APIError } from 'better-auth/api';
 import {
 	parseSetCookieHeader,
@@ -65,7 +69,12 @@ export async function sign_out(auth: Auth, request_headers: Headers) {
 	}
 }
 
-type MemberRow = { organizationId: string; role: string };
+type MemberRow = {
+	organizationId: string;
+	userId: string;
+	role: string;
+	createdAt: Date;
+};
 type OrganizationRow = { id: string; name: string };
 
 /** The signed-in user, their active tenant and memberships, or null. */
@@ -186,4 +195,65 @@ export async function add_user_to_tenant(
 		},
 	});
 	return { user_created, tenant_created: false, role: input.role };
+}
+
+type UserRow = { id: string; email: string };
+
+/** A tenant's members with their email and role, oldest first. */
+export async function list_tenant_members(
+	auth: Auth,
+	tenant_id: string,
+): Promise<TenantMember[]> {
+	const { adapter } = await auth.$context;
+	const members = await adapter.findMany<MemberRow>({
+		model: 'member',
+		where: [{ field: 'organizationId', value: tenant_id }],
+		sortBy: { field: 'createdAt', direction: 'asc' },
+	});
+	if (!members.length) return [];
+	const users = await adapter.findMany<UserRow>({
+		model: 'user',
+		where: [
+			{
+				field: 'id',
+				operator: 'in',
+				value: members.map((member) => member.userId),
+			},
+		],
+	});
+	const emails = new Map(users.map((user) => [user.id, user.email]));
+	return members.flatMap((member) =>
+		is_role(member.role)
+			? [
+					{
+						user_id: member.userId,
+						email: emails.get(member.userId) ?? '',
+						role: member.role,
+						joined_at: new Date(member.createdAt).toISOString(),
+					},
+				]
+			: [],
+	);
+}
+
+/**
+ * Makes one of the signed-in user's tenants the session's active one.
+ * Returns the cookies to set, or null when the user is not a member.
+ */
+export async function set_active_tenant(
+	auth: Auth,
+	request_headers: Headers,
+	tenant_id: string,
+) {
+	try {
+		const { headers } = await auth.api.setActiveOrganization({
+			body: { organizationId: tenant_id },
+			headers: request_headers,
+			returnHeaders: true,
+		});
+		return cookies_from(headers);
+	} catch (failure) {
+		if (failure instanceof APIError) return null;
+		throw failure;
+	}
 }

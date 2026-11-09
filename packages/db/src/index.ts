@@ -12,6 +12,7 @@ export {
 export {
 	insert_connection,
 	list_capability_bindings,
+	list_connection_summaries,
 	list_connections,
 	upsert_capability_binding,
 	type BoundConnection,

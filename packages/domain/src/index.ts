@@ -4,11 +4,13 @@ export type {
 	Permission,
 	Resource,
 	Role,
+	TenantMember,
 } from './access.ts';
 export type {
 	CapabilityBinding,
 	CapabilityRef,
 	Connection,
+	ConnectionSummary,
 	ToolDescriptor,
 } from './capabilities.ts';
 export type {

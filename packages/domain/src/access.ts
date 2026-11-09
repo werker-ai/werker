@@ -27,3 +27,11 @@ export type Membership = {
 	readonly tenant_name: string;
 	readonly role: Role;
 };
+
+/** A member of a tenant, for display. */
+export type TenantMember = {
+	readonly user_id: string;
+	readonly email: string;
+	readonly role: Role;
+	readonly joined_at: string;
+};
