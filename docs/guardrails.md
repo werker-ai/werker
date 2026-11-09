@@ -36,7 +36,8 @@ The policy is `tools/checks/policy.ts`.
   (`tools/checks/naming.ts`). Code copied from upstream projects,
   listed in `vendored_paths` (`tools/checks/policy.ts`), keeps its
   upstream names: the shadcn-svelte primitives in
-  `apps/web/src/lib/components/ui/` and `apps/web/src/lib/hooks/`.
+  `apps/web/src/lib/components/ui/`, `apps/web/src/lib/hooks/` and
+  `apps/web/src/lib/highlighter.ts`.
 - `$effect` is not used in `apps/web/src/`: derive state with
   `$derived`, update it in event handlers, and set up DOM or library
   work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).

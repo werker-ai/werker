@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Code-block syntax colours; .dark switches to the dark palette. */
+@import '@twinkleplop/theme-github';
 
 @custom-variant dark (&:is(.dark *));
 

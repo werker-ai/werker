@@ -111,6 +111,7 @@ export const vendored_paths: readonly string[] = [
 	// UI primitives copied from shadcn-svelte
 	'apps/web/src/lib/components/ui/',
 	'apps/web/src/lib/hooks/',
+	'apps/web/src/lib/highlighter.ts',
 ];
 
 /** SQL (schema, migrations, seeds) lives only under this directory. */
