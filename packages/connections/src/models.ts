@@ -50,6 +50,21 @@ const no_ambient_auth: AuthContext = {
 	fileExists: async () => false,
 };
 
+/**
+ * Whether the adapter's model catalogue lists this chat model. Reads
+ * the built-in catalogue; no key or network call is needed.
+ */
+export function adapter_offers_model(
+	adapter: string,
+	model_id: string,
+) {
+	const create = providers[adapter as keyof typeof providers];
+	if (!create) return false;
+	return create()
+		.getModels()
+		.some((model) => model.id === model_id);
+}
+
 /** A pi-ai model collection serving one connection. */
 export function models_for(connection: ModelConnection) {
 	const create =

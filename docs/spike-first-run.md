@@ -35,8 +35,9 @@ Git).
   the remaining steps ran.
 - RLS: no tenant set returns no rows; one tenant cannot read another's
   connection; inserting a row for another tenant is refused.
-- A model ID the connection's provider does not have fails the run
-  with `no_model`.
+- A model ID the connection's adapter does not list is refused when
+  the run is queued, so no run is created (checked against the
+  adapter's built-in model catalogue; no key or network call).
 
 ### Workflows
 
@@ -59,8 +60,8 @@ pnpm enqueue \
   claimed again (attempt 2), step 1 did not run again, step 2 resumed
   in its existing conversation (same request ID), and step 3 ran.
 - A failed step ends the workflow `failed` with the outputs so far
-  (tested: a step with a model its provider lacks ended the workflow
-  `failed: Step "one" failed: no_model`).
+  (tested before queue-time model checks, with a model its provider
+  lacked: `failed: Step "one" failed: no_model`).
 
 ## Shortcuts taken
 
@@ -68,7 +69,6 @@ pnpm enqueue \
   yet, so it is unavailable in runs.
 - One run at a time per worker; the lease is 30 seconds, renewed
   every 10.
-- No validation that a run's model exists for its connection.
 - Pi Durable 1.5.0 removed `viewState()`, which 1.4.0 documented;
   `watch()` replaces it.
 

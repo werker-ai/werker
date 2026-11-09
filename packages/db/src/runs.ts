@@ -111,10 +111,24 @@ export function insert_run_event(
 	);
 }
 
+/** The tenant's connection that new runs use: its oldest. */
+export function default_connection(db: Db, tenant_id: string) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{
+			id: string;
+			adapter: string;
+		}>(
+			'SELECT id, adapter FROM connections ORDER BY created_at LIMIT 1',
+		);
+		return rows[0];
+	});
+}
+
 export function insert_run(
 	db: Db,
 	tenant_id: string,
 	run: {
+		connection_id: string;
 		model_id: string;
 		instructions: string;
 		workflow: WorkflowInput | null;
@@ -123,18 +137,13 @@ export function insert_run(
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
-		const connection = await client.query<{ id: string }>(
-			'SELECT id FROM connections ORDER BY created_at LIMIT 1',
-		);
-		const connection_id = connection.rows[0]?.id;
-		if (!connection_id) throw new Error('Tenant has no connection');
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO runs (tenant_id, connection_id, model_id,
 			                   instructions, workflow, generate)
 			 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
 			[
 				tenant_id,
-				connection_id,
+				run.connection_id,
 				run.model_id,
 				run.instructions,
 				run.workflow,

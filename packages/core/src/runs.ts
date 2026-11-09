@@ -1,8 +1,10 @@
+import { adapter_offers_model } from '@werkerai/connections';
 import {
 	create_db,
 	get_run as db_get_run,
 	list_runs as db_list_runs,
 	read_run_events as db_read_run_events,
+	default_connection,
 	dev_tenant_id,
 	insert_run,
 	local_app_url,
@@ -27,9 +29,10 @@ export function resolve_dev_tenant(db: Database, name: string) {
 /**
  * Queues one agent run (instructions), a workflow (steps), or a
  * workflow generated from a description. A workflow without
- * instructions is described by its step names.
+ * instructions is described by its step names. The run uses the
+ * tenant's default connection, which must offer the model.
  */
-export function queue_run(
+export async function queue_run(
 	db: Database,
 	tenant_id: string,
 	input: {
@@ -40,18 +43,40 @@ export function queue_run(
 		describe?: string;
 	},
 ) {
+	const run = prepare_run(input);
+	const connection = await default_connection(db, tenant_id);
+	if (!connection) throw new Error('Tenant has no connection.');
+	if (!adapter_offers_model(connection.adapter, run.model_id)) {
+		throw new TypeError(
+			`The ${connection.adapter} connection does not offer model ${run.model_id}.`,
+		);
+	}
+	return insert_run(db, tenant_id, {
+		...run,
+		connection_id: connection.id,
+	});
+}
+
+function prepare_run(input: {
+	model_id: string;
+	instructions?: string;
+	steps?: readonly WorkflowStep[];
+	describe?: string;
+}) {
+	const model_id = input.model_id.trim();
+	if (!model_id) throw new TypeError('A model is required.');
 	const description = input.describe?.trim();
 	if (description) {
 		if (input.steps?.length) {
 			throw new TypeError('Give steps or a description, not both.');
 		}
-		return insert_run(db, tenant_id, {
-			model_id: input.model_id,
+		return {
+			model_id,
 			instructions:
 				prepare_workflow_request(description).instructions,
 			workflow: null,
 			generate: true,
-		});
+		};
 	}
 	const steps = (input.steps ?? []).map((step) => ({
 		name: step.name.trim(),
@@ -69,11 +94,12 @@ export function queue_run(
 			? `Workflow: ${steps.map((step) => step.name).join(' -> ')}`
 			: '');
 	const request = prepare_workflow_request(instructions);
-	return insert_run(db, tenant_id, {
-		model_id: input.model_id,
+	return {
+		model_id,
 		instructions: request.instructions,
 		workflow,
-	});
+		generate: false,
+	};
 }
 
 export function list_runs(db: Database, tenant_id: string) {
