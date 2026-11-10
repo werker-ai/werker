@@ -2,11 +2,11 @@
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
+	import RunActions from '#lib/components/run/run-actions.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunResults from '#lib/components/run/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
@@ -14,13 +14,10 @@
 	import { run_plan } from '#lib/run-steps.js';
 	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
-	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import type { RunEvent, RunOutcome } from '@werkerai/domain';
 
 	const run = $derived(await get_run(page.params.id ?? ''));
-	const snapshot = $derived(
-		run.is_workflow ? await get_run_workflow(run.id) : null,
-	);
+	const snapshot = $derived(await get_run_workflow(run.id));
 
 	let events = $state<RunEvent[]>([]);
 	let live = $state<RunOutcome | undefined>();
@@ -29,10 +26,13 @@
 	const stopped = (status: RunOutcome['status']) =>
 		status === 'done' ||
 		status === 'failed' ||
+		status === 'cancelled' ||
 		status === 'needs_input';
 	const finished = $derived(stopped(current.status));
 	// Bumped after an answer, to follow the run again from the start.
 	let stream = $state(0);
+	// Refresh a generated definition once, including after reconnects.
+	let definition_seen: string | null = null;
 	const plan = $derived(run_plan(events, current.status));
 	// The run's steps with their agents, and how far each got.
 	const canvas_steps = $derived(
@@ -63,8 +63,14 @@
 			events.push(event);
 			// Generation has just saved the steps and their agents. Only
 			// while they are missing: a replayed event must not refetch.
-			if (event.kind === 'generated' && !snapshot)
+			if (
+				event.kind === 'generated' &&
+				definition_seen !== id
+			) {
+				definition_seen = id;
 				void get_run_workflow(id).refresh();
+				void get_run(id).refresh();
+			}
 		});
 		source.addEventListener('run-status', (message) => {
 			live = JSON.parse(message.data);
@@ -92,7 +98,13 @@
 		<div class="grid max-w-3xl min-w-0 gap-2">
 			<div class="flex items-center gap-3">
 				<h1 class="text-2xl font-semibold tracking-tight">
-					{run.is_workflow ? runs_copy.workflow : runs_copy.agent}
+					{run.workflow_name ??
+						run.agent_name ??
+						(run.is_generating
+							? runs_copy.planning
+							: run.is_workflow
+								? runs_copy.workflow
+								: runs_copy.agent)}
 				</h1>
 				<RunStatusBadge status={current.status} />
 				{#if !finished}
@@ -114,28 +126,32 @@
 			<p class="whitespace-pre-wrap text-muted-foreground">
 				{run.instructions}
 			</p>
-			{#if run.workflow_id}
+			{#if run.workflow_id || run.agent_id}
 				<p class="text-sm">
 					<span class="text-muted-foreground">
-						{runs_copy.saved_workflow}:
+						{run.workflow_id
+							? runs_copy.saved_workflow
+							: runs_copy.saved_agent}:
 					</span>
 					<a
-						href={`/workflows/${run.workflow_id}`}
+						href={run.workflow_id
+							? `/workflows/${run.workflow_id}`
+							: `/agents/${run.agent_id}`}
 						class="font-medium underline-offset-4 hover:underline"
 					>
-						{run.workflow_name}
+						{run.workflow_name ?? run.agent_name}
 					</a>
 				</p>
 			{/if}
 		</div>
-		<Button
-			variant="outline"
-			size="sm"
-			href={`/new?q=${encodeURIComponent(run.instructions)}`}
-		>
-			<RotateCwIcon />
-			{runs_copy.run_again}
-		</Button>
+		{#if page.data.can_manage_runs}
+			<RunActions
+				run={{ ...run, status: current.status }}
+				onstopped={() => {
+					live = { ...current, status: 'cancelled' };
+				}}
+			/>
+		{/if}
 	</header>
 
 	{#if run.is_workflow && canvas_steps.length > 0}
@@ -200,7 +216,7 @@
 				</Alert.Root>
 			{/if}
 
-			{#if run.is_workflow && (plan.generating || plan.steps.length > 0)}
+			{#if plan.generating || plan.steps.length > 0}
 				<Card.Root class="gap-3 py-4">
 					<Card.Header class="px-4">
 						<Card.Title class="text-sm">{runs_copy.steps}</Card.Title>

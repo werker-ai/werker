@@ -76,14 +76,37 @@ export const run_workflow = form(
 	},
 );
 
-/** Changes an agent's name and standing instructions. */
+/** Runs a saved agent's task with its current standing instructions. */
+export const run_agent = form(
+	v.object({
+		agent_id: v.string(),
+		model_id: v.pipe(v.string(), v.minLength(1)),
+	}),
+	async ({ agent_id, model_id }) => {
+		const membership = membership_for('run:agent');
+		let run_id: string;
+		try {
+			run_id = await queue_run(db, membership.tenant_id, {
+				agent_id,
+				model_id,
+			});
+		} catch (failure) {
+			if (failure instanceof TypeError) invalid(failure.message);
+			throw failure;
+		}
+		redirect(303, `/runs/${run_id}`);
+	},
+);
+
+/** Changes an agent's name, task and standing instructions. */
 export const update_agent = form(
 	v.object({
 		agent_id: v.pipe(v.string(), v.minLength(1)),
 		name: v.pipe(v.string(), v.trim(), v.minLength(1)),
 		instructions: v.pipe(v.string(), v.trim(), v.minLength(1)),
+		task: v.pipe(v.string(), v.trim(), v.minLength(1)),
 	}),
-	async ({ agent_id, name, instructions }) => {
+	async ({ agent_id, name, instructions, task }) => {
 		const membership = membership_for('update:agent');
 		let updated: boolean;
 		try {
@@ -91,7 +114,7 @@ export const update_agent = form(
 				db,
 				membership.tenant_id,
 				agent_id,
-				{ name, instructions },
+				{ name, instructions, task },
 			);
 		} catch (failure) {
 			if (failure instanceof TypeError) invalid(failure.message);

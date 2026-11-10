@@ -1,17 +1,31 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/page-header.svelte';
+	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import { agents_copy, product } from '#lib/messaging.js';
+	import { get_run_models } from '#lib/runs.remote.js';
 	import { get_agent, update_agent } from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
 
-	const agent = $derived(await get_agent(page.params.id ?? ''));
+	const [agent, models] = $derived(
+		await Promise.all([
+			get_agent(page.params.id ?? ''),
+			get_run_models(),
+		]),
+	);
 	const { fields } = update_agent;
+	const dirty = $derived(
+		(fields.name.value() ?? agent.name).trim() !== agent.name ||
+			(fields.instructions.value() ?? agent.instructions).trim() !==
+				agent.instructions ||
+			(fields.task.value() ?? agent.task).trim() !== agent.task,
+	);
 </script>
 
 <svelte:head>
@@ -22,7 +36,18 @@
 	<PageHeader
 		title={agent.name}
 		description={agents_copy.description}
-	/>
+	>
+		{#snippet actions()}
+			{#if page.data.can_manage_runs}
+				<RunWorkflowForm
+					agent_id={agent.id}
+					{models}
+					step_count={1}
+					{dirty}
+				/>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<Card.Root>
 		<Card.Content>
@@ -55,18 +80,28 @@
 								id="agent-instructions"
 								rows={8}
 								{...fields.instructions.as('text')}
-								value={fields.instructions.value() ??
-									agent.instructions}
+								value={fields.instructions.value() ?? agent.instructions}
 							/>
 							<Field.Description>
 								{agents_copy.instructions_description}
 							</Field.Description>
 						</Field.Field>
+						<Field.Field>
+							<Field.Label for="agent-task">
+								{agents_copy.task}
+							</Field.Label>
+							<Textarea
+								id="agent-task"
+								rows={4}
+								{...fields.task.as('text')}
+								value={fields.task.value() ?? agent.task}
+							/>
+							<Field.Description>
+								{agents_copy.task_description}
+							</Field.Description>
+						</Field.Field>
 						<div class="flex items-center gap-3">
-							<Button
-								type="submit"
-								disabled={update_agent.pending > 0}
-							>
+							<Button type="submit" disabled={update_agent.pending > 0}>
 								{update_agent.pending > 0
 									? agents_copy.saving
 									: agents_copy.save}
@@ -75,6 +110,35 @@
 					</Field.Group>
 				</form>
 			{/key}
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>{agents_copy.recent_runs}</Card.Title>
+		</Card.Header>
+		<Card.Content>
+			{#if agent.runs.length === 0}
+				<p class="text-sm text-muted-foreground">
+					{agents_copy.no_runs}
+				</p>
+			{:else}
+				<ul class="divide-y rounded-lg border">
+					{#each agent.runs as run (run.id)}
+						<li>
+							<a
+								href={`/runs/${run.id}`}
+								class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent"
+							>
+								<RunStatusBadge status={run.status} />
+								<span class="truncate text-muted-foreground">
+									{run.instructions}
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 

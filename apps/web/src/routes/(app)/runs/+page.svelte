@@ -6,18 +6,43 @@
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
-	import { get_runs } from '#lib/runs.remote.js';
+	import { can_stop_run, run_edit_href } from '#lib/run-actions.js';
+	import {
+		cancel_run,
+		get_runs,
+		rerun_run,
+	} from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { RunSummary } from '@werkerai/domain';
 
 	const data = $derived(await get_runs());
+	let failure = $state('');
+	let pending = $state(false);
+	async function perform(work: () => Promise<unknown>) {
+		pending = true;
+		failure = '';
+		try {
+			await work();
+		} catch (error) {
+			failure =
+				error instanceof Error ? error.message : String(error);
+		} finally {
+			pending = false;
+		}
+	}
 
 	const kind = (run: RunSummary) =>
-		run.is_workflow ? runs_copy.workflow : runs_copy.agent;
+		run.is_generating
+			? runs_copy.planning
+			: run.is_workflow
+				? runs_copy.workflow
+				: runs_copy.agent;
 	const date_time = (value: string) =>
 		new Date(value).toLocaleString(undefined, {
 			dateStyle: 'medium',
@@ -71,11 +96,39 @@
 			label: runs_copy.open_new_tab,
 			run: () => window.open(`/runs/${run.id}`, '_blank', 'noopener'),
 		},
-		{
-			label: runs_copy.run_again,
-			run: () =>
-				goto(`/new?q=${encodeURIComponent(run.instructions)}`),
-		},
+		...(page.data.can_manage_runs && run_edit_href(run)
+			? [
+					{
+						label: run.workflow_id
+							? runs_copy.edit_workflow
+							: runs_copy.edit_agent,
+						run: () => goto(run_edit_href(run)!),
+					},
+					{
+						label: runs_copy.run_again,
+						disabled: pending,
+						run: () =>
+							perform(async () =>
+								goto(`/runs/${await rerun_run(run.id)}`),
+							),
+					},
+				]
+			: []),
+		...(page.data.can_manage_runs && can_stop_run(run.status)
+			? [
+					{
+						label: runs_copy.stop,
+						destructive: true,
+						disabled: pending,
+						confirm: {
+							title: runs_copy.stop,
+							description: runs_copy.stop_description,
+							action: runs_copy.stop,
+						},
+						run: () => perform(() => cancel_run(run.id)),
+					},
+				]
+			: []),
 		{
 			label: runs_copy.copy_id,
 			run: () => navigator.clipboard.writeText(run.id),
@@ -92,6 +145,12 @@
 		title={runs_copy.title}
 		description={data.tenant_name}
 	/>
+
+	{#if failure}
+		<Alert.Root variant="destructive">
+			<Alert.Description>{failure}</Alert.Description>
+		</Alert.Root>
+	{/if}
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable

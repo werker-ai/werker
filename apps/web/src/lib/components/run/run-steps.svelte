@@ -15,6 +15,7 @@
 		done: CircleCheckIcon,
 		failed: CircleXIcon,
 		needs_input: MessageCircleQuestionMarkIcon,
+		cancelled: CircleDashedIcon,
 	};
 	const colours: Record<StepState, string> = {
 		pending: 'text-muted-foreground',
@@ -22,6 +23,7 @@
 		done: 'text-emerald-600 dark:text-emerald-400',
 		failed: 'text-destructive',
 		needs_input: 'text-amber-600 dark:text-amber-400',
+		cancelled: 'text-muted-foreground',
 	};
 </script>
 

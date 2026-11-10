@@ -1,12 +1,7 @@
-<script lang="ts" module>
-	export type ComposerKind = 'auto' | 'agent' | 'workflow';
-</script>
-
 <script lang="ts">
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Command from '#lib/components/ui/command/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { new_copy } from '#lib/messaging.js';
 	import type { queue_run } from '#lib/runs.remote.js';
@@ -32,11 +27,9 @@
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 
 	const fields = $derived(form.fields);
-	const kinds: ComposerKind[] = ['auto', 'agent', 'workflow'];
 	const description = $derived(
 		String(fields.description.value() ?? ''),
 	);
-	const kind = $derived<ComposerKind>(fields.kind.value() ?? 'auto');
 	// No default model setting yet, so start on the first offered.
 	const model_id = $derived(
 		fields.model_id.value() || (models[0]?.id ?? ''),
@@ -84,46 +77,8 @@
 		</p>
 	{/each}
 	<input {...fields.model_id.as('hidden', model_id)} />
-	<input {...fields.kind.as('hidden', kind)} />
 
 	<div class="flex items-center gap-1 px-2 pb-2">
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button
-						variant="ghost"
-						size="sm"
-						class="text-muted-foreground"
-						{...props}
-					>
-						{new_copy.kinds[kind].label}
-						<ChevronDownIcon class="opacity-50" />
-					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start" class="w-56">
-				<DropdownMenu.Label class="text-xs text-muted-foreground">
-					{new_copy.kind}
-				</DropdownMenu.Label>
-				<DropdownMenu.RadioGroup
-					value={kind}
-					onValueChange={(value) =>
-						fields.kind.set(value as ComposerKind)}
-				>
-					{#each kinds as value (value)}
-						<DropdownMenu.RadioItem {value}>
-							<div class="grid">
-								<span>{new_copy.kinds[value].label}</span>
-								<span class="text-xs text-muted-foreground">
-									{new_copy.kinds[value].description}
-								</span>
-							</div>
-						</DropdownMenu.RadioItem>
-					{/each}
-				</DropdownMenu.RadioGroup>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-
 		<Popover.Root bind:open={model_open}>
 			<Popover.Trigger>
 				{#snippet child({ props })}

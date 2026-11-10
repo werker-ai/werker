@@ -5,7 +5,8 @@ export type StepState =
 	| 'running'
 	| 'done'
 	| 'failed'
-	| 'needs_input';
+	| 'needs_input'
+	| 'cancelled';
 
 export type RunStep = {
 	readonly index: number;
@@ -111,11 +112,20 @@ export function run_plan(
 	}
 
 	// A finished run leaves nothing running.
-	if (status === 'done' || status === 'failed') {
+	if (
+		status === 'done' ||
+		status === 'failed' ||
+		status === 'cancelled'
+	) {
 		generating = false;
 		for (const found of steps.values())
-			if (found.state === 'running')
-				found.state = status === 'done' ? 'done' : 'failed';
+			if (
+				found.state === 'running' ||
+				(status === 'cancelled' && found.state === 'needs_input')
+			) {
+				found.state = status;
+				if (status === 'cancelled') found.error = null;
+			}
 	}
 
 	return {

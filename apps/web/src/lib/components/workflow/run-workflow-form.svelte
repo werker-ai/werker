@@ -3,12 +3,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { workflows_copy } from '#lib/messaging.js';
-	import { run_workflow } from '#lib/workflows.remote.js';
+	import { run_agent, run_workflow } from '#lib/workflows.remote.js';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { RunModel } from '@werkerai/domain';
 
 	type Props = {
-		workflow_id: string;
+		workflow_id?: string;
+		agent_id?: string;
 		/** Chat models the tenant's connections offer, oldest first. */
 		models: readonly RunModel[];
 		step_count: number;
@@ -18,12 +19,15 @@
 
 	let {
 		workflow_id,
+		agent_id,
 		models,
 		step_count,
 		dirty = false,
 	}: Props = $props();
 
-	const { fields } = run_workflow;
+	// Agents and workflows share model selection and execution controls.
+	const run_form = $derived(agent_id ? run_agent : run_workflow);
+	const fields = $derived(run_form.fields);
 	// No default model setting yet, so start on the first offered.
 	const model_id = $derived(
 		fields.model_id.value() || (models[0]?.id ?? ''),
@@ -31,8 +35,16 @@
 	const model = $derived(models.find((m) => m.id === model_id));
 </script>
 
-<form {...run_workflow} class="flex flex-wrap items-center gap-2">
-	<input {...fields.workflow_id.as('hidden', workflow_id)} />
+<form {...run_form} class="flex flex-wrap items-center gap-2">
+	{#if agent_id}
+		<input
+			{...run_agent.fields.agent_id.as('hidden', agent_id)}
+		/>
+	{:else}
+		<input
+			{...run_workflow.fields.workflow_id.as('hidden', workflow_id ?? '')}
+		/>
+	{/if}
 	<input {...fields.model_id.as('hidden', model_id)} />
 	<Select.Root
 		type="single"
@@ -59,10 +71,10 @@
 		disabled={dirty ||
 			!model ||
 			step_count === 0 ||
-			run_workflow.pending > 0}
+			run_form.pending > 0}
 	>
 		<PlayIcon />
-		{run_workflow.pending > 0
+		{run_form.pending > 0
 			? workflows_copy.running
 			: workflows_copy.run}
 	</Button>

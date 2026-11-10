@@ -77,6 +77,27 @@ describe('run_plan', () => {
 		]);
 	});
 
+	it('stopping clears generation and settles active or waiting steps without losing completed work', () => {
+		expect(
+			run_plan([event('step', 'generating workflow')], 'cancelled')
+				.generating,
+		).toBe(false);
+		const plan = run_plan(
+			[
+				event('generated', '1. fetch: Fetch.\n2. write: Write.'),
+				event('step', 'step 1 "fetch" done'),
+				event('step', 'step 2 "write" needs input: Which website?'),
+			],
+			'cancelled',
+		);
+		expect(
+			plan.steps.map((step) => [step.state, step.error]),
+		).toEqual([
+			['done', null],
+			['cancelled', null],
+		]);
+	});
+
 	it('gives agent runs no steps', () => {
 		expect(
 			run_plan(

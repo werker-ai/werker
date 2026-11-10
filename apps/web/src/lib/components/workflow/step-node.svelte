@@ -44,11 +44,13 @@
 			class="absolute -top-2.5 -right-2.5 flex size-5 items-center justify-center rounded-full text-white {state ===
 			'done'
 				? 'bg-emerald-500'
-				: state === 'running'
-					? 'bg-violet-500'
-					: state === 'needs_input'
-						? 'bg-amber-500'
-						: 'bg-destructive'}"
+				: state === 'cancelled'
+					? 'bg-muted-foreground'
+					: state === 'running'
+						? 'bg-violet-500'
+						: state === 'needs_input'
+							? 'bg-amber-500'
+							: 'bg-destructive'}"
 		>
 			{#if state === 'done'}
 				<CheckIcon class="size-3" strokeWidth={3} />

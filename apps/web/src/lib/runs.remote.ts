@@ -1,12 +1,15 @@
+import { runs_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
-import { form, getRequestEvent, query } from '$app/server';
+import { command, form, getRequestEvent, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import {
 	answer_run as core_answer_run,
+	cancel_run as core_cancel_run,
 	get_run as core_get_run,
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
+	rerun_run as core_rerun_run,
 	get_instance_settings,
 	list_run_models,
 	list_runs,
@@ -98,38 +101,24 @@ export const get_capabilities = query(async () => {
 	].sort();
 });
 
-/**
- * Queues a run in the active tenant, then opens it.
- * - `workflow` and `auto`: Werker generates the workflow's steps from
- *   the description (the generator decides how many; one step is an
- *   agent). `auto` is the same as `workflow` for now.
- * - `agent`: one agent runs with the description as its instructions.
- * A model no connection offers is refused before anything is queued.
- */
+/** Describes the work; generation chooses and saves an agent or workflow, then runs it. */
 export const queue_run = form(
 	v.object({
 		description: v.pipe(v.string(), v.trim(), v.minLength(1)),
 		model_id: v.pipe(v.string(), v.minLength(1)),
-		kind: v.optional(
-			v.picklist(['auto', 'agent', 'workflow']),
-			'auto',
-		),
 	}),
-	async ({ description, model_id, kind }) => {
+	async ({ description, model_id }) => {
 		const membership = require_permission(
 			getRequestEvent(),
-			kind === 'agent' ? 'run:agent' : 'run:workflow',
+			'run:workflow',
 			{ redirect_to_sign_in: false },
 		);
 		let run_id: string;
 		try {
-			run_id = await core_queue_run(
-				db,
-				membership.tenant_id,
-				kind === 'agent'
-					? { model_id, instructions: description }
-					: { model_id, describe: description },
-			);
+			run_id = await core_queue_run(db, membership.tenant_id, {
+				model_id,
+				describe: description,
+			});
 		} catch (failure) {
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
@@ -137,6 +126,40 @@ export const queue_run = form(
 		redirect(303, `/runs/${run_id}`);
 	},
 );
+
+/** Executes the linked definition with its current edits and the same model. */
+export const rerun_run = command(v.string(), async (id) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{ redirect_to_sign_in: false },
+	);
+	const run = await core_get_run(db, membership.tenant_id, id);
+	if (!run) error(404, 'Not found');
+	require_permission(
+		getRequestEvent(),
+		run.is_workflow ? 'run:workflow' : 'run:agent',
+		{ redirect_to_sign_in: false },
+	);
+	try {
+		return await core_rerun_run(db, membership.tenant_id, id);
+	} catch (failure) {
+		if (failure instanceof TypeError) error(400, failure.message);
+		throw failure;
+	}
+});
+
+/** Stops an execution, without deleting its definition or results. */
+export const cancel_run = command(v.string(), async (id) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'update:run',
+		{ redirect_to_sign_in: false },
+	);
+	if (!(await core_cancel_run(db, membership.tenant_id, id)))
+		error(409, runs_copy.inactive);
+	await Promise.all([get_run(id).refresh(), get_runs().refresh()]);
+});
 
 /** A run's step reports, oldest first, each with its files. */
 export const get_run_steps = query(v.string(), async (id) => {

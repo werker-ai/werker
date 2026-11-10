@@ -14,6 +14,7 @@
 		done: 'default',
 		failed: 'destructive',
 		needs_input: 'outline',
+		cancelled: 'outline',
 	};
 </script>
 
