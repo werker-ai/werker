@@ -59,19 +59,20 @@ export async function queue_run(
 ) {
 	if (input.workflow_id && input.agent_id)
 		throw new TypeError('Choose an agent or a workflow, not both.');
-	const run = input.agent_id
-		? await prepare_agent_run(
-				db,
-				tenant_id,
-				input.model_id,
-				input.agent_id,
-			)
-		: input.workflow_id
-			? await prepare_saved_run(db, tenant_id, {
-					model_id: input.model_id,
-					workflow_id: input.workflow_id,
-				})
-			: prepare_run(input);
+	let run;
+	if (input.agent_id)
+		run = await prepare_agent_run(
+			db,
+			tenant_id,
+			input.model_id,
+			input.agent_id,
+		);
+	else if (input.workflow_id)
+		run = await prepare_saved_run(db, tenant_id, {
+			model_id: input.model_id,
+			workflow_id: input.workflow_id,
+		});
+	else run = prepare_run(input);
 	const connections = await list_connections(db, tenant_id);
 	if (!connections.length)
 		throw new Error('Tenant has no connection.');

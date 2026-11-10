@@ -40,7 +40,7 @@
 		description={agents_copy.description}
 	>
 		{#snippet actions()}
-			{#if page.data.can_manage_runs}
+			{#if page.data.run_permissions.run_agent}
 				<RunWorkflowForm
 					agent_id={agent.id}
 					{models}

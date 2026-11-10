@@ -10,7 +10,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
-	import { can_stop_run, run_edit_href } from '#lib/run-actions.js';
+	import {
+		can_rerun_run,
+		can_stop_run,
+		run_edit_href,
+		run_kind_label,
+	} from '#lib/run-actions.js';
 	import {
 		cancel_run,
 		get_runs,
@@ -37,12 +42,6 @@
 		}
 	}
 
-	const kind = (run: RunSummary) =>
-		run.is_generating
-			? runs_copy.planning
-			: run.is_workflow
-				? runs_copy.workflow
-				: runs_copy.agent;
 	const date_time = (value: string) =>
 		new Date(value).toLocaleString(undefined, {
 			dateStyle: 'medium',
@@ -53,9 +52,9 @@
 		{
 			key: 'kind',
 			label: runs_copy.kind,
-			text: kind,
-			sort: kind,
-			filter: kind,
+			text: run_kind_label,
+			sort: run_kind_label,
+			filter: run_kind_label,
 			class: 'hidden sm:table-cell',
 			cell_class: 'font-medium',
 		},
@@ -90,20 +89,28 @@
 		},
 	];
 
+	const edit_actions = (run: RunSummary): RowAction[] => {
+		const href = run_edit_href(run);
+		if (!href) return [];
+		return [
+			{
+				label: run.workflow_id
+					? runs_copy.edit_workflow
+					: runs_copy.edit_agent,
+				run: () => goto(href),
+			},
+		];
+	};
+
 	const row_actions = (run: RunSummary): RowAction[] => [
 		{ label: runs_copy.open, run: () => goto(`/runs/${run.id}`) },
 		{
 			label: runs_copy.open_new_tab,
 			run: () => window.open(`/runs/${run.id}`, '_blank', 'noopener'),
 		},
-		...(page.data.can_manage_runs && run_edit_href(run)
+		...edit_actions(run),
+		...(can_rerun_run(run, page.data.run_permissions)
 			? [
-					{
-						label: run.workflow_id
-							? runs_copy.edit_workflow
-							: runs_copy.edit_agent,
-						run: () => goto(run_edit_href(run)!),
-					},
 					{
 						label: runs_copy.run_again,
 						disabled: pending,
@@ -114,7 +121,7 @@
 					},
 				]
 			: []),
-		...(page.data.can_manage_runs && can_stop_run(run.status)
+		...(page.data.run_permissions.stop && can_stop_run(run.status)
 			? [
 					{
 						label: runs_copy.stop,

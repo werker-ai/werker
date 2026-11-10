@@ -1,7 +1,7 @@
 <script lang="ts">
+	import ModelPicker from '#lib/components/model-picker.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { run_agent, run_workflow } from '#lib/workflows.remote.js';
 	import PlayIcon from '@lucide/svelte/icons/play';
@@ -54,24 +54,12 @@
 		/>
 	{/if}
 	<input {...fields.model_id.as('hidden', model_id)} />
-	<Select.Root
-		type="single"
+	<ModelPicker
+		{models}
 		value={model_id}
-		onValueChange={(value) => fields.model_id.set(value)}
-	>
-		<Select.Trigger
-			size="sm"
-			class="max-w-56"
-			aria-label={workflows_copy.model}
-		>
-			{model?.label ?? workflows_copy.model}
-		</Select.Trigger>
-		<Select.Content>
-			{#each models as item (item.id)}
-				<Select.Item value={item.id} label={item.label} />
-			{/each}
-		</Select.Content>
-	</Select.Root>
+		variant="outline"
+		onselect={(id) => fields.model_id.set(id)}
+	/>
 	<Button
 		type="submit"
 		size="sm"

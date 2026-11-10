@@ -1,4 +1,26 @@
+import { runs_copy } from '#lib/messaging.js';
 import type { RunStatus, RunSummary } from '@werkerai/domain';
+
+/** What the signed-in member may do with runs, from the layout. */
+export type RunPermissions = {
+	readonly stop: boolean;
+	readonly run_agent: boolean;
+	readonly run_workflow: boolean;
+};
+
+/**
+ * Run again repeats the saved definition, or an older run's snapshot.
+ * A run still being planned has neither yet.
+ */
+export function can_rerun_run(
+	run: Pick<RunSummary, 'is_generating' | 'is_workflow'>,
+	permissions: RunPermissions,
+) {
+	if (run.is_generating) return false;
+	return run.is_workflow
+		? permissions.run_workflow
+		: permissions.run_agent;
+}
 
 export function can_stop_run(status: RunStatus) {
 	return (
@@ -12,9 +34,15 @@ export function can_stop_run(status: RunStatus) {
 export function run_edit_href(
 	run: Pick<RunSummary, 'agent_id' | 'workflow_id'>,
 ) {
-	return run.workflow_id
-		? `/workflows/${run.workflow_id}/builder`
-		: run.agent_id
-			? `/agents/${run.agent_id}`
-			: undefined;
+	if (run.workflow_id) return `/workflows/${run.workflow_id}/builder`;
+	if (run.agent_id) return `/agents/${run.agent_id}`;
+	return undefined;
+}
+
+/** What a run executes: still being planned, a workflow, or an agent. */
+export function run_kind_label(
+	run: Pick<RunSummary, 'is_generating' | 'is_workflow'>,
+) {
+	if (run.is_generating) return runs_copy.planning;
+	return run.is_workflow ? runs_copy.workflow : runs_copy.agent;
 }

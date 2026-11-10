@@ -17,5 +17,13 @@
 	Next run
 </Button>
 {#key run.id}
-	<RunView {run} snapshot={null} can_manage_runs={false} />
+	<RunView
+		{run}
+		snapshot={null}
+		permissions={{
+			stop: false,
+			run_agent: false,
+			run_workflow: false,
+		}}
+	/>
 {/key}

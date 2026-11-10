@@ -114,12 +114,16 @@
 				draft[model.id] !== model.allowed,
 		),
 	);
-	const availability = (model: TenantModel) =>
-		model.available === null
-			? admin_copy.unchecked
-			: model.available
-				? admin_copy.available
-				: admin_copy.unavailable;
+	const availability = (model: TenantModel) => {
+		if (model.available === null) return admin_copy.unchecked;
+		return model.available
+			? admin_copy.available
+			: admin_copy.unavailable;
+	};
+	const availability_variant = (model: TenantModel) => {
+		if (model.available === null) return 'outline';
+		return model.available ? 'secondary' : 'destructive';
+	};
 	const when = (value: string) =>
 		new Date(value).toLocaleString(undefined, {
 			dateStyle: 'medium',
@@ -504,13 +508,7 @@
 								{/if}
 							</div>
 						{:else if column === 'availability'}
-							<Badge
-								variant={model.available === false
-									? 'destructive'
-									: model.available
-										? 'secondary'
-										: 'outline'}
-							>
+							<Badge variant={availability_variant(model)}>
 								{availability(model)}
 							</Badge>
 						{/if}

@@ -15,12 +15,12 @@
 		2: 'text-lg font-semibold tracking-tight',
 		3: 'text-base font-semibold',
 	};
+	const align_classes: Record<string, string> = {
+		right: 'text-end',
+		center: 'text-center',
+	};
 	const align_class = (align: Tokens.TableCell['align']) =>
-		align === 'right'
-			? 'text-end'
-			: align === 'center'
-				? 'text-center'
-				: '';
+		(align && align_classes[align]) ?? '';
 	// Fenced code in languages the highlighter knows; others stay plain.
 	// Child tokens; marked's generic token type hides them otherwise.
 	const kids = (token: Token): Token[] =>

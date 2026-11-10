@@ -24,7 +24,11 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 			has_permission(membership, 'configure:settings') ||
 			locals.user.instance_admin,
 		instance_admin: locals.user.instance_admin,
-		can_manage_runs: has_permission(membership, 'update:run'),
+		run_permissions: {
+			stop: has_permission(membership, 'update:run'),
+			run_agent: has_permission(membership, 'run:agent'),
+			run_workflow: has_permission(membership, 'run:workflow'),
+		},
 		// For shortcut labels: ⌘ on Apple devices, Ctrl elsewhere.
 		apple: is_apple(request.headers.get('user-agent')),
 	};

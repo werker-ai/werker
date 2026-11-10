@@ -1,13 +1,11 @@
 <script lang="ts">
+	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { new_copy } from '#lib/messaging.js';
 	import type { queue_run } from '#lib/runs.remote.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { RunModel } from '@werkerai/domain';
 
@@ -16,14 +14,13 @@
 		models,
 		capabilities = [],
 	}: {
-		/** The remote form; it holds the description, model and kind. */
+		/** The remote form; it holds the description and model. */
 		form: typeof queue_run;
 		models: readonly RunModel[];
 		/** Tools every run can use, as `name@version`. */
 		capabilities?: readonly string[];
 	} = $props();
 
-	let model_open = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 
 	const fields = $derived(form.fields);
@@ -35,9 +32,6 @@
 		fields.model_id.value() || (models[0]?.id ?? ''),
 	);
 	const model = $derived(models.find((m) => m.id === model_id));
-	const adapters = $derived([
-		...new Set(models.map((m) => m.adapter)),
-	]);
 	const issues = $derived(fields.allIssues() ?? []);
 	const can_submit = $derived(
 		description.trim().length > 0 && !!model && form.pending === 0,
@@ -79,61 +73,12 @@
 	<input {...fields.model_id.as('hidden', model_id)} />
 
 	<div class="flex items-center gap-1 px-2 pb-2">
-		<Popover.Root bind:open={model_open}>
-			<Popover.Trigger>
-				{#snippet child({ props })}
-					<Button
-						variant="ghost"
-						size="sm"
-						class="max-w-56 text-muted-foreground"
-						{...props}
-					>
-						<span class="truncate"
-							>{model?.label ?? new_copy.model}</span
-						>
-						<ChevronDownIcon class="opacity-50" />
-					</Button>
-				{/snippet}
-			</Popover.Trigger>
-			<Popover.Content
-				align="start"
-				class="w-72 p-0"
-				onCloseAutoFocus={(event) => {
-					// Back to typing, not to the model button.
-					event.preventDefault();
-					textarea?.focus();
-				}}
-			>
-				<Command.Root>
-					<Command.Input placeholder={new_copy.search_models} />
-					<Command.List>
-						<Command.Empty>
-							{models.length === 0
-								? new_copy.no_models
-								: new_copy.no_matching_models}
-						</Command.Empty>
-						{#each adapters as adapter (adapter)}
-							<Command.Group heading={adapter}>
-								{#each models.filter((m) => m.adapter === adapter) as item (item.id)}
-									<Command.Item
-										value={`${item.label} ${item.adapter} ${item.id}`}
-										onSelect={() => {
-											fields.model_id.set(item.id);
-											model_open = false;
-										}}
-									>
-										<CheckIcon
-											class={item.id === model_id ? '' : 'invisible'}
-										/>
-										{item.label}
-									</Command.Item>
-								{/each}
-							</Command.Group>
-						{/each}
-					</Command.List>
-				</Command.Root>
-			</Popover.Content>
-		</Popover.Root>
+		<ModelPicker
+			{models}
+			value={model_id}
+			onselect={(id) => fields.model_id.set(id)}
+			onclose={() => textarea?.focus()}
+		/>
 
 		{#if capabilities.length > 0}
 			<Popover.Root>

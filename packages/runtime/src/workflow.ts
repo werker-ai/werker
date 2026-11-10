@@ -128,12 +128,10 @@ function failure_reason(settled: {
 	reason?: unknown;
 	detail?: unknown;
 }) {
-	const reason =
-		typeof settled.reason === 'string' && settled.reason
-			? settled.reason
-			: settled.reason
-				? JSON.stringify(settled.reason)
-				: settled.status;
+	let reason = settled.status;
+	if (typeof settled.reason === 'string' && settled.reason)
+		reason = settled.reason;
+	else if (settled.reason) reason = JSON.stringify(settled.reason);
 	if (settled.detail === undefined || settled.detail === null)
 		return reason;
 	const detail =
@@ -312,22 +310,15 @@ export function workflow_extension({
 	>({
 		name: workflow_task_kind,
 		version: 3,
-		initial: (input) =>
-			input.resume && input.steps?.length
-				? {
-						phase: 'step',
-						steps: input.steps,
-						index: input.resume.index,
-						outputs: input.resume.outputs,
-					}
-				: input.steps?.length
-					? {
-							phase: 'step',
-							steps: input.steps,
-							index: 0,
-							outputs: [],
-						}
-					: { phase: 'generate' },
+		initial: (input): Checkpoint => {
+			if (!input.steps?.length) return { phase: 'generate' };
+			return {
+				phase: 'step',
+				steps: input.steps,
+				index: input.resume?.index ?? 0,
+				outputs: input.resume?.outputs ?? [],
+			};
+		},
 		phases: {
 			generate: async (task, runtime, context: Context) => {
 				const checkpoint = task.state.checkpoint;

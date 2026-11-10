@@ -41,6 +41,10 @@ The policy is `tools/checks/policy.ts`.
 - `$effect` is not used in `apps/web/src/`: derive state with
   `$derived`, update it in event handlers, and set up DOM or library
   work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).
+- Nested ternaries: outside `vendored_paths`, a ternary cannot sit
+  directly in another ternary's condition or branch, in scripts or
+  Svelte template expressions. Use if/return, `$derived.by`, `{#if}`
+  blocks or a lookup object (`tools/checks/ternaries.ts`).
 
 These checks establish package responsibility and import direction.
 They do not impose workflow semantics, runtime limits, or provider

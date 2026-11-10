@@ -24,24 +24,35 @@ const run: RunSummary = {
 	workflow_id: null,
 	workflow_name: null,
 };
+const permissions = {
+	stop: true,
+	run_agent: true,
+	run_workflow: true,
+};
+const confirm_stop = () =>
+	page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: 'Stop run' })
+		.click();
 beforeEach(() => {
 	vi.resetAllMocks();
 });
 
 test('waiting agents offer edit, rerun and stop; stop acts on this execution', async () => {
 	const onstopped = vi.fn();
-	await render(RunActions, { run, onstopped });
+	await render(RunActions, { run, permissions, onstopped });
 	await expect
 		.element(page.getByRole('link', { name: 'Edit agent' }))
 		.toHaveAttribute('href', '/agents/agent');
 	await page.getByRole('button', { name: 'Stop run' }).click();
+	await confirm_stop();
 	expect(cancel_run).toHaveBeenCalledWith('run');
 	expect(onstopped).toHaveBeenCalledOnce();
 });
 
 test('run again executes the definition and navigates to the new execution, not New', async () => {
 	vi.mocked(rerun_run).mockResolvedValue('next-run');
-	await render(RunActions, { run, onstopped: vi.fn() });
+	await render(RunActions, { run, permissions, onstopped: vi.fn() });
 	await page.getByRole('button', { name: 'Run again' }).click();
 	expect(rerun_run).toHaveBeenCalledWith('run');
 	expect(goto).toHaveBeenCalledWith('/runs/next-run');
@@ -50,6 +61,7 @@ test('run again executes the definition and navigates to the new execution, not 
 test('stopped runs cannot be stopped again but their definition can still be edited', async () => {
 	await render(RunActions, {
 		run: { ...run, status: 'cancelled' },
+		permissions,
 		onstopped: vi.fn(),
 	});
 	await expect
@@ -65,10 +77,42 @@ test('failed stop requests remain visible and do not pretend the run stopped', a
 	vi.mocked(cancel_run).mockRejectedValue(
 		new Error('No longer active'),
 	);
-	await render(RunActions, { run, onstopped });
+	await render(RunActions, { run, permissions, onstopped });
 	await page.getByRole('button', { name: 'Stop run' }).click();
+	await confirm_stop();
 	await expect
 		.element(page.getByRole('alert'))
 		.toHaveTextContent('No longer active');
 	expect(onstopped).not.toHaveBeenCalled();
+});
+
+test('stop asks first; cancelling the confirmation leaves the run alone', async () => {
+	await render(RunActions, { run, permissions, onstopped: vi.fn() });
+	await page.getByRole('button', { name: 'Stop run' }).click();
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: 'Cancel' })
+		.click();
+	expect(cancel_run).not.toHaveBeenCalled();
+});
+
+test("actions follow the member's permissions", async () => {
+	await render(RunActions, {
+		run,
+		permissions: {
+			stop: false,
+			run_agent: false,
+			run_workflow: true,
+		},
+		onstopped: vi.fn(),
+	});
+	await expect
+		.element(page.getByRole('link', { name: 'Edit agent' }))
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('button', { name: 'Run again' }))
+		.not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('button', { name: 'Stop run' }))
+		.not.toBeInTheDocument();
 });

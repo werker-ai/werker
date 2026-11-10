@@ -408,7 +408,7 @@ CREATE INDEX workflow_steps_agent_idx ON workflow_steps (agent_id);
 
 ALTER TABLE runs
 	ADD COLUMN workflow_id uuid REFERENCES workflows (id) ON DELETE SET NULL,
-	ADD COLUMN agent_id uuid REFERENCES agents (id);
+	ADD COLUMN agent_id uuid REFERENCES agents (id) ON DELETE SET NULL;
 
 CREATE INDEX runs_agent_idx ON runs (agent_id, queued_at DESC);
 

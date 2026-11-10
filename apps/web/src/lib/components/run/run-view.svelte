@@ -11,6 +11,10 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
 	import { product, runs_copy } from '#lib/messaging.js';
+	import {
+		run_kind_label,
+		type RunPermissions,
+	} from '#lib/run-actions.js';
 	import { run_plan } from '#lib/run-steps.js';
 	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
 	import type {
@@ -23,11 +27,11 @@
 	let {
 		run,
 		snapshot,
-		can_manage_runs,
+		permissions,
 	}: {
 		run: RunDetail;
 		snapshot: WorkflowInput | null;
-		can_manage_runs: boolean;
+		permissions: RunPermissions;
 	} = $props();
 
 	let events = $state<RunEvent[]>([]);
@@ -108,13 +112,7 @@
 		<div class="grid max-w-3xl min-w-0 gap-2">
 			<div class="flex items-center gap-3">
 				<h1 class="text-2xl font-semibold tracking-tight">
-					{run.workflow_name ??
-						run.agent_name ??
-						(run.is_generating
-							? runs_copy.planning
-							: run.is_workflow
-								? runs_copy.workflow
-								: runs_copy.agent)}
+					{run.workflow_name ?? run.agent_name ?? run_kind_label(run)}
 				</h1>
 				<RunStatusBadge status={current.status} />
 				{#if !finished}
@@ -154,14 +152,13 @@
 				</p>
 			{/if}
 		</div>
-		{#if can_manage_runs}
-			<RunActions
-				run={{ ...run, status: current.status }}
-				onstopped={() => {
-					live = { ...current, status: 'cancelled' };
-				}}
-			/>
-		{/if}
+		<RunActions
+			run={{ ...run, status: current.status }}
+			{permissions}
+			onstopped={() => {
+				live = { ...current, status: 'cancelled' };
+			}}
+		/>
 	</header>
 
 	{#if run.is_workflow && canvas_steps.length > 0}

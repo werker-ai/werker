@@ -120,12 +120,11 @@ function step_abilities(
 		);
 	}
 	if (sandbox) {
-		const network =
-			sandbox.sandbox_network === 'gateway'
-				? sandbox.sandbox_allowed_hosts.length
-					? `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`
-					: 'no network except provider API calls by reference'
-				: 'no network';
+		let network = 'no network';
+		if (sandbox.sandbox_network === 'gateway')
+			network = sandbox.sandbox_allowed_hosts.length
+				? `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`
+				: 'no network except provider API calls by reference';
 		lines.push(
 			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (image ${sandbox.sandbox_image}; ${network}). Files under /work persist for the whole run and are shared by all steps.`,
 		);
@@ -193,15 +192,14 @@ export function text_of(entry: EntryRecord): string {
 		.flatMap((message) =>
 			typeof message.content === 'string'
 				? [message.content]
-				: message.content.flatMap((part) =>
-						part.type === 'text'
-							? [part.text]
-							: part.type === 'toolCall'
-								? [
-										`tool ${part.name}(${JSON.stringify(part.arguments)})`,
-									]
-								: [],
-					),
+				: message.content.flatMap((part) => {
+						if (part.type === 'text') return [part.text];
+						if (part.type === 'toolCall')
+							return [
+								`tool ${part.name}(${JSON.stringify(part.arguments)})`,
+							];
+						return [];
+					}),
 		)
 		.join(' ')
 		.replace(/\s+/g, ' ')
@@ -239,13 +237,21 @@ async function execute(
 	const context = execution.context;
 	let abort_task: (() => Promise<void>) | undefined;
 	let stopping: Promise<void> | undefined;
-	const stop_execution = () => {
-		execution.cancel(
-			new Error('Run stopped or claimed by another worker'),
-		);
+	// Only a stopped run aborts its durable tasks. A lost lease or a
+	// database error stops this worker alone, so a later claim resumes.
+	let stopped_by_user = false;
+	const abort_durably = () => {
 		stopping ??= abort_task?.().catch((error: unknown) =>
 			log(run_id, `abort failed: ${String(error)}`),
 		);
+	};
+	const stop_execution = (durable: boolean) => {
+		execution.cancel(
+			new Error('Run stopped or claimed by another worker'),
+		);
+		if (!durable) return;
+		stopped_by_user = true;
+		abort_durably();
 	};
 	let unlisten = () => {};
 	const events = recorder(db, tenant_id, run_id);
@@ -302,12 +308,13 @@ async function execute(
 					run_attempts,
 				))
 			)
-				stop_execution();
+				// Not live: stopped. Live: another attempt owns it now.
+				stop_execution(!(await run_is_live(db, tenant_id, run_id)));
 		} catch (error) {
 			log(run_id, `lease renewal failed: ${String(error)}`);
 			// Stop locally without failing the durable run: it can be
 			// reclaimed after the lease expires when the database returns.
-			stop_execution();
+			stop_execution(false);
 		}
 	};
 	const renew = setInterval(() => void keep_claim(), lease_renew_ms);
@@ -520,7 +527,7 @@ async function execute(
 				await root.abort(BACKGROUND_CONTEXT);
 			};
 			if (context.abortSignal?.aborted) {
-				stop_execution();
+				if (stopped_by_user) abort_durably();
 				context.abortSignal.throwIfAborted();
 			}
 

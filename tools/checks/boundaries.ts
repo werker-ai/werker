@@ -21,6 +21,10 @@ import {
 	runes_scope,
 } from './runes.ts';
 import { collect_imports } from './source.ts';
+import {
+	nested_ternary_lines,
+	nested_ternary_message,
+} from './ternaries.ts';
 
 type Manifest = {
 	name: string;
@@ -236,6 +240,9 @@ export function inspect_boundaries(root: string) {
 			if (!vendored) {
 				for (const issue of naming_issues(file, text)) {
 					report(issue.line, issue.message);
+				}
+				for (const line of nested_ternary_lines(file, text)) {
+					report(line, nested_ternary_message);
 				}
 			}
 			if (relative(root, file).startsWith(runes_scope)) {

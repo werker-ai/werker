@@ -63,6 +63,20 @@ type Outcome = {
 
 // Asked as a user would judge it: wording that demanded completeness
 // marked correct results down and varied between calls.
+/** Whether a case that expects a question got one; null when none is expected. */
+function asked_label(
+	expects_question: boolean,
+	asked: boolean | undefined,
+) {
+	if (!expects_question) return null;
+	return asked ? 'asked' : 'did not ask';
+}
+
+function verdict(outcome: { pass: boolean; skipped?: string }) {
+	if (outcome.pass) return 'PASS';
+	return outcome.skipped ? 'SKIP' : 'FAIL';
+}
+
 const judge_questions = {
 	does_the_task: {
 		type: 'bool',
@@ -320,11 +334,12 @@ try {
 					outcome.status,
 					`${outcome.generated_steps ?? '?'} steps`,
 					outcome.files ? `${outcome.files} files` : null,
-					cases.find((c) => c.name === outcome.name)?.answer
-						? outcome.asked
-							? 'asked'
-							: 'did not ask'
-						: null,
+					asked_label(
+						Boolean(
+							cases.find((c) => c.name === outcome.name)?.answer,
+						),
+						outcome.asked,
+					),
 					`${outcome.seconds ?? '?'}s`,
 					outcome.contains_ok === false
 						? `missing ${outcome.missing!.join(', ')}`
@@ -333,9 +348,7 @@ try {
 				]
 					.filter(Boolean)
 					.join(', ');
-		console.log(
-			`${outcome.pass ? 'PASS' : outcome.skipped ? 'SKIP' : 'FAIL'}  ${outcome.name}: ${detail}`,
-		);
+		console.log(`${verdict(outcome)}  ${outcome.name}: ${detail}`);
 	}
 	const ran = outcomes.filter((outcome) => !outcome.skipped);
 	const passed = ran.filter((outcome) => outcome.pass).length;

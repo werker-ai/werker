@@ -37,6 +37,12 @@ export type CanvasLayout = {
 export const start_node_id = 'start';
 export const add_node_id = 'add';
 
+function node_kind(id: string) {
+	if (id === start_node_id) return 'start' as const;
+	if (id === add_node_id) return 'add' as const;
+	return 'step' as const;
+}
+
 /** Room per node: the card plus the gap to the next. */
 export const cell = { width: 320, height: 170 } as const;
 
@@ -71,12 +77,7 @@ export function canvas_layout(
 		const { row, column } = place(position);
 		return {
 			id,
-			kind:
-				id === start_node_id
-					? ('start' as const)
-					: id === add_node_id
-						? ('add' as const)
-						: ('step' as const),
+			kind: node_kind(id),
 			x: column * cell.width,
 			y: row * cell.height,
 			index: position - 1,
@@ -87,12 +88,9 @@ export function canvas_layout(
 		const from = place(offset);
 		const to = place(offset + 1);
 		const step = steps.find((candidate) => candidate.key === target);
-		const sides: [CanvasSide, CanvasSide] =
-			from.row !== to.row
-				? ['bottom', 'top']
-				: to.column > from.column
-					? ['right', 'left']
-					: ['left', 'right'];
+		let sides: [CanvasSide, CanvasSide] = ['left', 'right'];
+		if (from.row !== to.row) sides = ['bottom', 'top'];
+		else if (to.column > from.column) sides = ['right', 'left'];
 		return {
 			id: `${source}->${target}`,
 			source,

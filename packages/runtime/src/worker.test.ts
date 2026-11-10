@@ -200,11 +200,12 @@ test('lease polling also stops execution when a cancellation notification was mi
 	expect(db_api.finish_run).not.toHaveBeenCalled();
 });
 
-test("a superseded claim aborts without destroying the new claim's live sandbox", async () => {
+test("a superseded claim stops locally without aborting the new claim's durable tasks or sandbox", async () => {
 	await start();
 	vi.mocked(db_api.renew_run_lease).mockResolvedValue(false);
 	await vi.advanceTimersByTimeAsync(10_000);
-	expect(root.abort).toHaveBeenCalledOnce();
+	expect(harness.close).toHaveBeenCalledOnce();
+	expect(root.abort).not.toHaveBeenCalled();
 	expect(sandbox.destroy).not.toHaveBeenCalled();
 	expect(db_api.finish_run).not.toHaveBeenCalled();
 });
@@ -262,18 +263,18 @@ test('finishing after a superseding claim does not remove its sandbox or overwri
 		},
 	});
 	await vi.waitFor(() => expect(harness.close).toHaveBeenCalled());
-	expect(root.abort).toHaveBeenCalledOnce();
+	expect(root.abort).not.toHaveBeenCalled();
 	expect(sandbox.destroy).not.toHaveBeenCalled();
 	expect(db_api.finish_run).not.toHaveBeenCalled();
 });
 
-test('a failed renewal aborts locally and leaves the run available for durable recovery', async () => {
+test('a failed renewal stops locally and leaves the durable tasks for recovery', async () => {
 	await start();
 	vi.mocked(db_api.renew_run_lease).mockRejectedValue(
 		new Error('Database unavailable'),
 	);
 	await vi.advanceTimersByTimeAsync(10_000);
-	expect(root.abort).toHaveBeenCalledOnce();
+	expect(root.abort).not.toHaveBeenCalled();
 	expect(harness.close).toHaveBeenCalledOnce();
 	expect(sandbox.destroy).not.toHaveBeenCalled();
 	expect(db_api.finish_run).not.toHaveBeenCalled();

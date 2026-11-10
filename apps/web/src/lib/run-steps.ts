@@ -28,6 +28,12 @@ export type RunPlan = {
 const planned_step = /^(\d+)\.\s+(.+?):\s*([\s\S]*)$/;
 const step_change =
 	/^step (\d+) "([^"]+)" (started|resumed|done|failed|needs input)(?::\s*([\s\S]*))?$/;
+/** Step states a change names; `started` and `resumed` are running. */
+const step_states: Record<string, StepState> = {
+	done: 'done',
+	failed: 'failed',
+	'needs input': 'needs_input',
+};
 
 /**
  * A workflow run's steps and how far each got, from its events. Agent
@@ -86,22 +92,12 @@ export function run_plan(
 			}
 			const found = step(Number(match[1]), match[2]);
 			const change = match[3];
-			found.state =
-				change === 'done'
-					? 'done'
-					: change === 'failed'
-						? 'failed'
-						: change === 'needs input'
-							? 'needs_input'
-							: 'running';
+			found.state = step_states[change] ?? 'running';
 			// A step that starts again (after an answer) clears what it
 			// asked; failing or asking records why.
-			found.error =
-				change === 'failed' || change === 'needs input'
-					? (match[4] ?? null)
-					: change === 'started'
-						? null
-						: found.error;
+			if (change === 'failed' || change === 'needs input')
+				found.error = match[4] ?? null;
+			else if (change === 'started') found.error = null;
 		} else if (event.kind === 'step-output') {
 			const split = event.text.indexOf(': ');
 			if (split < 0) continue;

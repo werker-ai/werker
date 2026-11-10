@@ -43,15 +43,14 @@ export function parse_chart_spec(
 	const x = typeof raw.x === 'string' ? raw.x : Object.keys(first)[0];
 	if (!x || !(x in first))
 		return { problem: 'The chart needs x: the key for its labels.' };
-	const y = (
-		Array.isArray(raw.y)
-			? raw.y
-			: typeof raw.y === 'string'
-				? [raw.y]
-				: Object.keys(first).filter(
-						(key) => key !== x && typeof first[key] === 'number',
-					)
-	).filter((key): key is string => typeof key === 'string');
+	let keys: unknown[] = Object.keys(first).filter(
+		(key) => key !== x && typeof first[key] === 'number',
+	);
+	if (Array.isArray(raw.y)) keys = raw.y;
+	else if (typeof raw.y === 'string') keys = [raw.y];
+	const y = keys.filter(
+		(key): key is string => typeof key === 'string',
+	);
 	if (!y.length || !y.every((key) => typeof first[key] === 'number'))
 		return {
 			problem: 'The chart needs y: keys with numeric values.',

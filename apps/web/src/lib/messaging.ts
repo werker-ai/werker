@@ -169,7 +169,6 @@ export const workflows_copy = {
 	open: 'Open',
 	run: 'Run',
 	running: 'Queuing…',
-	model: 'Model',
 	no_models: 'Add a connection to run workflows.',
 	made_from: 'Made from',
 	source_run: 'The run that generated it',
@@ -400,15 +399,19 @@ export const error_copy = {
 	retry: 'Try again',
 } as const;
 
+/** The model picker on New and wherever a saved agent or workflow runs. */
+export const model_picker_copy = {
+	model: 'Model',
+	search_models: 'Search models',
+	no_models: 'No models. Add a connection first.',
+	no_matching_models: 'No models match.',
+} as const;
+
 export const new_copy = {
 	title: 'New',
 	heading: 'Describe the work.',
 	placeholder:
 		'What should Werker do? It decides whether you need an agent or a workflow, builds it, and runs it.',
-	model: 'Model',
-	search_models: 'Search models',
-	no_models: 'No models. Add a connection first.',
-	no_matching_models: 'No models match.',
 	submit: 'Start',
 	tools: (count: number) =>
 		`${count} ${count === 1 ? 'tool' : 'tools'}`,
