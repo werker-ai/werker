@@ -112,9 +112,9 @@ Local development uses Postgres from `compose.yaml` (`pnpm db:up`,
 port 54329). The worker reads model keys from the root `.env` through
 `nopeek`.
 
-The initial schema is `packages/db/sql/001_schema.sql`; incremental
-migrations such as `002_run_lifecycle.sql` preserve existing data.
-`pnpm db:migrate` applies each file once. An edited `001` does not
+The schema stays squashed in `packages/db/sql/001_schema.sql` while
+the design is changing; incremental migrations are not maintained yet.
+`pnpm db:migrate` applies the file once, so an edited `001` does not
 reach an existing database: `pnpm db:reset` drops the local database
 (only on this machine) and rebuilds it: migrations, sandbox network
 through the gateway to `registry.npmjs.org`, and the dev seed. The

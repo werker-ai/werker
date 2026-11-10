@@ -79,7 +79,7 @@ CREATE TABLE runs (
 	-- Generate the workflow from the instructions before running.
 	generate boolean NOT NULL DEFAULT false,
 	status text NOT NULL DEFAULT 'queued'
-		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input')),
+		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input', 'cancelled')),
 	result text,
 	error text,
 	attempts integer NOT NULL DEFAULT 0,
@@ -283,6 +283,21 @@ CREATE TRIGGER runs_notify_status
 	AFTER UPDATE ON runs
 	FOR EACH ROW EXECUTE FUNCTION notify_run_status();
 
+-- Wake execution aborts and the sandbox cleanup sweep when work is stopped.
+CREATE FUNCTION notify_run_cancelled() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	IF NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM NEW.status THEN
+		PERFORM pg_notify('runs_cancelled', NEW.id::text);
+	END IF;
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER runs_notify_cancelled
+	AFTER UPDATE ON runs
+	FOR EACH ROW EXECUTE FUNCTION notify_run_cancelled();
+
 -- Operator scripts (enqueue, connect) name a tenant by its slug; this
 -- resolves it without the owner role. The web app does not use it.
 CREATE FUNCTION tenant_id_by_name(tenant_name text) RETURNS uuid
@@ -351,13 +366,15 @@ GRANT EXECUTE ON FUNCTION record_sandbox_host_check(text, integer, integer, text
 -- the agent holds standing instructions (its role), the step holds
 -- the task. Generation saves the agents and workflow it makes; a run
 -- keeps a snapshot of the steps it ran in `runs.workflow` and points
--- at the saved workflow in `runs.workflow_id`.
+-- at its saved agent or workflow through `runs.agent_id` or `runs.workflow_id`.
 
 CREATE TABLE agents (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
 	name text NOT NULL CHECK (btrim(name) <> ''),
 	instructions text NOT NULL CHECK (btrim(instructions) <> ''),
+	-- Default task when the agent runs on its own; workflow steps supply theirs.
+	task text NOT NULL DEFAULT '',
 	-- The run whose generation made it; null when made by hand.
 	source_run_id uuid REFERENCES runs (id) ON DELETE SET NULL,
 	created_at timestamptz NOT NULL DEFAULT now(),
@@ -390,7 +407,10 @@ CREATE TABLE workflow_steps (
 CREATE INDEX workflow_steps_agent_idx ON workflow_steps (agent_id);
 
 ALTER TABLE runs
-	ADD COLUMN workflow_id uuid REFERENCES workflows (id) ON DELETE SET NULL;
+	ADD COLUMN workflow_id uuid REFERENCES workflows (id) ON DELETE SET NULL,
+	ADD COLUMN agent_id uuid REFERENCES agents (id);
+
+CREATE INDEX runs_agent_idx ON runs (agent_id, queued_at DESC);
 
 CREATE INDEX runs_workflow_idx ON runs (workflow_id, queued_at)
 	WHERE workflow_id IS NOT NULL;
