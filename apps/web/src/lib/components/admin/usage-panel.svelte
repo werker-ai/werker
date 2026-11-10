@@ -1,12 +1,22 @@
 <script lang="ts">
 	import { get_usage } from '#lib/admin.remote.js';
+	import {
+		chart_padding,
+		chart_tooltip,
+		series_colour,
+		short_date,
+	} from '#lib/chart-style.js';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { usage_copy } from '#lib/messaging.js';
-	import { compact_number, format_cost } from '#lib/numbers.js';
+	import {
+		axis_cost,
+		compact_number,
+		format_cost,
+	} from '#lib/numbers.js';
 	import { run_title } from '#lib/run-feed.js';
 	import { BarChart } from 'layerchart';
 
@@ -46,11 +56,11 @@
 	const token_config = {
 		input_tokens: {
 			label: usage_copy.input,
-			color: 'oklch(0.623 0.214 259.8)',
+			color: series_colour(0),
 		},
 		output_tokens: {
 			label: usage_copy.output,
-			color: 'oklch(0.696 0.17 162.48)',
+			color: series_colour(1),
 		},
 	} satisfies Chart.ChartConfig;
 	const token_series = (
@@ -62,10 +72,7 @@
 		color: token_config[key].color,
 	}));
 	const cost_config = {
-		cost: {
-			label: usage_copy.run_cost,
-			color: 'oklch(0.769 0.188 70.08)',
-		},
+		cost: { label: usage_copy.run_cost, color: series_colour(2) },
 	} satisfies Chart.ChartConfig;
 	const cost_series = [
 		{
@@ -76,11 +83,6 @@
 		},
 	];
 
-	const short_date = (value: Date) =>
-		value.toLocaleDateString(undefined, {
-			month: 'short',
-			day: 'numeric',
-		});
 	// A label every fifth day, ending today, so they fit on a phone.
 	const ticks = $derived(
 		days
@@ -88,17 +90,7 @@
 			.map((day) => day.date),
 	);
 	const tooltip = {
-		hideTotal: true,
-		// Without a series key the rows are not dimmed to follow the
-		// pointer; every value stays readable.
-		item: { seriesKey: undefined },
-		root: {
-			variant: 'none' as const,
-			classes: {
-				container:
-					'bg-popover text-popover-foreground rounded-md border px-3 py-1.5 text-sm shadow-md',
-			},
-		},
+		...chart_tooltip,
 		header: { format: (value: Date) => short_date(value) },
 	};
 </script>
@@ -145,6 +137,7 @@
 							series={token_series}
 							seriesLayout="stack"
 							bandPadding={0.3}
+							padding={chart_padding}
 							legend
 							props={{
 								bars: { radius: 2, strokeWidth: 0 },
@@ -186,6 +179,8 @@
 							x="date"
 							series={cost_series}
 							bandPadding={0.3}
+							padding={chart_padding}
+							legend
 							props={{
 								bars: { radius: 2, strokeWidth: 0 },
 								xAxis: {
@@ -196,7 +191,7 @@
 								yAxis: {
 									grid: true,
 									rule: true,
-									format: (value: number) => format_cost(value),
+									format: (value: number) => axis_cost(value),
 								},
 								tooltip: {
 									...tooltip,
@@ -223,7 +218,7 @@
 							<Table.Row>
 								<Table.Head>{usage_copy.model}</Table.Head>
 								<Table.Head class="text-end"
-									>{usage_copy.run}</Table.Head
+									>{usage_copy.model_runs}</Table.Head
 								>
 								<Table.Head class="text-end">
 									{usage_copy.input}

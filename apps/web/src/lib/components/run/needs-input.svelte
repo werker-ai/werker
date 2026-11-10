@@ -20,12 +20,10 @@
 	const { fields } = answer_run;
 </script>
 
-<Card.Root class="gap-3 border-amber-500/50 py-5">
+<Card.Root class="gap-3 border-warning/50 py-5">
 	<Card.Header class="px-5">
 		<Card.Title class="flex items-center gap-2 text-base">
-			<MessageCircleQuestionMarkIcon
-				class="size-4 text-amber-600 dark:text-amber-400"
-			/>
+			<MessageCircleQuestionMarkIcon class="size-4 text-warning" />
 			{runs_copy.needs_title}
 		</Card.Title>
 		<Card.Description>{runs_copy.needs_description}</Card.Description>

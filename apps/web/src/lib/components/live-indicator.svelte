@@ -12,13 +12,13 @@
 	<span class="relative flex size-2">
 		{#if connected}
 			<span
-				class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:hidden"
+				class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden"
 			></span>
 		{/if}
 		<span
 			class={[
 				'relative inline-flex size-2 rounded-full',
-				connected ? 'bg-emerald-500' : 'bg-amber-500',
+				connected ? 'bg-success' : 'bg-warning',
 			]}
 		></span>
 	</span>

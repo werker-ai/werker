@@ -26,7 +26,7 @@
 			aria-valuenow={progress.done}
 		>
 			<span
-				class="block h-full rounded-full bg-emerald-500 transition-[width] duration-500"
+				class="block h-full rounded-full bg-success transition-[width] duration-500"
 				style:width="{(progress.done / progress.total) * 100}%"
 			></span>
 		</span>

@@ -20,3 +20,13 @@ export function format_cost(value: number) {
 		maximumFractionDigits: digits,
 	}).format(value);
 }
+
+/** US dollars for an axis label, as short as it can be: `$0.002`, `$1.5`. */
+export function axis_cost(value: number) {
+	return new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency: 'USD',
+		minimumFractionDigits: 0,
+		maximumFractionDigits: 4,
+	}).format(value);
+}

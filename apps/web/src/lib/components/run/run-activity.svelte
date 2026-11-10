@@ -99,7 +99,7 @@
 				>
 					{#if waiting.length > 0}
 						<span
-							class="flex items-center gap-1.5 text-amber-700 dark:text-amber-400"
+							class="flex items-center gap-1.5 text-warning"
 							title={runs_copy.waiting_count(waiting.length)}
 						>
 							<MessageCircleQuestionMarkIcon />
@@ -113,10 +113,10 @@
 						>
 							<span class="relative flex size-2">
 								<span
-									class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:hidden"
+									class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden"
 								></span>
 								<span
-									class="relative inline-flex size-2 rounded-full bg-emerald-500"
+									class="relative inline-flex size-2 rounded-full bg-success"
 								></span>
 							</span>
 							{working.length}

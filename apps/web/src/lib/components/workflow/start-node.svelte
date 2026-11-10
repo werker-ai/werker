@@ -13,7 +13,7 @@
 	class="flex w-64 items-center gap-3 rounded-xl border-2 border-border bg-card p-3 text-card-foreground shadow-sm"
 >
 	<span
-		class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-white"
+		class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success text-success-foreground"
 	>
 		<PlayIcon class="size-4" />
 	</span>

@@ -1,5 +1,10 @@
 <script lang="ts">
 	import { parse_chart_spec } from '#lib/chart-spec.js';
+	import {
+		chart_padding,
+		chart_tooltip,
+		series_colour,
+	} from '#lib/chart-style.js';
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import { AreaChart, BarChart, LineChart } from 'layerchart';
@@ -7,21 +12,13 @@
 	let { text }: { text: string } = $props();
 
 	const parsed = $derived(parse_chart_spec(text));
-	// One colour per series. The theme's chart colours are greys, so
-	// results use distinct ones, in the dashboard's style.
-	const colors = [
-		'oklch(0.696 0.17 162.48)',
-		'oklch(0.606 0.25 292.717)',
-		'oklch(0.685 0.169 237.323)',
-		'oklch(0.769 0.188 70.08)',
-		'oklch(0.645 0.246 16.439)',
-	];
+	// One of the theme's series colours per series.
 	const series = $derived(
 		'spec' in parsed
 			? parsed.spec.y.map((key, index) => ({
 					key,
 					label: key,
-					color: colors[index % colors.length]!,
+					color: series_colour(index),
 				}))
 			: [],
 	);
@@ -50,21 +47,27 @@
 					x={spec.x}
 					{series}
 					seriesLayout={series.length > 1 ? 'group' : 'overlap'}
-					legend={series.length > 1}
+					padding={chart_padding}
+					legend
+					props={{ tooltip: chart_tooltip }}
 				/>
 			{:else if spec.type === 'line'}
 				<LineChart
 					data={spec.data}
 					x={spec.x}
 					{series}
-					legend={series.length > 1}
+					padding={chart_padding}
+					legend
+					props={{ tooltip: chart_tooltip }}
 				/>
 			{:else}
 				<AreaChart
 					data={spec.data}
 					x={spec.x}
 					{series}
-					legend={series.length > 1}
+					padding={chart_padding}
+					legend
+					props={{ tooltip: chart_tooltip }}
 				/>
 			{/if}
 		</Chart.Container>

@@ -22,16 +22,16 @@
 	const selected = $derived(canvas.selected === id);
 
 	const state_borders: Partial<Record<StepState, string>> = {
-		done: 'border-emerald-500',
-		running: 'border-violet-500',
+		done: 'border-success',
+		running: 'border-info',
 		failed: 'border-destructive',
-		needs_input: 'border-amber-500',
+		needs_input: 'border-warning',
 	};
 	const badge_colours: Partial<Record<StepState, string>> = {
-		done: 'bg-emerald-500',
-		cancelled: 'bg-muted-foreground',
-		running: 'bg-violet-500',
-		needs_input: 'bg-amber-500',
+		done: 'bg-success text-success-foreground',
+		cancelled: 'bg-muted-foreground text-background',
+		running: 'bg-info text-info-foreground',
+		needs_input: 'bg-warning text-warning-foreground',
 	};
 	const border = $derived.by(() => {
 		const by_state = state && state_borders[state];
@@ -39,7 +39,8 @@
 		return selected ? 'border-primary' : 'border-border';
 	});
 	const badge = $derived(
-		(state && badge_colours[state]) ?? 'bg-destructive',
+		(state && badge_colours[state]) ??
+			'bg-destructive text-destructive-foreground',
 	);
 </script>
 
@@ -48,7 +49,7 @@
 >
 	{#if state && state !== 'pending'}
 		<span
-			class="absolute -top-2.5 -right-2.5 flex size-5 items-center justify-center rounded-full text-white {badge}"
+			class="absolute -top-2.5 -right-2.5 flex size-5 items-center justify-center rounded-full {badge}"
 		>
 			{#if state === 'done'}
 				<CheckIcon class="size-3" strokeWidth={3} />

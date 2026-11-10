@@ -20,9 +20,9 @@
 	const colours: Record<StepState, string> = {
 		pending: 'text-muted-foreground',
 		running: 'animate-spin text-foreground',
-		done: 'text-emerald-600 dark:text-emerald-400',
+		done: 'text-success',
 		failed: 'text-destructive',
-		needs_input: 'text-amber-600 dark:text-amber-400',
+		needs_input: 'text-warning',
 		cancelled: 'text-muted-foreground',
 	};
 </script>

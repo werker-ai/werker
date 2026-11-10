@@ -5,7 +5,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn-svelte zinc theme tokens, used by $lib/components/ui. */
+/*
+ * Every colour in the app is one of these tokens; components and
+ * charts name a token and never a colour value.
+ *
+ * - shadcn-svelte zinc theme tokens, used by $lib/components/ui.
+ * - Status tokens: success (done, live), warning (waiting for the
+ *   user), info (in progress, selected in the builder).
+ * - chart-1 to chart-5: distinct series colours for charts whose
+ *   series have no status meaning, and the builder's agent tones.
+ */
 :root {
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.141 0.005 285.823);
@@ -22,14 +31,21 @@
 	--accent: oklch(0.967 0.001 286.375);
 	--accent-foreground: oklch(0.21 0.006 285.885);
 	--destructive: oklch(0.577 0.245 27.325);
+	--destructive-foreground: oklch(0.985 0 0);
 	--border: oklch(0.92 0.004 286.32);
 	--input: oklch(0.92 0.004 286.32);
 	--ring: oklch(0.705 0.015 286.067);
-	--chart-1: oklch(0.871 0.006 286.286);
-	--chart-2: oklch(0.552 0.016 285.938);
-	--chart-3: oklch(0.442 0.017 285.786);
-	--chart-4: oklch(0.37 0.013 285.805);
-	--chart-5: oklch(0.274 0.006 286.033);
+	--success: oklch(0.596 0.145 163.225);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.666 0.179 58.318);
+	--warning-foreground: oklch(0.985 0 0);
+	--info: oklch(0.546 0.245 262.881);
+	--info-foreground: oklch(0.985 0 0);
+	--chart-1: oklch(0.546 0.245 262.881);
+	--chart-2: oklch(0.6 0.118 184.704);
+	--chart-3: oklch(0.666 0.179 58.318);
+	--chart-4: oklch(0.558 0.288 302.321);
+	--chart-5: oklch(0.586 0.253 17.585);
 	--radius: 0.625rem;
 	--sidebar: oklch(0.985 0 0);
 	--sidebar-foreground: oklch(0.141 0.005 285.823);
@@ -57,14 +73,21 @@
 	--accent: oklch(0.274 0.006 286.033);
 	--accent-foreground: oklch(0.985 0 0);
 	--destructive: oklch(0.704 0.191 22.216);
+	--destructive-foreground: oklch(0.985 0 0);
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
 	--ring: oklch(0.552 0.016 285.938);
-	--chart-1: oklch(0.871 0.006 286.286);
-	--chart-2: oklch(0.552 0.016 285.938);
-	--chart-3: oklch(0.442 0.017 285.786);
-	--chart-4: oklch(0.37 0.013 285.805);
-	--chart-5: oklch(0.274 0.006 286.033);
+	--success: oklch(0.696 0.17 162.48);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.769 0.188 70.08);
+	--warning-foreground: oklch(0.21 0.006 285.885);
+	--info: oklch(0.623 0.214 259.815);
+	--info-foreground: oklch(0.985 0 0);
+	--chart-1: oklch(0.623 0.214 259.815);
+	--chart-2: oklch(0.696 0.17 162.48);
+	--chart-3: oklch(0.769 0.188 70.08);
+	--chart-4: oklch(0.627 0.265 303.9);
+	--chart-5: oklch(0.645 0.246 16.439);
 	--sidebar: oklch(0.21 0.006 285.885);
 	--sidebar-foreground: oklch(0.985 0 0);
 	--sidebar-primary: oklch(0.488 0.243 264.376);
@@ -96,6 +119,13 @@
 	--color-accent: var(--accent);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-info: var(--info);
+	--color-info-foreground: var(--info-foreground);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);

@@ -123,10 +123,10 @@
 					>
 						<span class="relative flex size-2">
 							<span
-								class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75"
+								class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75"
 							></span>
 							<span
-								class="relative inline-flex size-2 rounded-full bg-emerald-500"
+								class="relative inline-flex size-2 rounded-full bg-success"
 							></span>
 						</span>
 						{runs_copy.live}

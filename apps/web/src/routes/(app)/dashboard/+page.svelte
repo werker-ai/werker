@@ -1,4 +1,10 @@
 <script lang="ts">
+	import {
+		chart_padding,
+		chart_tooltip as shared_tooltip,
+		short_date,
+		status_colours,
+	} from '#lib/chart-style.js';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
@@ -120,28 +126,24 @@
 
 	type ActivityPoint = (typeof activity)[number];
 
-	// The zinc theme's chart colours are greys; outcomes read better in
-	// their own colours.
+	// Each outcome takes its status colour from the theme.
 	const chart_config = {
-		done: {
-			label: dashboard_copy.done,
-			color: 'oklch(0.696 0.17 162.48)',
-		},
+		done: { label: dashboard_copy.done, color: status_colours.done },
 		failed: {
 			label: dashboard_copy.failed,
-			color: 'var(--destructive)',
+			color: status_colours.failed,
 		},
 		stopped: {
 			label: dashboard_copy.stopped,
-			color: 'var(--muted-foreground)',
+			color: status_colours.stopped,
 		},
 		waiting: {
 			label: dashboard_copy.waiting,
-			color: 'oklch(0.769 0.188 70.08)',
+			color: status_colours.waiting,
 		},
 		active: {
 			label: dashboard_copy.in_progress,
-			color: 'oklch(0.623 0.214 259.8)',
+			color: status_colours.active,
 		},
 	} satisfies Chart.ChartConfig;
 
@@ -180,29 +182,10 @@
 		color: chart_config[key].color,
 	}));
 
-	const short_date = (value: Date) =>
-		value.toLocaleDateString(undefined, {
-			month: 'short',
-			day: 'numeric',
-		});
-
 	// The same tooltip for both ways of drawing the chart.
 	const chart_tooltip = {
-		// The cards above give the totals.
-		hideTotal: true,
-		// Without a series key the rows are not dimmed
-		// to follow the pointer; every count stays readable.
-		item: { seriesKey: undefined },
-		root: {
-			variant: 'none' as const,
-			classes: {
-				container:
-					'bg-popover text-popover-foreground rounded-md border px-3 py-1.5 text-sm shadow-md',
-			},
-		},
-		header: {
-			format: (value: Date) => short_date(value),
-		},
+		...shared_tooltip,
+		header: { format: (value: Date) => short_date(value) },
 	};
 	const date_time = (value: string) =>
 		new Date(parse_time(value)).toLocaleString(undefined, {
@@ -327,6 +310,7 @@
 							x="date"
 							series={activity_series}
 							seriesLayout="stack"
+							padding={chart_padding}
 							legend
 							props={{
 								area: { curve: curveMonotoneX },
@@ -354,6 +338,7 @@
 							series={activity_series}
 							seriesLayout="stack"
 							bandPadding={0.3}
+							padding={chart_padding}
 							legend
 							props={{
 								bars: { radius: 2, strokeWidth: 0 },

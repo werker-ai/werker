@@ -12,14 +12,14 @@
 <div class="relative" data-node={id}>
 	<button
 		type="button"
-		class="nodrag flex w-64 items-center gap-3 rounded-xl border-2 border-dashed border-violet-400/70 bg-card/60 p-3 text-start text-muted-foreground shadow-sm transition-colors hover:border-violet-500 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+		class="nodrag flex w-64 items-center gap-3 rounded-xl border-2 border-dashed border-info/70 bg-card/60 p-3 text-start text-muted-foreground shadow-sm transition-colors hover:border-info hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 		onclick={(event) => {
 			event.stopPropagation();
 			canvas.add();
 		}}
 	>
 		<span
-			class="flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-violet-400/70 bg-violet-500/10 text-violet-600 dark:text-violet-300"
+			class="flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-info/70 bg-info/10 text-info"
 		>
 			<PlusIcon class="size-4" />
 		</span>

@@ -108,11 +108,11 @@ export function canvas_layout(
 }
 
 const tones = [
-	'bg-violet-500/15 text-violet-600 dark:text-violet-300',
-	'bg-sky-500/15 text-sky-600 dark:text-sky-300',
-	'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-	'bg-rose-500/15 text-rose-600 dark:text-rose-300',
-	'bg-teal-500/15 text-teal-700 dark:text-teal-300',
+	'bg-chart-4/15 text-chart-4',
+	'bg-chart-1/15 text-chart-1',
+	'bg-chart-3/15 text-chart-3',
+	'bg-chart-5/15 text-chart-5',
+	'bg-chart-2/15 text-chart-2',
 ] as const;
 
 /** A colour for an agent's tile, the same for the same name. */
