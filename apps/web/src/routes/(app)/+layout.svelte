@@ -5,12 +5,17 @@
 		account_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
+	import RunActivity from '#lib/components/run/run-activity.svelte';
+	import RunWatch from '#lib/components/run/run-watch.svelte';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Kbd } from '#lib/components/ui/kbd/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { app_copy } from '#lib/messaging.js';
+	import { run_attention } from '#lib/run-feed.js';
+	import { watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -22,6 +27,13 @@
 	const shortcut = provide_shortcut(data.apple);
 
 	let palette_open = $state(false);
+
+	// The tenant's runs, followed on every page: the sidebar counts
+	// them and RunWatch announces changes. Read without awaiting, so no
+	// page waits for it. Without a tenant there is nothing to follow.
+	const feed = $derived(data.membership ? watch_runs() : undefined);
+	const runs = $derived(feed?.current?.runs);
+	const attention = $derived(run_attention(runs ?? []));
 
 	const titles = new Map(
 		[...workspace_nav, ...account_nav(true)].map((item) => [
@@ -50,6 +62,7 @@
 		memberships={data.memberships}
 		membership={data.membership}
 		can_admin={data.can_admin}
+		{attention}
 	/>
 	<Sidebar.Inset>
 		<header
@@ -78,6 +91,7 @@
 					{/each}
 				</Breadcrumb.List>
 			</Breadcrumb.Root>
+			<RunActivity runs={runs ?? []} />
 			<Button
 				variant="outline"
 				size="sm"
@@ -98,3 +112,7 @@
 </Sidebar.Provider>
 
 <CommandPalette bind:open={palette_open} can_admin={data.can_admin} />
+{#if data.membership}
+	<RunWatch />
+{/if}
+<Toaster position="bottom-right" closeButton />

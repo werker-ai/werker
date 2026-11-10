@@ -20,6 +20,25 @@ export const runs_copy = {
 	activity: 'Activity',
 	live: 'Live',
 	steps: 'Steps',
+	steps_progress: (done: number, total: number) =>
+		`${done} of ${total} steps done`,
+	duration: 'Duration',
+	started: 'Started',
+	not_started: 'Not started',
+	notice: {
+		done: 'Run finished',
+		failed: 'Run failed',
+		needs_input: 'A run is waiting for you',
+	},
+	activity_label: 'Runs in progress and waiting for you',
+	activity_waiting: 'Waiting for you',
+	activity_working: 'In progress',
+	activity_answer: 'Answer',
+	activity_more: (count: number) => `and ${count} more`,
+	active_count: (count: number) =>
+		`${count} ${count === 1 ? 'run' : 'runs'} in progress`,
+	waiting_count: (count: number) =>
+		`${count} ${count === 1 ? 'run is' : 'runs are'} waiting for you`,
 	generating: 'Choosing an agent or workflow…',
 	details: 'Details',
 	id: 'Run ID',
@@ -269,6 +288,8 @@ export const sign_in_copy = {
 } as const;
 
 export const app_copy = {
+	live: 'Live',
+	reconnecting: 'Reconnecting…',
 	nav_workspace: 'Workspace',
 	nav_account: 'Account',
 	new: 'New',
@@ -300,6 +321,8 @@ export const dashboard_copy = {
 	in_progress: 'In progress',
 	done: 'Done',
 	failed: 'Failed',
+	stopped: 'Stopped',
+	waiting: 'Waiting for you',
 	activity: 'Activity',
 	activity_description: 'Runs queued per day, last 14 days.',
 	recent: 'Recent runs',

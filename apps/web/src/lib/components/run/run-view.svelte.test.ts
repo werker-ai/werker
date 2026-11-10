@@ -37,6 +37,10 @@ const first: RunDetail = {
 	instructions: 'First task',
 	attempts: 1,
 	queued_at: '2026-11-10T12:00:00Z',
+	started_at: '2026-11-10T12:00:01Z',
+	finished_at: '2026-11-10T12:00:09Z',
+	steps_total: 0,
+	steps_done: 0,
 	is_workflow: false,
 	is_generating: false,
 	agent_id: 'agent-a',
@@ -54,6 +58,7 @@ const second: RunDetail = {
 	agent_id: 'agent-b',
 	agent_name: 'Second agent',
 	status: 'running',
+	finished_at: null,
 	result: null,
 };
 beforeEach(() => {

@@ -3,6 +3,7 @@
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
+	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunResults from '#lib/components/run/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
@@ -156,7 +157,11 @@
 			run={{ ...run, status: current.status }}
 			{permissions}
 			onstopped={() => {
-				live = { ...current, status: 'cancelled' };
+				live = {
+					...current,
+					status: 'cancelled',
+					finished_at: new Date().toISOString(),
+				};
 			}}
 		/>
 	</header>
@@ -252,6 +257,17 @@
 						<dd class="tabular-nums">{run.attempts}</dd>
 						<dt class="text-muted-foreground">{runs_copy.queued}</dt>
 						<dd>{date_time(run.queued_at)}</dd>
+						<dt class="text-muted-foreground">
+							{runs_copy.duration}
+						</dt>
+						<dd>
+							<RunDuration
+								run={current}
+								fallback={current.started_at
+									? '—'
+									: runs_copy.not_started}
+							/>
+						</dd>
 						<dt class="text-muted-foreground">{runs_copy.id}</dt>
 						<dd class="flex min-w-0 items-center gap-1">
 							<span class="truncate font-mono text-xs">{run.id}</span>

@@ -6,7 +6,7 @@
 	import NavUser from '#lib/components/nav-user.svelte';
 	import TenantSwitcher from '#lib/components/tenant-switcher.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { app_copy } from '#lib/messaging.js';
+	import { app_copy, runs_copy } from '#lib/messaging.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Membership } from '@werkerai/domain';
@@ -16,11 +16,14 @@
 		memberships,
 		membership,
 		can_admin,
+		attention,
 	}: {
 		email: string;
 		memberships: readonly Membership[];
 		membership: Membership | null;
 		can_admin: boolean;
+		/** Runs working now, and runs waiting for the user. */
+		attention: { active: number; waiting: number };
 	} = $props();
 
 	const sidebar = Sidebar.useSidebar();
@@ -61,6 +64,37 @@
 										</a>
 									{/snippet}
 								</Sidebar.MenuButton>
+								{#if item.href === '/runs'}
+									{#if attention.waiting > 0}
+										<Sidebar.MenuBadge
+											class="bg-amber-500/15 text-amber-700 dark:text-amber-400"
+											title={runs_copy.waiting_count(
+												attention.waiting,
+											)}
+										>
+											{attention.waiting}
+											<span class="sr-only">
+												{runs_copy.waiting_count(attention.waiting)}
+											</span>
+										</Sidebar.MenuBadge>
+									{:else if attention.active > 0}
+										<Sidebar.MenuBadge
+											title={runs_copy.active_count(attention.active)}
+										>
+											<span class="relative flex size-2">
+												<span
+													class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:hidden"
+												></span>
+												<span
+													class="relative inline-flex size-2 rounded-full bg-emerald-500"
+												></span>
+											</span>
+											<span class="sr-only">
+												{runs_copy.active_count(attention.active)}
+											</span>
+										</Sidebar.MenuBadge>
+									{/if}
+								{/if}
 							</Sidebar.MenuItem>
 						{/each}
 					</Sidebar.Menu>

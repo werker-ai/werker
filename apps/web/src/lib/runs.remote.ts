@@ -10,27 +10,30 @@ import {
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
+	follow_runs,
 	get_instance_settings,
 	list_run_models,
-	list_runs,
 	list_step_results,
 	list_tenant_connections,
 } from '@werkerai/core';
 import * as v from 'valibot';
 
-/** The active tenant's latest runs (up to 50). */
-export const get_runs = query(async () => {
-	const membership = require_permission(
-		getRequestEvent(),
-		'view:run',
-		{
-			redirect_to_sign_in: false,
-		},
-	);
-	return {
-		tenant_name: membership.tenant_name,
-		runs: await list_runs(db, membership.tenant_id),
-	};
+/**
+ * The active tenant's latest runs (up to 50), sent again whenever one
+ * of them changes. One stream per browser tab serves the runs page,
+ * the dashboard and the sidebar.
+ */
+export const watch_runs = query.live(async function* () {
+	const event = getRequestEvent();
+	const membership = require_permission(event, 'view:run', {
+		redirect_to_sign_in: false,
+	});
+	const feed = follow_runs(db, membership.tenant_id, {
+		signal: event.request.signal,
+	});
+	for await (const runs of feed) {
+		yield { tenant_name: membership.tenant_name, runs };
+	}
 });
 
 /** One run in the active tenant; 404 when it is not there. */
@@ -158,7 +161,8 @@ export const cancel_run = command(v.string(), async (id) => {
 	);
 	if (!(await core_cancel_run(db, membership.tenant_id, id)))
 		error(409, runs_copy.inactive);
-	await Promise.all([get_run(id).refresh(), get_runs().refresh()]);
+	// Lists of runs follow the database (watch_runs).
+	await get_run(id).refresh();
 });
 
 /** A run's step reports, oldest first, each with its files. */

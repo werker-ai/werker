@@ -40,12 +40,20 @@ export type RunSummary = {
 	readonly instructions: string;
 	readonly attempts: number;
 	readonly queued_at: string;
+	/** When a worker first claimed it; null while it waits in the queue. */
+	readonly started_at: string | null;
+	/** When it ended or was stopped; null until then. */
+	readonly finished_at: string | null;
 	readonly is_workflow: boolean;
 	readonly is_generating: boolean;
 	readonly workflow_id: string | null;
 	readonly workflow_name: string | null;
 	readonly agent_id: string | null;
 	readonly agent_name: string | null;
+	/** Steps in its workflow; 0 for an agent run or before generation. */
+	readonly steps_total: number;
+	/** Steps that have reported done. */
+	readonly steps_done: number;
 };
 
 export type RunDetail = RunSummary & {
@@ -63,6 +71,8 @@ export type RunOutcome = {
 	readonly error: string | null;
 	/** What the run is waiting for, while it is `needs_input`. */
 	readonly needs: string | null;
+	readonly started_at: string | null;
+	readonly finished_at: string | null;
 };
 
 /**

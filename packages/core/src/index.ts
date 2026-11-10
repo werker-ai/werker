@@ -36,6 +36,7 @@ export {
 	answer_run,
 	cancel_run,
 	connect_database,
+	follow_runs,
 	get_run,
 	get_run_file,
 	get_run_workflow,

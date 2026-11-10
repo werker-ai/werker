@@ -6,7 +6,7 @@ aliases: [roadmap, progress, gaps, next steps, todo]
 # Status and next steps
 
 Where Werker stands against its goals, and what to work on next.
-Updated 2026-11-09. Everything built so far is spike quality: tested
+Updated 2026-11-10. Everything built so far is spike quality: tested
 end to end by hand, not yet hardened.
 
 ## Goals
@@ -35,6 +35,11 @@ end to end by hand, not yet hardened.
   multi-step workflows; workflows generated from a description
   ([spike notes](spike-first-run.md)).
 - **Live run view** over server-sent events.
+- **Live lists of runs:** the runs page, dashboard and sidebar follow
+  the database through one SvelteKit live query per tab, with step
+  progress, durations, and a notice when a run finishes, fails or
+  waits for the user
+  ([what is live](database-and-events.md#what-is-live-in-the-web-app)).
 - **Encrypted keys** per tenant, sealed with the install's master key.
 - **Queue-time model check:** a run whose connection does not offer
   its model is refused.

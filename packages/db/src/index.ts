@@ -56,6 +56,7 @@ export {
 	run_is_live,
 	runs_cancelled_channel,
 	runs_queued_channel,
+	tenant_runs_channel,
 	update_instance_settings,
 	type ClaimedRun,
 	type InstanceSettings,

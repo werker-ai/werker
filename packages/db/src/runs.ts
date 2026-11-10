@@ -16,6 +16,21 @@ export const runs_queued_channel = 'runs_queued';
 export const runs_cancelled_channel = 'runs_cancelled';
 /** Channel notified with a run ID on each event or status change. */
 export const run_events_channel = 'run_events';
+/**
+ * Channel notified with a tenant ID when one of its runs is queued,
+ * changes status, gets its agent or workflow, or reports a step.
+ */
+export const tenant_runs_channel = 'tenant_runs';
+
+// What every list and detail of runs selects (RunSummary).
+const run_summary_columns = `r.id, r.status, r.instructions, r.attempts,
+	r.queued_at::text, r.started_at::text, r.finished_at::text,
+	(r.generate AND r.workflow IS NULL) AS is_generating,
+	(r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
+	r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name,
+	coalesce(jsonb_array_length(r.workflow->'steps'), 0) AS steps_total,
+	(SELECT count(DISTINCT s.position)::int FROM run_steps s
+	 WHERE s.run_id = r.id AND s.status = 'done') AS steps_done`;
 
 export type ClaimedRun = {
 	run_id: string;
@@ -233,10 +248,7 @@ export function insert_run(
 export function list_runs(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunSummary>(
-			`SELECT r.id, r.status, r.instructions, r.attempts,
-			        r.queued_at::text, (r.generate AND r.workflow IS NULL) AS is_generating,
-			        (r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
-			        r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name
+			`SELECT ${run_summary_columns}
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
 			 ORDER BY r.queued_at DESC LIMIT 50`,
@@ -248,11 +260,8 @@ export function list_runs(db: Db, tenant_id: string) {
 export function get_run(db: Db, tenant_id: string, run_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunDetail>(
-			`SELECT r.id, r.status, r.instructions, r.attempts, r.model_id,
-			        r.result, r.error, r.pause->>'needs' AS needs,
-			        r.queued_at::text, (r.generate AND r.workflow IS NULL) AS is_generating,
-			        (r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
-			        r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name
+			`SELECT ${run_summary_columns}, r.model_id,
+			        r.result, r.error, r.pause->>'needs' AS needs
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
 			 WHERE r.id = $1`,
@@ -276,7 +285,8 @@ export function read_run_events(
 			[run_id, after],
 		);
 		const run = await client.query<RunOutcome>(
-			`SELECT status, result, error, pause->>'needs' AS needs
+			`SELECT status, result, error, pause->>'needs' AS needs,
+			        started_at::text, finished_at::text
 			 FROM runs WHERE id = $1`,
 			[run_id],
 		);

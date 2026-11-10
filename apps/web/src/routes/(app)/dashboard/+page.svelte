@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -11,15 +12,20 @@
 		product,
 		runs_copy,
 	} from '#lib/messaging.js';
-	import { get_runs } from '#lib/runs.remote.js';
+	import { watch_runs } from '#lib/runs.remote.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
+	import type { RunStatus } from '@werkerai/domain';
 	import { curveMonotoneX } from 'd3-shape';
 	import { AreaChart } from 'layerchart';
 
-	const data = $derived(await get_runs());
+	// Follows the database: the numbers, chart and list change as runs
+	// are queued, progress and finish. Runs in progress and runs waiting
+	// for the user are in the header on every page (RunActivity).
+	const feed = watch_runs();
+	const data = $derived(await feed);
 
 	const count = (statuses: string[]) =>
 		data.runs.filter((run) => statuses.includes(run.status)).length;
@@ -51,23 +57,38 @@
 	const day_key = (date: Date) =>
 		`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 
+	// Which chart series a run counts in. Queued and running are both
+	// in progress; a run waiting for the user is not.
+	const outcome = {
+		done: 'done',
+		failed: 'failed',
+		cancelled: 'stopped',
+		needs_input: 'waiting',
+		queued: 'active',
+		running: 'active',
+	} as const satisfies Record<RunStatus, string>;
+
 	// Runs queued per day for the last 14 days, split by outcome.
 	const activity = $derived.by(() => {
 		const days = Array.from({ length: 14 }, (_, index) => {
 			const date = new Date();
 			date.setHours(0, 0, 0, 0);
 			date.setDate(date.getDate() - (13 - index));
-			return { date, done: 0, failed: 0, other: 0 };
+			return {
+				date,
+				done: 0,
+				failed: 0,
+				stopped: 0,
+				waiting: 0,
+				active: 0,
+			};
 		});
 		const by_day = new Map(
 			days.map((day) => [day_key(day.date), day]),
 		);
 		for (const run of data.runs) {
 			const day = by_day.get(day_key(new Date(run.queued_at)));
-			if (!day) continue;
-			if (run.status === 'done') day.done += 1;
-			else if (run.status === 'failed') day.failed += 1;
-			else day.other += 1;
+			if (day) day[outcome[run.status]] += 1;
 		}
 		return days;
 	});
@@ -75,7 +96,7 @@
 	type ActivityPoint = (typeof activity)[number];
 
 	// The zinc theme's chart colours are greys; outcomes read better in
-	// green, red and amber.
+	// their own colours.
 	const chart_config = {
 		done: {
 			label: dashboard_copy.done,
@@ -85,21 +106,29 @@
 			label: dashboard_copy.failed,
 			color: 'var(--destructive)',
 		},
-		other: {
-			label: dashboard_copy.in_progress,
+		stopped: {
+			label: dashboard_copy.stopped,
+			color: 'var(--muted-foreground)',
+		},
+		waiting: {
+			label: dashboard_copy.waiting,
 			color: 'oklch(0.769 0.188 70.08)',
+		},
+		active: {
+			label: dashboard_copy.in_progress,
+			color: 'oklch(0.623 0.214 259.8)',
 		},
 	} satisfies Chart.ChartConfig;
 
 	// Stacked areas: one per run status.
-	const activity_series = (['other', 'failed', 'done'] as const).map(
-		(key) => ({
-			key,
-			label: chart_config[key].label,
-			value: (point: ActivityPoint) => point[key],
-			color: chart_config[key].color,
-		}),
-	);
+	const activity_series = (
+		['active', 'waiting', 'stopped', 'failed', 'done'] as const
+	).map((key) => ({
+		key,
+		label: chart_config[key].label,
+		value: (point: ActivityPoint) => point[key],
+		color: chart_config[key].color,
+	}));
 
 	const recent = $derived(data.runs.slice(0, 5));
 	const short_date = (value: Date) =>
@@ -122,7 +151,11 @@
 	<PageHeader
 		title={dashboard_copy.title}
 		description={dashboard_copy.description}
-	/>
+	>
+		{#snippet actions()}
+			<LiveIndicator connected={feed.connected} />
+		{/snippet}
+	</PageHeader>
 
 	<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
 		{#each stats as stat (stat.label)}
@@ -182,6 +215,11 @@
 									Number.isInteger(value) ? String(value) : '',
 							},
 							tooltip: {
+								// The cards above give the totals.
+								hideTotal: true,
+								// Without a series key the rows are not dimmed
+								// to follow the pointer; every count stays readable.
+								item: { seriesKey: undefined },
 								root: {
 									variant: 'none',
 									classes: {

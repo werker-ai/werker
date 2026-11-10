@@ -97,6 +97,35 @@ In this pattern a notification signals that something changed and the
 data is read with a query. Because notifications can be lost (below),
 the query is what keeps the result correct.
 
+### What is live in the web app
+
+Built. Two streams, both woken by `NOTIFY` and both sending only what
+a query under the tenant's row-level security returned:
+
+- **A tenant's runs** (`watch_runs` in
+  `apps/web/src/lib/runs.remote.ts`, a SvelteKit `query.live`). The
+  triggers in `packages/db/sql/001_schema.sql` notify `tenant_runs`
+  with the tenant ID when a run is queued, changes status, gets its
+  agent or workflow, or reports a step; lease renewals do not notify.
+  `follow_runs` in `packages/core/src/runs.ts` re-reads the latest 50
+  runs and sends the list only when it differs. The runs page, the
+  dashboard, the sidebar's count and the notices for finished, failed
+  and waiting runs all read this one stream, so a browser tab holds
+  one connection for it.
+- **One run's events** (`/runs/[id]/events`, server-sent events), open
+  only while that run is under way. It sends events after the last one
+  the page has, not the whole list.
+
+Limits:
+
+- Each open tab holds one streaming connection, two on the page of a
+  run that is under way. Browsers allow six connections per site over
+  HTTP/1.1, so more tabs than that wait for a connection; serve the
+  app over HTTP/2 (a reverse proxy does this) to lift the limit. Not
+  yet handled in the app.
+- A stream checks the user's role when it connects. A role removed
+  while a tab is open applies when that tab next connects.
+
 ## How LISTEN/NOTIFY behaves
 
 - `LISTEN` belongs to a session, so it needs its own connection, not

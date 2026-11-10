@@ -4,11 +4,15 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
+	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunDuration from '#lib/components/run/run-duration.svelte';
+	import RunProgress from '#lib/components/run/run-progress.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
+	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
 	import {
 		can_rerun_run,
@@ -18,15 +22,18 @@
 	} from '#lib/run-actions.js';
 	import {
 		cancel_run,
-		get_runs,
 		rerun_run,
+		watch_runs,
 	} from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { RunSummary } from '@werkerai/domain';
 
-	const data = $derived(await get_runs());
+	// Follows the database: rows change as runs are queued, progress
+	// and finish, without reloading.
+	const feed = watch_runs();
+	const data = $derived(await feed);
 	let failure = $state('');
 	let pending = $state(false);
 	async function perform(work: () => Promise<unknown>) {
@@ -70,6 +77,13 @@
 			label: runs_copy.status,
 			sort: (run) => run.status,
 			filter: (run) => run.status,
+		},
+		{
+			key: 'duration',
+			label: runs_copy.duration,
+			sort: (run) => run_elapsed(run, Date.now()),
+			class: 'hidden text-end lg:table-cell',
+			cell_class: 'text-muted-foreground',
 		},
 		{
 			key: 'attempts',
@@ -148,10 +162,11 @@
 </svelte:head>
 
 <div class="flex flex-col gap-6 p-4 md:p-6">
-	<PageHeader
-		title={runs_copy.title}
-		description={data.tenant_name}
-	/>
+	<PageHeader title={runs_copy.title} description={data.tenant_name}>
+		{#snippet actions()}
+			<LiveIndicator connected={feed.connected} />
+		{/snippet}
+	</PageHeader>
 
 	{#if failure}
 		<Alert.Root variant="destructive">
@@ -171,7 +186,12 @@
 		>
 			{#snippet cell(run, column)}
 				{#if column === 'status'}
-					<RunStatusBadge status={run.status} />
+					<span class="flex flex-wrap items-center gap-2">
+						<RunStatusBadge status={run.status} />
+						<RunProgress {run} />
+					</span>
+				{:else if column === 'duration'}
+					<RunDuration {run} />
 				{/if}
 			{/snippet}
 			{#snippet actions()}

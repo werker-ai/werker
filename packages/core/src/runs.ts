@@ -15,12 +15,14 @@ import {
 	read_instance_settings,
 	run_events_channel,
 	tenant_id_by_name,
+	tenant_runs_channel,
 	workflow_snapshot,
 	type Db,
 } from '@werkerai/db';
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
 import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
+import { wakes } from './wakes.ts';
 import { prepare_workflow_request } from './workflow-request.ts';
 
 export type Database = Db;
@@ -267,6 +269,36 @@ export function watch_run(
 	return db.listen(run_events_channel, (payload) => {
 		if (payload === undefined || payload === run_id) wake();
 	});
+}
+
+/**
+ * The tenant's latest runs, again each time one of them changes: a
+ * run is queued, changes status, gets its agent or workflow, or
+ * finishes a step. A notification only wakes the read; every list
+ * comes from a query under the tenant's row-level security. Ends when
+ * `signal` aborts.
+ */
+export async function* follow_runs(
+	db: Database,
+	tenant_id: string,
+	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+) {
+	let last: string | undefined;
+	const changes = wakes(
+		(wake) =>
+			db.listen(tenant_runs_channel, (payload) => {
+				if (payload === undefined || payload === tenant_id) wake();
+			}),
+		options,
+	);
+	for await (const _ of changes) {
+		const runs = await db_list_runs(db, tenant_id);
+		// A fallback wake, or a change outside the latest 50.
+		const snapshot = JSON.stringify(runs);
+		if (snapshot === last) continue;
+		last = snapshot;
+		yield runs;
+	}
 }
 
 /**

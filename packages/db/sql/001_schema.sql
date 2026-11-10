@@ -558,3 +558,36 @@ CREATE TRIGGER runs_notify_requeued
 	FOR EACH ROW
 	WHEN (NEW.status = 'queued' AND OLD.status <> 'queued')
 	EXECUTE FUNCTION notify_run_queued();
+
+-- A tenant's runs changed: one was queued, changed status, got its
+-- agent or workflow, or reported a step. Live lists of runs (the runs
+-- page, dashboard and sidebar) listen for their tenant and re-read.
+-- As with run_events, the notification only says who changed; readers
+-- query the rows under row-level security.
+CREATE FUNCTION notify_tenant_runs() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM pg_notify('tenant_runs', NEW.tenant_id::text);
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER runs_notify_tenant_insert
+	AFTER INSERT ON runs
+	FOR EACH ROW EXECUTE FUNCTION notify_tenant_runs();
+
+-- Not lease renewals: a running run renews its lease every 10 seconds.
+CREATE TRIGGER runs_notify_tenant_update
+	AFTER UPDATE ON runs
+	FOR EACH ROW
+	WHEN (
+		NEW.status IS DISTINCT FROM OLD.status
+		OR NEW.workflow IS DISTINCT FROM OLD.workflow
+		OR NEW.workflow_id IS DISTINCT FROM OLD.workflow_id
+		OR NEW.agent_id IS DISTINCT FROM OLD.agent_id
+	)
+	EXECUTE FUNCTION notify_tenant_runs();
+
+CREATE TRIGGER run_steps_notify_tenant
+	AFTER INSERT OR UPDATE ON run_steps
+	FOR EACH ROW EXECUTE FUNCTION notify_tenant_runs();
