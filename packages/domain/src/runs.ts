@@ -56,6 +56,44 @@ export type RunSummary = {
 	readonly steps_done: number;
 };
 
+/**
+ * A tenant's runs in numbers, counted over all of them (not only the
+ * latest listed).
+ */
+export type RunOverview = {
+	/** Runs queued on each of the last 14 days, oldest first, by how they stand now. */
+	readonly days: readonly {
+		/** `YYYY-MM-DD` in the viewer's time zone. */
+		readonly date: string;
+		readonly done: number;
+		readonly failed: number;
+		readonly stopped: number;
+		/** Waiting for the user. */
+		readonly waiting: number;
+		/** Queued or running. */
+		readonly active: number;
+	}[];
+	/** Runs queued in the last 7 days. */
+	readonly week: {
+		readonly runs: number;
+		readonly done: number;
+		readonly failed: number;
+		/** Median time from start to finish of the done ones; null with none. */
+		readonly median_seconds: number | null;
+	};
+	/** Saved workflows and agents, most recently run first (up to 6). */
+	readonly saved: readonly {
+		readonly kind: 'workflow' | 'agent';
+		readonly id: string;
+		readonly name: string;
+		readonly run_count: number;
+		/** Null when it has never run. */
+		readonly last_run_id: string | null;
+		readonly last_run_status: RunStatus | null;
+		readonly last_run_at: string | null;
+	}[];
+};
+
 export type RunDetail = RunSummary & {
 	readonly model_id: string;
 	readonly result: string | null;

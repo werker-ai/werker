@@ -316,8 +316,15 @@ export const app_copy = {
 
 export const dashboard_copy = {
 	title: 'Dashboard',
-	description: 'Your latest runs in this tenant (up to 50).',
-	total: 'Runs',
+	description: 'How work in this tenant is going.',
+	week_runs: 'Runs, last 7 days',
+	success_rate: 'Success rate',
+	success_note: (done: number, ended: number) =>
+		`${done} of ${ended} finished runs`,
+	median: 'Median duration',
+	median_note: 'Of runs that finished',
+	failed_week: 'Failed, last 7 days',
+	none: '—',
 	in_progress: 'In progress',
 	done: 'Done',
 	failed: 'Failed',
@@ -325,12 +332,21 @@ export const dashboard_copy = {
 	waiting: 'Waiting for you',
 	activity: 'Activity',
 	activity_description: 'Runs queued per day, last 14 days.',
-	recent: 'Recent runs',
-	view_all: 'View all',
-	kind: 'Kind',
-	instructions: 'Instructions',
-	status: 'Status',
-	queued: 'Queued',
+	chart_kind: 'Chart type',
+	chart_area: 'Area chart',
+	chart_bars: 'Bar chart',
+	saved: 'Workflows and agents',
+	saved_description: 'Most recently run first.',
+	saved_empty:
+		'Nothing saved yet. Describe some work in New and Werker saves the agent or workflow it makes.',
+	run_count: (count: number) =>
+		`${count} ${count === 1 ? 'run' : 'runs'}`,
+	never_run: 'Not run yet',
+	last_run: 'Last run',
+	run_again: 'Run again',
+	starting: 'Starting…',
+	open: 'Open',
+	view_runs: 'All runs',
 	empty: 'No runs yet. Start one from New.',
 } as const;
 

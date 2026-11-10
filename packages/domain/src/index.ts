@@ -32,6 +32,7 @@ export type {
 	RunFile,
 	RunModel,
 	RunOutcome,
+	RunOverview,
 	RunPause,
 	RunStatus,
 	RunSummary,

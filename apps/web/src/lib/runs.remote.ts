@@ -10,6 +10,7 @@ import {
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
+	follow_run_overview,
 	follow_runs,
 	get_instance_settings,
 	list_run_models,
@@ -35,6 +36,24 @@ export const watch_runs = query.live(async function* () {
 		yield { tenant_name: membership.tenant_name, runs };
 	}
 });
+
+/**
+ * The active tenant's runs in numbers for the dashboard, counted in
+ * the database and sent again whenever a run changes. `time_zone` is
+ * the viewer's, so days are theirs.
+ */
+export const watch_run_overview = query.live(
+	v.pipe(v.string(), v.maxLength(64)),
+	async function* (time_zone) {
+		const event = getRequestEvent();
+		const membership = require_permission(event, 'view:run', {
+			redirect_to_sign_in: false,
+		});
+		yield* follow_run_overview(db, membership.tenant_id, time_zone, {
+			signal: event.request.signal,
+		});
+	},
+);
 
 /** One run in the active tenant; 404 when it is not there. */
 export const get_run = query(v.string(), async (id) => {

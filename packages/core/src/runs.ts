@@ -13,6 +13,7 @@ import {
 	load_run_workflow,
 	local_app_url,
 	read_instance_settings,
+	read_run_overview,
 	run_events_channel,
 	tenant_id_by_name,
 	tenant_runs_channel,
@@ -272,16 +273,18 @@ export function watch_run(
 }
 
 /**
- * The tenant's latest runs, again each time one of them changes: a
- * run is queued, changes status, gets its agent or workflow, or
- * finishes a step. A notification only wakes the read; every list
- * comes from a query under the tenant's row-level security. Ends when
- * `signal` aborts.
+ * What `read` returns for a tenant, again each time one of its runs
+ * changes: a run is queued, changes status, gets its agent or
+ * workflow, or finishes a step. A notification only wakes the read;
+ * everything sent comes from a query under the tenant's row-level
+ * security, and only when it differs from the last one sent. Ends
+ * when `signal` aborts.
  */
-export async function* follow_runs(
+async function* follow_tenant_runs<T>(
 	db: Database,
 	tenant_id: string,
-	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+	read: () => Promise<T>,
+	options: { signal?: AbortSignal; fallback_ms?: number },
 ) {
 	let last: string | undefined;
 	const changes = wakes(
@@ -292,13 +295,58 @@ export async function* follow_runs(
 		options,
 	);
 	for await (const _ of changes) {
-		const runs = await db_list_runs(db, tenant_id);
-		// A fallback wake, or a change outside the latest 50.
-		const snapshot = JSON.stringify(runs);
+		const value = await read();
+		// A fallback wake, or a change that does not show in this read.
+		const snapshot = JSON.stringify(value);
 		if (snapshot === last) continue;
 		last = snapshot;
-		yield runs;
+		yield value;
 	}
+}
+
+/** The tenant's latest runs, again each time one of them changes. */
+export function follow_runs(
+	db: Database,
+	tenant_id: string,
+	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+) {
+	return follow_tenant_runs(
+		db,
+		tenant_id,
+		() => db_list_runs(db, tenant_id),
+		options,
+	);
+}
+
+/** A time zone Postgres and the browser both know, else UTC. */
+function known_time_zone(time_zone: string) {
+	try {
+		return new Intl.DateTimeFormat('en', {
+			timeZone: time_zone,
+		}).resolvedOptions().timeZone;
+	} catch {
+		return 'UTC';
+	}
+}
+
+/**
+ * The tenant's runs in numbers (per day in `time_zone`, the last 7
+ * days, and saved workflows and agents by latest run), again each
+ * time one of its runs changes.
+ */
+export function follow_run_overview(
+	db: Database,
+	tenant_id: string,
+	time_zone: string,
+	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+) {
+	const zone = known_time_zone(time_zone);
+	return follow_tenant_runs(
+		db,
+		tenant_id,
+		() => read_run_overview(db, tenant_id, zone),
+		options,
+	);
 }
 
 /**

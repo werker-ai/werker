@@ -6,92 +6,92 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Chart from '#lib/components/ui/chart/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
-	import {
-		dashboard_copy,
-		product,
-		runs_copy,
-	} from '#lib/messaging.js';
-	import { watch_runs } from '#lib/runs.remote.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import { format_duration, parse_time } from '#lib/duration.js';
+	import { dashboard_copy, product } from '#lib/messaging.js';
+	import { rerun_run, watch_run_overview } from '#lib/runs.remote.js';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
+	import BotIcon from '@lucide/svelte/icons/bot';
+	import ChartAreaIcon from '@lucide/svelte/icons/chart-area';
+	import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
-	import LoaderIcon from '@lucide/svelte/icons/loader';
-	import type { RunStatus } from '@werkerai/domain';
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
+	import TimerIcon from '@lucide/svelte/icons/timer';
+	import WorkflowIcon from '@lucide/svelte/icons/workflow';
+	import type { RunOverview } from '@werkerai/domain';
 	import { curveMonotoneX } from 'd3-shape';
-	import { AreaChart } from 'layerchart';
+	import { AreaChart, BarChart } from 'layerchart';
+	import { toast } from 'svelte-sonner';
 
-	// Follows the database: the numbers, chart and list change as runs
-	// are queued, progress and finish. Runs in progress and runs waiting
-	// for the user are in the header on every page (RunActivity).
-	const feed = watch_runs();
+	// Counted in the database and followed live: the numbers hold however
+	// many runs there are, and change as runs are queued and finish. Runs
+	// in progress and runs waiting for the user are in the header on
+	// every page (RunActivity). Days are the viewer's own.
+	const feed = watch_run_overview(
+		Intl.DateTimeFormat().resolvedOptions().timeZone,
+	);
 	const data = $derived(await feed);
 
-	const count = (statuses: string[]) =>
-		data.runs.filter((run) => statuses.includes(run.status)).length;
-
+	const ended = $derived(data.week.done + data.week.failed);
 	const stats = $derived([
 		{
-			label: dashboard_copy.total,
-			value: data.runs.length,
+			label: dashboard_copy.week_runs,
+			value: String(data.week.runs),
+			note: '',
 			icon: ActivityIcon,
 		},
 		{
-			label: dashboard_copy.in_progress,
-			value: count(['queued', 'running']),
-			icon: LoaderIcon,
-		},
-		{
-			label: dashboard_copy.done,
-			value: count(['done']),
+			label: dashboard_copy.success_rate,
+			value:
+				ended > 0
+					? `${Math.round((data.week.done / ended) * 100)}%`
+					: dashboard_copy.none,
+			note:
+				ended > 0
+					? dashboard_copy.success_note(data.week.done, ended)
+					: '',
 			icon: CircleCheckIcon,
 		},
 		{
-			label: dashboard_copy.failed,
-			value: count(['failed']),
+			label: dashboard_copy.median,
+			value:
+				data.week.median_seconds === null
+					? dashboard_copy.none
+					: format_duration(data.week.median_seconds * 1000),
+			note: dashboard_copy.median_note,
+			icon: TimerIcon,
+		},
+		{
+			label: dashboard_copy.failed_week,
+			value: String(data.week.failed),
+			note: '',
 			icon: CircleXIcon,
 		},
 	]);
 
-	// Local calendar day, so a run late in the evening counts that day.
-	const day_key = (date: Date) =>
-		`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-
-	// Which chart series a run counts in. Queued and running are both
-	// in progress; a run waiting for the user is not.
-	const outcome = {
-		done: 'done',
-		failed: 'failed',
-		cancelled: 'stopped',
-		needs_input: 'waiting',
-		queued: 'active',
-		running: 'active',
-	} as const satisfies Record<RunStatus, string>;
-
-	// Runs queued per day for the last 14 days, split by outcome.
-	const activity = $derived.by(() => {
-		const days = Array.from({ length: 14 }, (_, index) => {
-			const date = new Date();
-			date.setHours(0, 0, 0, 0);
-			date.setDate(date.getDate() - (13 - index));
-			return {
-				date,
-				done: 0,
-				failed: 0,
-				stopped: 0,
-				waiting: 0,
-				active: 0,
-			};
-		});
-		const by_day = new Map(
-			days.map((day) => [day_key(day.date), day]),
-		);
-		for (const run of data.runs) {
-			const day = by_day.get(day_key(new Date(run.queued_at)));
-			if (day) day[outcome[run.status]] += 1;
-		}
-		return days;
-	});
+	// The day as a local date, so the axis labels it in the viewer's zone.
+	const activity = $derived(
+		data.days.map((day) => {
+			const [year, month, date] = day.date.split('-').map(Number);
+			return { ...day, date: new Date(year, month - 1, date) };
+		}),
+	);
+	const has_runs = $derived(
+		data.week.runs > 0 ||
+			data.saved.length > 0 ||
+			data.days.some(
+				(day) =>
+					day.done +
+						day.failed +
+						day.stopped +
+						day.waiting +
+						day.active >
+					0,
+			),
+	);
 
 	type ActivityPoint = (typeof activity)[number];
 
@@ -120,9 +120,34 @@
 		},
 	} satisfies Chart.ChartConfig;
 
-	// Stacked areas: one per run status.
+	// How the activity chart is drawn. The choice is the viewer's and is
+	// kept in this browser; storage can be unavailable, so it is optional.
+	type ChartKind = 'area' | 'bars';
+	const chart_kind_key = 'werker:dashboard-chart';
+	function stored_chart_kind(): ChartKind {
+		try {
+			return localStorage.getItem(chart_kind_key) === 'bars'
+				? 'bars'
+				: 'area';
+		} catch {
+			return 'area';
+		}
+	}
+	let chart_kind = $state<ChartKind>(stored_chart_kind());
+	function choose_chart_kind(value: string) {
+		// Clicking the chosen one again sends an empty value; keep it.
+		if (value !== 'area' && value !== 'bars') return;
+		chart_kind = value;
+		try {
+			localStorage.setItem(chart_kind_key, value);
+		} catch {
+			// Not kept; the choice still holds for this visit.
+		}
+	}
+
+	// Stacked, one layer per outcome, done at the bottom.
 	const activity_series = (
-		['active', 'waiting', 'stopped', 'failed', 'done'] as const
+		['done', 'failed', 'stopped', 'waiting', 'active'] as const
 	).map((key) => ({
 		key,
 		label: chart_config[key].label,
@@ -130,17 +155,62 @@
 		color: chart_config[key].color,
 	}));
 
-	const recent = $derived(data.runs.slice(0, 5));
 	const short_date = (value: Date) =>
 		value.toLocaleDateString(undefined, {
 			month: 'short',
 			day: 'numeric',
 		});
+
+	// The same tooltip for both ways of drawing the chart.
+	const chart_tooltip = {
+		// The cards above give the totals.
+		hideTotal: true,
+		// Without a series key the rows are not dimmed
+		// to follow the pointer; every count stays readable.
+		item: { seriesKey: undefined },
+		root: {
+			variant: 'none' as const,
+			classes: {
+				container:
+					'bg-popover text-popover-foreground rounded-md border px-3 py-1.5 text-sm shadow-md',
+			},
+		},
+		header: {
+			format: (value: Date) => short_date(value),
+		},
+	};
 	const date_time = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
+		new Date(parse_time(value)).toLocaleString(undefined, {
 			dateStyle: 'medium',
 			timeStyle: 'short',
 		});
+
+	type Saved = RunOverview['saved'][number];
+	const saved_href = (item: Saved) =>
+		item.kind === 'workflow'
+			? `/workflows/${item.id}`
+			: `/agents/${item.id}`;
+	const can_run = (item: Saved) =>
+		item.kind === 'workflow'
+			? page.data.run_permissions.run_workflow
+			: page.data.run_permissions.run_agent;
+
+	// The saved item being started, so its button shows it and the
+	// others wait.
+	let starting = $state<string | null>(null);
+	async function run_again(item: Saved) {
+		if (!item.last_run_id) return;
+		starting = item.id;
+		try {
+			await goto(`/runs/${await rerun_run(item.last_run_id)}`);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : String(error),
+			);
+		} finally {
+			starting = null;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -157,140 +227,202 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-		{#each stats as stat (stat.label)}
-			<Card.Root class="gap-2">
-				<Card.Header>
-					<Card.Description>{stat.label}</Card.Description>
-					<Card.Action>
-						<stat.icon class="size-4 text-muted-foreground" />
-					</Card.Action>
-					<Card.Title class="text-3xl tabular-nums">
-						{stat.value}
-					</Card.Title>
-				</Card.Header>
-			</Card.Root>
-		{/each}
-	</div>
-
-	{#if data.runs.length === 0}
+	{#if !has_runs}
 		<Empty.Root class="border border-dashed">
 			<Empty.Header>
 				<Empty.Description>{dashboard_copy.empty}</Empty.Description>
 			</Empty.Header>
+			<Empty.Content>
+				<Button size="sm" href="/new">{product.tagline}</Button>
+			</Empty.Content>
 		</Empty.Root>
 	{:else}
+		<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+			{#each stats as stat (stat.label)}
+				<Card.Root class="gap-2">
+					<Card.Header>
+						<Card.Description>{stat.label}</Card.Description>
+						<Card.Action>
+							<stat.icon class="size-4 text-muted-foreground" />
+						</Card.Action>
+						<Card.Title class="text-3xl tabular-nums">
+							{stat.value}
+						</Card.Title>
+						{#if stat.note}
+							<p class="text-xs text-muted-foreground">{stat.note}</p>
+						{/if}
+					</Card.Header>
+				</Card.Root>
+			{/each}
+		</div>
+
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>{dashboard_copy.activity}</Card.Title>
 				<Card.Description>
 					{dashboard_copy.activity_description}
 				</Card.Description>
+				<Card.Action class="flex items-center gap-2">
+					<ToggleGroup.Root
+						type="single"
+						variant="outline"
+						size="sm"
+						value={chart_kind}
+						onValueChange={choose_chart_kind}
+						aria-label={dashboard_copy.chart_kind}
+					>
+						<ToggleGroup.Item
+							value="area"
+							aria-label={dashboard_copy.chart_area}
+							title={dashboard_copy.chart_area}
+						>
+							<ChartAreaIcon />
+						</ToggleGroup.Item>
+						<ToggleGroup.Item
+							value="bars"
+							aria-label={dashboard_copy.chart_bars}
+							title={dashboard_copy.chart_bars}
+						>
+							<ChartColumnIcon />
+						</ToggleGroup.Item>
+					</ToggleGroup.Root>
+					<Button variant="outline" size="sm" href="/runs">
+						{dashboard_copy.view_runs}
+					</Button>
+				</Card.Action>
 			</Card.Header>
 			<Card.Content>
 				<Chart.Container
 					config={chart_config}
 					class="aspect-auto h-56 w-full"
 				>
-					<AreaChart
-						data={activity}
-						x="date"
-						series={activity_series}
-						seriesLayout="stack"
-						legend
-						props={{
-							area: { curve: curveMonotoneX },
-							xAxis: {
-								rule: true,
-								// Four labels, ending today, so they fit on a phone.
-								ticks: activity
-									.filter((_, index) => index % 4 === 1)
-									.map((point) => point.date),
-								format: (value: Date) => short_date(value),
-							},
-							yAxis: {
-								grid: true,
-								rule: true,
-								format: (value: number) =>
-									Number.isInteger(value) ? String(value) : '',
-							},
-							tooltip: {
-								// The cards above give the totals.
-								hideTotal: true,
-								// Without a series key the rows are not dimmed
-								// to follow the pointer; every count stays readable.
-								item: { seriesKey: undefined },
-								root: {
-									variant: 'none',
-									classes: {
-										container:
-											'bg-popover text-popover-foreground rounded-md border px-3 py-1.5 text-sm shadow-md',
-									},
-								},
-								header: {
+					{#if chart_kind === 'area'}
+						<AreaChart
+							data={activity}
+							x="date"
+							series={activity_series}
+							seriesLayout="stack"
+							legend
+							props={{
+								area: { curve: curveMonotoneX },
+								xAxis: {
+									rule: true,
+									// Four labels, ending today, so they fit on a phone.
+									ticks: activity
+										.filter((_, index) => index % 4 === 1)
+										.map((point) => point.date),
 									format: (value: Date) => short_date(value),
 								},
-							},
-						}}
-					/>
+								yAxis: {
+									grid: true,
+									rule: true,
+									format: (value: number) =>
+										Number.isInteger(value) ? String(value) : '',
+								},
+								tooltip: chart_tooltip,
+							}}
+						/>
+					{:else}
+						<BarChart
+							data={activity}
+							x="date"
+							series={activity_series}
+							seriesLayout="stack"
+							bandPadding={0.3}
+							legend
+							props={{
+								bars: { radius: 2, strokeWidth: 0 },
+								xAxis: {
+									rule: true,
+									format: (value: Date) => short_date(value),
+								},
+								yAxis: {
+									grid: true,
+									rule: true,
+									format: (value: number) =>
+										Number.isInteger(value) ? String(value) : '',
+								},
+								tooltip: chart_tooltip,
+							}}
+						/>
+					{/if}
 				</Chart.Container>
 			</Card.Content>
 		</Card.Root>
 
 		<Card.Root>
 			<Card.Header>
-				<Card.Title>{dashboard_copy.recent}</Card.Title>
-				<Card.Action>
-					<Button variant="outline" size="sm" href="/runs">
-						{dashboard_copy.view_all}
-					</Button>
-				</Card.Action>
+				<Card.Title>{dashboard_copy.saved}</Card.Title>
+				<Card.Description>
+					{dashboard_copy.saved_description}
+				</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head class="hidden sm:table-cell">
-								{dashboard_copy.kind}
-							</Table.Head>
-							<Table.Head>{dashboard_copy.instructions}</Table.Head>
-							<Table.Head>{dashboard_copy.status}</Table.Head>
-							<Table.Head class="hidden text-end sm:table-cell">
-								{dashboard_copy.queued}
-							</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each recent as run (run.id)}
-							<Table.Row class="relative">
-								<Table.Cell class="hidden font-medium sm:table-cell">
-									{run.is_workflow
-										? runs_copy.workflow
-										: runs_copy.agent}
-								</Table.Cell>
-								<Table.Cell
-									class="max-w-48 truncate text-muted-foreground sm:max-w-xs"
-								>
-									<!-- The link covers the row, so the whole row opens the run. -->
+				{#if data.saved.length === 0}
+					<p class="text-sm text-muted-foreground">
+						{dashboard_copy.saved_empty}
+					</p>
+				{:else}
+					<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+						{#each data.saved as item (item.id)}
+							<li
+								class="relative grid gap-3 rounded-lg border p-3 hover:bg-accent/40"
+							>
+								<div class="flex min-w-0 items-center gap-2">
+									{#if item.kind === 'workflow'}
+										<WorkflowIcon
+											class="size-4 shrink-0 text-muted-foreground"
+										/>
+									{:else}
+										<BotIcon
+											class="size-4 shrink-0 text-muted-foreground"
+										/>
+									{/if}
+									<!-- The link covers the tile; the button sits above it. -->
 									<a
-										class="after:absolute after:inset-0 hover:text-foreground focus-visible:outline-none"
-										href="/runs/{run.id}"
+										class="truncate text-sm font-medium after:absolute after:inset-0 focus-visible:outline-none"
+										href={saved_href(item)}
 									>
-										{run.instructions}
+										{item.name}
 									</a>
-								</Table.Cell>
-								<Table.Cell>
-									<RunStatusBadge status={run.status} />
-								</Table.Cell>
-								<Table.Cell
-									class="hidden text-end text-muted-foreground sm:table-cell"
+									<span
+										class="ms-auto shrink-0 text-xs text-muted-foreground tabular-nums"
+									>
+										{dashboard_copy.run_count(item.run_count)}
+									</span>
+								</div>
+								<div
+									class="flex min-h-8 items-center justify-between gap-2 text-xs text-muted-foreground"
 								>
-									{date_time(run.queued_at)}
-								</Table.Cell>
-							</Table.Row>
+									{#if item.last_run_id && item.last_run_status && item.last_run_at}
+										<span class="flex min-w-0 items-center gap-2">
+											<RunStatusBadge status={item.last_run_status} />
+											<span class="truncate">
+												{date_time(item.last_run_at)}
+											</span>
+										</span>
+										{#if can_run(item)}
+											<Button
+												variant="outline"
+												size="sm"
+												class="relative z-1"
+												disabled={starting !== null}
+												onclick={() => run_again(item)}
+											>
+												<RotateCwIcon />
+												{starting === item.id
+													? dashboard_copy.starting
+													: dashboard_copy.run_again}
+											</Button>
+										{/if}
+									{:else}
+										{dashboard_copy.never_run}
+									{/if}
+								</div>
+							</li>
 						{/each}
-					</Table.Body>
-				</Table.Root>
+					</ul>
+				{/if}
 			</Card.Content>
 		</Card.Root>
 	{/if}

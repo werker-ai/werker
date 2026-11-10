@@ -112,17 +112,24 @@ a query under the tenant's row-level security returned:
   dashboard, the sidebar's count and the notices for finished, failed
   and waiting runs all read this one stream, so a browser tab holds
   one connection for it.
+- **A tenant's runs in numbers** (`watch_run_overview`, also a
+  `query.live`), open only on the dashboard. It wakes on the same
+  `tenant_runs` notifications and re-reads `read_run_overview` in
+  `packages/db/src/run-overview.ts`: runs per day for 14 days in the
+  viewer's time zone, the last 7 days in summary, and the saved
+  workflows and agents run most recently. These are counted in the
+  database, so they hold beyond the 50 runs the list sends.
 - **One run's events** (`/runs/[id]/events`, server-sent events), open
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
 
 Limits:
 
-- Each open tab holds one streaming connection, two on the page of a
-  run that is under way. Browsers allow six connections per site over
-  HTTP/1.1, so more tabs than that wait for a connection; serve the
-  app over HTTP/2 (a reverse proxy does this) to lift the limit. Not
-  yet handled in the app.
+- Each open tab holds one streaming connection, two on the dashboard
+  and on the page of a run that is under way. Browsers allow six
+  connections per site over HTTP/1.1, so more tabs than that wait for
+  a connection; serve the app over HTTP/2 (a reverse proxy does this)
+  to lift the limit. Not yet handled in the app.
 - A stream checks the user's role when it connects. A role removed
   while a tab is open applies when that tab next connects.
 
