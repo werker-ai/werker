@@ -6,6 +6,8 @@ export type Agent = {
 	readonly id: string;
 	readonly name: string;
 	readonly instructions: string;
+	/** The default task when this agent runs on its own. */
+	readonly task: string;
 	readonly created_at: string;
 	readonly updated_at: string;
 };
@@ -51,6 +53,8 @@ export type WorkflowSummary = {
  * and the steps, each naming one of those agents.
  */
 export type GeneratedWorkflow = {
+	/** Older saved plans without a kind remain workflows. */
+	readonly kind?: 'agent' | 'workflow';
 	readonly name: string;
 	readonly agents: readonly {
 		readonly name: string;

@@ -7,7 +7,8 @@ export type RunStatus =
 	| 'running'
 	| 'done'
 	| 'failed'
-	| 'needs_input';
+	| 'needs_input'
+	| 'cancelled';
 
 /**
  * The agent a step runs as, copied into the run when it is queued so
@@ -40,13 +41,15 @@ export type RunSummary = {
 	readonly attempts: number;
 	readonly queued_at: string;
 	readonly is_workflow: boolean;
+	readonly is_generating: boolean;
+	readonly workflow_id: string | null;
+	readonly workflow_name: string | null;
+	readonly agent_id: string | null;
+	readonly agent_name: string | null;
 };
 
 export type RunDetail = RunSummary & {
 	readonly model_id: string;
-	/** The saved workflow this run ran, or null. */
-	readonly workflow_id: string | null;
-	readonly workflow_name: string | null;
 	readonly result: string | null;
 	readonly error: string | null;
 	/** What the run is waiting for, while it is `needs_input`. */

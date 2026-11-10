@@ -4,7 +4,18 @@ import {
 	create_db,
 	local_app_url,
 	local_owner_url,
+	type Db,
 } from '../client.ts';
+import {
+	answer_run,
+	cancel_run,
+	finish_run,
+	get_run,
+	insert_run,
+	pause_run,
+	renew_run_lease,
+} from '../runs.ts';
+import { get_agent, save_generated_workflow } from '../workflows.ts';
 
 // Checks that the app role only sees its tenant's rows.
 const port = process.env.POSTGRES_PORT;
@@ -163,6 +174,179 @@ await assert.rejects(
 );
 console.log(
 	'the app role cannot change running-runs caps or instance settings',
+);
+
+// Exercise lifecycle writes as the restricted role. All fixture rows
+// and notifications roll back, so a running worker never sees them.
+const rollback = new Error('rollback lifecycle fixtures');
+await assert.rejects(
+	app.with_tenant(a.id, async (client) => {
+		const fixture: Db = {
+			...app,
+			async with_tenant(tenant_id, fn) {
+				await client.query(
+					"SELECT set_config('app.tenant_id', $1, true)",
+					[tenant_id],
+				);
+				try {
+					return await fn(client);
+				} finally {
+					await client.query(
+						"SELECT set_config('app.tenant_id', $1, true)",
+						[a.id],
+					);
+				}
+			},
+		};
+		for (const kind of ['agent', 'workflow'] as const) {
+			const id = await insert_run(fixture, a.id, {
+				connection_id: a_connection.id,
+				model_id: 'test',
+				instructions: 'Original request',
+				workflow: null,
+				generate: true,
+			});
+			await client.query(
+				"UPDATE runs SET status = 'running', attempts = 1 WHERE id = $1",
+				[id],
+			);
+			const plan = {
+				kind,
+				name: 'Lifecycle test',
+				agents: [{ name: 'Analyst', instructions: 'Standing role' }],
+				steps: [
+					{
+						name: 'Report',
+						agent: 'Analyst',
+						instructions: 'Saved task',
+					},
+				],
+			};
+			const snapshot = await save_generated_workflow(
+				fixture,
+				a.id,
+				id,
+				plan,
+			);
+			const run = await get_run(fixture, a.id, id);
+			assert.ok(run);
+			assert.equal(run.is_workflow, kind === 'workflow');
+			assert.equal(Boolean(run.agent_id), kind === 'agent');
+			assert.equal(Boolean(run.workflow_id), kind === 'workflow');
+			if (run.agent_id) {
+				const agent = await get_agent(fixture, a.id, run.agent_id);
+				assert.equal(agent?.task, 'Saved task');
+				assert.equal(agent?.runs[0]?.id, id);
+			}
+			assert.deepEqual(
+				await save_generated_workflow(fixture, a.id, id, plan),
+				snapshot,
+				'generation replay keeps the same definition',
+			);
+			assert.equal(
+				await cancel_run(fixture, b.id, id),
+				false,
+				'another tenant cannot stop it',
+			);
+			assert.equal(
+				await renew_run_lease(fixture, a.id, id, '30 seconds', 2),
+				false,
+				'another claim cannot renew it',
+			);
+			assert.equal(
+				await renew_run_lease(fixture, a.id, id, '30 seconds', 1),
+				true,
+			);
+			await finish_run(
+				fixture,
+				a.id,
+				id,
+				{ status: 'failed', result: null, error: 'Stale claim' },
+				2,
+			);
+			await pause_run(
+				fixture,
+				a.id,
+				id,
+				{ index: 0, needs: 'Stale claim', outputs: [] },
+				2,
+			);
+			assert.equal(
+				(await get_run(fixture, a.id, id))?.status,
+				'running',
+				'stale claims cannot finish or pause a run',
+			);
+			await pause_run(
+				fixture,
+				a.id,
+				id,
+				{ index: 0, needs: 'Which website?', outputs: [] },
+				1,
+			);
+			assert.equal(
+				(await get_run(fixture, a.id, id))?.status,
+				'needs_input',
+			);
+			assert.equal(
+				await cancel_run(fixture, a.id, id),
+				true,
+				'waiting work can be stopped',
+			);
+			await finish_run(
+				fixture,
+				a.id,
+				id,
+				{ status: 'done', result: 'Late result', error: null },
+				1,
+			);
+			await pause_run(
+				fixture,
+				a.id,
+				id,
+				{ index: 0, needs: 'Late question', outputs: [] },
+				1,
+			);
+			assert.equal(
+				(await get_run(fixture, a.id, id))?.status,
+				'cancelled',
+				'late worker writes cannot undo stop',
+			);
+			assert.equal(
+				await answer_run(fixture, a.id, id, 'Late answer'),
+				false,
+			);
+			assert.equal(
+				await renew_run_lease(fixture, a.id, id, '30 seconds', 1),
+				false,
+			);
+			assert.equal(
+				await cancel_run(fixture, a.id, id),
+				false,
+				'stop is terminal',
+			);
+		}
+		for (const status of ['queued', 'running', 'done', 'failed']) {
+			const id = await insert_run(fixture, a.id, {
+				connection_id: a_connection.id,
+				model_id: 'test',
+				instructions: 'Stop test',
+				workflow: null,
+			});
+			await client.query(
+				'UPDATE runs SET status = $2 WHERE id = $1',
+				[id, status],
+			);
+			assert.equal(
+				await cancel_run(fixture, a.id, id),
+				status === 'queued' || status === 'running',
+			);
+		}
+		throw rollback;
+	}),
+	(error: unknown) => error === rollback,
+);
+console.log(
+	'agent/workflow generation, replay, tenant-scoped stop and late-write guards passed (fixtures rolled back)',
 );
 
 await app.close();

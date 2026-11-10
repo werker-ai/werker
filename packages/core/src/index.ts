@@ -28,7 +28,13 @@ export {
 } from './connections.ts';
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 export {
+	check_instance_settings,
+	get_instance_settings,
+	update_instance_settings,
+} from './instance.ts';
+export {
 	answer_run,
+	cancel_run,
 	connect_database,
 	get_run,
 	get_run_file,
@@ -39,15 +45,11 @@ export {
 	list_step_results,
 	queue_run,
 	read_run_events,
+	rerun_run,
 	resolve_tenant,
 	watch_run,
 	type Database,
 } from './runs.ts';
-export {
-	check_instance_settings,
-	get_instance_settings,
-	update_instance_settings,
-} from './instance.ts';
 export { prepare_workflow_request } from './workflow-request.ts';
 export {
 	create_agent,

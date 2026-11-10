@@ -112,17 +112,17 @@ Local development uses Postgres from `compose.yaml` (`pnpm db:up`,
 port 54329). The worker reads model keys from the root `.env` through
 `nopeek`.
 
-The schema is one file, `packages/db/sql/001_schema.sql`, while it
-keeps changing. `pnpm db:migrate` applies each file once, so an edited
-`001` does not reach an existing database: `pnpm db:reset` drops the
-local database (only on this machine) and rebuilds it: migrations,
-sandbox network through the gateway to `registry.npmjs.org`, and the
-dev seed. The seed adds the dev user, a connection for each provider
-key in `.env`, and the sandbox host from `WERKER_SANDBOX_HOST` in
-`.env` (for example `ssh://user@box`); without it, eval cases that
-need a shell are skipped. The reset loses runs, workflows, agents and
-`tenant-b` (which `pnpm db:rls-check` needs; `pnpm add-user` adds it
-back).
+The initial schema is `packages/db/sql/001_schema.sql`; incremental
+migrations such as `002_run_lifecycle.sql` preserve existing data.
+`pnpm db:migrate` applies each file once. An edited `001` does not
+reach an existing database: `pnpm db:reset` drops the local database
+(only on this machine) and rebuilds it: migrations, sandbox network
+through the gateway to `registry.npmjs.org`, and the dev seed. The
+seed adds the dev user, a connection for each provider key in `.env`,
+and the sandbox host from `WERKER_SANDBOX_HOST` in `.env` (for example
+`ssh://user@box`); without it, eval cases that need a shell are
+skipped. The reset loses runs, workflows, agents and `tenant-b` (which
+`pnpm db:rls-check` needs; `pnpm add-user` adds it back).
 
 SvelteKit configuration lives in `apps/web/vite.config.ts`. The
 optional root `.env` is read during development and builds, and loaded

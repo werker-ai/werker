@@ -40,6 +40,14 @@ export function generated_workflow_problems(
 	workflow: GeneratedWorkflow,
 ): string[] {
 	const problems: string[] = [];
+	if (
+		workflow.kind === 'agent' &&
+		(workflow.agents.length !== 1 || workflow.steps.length !== 1)
+	) {
+		problems.push(
+			'An agent plan needs exactly one agent and one task.',
+		);
+	}
 	if (!workflow.name.trim())
 		problems.push('The workflow needs a name.');
 	if (workflow.agents.length === 0)

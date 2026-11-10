@@ -10,11 +10,11 @@ factories are planned.
 
 ## Agent
 
-One agent doing one job: a name and standing instructions for its role
-(`agents` table, `Agent` in `packages/domain/src/agents.ts`). Its
-tools come from the [tool registry](capabilities.md); code it runs
-goes in a [sandbox](sandboxes.md). Every agent has the same tools for
-now.
+One agent doing one job: a name, standing instructions for its role,
+and a default task when run on its own (`agents` table, `Agent` in
+`packages/domain/src/agents.ts`). Its tools come from the
+[tool registry](capabilities.md); code it runs goes in a
+[sandbox](sandboxes.md). Every agent has the same tools for now.
 
 Planned: an agent can save the procedure it worked out (equipment) and
 replay it on later runs. Equipment is how an agent learns.
@@ -26,20 +26,26 @@ can serve several steps (`workflows` and `workflow_steps` tables).
 Steps run in order and share their outputs. Steps are durable: an
 interrupted workflow continues from its last completed step.
 
-- **Generation:** the generator's `define_workflow` tool defines a
-  workflow name, its agents and its steps
-  (`packages/runtime/src/workflow.ts`). The worker saves them as
-  agents and a workflow, linked to the run (`runs.workflow_id`).
+- **Generation:** `/new` takes a description and immediately opens its
+  run. The generator chooses an agent for one coherent job, or a
+  workflow when explicit stages, handoffs or verification help. Many
+  tool calls do not by themselves need a workflow. Its
+  `define_workflow` tool saves the chosen kind, name, agents and tasks
+  (`packages/runtime/src/workflow.ts`). The worker saves an agent
+  linked through `runs.agent_id`, or agents and a workflow linked
+  through `runs.workflow_id`, then executes the work without a review
+  gate.
 - **Running:** each step runs in a child conversation whose
   instructions are its agent's. A run keeps a snapshot of the steps
   and agents in `runs.workflow`, so editing an agent changes later
   runs, not one in progress.
-- **Running again:** `queue_run` with `workflow_id` runs a saved
-  workflow with its agents as they are now. The web app's
-  `/workflows/<id>` page does this.
-- **Editing:** an agent's name and instructions can be changed at
-  `/agents/<id>`; steps are added, reordered and edited in the builder
-  at `/workflows/<id>/builder`. An agent a step uses cannot be
+- **Running again:** `queue_run` with `workflow_id` or `agent_id`
+  executes the saved definition with its current edits. Run pages and
+  the runs list expose this as Run again, preserving the run's model;
+  they do not send the original description back through generation.
+- **Editing:** an agent's name, role and default task can be changed
+  at `/agents/<id>`; steps are added, reordered and edited in the
+  builder at `/workflows/<id>/builder`. An agent a step uses cannot be
   deleted.
 
 ## Step results
@@ -63,9 +69,17 @@ A step that answers in prose without calling `finish_step` is taken as
 done, with its answer as the summary. Every report is kept in
 `run_steps`.
 
-Agent runs (one agent, no workflow: "agent" on `/new`) do not have
-`finish_step`: their answer is the result, rendered as markdown, and
-they cannot keep files or stop for input.
+Generated and saved agent runs use the same durable step execution as
+workflows: they can keep files and ask for input. Older raw
+instruction runs retain their transcript-only execution path.
+
+**Stop run** ends a queued, running or waiting execution as
+`cancelled`. Workers abort its durable task and remove its sandbox; a
+waiting run's cancellation wakes the cleanup sweep. Stored results,
+files and the saved definition remain. Late completion or pause writes
+cannot change a stopped run back to another status. **Edit** opens the
+saved definition for future runs; it does not rewrite the snapshot of
+an execution already in progress.
 
 Results render as markdown from tokens (`marked`'s lexer) into
 components; no HTML from model output is inserted. Fenced blocks

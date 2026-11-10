@@ -1,4 +1,7 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import {
+	BACKGROUND_CONTEXT,
+	withCancel,
+} from '@earendil-works/chord/context';
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import {
 	createRegistry,
@@ -28,10 +31,11 @@ import {
 	load_step_report,
 	pause_run,
 	read_instance_settings,
+	record_sandbox_host_check,
 	renew_run_lease,
 	run_is_live,
+	runs_cancelled_channel,
 	runs_queued_channel,
-	record_sandbox_host_check,
 	save_generated_workflow,
 	save_step_report,
 	type ClaimedRun,
@@ -52,7 +56,6 @@ import {
 	type WorkflowTaskInput,
 } from './workflow.ts';
 
-const context = BACKGROUND_CONTEXT;
 const lease = '30 seconds';
 const lease_renew_ms = 10_000;
 const fallback_poll_ms = 30_000;
@@ -232,6 +235,19 @@ async function execute(
 	claimed: ClaimedRun,
 ) {
 	const { run_id, run_tenant_id: tenant_id, run_attempts } = claimed;
+	const execution = withCancel(BACKGROUND_CONTEXT);
+	const context = execution.context;
+	let abort_task: (() => Promise<void>) | undefined;
+	let stopping: Promise<void> | undefined;
+	const stop_execution = () => {
+		execution.cancel(
+			new Error('Run stopped or claimed by another worker'),
+		);
+		stopping ??= abort_task?.().catch((error: unknown) =>
+			log(run_id, `abort failed: ${String(error)}`),
+		);
+	};
+	let unlisten = () => {};
 	const events = recorder(db, tenant_id, run_id);
 	events.record('status', `claimed (attempt ${run_attempts})`);
 
@@ -244,6 +260,9 @@ async function execute(
 		result: string | null,
 		error: string | null,
 	) => {
+		// Confirm ownership before removing a sandbox another claim may use.
+		await keep_claim();
+		context.abortSignal?.throwIfAborted();
 		events.record('status', message);
 		await events.flushed();
 		// The sandbox goes before the run is marked finished: if this
@@ -259,20 +278,47 @@ async function execute(
 					),
 				);
 		}
-		await finish_run(db, tenant_id, run_id, {
-			status,
-			result,
-			error,
-		});
+		await finish_run(
+			db,
+			tenant_id,
+			run_id,
+			{
+				status,
+				result,
+				error,
+			},
+			run_attempts,
+		);
 	};
 
-	const renew = setInterval(() => {
-		void renew_run_lease(db, tenant_id, run_id, lease).catch(
-			(error) => log(run_id, `lease renewal failed: ${error}`),
-		);
-	}, lease_renew_ms);
+	const keep_claim = async () => {
+		try {
+			if (
+				!(await renew_run_lease(
+					db,
+					tenant_id,
+					run_id,
+					lease,
+					run_attempts,
+				))
+			)
+				stop_execution();
+		} catch (error) {
+			log(run_id, `lease renewal failed: ${String(error)}`);
+			// Stop locally without failing the durable run: it can be
+			// reclaimed after the lease expires when the database returns.
+			stop_execution();
+		}
+	};
+	const renew = setInterval(() => void keep_claim(), lease_renew_ms);
 
 	try {
+		unlisten = await db.listen(runs_cancelled_channel, (payload) => {
+			if (payload === undefined || payload === run_id)
+				void keep_claim();
+		});
+		await keep_claim();
+		context.abortSignal?.throwIfAborted();
 		const run = await get_run_for_execution(db, tenant_id, run_id);
 		if (!run) throw new Error('Run not visible to its tenant');
 		if (!run.secret_id || !run.sealed) {
@@ -285,6 +331,7 @@ async function execute(
 			secret_context(tenant_id, run.secret_id),
 		);
 
+		let definition_kind = run.agent_id ? 'agent' : 'workflow';
 		// The tenant's bound capabilities, each with its own key.
 		const bindings = await list_capability_bindings(db, tenant_id);
 		const tool_bindings = bindings.filter((binding) =>
@@ -392,6 +439,7 @@ async function execute(
 			log: (kind, text) => events.record(kind, text),
 			store: {
 				save: async (generated) => {
+					definition_kind = generated.kind ?? 'workflow';
 					// Saves the agents and workflow, and the run's snapshot.
 					await save_generated_workflow(
 						db,
@@ -468,6 +516,14 @@ async function execute(
 				},
 			});
 
+			abort_task = async () => {
+				await root.abort(BACKGROUND_CONTEXT);
+			};
+			if (context.abortSignal?.aborted) {
+				stop_execution();
+				context.abortSignal.throwIfAborted();
+			}
+
 			const seen = new Set<EntryRecord['id']>();
 			const show = (entries: readonly EntryRecord[]) => {
 				for (const entry of entries) {
@@ -515,11 +571,17 @@ async function execute(
 					const { index, needs } = outcome.result.paused;
 					events.record('status', `needs input: ${needs}`);
 					await events.flushed();
-					await pause_run(db, tenant_id, run_id, {
-						index,
-						needs,
-						outputs: outcome.result.outputs,
-					});
+					await pause_run(
+						db,
+						tenant_id,
+						run_id,
+						{
+							index,
+							needs,
+							outputs: outcome.result.outputs,
+						},
+						run_attempts,
+					);
 					// Its files stay; it starts again when the run resumes.
 					if (settings.sandbox_stop_waiting && sandbox) {
 						await sandbox
@@ -537,7 +599,7 @@ async function execute(
 					const last = outcome.result.outputs.at(-1);
 					await finish(
 						'done',
-						'workflow done',
+						`${definition_kind} done`,
 						last?.summary ?? '',
 						null,
 					);
@@ -548,7 +610,7 @@ async function execute(
 							: outcome.status;
 					await finish(
 						'failed',
-						`workflow failed: ${reason}`,
+						`${definition_kind} failed: ${reason}`,
 						null,
 						reason,
 					);
@@ -590,13 +652,27 @@ async function execute(
 				await finish('failed', `failed: ${reason}`, null, reason);
 			}
 		} finally {
-			await harness.close(context);
+			await stopping;
+			await harness.close(BACKGROUND_CONTEXT);
 		}
 	} catch (error) {
-		const message =
-			error instanceof Error ? error.message : String(error);
-		await finish('failed', `failed: ${message}`, null, message);
+		if (context.abortSignal?.aborted) {
+			// Never remove a sandbox now owned by another claim, or one
+			// intentionally kept while waiting for input.
+			if (sandbox && !(await run_is_live(db, tenant_id, run_id))) {
+				await sandbox
+					.destroy()
+					.catch((failure: unknown) =>
+						log(run_id, `sandbox cleanup failed: ${String(failure)}`),
+					);
+			}
+		} else {
+			const message =
+				error instanceof Error ? error.message : String(error);
+			await finish('failed', `failed: ${message}`, null, message);
+		}
 	} finally {
+		unlisten();
 		clearInterval(renew);
 		await events.flushed();
 	}
@@ -699,10 +775,17 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 					const claimed = await claim_next_run(db, lease);
 					if (!claimed) break;
 					active++;
-					void execute(db, options, claimed).finally(() => {
-						active--;
-						void drain();
-					});
+					void execute(db, options, claimed)
+						.catch((error: unknown) => {
+							log(
+								claimed.run_id,
+								`execution cleanup failed: ${String(error)}`,
+							);
+						})
+						.finally(() => {
+							active--;
+							void drain();
+						});
 				}
 			} while (again);
 		} catch (error) {
@@ -715,6 +798,12 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	};
 
 	await db.listen(runs_queued_channel, () => void drain());
+	const unlisten_cancelled = await db.listen(
+		runs_cancelled_channel,
+		() => {
+			void sweep_sandboxes(db);
+		},
+	);
 	console.log(
 		`worker listening on ${runs_queued_channel} (${options.concurrency ?? 'instance setting'} at once)`,
 	);
@@ -737,6 +826,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	await drain();
 	return {
 		async stop() {
+			unlisten_cancelled();
 			clearInterval(poll);
 			clearInterval(sweep);
 			clearInterval(host_checks);

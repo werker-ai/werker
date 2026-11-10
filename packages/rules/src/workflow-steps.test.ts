@@ -65,6 +65,40 @@ test('accepts a generated workflow whose steps use its agents', () => {
 	).toEqual([]);
 });
 
+test('accepts a coherent agent job and rejects an agent plan with multiple stages', () => {
+	const agent = { name: 'Analyst', instructions: 'Analyse data.' };
+	const step = {
+		name: 'Report',
+		agent: 'Analyst',
+		instructions: 'Fetch, analyse, check, and write a report.',
+	};
+	expect(
+		generated_workflow_problems({
+			kind: 'agent',
+			name: 'Report',
+			agents: [agent],
+			steps: [step],
+		}),
+	).toEqual([]);
+	expect(
+		generated_workflow_problems({
+			kind: 'agent',
+			name: 'Report',
+			agents: [agent],
+			steps: [step, { ...step, name: 'Review' }],
+		}),
+	).toContain('An agent plan needs exactly one agent and one task.');
+	// A workflow may use the same agent in several distinct stages.
+	expect(
+		generated_workflow_problems({
+			kind: 'workflow',
+			name: 'Report',
+			agents: [agent],
+			steps: [step, { ...step, name: 'Review' }],
+		}),
+	).toEqual([]);
+});
+
 test('reports undefined, unused and duplicate agents', () => {
 	expect(
 		generated_workflow_problems({

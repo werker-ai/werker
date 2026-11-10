@@ -12,13 +12,24 @@ import {
 import { workflow_step_problems } from '@werkerai/rules';
 import { is_id } from './ids.ts';
 
-function agent_input(change: { name: string; instructions: string }) {
+function agent_input(change: {
+	name: string;
+	instructions: string;
+	task?: string;
+}) {
 	const name = change.name.trim();
 	const instructions = change.instructions.trim();
 	if (!name) throw new TypeError('An agent needs a name.');
 	if (!instructions)
 		throw new TypeError('An agent needs instructions.');
-	return { name, instructions };
+	const task = change.task?.trim();
+	if (task !== undefined && !task)
+		throw new TypeError('An agent needs a task.');
+	return {
+		name,
+		instructions,
+		...(task === undefined ? {} : { task }),
+	};
 }
 
 export function list_agents(db: Db, tenant_id: string) {
@@ -39,7 +50,7 @@ export async function get_agent(
 export function create_agent(
 	db: Db,
 	tenant_id: string,
-	agent: { name: string; instructions: string },
+	agent: { name: string; instructions: string; task?: string },
 ) {
 	return insert_agent(db, tenant_id, agent_input(agent));
 }
@@ -53,7 +64,7 @@ export async function update_agent(
 	db: Db,
 	tenant_id: string,
 	agent_id: string,
-	change: { name: string; instructions: string },
+	change: { name: string; instructions: string; task?: string },
 ) {
 	const input = agent_input(change);
 	if (!is_id(agent_id)) return false;

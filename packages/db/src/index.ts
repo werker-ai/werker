@@ -38,6 +38,7 @@ export {
 } from './run-results.ts';
 export {
 	answer_run,
+	cancel_run,
 	claim_next_run,
 	finish_run,
 	get_run,
@@ -53,6 +54,7 @@ export {
 	renew_run_lease,
 	run_events_channel,
 	run_is_live,
+	runs_cancelled_channel,
 	runs_queued_channel,
 	update_instance_settings,
 	type ClaimedRun,

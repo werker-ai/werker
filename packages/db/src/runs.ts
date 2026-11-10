@@ -12,6 +12,8 @@ import type { Db } from './client.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
+/** Wakes workers to abort execution and clean up waiting sandboxes. */
+export const runs_cancelled_channel = 'runs_cancelled';
 /** Channel notified with a run ID on each event or status change. */
 export const run_events_channel = 'run_events';
 
@@ -23,6 +25,7 @@ export type ClaimedRun = {
 
 export type RunForExecution = {
 	id: string;
+	agent_id: string | null;
 	connection_id: string;
 	model_id: string;
 	instructions: string;
@@ -44,7 +47,10 @@ export type RunForExecution = {
  * tenants, skipping tenants at their running-runs cap (`tenant_limits`,
  * else the instance default).
  */
-export async function claim_next_run(db: Db, lease: string) {
+export async function claim_next_run(
+	db: Db,
+	lease: string,
+): Promise<ClaimedRun | null> {
 	const { rows } = await db.query<ClaimedRun>(
 		'SELECT * FROM claim_next_run($1::interval)',
 		[lease],
@@ -59,7 +65,7 @@ export function get_run_for_execution(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
-			`SELECT r.id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
+			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
 			        r.pause, r.resumes,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r
@@ -77,14 +83,16 @@ export function renew_run_lease(
 	tenant_id: string,
 	run_id: string,
 	lease: string,
+	attempt: number,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
-		client.query(
+	return db.with_tenant(tenant_id, async (client) => {
+		const updated = await client.query(
 			`UPDATE runs SET lease_until = now() + $2::interval
-			 WHERE id = $1 AND status = 'running'`,
-			[run_id, lease],
-		),
-	);
+			 WHERE id = $1 AND status = 'running' AND attempts = $3`,
+			[run_id, lease, attempt],
+		);
+		return updated.rowCount === 1;
+	});
 }
 
 export function finish_run(
@@ -96,17 +104,19 @@ export function finish_run(
 		result: string | null;
 		error: string | null;
 	},
+	attempt: number,
 ) {
 	return db.with_tenant(tenant_id, (client) =>
 		client.query(
 			`UPDATE runs SET status = $2, result = $3, error = $4,
 			        pause = NULL, finished_at = now(), lease_until = NULL
-			 WHERE id = $1`,
+			 WHERE id = $1 AND status = 'running' AND attempts = $5`,
 			[
 				run_id,
 				outcome.status,
 				outcome.result,
 				outcome.error?.slice(0, 2000) ?? null,
+				attempt,
 			],
 		),
 	);
@@ -118,15 +128,33 @@ export function pause_run(
 	tenant_id: string,
 	run_id: string,
 	pause: RunPause,
+	attempt: number,
 ) {
 	return db.with_tenant(tenant_id, (client) =>
 		client.query(
 			`UPDATE runs SET status = 'needs_input', pause = $2,
 			        lease_until = NULL
-			 WHERE id = $1`,
-			[run_id, pause],
+			 WHERE id = $1 AND status = 'running' AND attempts = $3`,
+			[run_id, pause, attempt],
 		),
 	);
+}
+
+/** Stops a queued, running or waiting execution; keeps its history. */
+export function cancel_run(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const updated = await client.query(
+			`UPDATE runs SET status = 'cancelled', lease_until = NULL,
+			        finished_at = now()
+			 WHERE id = $1 AND status IN ('queued', 'running', 'needs_input')`,
+			[run_id],
+		);
+		return updated.rowCount === 1;
+	});
 }
 
 /**
@@ -179,13 +207,14 @@ export function insert_run(
 		generate?: boolean;
 		/** The saved workflow `workflow` is a snapshot of. */
 		workflow_id?: string | null;
+		agent_id?: string | null;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO runs (tenant_id, connection_id, model_id,
-			                   instructions, workflow, generate, workflow_id)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+			                   instructions, workflow, generate, workflow_id, agent_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
 			[
 				tenant_id,
 				run.connection_id,
@@ -194,6 +223,7 @@ export function insert_run(
 				run.workflow,
 				run.generate ?? false,
 				run.workflow_id ?? null,
+				run.agent_id ?? null,
 			],
 		);
 		return rows[0]!.id;
@@ -203,9 +233,13 @@ export function insert_run(
 export function list_runs(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunSummary>(
-			`SELECT id, status, instructions, attempts,
-			        queued_at::text, (workflow IS NOT NULL OR generate) AS is_workflow
-			 FROM runs ORDER BY queued_at DESC LIMIT 50`,
+			`SELECT r.id, r.status, r.instructions, r.attempts,
+			        r.queued_at::text, (r.generate AND r.workflow IS NULL) AS is_generating,
+			        (r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
+			        r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name
+			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
+			 LEFT JOIN agents a ON a.id = r.agent_id
+			 ORDER BY r.queued_at DESC LIMIT 50`,
 		);
 		return rows;
 	});
@@ -216,10 +250,11 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 		const { rows } = await client.query<RunDetail>(
 			`SELECT r.id, r.status, r.instructions, r.attempts, r.model_id,
 			        r.result, r.error, r.pause->>'needs' AS needs,
-			        r.queued_at::text,
-			        (r.workflow IS NOT NULL OR r.generate) AS is_workflow,
-			        r.workflow_id, w.name AS workflow_name
+			        r.queued_at::text, (r.generate AND r.workflow IS NULL) AS is_generating,
+			        (r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
+			        r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
+			 LEFT JOIN agents a ON a.id = r.agent_id
 			 WHERE r.id = $1`,
 			[run_id],
 		);

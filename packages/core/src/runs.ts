@@ -1,6 +1,8 @@
 import {
 	create_db,
 	answer_run as db_answer_run,
+	cancel_run as db_cancel_run,
+	get_agent as db_get_agent,
 	get_run as db_get_run,
 	get_run_file as db_get_run_file,
 	list_runs as db_list_runs,
@@ -51,14 +53,25 @@ export async function queue_run(
 		describe?: string;
 		/** Run this saved workflow, with its agents as they are now. */
 		workflow_id?: string;
+		/** Run this saved agent with its current task and instructions. */
+		agent_id?: string;
 	},
 ) {
-	const run = input.workflow_id
-		? await prepare_saved_run(db, tenant_id, {
-				model_id: input.model_id,
-				workflow_id: input.workflow_id,
-			})
-		: prepare_run(input);
+	if (input.workflow_id && input.agent_id)
+		throw new TypeError('Choose an agent or a workflow, not both.');
+	const run = input.agent_id
+		? await prepare_agent_run(
+				db,
+				tenant_id,
+				input.model_id,
+				input.agent_id,
+			)
+		: input.workflow_id
+			? await prepare_saved_run(db, tenant_id, {
+					model_id: input.model_id,
+					workflow_id: input.workflow_id,
+				})
+			: prepare_run(input);
 	const connections = await list_connections(db, tenant_id);
 	if (!connections.length)
 		throw new Error('Tenant has no connection.');
@@ -71,6 +84,83 @@ export async function queue_run(
 		...run,
 		connection_id,
 	});
+}
+
+async function prepare_agent_run(
+	db: Database,
+	tenant_id: string,
+	model: string,
+	agent_id: string,
+) {
+	const model_id = model.trim();
+	if (!model_id) throw new TypeError('A model is required.');
+	const agent = is_id(agent_id)
+		? await db_get_agent(db, tenant_id, agent_id)
+		: undefined;
+	if (!agent) throw new TypeError('No such agent.');
+	const instructions = prepare_workflow_request(
+		agent.task || agent.instructions,
+	).instructions;
+	return {
+		model_id,
+		instructions,
+		agent_id,
+		generate: false,
+		workflow: {
+			steps: [
+				{
+					name: agent.name,
+					instructions,
+					agent: {
+						id: agent.id,
+						name: agent.name,
+						instructions: agent.instructions,
+					},
+				},
+			],
+		},
+	};
+}
+
+/** Starts a new execution of the saved definition, never regenerating it. */
+export async function rerun_run(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	const run = is_id(run_id)
+		? await db_get_run(db, tenant_id, run_id)
+		: undefined;
+	if (!run) throw new TypeError('No such run.');
+	if (run.agent_id)
+		return queue_run(db, tenant_id, {
+			model_id: run.model_id,
+			agent_id: run.agent_id,
+		});
+	if (run.workflow_id)
+		return queue_run(db, tenant_id, {
+			model_id: run.model_id,
+			workflow_id: run.workflow_id,
+		});
+	// Older explicit runs have no saved definition. Repeat their snapshot,
+	// not the generator. An unfinished/failed generation cannot be rerun yet.
+	const workflow = await load_run_workflow(db, tenant_id, run_id);
+	if (run.is_workflow && !workflow)
+		throw new TypeError('This run has no definition yet.');
+	return queue_run(db, tenant_id, {
+		model_id: run.model_id,
+		instructions: run.instructions,
+		steps: workflow?.steps,
+	});
+}
+
+export function cancel_run(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	if (!is_id(run_id)) return Promise.resolve(false);
+	return db_cancel_run(db, tenant_id, run_id);
 }
 
 async function prepare_saved_run(
@@ -119,6 +209,7 @@ function prepare_run(input: {
 		};
 	}
 	const steps = (input.steps ?? []).map((step) => ({
+		...step,
 		name: step.name.trim(),
 		instructions: step.instructions.trim(),
 	}));
@@ -178,13 +269,14 @@ export function watch_run(
 }
 
 /**
- * Whether a run has stopped: done, failed, or waiting for input.
+ * Whether a run has stopped: done, failed, cancelled, or waiting for input.
  * Nothing changes after that until someone acts on it.
  */
 export function is_finished(status: RunStatus) {
 	return (
 		status === 'done' ||
 		status === 'failed' ||
+		status === 'cancelled' ||
 		status === 'needs_input'
 	);
 }

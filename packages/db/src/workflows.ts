@@ -13,9 +13,9 @@ import type { Db, Queryable } from './client.ts';
 /**
  * Saves what a run's generator defined: its agents, the workflow and
  * its steps, and on the run both the workflow's ID and a snapshot of
- * the steps to execute. Repeatable: a second save for the same run
- * replaces the first (and the agents only it used). Returns the
- * snapshot.
+ * the steps to execute. Agent plans save one standalone agent instead
+ * of a workflow. Replay returns the snapshot without replacing a
+ * definition the user may have edited.
  */
 export function save_generated_workflow(
 	db: Db,
@@ -26,11 +26,18 @@ export function save_generated_workflow(
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows: runs } = await client.query<{
 			instructions: string;
-		}>('SELECT instructions FROM runs WHERE id = $1 FOR UPDATE', [
-			run_id,
-		]);
+			workflow: WorkflowInput | null;
+			status: string;
+		}>(
+			'SELECT instructions, workflow, status FROM runs WHERE id = $1 FOR UPDATE',
+			[run_id],
+		);
 		const run = runs[0];
 		if (!run) throw new Error('Run not visible to its tenant');
+		if (run.status !== 'running')
+			throw new Error('Run is no longer running');
+		// A replay must not replace a definition the user may have edited.
+		if (run.workflow) return run.workflow;
 
 		await client.query(
 			'DELETE FROM workflows WHERE source_run_id = $1',
@@ -47,19 +54,21 @@ export function save_generated_workflow(
 		const agent_ids = new Map<string, string>();
 		for (const agent of generated.agents) {
 			const { rows } = await client.query<{ id: string }>(
-				`INSERT INTO agents (tenant_id, name, instructions, source_run_id)
-				 VALUES ($1, $2, $3, $4) RETURNING id`,
-				[tenant_id, agent.name, agent.instructions, run_id],
+				`INSERT INTO agents (tenant_id, name, instructions, source_run_id, task)
+				 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+				[
+					tenant_id,
+					agent.name,
+					agent.instructions,
+					run_id,
+					generated.steps.find(
+						(step) =>
+							step.agent.toLowerCase() === agent.name.toLowerCase(),
+					)?.instructions ?? run.instructions,
+				],
 			);
 			agent_ids.set(agent.name.toLowerCase(), rows[0]!.id);
 		}
-		const { rows: created } = await client.query<{ id: string }>(
-			`INSERT INTO workflows (tenant_id, name, description, source_run_id)
-			 VALUES ($1, $2, $3, $4) RETURNING id`,
-			[tenant_id, generated.name, run.instructions, run_id],
-		);
-		const workflow_id = created[0]!.id;
-
 		const agents = new Map(
 			generated.agents.map((agent) => [
 				agent.name.toLowerCase(),
@@ -84,6 +93,19 @@ export function save_generated_workflow(
 				};
 			}),
 		};
+		if (generated.kind === 'agent') {
+			await client.query(
+				'UPDATE runs SET workflow = $2, agent_id = $3, workflow_id = NULL WHERE id = $1',
+				[run_id, snapshot, snapshot.steps[0]!.agent!.id],
+			);
+			return snapshot;
+		}
+		const { rows: created } = await client.query<{ id: string }>(
+			`INSERT INTO workflows (tenant_id, name, description, source_run_id)
+			 VALUES ($1, $2, $3, $4) RETURNING id`,
+			[tenant_id, generated.name, run.instructions, run_id],
+		);
+		const workflow_id = created[0]!.id;
 		for (const [position, step] of snapshot.steps.entries()) {
 			await client.query(
 				`INSERT INTO workflow_steps
@@ -110,7 +132,7 @@ export function save_generated_workflow(
 export function list_agents(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<AgentSummary>(
-			`SELECT a.id, a.name, a.instructions, a.created_at::text,
+			`SELECT a.id, a.name, a.instructions, a.task, a.created_at::text,
 			        a.updated_at::text,
 			        (SELECT count(DISTINCT s.workflow_id)::int
 			         FROM workflow_steps s WHERE s.agent_id = a.id)
@@ -129,7 +151,7 @@ export function get_agent(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<Agent>(
-			`SELECT id, name, instructions, created_at::text, updated_at::text
+			`SELECT id, name, instructions, task, created_at::text, updated_at::text
 			 FROM agents WHERE id = $1`,
 			[agent_id],
 		);
@@ -147,6 +169,15 @@ export function get_agent(
 		return {
 			...agent,
 			workflows: workflows.map(({ id, name }) => ({ id, name })),
+			runs: (
+				await client.query<RunSummary>(
+					`SELECT id, status, instructions, attempts, queued_at::text,
+				        false AS is_workflow, false AS is_generating, NULL::uuid AS workflow_id,
+				        NULL::text AS workflow_name, agent_id, $2::text AS agent_name
+				 FROM runs WHERE agent_id = $1 ORDER BY queued_at DESC LIMIT 20`,
+					[agent_id, agent.name],
+				)
+			).rows,
 		};
 	});
 }
@@ -156,13 +187,19 @@ export function update_agent(
 	db: Db,
 	tenant_id: string,
 	agent_id: string,
-	change: { name: string; instructions: string },
+	change: { name: string; instructions: string; task?: string },
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const result = await client.query(
-			`UPDATE agents SET name = $2, instructions = $3, updated_at = now()
+			`UPDATE agents SET name = $2, instructions = $3,
+			        task = coalesce($4, task), updated_at = now()
 			 WHERE id = $1`,
-			[agent_id, change.name, change.instructions],
+			[
+				agent_id,
+				change.name,
+				change.instructions,
+				change.task ?? null,
+			],
 		);
 		return result.rowCount === 1;
 	});
@@ -216,10 +253,11 @@ export function get_workflow(
 		if (!workflow) return undefined;
 		const { rows: runs } = await client.query<RunSummary>(
 			`SELECT id, status, instructions, attempts, queued_at::text,
-			        true AS is_workflow
+			        true AS is_workflow, false AS is_generating, workflow_id, $2::text AS workflow_name,
+			        NULL::uuid AS agent_id, NULL::text AS agent_name
 			 FROM runs WHERE workflow_id = $1
 			 ORDER BY queued_at DESC LIMIT 20`,
-			[workflow_id],
+			[workflow_id, workflow.name],
 		);
 		const result: Workflow & { runs: RunSummary[] } = {
 			...workflow,
@@ -270,15 +308,20 @@ export function workflow_snapshot(
 export function insert_agent(
 	db: Db,
 	tenant_id: string,
-	agent: { name: string; instructions: string },
+	agent: { name: string; instructions: string; task?: string },
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<Agent>(
-			`INSERT INTO agents (tenant_id, name, instructions)
-			 VALUES ($1, $2, $3)
-			 RETURNING id, name, instructions, created_at::text,
+			`INSERT INTO agents (tenant_id, name, instructions, task)
+			 VALUES ($1, $2, $3, $4)
+			 RETURNING id, name, instructions, task, created_at::text,
 			           updated_at::text`,
-			[tenant_id, agent.name, agent.instructions],
+			[
+				tenant_id,
+				agent.name,
+				agent.instructions,
+				agent.task ?? agent.instructions,
+			],
 		);
 		return rows[0]!;
 	});

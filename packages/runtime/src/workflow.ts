@@ -103,9 +103,11 @@ export type GeneratedWorkflowStore = {
  * for them and nothing more.
  */
 function generate_instructions(abilities: string) {
-	return `You turn a description of work into a workflow for Werker.
+	return `You turn a description of work into a saved agent or workflow for Werker, which immediately runs.
 
-A workflow is a short name, the agents it needs, and an ordered list of steps. An agent is one job: a short name and standing instructions describing its role and how it works. Each step is a task done by one of the agents, in its own conversation; it receives the step's instructions and the outputs of every earlier step. Several steps can use the same agent.
+Choose the simplest useful approach. Set kind "agent" for one coherent job: one agent can reason, make many tool calls, write files, and check its own work. Several actions do not by themselves need a workflow. Set kind "workflow" when explicit stages, handoffs, distinct responsibilities or independent verification make the work better. The same agent may serve several workflow steps. Do not invent stages just to make a workflow.
+
+Represent an agent as exactly one agent and one step containing its task. A workflow is a short name, the agents it needs, and an ordered list of steps. An agent is one job: a short name and standing instructions describing its role and how it works. Each step is a task done by one of the agents, in its own conversation; it receives the step's instructions and the outputs of every earlier step. Several steps can use the same agent.
 
 What step agents can do:
 ${abilities}
@@ -114,7 +116,7 @@ If the work cannot be done with what step agents can do (for example it needs ac
 
 If the description leaves out something only the person who asked can give (for example which website or file), still define the workflow for the real work. Do not make a step whose task is to point out what is missing: the step that needs it asks the person and waits for the answer.
 
-Otherwise call define_workflow once with the workflow's name, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
+Otherwise call define_workflow once with kind, a name for the saved agent or workflow, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
 }
 
 /**
@@ -258,8 +260,10 @@ export function workflow_extension({
 	const define_workflow = defineTool({
 		name: 'define_workflow',
 		description:
-			'Define the workflow: a short name, its agents (each a short name and standing instructions for its role), and the ordered steps (each a short name, the agent that does it, and self-contained instructions).',
+			'Save an agent or workflow and start its work. Choose kind agent for one coherent job (one agent and one task); workflow for useful staged coordination. Supply its name, agents with standing instructions, and tasks as ordered steps.',
 		parameters: obj({
+			// Optional for replaying generations started before kind existed.
+			kind: opt(oneOf(['agent', 'workflow'])),
 			name: str(),
 			agents: arr(obj({ name: str(), instructions: str() })),
 			steps: arr(
@@ -270,6 +274,7 @@ export function workflow_extension({
 		replay: 'safe',
 		execute: async (args) => {
 			const workflow: GeneratedWorkflow = {
+				kind: args.kind ?? 'workflow',
 				name: args.name.trim(),
 				agents: args.agents.map((agent) => ({
 					name: agent.name.trim(),
@@ -346,9 +351,9 @@ export function workflow_extension({
 							},
 						};
 					}, context);
-					log('step', 'generating workflow');
+					log('step', 'generating work');
 				} else {
-					log('step', 'generating workflow (resumed)');
+					log('step', 'generating work (resumed)');
 				}
 
 				const handle = await runtime.conversation(
