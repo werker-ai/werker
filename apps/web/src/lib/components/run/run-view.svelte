@@ -7,6 +7,7 @@
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunResults from '#lib/components/run/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
+	import RunUsage from '#lib/components/run/run-usage.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -78,7 +79,7 @@
 			// Generation has just saved the steps and their agents. Only
 			// while they are missing: a replayed event must not refetch.
 			if (
-				event.kind === 'generated' &&
+				event.data?.type === 'generated' &&
 				run.is_generating &&
 				definition_seen !== id
 			) {
@@ -268,6 +269,9 @@
 									: runs_copy.not_started}
 							/>
 						</dd>
+						{#if finished}
+							<RunUsage run_id={run.id} />
+						{/if}
 						<dt class="text-muted-foreground">{runs_copy.id}</dt>
 						<dd class="flex min-w-0 items-center gap-1">
 							<span class="truncate font-mono text-xs">{run.id}</span>

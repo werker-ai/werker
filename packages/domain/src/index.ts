@@ -8,9 +8,11 @@ export type {
 } from './access.ts';
 export type {
 	Agent,
+	AgentEquipment,
 	AgentSummary,
 	GeneratedWorkflow,
 	SavedWorkflowStep,
+	Schedule,
 	Workflow,
 	WorkflowSummary,
 } from './agents.ts';
@@ -29,6 +31,7 @@ export type {
 	ModelCheckStatus,
 	RunDetail,
 	RunEvent,
+	RunEventData,
 	RunFile,
 	RunModel,
 	RunOutcome,
@@ -36,12 +39,15 @@ export type {
 	RunPause,
 	RunStatus,
 	RunSummary,
+	RunUsage,
 	StepAgent,
 	StepOutput,
 	StepResult,
 	StepStatus,
+	TenantFile,
 	TenantModel,
 	TenantModels,
+	UsageOverview,
 	WorkflowInput,
 	WorkflowStep,
 } from './runs.ts';

@@ -74,8 +74,8 @@ user is an instance admin.
 - The cap counts running runs with a live lease across all workers.
   `claim_next_run()` skips runs of tenants at their cap and claims the
   oldest other run; claims take a transaction lock so two workers
-  cannot overshoot a cap. Each run gets its own sandbox (planned), so
-  the cap also bounds a tenant's sandboxes.
+  cannot overshoot a cap. Each run gets its own sandbox, so the cap
+  also bounds a tenant's sandboxes.
 - Leases are 30 seconds, renewed every 10.
 
 Tested: with a cap of 1 (per tenant, and separately as the instance
@@ -109,29 +109,43 @@ a query under the tenant's row-level security returned:
   agent or workflow, or reports a step; lease renewals do not notify.
   `follow_runs` in `packages/core/src/runs.ts` re-reads the latest 50
   runs and sends the list only when it differs. The runs page, the
-  dashboard, the sidebar's count and the notices for finished, failed
-  and waiting runs all read this one stream, so a browser tab holds
-  one connection for it.
-- **A tenant's runs in numbers** (`watch_run_overview`, also a
-  `query.live`), open only on the dashboard. It wakes on the same
-  `tenant_runs` notifications and re-reads `read_run_overview` in
-  `packages/db/src/run-overview.ts`: runs per day for 14 days in the
-  viewer's time zone, the last 7 days in summary, and the saved
-  workflows and agents run most recently. These are counted in the
-  database, so they hold beyond the 50 runs the list sends.
+  sidebar's count, the header's list of runs in progress and waiting,
+  and the notices for finished, failed and waiting runs all read this
+  one stream, so a browser tab holds one connection for it.
 - **One run's events** (`/runs/[id]/events`, server-sent events), open
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
 
+How the runs stream is shared and guarded:
+
+- **One read per tenant and change.** Every stream following the same
+  tenant in a web process shares one listener and one query per change
+  (`SharedFeed` in `packages/core/src/shared-feed.ts`); the first
+  stream starts it and the last one to close stops it.
+- **Access is checked again.** A stream outlives the request that
+  opened it, so before a value is sent the session is read again, at
+  most once a minute (`while_permitted` in
+  `apps/web/src/lib/server/live.ts`). Signing out, losing the role or
+  switching tenant ends the stream. The run-events stream is checked
+  only when it opens; it closes when its run stops.
+- **The dashboard opens no stream of its own.** Its numbers are a
+  plain query (`get_run_overview`, counted in the database by
+  `read_run_overview` in `packages/db/src/run-overview.ts`) that the
+  page reads again whenever the runs stream reports a change.
+
+Workflow events carry what they are about in `run_events.data`
+(`RunEventData` in `packages/domain/src/runs.ts`): generating,
+generated with the steps, a step's change with its reason, and a
+step's output. The run page follows steps from that and never parses
+an event's text.
+
 Limits:
 
-- Each open tab holds one streaming connection, two on the dashboard
-  and on the page of a run that is under way. Browsers allow six
-  connections per site over HTTP/1.1, so more tabs than that wait for
-  a connection; serve the app over HTTP/2 (a reverse proxy does this)
-  to lift the limit. Not yet handled in the app.
-- A stream checks the user's role when it connects. A role removed
-  while a tab is open applies when that tab next connects.
+- Each open tab holds one streaming connection, two on the page of a
+  run that is under way. Browsers allow six connections per site over
+  HTTP/1.1, so more tabs than that wait for a connection; serve the
+  app over HTTP/2 (a reverse proxy does this) to lift the limit. Not
+  handled in the app.
 
 ## How LISTEN/NOTIFY behaves
 

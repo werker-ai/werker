@@ -14,6 +14,7 @@ vi.mock('#lib/runs.remote.js', () => ({
 		refresh: mocks.refresh_workflow,
 	})),
 	get_run_steps: vi.fn(async () => []),
+	get_run_usage: vi.fn(async () => []),
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),
 	answer_run: vi.fn(),
@@ -78,6 +79,10 @@ test('replayed generation events do not refresh definitions already loaded', asy
 		at: first.queued_at,
 		kind: 'generated',
 		text: '1. Task: First task',
+		data: {
+			type: 'generated',
+			steps: [{ name: 'Task', instructions: 'First task' }],
+		},
 	});
 	await expect
 		.element(
@@ -136,6 +141,10 @@ test('generation refreshes its pending definition only once', async () => {
 			at: first.queued_at,
 			kind: 'generated',
 			text: '1. Task: First task',
+			data: {
+				type: 'generated',
+				steps: [{ name: 'Task', instructions: 'First task' }],
+			},
 		});
 	expect(mocks.refresh_run).toHaveBeenCalledOnce();
 	expect(mocks.refresh_workflow).toHaveBeenCalledOnce();

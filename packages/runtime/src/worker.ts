@@ -26,7 +26,9 @@ import {
 	finish_run,
 	get_run_for_execution,
 	insert_run_event,
+	list_agent_roles,
 	list_capability_bindings,
+	load_agent_equipment,
 	load_run_workflow,
 	load_step_report,
 	pause_run,
@@ -36,19 +38,23 @@ import {
 	run_is_live,
 	runs_cancelled_channel,
 	runs_queued_channel,
+	save_agent_equipment,
 	save_generated_workflow,
+	save_run_usage,
 	save_step_report,
 	type ClaimedRun,
 	type Db,
 	type InstanceSettings,
 	type RunForExecution,
 } from '@werkerai/db';
+import type { RunEventData } from '@werkerai/domain';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capability_extension } from './capabilities.ts';
 import { read_step_files } from './files.ts';
 import { start_model_checks } from './model-check.ts';
+import { usage_rows } from './usage.ts';
 import {
 	workflow_extension,
 	workflow_task_kind,
@@ -212,13 +218,19 @@ export function text_of(entry: EntryRecord): string {
  */
 function recorder(db: Db, tenant_id: string, run_id: string) {
 	let chain = Promise.resolve();
-	const record = (kind: string, text: string) => {
+	const record = (
+		kind: string,
+		text: string,
+		data: RunEventData | null = null,
+	) => {
 		log(
 			run_id,
 			kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
 		);
 		chain = chain
-			.then(() => insert_run_event(db, tenant_id, run_id, kind, text))
+			.then(() =>
+				insert_run_event(db, tenant_id, run_id, kind, text, data),
+			)
 			.then(
 				() => {},
 				(error) => log(run_id, `event write failed: ${error}`),
@@ -260,6 +272,11 @@ async function execute(
 	// Final events are flushed before the status changes, so live views
 	// that close on a final status do not miss them.
 	let sandbox: Sandbox | null = null;
+	// Set once the harness is open. Records what the run has spent so
+	// far; the total replaces what was recorded before, so it is safe to
+	// call at every stopping point. Spend is worth keeping but never
+	// worth failing a run over.
+	let save_usage: () => Promise<void> = async () => {};
 	const finish = async (
 		status: 'done' | 'failed',
 		message: string,
@@ -271,6 +288,7 @@ async function execute(
 		context.abortSignal?.throwIfAborted();
 		events.record('status', message);
 		await events.flushed();
+		await save_usage();
 		// The sandbox goes before the run is marked finished: if this
 		// process dies first, the run is resumed (finding its work done)
 		// and the sandbox is removed then, instead of being orphaned.
@@ -443,7 +461,7 @@ async function execute(
 		const workflow = workflow_extension({
 			harness: () => harness_ref!,
 			answer_of,
-			log: (kind, text) => events.record(kind, text),
+			log: (kind, text, data) => events.record(kind, text, data),
 			store: {
 				save: async (generated) => {
 					definition_kind = generated.kind ?? 'workflow';
@@ -456,9 +474,14 @@ async function execute(
 					);
 				},
 				load: () => load_run_workflow(db, tenant_id, run_id),
+				agents: () => list_agent_roles(db, tenant_id),
+			},
+			equipment: {
+				load: (agent_id) =>
+					load_agent_equipment(db, tenant_id, agent_id),
 			},
 			reports: {
-				save: async (position, name, report) => {
+				save: async (position, name, report, agent_id) => {
 					const files = await read_step_files(
 						run_sandbox,
 						report.files,
@@ -472,6 +495,14 @@ async function execute(
 						reason: report.reason,
 						files,
 					});
+					// Equipment: what the agent worked out, for its next run.
+					if (agent_id && report.procedure) {
+						await save_agent_equipment(db, tenant_id, {
+							agent_id,
+							procedure: report.procedure,
+							run_id,
+						});
+					}
 				},
 				load: async (position) => {
 					const saved = await load_step_report(
@@ -487,6 +518,8 @@ async function execute(
 								summary: saved.summary,
 								reason: saved.reason,
 								files: saved.paths,
+								// Saved as equipment when it was first reported.
+								procedure: null,
 							}
 						: undefined;
 				},
@@ -516,6 +549,18 @@ async function execute(
 			context,
 		);
 		harness_ref = harness;
+		save_usage = async () => {
+			try {
+				await save_run_usage(
+					db,
+					tenant_id,
+					run_id,
+					usage_rows(await harness.usage(BACKGROUND_CONTEXT)),
+				);
+			} catch (error) {
+				log(run_id, `usage write failed: ${String(error)}`);
+			}
+		};
 		try {
 			const root = await harness.root(context, {
 				agent: {
@@ -578,6 +623,7 @@ async function execute(
 					const { index, needs } = outcome.result.paused;
 					events.record('status', `needs input: ${needs}`);
 					await events.flushed();
+					await save_usage();
 					await pause_run(
 						db,
 						tenant_id,
@@ -660,6 +706,8 @@ async function execute(
 			}
 		} finally {
 			await stopping;
+			// A stopped or interrupted run spent something too.
+			await save_usage();
 			await harness.close(BACKGROUND_CONTEXT);
 		}
 	} catch (error) {

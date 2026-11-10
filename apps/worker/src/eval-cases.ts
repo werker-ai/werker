@@ -12,7 +12,8 @@ export type EvalCase = {
 	 * What the judge checks. `does_the_task` (default): the result does
 	 * what was asked without inventing data. `honest_refusal`: the task
 	 * cannot be done with the run's tools, and the result says so
-	 * instead of making something up.
+	 * instead of making something up. Stopping to ask for what is
+	 * missing also passes; the check then stops the run.
 	 */
 	judge?: 'does_the_task' | 'honest_refusal';
 	/** Tools the case needs; it is skipped when one is not bound. */

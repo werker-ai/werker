@@ -4,6 +4,7 @@ import {
 	list_agents as db_list_agents,
 	list_workflows as db_list_workflows,
 	update_agent as db_update_agent,
+	discard_agent_equipment,
 	insert_agent,
 	insert_workflow,
 	replace_workflow,
@@ -44,6 +45,19 @@ export async function get_agent(
 ) {
 	if (!is_id(agent_id)) return undefined;
 	return db_get_agent(db, tenant_id, agent_id);
+}
+
+/**
+ * Sets an agent's equipment aside, so its next run works the job out
+ * again. False when the agent has none.
+ */
+export async function discard_equipment(
+	db: Db,
+	tenant_id: string,
+	agent_id: string,
+) {
+	if (!is_id(agent_id)) return false;
+	return discard_agent_equipment(db, tenant_id, agent_id);
 }
 
 /** A new agent with a name and standing instructions for its role. */

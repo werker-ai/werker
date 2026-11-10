@@ -1,28 +1,63 @@
-import type { RunEvent } from '@werkerai/domain';
+import type { RunEvent, RunEventData } from '@werkerai/domain';
 import { describe, expect, it } from 'vitest';
 import { run_plan } from './run-steps.js';
 
 let next_id = 1;
-const event = (kind: string, text: string): RunEvent => ({
+const event = (
+	kind: string,
+	text: string,
+	data: RunEventData | null = null,
+): RunEvent => ({
 	id: next_id++,
 	at: '2026-11-09T12:00:00.000Z',
 	kind,
 	text,
+	data,
 });
+const generating = () =>
+	event('step', 'generating work', { type: 'generating' });
+const generated = (
+	...steps: [name: string, instructions: string][]
+) =>
+	event('generated', 'text is not read', {
+		type: 'generated',
+		steps: steps.map(([name, instructions]) => ({
+			name,
+			instructions,
+		})),
+	});
+const step = (
+	index: number,
+	name: string,
+	change: Extract<RunEventData, { type: 'step' }>['change'],
+	reason?: string,
+) =>
+	event('step', 'text is not read', {
+		type: 'step',
+		index,
+		name,
+		change,
+		...(reason ? { reason } : {}),
+	});
 
 describe('run_plan', () => {
 	it('reads the planned steps and their progress', () => {
 		const plan = run_plan(
 			[
-				event('step', 'generating workflow'),
-				event(
-					'generated',
-					'1. fetch: Fetch the metadata.\n2. write: Write a report\nto /work.',
+				generating(),
+				generated(
+					['fetch', 'Fetch the metadata.'],
+					['write', 'Write a report\nto /work.'],
 				),
-				event('step', 'step 1 "fetch" started'),
-				event('step', 'step 1 "fetch" done'),
-				event('step-output', 'fetch: { "name": "left-pad" }'),
-				event('step', 'step 2 "write" started'),
+				step(0, 'fetch', 'started'),
+				step(0, 'fetch', 'done'),
+				event('step-output', 'text is not read', {
+					type: 'step_output',
+					index: 0,
+					name: 'fetch',
+					summary: '{ "name": "left-pad" }',
+				}),
+				step(1, 'write', 'started'),
 			],
 			'running',
 		);
@@ -47,14 +82,23 @@ describe('run_plan', () => {
 		]);
 	});
 
+	it('does not read step state from event text', () => {
+		const plan = run_plan(
+			[
+				generated(['a', 'First.']),
+				event('step', 'step 1 "a" done'),
+				event('pi.assistant', 'step 1 "a" failed: not really'),
+			],
+			'running',
+		);
+		expect(plan.steps.map((s) => s.state)).toEqual(['pending']);
+	});
+
 	it('shows generation in progress, then nothing for a failed one', () => {
-		expect(
-			run_plan([event('step', 'generating workflow')], 'running')
-				.generating,
-		).toBe(true);
+		expect(run_plan([generating()], 'running').generating).toBe(true);
 		const failed = run_plan(
 			[
-				event('step', 'generating workflow'),
+				generating(),
 				event('step', 'Generation failed: No workflow was defined.'),
 			],
 			'failed',
@@ -65,9 +109,9 @@ describe('run_plan', () => {
 	it('marks a failed step and settles running steps when the run ends', () => {
 		const plan = run_plan(
 			[
-				event('generated', '1. a: First.\n2. b: Second.'),
-				event('step', 'step 1 "a" failed: the sandbox timed out'),
-				event('step', 'step 2 "b" started'),
+				generated(['a', 'First.'], ['b', 'Second.']),
+				step(0, 'a', 'failed', 'the sandbox timed out'),
+				step(1, 'b', 'started'),
 			],
 			'failed',
 		);
@@ -77,16 +121,29 @@ describe('run_plan', () => {
 		]);
 	});
 
-	it('stopping clears generation and settles active or waiting steps without losing completed work', () => {
-		expect(
-			run_plan([event('step', 'generating workflow')], 'cancelled')
-				.generating,
-		).toBe(false);
+	it('a step that starts again after an answer clears what it asked', () => {
 		const plan = run_plan(
 			[
-				event('generated', '1. fetch: Fetch.\n2. write: Write.'),
-				event('step', 'step 1 "fetch" done'),
-				event('step', 'step 2 "write" needs input: Which website?'),
+				generated(['a', 'First.']),
+				step(0, 'a', 'needs_input', 'Which website?'),
+				step(0, 'a', 'started'),
+			],
+			'running',
+		);
+		expect(plan.steps.map((s) => [s.state, s.error])).toEqual([
+			['running', null],
+		]);
+	});
+
+	it('stopping clears generation and settles active or waiting steps without losing completed work', () => {
+		expect(run_plan([generating()], 'cancelled').generating).toBe(
+			false,
+		);
+		const plan = run_plan(
+			[
+				generated(['fetch', 'Fetch.'], ['write', 'Write.']),
+				step(0, 'fetch', 'done'),
+				step(1, 'write', 'needs_input', 'Which website?'),
 			],
 			'cancelled',
 		);

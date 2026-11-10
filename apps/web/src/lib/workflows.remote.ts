@@ -6,8 +6,12 @@ import { error, invalid, redirect } from '@sveltejs/kit';
 import {
 	create_agent as core_create_agent,
 	create_workflow as core_create_workflow,
+	delete_schedule as core_delete_schedule,
+	discard_equipment as core_discard_equipment,
 	get_agent as core_get_agent,
+	get_schedule as core_get_schedule,
 	get_workflow as core_get_workflow,
+	save_schedule as core_save_schedule,
 	save_workflow as core_save_workflow,
 	update_agent as core_update_agent,
 	list_agents,
@@ -122,6 +126,81 @@ export const update_agent = form(
 		}
 		if (!updated) error(404, 'Not found');
 		void get_agent(agent_id).refresh();
+	},
+);
+
+/** Sets an agent's equipment aside; its next run works the job out again. */
+export const discard_equipment = command(
+	v.string(),
+	async (agent_id) => {
+		const membership = membership_for('update:agent');
+		if (
+			!(await core_discard_equipment(
+				db,
+				membership.tenant_id,
+				agent_id,
+			))
+		)
+			error(404, 'Not found');
+		await get_agent(agent_id).refresh();
+	},
+);
+
+// A schedule belongs to one saved workflow or one saved agent.
+const schedule_target = v.union([
+	v.object({ workflow_id: v.string() }),
+	v.object({ agent_id: v.string() }),
+]);
+type ScheduleTargetInput = v.InferOutput<typeof schedule_target>;
+const is_workflow_target = (
+	target: ScheduleTargetInput,
+): target is { workflow_id: string } => 'workflow_id' in target;
+/** Schedules follow the saved item: viewing and changing it. */
+const schedule_membership = (
+	target: ScheduleTargetInput,
+	action: 'view' | 'update',
+) =>
+	membership_for(
+		is_workflow_target(target)
+			? `${action}:workflow`
+			: `${action}:agent`,
+	);
+
+/** When a saved workflow or agent runs by itself; null when it does not. */
+export const get_schedule = query(schedule_target, (target) => {
+	const membership = schedule_membership(target, 'view');
+	return core_get_schedule(db, membership.tenant_id, target);
+});
+
+/** Sets when a saved workflow or agent runs by itself. */
+export const save_schedule = command(
+	v.object({
+		target: schedule_target,
+		model_id: v.pipe(v.string(), v.minLength(1)),
+		every: v.picklist(['hour', 'day', 'week']),
+		minute: v.number(),
+		hour: v.number(),
+		weekday: v.number(),
+		time_zone: v.pipe(v.string(), v.maxLength(64)),
+		enabled: v.boolean(),
+	}),
+	async ({ target, ...schedule }) => {
+		const membership = schedule_membership(target, 'update');
+		const saved = await checked(() =>
+			core_save_schedule(db, membership.tenant_id, target, schedule),
+		);
+		if (!saved) error(404, 'Not found');
+		get_schedule(target).set(saved);
+	},
+);
+
+/** Removes a schedule; the workflow or agent then runs only by hand. */
+export const delete_schedule = command(
+	schedule_target,
+	async (target) => {
+		const membership = schedule_membership(target, 'update');
+		await core_delete_schedule(db, membership.tenant_id, target);
+		get_schedule(target).set(null);
 	},
 );
 

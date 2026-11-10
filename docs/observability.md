@@ -5,8 +5,8 @@ aliases: [observability, audit log, telemetry, traces]
 
 # Run traces, audit log and telemetry
 
-Planned design; none of it is built yet. Each record answers a
-different question.
+Mostly planned design. Built: what each run spent ([usage](#usage)).
+Each record answers a different question.
 
 | Record    | Question it answers                           | Store                   |
 | --------- | --------------------------------------------- | ----------------------- |
@@ -30,6 +30,24 @@ that needs the run's history, not only its result.
 - Derive signals the [improvement loop](agents-workflows-factories.md)
   can use, such as failed tool calls, the same call repeated and
   success reached after errors.
+
+## Usage
+
+Built. When a run finishes, stops or waits for input, the worker
+writes what it has spent per model to `run_usage`: input, output and
+cached tokens, and cost at the provider catalog's prices (an estimate;
+0 when the catalog has no price). The figures are the run's total from
+Pi Durable's `pi.usage` (`usage_rows` in
+`packages/runtime/src/usage.ts`), so writing them again replaces the
+row instead of adding to it.
+
+- A run's page shows its tokens and cost once it has stopped.
+- Admin → Usage shows a tenant's last 30 days: tokens and cost per
+  day, per model, and the runs that spent most (`read_usage_overview`
+  in `packages/db/src/usage.ts`).
+
+Not recorded: sandbox time, and the spend of an attempt that crashed
+before its first second was stored.
 
 ## Audit log
 

@@ -5,8 +5,8 @@ aliases: [factory, software factory, workflow, agent model]
 
 # Agents, workflows and factories
 
-Agents and workflows are built (spike quality). Equipment and
-factories are planned.
+Agents, workflows, a first version of equipment and schedules are
+built (spike quality). The rest of a factory is planned.
 
 ## Agent
 
@@ -16,8 +16,29 @@ and a default task when run on its own (`agents` table, `Agent` in
 [tool registry](capabilities.md); code it runs goes in a
 [sandbox](sandboxes.md). Every agent has the same tools for now.
 
-Planned: an agent can save the procedure it worked out (equipment) and
-replay it on later runs. Equipment is how an agent learns.
+### Equipment
+
+Equipment is how an agent learns: the procedure it worked out on a
+run, given to its later runs so they do not work the job out again.
+
+Built, first version:
+
+- A step that finishes as done can report a `procedure` with
+  `finish_step`: the commands, code and checks that worked, as
+  markdown. For a step run by a saved agent, the worker saves it as
+  that agent's equipment (`agent_equipment`, one active version per
+  agent; older versions are kept as stale with why).
+- The agent's next runs get the active procedure in their
+  instructions, to follow when it fits and to correct when it does
+  not. A corrected procedure replaces it.
+- Editing the agent's role or task sets its equipment aside. The agent
+  page shows the equipment and can discard it.
+
+Not built: replaying a saved program with no model in the loop, which
+is where the cost saving is. Today the agent still reasons on every
+run, with the procedure in hand. One procedure per agent also assumes
+an agent does one kind of job; a general agent reused for different
+jobs carries the procedure of whichever job reported last.
 
 ## Workflow
 
@@ -35,6 +56,11 @@ interrupted workflow continues from its last completed step.
   linked through `runs.agent_id`, or agents and a workflow linked
   through `runs.workflow_id`, then executes the work without a review
   gate.
+- **Reusing agents:** the generator is shown the tenant's saved agents
+  (name and the start of each role) and told to reuse one whose role
+  fits. An agent it names that already exists is used as saved, not
+  saved again, so repeated similar work runs under one agent and
+  builds on its equipment.
 - **Running:** each step runs in a child conversation whose
   instructions are its agent's. A run keeps a snapshot of the steps
   and agents in `runs.workflow`, so editing an agent changes later
@@ -104,12 +130,32 @@ Pi Durable's `watch()` streams each committed change to a conversation
 (transcript, streamed partial answers, tool calls and their output,
 usage), which the server forwards to the browser.
 
+## Schedules
+
+Built. A saved workflow or agent can run by itself every hour, day or
+week at a set time in a time zone, with a chosen model (`schedules`
+table; the Schedule card on its page).
+
+- The next time is worked out in the database, in the schedule's time
+  zone (`schedule_next`), so 09:00 stays 09:00 across clock changes.
+- Every worker checks for due schedules every 30 seconds
+  (`start_scheduler` in `packages/core/src/schedules.ts`).
+  `claim_due_schedule()` claims one and moves it to its next time in
+  the same statement, so two workers never queue the same occurrence.
+- A scheduled run is queued like Run: the saved definition as it is at
+  that time. A run that cannot be queued (its model is no longer
+  offered, the workflow has no steps) is recorded on the schedule and
+  shown on the card.
+- A schedule missed while no worker was running fires once, then
+  continues from now.
+
 ## Workflow options
 
 A workflow can optionally have:
 
-1. **A trigger:** it runs on incoming work, such as a new issue,
-   rather than when someone starts it.
+1. **A trigger:** it runs on a schedule (built, above) or on incoming
+   work, such as a new issue (planned), rather than when someone
+   starts it.
 2. **Verification:** checks between steps and before it finishes.
 3. **An improvement loop:** it evaluates its past runs, finds
    recurring problems and proposes changes to its steps or skills,

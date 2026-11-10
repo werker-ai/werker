@@ -29,6 +29,12 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 			run_agent: has_permission(membership, 'run:agent'),
 			run_workflow: has_permission(membership, 'run:workflow'),
 		},
+		// Changing saved agents and workflows, their schedules and
+		// equipment.
+		edit_permissions: {
+			agent: has_permission(membership, 'update:agent'),
+			workflow: has_permission(membership, 'update:workflow'),
+		},
 		// For shortcut labels: ⌘ on Apple devices, Ctrl elsewhere.
 		apple: is_apple(request.headers.get('user-agent')),
 	};

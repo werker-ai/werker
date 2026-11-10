@@ -1,4 +1,8 @@
-import { connect_database, read_master_key } from '@werkerai/core';
+import {
+	connect_database,
+	read_master_key,
+	start_scheduler,
+} from '@werkerai/core';
 import { start_worker } from '@werkerai/runtime';
 
 /** A whole number from the environment, or null when unset. */
@@ -20,3 +24,6 @@ await start_worker(db, {
 	// worker_concurrency setting (Admin → Sandboxes).
 	concurrency: whole_number('WERKER_WORKER_CONCURRENCY'),
 });
+// Queues the runs of saved workflows and agents whose schedule is due.
+// Every worker checks; each occurrence is claimed by one of them.
+start_scheduler(db);

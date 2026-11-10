@@ -33,6 +33,7 @@ export { read_run_overview } from './run-overview.ts';
 export {
 	get_run_file,
 	list_step_results,
+	list_tenant_files,
 	load_step_report,
 	save_step_report,
 	type StepFileInput,
@@ -63,15 +64,33 @@ export {
 	type InstanceSettings,
 	type RunForExecution,
 } from './runs.ts';
+export {
+	claim_due_schedule,
+	delete_schedule,
+	get_schedule,
+	record_schedule_run,
+	save_schedule,
+	type DueSchedule,
+	type ScheduleTarget,
+} from './schedules.ts';
 export { tenant_id_by_name } from './tenants.ts';
 export {
+	list_run_usage,
+	read_usage_overview,
+	save_run_usage,
+} from './usage.ts';
+export {
+	discard_agent_equipment,
 	get_agent,
 	get_workflow,
 	insert_agent,
 	insert_workflow,
+	list_agent_roles,
 	list_agents,
 	list_workflows,
+	load_agent_equipment,
 	replace_workflow,
+	save_agent_equipment,
 	save_generated_workflow,
 	update_agent,
 	workflow_snapshot,

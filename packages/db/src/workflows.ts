@@ -1,5 +1,6 @@
 import type {
 	Agent,
+	AgentEquipment,
 	AgentSummary,
 	GeneratedWorkflow,
 	RunSummary,
@@ -51,8 +52,27 @@ export function save_generated_workflow(
 			[run_id],
 		);
 
-		const agent_ids = new Map<string, string>();
+		// An agent the tenant already has under this name is reused as it
+		// is saved now: the generator was shown the saved agents and chose
+		// it, and the user may have edited it since. Only new names are
+		// saved as new agents.
+		const { rows: existing } = await client.query<{
+			id: string;
+			name: string;
+			instructions: string;
+		}>(
+			`SELECT DISTINCT ON (lower(name)) id, name, instructions
+			 FROM agents WHERE lower(name) = ANY($1::text[])
+			 ORDER BY lower(name), created_at`,
+			[generated.agents.map((agent) => agent.name.toLowerCase())],
+		);
+		const agents = new Map<
+			string,
+			{ id: string; name: string; instructions: string }
+		>(existing.map((agent) => [agent.name.toLowerCase(), agent]));
 		for (const agent of generated.agents) {
+			const key = agent.name.toLowerCase();
+			if (agents.has(key)) continue;
 			const { rows } = await client.query<{ id: string }>(
 				`INSERT INTO agents (tenant_id, name, instructions, source_run_id, task)
 				 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
@@ -62,31 +82,22 @@ export function save_generated_workflow(
 					agent.instructions,
 					run_id,
 					generated.steps.find(
-						(step) =>
-							step.agent.toLowerCase() === agent.name.toLowerCase(),
+						(step) => step.agent.toLowerCase() === key,
 					)?.instructions ?? run.instructions,
 				],
 			);
-			agent_ids.set(agent.name.toLowerCase(), rows[0]!.id);
+			agents.set(key, { ...agent, id: rows[0]!.id });
 		}
-		const agents = new Map(
-			generated.agents.map((agent) => [
-				agent.name.toLowerCase(),
-				agent,
-			]),
-		);
 		const snapshot: WorkflowInput = {
 			steps: generated.steps.map((step) => {
-				const key = step.agent.toLowerCase();
-				const agent = agents.get(key);
-				const id = agent_ids.get(key);
-				if (!agent || !id)
+				const agent = agents.get(step.agent.toLowerCase());
+				if (!agent)
 					throw new Error(`Step "${step.name}" has no agent`);
 				return {
 					name: step.name,
 					instructions: step.instructions,
 					agent: {
-						id,
+						id: agent.id,
 						name: agent.name,
 						instructions: agent.instructions,
 					},
@@ -166,12 +177,21 @@ export function get_agent(
 			 WHERE s.agent_id = $1 ORDER BY w.created_at DESC`,
 			[agent_id],
 		);
+		const { rows: equipment } = await client.query<AgentEquipment>(
+			`SELECT id, procedure, source_run_id, created_at::text
+			 FROM agent_equipment
+			 WHERE agent_id = $1 AND status = 'active'`,
+			[agent_id],
+		);
 		return {
 			...agent,
+			equipment: (equipment[0] ?? null) as AgentEquipment | null,
 			workflows: workflows.map(({ id, name }) => ({ id, name })),
 			runs: (
 				await client.query<RunSummary>(
 					`SELECT id, status, instructions, attempts, queued_at::text,
+				        started_at::text, finished_at::text,
+				        0 AS steps_total, 0 AS steps_done,
 				        false AS is_workflow, false AS is_generating, NULL::uuid AS workflow_id,
 				        NULL::text AS workflow_name, agent_id, $2::text AS agent_name
 				 FROM runs WHERE agent_id = $1 ORDER BY queued_at DESC LIMIT 20`,
@@ -190,7 +210,16 @@ export function update_agent(
 	change: { name: string; instructions: string; task?: string },
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
-		const result = await client.query(
+		const { rows } = await client.query<{
+			instructions: string;
+			task: string;
+		}>(
+			'SELECT instructions, task FROM agents WHERE id = $1 FOR UPDATE',
+			[agent_id],
+		);
+		const before = rows[0];
+		if (!before) return false;
+		await client.query(
 			`UPDATE agents SET name = $2, instructions = $3,
 			        task = coalesce($4, task), updated_at = now()
 			 WHERE id = $1`,
@@ -201,7 +230,104 @@ export function update_agent(
 				change.task ?? null,
 			],
 		);
+		// A procedure worked out for the old role or task may no longer
+		// fit; the next run works it out again.
+		if (
+			before.instructions !== change.instructions ||
+			(change.task !== undefined && before.task !== change.task)
+		) {
+			await client.query(
+				`UPDATE agent_equipment
+				 SET status = 'stale', stale_reason = 'agent edited'
+				 WHERE agent_id = $1 AND status = 'active'`,
+				[agent_id],
+			);
+		}
+		return true;
+	});
+}
+
+/** The procedure an agent's runs are given, if it has one. */
+export function load_agent_equipment(
+	db: Db,
+	tenant_id: string,
+	agent_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{ procedure: string }>(
+			`SELECT procedure FROM agent_equipment
+			 WHERE agent_id = $1 AND status = 'active'`,
+			[agent_id],
+		);
+		return rows[0]?.procedure ?? null;
+	});
+}
+
+/**
+ * Saves the procedure an agent worked out on a run as its equipment,
+ * replacing the version before it. Nothing is saved for an agent that
+ * no longer exists.
+ */
+export function save_agent_equipment(
+	db: Db,
+	tenant_id: string,
+	equipment: { agent_id: string; procedure: string; run_id: string },
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const found = await client.query(
+			'SELECT 1 FROM agents WHERE id = $1 FOR UPDATE',
+			[equipment.agent_id],
+		);
+		if (!found.rowCount) return;
+		await client.query(
+			`UPDATE agent_equipment
+			 SET status = 'stale', stale_reason = 'replaced by a later run'
+			 WHERE agent_id = $1 AND status = 'active'`,
+			[equipment.agent_id],
+		);
+		await client.query(
+			`INSERT INTO agent_equipment
+			   (agent_id, tenant_id, procedure, source_run_id)
+			 VALUES ($1, $2, $3, $4)`,
+			[
+				equipment.agent_id,
+				tenant_id,
+				equipment.procedure,
+				equipment.run_id,
+			],
+		);
+	});
+}
+
+/** Sets an agent's equipment aside; false when it has none. */
+export function discard_agent_equipment(
+	db: Db,
+	tenant_id: string,
+	agent_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const result = await client.query(
+			`UPDATE agent_equipment
+			 SET status = 'stale', stale_reason = 'discarded'
+			 WHERE agent_id = $1 AND status = 'active'`,
+			[agent_id],
+		);
 		return result.rowCount === 1;
+	});
+}
+
+/** Saved agents by name with the start of their role, for the generator. */
+export function list_agent_roles(db: Db, tenant_id: string) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{
+			name: string;
+			instructions: string;
+		}>(
+			`SELECT DISTINCT ON (lower(name)) name,
+			        left(instructions, 240) AS instructions
+			 FROM agents ORDER BY lower(name), created_at LIMIT 40`,
+		);
+		return rows;
 	});
 }
 
@@ -253,6 +379,8 @@ export function get_workflow(
 		if (!workflow) return undefined;
 		const { rows: runs } = await client.query<RunSummary>(
 			`SELECT id, status, instructions, attempts, queued_at::text,
+			        started_at::text, finished_at::text,
+			        0 AS steps_total, 0 AS steps_done,
 			        true AS is_workflow, false AS is_generating, workflow_id, $2::text AS workflow_name,
 			        NULL::uuid AS agent_id, NULL::text AS agent_name
 			 FROM runs WHERE workflow_id = $1

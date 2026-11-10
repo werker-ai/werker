@@ -36,13 +36,16 @@ export {
 	answer_run,
 	cancel_run,
 	connect_database,
-	follow_run_overview,
 	follow_runs,
 	get_run,
 	get_run_file,
+	get_run_overview,
+	get_run_usage,
 	get_run_workflow,
+	get_usage_overview,
 	instance_settings,
 	is_finished,
+	list_files,
 	list_runs,
 	list_step_results,
 	queue_run,
@@ -52,10 +55,20 @@ export {
 	watch_run,
 	type Database,
 } from './runs.ts';
+export {
+	delete_schedule,
+	get_schedule,
+	run_due_schedules,
+	save_schedule,
+	start_scheduler,
+	type ScheduleInput,
+	type ScheduleTarget,
+} from './schedules.ts';
 export { prepare_workflow_request } from './workflow-request.ts';
 export {
 	create_agent,
 	create_workflow,
+	discard_equipment,
 	get_agent,
 	get_workflow,
 	list_agents,

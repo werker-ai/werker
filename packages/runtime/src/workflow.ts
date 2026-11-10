@@ -11,6 +11,7 @@ import {
 import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 import type {
 	GeneratedWorkflow,
+	RunEventData,
 	StepOutput,
 	StepStatus,
 	WorkflowInput,
@@ -69,6 +70,11 @@ export type StepReport = {
 	files: readonly string[];
 	/** What it needs from the user, or why it failed. */
 	reason: string | null;
+	/**
+	 * Markdown: the procedure it worked out, worth giving to the next
+	 * run of its agent (equipment). Null when it has none to save.
+	 */
+	procedure: string | null;
 };
 
 /** Durable storage for step reports, outside the transcript. */
@@ -81,6 +87,8 @@ export type StepReports = {
 		position: number,
 		name: string,
 		report: StepReport,
+		/** The saved agent the step ran as, when it has one. */
+		agent_id?: string,
 	): Promise<void>;
 	load(position: number): Promise<StepReport | undefined>;
 };
@@ -95,6 +103,19 @@ export const workflow_task_kind = 'werker.workflow';
 export type GeneratedWorkflowStore = {
 	save(workflow: GeneratedWorkflow): Promise<void>;
 	load(): Promise<WorkflowInput | null>;
+	/**
+	 * Agents the tenant has saved, by name with the start of their
+	 * role, so the generator reuses one instead of defining it again.
+	 */
+	agents(): Promise<
+		readonly { name: string; instructions: string }[]
+	>;
+};
+
+/** Saved procedures (equipment) by agent. */
+export type EquipmentStore = {
+	/** The procedure the agent's runs are given, or null. */
+	load(agent_id: string): Promise<string | null>;
 };
 
 /**
@@ -102,7 +123,18 @@ export type GeneratedWorkflowStore = {
  * this run, from the tools it actually has, so generated steps plan
  * for them and nothing more.
  */
-function generate_instructions(abilities: string) {
+function generate_instructions(
+	abilities: string,
+	saved: readonly { name: string; instructions: string }[],
+) {
+	const reuse = saved.length
+		? `
+
+Agents already saved here, by name with the start of their role:
+${saved.map((agent) => `- ${agent.name}: ${agent.instructions.replace(/\s+/g, ' ')}`).join('\n')}
+
+Reuse a saved agent when its role fits the work: list it in agents under exactly its saved name (its saved instructions are kept, whatever you write) and name it in the steps. A saved agent also brings the procedure it worked out on earlier runs. Define a new agent only when no saved one fits, and give it a name no saved agent has.`
+		: '';
 	return `You turn a description of work into a saved agent or workflow for Werker, which immediately runs.
 
 Choose the simplest useful approach. Set kind "agent" for one coherent job: one agent can reason, make many tool calls, write files, and check its own work. Several actions do not by themselves need a workflow. Set kind "workflow" when explicit stages, handoffs, distinct responsibilities or independent verification make the work better. The same agent may serve several workflow steps. Do not invent stages just to make a workflow.
@@ -110,7 +142,7 @@ Choose the simplest useful approach. Set kind "agent" for one coherent job: one 
 Represent an agent as exactly one agent and one step containing its task. A workflow is a short name, the agents it needs, and an ordered list of steps. An agent is one job: a short name and standing instructions describing its role and how it works. Each step is a task done by one of the agents, in its own conversation; it receives the step's instructions and the outputs of every earlier step. Several steps can use the same agent.
 
 What step agents can do:
-${abilities}
+${abilities}${reuse}
 
 If the work cannot be done with what step agents can do (for example it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
 
@@ -146,11 +178,18 @@ const finishing = `When the task is done, or cannot be done, call finish_step on
 - status "done": summary is the result in markdown, for the next step and the person who asked. Put long or tabular output in files under /work and list their paths in files; say in the summary what each file holds. In the summary you can use a \`\`\`csv block for a small table, a \`\`\`chart block for a chart (JSON: {"type": "bar" | "line" | "area", "data": [{...}], "x": "<key>", "y": ["<key>", ...], "title": "..."}), and a \`\`\`file block holding one listed path to show that file.
 - status "needs_input": you are missing something only the person who asked can give (for example which website to check). reason says exactly what you need, as a question. Do not guess or invent it. The run waits for their answer and this step starts again with it.
 - status "failed": the task cannot be done with what you have. reason says why.
+- procedure (optional, with "done"): if you worked out a repeatable way to do this job, write it as short markdown: the commands, code and checks that worked, in order, with anything that failed and should be avoided. The next run of this agent is given it. Leave it out when you were given a saved procedure and it worked unchanged, or when there is nothing repeatable.
 Do not report done when you did not do the work.`;
 
-function step_instructions(agent: WorkflowStep['agent']) {
+function step_instructions(
+	agent: WorkflowStep['agent'],
+	equipment: string | null,
+) {
+	const saved = equipment
+		? `\n\nSaved procedure from an earlier run of this agent. Follow it when it fits the task; if a part no longer works, do the task another way and report the corrected procedure.\n\n${equipment}`
+		: '';
 	return agent
-		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}\n\n${finishing}`
+		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}${saved}\n\n${finishing}`
 		: `You do one step of a Werker workflow.\n\n${finishing}`;
 }
 
@@ -190,20 +229,27 @@ export function workflow_extension({
 	log,
 	store,
 	reports,
+	equipment,
 	abilities,
 }: {
 	harness: () => Harness;
 	/** An answer's text, with its line breaks. */
 	answer_of: (entry: EntryRecord) => string;
-	log: (kind: string, text: string) => void;
+	/** `data` says what a workflow event is about, for views. */
+	log: (kind: string, text: string, data?: RunEventData) => void;
 	store: GeneratedWorkflowStore;
 	reports: StepReports;
+	equipment: EquipmentStore;
 	/** What step agents can do in this run, for the generator. */
 	abilities: string;
 }) {
 	// The step running now. Steps run one at a time, and a restarted
 	// phase sets it again before its model call is replayed.
-	let current: { position: number; name: string } | null = null;
+	let current: {
+		position: number;
+		name: string;
+		agent_id?: string;
+	} | null = null;
 
 	const finish_step = defineTool({
 		name: 'finish_step',
@@ -214,6 +260,7 @@ export function workflow_extension({
 			summary: str(),
 			files: opt(arr(str())),
 			reason: opt(str()),
+			procedure: opt(str()),
 		}),
 		// Saving the same report again replaces it, files included.
 		replay: 'safe',
@@ -230,6 +277,8 @@ export function workflow_extension({
 					),
 				],
 				reason: args.reason?.trim() || null,
+				procedure:
+					(args.status === 'done' && args.procedure?.trim()) || null,
 			};
 			if (report.status === 'done' && !report.summary) {
 				throw new Error('A done step needs a summary.');
@@ -241,7 +290,12 @@ export function workflow_extension({
 						: 'Say why the step failed in reason.',
 				);
 			}
-			await reports.save(current.position, current.name, report);
+			await reports.save(
+				current.position,
+				current.name,
+				report,
+				current.agent_id,
+			);
 			return {
 				output: [
 					{ type: 'text', text: `Reported ${report.status}.` },
@@ -324,6 +378,9 @@ export function workflow_extension({
 				const checkpoint = task.state.checkpoint;
 				let conversation_id = checkpoint.conversation;
 				if (!conversation_id) {
+					// Read once, before the conversation exists: its brief is
+					// then fixed for every replay.
+					const saved_agents = await store.agents();
 					await runtime.commit(async (tx) => {
 						const created = await tx.createConversation({
 							ownership: { kind: 'task', taskId: task.id },
@@ -331,7 +388,10 @@ export function workflow_extension({
 						// Only the define_workflow tool, and the generator's brief.
 						await configure(tx, created.id, {
 							extensions: [generate_extension],
-							instructions: generate_instructions(abilities),
+							instructions: generate_instructions(
+								abilities,
+								saved_agents,
+							),
 						});
 						conversation_id = created.id;
 						return {
@@ -342,9 +402,11 @@ export function workflow_extension({
 							},
 						};
 					}, context);
-					log('step', 'generating work');
+					log('step', 'generating work', { type: 'generating' });
 				} else {
-					log('step', 'generating work (resumed)');
+					log('step', 'generating work (resumed)', {
+						type: 'generating',
+					});
 				}
 
 				const handle = await runtime.conversation(
@@ -429,6 +491,13 @@ export function workflow_extension({
 					workflow.steps
 						.map((s, i) => `${i + 1}. ${s.name}: ${s.instructions}`)
 						.join('\n'),
+					{
+						type: 'generated',
+						steps: workflow.steps.map((s) => ({
+							name: s.name,
+							instructions: s.instructions,
+						})),
+					},
 				);
 				await runtime.commit(
 					() => ({
@@ -447,7 +516,21 @@ export function workflow_extension({
 				const checkpoint = task.state.checkpoint;
 				const step = checkpoint.steps[checkpoint.index]!;
 				const label = `step ${checkpoint.index + 1} "${step.name}"`;
-				current = { position: checkpoint.index, name: step.name };
+				current = {
+					position: checkpoint.index,
+					name: step.name,
+					...(step.agent?.id ? { agent_id: step.agent.id } : {}),
+				};
+				const changed = (
+					change: Extract<RunEventData, { type: 'step' }>['change'],
+					reason?: string,
+				): RunEventData => ({
+					type: 'step',
+					index: checkpoint.index,
+					name: step.name,
+					change,
+					...(reason ? { reason } : {}),
+				});
 				// The step that asked for input gets the answer.
 				const resume = task.input.resume;
 				const answered =
@@ -459,16 +542,24 @@ export function workflow_extension({
 				// its ID so a rerun of this phase finds it again.
 				let conversation_id = checkpoint.conversation;
 				if (!conversation_id) {
+					// The agent's saved procedure, read once before the
+					// conversation exists so replays see the same brief.
+					const saved_procedure = step.agent?.id
+						? await equipment.load(step.agent.id)
+						: null;
 					await runtime.commit(async (tx) => {
 						const created = await tx.createConversation({
 							ownership: { kind: 'task', taskId: task.id },
 						});
 						// The step runs as its agent: the agent's standing
-						// instructions and the tools every step has, plus
-						// finish_step to report how it went.
+						// instructions, its equipment and the tools every step
+						// has, plus finish_step to report how it went.
 						await configure(tx, created.id, {
 							extensions: { add: [step_extension] },
-							instructions: step_instructions(step.agent),
+							instructions: step_instructions(
+								step.agent,
+								saved_procedure,
+							),
 						});
 						conversation_id = created.id;
 						return {
@@ -476,9 +567,9 @@ export function workflow_extension({
 							checkpoint: { ...checkpoint, conversation: created.id },
 						};
 					}, context);
-					log('step', `${label} started`);
+					log('step', `${label} started`, changed('started'));
 				} else {
-					log('step', `${label} resumed`);
+					log('step', `${label} resumed`, changed('resumed'));
 				}
 
 				const handle = await runtime.conversation(
@@ -498,7 +589,11 @@ export function workflow_extension({
 
 				if (settled.status !== 'done' || settled.type !== 'input') {
 					const reason = failure_reason(settled);
-					log('step', `${label} failed: ${reason}`);
+					log(
+						'step',
+						`${label} failed: ${reason}`,
+						changed('failed', reason),
+					);
 					await runtime.commit(
 						() => ({
 							status: 'terminal',
@@ -537,12 +632,17 @@ export function workflow_extension({
 						summary: page.items[0] ? answer_of(page.items[0]) : '',
 						files: [],
 						reason: null,
+						procedure: null,
 					};
 					await reports.save(checkpoint.index, step.name, report);
 				}
 
 				if (report.status === 'failed') {
-					log('step', `${label} failed: ${report.reason}`);
+					log(
+						'step',
+						`${label} failed: ${report.reason}`,
+						changed('failed', report.reason ?? undefined),
+					);
 					await runtime.commit(
 						() => ({
 							status: 'terminal',
@@ -560,7 +660,11 @@ export function workflow_extension({
 				}
 				if (report.status === 'needs_input') {
 					const needs = report.reason ?? '';
-					log('step', `${label} needs input: ${needs}`);
+					log(
+						'step',
+						`${label} needs input: ${needs}`,
+						changed('needs_input', needs),
+					);
 					await runtime.commit(
 						() => ({
 							status: 'terminal',
@@ -585,8 +689,13 @@ export function workflow_extension({
 						files: report.files,
 					},
 				];
-				log('step', `${label} done`);
-				log('step-output', `${step.name}: ${report.summary}`);
+				log('step', `${label} done`, changed('done'));
+				log('step-output', `${step.name}: ${report.summary}`, {
+					type: 'step_output',
+					index: checkpoint.index,
+					name: step.name,
+					summary: report.summary,
+				});
 
 				const next = checkpoint.index + 1;
 				await runtime.commit(

@@ -2,6 +2,7 @@ import type {
 	RunFile,
 	StepResult,
 	StepStatus,
+	TenantFile,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
 
@@ -133,6 +134,29 @@ export function list_step_results(
 					file.resume === step.resume,
 			),
 		}));
+	});
+}
+
+/**
+ * The tenant's latest files from every run (up to 200), newest first,
+ * each with the run and step that made it. Content is not read.
+ */
+export function list_tenant_files(db: Db, tenant_id: string) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<TenantFile>(
+			`SELECT f.id, f.position, f.resume, f.path, f.name,
+			        f.media_type, f.size, f.created_at::text, f.run_id,
+			        coalesce(w.name, a.name) AS run_name,
+			        r.instructions AS run_instructions, s.name AS step_name
+			 FROM run_files f
+			 JOIN runs r ON r.id = f.run_id
+			 LEFT JOIN workflows w ON w.id = r.workflow_id
+			 LEFT JOIN agents a ON a.id = r.agent_id
+			 LEFT JOIN run_steps s ON s.run_id = f.run_id
+			  AND s.resume = f.resume AND s.position = f.position
+			 ORDER BY f.created_at DESC, f.path LIMIT 200`,
+		);
+		return rows;
 	});
 }
 

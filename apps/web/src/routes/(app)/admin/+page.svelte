@@ -10,6 +10,7 @@
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
+	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import {
 		DataTable,
 		type Column,
@@ -27,6 +28,7 @@
 		admin_copy,
 		product,
 		sandboxes_copy,
+		usage_copy,
 	} from '#lib/messaging.js';
 	import { get_capabilities } from '#lib/runs.remote.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
@@ -316,6 +318,7 @@
 			</Tabs.Trigger>
 			<Tabs.Trigger value="models">{admin_copy.models}</Tabs.Trigger>
 			<Tabs.Trigger value="roles">{admin_copy.roles}</Tabs.Trigger>
+			<Tabs.Trigger value="usage">{usage_copy.tab}</Tabs.Trigger>
 			{#if instance}
 				<Tabs.Trigger value="sandboxes"
 					>{sandboxes_copy.tab}</Tabs.Trigger
@@ -582,6 +585,10 @@
 					</Table.Body>
 				</Table.Root>
 			</div>
+		</Tabs.Content>
+
+		<Tabs.Content value="usage">
+			<UsagePanel />
 		</Tabs.Content>
 
 		{#if instance}

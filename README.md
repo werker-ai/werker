@@ -23,14 +23,13 @@ options.
 
 ## Current state
 
-This repository is a runnable project scaffold, not a working
-automation service yet. It includes domain, rules, and core packages
-with a small workflow-request contract, executable architecture
-checks, a starter page, a health endpoint, tests, CI, and
-documentation.
-
-Workflow generation, execution, persistence, authentication, and
-billing are not implemented.
+Spike quality: it works end to end on one machine and is not ready to
+deploy. You can describe work in the web app; Werker generates an
+agent or a workflow, saves it, runs it and shows the run live. Saved
+agents and workflows can be edited, run again and put on a schedule.
+Sign-in, tenants, roles, encrypted provider keys and per-run sandboxes
+are built. Billing, an install script and most automated backend tests
+are not. [Status and next steps](docs/status.md) has the list.
 
 ## Getting started
 
@@ -69,7 +68,7 @@ pnpm --filter @werkerai/web exec playwright install chromium
 
 CI installs the browser and runs `pnpm verify`.
 
-## Self-hosting the scaffold
+## Self-hosting
 
 ```sh
 pnpm install --frozen-lockfile

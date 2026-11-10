@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
@@ -63,6 +64,12 @@
 	</PageHeader>
 
 	<WorkflowCanvas title={workflow.name} steps={canvas_steps} />
+
+	<ScheduleCard
+		target={{ workflow_id: workflow.id }}
+		{models}
+		can_edit={page.data.edit_permissions.workflow}
+	/>
 
 	<Card.Root>
 		<Card.Header>

@@ -97,6 +97,7 @@ test('reruns a saved agent with its edited task and standing instructions', asyn
 		task: 'Edited task',
 		created_at: '',
 		updated_at: '',
+		equipment: null,
 		workflows: [],
 		runs: [],
 	});

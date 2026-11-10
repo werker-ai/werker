@@ -9,7 +9,11 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { format_duration, parse_time } from '#lib/duration.js';
 	import { dashboard_copy, product } from '#lib/messaging.js';
-	import { rerun_run, watch_run_overview } from '#lib/runs.remote.js';
+	import {
+		get_run_overview,
+		rerun_run,
+		watch_runs,
+	} from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
@@ -24,16 +28,37 @@
 	import type { RunOverview } from '@werkerai/domain';
 	import { curveMonotoneX } from 'd3-shape';
 	import { AreaChart, BarChart } from 'layerchart';
+	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
-	// Counted in the database and followed live: the numbers hold however
-	// many runs there are, and change as runs are queued and finish. Runs
-	// in progress and runs waiting for the user are in the header on
-	// every page (RunActivity). Days are the viewer's own.
-	const feed = watch_run_overview(
-		Intl.DateTimeFormat().resolvedOptions().timeZone,
-	);
-	const data = $derived(await feed);
+	// Counted in the database, so the numbers hold however many runs
+	// there are. Days are the viewer's own. Runs in progress and runs
+	// waiting for the user are in the header on every page (RunActivity).
+	const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	const data = $derived(await get_run_overview(time_zone));
+
+	// Stays current through the stream every page already holds: when
+	// the tenant's runs change, the numbers are read again. No second
+	// connection is opened for the dashboard.
+	const feed = watch_runs();
+	onMount(() => {
+		const changes = feed[Symbol.asyncIterator]();
+		void (async () => {
+			try {
+				// The first value is the list as it is now, not a change.
+				let first = true;
+				for (;;) {
+					const next = await changes.next();
+					if (next.done) return;
+					if (!first) void get_run_overview(time_zone).refresh();
+					first = false;
+				}
+			} catch {
+				// The stream failed for good; the page keeps what it has.
+			}
+		})();
+		return () => void changes.return?.(undefined);
+	});
 
 	const ended = $derived(data.week.done + data.week.failed);
 	const stats = $derived([

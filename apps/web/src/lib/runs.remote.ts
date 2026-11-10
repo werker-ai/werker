@@ -1,18 +1,21 @@
 import { runs_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
+import { while_permitted } from '#lib/server/live.js';
 import { command, form, getRequestEvent, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import {
 	answer_run as core_answer_run,
 	cancel_run as core_cancel_run,
 	get_run as core_get_run,
+	get_run_overview as core_get_run_overview,
+	get_run_usage as core_get_run_usage,
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
-	follow_run_overview,
 	follow_runs,
 	get_instance_settings,
+	list_files,
 	list_run_models,
 	list_step_results,
 	list_tenant_connections,
@@ -22,7 +25,7 @@ import * as v from 'valibot';
 /**
  * The active tenant's latest runs (up to 50), sent again whenever one
  * of them changes. One stream per browser tab serves the runs page,
- * the dashboard and the sidebar.
+ * the dashboard, the sidebar and the header.
  */
 export const watch_runs = query.live(async function* () {
 	const event = getRequestEvent();
@@ -32,26 +35,30 @@ export const watch_runs = query.live(async function* () {
 	const feed = follow_runs(db, membership.tenant_id, {
 		signal: event.request.signal,
 	});
-	for await (const runs of feed) {
+	for await (const runs of while_permitted(
+		event,
+		membership,
+		'view:run',
+		feed,
+	)) {
 		yield { tenant_name: membership.tenant_name, runs };
 	}
 });
 
 /**
  * The active tenant's runs in numbers for the dashboard, counted in
- * the database and sent again whenever a run changes. `time_zone` is
- * the viewer's, so days are theirs.
+ * the database. `time_zone` is the viewer's, so days are theirs. The
+ * dashboard reads it again when watch_runs reports a change.
  */
-export const watch_run_overview = query.live(
+export const get_run_overview = query(
 	v.pipe(v.string(), v.maxLength(64)),
-	async function* (time_zone) {
-		const event = getRequestEvent();
-		const membership = require_permission(event, 'view:run', {
-			redirect_to_sign_in: false,
-		});
-		yield* follow_run_overview(db, membership.tenant_id, time_zone, {
-			signal: event.request.signal,
-		});
+	(time_zone) => {
+		const membership = require_permission(
+			getRequestEvent(),
+			'view:run',
+			{ redirect_to_sign_in: false },
+		);
+		return core_get_run_overview(db, membership.tenant_id, time_zone);
 	},
 );
 
@@ -192,6 +199,26 @@ export const get_run_steps = query(v.string(), async (id) => {
 		{ redirect_to_sign_in: false },
 	);
 	return list_step_results(db, membership.tenant_id, id);
+});
+
+/** The active tenant's latest files from every run, newest first. */
+export const get_files = query(() => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{ redirect_to_sign_in: false },
+	);
+	return list_files(db, membership.tenant_id);
+});
+
+/** What a run spent, per model; empty when nothing was recorded. */
+export const get_run_usage = query(v.string(), (id) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{ redirect_to_sign_in: false },
+	);
+	return core_get_run_usage(db, membership.tenant_id, id);
 });
 
 /** Answers a run waiting for input; the run continues from that step. */

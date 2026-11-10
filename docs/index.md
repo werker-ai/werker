@@ -4,9 +4,9 @@ title: Werker documentation
 
 # Werker documentation
 
-Werker is being built to scaffold and run workflows from instructions.
-The current repository contains the application and package
-foundation, not a working workflow engine.
+Werker turns a description of work into agents and a workflow, and
+runs them. It works end to end at spike quality;
+[status and next steps](status.md) says what is built.
 
 - [Getting started and commands](../README.md)
 - [Status and next steps](status.md)

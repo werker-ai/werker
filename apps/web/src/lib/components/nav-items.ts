@@ -1,5 +1,6 @@
 import { app_copy } from '#lib/messaging.js';
 import BotIcon from '@lucide/svelte/icons/bot';
+import FolderIcon from '@lucide/svelte/icons/folder';
 import HistoryIcon from '@lucide/svelte/icons/history';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
 import PlusIcon from '@lucide/svelte/icons/plus';
@@ -22,6 +23,7 @@ export const workspace_nav = [
 		icon: WorkflowIcon,
 	},
 	{ title: app_copy.agents, href: '/agents', icon: BotIcon },
+	{ title: app_copy.files, href: '/files', icon: FolderIcon },
 ];
 
 export const settings_nav = {

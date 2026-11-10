@@ -23,26 +23,16 @@ export type RunPlan = {
 	readonly steps: readonly RunStep[];
 };
 
-// Formats the worker writes (packages/runtime/src/workflow.ts).
-// Step names may hold spaces; the first colon ends the name.
-const planned_step = /^(\d+)\.\s+(.+?):\s*([\s\S]*)$/;
-const step_change =
-	/^step (\d+) "([^"]+)" (started|resumed|done|failed|needs input)(?::\s*([\s\S]*))?$/;
-/** Step states a change names; `started` and `resumed` are running. */
-const step_states: Record<string, StepState> = {
-	done: 'done',
-	failed: 'failed',
-	'needs input': 'needs_input',
-};
-
 /**
- * A workflow run's steps and how far each got, from its events. Agent
- * runs have no `generated` or `step` events, so they get no steps.
+ * A workflow run's steps and how far each got, from what its events
+ * say they are about (`RunEvent.data`); the text is never parsed.
+ * Agent runs have no workflow events, so they get no steps.
  */
 export function run_plan(
 	events: readonly RunEvent[],
 	status: RunStatus,
 ): RunPlan {
+	// Keyed by the step's 0-based index.
 	const steps = new Map<
 		number,
 		{
@@ -69,41 +59,26 @@ export function run_plan(
 		return found;
 	};
 
-	for (const event of events) {
-		if (event.kind === 'generated') {
+	for (const { data } of events) {
+		if (!data) continue;
+		if (data.type === 'generating') {
+			generating = true;
+		} else if (data.type === 'generated') {
 			generating = false;
-			// One step per numbered line; a line may wrap onto the next.
-			let current: ReturnType<typeof step> | undefined;
-			for (const line of event.text.split('\n')) {
-				const match = planned_step.exec(line);
-				if (match) {
-					current = step(Number(match[1]), match[2]);
-					current.instructions = match[3].trim();
-				} else if (current && line.trim()) {
-					current.instructions += `\n${line.trim()}`;
-				}
-			}
-		} else if (event.kind === 'step') {
-			const match = step_change.exec(event.text);
-			if (!match) {
-				// "generating workflow", or a generation failure.
-				generating = event.text.startsWith('generating');
-				continue;
-			}
-			const found = step(Number(match[1]), match[2]);
-			const change = match[3];
-			found.state = step_states[change] ?? 'running';
+			for (const [index, planned] of data.steps.entries())
+				step(index, planned.name).instructions = planned.instructions;
+		} else if (data.type === 'step') {
+			const found = step(data.index, data.name);
+			const running =
+				data.change === 'started' || data.change === 'resumed';
+			found.state = running ? 'running' : data.change;
 			// A step that starts again (after an answer) clears what it
 			// asked; failing or asking records why.
-			if (change === 'failed' || change === 'needs input')
-				found.error = match[4] ?? null;
-			else if (change === 'started') found.error = null;
-		} else if (event.kind === 'step-output') {
-			const split = event.text.indexOf(': ');
-			if (split < 0) continue;
-			const name = event.text.slice(0, split);
-			const found = [...steps.values()].find((s) => s.name === name);
-			if (found) found.output = event.text.slice(split + 2);
+			if (data.change === 'failed' || data.change === 'needs_input')
+				found.error = data.reason ?? null;
+			else if (data.change === 'started') found.error = null;
+		} else {
+			step(data.index, data.name).output = data.summary;
 		}
 	}
 
@@ -128,6 +103,7 @@ export function run_plan(
 		generating,
 		steps: [...steps.entries()]
 			.sort(([a], [b]) => a - b)
-			.map(([index, found]) => ({ index, ...found })),
+			// Shown numbered from 1.
+			.map(([index, found]) => ({ index: index + 1, ...found })),
 	};
 }

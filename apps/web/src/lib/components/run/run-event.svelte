@@ -30,21 +30,14 @@
 					output_parts(tool_call[2]))
 			: output_parts(''),
 	);
-	const step_output = $derived.by(() => {
-		if (event.kind !== 'step-output') return null;
-		const split = event.text.indexOf(': ');
-		return split < 0
-			? { name: '', text: event.text }
-			: {
-					name: event.text.slice(0, split),
-					text: event.text.slice(split + 2),
-				};
-	});
+	// What the worker says the event is about; its text is not parsed.
+	const step_output = $derived(
+		event.data?.type === 'step_output'
+			? { name: event.data.name, text: event.data.summary }
+			: null,
+	);
 	const planned_count = $derived(
-		event.kind === 'generated'
-			? event.text.split('\n').filter((line) => /^\d+\./.test(line))
-					.length
-			: 0,
+		event.data?.type === 'generated' ? event.data.steps.length : 0,
 	);
 </script>
 

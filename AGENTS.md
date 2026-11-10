@@ -10,10 +10,12 @@ is turned into AI agents and a workflow that runs in sandboxes, where
 agents can run code and produce files. Agents and workflows can be
 combined into software factories.
 
-This is a new project scaffold. The workflow engine and its
-integrations have not been implemented, and the design is still
-changing. Describe planned behaviour as planned, rather than implying
-it already works.
+Spike quality: generation, durable runs, sandboxes, sign-in and
+tenants work end to end on one machine; none of it is hardened or
+deployed, and the design is still changing.
+[Status and next steps](docs/status.md) lists what is built and what
+is not. Describe planned behaviour as planned, rather than implying it
+already works.
 
 ## Code
 

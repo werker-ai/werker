@@ -2,9 +2,9 @@ export const product = {
 	name: 'Werker',
 	tagline: 'Describe the work.',
 	description:
-		'Werker is being built to turn your instructions into workflows that run.',
+		'Werker turns your instructions into agents and workflows that run.',
 	status:
-		'This is the project scaffold. Workflow generation and execution are not connected yet.',
+		'Early and not hardened: describe some work and Werker builds and runs it.',
 } as const;
 
 export const runs_copy = {
@@ -297,6 +297,7 @@ export const app_copy = {
 	runs: 'Runs',
 	workflows: 'Workflows',
 	agents: 'Agents',
+	files: 'Files',
 	settings: 'Settings',
 	admin: 'Admin',
 	search: 'Search…',
@@ -365,6 +366,98 @@ export const settings_copy = {
 		'Tenants you belong to. Runs, connections and members belong to the active one.',
 	active: 'Active',
 	switch: 'Switch',
+} as const;
+
+export const files_copy = {
+	title: 'Files',
+	description:
+		'Files that runs in this tenant kept, newest first (up to 200).',
+	empty:
+		'No files yet. A step keeps a file by listing it when it finishes.',
+	table_label: 'Files kept by runs in this tenant',
+	search_noun: 'files',
+	name: 'Name',
+	run: 'Run',
+	step: 'Step',
+	type: 'Type',
+	size: 'Size',
+	created: 'Kept',
+	open: 'Open',
+	download: 'Download',
+	open_run: 'Open its run',
+} as const;
+
+export const schedule_copy = {
+	title: 'Schedule',
+	description:
+		'Run this by itself every hour, day or week. Scheduled runs use the saved version as it is at that time.',
+	every: 'Runs every',
+	every_label: { hour: 'Hour', day: 'Day', week: 'Week' },
+	weekday: 'On',
+	weekdays: [
+		'Sunday',
+		'Monday',
+		'Tuesday',
+		'Wednesday',
+		'Thursday',
+		'Friday',
+		'Saturday',
+	],
+	time: 'At',
+	minute: 'Minutes past',
+	model: 'Model',
+	time_zone: (zone: string) => `Times are in ${zone}.`,
+	enabled: 'Schedule is on',
+	next: 'Next run',
+	last: 'Last run',
+	paused: 'Off',
+	last_error: 'The last scheduled run could not start',
+	save: 'Save schedule',
+	saving: 'Saving…',
+	remove: 'Remove schedule',
+	removing: 'Removing…',
+	choose_model: 'Choose a model this tenant can run.',
+} as const;
+
+export const equipment_copy = {
+	title: 'Equipment',
+	description:
+		'The procedure this agent worked out on a run. Its later runs are given it, so they do not work the job out again.',
+	empty:
+		'None yet. When a run of this agent works out a repeatable procedure, it is saved here.',
+	from_run: 'Worked out on',
+	source_run: 'this run',
+	discard: 'Discard',
+	discarding: 'Discarding…',
+	discard_note:
+		'Discarding makes the next run work the job out again. Editing the role or task also sets it aside.',
+} as const;
+
+export const usage_copy = {
+	tab: 'Usage',
+	description:
+		"What runs in this tenant spent on models over the last 30 days. Cost is at the provider catalog's prices and is an estimate.",
+	cost: 'Cost, 30 days',
+	input: 'Input tokens',
+	output: 'Output tokens',
+	runs: 'Runs with usage',
+	tokens_chart: 'Tokens per day',
+	cost_chart: 'Cost per day',
+	chart_note: 'A run counts on the day it was queued.',
+	by_model: 'By model',
+	model: 'Model',
+	model_runs: 'Runs',
+	cached: 'Cached input',
+	top_runs: 'Runs that spent most',
+	run: 'Run',
+	queued: 'Queued',
+	tokens: 'Tokens',
+	empty:
+		'No usage recorded yet. It is recorded as runs finish, stop or wait.',
+	run_tokens: 'Tokens',
+	run_tokens_value: (input: string, output: string) =>
+		`${input} in, ${output} out`,
+	run_cost: 'Cost',
 } as const;
 
 export const admin_copy = {

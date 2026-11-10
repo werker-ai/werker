@@ -5,15 +5,18 @@ import {
 	get_agent as db_get_agent,
 	get_run as db_get_run,
 	get_run_file as db_get_run_file,
+	list_run_usage as db_list_run_usage,
 	list_runs as db_list_runs,
 	list_step_results as db_list_step_results,
 	read_run_events as db_read_run_events,
 	insert_run,
 	list_connections,
+	list_tenant_files,
 	load_run_workflow,
 	local_app_url,
 	read_instance_settings,
 	read_run_overview,
+	read_usage_overview,
 	run_events_channel,
 	tenant_id_by_name,
 	tenant_runs_channel,
@@ -23,6 +26,7 @@ import {
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
 import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
+import { SharedFeed } from './shared-feed.ts';
 import { wakes } from './wakes.ts';
 import { prepare_workflow_request } from './workflow-request.ts';
 
@@ -273,17 +277,15 @@ export function watch_run(
 }
 
 /**
- * What `read` returns for a tenant, again each time one of its runs
- * changes: a run is queued, changes status, gets its agent or
- * workflow, or finishes a step. A notification only wakes the read;
- * everything sent comes from a query under the tenant's row-level
- * security, and only when it differs from the last one sent. Ends
- * when `signal` aborts.
+ * A tenant's latest runs, read again each time one of them changes: a
+ * run is queued, changes status, gets its agent or workflow, or
+ * finishes a step. A notification only wakes the read; every list
+ * comes from a query under the tenant's row-level security, and is
+ * sent only when it differs from the last. Ends when `signal` aborts.
  */
-async function* follow_tenant_runs<T>(
+async function* read_runs_on_change(
 	db: Database,
 	tenant_id: string,
-	read: () => Promise<T>,
 	options: { signal?: AbortSignal; fallback_ms?: number },
 ) {
 	let last: string | undefined;
@@ -295,26 +297,42 @@ async function* follow_tenant_runs<T>(
 		options,
 	);
 	for await (const _ of changes) {
-		const value = await read();
-		// A fallback wake, or a change that does not show in this read.
-		const snapshot = JSON.stringify(value);
+		const runs = await db_list_runs(db, tenant_id);
+		// A fallback wake, or a change outside the latest 50.
+		const snapshot = JSON.stringify(runs);
 		if (snapshot === last) continue;
 		last = snapshot;
-		yield value;
+		yield runs;
 	}
 }
 
-/** The tenant's latest runs, again each time one of them changes. */
+// One read per tenant and change for each database connection, however
+// many open pages follow that tenant.
+const run_feeds = new WeakMap<
+	Database,
+	SharedFeed<Awaited<ReturnType<typeof db_list_runs>>>
+>();
+
+/**
+ * The tenant's latest runs, again each time one of them changes. Every
+ * caller following the same tenant shares one listener and one read
+ * per change. Ends when `signal` aborts.
+ */
 export function follow_runs(
 	db: Database,
 	tenant_id: string,
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
-	return follow_tenant_runs(
-		db,
+	let feed = run_feeds.get(db);
+	if (!feed) run_feeds.set(db, (feed = new SharedFeed()));
+	return feed.follow(
 		tenant_id,
-		() => db_list_runs(db, tenant_id),
-		options,
+		(signal) =>
+			read_runs_on_change(db, tenant_id, {
+				signal,
+				fallback_ms: options.fallback_ms,
+			}),
+		options.signal,
 	);
 }
 
@@ -330,23 +348,38 @@ function known_time_zone(time_zone: string) {
 }
 
 /**
- * The tenant's runs in numbers (per day in `time_zone`, the last 7
- * days, and saved workflows and agents by latest run), again each
- * time one of its runs changes.
+ * The tenant's runs in numbers: per day in `time_zone`, the last 7
+ * days, and saved workflows and agents by latest run.
  */
-export function follow_run_overview(
+export function get_run_overview(
 	db: Database,
 	tenant_id: string,
 	time_zone: string,
-	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
-	const zone = known_time_zone(time_zone);
-	return follow_tenant_runs(
+	return read_run_overview(db, tenant_id, known_time_zone(time_zone));
+}
+
+/** What a tenant's runs spent over the last 30 days, with days in `time_zone`. */
+export function get_usage_overview(
+	db: Database,
+	tenant_id: string,
+	time_zone: string,
+) {
+	return read_usage_overview(
 		db,
 		tenant_id,
-		() => read_run_overview(db, tenant_id, zone),
-		options,
+		known_time_zone(time_zone),
 	);
+}
+
+/** What one run spent, per model; empty before it has spent anything. */
+export async function get_run_usage(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	if (!is_id(run_id)) return [];
+	return db_list_run_usage(db, tenant_id, run_id);
 }
 
 /**
@@ -387,6 +420,11 @@ export async function list_step_results(
 ) {
 	if (!is_id(run_id)) return [];
 	return db_list_step_results(db, tenant_id, run_id);
+}
+
+/** The tenant's latest files from every run, newest first. */
+export function list_files(db: Database, tenant_id: string) {
+	return list_tenant_files(db, tenant_id);
 }
 
 /** One of a run's files with its content; undefined if absent. */

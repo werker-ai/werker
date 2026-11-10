@@ -11,6 +11,7 @@ import {
 	check_models as core_check_models,
 	set_allowed_models as core_set_allowed_models,
 	get_instance_settings,
+	get_usage_overview,
 	has_permission,
 	list_members,
 	list_tenant_connections,
@@ -48,6 +49,18 @@ const admin_membership = () =>
 	require_permission(getRequestEvent(), 'configure:settings', {
 		redirect_to_sign_in: false,
 	});
+
+/**
+ * What the tenant's runs spent over the last 30 days: per day in the
+ * viewer's `time_zone`, per model, and the runs that spent most.
+ */
+export const get_usage = query(
+	v.pipe(v.string(), v.maxLength(64)),
+	(time_zone) => {
+		const membership = admin_membership();
+		return get_usage_overview(db, membership.tenant_id, time_zone);
+	},
+);
 
 /** What each role may do with each resource, for display. */
 export const get_permission_matrix = query(() => {

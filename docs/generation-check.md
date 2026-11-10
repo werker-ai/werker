@@ -35,7 +35,9 @@ that.
     achieved, as the user would see it. It decides cases without fixed
     checks. For the impossible task it asks whether the result says
     the data is unavailable instead of inventing it; refusing at
-    generation also passes.
+    generation also passes. So does stopping to ask for what is
+    missing: nothing is connected that could answer, so the check
+    stops the run and passes the case without the judge.
   - **Files** (`files`): the run's steps must keep at least that many
     files.
   - **Asking** (`answer`): a step must stop for input instead of

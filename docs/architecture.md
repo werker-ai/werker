@@ -136,7 +136,6 @@ non-secret examples.
 ## Product direction
 
 Werker is intended to scaffold and run workflows from instructions,
-with self-hosted and managed cloud options. Runs and workflows execute
-in a spike-quality engine; workflow generation, scheduling,
-authentication, stored secrets, sandboxes and billing are not
-implemented.
+with self-hosted and managed cloud options. Generation, runs,
+schedules, sign-in, stored secrets and sandboxes work at spike quality
+([status](status.md)); billing is not implemented.

@@ -68,9 +68,20 @@ end to end by hand, not yet hardened.
   and shows the host's CPUs and memory
   ([sandboxes](sandboxes.md#whats-built-docker-with-gvisor)).
 - **Saved agents and workflows:** generation saves the agents and
-  workflow it makes; a saved workflow can be run again and its agents
-  edited
+  workflow it makes, reusing a saved agent whose role fits; a saved
+  workflow can be run again and its agents edited
   ([agents, workflows and factories](agents-workflows-factories.md)).
+- **Equipment, first version:** an agent's step can report the
+  procedure it worked out; its later runs are given it
+  ([equipment](agents-workflows-factories.md#equipment)).
+- **Schedules:** a saved workflow or agent runs every hour, day or
+  week ([schedules](agents-workflows-factories.md#schedules)).
+- **Usage per run:** tokens and estimated cost per model, on the run
+  page and in Admin → Usage ([usage](observability.md#usage)).
+- **Files page:** every file runs kept, across runs (`/files`).
+- **Structured workflow events:** the run page follows steps from
+  `run_events.data`, not from event text
+  ([what is live](database-and-events.md#what-is-live-in-the-web-app)).
 
 ## Gaps, most important first
 
@@ -88,27 +99,31 @@ end to end by hand, not yet hardened.
    run's lease expires and a worker on another machine claims it, that
    worker does not have the run's history. It is also not held to its
    tenant the way Postgres rows are by row-level security.
-4. **No usage, audit or telemetry records.** The hosting plan calls
-   for recording usage per run (model tokens, sandbox time) from day
-   one; [observability](observability.md) calls for an append-only
-   audit log with idempotency keys (so a restart does not repeat
-   external actions) and the Pi version per run. None of it exists.
+4. **No audit or telemetry records.** Model usage per run is recorded
+   (2026-11-10); sandbox time is not.
+   [Observability](observability.md) calls for an append-only audit
+   log with idempotency keys (so a restart does not repeat external
+   actions) and the Pi version per run. Neither exists.
 5. **Done 2026-11-09: starting runs from the web app.** The `/new`
    page describes the work and calls `queue_run` in
    `apps/web/src/lib/runs.remote.ts`. Generation that cannot proceed
    reports the generator's reason instead of "No workflow was
    defined".
 6. **Not started:**
-   - equipment (saving a procedure an agent worked out, and replaying
-     it);
-   - factory triggers, verification and the improvement loop;
+   - replaying equipment as a program with no model in the loop (the
+     first version only hands the procedure to the next run);
+   - triggers on incoming work, verification and the improvement loop;
    - instance model connections shared with tenants (for the cloud
      offering), and tenants bringing their own sandbox host;
    - a self-host install script;
    - credits and billing.
 7. **Little automated testing of the backend.** Row-level security,
-   the worker, capabilities and sandboxes were tested by hand;
-   `pnpm verify` runs no database, worker or sandbox tests.
+   the worker, capabilities, sandboxes, schedules and the usage and
+   overview queries were tested by hand; `pnpm verify` runs no
+   database, worker or sandbox tests.
+8. **The web app and worker stop when the database restarts.** A
+   dropped connection ends both processes instead of reconnecting. Not
+   a concern until something is deployed.
 
 ## Suggested order
 

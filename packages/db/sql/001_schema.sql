@@ -591,3 +591,180 @@ CREATE TRIGGER runs_notify_tenant_update
 CREATE TRIGGER run_steps_notify_tenant
 	AFTER INSERT OR UPDATE ON run_steps
 	FOR EACH ROW EXECUTE FUNCTION notify_tenant_runs();
+
+-- Structured facts beside an event's text, for views that act on what
+-- happened (which step, how it ended) without parsing the text.
+ALTER TABLE run_events ADD COLUMN data jsonb;
+
+-- What a run spent, per model: token counts and the provider catalog's
+-- cost. Written by the worker from the run's durable session total, so
+-- writing it again (after a restart or a resume) replaces the row.
+CREATE TABLE run_usage (
+	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+	-- `provider/model`, as the harness reports it.
+	model text NOT NULL,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	input_tokens bigint NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+	output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+	cache_read_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_read_tokens >= 0),
+	cache_write_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_write_tokens >= 0),
+	-- US dollars at catalog prices; 0 when the catalog has no price.
+	cost numeric(14, 6) NOT NULL DEFAULT 0 CHECK (cost >= 0),
+	updated_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (run_id, model)
+);
+
+CREATE INDEX run_usage_tenant_idx ON run_usage (tenant_id, updated_at);
+
+ALTER TABLE run_usage ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON run_usage
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON run_usage TO werker_app;
+
+-- Equipment: the procedure an agent worked out on a run (the commands,
+-- code and checks that got the job done), given to its later runs so
+-- they do not work it out again. One active version per agent; older
+-- ones are kept as stale with why.
+CREATE TABLE agent_equipment (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	agent_id uuid NOT NULL REFERENCES agents (id) ON DELETE CASCADE,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	procedure text NOT NULL CHECK (btrim(procedure) <> ''),
+	-- The run that worked it out.
+	source_run_id uuid REFERENCES runs (id) ON DELETE SET NULL,
+	status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'stale')),
+	stale_reason text,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX agent_equipment_active_idx ON agent_equipment (agent_id)
+	WHERE status = 'active';
+
+ALTER TABLE agent_equipment ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON agent_equipment
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON agent_equipment TO werker_app;
+
+-- Schedules: a saved workflow or agent run every hour, day or week, in
+-- a time zone. One per saved item. Workers claim the ones that are due
+-- and queue their runs.
+CREATE TABLE schedules (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	workflow_id uuid REFERENCES workflows (id) ON DELETE CASCADE,
+	agent_id uuid REFERENCES agents (id) ON DELETE CASCADE,
+	CHECK (num_nonnulls(workflow_id, agent_id) = 1),
+	model_id text NOT NULL CHECK (btrim(model_id) <> ''),
+	every text NOT NULL CHECK (every IN ('hour', 'day', 'week')),
+	-- Minute past the hour; with `hour` the time of day for day and week.
+	minute integer NOT NULL DEFAULT 0 CHECK (minute BETWEEN 0 AND 59),
+	hour integer NOT NULL DEFAULT 9 CHECK (hour BETWEEN 0 AND 23),
+	-- 0 is Sunday; used when every = 'week'.
+	weekday integer NOT NULL DEFAULT 1 CHECK (weekday BETWEEN 0 AND 6),
+	-- An IANA name, checked before it is stored.
+	time_zone text NOT NULL DEFAULT 'UTC',
+	enabled boolean NOT NULL DEFAULT true,
+	-- Null while disabled.
+	next_run_at timestamptz,
+	last_run_at timestamptz,
+	last_run_id uuid REFERENCES runs (id) ON DELETE SET NULL,
+	-- Why the last run could not be queued; null when it was.
+	last_error text,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX schedules_workflow_idx ON schedules (workflow_id)
+	WHERE workflow_id IS NOT NULL;
+CREATE UNIQUE INDEX schedules_agent_idx ON schedules (agent_id)
+	WHERE agent_id IS NOT NULL;
+CREATE INDEX schedules_due_idx ON schedules (next_run_at) WHERE enabled;
+
+ALTER TABLE schedules ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON schedules
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON schedules TO werker_app;
+
+-- The first time after `after` that a schedule is due, worked out in
+-- its time zone so 09:00 stays 09:00 across clock changes.
+CREATE FUNCTION schedule_next(
+	every text, at_minute integer, at_hour integer, at_weekday integer,
+	zone text, after timestamptz
+) RETURNS timestamptz
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+	local_after timestamp := after AT TIME ZONE zone;
+	candidate timestamp;
+BEGIN
+	IF every = 'hour' THEN
+		candidate := date_trunc('hour', local_after)
+			+ make_interval(mins => at_minute);
+		IF candidate <= local_after THEN
+			candidate := candidate + interval '1 hour';
+		END IF;
+	ELSIF every = 'day' THEN
+		candidate := date_trunc('day', local_after)
+			+ make_interval(hours => at_hour, mins => at_minute);
+		IF candidate <= local_after THEN
+			candidate := candidate + interval '1 day';
+		END IF;
+	ELSE
+		candidate := date_trunc('day', local_after)
+			+ make_interval(
+				days => (at_weekday - extract(dow FROM local_after)::integer + 7) % 7,
+				hours => at_hour, mins => at_minute);
+		IF candidate <= local_after THEN
+			candidate := candidate + interval '7 days';
+		END IF;
+	END IF;
+	RETURN candidate AT TIME ZONE zone;
+END
+$$;
+
+-- A new or changed schedule gets its next time; a disabled one has none.
+CREATE FUNCTION set_schedule_next() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	NEW.next_run_at := CASE WHEN NEW.enabled THEN schedule_next(
+		NEW.every, NEW.minute, NEW.hour, NEW.weekday, NEW.time_zone, now())
+	END;
+	RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER schedules_set_next_insert
+	BEFORE INSERT ON schedules
+	FOR EACH ROW EXECUTE FUNCTION set_schedule_next();
+CREATE TRIGGER schedules_set_next_update
+	BEFORE UPDATE OF every, minute, hour, weekday, time_zone, enabled ON schedules
+	FOR EACH ROW EXECUTE FUNCTION set_schedule_next();
+
+-- The scheduler's one cross-tenant read: claim one due schedule and
+-- move it to its next time in the same statement, so two workers never
+-- queue the same occurrence. A schedule missed while no worker ran
+-- fires once, then continues from now. Returns what to run.
+CREATE FUNCTION claim_due_schedule()
+RETURNS TABLE (
+	schedule_id uuid, schedule_tenant_id uuid, schedule_workflow_id uuid,
+	schedule_agent_id uuid, schedule_model_id text
+)
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	UPDATE schedules s
+	SET last_run_at = now(),
+	    next_run_at = schedule_next(
+	    	s.every, s.minute, s.hour, s.weekday, s.time_zone, now())
+	WHERE s.id = (
+		SELECT d.id FROM schedules d
+		WHERE d.enabled AND d.next_run_at <= now()
+		ORDER BY d.next_run_at
+		FOR UPDATE SKIP LOCKED
+		LIMIT 1
+	)
+	RETURNING s.id, s.tenant_id, s.workflow_id, s.agent_id, s.model_id;
+$$;
+
+REVOKE ALL ON FUNCTION claim_due_schedule() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION claim_due_schedule() TO werker_app;

@@ -2,6 +2,7 @@ import type {
 	InstanceSettings,
 	RunDetail,
 	RunEvent,
+	RunEventData,
 	RunOutcome,
 	RunPause,
 	RunSummary,
@@ -200,12 +201,13 @@ export function insert_run_event(
 	run_id: string,
 	kind: string,
 	text: string,
+	data: RunEventData | null = null,
 ) {
 	return db.with_tenant(tenant_id, (client) =>
 		client.query(
-			`INSERT INTO run_events (run_id, tenant_id, kind, text)
-			 VALUES ($1, $2, $3, $4)`,
-			[run_id, tenant_id, kind, text],
+			`INSERT INTO run_events (run_id, tenant_id, kind, text, data)
+			 VALUES ($1, $2, $3, $4, $5)`,
+			[run_id, tenant_id, kind, text, data],
 		),
 	);
 }
@@ -280,7 +282,7 @@ export function read_run_events(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const events = await client.query<RunEvent>(
-			`SELECT id::int, at::text, kind, text FROM run_events
+			`SELECT id::int, at::text, kind, text, data FROM run_events
 			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
 			[run_id, after],
 		);

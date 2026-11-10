@@ -94,6 +94,51 @@ export type RunOverview = {
 	}[];
 };
 
+/** What a run spent on one model. */
+export type RunUsage = {
+	/** `provider/model`, as the harness reports it. */
+	readonly model: string;
+	readonly input_tokens: number;
+	readonly output_tokens: number;
+	readonly cache_read_tokens: number;
+	readonly cache_write_tokens: number;
+	/** US dollars at the provider catalog's prices; 0 when it has none. */
+	readonly cost: number;
+};
+
+/** A tenant's spend over the last 30 days. */
+export type UsageOverview = {
+	/** Oldest first; a run's spend counts on the day it was queued. */
+	readonly days: readonly {
+		/** `YYYY-MM-DD` in the viewer's time zone. */
+		readonly date: string;
+		readonly input_tokens: number;
+		readonly output_tokens: number;
+		readonly cost: number;
+		readonly runs: number;
+	}[];
+	/** Most spent first. */
+	readonly models: readonly {
+		readonly model: string;
+		readonly runs: number;
+		readonly input_tokens: number;
+		readonly output_tokens: number;
+		readonly cache_read_tokens: number;
+		readonly cost: number;
+	}[];
+	/** The 10 runs that spent most. */
+	readonly runs: readonly {
+		readonly id: string;
+		readonly name: string | null;
+		readonly instructions: string;
+		readonly status: RunStatus;
+		readonly queued_at: string;
+		readonly input_tokens: number;
+		readonly output_tokens: number;
+		readonly cost: number;
+	}[];
+};
+
 export type RunDetail = RunSummary & {
 	readonly model_id: string;
 	readonly result: string | null;
@@ -132,6 +177,17 @@ export type RunFile = {
 	readonly size: number;
 };
 
+/** A run's file in a list of every run's files. */
+export type TenantFile = RunFile & {
+	readonly created_at: string;
+	readonly run_id: string;
+	/** The run's saved workflow or agent; null when it has neither. */
+	readonly run_name: string | null;
+	readonly run_instructions: string;
+	/** The step that made it; null if its report is gone. */
+	readonly step_name: string | null;
+};
+
 /** What a finished step hands to the steps after it. */
 export type StepOutput = {
 	readonly name: string;
@@ -166,12 +222,48 @@ export type StepResult = {
 	readonly files: readonly RunFile[];
 };
 
+/**
+ * What a workflow event is about, beside its text: views read this to
+ * follow the steps and never parse the text. Step indexes are 0-based.
+ */
+export type RunEventData =
+	| { readonly type: 'generating' }
+	| {
+			readonly type: 'generated';
+			readonly steps: readonly {
+				readonly name: string;
+				readonly instructions: string;
+			}[];
+	  }
+	| {
+			readonly type: 'step';
+			readonly index: number;
+			readonly name: string;
+			readonly change:
+				| 'started'
+				| 'resumed'
+				| 'done'
+				| 'failed'
+				| 'needs_input';
+			/** Why it failed, or what it needs. */
+			readonly reason?: string;
+	  }
+	| {
+			readonly type: 'step_output';
+			readonly index: number;
+			readonly name: string;
+			/** Markdown. */
+			readonly summary: string;
+	  };
+
 /** A progress event a run publishes for live views. */
 export type RunEvent = {
 	readonly id: number;
 	readonly at: string;
 	readonly kind: string;
 	readonly text: string;
+	/** Null for transcript and status events. */
+	readonly data: RunEventData | null;
 };
 
 /** A chat model a tenant's connections offer, for picking a run's model. */

@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -8,9 +10,18 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
-	import { agents_copy, product } from '#lib/messaging.js';
+	import { parse_time } from '#lib/duration.js';
+	import {
+		agents_copy,
+		equipment_copy,
+		product,
+	} from '#lib/messaging.js';
 	import { get_run_models } from '#lib/runs.remote.js';
-	import { get_agent, update_agent } from '#lib/workflows.remote.js';
+	import {
+		discard_equipment,
+		get_agent,
+		update_agent,
+	} from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
 
 	const [agent, models] = $derived(
@@ -28,6 +39,26 @@
 				agent.instructions ||
 			(fields.task.value() ?? agent.task).trim() !== agent.task,
 	);
+
+	let discarding = $state(false);
+	let discard_failure = $state('');
+	async function discard() {
+		discarding = true;
+		discard_failure = '';
+		try {
+			await discard_equipment(agent.id);
+		} catch (error) {
+			discard_failure =
+				error instanceof Error ? error.message : String(error);
+		} finally {
+			discarding = false;
+		}
+	}
+	const date_time = (value: string) =>
+		new Date(parse_time(value)).toLocaleString(undefined, {
+			dateStyle: 'medium',
+			timeStyle: 'short',
+		});
 </script>
 
 <svelte:head>
@@ -118,6 +149,62 @@
 			{/key}
 		</Card.Content>
 	</Card.Root>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>{equipment_copy.title}</Card.Title>
+			<Card.Description>{equipment_copy.description}</Card.Description
+			>
+			{#if agent.equipment && page.data.edit_permissions.agent}
+				<Card.Action>
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={discarding}
+						title={equipment_copy.discard_note}
+						onclick={discard}
+					>
+						{discarding
+							? equipment_copy.discarding
+							: equipment_copy.discard}
+					</Button>
+				</Card.Action>
+			{/if}
+		</Card.Header>
+		<Card.Content class="grid gap-3">
+			{#if discard_failure}
+				<Alert.Root variant="destructive">
+					<Alert.Description>{discard_failure}</Alert.Description>
+				</Alert.Root>
+			{/if}
+			{#if agent.equipment}
+				<div class="rounded-lg border p-4">
+					<Markdown text={agent.equipment.procedure} files={[]} />
+				</div>
+				<p class="text-xs text-muted-foreground">
+					{equipment_copy.from_run}
+					{date_time(
+						agent.equipment.created_at,
+					)}{#if agent.equipment.source_run_id},
+						<a
+							class="underline-offset-4 hover:underline"
+							href="/runs/{agent.equipment.source_run_id}"
+							>{equipment_copy.source_run}</a
+						>{/if}
+				</p>
+			{:else}
+				<p class="text-sm text-muted-foreground">
+					{equipment_copy.empty}
+				</p>
+			{/if}
+		</Card.Content>
+	</Card.Root>
+
+	<ScheduleCard
+		target={{ agent_id: agent.id }}
+		{models}
+		can_edit={page.data.edit_permissions.agent}
+	/>
 
 	<Card.Root>
 		<Card.Header>
