@@ -19,7 +19,9 @@
 			get_run_models(),
 		]),
 	);
-	const { fields } = update_agent;
+	// Keep edits and validation local to this agent, including on navigation.
+	const edit_form = $derived(update_agent.for(agent.id));
+	const fields = $derived(edit_form.fields);
 	const dirty = $derived(
 		(fields.name.value() ?? agent.name).trim() !== agent.name ||
 			(fields.instructions.value() ?? agent.instructions).trim() !==
@@ -54,10 +56,14 @@
 			<!-- Keyed so the fields start from the saved agent again when
 			     another agent opens. -->
 			{#key agent.id}
-				<form {...update_agent}>
+				<form
+					{...edit_form.enhance(async (form) => {
+						await form.submit();
+					})}
+				>
 					<input {...fields.agent_id.as('hidden', agent.id)} />
 					<Field.Group>
-						{#each fields.issues() ?? [] as issue, index (index)}
+						{#each fields.allIssues() ?? [] as issue, index (index)}
 							<Alert.Root variant="destructive">
 								<Alert.Description>{issue.message}</Alert.Description>
 							</Alert.Root>
@@ -68,8 +74,7 @@
 							</Field.Label>
 							<Input
 								id="agent-name"
-								{...fields.name.as('text')}
-								value={fields.name.value() ?? agent.name}
+								{...fields.name.as('text', agent.name)}
 							/>
 						</Field.Field>
 						<Field.Field>
@@ -79,8 +84,10 @@
 							<Textarea
 								id="agent-instructions"
 								rows={8}
-								{...fields.instructions.as('text')}
-								value={fields.instructions.value() ?? agent.instructions}
+								{...fields.instructions.as(
+									'text',
+									agent.instructions,
+								)}
 							/>
 							<Field.Description>
 								{agents_copy.instructions_description}
@@ -93,16 +100,15 @@
 							<Textarea
 								id="agent-task"
 								rows={4}
-								{...fields.task.as('text')}
-								value={fields.task.value() ?? agent.task}
+								{...fields.task.as('text', agent.task)}
 							/>
 							<Field.Description>
 								{agents_copy.task_description}
 							</Field.Description>
 						</Field.Field>
 						<div class="flex items-center gap-3">
-							<Button type="submit" disabled={update_agent.pending > 0}>
-								{update_agent.pending > 0
+							<Button type="submit" disabled={edit_form.pending > 0}>
+								{edit_form.pending > 0
 									? agents_copy.saving
 									: agents_copy.save}
 							</Button>

@@ -26,7 +26,11 @@
 	}: Props = $props();
 
 	// Agents and workflows share model selection and execution controls.
-	const run_form = $derived(agent_id ? run_agent : run_workflow);
+	const run_form = $derived(
+		agent_id
+			? run_agent.for(agent_id)
+			: run_workflow.for(workflow_id ?? ''),
+	);
 	const fields = $derived(run_form.fields);
 	// No default model setting yet, so start on the first offered.
 	const model_id = $derived(
@@ -38,11 +42,15 @@
 <form {...run_form} class="flex flex-wrap items-center gap-2">
 	{#if agent_id}
 		<input
-			{...run_agent.fields.agent_id.as('hidden', agent_id)}
+			{...run_agent
+				.for(agent_id)
+				.fields.agent_id.as('hidden', agent_id)}
 		/>
 	{:else}
 		<input
-			{...run_workflow.fields.workflow_id.as('hidden', workflow_id ?? '')}
+			{...run_workflow
+				.for(workflow_id ?? '')
+				.fields.workflow_id.as('hidden', workflow_id ?? '')}
 		/>
 	{/if}
 	<input {...fields.model_id.as('hidden', model_id)} />
