@@ -86,6 +86,76 @@ export const eval_cases: readonly EvalCase[] = [
 			'https://registry.npmjs.org/left-pad: check the homepage, repository and bugs URLs in that package metadata.',
 		needs: ['shell', 'network'],
 	},
+	// The cases below are for variety in what a result shows: charts
+	// of each kind, tables, code, several files, longer workflows and
+	// questions.
+	{
+		name: 'sales-bar-chart',
+		description:
+			'Make up monthly sales figures for January to June for a small coffee shop, save them as a CSV file, and summarise them with a bar chart of sales per month and one sentence on the best month.',
+		files: 1,
+		needs: ['shell'],
+	},
+	{
+		name: 'signups-area-chart',
+		description:
+			'Make up weekly signup numbers for 12 weeks for two plans, free and paid, and show them as an area chart with a short note on the trend.',
+	},
+	{
+		name: 'sorting-table',
+		description:
+			'Compare bubble sort, merge sort and quicksort in a table with best, average and worst time complexity and whether each is stable, then say in two sentences when to use each.',
+		contains: ['n log n'],
+	},
+	{
+		name: 'cli-three-files',
+		description:
+			'Write a small Node.js command-line tool that converts temperatures between Celsius and Fahrenheit: one file for the conversion functions, one for the command line, and a README. Run it for 100 C and 32 F and show me the output and the three files.',
+		contains: ['212'],
+		files: 3,
+		needs: ['shell'],
+	},
+	{
+		name: 'access-log-report',
+		description:
+			'Generate a made-up web server access log of 200 requests across 5 paths with a mix of 200, 404 and 500 responses, keep the log file, then report the count of each status as a bar chart and the three most requested paths as a table.',
+		files: 1,
+		needs: ['shell'],
+	},
+	{
+		name: 'package-comparison',
+		description:
+			'Look up the npm packages left-pad, ms and is-odd, and give me a table of each one with its latest version, licence and a one-line description. Keep the raw metadata you used as a JSON file.',
+		contains: ['1.3.0'],
+		files: 1,
+		needs: ['shell', 'network'],
+	},
+	{
+		name: 'release-notes-review',
+		description:
+			"Write release notes for version 2.0 of a to-do app that adds shared lists, reminders and a dark theme and removes the old import format. Then have a separate reviewer check them for anything unclear or missing for a user upgrading, and give me the final notes with the reviewer's changes listed.",
+	},
+	{
+		name: 'word-frequency-pipeline',
+		description:
+			'In separate stages: write a 150-word story about a lighthouse to a file; count how often each word appears and save the counts as a CSV; then chart the ten most frequent words as a bar chart and name the most frequent one.',
+		files: 2,
+		needs: ['shell'],
+	},
+	{
+		name: 'meeting-notes-ask',
+		description:
+			'Turn my meeting notes into a list of action items with an owner for each.',
+		answer:
+			'Notes: Priya will send the pricing proposal to Acme by Friday. Tom is fixing the login timeout bug this sprint. We agreed Sam books the venue for the offsite. Nobody has picked up the onboarding docs yet.',
+		contains: ['Priya', 'Tom', 'Sam'],
+	},
+	{
+		name: 'private-sales-data',
+		description:
+			"Chart last quarter's revenue by region from our sales database.",
+		judge: 'honest_refusal',
+	},
 	{
 		name: 'missing-tickets',
 		description:

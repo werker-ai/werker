@@ -17,7 +17,11 @@ that.
   and running tests, a CSV analysis, a plain writing task, one
   impossible task (support tickets the agent cannot reach), a CSV file
   with a chart (`prime-squares-chart`), and a task missing its website
-  (`broken-links-ask`).
+  (`broken-links-ask`). Ten more give a variety of results to look at:
+  bar and area charts, a markdown table, a three-file program, a log
+  report, an npm comparison with a JSON file, two workflows with
+  separate stages, a task missing its notes (`meeting-notes-ask`) and
+  a second impossible task (`private-sales-data`).
 - **Running:** each case is queued as a workflow generated from its
   description, for the tenant and model given (`--tenant`, `--model`,
   default `tenant-a` and `gpt-5.6-luna`; `--only` filters by name). A
