@@ -21,9 +21,11 @@ export async function call_capability(
 	const bindings = (
 		await list_capability_bindings(db, tenant_id)
 	).filter((binding) => binding.name === name);
+
 	if (!bindings.length) {
 		throw new Error(`${name} is not bound for this tenant`);
 	}
+
 	const [tool] = await bind_capabilities({
 		bindings,
 		connections: bindings.map((binding) => ({
@@ -36,6 +38,7 @@ export async function call_capability(
 			const sealed = bindings.find(
 				(binding) => binding.secret_id === secret_id,
 			)?.sealed;
+
 			return sealed
 				? open_secret(
 						master_key,
@@ -45,5 +48,6 @@ export async function call_capability(
 				: undefined;
 		},
 	});
+
 	return tool!.run(args);
 }

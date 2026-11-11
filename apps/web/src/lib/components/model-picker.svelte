@@ -26,6 +26,7 @@
 
 	let open = $state(false);
 	const model = $derived(models.find((m) => m.id === value));
+
 	const adapters = $derived([
 		...new Set(models.map((m) => m.adapter)),
 	]);

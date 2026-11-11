@@ -19,6 +19,7 @@
 	export type CodeBlockVariant = VariantProps<
 		typeof codeBlockVariants
 	>['variant'];
+
 	export type CodeBlockSize = 'default' | 'sm';
 </script>
 

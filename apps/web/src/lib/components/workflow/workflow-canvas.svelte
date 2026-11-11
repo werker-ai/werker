@@ -39,17 +39,21 @@
 	}: Props = $props();
 
 	let width = $state(0);
+
 	// As many nodes per row as fit at full size; one per row on phones.
 	const columns = $derived(width > 0 ? columns_for(width) : 4);
+
 	const layout = $derived(
 		canvas_layout(steps, { columns, editable }),
 	);
+
 	const height = $derived(layout.rows * cell.height + 80);
 
 	// Refit when the shape changes: a step added, removed or moved, or
 	// the rows rewrapping.
 	// Bumped to put a dropped card back in its place.
 	let snap = $state(0);
+
 	const shape = $derived(
 		`${snap}:${columns}:${layout.nodes.map((node) => node.id).join(',')}`,
 	);
@@ -71,6 +75,7 @@
 	// only when the shape changes, and carry no live values.
 	const nodes = $derived.by<Node[]>(() => {
 		void shape;
+
 		return untrack(() =>
 			layout.nodes.map((node) => ({
 				id: node.id,
@@ -81,6 +86,7 @@
 			})),
 		);
 	});
+
 	const edges = $derived<Edge[]>(
 		layout.edges.map((edge) => ({
 			id: edge.id,

@@ -12,9 +12,11 @@ export type OutputParts = {
  */
 export function output_parts(text: string): OutputParts {
 	const start = text.search(/[{[]/);
+
 	if (start >= 0) {
 		try {
 			const value: unknown = JSON.parse(text.slice(start));
+
 			return {
 				lead: text.slice(0, start).trim(),
 				code: JSON.stringify(value, null, 2),
@@ -24,6 +26,7 @@ export function output_parts(text: string): OutputParts {
 			// Not JSON, or JSON cut short; fall through to plain text.
 		}
 	}
+
 	return { lead: '', code: text, language: 'text' };
 }
 
@@ -38,6 +41,7 @@ export function codemode_parts(
 ): OutputParts | null {
 	try {
 		const parsed: unknown = JSON.parse(args);
+
 		if (
 			parsed &&
 			typeof parsed === 'object' &&
@@ -45,16 +49,20 @@ export function codemode_parts(
 			typeof parsed.code === 'string'
 		)
 			return { lead: '', code: parsed.code, language: 'javascript' };
+
 		return null;
 	} catch {
 		const match = /^\{"code":"([\s\S]*)$/.exec(args);
+
 		if (!match) return null;
+
 		// Undo JSON string escapes; a cut may split one, so it is left as is.
 		const code = match[1]
 			.replace(/\\n/g, '\n')
 			.replace(/\\t/g, '\t')
 			.replace(/\\"/g, '"')
 			.replace(/\\\\/g, '\\');
+
 		return {
 			lead: cut_short_note,
 			code: `${code}…`,

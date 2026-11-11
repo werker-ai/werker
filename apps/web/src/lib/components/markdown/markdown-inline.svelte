@@ -10,6 +10,7 @@
 		'tokens' in token && Array.isArray(token.tokens)
 			? token.tokens
 			: [];
+
 	const text = (token: Token): string =>
 		'text' in token && typeof token.text === 'string'
 			? token.text

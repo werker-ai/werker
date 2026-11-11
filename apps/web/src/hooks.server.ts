@@ -6,14 +6,18 @@ import type { Handle } from '@sveltejs/kit/hooks';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
+
 	if (path.startsWith('/api/auth/')) {
 		event.locals.user = null;
+
 		return resolve(event);
 	}
+
 	event.locals.user = await current_user(
 		auth(),
 		event.request.headers,
 	);
+
 	// Dev only: sign in as the dev user, so a database reset does not
 	// mean signing up again. /sign-in still shows the form, so signing
 	// out works.
@@ -25,5 +29,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	) {
 		event.locals.user = await dev_sign_in(event);
 	}
+
 	return resolve(event);
 };

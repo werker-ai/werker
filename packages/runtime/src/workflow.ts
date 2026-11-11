@@ -38,6 +38,7 @@ export type WorkflowTaskInput = {
 	};
 	segment?: number;
 };
+
 type Checkpoint =
 	| {
 			phase: 'generate';
@@ -52,6 +53,7 @@ type Checkpoint =
 			/** The child conversation running the current step. */
 			conversation?: ConversationId;
 	  };
+
 /**
  * The outputs of the steps that finished. `paused` when a step stopped
  * for input: which one, and what it needs.
@@ -135,6 +137,7 @@ ${saved.map((agent) => `- ${agent.name}: ${agent.instructions.replace(/\s+/g, ' 
 
 Reuse a saved agent when its role fits the work: list it in agents under exactly its saved name (its saved instructions are kept, whatever you write) and name it in the steps. A saved agent also brings the procedure it worked out on earlier runs. Define a new agent only when no saved one fits, and give it a name no saved agent has.`
 		: '';
+
 	return `You turn a description of work into a saved agent or workflow for Werker, which immediately runs.
 
 Choose the simplest useful approach. Set kind "agent" for one coherent job: one agent can reason, make many tool calls, write files, and check its own work. Several actions do not by themselves need a workflow. Set kind "workflow" when explicit stages, handoffs, distinct responsibilities or independent verification make the work better. The same agent may serve several workflow steps. Do not invent stages just to make a workflow.
@@ -161,15 +164,19 @@ function failure_reason(settled: {
 	detail?: unknown;
 }) {
 	let reason = settled.status;
+
 	if (typeof settled.reason === 'string' && settled.reason)
 		reason = settled.reason;
 	else if (settled.reason) reason = JSON.stringify(settled.reason);
+
 	if (settled.detail === undefined || settled.detail === null)
 		return reason;
+
 	const detail =
 		typeof settled.detail === 'string'
 			? settled.detail
 			: JSON.stringify(settled.detail);
+
 	return `${reason}: ${detail}`;
 }
 
@@ -188,6 +195,7 @@ function step_instructions(
 	const saved = equipment
 		? `\n\nSaved procedure from an earlier run of this agent. Follow it when it fits the task; if a part no longer works, do the task another way and report the corrected procedure.\n\n${equipment}`
 		: '';
+
 	return agent
 		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}${saved}\n\n${finishing}`
 		: `You do one step of a Werker workflow.\n\n${finishing}`;
@@ -198,6 +206,7 @@ function output_text(output: StepOutput) {
 	const files = output.files.length
 		? `\n\nFiles: ${output.files.join(', ')}`
 		: '';
+
 	return `## Output of step "${output.name}"\n\n${output.summary}${files}`;
 }
 
@@ -208,12 +217,15 @@ function prompt_for(
 ): string {
 	const earlier = outputs.map(output_text).join('\n\n');
 	const parts = [step.instructions];
+
 	if (earlier) parts.push(`Earlier steps produced:\n\n${earlier}`);
+
 	if (answered) {
 		parts.push(
 			`This step stopped earlier to ask: ${answered.needs}\nThe answer: ${answered.answer}`,
 		);
 	}
+
 	return parts.join('\n\n');
 }
 
@@ -266,6 +278,7 @@ export function workflow_extension({
 		replay: 'safe',
 		execute: async (args) => {
 			if (!current) throw new Error('No step is running.');
+
 			const report: StepReport = {
 				status: args.status,
 				summary: args.summary.trim(),
@@ -280,9 +293,11 @@ export function workflow_extension({
 				procedure:
 					(args.status === 'done' && args.procedure?.trim()) || null,
 			};
+
 			if (report.status === 'done' && !report.summary) {
 				throw new Error('A done step needs a summary.');
 			}
+
 			if (report.status !== 'done' && !report.reason) {
 				throw new Error(
 					report.status === 'needs_input'
@@ -290,12 +305,14 @@ export function workflow_extension({
 						: 'Say why the step failed in reason.',
 				);
 			}
+
 			await reports.save(
 				current.position,
 				current.name,
 				report,
 				current.agent_id,
 			);
+
 			return {
 				output: [
 					{ type: 'text', text: `Reported ${report.status}.` },
@@ -304,6 +321,7 @@ export function workflow_extension({
 			};
 		},
 	});
+
 	const step_extension = defineExtension({
 		name: 'werker-step',
 		tools: [finish_step],
@@ -338,9 +356,12 @@ export function workflow_extension({
 					instructions: step.instructions.trim(),
 				})),
 			};
+
 			const problems = generated_workflow_problems(workflow);
+
 			if (problems.length) throw new Error(problems.join(' '));
 			await store.save(workflow);
+
 			return {
 				output: [
 					{
@@ -352,6 +373,7 @@ export function workflow_extension({
 			};
 		},
 	});
+
 	const generate_extension = defineExtension({
 		name: 'werker-generate',
 		tools: [define_workflow],
@@ -366,6 +388,7 @@ export function workflow_extension({
 		version: 3,
 		initial: (input): Checkpoint => {
 			if (!input.steps?.length) return { phase: 'generate' };
+
 			return {
 				phase: 'step',
 				steps: input.steps,
@@ -377,6 +400,7 @@ export function workflow_extension({
 			generate: async (task, runtime, context: Context) => {
 				const checkpoint = task.state.checkpoint;
 				let conversation_id = checkpoint.conversation;
+
 				if (!conversation_id) {
 					// Read once, before the conversation exists: its brief is
 					// then fixed for every replay.
@@ -385,6 +409,7 @@ export function workflow_extension({
 						const created = await tx.createConversation({
 							ownership: { kind: 'task', taskId: task.id },
 						});
+
 						// Only the define_workflow tool, and the generator's brief.
 						await configure(tx, created.id, {
 							extensions: [generate_extension],
@@ -394,6 +419,7 @@ export function workflow_extension({
 							),
 						});
 						conversation_id = created.id;
+
 						return {
 							status: 'running',
 							checkpoint: {
@@ -413,8 +439,10 @@ export function workflow_extension({
 					conversation_id!,
 					context,
 				);
+
 				if (!handle)
 					throw new Error('Generation conversation missing');
+
 				const submission = await handle.submit(
 					{
 						type: 'input',
@@ -423,12 +451,15 @@ export function workflow_extension({
 					},
 					context,
 				);
+
 				const settled = await submission.wait(context);
 
 				const workflow = await store.load();
+
 				let problems = workflow
 					? workflow_step_problems(workflow.steps)
 					: ['No workflow was defined.'];
+
 				// The model call itself failed: say why.
 				if (
 					!workflow &&
@@ -436,6 +467,7 @@ export function workflow_extension({
 				) {
 					problems = [failure_reason(settled)];
 				}
+
 				// Without a workflow, the generator's answer says why.
 				if (
 					!workflow &&
@@ -446,6 +478,7 @@ export function workflow_extension({
 						conversation_id!,
 						context,
 					);
+
 					const page = await generator!.entries(
 						{
 							minEntryId: settled.answer,
@@ -455,9 +488,12 @@ export function workflow_extension({
 						undefined,
 						context,
 					);
+
 					const said = page.items[0] ? answer_of(page.items[0]) : '';
+
 					if (said) problems = [said];
 				}
+
 				if (!workflow || problems.length) {
 					const reason = `Generation failed: ${problems.join(' ')}`;
 					log('step', reason);
@@ -472,8 +508,10 @@ export function workflow_extension({
 						}),
 						context,
 					);
+
 					return;
 				}
+
 				log(
 					'agents',
 					[
@@ -521,6 +559,7 @@ export function workflow_extension({
 					name: step.name,
 					...(step.agent?.id ? { agent_id: step.agent.id } : {}),
 				};
+
 				const changed = (
 					change: Extract<RunEventData, { type: 'step' }>['change'],
 					reason?: string,
@@ -531,8 +570,10 @@ export function workflow_extension({
 					change,
 					...(reason ? { reason } : {}),
 				});
+
 				// The step that asked for input gets the answer.
 				const resume = task.input.resume;
+
 				const answered =
 					resume && resume.index === checkpoint.index
 						? resume
@@ -541,16 +582,19 @@ export function workflow_extension({
 				// Create this step's conversation once; the checkpoint keeps
 				// its ID so a rerun of this phase finds it again.
 				let conversation_id = checkpoint.conversation;
+
 				if (!conversation_id) {
 					// The agent's saved procedure, read once before the
 					// conversation exists so replays see the same brief.
 					const saved_procedure = step.agent?.id
 						? await equipment.load(step.agent.id)
 						: null;
+
 					await runtime.commit(async (tx) => {
 						const created = await tx.createConversation({
 							ownership: { kind: 'task', taskId: task.id },
 						});
+
 						// The step runs as its agent: the agent's standing
 						// instructions, its equipment and the tools every step
 						// has, plus finish_step to report how it went.
@@ -562,6 +606,7 @@ export function workflow_extension({
 							),
 						});
 						conversation_id = created.id;
+
 						return {
 							status: 'running',
 							checkpoint: { ...checkpoint, conversation: created.id },
@@ -576,7 +621,9 @@ export function workflow_extension({
 					conversation_id!,
 					context,
 				);
+
 				if (!handle) throw new Error('Step conversation missing');
+
 				const submission = await handle.submit(
 					{
 						type: 'input',
@@ -585,6 +632,7 @@ export function workflow_extension({
 					},
 					context,
 				);
+
 				const settled = await submission.wait(context);
 
 				if (settled.status !== 'done' || settled.type !== 'input') {
@@ -607,17 +655,20 @@ export function workflow_extension({
 						}),
 						context,
 					);
+
 					return;
 				}
 
 				// The step's report; a step that answered in prose without
 				// reporting is taken as done with that answer.
 				let report = await reports.load(checkpoint.index);
+
 				if (!report) {
 					const child = await harness().conversation(
 						conversation_id!,
 						context,
 					);
+
 					const page = await child!.entries(
 						{
 							minEntryId: settled.answer,
@@ -627,6 +678,7 @@ export function workflow_extension({
 						undefined,
 						context,
 					);
+
 					report = {
 						status: 'done',
 						summary: page.items[0] ? answer_of(page.items[0]) : '',
@@ -656,8 +708,10 @@ export function workflow_extension({
 						}),
 						context,
 					);
+
 					return;
 				}
+
 				if (report.status === 'needs_input') {
 					const needs = report.reason ?? '';
 					log(
@@ -678,6 +732,7 @@ export function workflow_extension({
 						}),
 						context,
 					);
+
 					return;
 				}
 
@@ -689,6 +744,7 @@ export function workflow_extension({
 						files: report.files,
 					},
 				];
+
 				log('step', `${label} done`, changed('done'));
 				log('step-output', `${step.name}: ${report.summary}`, {
 					type: 'step_output',

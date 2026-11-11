@@ -65,6 +65,7 @@ import {
 const lease = '30 seconds';
 const lease_renew_ms = 10_000;
 const fallback_poll_ms = 30_000;
+
 /** How often a worker looks for sandboxes left behind. */
 const sweep_ms = 10 * 60_000;
 
@@ -97,13 +98,16 @@ function sandbox_grant(
 	}[],
 ): SandboxGrant {
 	const granted: SandboxGrant['connections'] = {};
+
 	for (const connection of connections) {
 		const origin = connection.base_url
 			? new URL(connection.base_url).origin
 			: adapter_origin(connection.adapter);
+
 		if (origin)
 			granted[connection.id] = { origin, key: connection.key };
 	}
+
 	return {
 		token: createHmac('sha256', master_key)
 			.update(`werker.sandbox:${tenant_id}:${run_id}`)
@@ -120,13 +124,16 @@ function step_abilities(
 	const lines = [
 		'- Reason, and run JavaScript with the codemode tool (QuickJS: no files, no network on its own).',
 	];
+
 	if (tools.includes('classify')) {
 		lines.push(
 			'- Label or score data against questions with tools.classify from a codemode script.',
 		);
 	}
+
 	if (sandbox) {
 		let network = 'no network';
+
 		if (sandbox.sandbox_network === 'gateway')
 			network = sandbox.sandbox_allowed_hosts.length
 				? `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`
@@ -137,6 +144,7 @@ function step_abilities(
 	} else {
 		lines.push('- No shell, no files and no network.');
 	}
+
 	return lines.join('\n');
 }
 
@@ -153,10 +161,13 @@ function task_input(
 			? { description: run.instructions, segment }
 			: { steps: run.workflow!.steps, segment };
 	}
+
 	const pause = run.pause;
+
 	if (!run.workflow || !pause || pause.answer === undefined) {
 		throw new Error('The run was resumed without an answer');
 	}
+
 	return {
 		steps: run.workflow.steps,
 		resume: {
@@ -200,10 +211,12 @@ export function text_of(entry: EntryRecord): string {
 				? [message.content]
 				: message.content.flatMap((part) => {
 						if (part.type === 'text') return [part.text];
+
 						if (part.type === 'toolCall')
 							return [
 								`tool ${part.name}(${JSON.stringify(part.arguments)})`,
 							];
+
 						return [];
 					}),
 		)
@@ -218,6 +231,7 @@ export function text_of(entry: EntryRecord): string {
  */
 function recorder(db: Db, tenant_id: string, run_id: string) {
 	let chain = Promise.resolve();
+
 	const record = (
 		kind: string,
 		text: string,
@@ -236,6 +250,7 @@ function recorder(db: Db, tenant_id: string, run_id: string) {
 				(error) => log(run_id, `event write failed: ${error}`),
 			);
 	};
+
 	return { record, flushed: () => chain };
 }
 
@@ -252,19 +267,23 @@ async function execute(
 	// Only a stopped run aborts its durable tasks. A lost lease or a
 	// database error stops this worker alone, so a later claim resumes.
 	let stopped_by_user = false;
+
 	const abort_durably = () => {
 		stopping ??= abort_task?.().catch((error: unknown) =>
 			log(run_id, `abort failed: ${String(error)}`),
 		);
 	};
+
 	const stop_execution = (durable: boolean) => {
 		execution.cancel(
 			new Error('Run stopped or claimed by another worker'),
 		);
+
 		if (!durable) return;
 		stopped_by_user = true;
 		abort_durably();
 	};
+
 	let unlisten = () => {};
 	const events = recorder(db, tenant_id, run_id);
 	events.record('status', `claimed (attempt ${run_attempts})`);
@@ -277,6 +296,7 @@ async function execute(
 	// call at every stopping point. Spend is worth keeping but never
 	// worth failing a run over.
 	let save_usage: () => Promise<void> = async () => {};
+
 	const finish = async (
 		status: 'done' | 'failed',
 		message: string,
@@ -289,6 +309,7 @@ async function execute(
 		events.record('status', message);
 		await events.flushed();
 		await save_usage();
+
 		// The sandbox goes before the run is marked finished: if this
 		// process dies first, the run is resumed (finding its work done)
 		// and the sandbox is removed then, instead of being orphaned.
@@ -302,6 +323,7 @@ async function execute(
 					),
 				);
 		}
+
 		await finish_run(
 			db,
 			tenant_id,
@@ -335,6 +357,7 @@ async function execute(
 			stop_execution(false);
 		}
 	};
+
 	const renew = setInterval(() => void keep_claim(), lease_renew_ms);
 
 	try {
@@ -345,10 +368,13 @@ async function execute(
 		await keep_claim();
 		context.abortSignal?.throwIfAborted();
 		const run = await get_run_for_execution(db, tenant_id, run_id);
+
 		if (!run) throw new Error('Run not visible to its tenant');
+
 		if (!run.secret_id || !run.sealed) {
 			throw new Error("The run's connection has no key");
 		}
+
 		// Decrypted only here, for this run; never stored or logged.
 		const key = open_secret(
 			options.master_key,
@@ -359,6 +385,7 @@ async function execute(
 		let definition_kind = run.agent_id ? 'agent' : 'workflow';
 		// The tenant's bound capabilities, each with its own key.
 		const bindings = await list_capability_bindings(db, tenant_id);
+
 		const tool_bindings = bindings.filter((binding) =>
 			classify_implementations.some(
 				(implementation) =>
@@ -366,11 +393,14 @@ async function execute(
 					implementation.version === binding.version,
 			),
 		);
+
 		// shell@1: this run's own sandbox on the instance's sandbox host
 		// (Admin → Sandboxes), created on its first command.
 		const settings = await read_instance_settings(db);
+
 		const sandbox_settings: InstanceSettings | null =
 			settings.sandbox_host ? settings : null;
+
 		if (settings.sandbox_host) {
 			const network = settings.sandbox_network;
 			sandbox = sandbox_adapter.open({
@@ -417,6 +447,7 @@ async function execute(
 						: null,
 			});
 		}
+
 		const capability_tools = await bind_capabilities({
 			bindings: tool_bindings,
 			connections: bindings.map((binding) => ({
@@ -431,6 +462,7 @@ async function execute(
 				const sealed = bindings.find(
 					(binding) => binding.secret_id === secret_id,
 				)?.sealed;
+
 				return sealed
 					? open_secret(
 							options.master_key,
@@ -440,12 +472,14 @@ async function execute(
 					: undefined;
 			},
 		});
+
 		const capabilities = capability_extension(
 			capability_tools,
 			sandbox,
 		);
 
 		const registry = createRegistry();
+
 		const codemode = createCodemodeExtension({
 			sandbox: new CodemodeSandbox({
 				memoryLimitBytes: 256 * 1024 * 1024,
@@ -454,10 +488,12 @@ async function execute(
 			// they never name a provider.
 			models: false,
 		});
+
 		registry.install(codemode);
 		registry.install(capabilities);
 		let harness_ref: Harness | undefined;
 		const run_sandbox = sandbox as Sandbox | null;
+
 		const workflow = workflow_extension({
 			harness: () => harness_ref!,
 			answer_of,
@@ -486,6 +522,7 @@ async function execute(
 						run_sandbox,
 						report.files,
 					);
+
 					await save_step_report(db, tenant_id, run_id, {
 						resume: run.resumes,
 						position,
@@ -495,6 +532,7 @@ async function execute(
 						reason: report.reason,
 						files,
 					});
+
 					// Equipment: what the agent worked out, for its next run.
 					if (agent_id && report.procedure) {
 						await save_agent_equipment(db, tenant_id, {
@@ -512,6 +550,7 @@ async function execute(
 						run.resumes,
 						position,
 					);
+
 					return saved
 						? {
 								status: saved.status,
@@ -529,12 +568,15 @@ async function execute(
 				sandbox_settings,
 			),
 		});
+
 		registry.install(workflow.extension);
 		registry.install(workflow.generate_extension);
 		registry.install(workflow.step_extension);
+
 		const storage = await openNodeSqliteStorage(
 			join(options.runs_dir, `${run_id}.sqlite`),
 		);
+
 		const harness = await Harness.open(
 			storage,
 			{
@@ -548,6 +590,7 @@ async function execute(
 			},
 			context,
 		);
+
 		harness_ref = harness;
 		save_usage = async () => {
 			try {
@@ -561,6 +604,7 @@ async function execute(
 				log(run_id, `usage write failed: ${String(error)}`);
 			}
 		};
+
 		try {
 			const root = await harness.root(context, {
 				agent: {
@@ -571,20 +615,24 @@ async function execute(
 			abort_task = async () => {
 				await root.abort(BACKGROUND_CONTEXT);
 			};
+
 			if (context.abortSignal?.aborted) {
 				if (stopped_by_user) abort_durably();
 				context.abortSignal.throwIfAborted();
 			}
 
 			const seen = new Set<EntryRecord['id']>();
+
 			const show = (entries: readonly EntryRecord[]) => {
 				for (const entry of entries) {
 					if (seen.has(entry.id)) continue;
 					seen.add(entry.id);
 					const text = text_of(entry);
+
 					if (text) events.record(entry.kind, text);
 				}
 			};
+
 			const watch = await root.watch(context);
 			show(watch.value.entries);
 			watch.start(async (call) => {
@@ -595,6 +643,7 @@ async function execute(
 				// One task per segment: the first run, then each resume
 				// after input. Created once; after a restart, found again.
 				const segment = run.resumes;
+
 				const task_id = await root.commit(async (tx) => {
 					const existing = (
 						await tx.scanTasks({ kind: workflow_task_kind }, 100)
@@ -603,20 +652,25 @@ async function execute(
 							((item.input as WorkflowTaskInput | null)?.segment ??
 								0) === segment,
 					);
+
 					if (existing) return existing.id;
 					const input: WorkflowTaskInput = task_input(run, segment);
+
 					return tx.createTask(workflow.workflow_task, input, {
 						ownership: { kind: 'conversation' },
 					});
 				}, context);
+
 				const settled = await harness.waitForTask(
 					task_id as Parameters<
 						typeof harness.waitForTask<WorkflowResult>
 					>[0],
 					context,
 				);
+
 				await watch.stop();
 				const outcome = settled.state.outcome;
+
 				if (outcome.status === 'completed' && outcome.result.paused) {
 					// Waits for the user. The sandbox stays: its files are
 					// the run's work so far.
@@ -635,6 +689,7 @@ async function execute(
 						},
 						run_attempts,
 					);
+
 					// Its files stay; it starts again when the run resumes.
 					if (settings.sandbox_stop_waiting && sandbox) {
 						await sandbox
@@ -661,6 +716,7 @@ async function execute(
 						outcome.status === 'failed'
 							? outcome.error.message
 							: outcome.status;
+
 					await finish(
 						'failed',
 						`${definition_kind} failed: ${reason}`,
@@ -668,6 +724,7 @@ async function execute(
 						reason,
 					);
 				}
+
 				return;
 			}
 
@@ -680,6 +737,7 @@ async function execute(
 				},
 				context,
 			);
+
 			const settled = await submission.wait(context);
 			await watch.stop();
 
@@ -690,6 +748,7 @@ async function execute(
 					undefined,
 					context,
 				);
+
 				const answer = page.items[0];
 				await finish(
 					'done',
@@ -702,6 +761,7 @@ async function execute(
 					'reason' in settled
 						? String(settled.reason)
 						: settled.status;
+
 				await finish('failed', `failed: ${reason}`, null, reason);
 			}
 		} finally {
@@ -724,6 +784,7 @@ async function execute(
 		} else {
 			const message =
 				error instanceof Error ? error.message : String(error);
+
 			await finish('failed', `failed: ${message}`, null, message);
 		}
 	} finally {
@@ -743,9 +804,12 @@ const sandbox_adapter = sandbox_adapters['docker-gvisor']!;
  */
 async function sweep_sandboxes(db: Db) {
 	const host = (await read_instance_settings(db)).sandbox_host;
+
 	if (!host) return;
+
 	try {
 		const { sandboxes } = await sandbox_adapter.list(host);
+
 		for (const left of sandboxes) {
 			if (await run_is_live(db, left.tenant_id, left.run_id))
 				continue;
@@ -772,11 +836,15 @@ async function check_sandbox_host(db: Db) {
 	const settings = await read_instance_settings(db);
 	const host = settings.sandbox_host;
 	const last = settings.host_check;
+
 	if (!host) return;
+
 	const age = last.checked_at
 		? Date.now() - Date.parse(last.checked_at)
 		: Infinity;
+
 	if (last.host === host && age < host_check_max_age_ms) return;
+
 	try {
 		const info = await sandbox_adapter.info(host);
 		await record_sandbox_host_check(db, {
@@ -810,24 +878,32 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			'Worker concurrency must be a whole number above 0',
 		);
 	}
+
 	mkdirSync(options.runs_dir, { recursive: true });
 	let active = 0;
 	let filling = false;
 	let again = false;
+
 	const drain = async () => {
 		if (filling) {
 			again = true;
+
 			return;
 		}
+
 		filling = true;
+
 		try {
 			do {
 				again = false;
+
 				const slots =
 					options.concurrency ??
 					(await read_instance_settings(db)).worker_concurrency;
+
 				while (active < slots) {
 					const claimed = await claim_next_run(db, lease);
+
 					if (!claimed) break;
 					active++;
 					void execute(db, options, claimed)
@@ -853,32 +929,39 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	};
 
 	await db.listen(runs_queued_channel, () => void drain());
+
 	const unlisten_cancelled = await db.listen(
 		runs_cancelled_channel,
 		() => {
 			void sweep_sandboxes(db);
 		},
 	);
+
 	console.log(
 		`worker listening on ${runs_queued_channel} (${options.concurrency ?? 'instance setting'} at once)`,
 	);
 	const poll = setInterval(() => void drain(), fallback_poll_ms);
 	const sweep = setInterval(() => void sweep_sandboxes(db), sweep_ms);
 	void sweep_sandboxes(db);
+
 	const host_check = () =>
 		void check_sandbox_host(db).catch((error: unknown) =>
 			console.error(
 				`sandbox host check failed: ${error instanceof Error ? error.message : String(error)}`,
 			),
 		);
+
 	const host_checks = setInterval(host_check, host_check_ms);
 	host_check();
+
 	const stop_model_checks = await start_model_checks(
 		db,
 		options.master_key,
 	);
+
 	// Anything queued before this process started.
 	await drain();
+
 	return {
 		async stop() {
 			unlisten_cancelled();

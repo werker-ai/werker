@@ -9,5 +9,6 @@ export async function tenant_id_by_name(db: Db, name: string) {
 		'SELECT tenant_id_by_name($1) AS id',
 		[name],
 	);
+
 	return rows[0]?.id ?? null;
 }

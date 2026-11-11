@@ -37,6 +37,7 @@
 		),
 		runs: usage.days.reduce((sum, day) => sum + day.runs, 0),
 	});
+
 	const stats = $derived([
 		{ label: usage_copy.cost, value: format_cost(total.cost) },
 		{ label: usage_copy.input, value: compact_number(total.input) },
@@ -48,9 +49,11 @@
 	const days = $derived(
 		usage.days.map((day) => {
 			const [year, month, date] = day.date.split('-').map(Number);
+
 			return { ...day, date: new Date(year, month - 1, date) };
 		}),
 	);
+
 	type Day = (typeof days)[number];
 
 	const token_config = {
@@ -63,6 +66,7 @@
 			color: series_colour(1),
 		},
 	} satisfies Chart.ChartConfig;
+
 	const token_series = (
 		['input_tokens', 'output_tokens'] as const
 	).map((key) => ({
@@ -71,9 +75,11 @@
 		value: (day: Day) => day[key],
 		color: token_config[key].color,
 	}));
+
 	const cost_config = {
 		cost: { label: usage_copy.run_cost, color: series_colour(2) },
 	} satisfies Chart.ChartConfig;
+
 	const cost_series = [
 		{
 			key: 'cost',
@@ -89,6 +95,7 @@
 			.filter((_, index) => (days.length - 1 - index) % 5 === 0)
 			.map((day) => day.date),
 	);
+
 	const tooltip = {
 		...chart_tooltip,
 		header: { format: (value: Date) => short_date(value) },

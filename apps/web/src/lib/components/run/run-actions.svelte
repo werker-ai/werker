@@ -26,6 +26,7 @@
 		permissions: RunPermissions;
 		onstopped: () => void;
 	} = $props();
+
 	let pending = $state<'stop' | 'rerun' | null>(null);
 	let failure = $state('');
 	let confirming = $state<RowAction | undefined>();
@@ -34,6 +35,7 @@
 	async function perform(action: 'stop' | 'rerun') {
 		pending = action;
 		failure = '';
+
 		try {
 			if (action === 'stop') {
 				await cancel_run(run.id);

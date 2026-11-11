@@ -36,6 +36,7 @@ describe('safe_next', () => {
 		for (let code = 0; code <= 0x9f; code++) {
 			if (code > 0x1f && code < 0x7f) continue;
 			const control = String.fromCharCode(code);
+
 			for (const next of [
 				`/${control}/example.invalid`,
 				`/runs/${control}123`,

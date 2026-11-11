@@ -6,6 +6,7 @@ export type {
 	Role,
 	TenantMember,
 } from './access.ts';
+
 export type {
 	Agent,
 	AgentEquipment,
@@ -16,6 +17,7 @@ export type {
 	Workflow,
 	WorkflowSummary,
 } from './agents.ts';
+
 export type {
 	CapabilityBinding,
 	CapabilityRef,
@@ -23,10 +25,12 @@ export type {
 	ConnectionSummary,
 	ToolDescriptor,
 } from './capabilities.ts';
+
 export type {
 	InstanceSettings,
 	SandboxHostCheck,
 } from './instance.ts';
+
 export type {
 	ModelCheckStatus,
 	RunDetail,
@@ -51,4 +55,5 @@ export type {
 	WorkflowInput,
 	WorkflowStep,
 } from './runs.ts';
+
 export type { WorkflowRequest } from './workflow-request.ts';

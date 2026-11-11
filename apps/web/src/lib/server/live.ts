@@ -26,17 +26,22 @@ export function while_permitted<T>(
 	// Dev sign-in gives a request without a session cookie its user, so
 	// such a request's headers never resolve to one; it is not rechecked.
 	let dev_passthrough = false;
+
 	return while_allowed(source, async () => {
 		if (dev_passthrough) return true;
 		const user = await current_user(auth(), headers);
+
 		if (!user) {
 			dev_passthrough = dev;
+
 			return dev;
 		}
+
 		const current = choose_membership(
 			user.memberships,
 			user.active_tenant_id,
 		);
+
 		return (
 			current?.tenant_id === membership.tenant_id &&
 			has_permission(current, permission)

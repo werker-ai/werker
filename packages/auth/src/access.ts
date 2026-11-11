@@ -76,12 +76,14 @@ export function permission_request(permission: Permission) {
 		string,
 		string,
 	];
+
 	return { [resource]: [action] };
 }
 
 /** Whether a role holds a permission (no database call). */
 export function role_can(role: string, permission: Permission) {
 	if (!is_role(role)) return false;
+
 	return roles[role].authorize(permission_request(permission))
 		.success;
 }

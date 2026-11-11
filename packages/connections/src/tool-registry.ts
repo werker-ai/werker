@@ -25,24 +25,30 @@ export function create_tool_registry(
 	tools: readonly Tool[],
 ): ToolRegistry {
 	const by_name = new Map<string, Tool>();
+
 	for (const tool of tools) {
 		if (by_name.has(tool.name)) {
 			throw new Error(`Duplicate tool: ${tool.name}`);
 		}
+
 		by_name.set(tool.name, tool);
 	}
+
 	const list = () =>
 		[...by_name.values()].map(({ name, version, description }) => ({
 			name,
 			version,
 			description,
 		}));
+
 	return {
 		list,
 		get: (name) => by_name.get(name),
 		async call(name, args) {
 			const tool = by_name.get(name);
+
 			if (!tool) throw new Error(`Unknown tool: ${name}`);
+
 			return tool.run(args);
 		},
 		unmet: (required) => unmet_capabilities(required, list()),

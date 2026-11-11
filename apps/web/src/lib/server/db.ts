@@ -24,6 +24,7 @@ export function auth() {
 		secret: WERKER_AUTH_SECRET,
 		base_url: ORIGIN,
 	});
+
 	return auth_connection.auth;
 }
 

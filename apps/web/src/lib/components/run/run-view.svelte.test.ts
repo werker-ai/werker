@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	refresh_run: vi.fn(),
 	refresh_workflow: vi.fn(),
 }));
+
 vi.mock('#lib/runs.remote.js', () => ({
 	get_run: vi.fn(() => ({ refresh: mocks.refresh_run })),
 	get_run_workflow: vi.fn(() => ({
@@ -19,7 +20,9 @@ vi.mock('#lib/runs.remote.js', () => ({
 	rerun_run: vi.fn(),
 	answer_run: vi.fn(),
 }));
+
 const sources: TestEventSource[] = [];
+
 class TestEventSource extends EventTarget {
 	close = vi.fn();
 	constructor(readonly url: string) {
@@ -32,6 +35,7 @@ class TestEventSource extends EventTarget {
 		);
 	}
 }
+
 const first: RunDetail = {
 	id: 'first',
 	status: 'done',
@@ -53,6 +57,7 @@ const first: RunDetail = {
 	error: null,
 	needs: null,
 };
+
 const second: RunDetail = {
 	...first,
 	id: 'second',
@@ -62,11 +67,13 @@ const second: RunDetail = {
 	finished_at: null,
 	result: null,
 };
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	sources.length = 0;
 	vi.stubGlobal('EventSource', TestEventSource);
 });
+
 afterEach(() => {
 	vi.unstubAllGlobals();
 });
@@ -135,6 +142,7 @@ test('generation refreshes its pending definition only once', async () => {
 		second,
 	});
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
+
 	for (const id of [1, 2])
 		sources[0].emit('run-event', {
 			id,

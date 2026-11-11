@@ -24,6 +24,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	finish_run: vi.fn(),
 	pause_run: vi.fn(),
 }));
+
 vi.mock('@werkerai/connections', async (original) => ({
 	...(await original<typeof import('@werkerai/connections')>()),
 	open_secret: vi.fn(() => 'fixture-key'),
@@ -31,18 +32,22 @@ vi.mock('@werkerai/connections', async (original) => ({
 	models_for: vi.fn(),
 	sandbox_adapters: { 'docker-gvisor': adapter },
 }));
+
 vi.mock('@earendil-works/pi-durable/storage/sqlite/node', () => ({
 	openNodeSqliteStorage: vi.fn(async () => ({})),
 }));
+
 vi.mock('./model-check.ts', () => ({
 	start_model_checks: vi.fn(async () => () => {}),
 }));
 
 const run_id = '00000000-0000-4000-8000-000000000001';
+
 const handlers = new Map<
 	string,
 	Set<(payload: string | undefined) => void>
 >();
+
 const db = {
 	async listen(
 		channel: string,
@@ -51,11 +56,13 @@ const db = {
 		const set = handlers.get(channel) ?? new Set();
 		set.add(handler);
 		handlers.set(channel, set);
+
 		return () => {
 			set.delete(handler);
 		};
 	},
 } as Db;
+
 const sandbox = {
 	name: 'fixture',
 	shell: vi.fn(),
@@ -63,21 +70,25 @@ const sandbox = {
 	stop: vi.fn(async () => {}),
 	destroy: vi.fn(async () => {}),
 };
+
 const watch = {
 	value: { entries: [] },
 	start: vi.fn(),
 	stop: vi.fn(async () => {}),
 };
+
 const root = {
 	watch: vi.fn(async () => watch),
 	commit: vi.fn(async () => 'task'),
 	abort: vi.fn(async () => {}),
 };
+
 const harness = {
 	root: vi.fn(async () => root),
 	close: vi.fn(async () => {}),
 	waitForTask: vi.fn(),
 };
+
 let status = 'running';
 let worker: Awaited<ReturnType<typeof start_worker>> | undefined;
 
@@ -155,12 +166,14 @@ beforeEach(() => {
 			}),
 	);
 });
+
 afterEach(async () => {
 	await worker?.stop();
 	worker = undefined;
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 });
+
 async function start() {
 	worker = await start_worker(db, {
 		runs_dir: '/tmp/werker-lifecycle-unit',
@@ -171,6 +184,7 @@ async function start() {
 		expect(harness.waitForTask).toHaveBeenCalled(),
 	);
 }
+
 function notify_stop() {
 	for (const handler of handlers.get(db_api.runs_cancelled_channel) ??
 		[])
@@ -216,6 +230,7 @@ test('a saved agent completes through the same task and result path as a workflo
 		'tenant',
 		run_id,
 	);
+
 	vi.mocked(db_api.get_run_for_execution).mockResolvedValue({
 		...run!,
 		agent_id: 'agent',
@@ -294,6 +309,7 @@ test('a waiting run keeps its sandbox, but a later stop wakes the cleanup sweep'
 	});
 	vi.mocked(db_api.pause_run).mockImplementation(async () => {
 		status = 'needs_input';
+
 		return {} as Awaited<ReturnType<typeof db_api.pause_run>>;
 	});
 	vi.mocked(adapter.list).mockResolvedValue({

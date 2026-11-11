@@ -13,10 +13,13 @@ import type { Db } from './client.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
+
 /** Wakes workers to abort execution and clean up waiting sandboxes. */
 export const runs_cancelled_channel = 'runs_cancelled';
+
 /** Channel notified with a run ID on each event or status change. */
 export const run_events_channel = 'run_events';
+
 /**
  * Channel notified with a tenant ID when one of its runs is queued,
  * changes status, gets its agent or workflow, or reports a step.
@@ -71,6 +74,7 @@ export async function claim_next_run(
 		'SELECT * FROM claim_next_run($1::interval)',
 		[lease],
 	);
+
 	return rows[0] ?? null;
 }
 
@@ -90,6 +94,7 @@ export function get_run_for_execution(
 			 WHERE r.id = $1`,
 			[run_id],
 		);
+
 		return rows[0];
 	});
 }
@@ -107,6 +112,7 @@ export function renew_run_lease(
 			 WHERE id = $1 AND status = 'running' AND attempts = $3`,
 			[run_id, lease, attempt],
 		);
+
 		return updated.rowCount === 1;
 	});
 }
@@ -169,6 +175,7 @@ export function cancel_run(
 			 WHERE id = $1 AND status IN ('queued', 'running', 'needs_input')`,
 			[run_id],
 		);
+
 		return updated.rowCount === 1;
 	});
 }
@@ -191,6 +198,7 @@ export function answer_run(
 			 WHERE id = $1 AND status = 'needs_input'`,
 			[run_id, answer],
 		);
+
 		return updated.rowCount === 1;
 	});
 }
@@ -243,6 +251,7 @@ export function insert_run(
 				run.agent_id ?? null,
 			],
 		);
+
 		return rows[0]!.id;
 	});
 }
@@ -255,6 +264,7 @@ export function list_runs(db: Db, tenant_id: string) {
 			 LEFT JOIN agents a ON a.id = r.agent_id
 			 ORDER BY r.queued_at DESC LIMIT 50`,
 		);
+
 		return rows;
 	});
 }
@@ -269,6 +279,7 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 			 WHERE r.id = $1`,
 			[run_id],
 		);
+
 		return rows[0];
 	});
 }
@@ -286,12 +297,14 @@ export function read_run_events(
 			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
 			[run_id, after],
 		);
+
 		const run = await client.query<RunOutcome>(
 			`SELECT status, result, error, pause->>'needs' AS needs,
 			        started_at::text, finished_at::text
 			 FROM runs WHERE id = $1`,
 			[run_id],
 		);
+
 		return { events: events.rows, run: run.rows[0] };
 	});
 }
@@ -305,6 +318,7 @@ export function load_run_workflow(
 		const { rows } = await client.query<{
 			workflow: WorkflowInput | null;
 		}>('SELECT workflow FROM runs WHERE id = $1', [run_id]);
+
 		return rows[0]?.workflow ?? null;
 	});
 }
@@ -329,7 +343,9 @@ export async function read_instance_settings(db: Db) {
 		        ) AS host_check
 		 FROM instance_settings`,
 	);
+
 	if (!rows[0]) throw new Error('instance_settings has no row');
+
 	return rows[0];
 }
 
@@ -373,7 +389,9 @@ export function run_is_live(
 			'SELECT status FROM runs WHERE id = $1',
 			[run_id],
 		);
+
 		const status = rows[0]?.status;
+
 		// A run waiting for input keeps its sandbox: its files are the
 		// work so far.
 		return (

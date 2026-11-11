@@ -12,11 +12,13 @@ export async function* while_allowed<T>(
 	const { recheck_ms = 60_000, now = Date.now } = options;
 	// The caller checked access when the stream opened.
 	let checked = now();
+
 	for await (const value of source) {
 		if (now() - checked >= recheck_ms) {
 			if (!(await allowed())) return;
 			checked = now();
 		}
+
 		yield value;
 	}
 }

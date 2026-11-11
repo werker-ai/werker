@@ -22,6 +22,7 @@ test('one row per model, with its tokens and cost', () => {
 		},
 		tools: {},
 	} as unknown as UsageState;
+
 	expect(usage_rows(state)).toEqual([
 		{
 			model: 'openai/gpt-5.6-luna',

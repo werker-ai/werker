@@ -35,7 +35,9 @@ const aliases: Record<string, keyof typeof languages> = {
 
 function getLanguage(language: string) {
 	const name = language.toLowerCase();
+
 	if (name in languages) return name as keyof typeof languages;
+
 	return aliases[name] ?? null;
 }
 
@@ -60,21 +62,27 @@ function toLines(
 	tokenize: LanguageFn,
 ): HighlightedToken[][] {
 	const lines: HighlightedToken[][] = [[]];
+
 	const push = (text: string, type?: string) => {
 		text.split('\n').forEach((part, index) => {
 			if (index > 0) lines.push([]);
+
 			if (part)
 				lines[lines.length - 1].push({ content: part, class: type });
 		});
 	};
+
 	let position = 0;
+
 	for (const token of tokens_to_named(tokenize(code), code)) {
 		if (token.start > position)
 			push(code.slice(position, token.start));
 		push(token.value, token.type);
 		position = token.end;
 	}
+
 	if (position < code.length) push(code.slice(position));
+
 	return lines;
 }
 
@@ -84,8 +92,10 @@ export async function loadHighlighter(
 	language: string,
 ): Promise<Highlighter | null> {
 	const lang = getLanguage(language);
+
 	if (!lang) return null;
 	const tokenize = (await languages[lang]()).tokenize();
+
 	return { highlight: (code) => toLines(code, tokenize) };
 }
 
@@ -93,5 +103,6 @@ export async function loadHighlighter(
 // listed.
 export async function highlightCode(code: string, language: string) {
 	const highlighter = await loadHighlighter(language);
+
 	return highlighter ? highlighter.highlight(code) : null;
 }

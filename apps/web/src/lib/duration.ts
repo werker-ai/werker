@@ -13,9 +13,12 @@ export function parse_time(value: string) {
 export function format_duration(ms: number) {
 	const seconds = Math.max(0, Math.floor(ms / 1000));
 	const pad = (value: number) => String(value).padStart(2, '0');
+
 	if (seconds < 60) return `${seconds}s`;
 	const minutes = Math.floor(seconds / 60);
+
 	if (minutes < 60) return `${minutes}m ${pad(seconds % 60)}s`;
+
 	return `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`;
 }
 
@@ -35,8 +38,11 @@ export function run_elapsed(
 ) {
 	if (!run.started_at) return null;
 	const started = parse_time(run.started_at);
+
 	if (run.finished_at)
 		return Math.max(0, parse_time(run.finished_at) - started);
+
 	if (run.status !== 'running') return null;
+
 	return Math.max(0, now - started);
 }

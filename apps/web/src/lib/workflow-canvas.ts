@@ -39,7 +39,9 @@ export const add_node_id = 'add';
 
 function node_kind(id: string) {
 	if (id === start_node_id) return 'start' as const;
+
 	if (id === add_node_id) return 'add' as const;
+
 	return 'step' as const;
 }
 
@@ -62,19 +64,24 @@ export function canvas_layout(
 	options: { columns: number; editable: boolean },
 ): CanvasLayout {
 	const columns = Math.max(1, options.columns);
+
 	const ids = [
 		start_node_id,
 		...steps.map((step) => step.key),
 		...(options.editable ? [add_node_id] : []),
 	];
+
 	const place = (position: number) => {
 		const row = Math.floor(position / columns);
 		const along = position % columns;
 		const column = row % 2 === 0 ? along : columns - 1 - along;
+
 		return { row, column };
 	};
+
 	const nodes = ids.map((id, position) => {
 		const { row, column } = place(position);
+
 		return {
 			id,
 			kind: node_kind(id),
@@ -83,14 +90,17 @@ export function canvas_layout(
 			index: position - 1,
 		};
 	});
+
 	const edges = ids.slice(1).map((target, offset) => {
 		const source = ids[offset]!;
 		const from = place(offset);
 		const to = place(offset + 1);
 		const step = steps.find((candidate) => candidate.key === target);
 		let sides: [CanvasSide, CanvasSide] = ['left', 'right'];
+
 		if (from.row !== to.row) sides = ['bottom', 'top'];
 		else if (to.column > from.column) sides = ['right', 'left'];
+
 		return {
 			id: `${source}->${target}`,
 			source,
@@ -100,6 +110,7 @@ export function canvas_layout(
 			active: step?.state === 'running',
 		};
 	});
+
 	return {
 		nodes,
 		edges,
@@ -119,8 +130,10 @@ const tones = [
 export function agent_tone(name: string | null) {
 	if (!name) return 'bg-muted text-muted-foreground';
 	let hash = 0;
+
 	for (const char of name.toLowerCase())
 		hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+
 	return tones[hash % tones.length]!;
 }
 
@@ -133,11 +146,14 @@ export function nearest_step(
 	point: { x: number; y: number },
 ) {
 	let best: { index: number; distance: number } | null = null;
+
 	for (const node of layout.nodes) {
 		if (node.kind !== 'step') continue;
 		const distance = Math.hypot(node.x - point.x, node.y - point.y);
+
 		if (!best || distance < best.distance)
 			best = { index: node.index, distance };
 	}
+
 	return best?.index ?? null;
 }

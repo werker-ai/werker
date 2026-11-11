@@ -6,10 +6,12 @@ let now = Date.now();
 // reads the clock.
 const subscribe = createSubscriber((update) => {
 	now = Date.now();
+
 	const timer = setInterval(() => {
 		now = Date.now();
 		update();
 	}, 1000);
+
 	return () => clearInterval(timer);
 });
 
@@ -20,6 +22,7 @@ const subscribe = createSubscriber((update) => {
 export const clock = {
 	get now() {
 		subscribe();
+
 		return now;
 	},
 };

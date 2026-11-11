@@ -21,18 +21,22 @@ function unwrap(node: ts.Node): ts.Node {
 		ts.isNonNullExpression(node)
 	)
 		return unwrap(node.expression);
+
 	return node;
 }
 
 /** Whether this ternary is itself a part of an outer ternary. */
 function in_ternary(node: ts.Node) {
 	let parent = node.parent;
+
 	while (parent && unwrap(parent) !== parent) parent = parent.parent;
+
 	return parent !== undefined && ts.isConditionalExpression(parent);
 }
 
 function script_lines(file: string, source: string) {
 	const lines: number[] = [];
+
 	for (const region of script_regions(file, source)) {
 		const visit = (node: ts.Node) => {
 			if (
@@ -45,8 +49,10 @@ function script_lines(file: string, source: string) {
 				lines.push(line_of(source, region, node));
 			ts.forEachChild(node, visit);
 		};
+
 		visit(region.parsed);
 	}
+
 	return lines;
 }
 
@@ -54,14 +60,19 @@ function script_lines(file: string, source: string) {
 function markup_lines(file: string, source: string) {
 	if (!file.endsWith('.svelte')) return [];
 	const lines: number[] = [];
+
 	const visit = (value: unknown, inside: boolean) => {
 		if (!value || typeof value !== 'object') return;
+
 		if (Array.isArray(value)) {
 			for (const child of value) visit(child, inside);
+
 			return;
 		}
+
 		const node = value as MarkupNode;
 		const ternary = node.type === 'ConditionalExpression';
+
 		if (
 			ternary &&
 			!inside &&
@@ -70,13 +81,16 @@ function markup_lines(file: string, source: string) {
 			)
 		)
 			lines.push(source.slice(0, node.start).split('\n').length);
+
 		for (const [key, child] of Object.entries(node))
 			if (key !== 'metadata') visit(child, ternary);
 	};
+
 	visit(
 		parse(source, { modern: true, filename: file }).fragment,
 		false,
 	);
+
 	return lines;
 }
 

@@ -7,6 +7,7 @@ import { goto } from '$app/navigation';
  */
 export function open_row(event: MouseEvent, url: string) {
 	const target = event.target as Element;
+
 	if (
 		target.closest(
 			'a, button, input, [role="menuitem"], [data-select]',
@@ -14,6 +15,7 @@ export function open_row(event: MouseEvent, url: string) {
 		getSelection()?.toString()
 	)
 		return;
+
 	if (event.ctrlKey || event.metaKey)
 		window.open(url, '_blank', 'noopener');
 	else void goto(url);

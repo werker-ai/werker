@@ -9,18 +9,22 @@ vi.mock('@werkerai/db', async (original) => ({
 }));
 
 const tenant_id = '00000000-0000-4000-8000-00000000000a';
+
 const run = (status: RunSummary['status']) =>
 	[{ id: 'run', status }] as unknown as RunSummary[];
 
 function database() {
 	let handler: db_api.NotificationHandler = () => {};
 	const unsubscribe = vi.fn();
+
 	const listen = vi.fn(
 		async (_channel: string, added: db_api.NotificationHandler) => {
 			handler = added;
+
 			return unsubscribe;
 		},
 	);
+
 	return {
 		db: { listen } as unknown as Database,
 		listen,
@@ -56,6 +60,7 @@ test('sends the list first, then again when the tenant is notified', async () =>
 
 test("ignores another tenant's changes and unchanged lists", async () => {
 	vi.useFakeTimers();
+
 	try {
 		const { db, notify, unsubscribe } = database();
 		vi.mocked(db_api.list_runs).mockResolvedValue(run('queued'));

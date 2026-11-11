@@ -29,24 +29,29 @@ const membership_for = (permission: Permission) =>
 /** The active tenant's saved workflows, newest first. */
 export const get_workflows = query(() => {
 	const membership = membership_for('view:workflow');
+
 	return list_workflows(db, membership.tenant_id);
 });
 
 /** One saved workflow with its steps and latest runs; 404 if absent. */
 export const get_workflow = query(v.string(), async (id) => {
 	const membership = membership_for('view:workflow');
+
 	const workflow = await core_get_workflow(
 		db,
 		membership.tenant_id,
 		id,
 	);
+
 	if (!workflow) error(404, 'Not found');
+
 	return workflow;
 });
 
 /** The active tenant's saved agents, newest first. */
 export const get_agents = query(() => {
 	const membership = membership_for('view:agent');
+
 	return list_agents(db, membership.tenant_id);
 });
 
@@ -54,7 +59,9 @@ export const get_agents = query(() => {
 export const get_agent = query(v.string(), async (id) => {
 	const membership = membership_for('view:agent');
 	const agent = await core_get_agent(db, membership.tenant_id, id);
+
 	if (!agent) error(404, 'Not found');
+
 	return agent;
 });
 
@@ -67,6 +74,7 @@ export const run_workflow = form(
 	async ({ workflow_id, model_id }) => {
 		const membership = membership_for('run:workflow');
 		let run_id: string;
+
 		try {
 			run_id = await queue_run(db, membership.tenant_id, {
 				model_id,
@@ -76,6 +84,7 @@ export const run_workflow = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
 		redirect(303, `/runs/${run_id}`);
 	},
 );
@@ -89,6 +98,7 @@ export const run_agent = form(
 	async ({ agent_id, model_id }) => {
 		const membership = membership_for('run:agent');
 		let run_id: string;
+
 		try {
 			run_id = await queue_run(db, membership.tenant_id, {
 				agent_id,
@@ -98,6 +108,7 @@ export const run_agent = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
 		redirect(303, `/runs/${run_id}`);
 	},
 );
@@ -113,6 +124,7 @@ export const update_agent = form(
 	async ({ agent_id, name, instructions, task }) => {
 		const membership = membership_for('update:agent');
 		let updated: boolean;
+
 		try {
 			updated = await core_update_agent(
 				db,
@@ -124,6 +136,7 @@ export const update_agent = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
 		if (!updated) error(404, 'Not found');
 		void get_agent(agent_id).refresh();
 	},
@@ -134,6 +147,7 @@ export const discard_equipment = command(
 	v.string(),
 	async (agent_id) => {
 		const membership = membership_for('update:agent');
+
 		if (
 			!(await core_discard_equipment(
 				db,
@@ -151,10 +165,13 @@ const schedule_target = v.union([
 	v.object({ workflow_id: v.string() }),
 	v.object({ agent_id: v.string() }),
 ]);
+
 type ScheduleTargetInput = v.InferOutput<typeof schedule_target>;
+
 const is_workflow_target = (
 	target: ScheduleTargetInput,
 ): target is { workflow_id: string } => 'workflow_id' in target;
+
 /** Schedules follow the saved item: viewing and changing it. */
 const schedule_membership = (
 	target: ScheduleTargetInput,
@@ -169,6 +186,7 @@ const schedule_membership = (
 /** When a saved workflow or agent runs by itself; null when it does not. */
 export const get_schedule = query(schedule_target, (target) => {
 	const membership = schedule_membership(target, 'view');
+
 	return core_get_schedule(db, membership.tenant_id, target);
 });
 
@@ -186,9 +204,11 @@ export const save_schedule = command(
 	}),
 	async ({ target, ...schedule }) => {
 		const membership = schedule_membership(target, 'update');
+
 		const saved = await checked(() =>
 			core_save_schedule(db, membership.tenant_id, target, schedule),
 		);
+
 		if (!saved) error(404, 'Not found');
 		get_schedule(target).set(saved);
 	},
@@ -219,11 +239,13 @@ export const create_workflow = form(
 	v.object({ name: v.optional(v.string(), '') }),
 	async ({ name }) => {
 		const membership = membership_for('create:workflow');
+
 		const id = await checked(() =>
 			core_create_workflow(db, membership.tenant_id, {
 				name: name.trim() || workflows_copy.untitled,
 			}),
 		);
+
 		redirect(303, `/workflows/${id}`);
 	},
 );
@@ -244,6 +266,7 @@ export const save_workflow = command(
 	}),
 	async ({ workflow_id, ...workflow }) => {
 		const membership = membership_for('update:workflow');
+
 		const saved = await checked(() =>
 			core_save_workflow(
 				db,
@@ -252,6 +275,7 @@ export const save_workflow = command(
 				workflow,
 			),
 		);
+
 		if (!saved) error(404, 'Not found');
 		void get_workflow(workflow_id).refresh();
 		void get_workflows().refresh();
@@ -263,10 +287,13 @@ export const create_agent = command(
 	v.object({ name: v.string(), instructions: v.string() }),
 	async (agent) => {
 		const membership = membership_for('create:agent');
+
 		const created = await checked(() =>
 			core_create_agent(db, membership.tenant_id, agent),
 		);
+
 		void get_agents().refresh();
+
 		return created;
 	},
 );

@@ -16,6 +16,7 @@
 	const rows = $derived(
 		parse_csv(text, { delimiter, max_rows: max_rows + 2 }),
 	);
+
 	const header = $derived(rows[0] ?? []);
 	const body = $derived(rows.slice(1, max_rows + 1));
 	const cut = $derived(rows.length > max_rows + 1);

@@ -24,15 +24,19 @@
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 
 	const fields = $derived(form.fields);
+
 	const description = $derived(
 		String(fields.description.value() ?? ''),
 	);
+
 	// No default model setting yet, so start on the first offered.
 	const model_id = $derived(
 		fields.model_id.value() || (models[0]?.id ?? ''),
 	);
+
 	const model = $derived(models.find((m) => m.id === model_id));
 	const issues = $derived(fields.allIssues() ?? []);
+
 	const can_submit = $derived(
 		description.trim().length > 0 && !!model && form.pending === 0,
 	);
@@ -42,6 +46,7 @@
 		if (event.key !== 'Enter' || event.shiftKey || event.isComposing)
 			return;
 		event.preventDefault();
+
 		if (can_submit) textarea?.form?.requestSubmit();
 	}
 

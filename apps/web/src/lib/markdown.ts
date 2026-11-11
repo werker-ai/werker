@@ -12,9 +12,12 @@ export function markdown_tokens(text: string): Token[] {
 /** A link target that is safe to follow, or null. */
 export function safe_href(href: string) {
 	const value = href.trim();
+
 	if (value.startsWith('#')) return value;
+
 	try {
 		const url = new URL(value);
+
 		return ['http:', 'https:', 'mailto:'].includes(url.protocol)
 			? url.href
 			: null;
@@ -29,13 +32,16 @@ export function safe_href(href: string) {
  */
 export function shown_files(text: string) {
 	const shown = new Set<string>();
+
 	for (const token of markdown_tokens(text)) {
 		if (token.type !== 'code' || token.lang?.trim() !== 'file')
 			continue;
 		const path = (token as { text: string }).text.trim();
 		shown.add(path);
+
 		if (!path.startsWith('/'))
 			shown.add(`/work/${path.replace(/^\.\//, '')}`);
 	}
+
 	return shown;
 }

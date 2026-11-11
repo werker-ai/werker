@@ -12,6 +12,7 @@
 	let { text }: { text: string } = $props();
 
 	const parsed = $derived(parse_chart_spec(text));
+
 	// One of the theme's series colours per series.
 	const series = $derived(
 		'spec' in parsed
@@ -22,6 +23,7 @@
 				}))
 			: [],
 	);
+
 	const config = $derived(
 		Object.fromEntries(
 			series.map((item) => [

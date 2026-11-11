@@ -20,15 +20,18 @@
 	const waiting = $derived(
 		runs.filter((run) => run.status === 'needs_input'),
 	);
+
 	// Running runs first: they have progress to show. Queued ones only
 	// wait, so they fill what is left of the short list.
 	const working = $derived([
 		...runs.filter((run) => run.status === 'running'),
 		...runs.filter((run) => run.status === 'queued'),
 	]);
+
 	const shown = 5;
 
 	let open = $state(false);
+
 	afterNavigate(() => {
 		open = false;
 	});

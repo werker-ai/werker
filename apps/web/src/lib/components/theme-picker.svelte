@@ -4,11 +4,13 @@
 	import { setMode, userPrefersMode } from 'mode-watcher';
 
 	type Theme = 'light' | 'dark' | 'system';
+
 	const themes: { value: Theme; label: string }[] = [
 		{ value: 'light', label: app_copy.light },
 		{ value: 'dark', label: app_copy.dark },
 		{ value: 'system', label: app_copy.system },
 	];
+
 	const chosen = $derived(userPrefersMode.current);
 </script>
 

@@ -26,6 +26,7 @@ export function insert_connection(
 				[connection.secret.id, tenant_id, connection.secret.sealed],
 			);
 		}
+
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO connections (tenant_id, adapter, base_url, secret_id)
 			 VALUES ($1, $2, $3, $4) RETURNING id`,
@@ -36,6 +37,7 @@ export function insert_connection(
 				connection.secret?.id ?? null,
 			],
 		);
+
 		return rows[0]!.id;
 	});
 }
@@ -47,6 +49,7 @@ export function list_connections(db: Db, tenant_id: string) {
 			id: string;
 			adapter: string;
 		}>('SELECT id, adapter FROM connections ORDER BY created_at');
+
 		return rows;
 	});
 }
@@ -93,6 +96,7 @@ export function list_capability_bindings(db: Db, tenant_id: string) {
 			 LEFT JOIN secrets s ON s.id = c.secret_id
 			 ORDER BY b.name, b.version`,
 		);
+
 		return rows.map((row) => ({
 			...row,
 			model_id: row.model_id ?? undefined,
@@ -112,6 +116,7 @@ export function list_connection_summaries(db: Db, tenant_id: string) {
 			 LEFT JOIN capability_bindings b ON b.connection_id = c.id
 			 GROUP BY c.id ORDER BY c.created_at`,
 		);
+
 		return rows;
 	});
 }

@@ -13,6 +13,7 @@ export function compact_number(value: number) {
 export function format_cost(value: number) {
 	if (value === 0) return '$0';
 	const digits = value < 0.01 ? 4 : 2;
+
 	return new Intl.NumberFormat('en-US', {
 		style: 'currency',
 		currency: 'USD',

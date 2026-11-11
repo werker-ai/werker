@@ -17,12 +17,14 @@
 	let { event }: { event: RunEvent } = $props();
 
 	const time = $derived(new Date(event.at).toLocaleTimeString());
+
 	// The worker writes a tool call as `tool name(arguments)`.
 	const tool_call = $derived(
 		event.kind === 'pi.assistant'
 			? /^tool (\w+)\(([\s\S]*)\)$/.exec(event.text)
 			: null,
 	);
+
 	// Codemode's arguments carry its script; other tools show as output.
 	const tool_parts = $derived(
 		tool_call
@@ -30,12 +32,14 @@
 					output_parts(tool_call[2]))
 			: output_parts(''),
 	);
+
 	// What the worker says the event is about; its text is not parsed.
 	const step_output = $derived(
 		event.data?.type === 'step_output'
 			? { name: event.data.name, text: event.data.summary }
 			: null,
 	);
+
 	const planned_count = $derived(
 		event.data?.type === 'generated' ? event.data.steps.length : 0,
 	);

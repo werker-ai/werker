@@ -8,6 +8,7 @@ import {
 test('offers stop for queued, executing and waiting runs, not finished ones', () => {
 	for (const status of ['queued', 'running', 'needs_input'] as const)
 		expect(can_stop_run(status)).toBe(true);
+
 	for (const status of ['done', 'failed', 'cancelled'] as const)
 		expect(can_stop_run(status)).toBe(false);
 });

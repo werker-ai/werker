@@ -20,8 +20,10 @@
 	// Mounted when the run stops, so this is read once it has settled.
 	const steps = $derived(await get_run_steps(run_id));
 	const files = $derived(steps.flatMap((step) => step.files));
+
 	// Files the result shows with a ```file block are not listed again.
 	const shown = $derived(shown_files(result ?? ''));
+
 	const unlisted = $derived(
 		files.filter(
 			(file) => !shown.has(file.path) && !shown.has(file.name),

@@ -35,11 +35,13 @@ export function capability_extension(
 ) {
 	const bound = tools.map((tool) => {
 		const shape = shapes[tool.name as keyof typeof shapes];
+
 		if (!shape) {
 			throw new Error(
 				`No tool shape for ${tool.name}@${tool.version}`,
 			);
 		}
+
 		return defineTool({
 			name: tool.name,
 			description: `${tool.name}@${tool.version}: ${tool.description}`,
@@ -52,6 +54,7 @@ export function capability_extension(
 			execute: async (args) => {
 				// Capability results are plain JSON from the provider.
 				const value = (await tool.run(args)) as JsonValue;
+
 				return {
 					output: [{ type: 'text', text: JSON.stringify(value) }],
 					structuredOutput: value,
@@ -59,6 +62,7 @@ export function capability_extension(
 			},
 		});
 	});
+
 	return defineExtension({
 		name: 'werker-capabilities',
 		tools: sandbox ? [...bound, shell_tool(sandbox)] : bound,
@@ -87,6 +91,7 @@ function shell_tool(sandbox: Sandbox) {
 				args.command,
 				context.abortSignal,
 			);
+
 			return {
 				output: [
 					{

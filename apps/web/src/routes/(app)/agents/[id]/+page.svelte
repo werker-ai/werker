@@ -30,9 +30,11 @@
 			get_run_models(),
 		]),
 	);
+
 	// Keep edits and validation local to this agent, including on navigation.
 	const edit_form = $derived(update_agent.for(agent.id));
 	const fields = $derived(edit_form.fields);
+
 	const dirty = $derived(
 		(fields.name.value() ?? agent.name).trim() !== agent.name ||
 			(fields.instructions.value() ?? agent.instructions).trim() !==
@@ -42,9 +44,11 @@
 
 	let discarding = $state(false);
 	let discard_failure = $state('');
+
 	async function discard() {
 		discarding = true;
 		discard_failure = '';
+
 		try {
 			await discard_equipment(agent.id);
 		} catch (error) {
@@ -54,6 +58,7 @@
 			discarding = false;
 		}
 	}
+
 	const date_time = (value: string) =>
 		new Date(parse_time(value)).toLocaleString(undefined, {
 			dateStyle: 'medium',

@@ -20,11 +20,13 @@ export function script_regions(
 	source: string,
 ): ScriptRegion[] {
 	let regions = [{ start: 0, end: source.length }];
+
 	if (file.endsWith('.svelte')) {
 		const root = parse(source, { modern: true, filename: file });
 		regions = [root.module, root.instance].flatMap((script) => {
 			if (!script) return [];
 			const content = script.content;
+
 			// Svelte supplies offsets that ESTree's Program type omits.
 			if (
 				!('start' in content) ||
@@ -36,6 +38,7 @@ export function script_regions(
 					'Svelte script source offsets are unavailable.',
 				);
 			}
+
 			return [{ start: content.start, end: content.end }];
 		});
 	}
@@ -59,16 +62,19 @@ export function line_of(
 	node: ts.Node,
 ) {
 	const position = region.start + node.getStart(region.parsed);
+
 	return source.slice(0, position).split('\n').length;
 }
 
 export function collect_imports(file: string, source: string) {
 	const imports: SourceImport[] = [];
+
 	for (const region of script_regions(file, source)) {
 		const parsed = region.parsed;
 
 		function visit(node: ts.Node) {
 			let specifier: ts.Expression | undefined;
+
 			if (
 				ts.isImportDeclaration(node) ||
 				ts.isExportDeclaration(node)
@@ -94,10 +100,12 @@ export function collect_imports(file: string, source: string) {
 					line: line_of(source, region, specifier),
 				});
 			}
+
 			ts.forEachChild(node, visit);
 		}
 
 		visit(parsed);
 	}
+
 	return imports;
 }

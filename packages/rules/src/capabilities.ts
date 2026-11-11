@@ -18,9 +18,12 @@ export function unmet_capabilities(
 			capability.version,
 		]),
 	);
+
 	return required.flatMap((capability) => {
 		const version = versions.get(capability.name);
+
 		if (version === capability.version) return [];
+
 		return [
 			version === undefined
 				? capability

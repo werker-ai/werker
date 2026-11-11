@@ -80,6 +80,7 @@
 				step.instructions,
 			]),
 		]);
+
 	const dirty = $derived(comparable(draft) !== comparable(workflow));
 
 	const agent_names = $derived(
@@ -90,6 +91,7 @@
 			...agents.map((agent) => [agent.id, agent.name] as const),
 		]),
 	);
+
 	const canvas_steps = $derived(
 		draft.steps.map((step) => ({
 			key: step.key,
@@ -98,9 +100,11 @@
 			instructions: step.instructions,
 		})),
 	);
+
 	const selected_index = $derived(
 		draft.steps.findIndex((step) => step.key === selected),
 	);
+
 	const current = $derived(draft.steps[selected_index]);
 
 	function add_step(agent: { id: string; name: string }) {
@@ -110,6 +114,7 @@
 			agent_id: agent.id,
 			instructions: '',
 		};
+
 		draft.steps.push(step);
 		selected = step.key;
 		picking = false;
@@ -118,6 +123,7 @@
 	function move(offset: -1 | 1) {
 		const from = selected_index;
 		const to = from + offset;
+
 		if (from < 0 || to < 0 || to >= draft.steps.length) return;
 		const [step] = draft.steps.splice(from, 1);
 		draft.steps.splice(to, 0, step!);
@@ -131,12 +137,14 @@
 
 	function message_of(failure: unknown) {
 		const body = (failure as { body?: { message?: string } }).body;
+
 		return body?.message ?? String(failure);
 	}
 
 	async function save() {
 		saving = true;
 		problem = null;
+
 		try {
 			await save_workflow({
 				workflow_id: workflow.id,
@@ -160,6 +168,7 @@
 	async function create_and_add(event: SubmitEvent) {
 		event.preventDefault();
 		problem = null;
+
 		try {
 			const agent = await create_agent(new_agent);
 			new_agent = { name: '', instructions: '' };

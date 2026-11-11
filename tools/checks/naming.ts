@@ -6,8 +6,10 @@ export type NamingIssue = { line: number; message: string };
 
 const snake_case = /^\$?[a-z_][a-z0-9_]*$/;
 const pascal_case = /^[A-Z][A-Za-z0-9]*$/;
+
 const snake = (name: string) =>
 	name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+
 const owned_module = (specifier: string) =>
 	specifier.startsWith('.') ||
 	specifier.startsWith('#lib') ||
@@ -23,6 +25,7 @@ export function naming_issues(
 	source: string,
 ): NamingIssue[] {
 	const issues: NamingIssue[] = [];
+
 	const framework_handler = (name: string) =>
 		file.endsWith('/+server.ts') &&
 		/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|fallback)$/.test(name);
@@ -30,6 +33,7 @@ export function naming_issues(
 	for (const region of script_regions(file, source)) {
 		const report = (node: ts.Node, message: string) =>
 			issues.push({ line: line_of(source, region, node), message });
+
 		const binding = (name: ts.BindingName) => {
 			if (ts.isIdentifier(name)) {
 				if (
@@ -59,6 +63,7 @@ export function naming_issues(
 					ts.isPrivateIdentifier(node.name))
 			) {
 				const name = node.name.text.replace(/^#/, '');
+
 				if (
 					!snake_case.test(name) &&
 					!external_property_names.has(name)
@@ -68,14 +73,17 @@ export function naming_issues(
 						`Application-owned property names use snake_case (${name}). Allowlist external contract keys in tools/checks/policy.ts.`,
 					);
 			}
+
 			if (ts.isVariableDeclaration(node) || ts.isParameter(node))
 				binding(node.name);
+
 			if (
 				(ts.isFunctionDeclaration(node) ||
 					ts.isFunctionExpression(node)) &&
 				node.name
 			)
 				binding(node.name);
+
 			if (
 				(ts.isInterfaceDeclaration(node) ||
 					ts.isTypeAliasDeclaration(node) ||
@@ -87,12 +95,14 @@ export function naming_issues(
 					node.name,
 					`Interfaces, type aliases and classes use PascalCase (${node.name.text}).`,
 				);
+
 			if (
 				ts.isImportDeclaration(node) &&
 				ts.isStringLiteral(node.moduleSpecifier)
 			) {
 				const owned = owned_module(node.moduleSpecifier.text);
 				const imports = node.importClause?.namedBindings;
+
 				for (const name of [
 					node.importClause?.name,
 					imports && ts.isNamespaceImport(imports)
@@ -109,6 +119,7 @@ export function naming_issues(
 							`Locally chosen default and namespace import names use snake_case (${name.text}).`,
 						);
 				}
+
 				if (imports && ts.isNamedImports(imports))
 					for (const imported of imports.elements) {
 						if (owned)
@@ -127,6 +138,7 @@ export function naming_issues(
 										`Application-owned imports use their snake_case definitions (${name.text}).`,
 									);
 							}
+
 						if (
 							!owned &&
 							imported.propertyName &&
@@ -139,6 +151,7 @@ export function naming_issues(
 							);
 					}
 			}
+
 			if (
 				ts.isExportDeclaration(node) &&
 				node.exportClause &&
@@ -148,6 +161,7 @@ export function naming_issues(
 					node.moduleSpecifier &&
 					ts.isStringLiteral(node.moduleSpecifier) &&
 					!owned_module(node.moduleSpecifier.text);
+
 				for (const exported of node.exportClause.elements) {
 					if (external) {
 						if (
@@ -161,6 +175,7 @@ export function naming_issues(
 							);
 						continue;
 					}
+
 					for (const name of [exported.propertyName, exported.name]) {
 						if (
 							name &&
@@ -175,9 +190,12 @@ export function naming_issues(
 					}
 				}
 			}
+
 			ts.forEachChild(node, visit);
 		};
+
 		visit(region.parsed);
 	}
+
 	return issues;
 }

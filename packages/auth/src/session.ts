@@ -20,7 +20,9 @@ export type CookieToSet = {
 
 function cookies_from(headers: Headers): CookieToSet[] {
 	const set_cookie = headers.get('set-cookie');
+
 	if (!set_cookie) return [];
+
 	return [...parseSetCookieHeader(set_cookie)].map(
 		([name, attributes]) => ({
 			name,
@@ -48,6 +50,7 @@ export async function sign_in_email(
 			headers: request_headers,
 			returnHeaders: true,
 		});
+
 		return cookies_from(headers);
 	} catch (failure) {
 		if (failure instanceof APIError) return null;
@@ -62,6 +65,7 @@ export async function sign_out(auth: Auth, request_headers: Headers) {
 			headers: request_headers,
 			returnHeaders: true,
 		});
+
 		return cookies_from(headers);
 	} catch (failure) {
 		if (failure instanceof APIError) return [];
@@ -75,18 +79,22 @@ type MemberRow = {
 	role: string;
 	createdAt: Date;
 };
+
 type OrganizationRow = { id: string; name: string };
 
 /** The signed-in user, their active tenant and memberships, or null. */
 export async function current_user(auth: Auth, headers: Headers) {
 	const session = await auth.api.getSession({ headers });
+
 	if (!session) return null;
 	const { adapter } = await auth.$context;
+
 	const members = await adapter.findMany<MemberRow>({
 		model: 'member',
 		where: [{ field: 'userId', value: session.user.id }],
 		sortBy: { field: 'createdAt', direction: 'asc' },
 	});
+
 	const organizations = members.length
 		? await adapter.findMany<OrganizationRow>({
 				model: 'organization',
@@ -99,12 +107,14 @@ export async function current_user(auth: Auth, headers: Headers) {
 				],
 			})
 		: [];
+
 	const names = new Map(
 		organizations.map((organization) => [
 			organization.id,
 			organization.name,
 		]),
 	);
+
 	const memberships: Membership[] = members.flatMap((member) =>
 		is_role(member.role)
 			? [
@@ -116,6 +126,7 @@ export async function current_user(auth: Auth, headers: Headers) {
 				]
 			: [],
 	);
+
 	return {
 		id: session.user.id,
 		email: session.user.email,
@@ -133,17 +144,20 @@ export async function current_user(auth: Auth, headers: Headers) {
  */
 async function claim_instance_admin(auth: Auth, user_id: string) {
 	const { adapter } = await auth.$context;
+
 	const admins = await adapter.findMany<{ id: string }>({
 		model: 'user',
 		where: [{ field: 'role', value: 'admin' }],
 		limit: 1,
 	});
+
 	if (admins[0]) return admins[0].id === user_id;
 	await adapter.update({
 		model: 'user',
 		where: [{ field: 'id', value: user_id }],
 		update: { role: 'admin' },
 	});
+
 	return true;
 }
 
@@ -164,9 +178,12 @@ export async function add_user_to_tenant(
 ) {
 	const context = await auth.$context;
 	const email = input.email.trim().toLowerCase();
+
 	let user = (await context.internalAdapter.findUserByEmail(email))
 		?.user;
+
 	const user_created = !user;
+
 	if (!user) {
 		if (!input.password)
 			throw new TypeError('A password is required.');
@@ -181,13 +198,16 @@ export async function add_user_to_tenant(
 			password: await context.password.hash(input.password),
 		});
 	}
+
 	const instance_admin = await claim_instance_admin(auth, user.id);
+
 	const organization = await context.adapter.findOne<OrganizationRow>(
 		{
 			model: 'organization',
 			where: [{ field: 'slug', value: input.tenant_slug }],
 		},
 	);
+
 	if (!organization) {
 		await auth.api.createOrganization({
 			body: {
@@ -196,6 +216,7 @@ export async function add_user_to_tenant(
 				userId: user.id,
 			},
 		});
+
 		return {
 			user_created,
 			instance_admin,
@@ -203,6 +224,7 @@ export async function add_user_to_tenant(
 			role: 'owner',
 		};
 	}
+
 	const existing = await context.adapter.findOne<MemberRow>({
 		model: 'member',
 		where: [
@@ -210,6 +232,7 @@ export async function add_user_to_tenant(
 			{ field: 'userId', value: user.id },
 		],
 	});
+
 	if (existing) {
 		return {
 			user_created,
@@ -218,6 +241,7 @@ export async function add_user_to_tenant(
 			role: existing.role,
 		};
 	}
+
 	await auth.api.addMember({
 		body: {
 			userId: user.id,
@@ -225,6 +249,7 @@ export async function add_user_to_tenant(
 			role: input.role,
 		},
 	});
+
 	return {
 		user_created,
 		instance_admin,
@@ -241,12 +266,15 @@ export async function list_tenant_members(
 	tenant_id: string,
 ): Promise<TenantMember[]> {
 	const { adapter } = await auth.$context;
+
 	const members = await adapter.findMany<MemberRow>({
 		model: 'member',
 		where: [{ field: 'organizationId', value: tenant_id }],
 		sortBy: { field: 'createdAt', direction: 'asc' },
 	});
+
 	if (!members.length) return [];
+
 	const users = await adapter.findMany<UserRow>({
 		model: 'user',
 		where: [
@@ -257,7 +285,9 @@ export async function list_tenant_members(
 			},
 		],
 	});
+
 	const emails = new Map(users.map((user) => [user.id, user.email]));
+
 	return members.flatMap((member) =>
 		is_role(member.role)
 			? [
@@ -287,6 +317,7 @@ export async function set_active_tenant(
 			headers: request_headers,
 			returnHeaders: true,
 		});
+
 		return cookies_from(headers);
 	} catch (failure) {
 		if (failure instanceof APIError) return null;

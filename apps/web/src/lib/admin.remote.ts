@@ -27,6 +27,7 @@ import type {
 import * as v from 'valibot';
 
 const roles: Role[] = ['owner', 'admin', 'member', 'viewer'];
+
 const resources: Resource[] = [
 	'agent',
 	'workflow',
@@ -36,6 +37,7 @@ const resources: Resource[] = [
 	'audit',
 	'billing',
 ];
+
 const actions: Action[] = [
 	'view',
 	'create',
@@ -58,6 +60,7 @@ export const get_usage = query(
 	v.pipe(v.string(), v.maxLength(64)),
 	(time_zone) => {
 		const membership = admin_membership();
+
 		return get_usage_overview(db, membership.tenant_id, time_zone);
 	},
 );
@@ -65,6 +68,7 @@ export const get_usage = query(
 /** What each role may do with each resource, for display. */
 export const get_permission_matrix = query(() => {
 	const membership = admin_membership();
+
 	return {
 		roles,
 		matrix: resources.map((resource) => ({
@@ -85,6 +89,7 @@ export const get_permission_matrix = query(() => {
 /** Members of the active tenant, oldest first. */
 export const get_members = query(() => {
 	const membership = admin_membership();
+
 	return list_members(auth(), membership.tenant_id);
 });
 
@@ -95,6 +100,7 @@ export const get_connections = query(() => {
 		'view:connection',
 		{ redirect_to_sign_in: false },
 	);
+
 	return list_tenant_connections(db, membership.tenant_id);
 });
 
@@ -124,6 +130,7 @@ export const get_models = query(() => {
 		'view:connection',
 		{ redirect_to_sign_in: false },
 	);
+
 	return list_tenant_models(db, membership.tenant_id);
 });
 
@@ -164,6 +171,7 @@ const instance_admin = () =>
 /** The instance's settings and its sandbox host's last check. */
 export const get_instance = query(() => {
 	instance_admin();
+
 	return get_instance_settings(db);
 });
 

@@ -9,11 +9,13 @@ const pool = create_auth_pool(
 	process.env.WERKER_AUTH_DATABASE_URL ??
 		local_auth_url(process.env.POSTGRES_PORT),
 );
+
 try {
 	const { compileMigrations: compile_migrations } =
 		await getMigrations(
 			auth_options({ pool, secret: undefined, base_url: undefined }),
 		);
+
 	console.log(await compile_migrations());
 } finally {
 	await pool.end();

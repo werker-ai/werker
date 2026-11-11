@@ -15,10 +15,12 @@ vi.mock('@werkerai/db', async (original) => ({
 	record_schedule_run: vi.fn(),
 	save_schedule: vi.fn(),
 }));
+
 vi.mock('./runs.ts', async (original) => ({
 	...(await original<typeof import('./runs.ts')>()),
 	queue_run: vi.fn(),
 }));
+
 vi.mock('./connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
@@ -26,6 +28,7 @@ vi.mock('./connections.ts', () => ({
 const db = {} as Database;
 const tenant_id = '00000000-0000-4000-8000-00000000000a';
 const workflow_id = '00000000-0000-4000-8000-000000000003';
+
 const schedule: ScheduleInput = {
 	model_id: 'model',
 	every: 'day',
@@ -35,6 +38,7 @@ const schedule: ScheduleInput = {
 	time_zone: 'Europe/London',
 	enabled: true,
 };
+
 const due = (id: string, target: Partial<db_api.DueSchedule>) => ({
 	schedule_id: id,
 	schedule_tenant_id: tenant_id,

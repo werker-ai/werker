@@ -9,6 +9,7 @@ export {
 	type NotificationHandler,
 	type Queryable,
 } from './client.ts';
+
 export {
 	insert_connection,
 	list_capability_bindings,
@@ -17,6 +18,7 @@ export {
 	upsert_capability_binding,
 	type BoundConnection,
 } from './connections.ts';
+
 export {
 	connection_tenants,
 	list_allowed_models,
@@ -29,7 +31,9 @@ export {
 	type ConnectionModels,
 	type ModelCheckConnection,
 } from './models.ts';
+
 export { read_run_overview } from './run-overview.ts';
+
 export {
 	get_run_file,
 	list_step_results,
@@ -38,6 +42,7 @@ export {
 	save_step_report,
 	type StepFileInput,
 } from './run-results.ts';
+
 export {
 	answer_run,
 	cancel_run,
@@ -64,6 +69,7 @@ export {
 	type InstanceSettings,
 	type RunForExecution,
 } from './runs.ts';
+
 export {
 	claim_due_schedule,
 	delete_schedule,
@@ -73,12 +79,15 @@ export {
 	type DueSchedule,
 	type ScheduleTarget,
 } from './schedules.ts';
+
 export { tenant_id_by_name } from './tenants.ts';
+
 export {
 	list_run_usage,
 	read_usage_overview,
 	save_run_usage,
 } from './usage.ts';
+
 export {
 	discard_agent_equipment,
 	get_agent,

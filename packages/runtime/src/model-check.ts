@@ -34,16 +34,19 @@ export async function check_tenant_models(
 	)) {
 		if (!adapter_lists_models(connection.adapter)) continue;
 		let result: { model_ids: string[] } | { error: string };
+
 		try {
 			if (!connection.secret_id || !connection.sealed) {
 				throw new Error('The connection has no key');
 			}
+
 			// Decrypted only for this request; never stored or logged.
 			const key = open_secret(
 				master_key,
 				connection.sealed,
 				secret_context(tenant_id, connection.secret_id),
 			);
+
 			result = {
 				model_ids: await fetch_available_models({
 					adapter: connection.adapter,
@@ -54,6 +57,7 @@ export async function check_tenant_models(
 		} catch (error) {
 			result = { error: message_of(error) };
 		}
+
 		await save_connection_models(
 			db,
 			tenant_id,
@@ -79,6 +83,7 @@ export async function start_model_checks(db: Db, master_key: Buffer) {
 				`models check failed for tenant ${tenant_id}: ${message_of(error)}`,
 			),
 		);
+
 	const check_all = async () => {
 		try {
 			for (const tenant_id of await connection_tenants(db)) {
@@ -88,6 +93,7 @@ export async function start_model_checks(db: Db, master_key: Buffer) {
 			console.error(`models check failed: ${message_of(error)}`);
 		}
 	};
+
 	const unlisten = await db.listen(
 		models_check_channel,
 		(tenant_id) => {
@@ -95,8 +101,10 @@ export async function start_model_checks(db: Db, master_key: Buffer) {
 			void (tenant_id ? check(tenant_id) : check_all());
 		},
 	);
+
 	const timer = setInterval(() => void check_all(), check_all_ms);
 	void check_all();
+
 	return () => {
 		clearInterval(timer);
 		unlisten();

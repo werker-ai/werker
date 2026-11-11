@@ -17,8 +17,10 @@ export function sort_rows<Row>(
 	direction: SortDirection,
 ) {
 	const value = column?.sort;
+
 	if (!value) return rows;
 	const sign = direction === 'ascending' ? 1 : -1;
+
 	return rows
 		.map((row) => ({ row, key: value(row) }))
 		.sort((a, b) =>

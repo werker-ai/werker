@@ -14,15 +14,19 @@ import {
  */
 export async function dev_sign_in(event: RequestEvent) {
 	await ensure_dev_user(auth());
+
 	const session_cookies = await sign_in_email(
 		auth(),
 		event.request.headers,
 		{ email: dev_user.email, password: dev_user.password },
 	);
+
 	if (!session_cookies) return null;
+
 	for (const cookie of session_cookies) {
 		event.cookies.set(cookie.name, cookie.value, cookie.options);
 	}
+
 	const headers = new Headers(event.request.headers);
 	headers.set(
 		'cookie',
@@ -33,5 +37,6 @@ export async function dev_sign_in(event: RequestEvent) {
 			)
 			.join('; '),
 	);
+
 	return current_user(auth(), headers);
 }

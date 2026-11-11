@@ -18,6 +18,7 @@
 
 	// The palette opens /new?q=… with the text already typed.
 	const typed = page.url.searchParams.get('q');
+
 	if (typed) queue_run.fields.description.set(typed);
 </script>
 

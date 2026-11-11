@@ -43,9 +43,12 @@ export function run_plan(
 			error: string | null;
 		}
 	>();
+
 	let generating = false;
+
 	const step = (index: number, name: string) => {
 		let found = steps.get(index);
+
 		if (!found) {
 			found = {
 				name,
@@ -56,22 +59,28 @@ export function run_plan(
 			};
 			steps.set(index, found);
 		}
+
 		return found;
 	};
 
 	for (const { data } of events) {
 		if (!data) continue;
+
 		if (data.type === 'generating') {
 			generating = true;
 		} else if (data.type === 'generated') {
 			generating = false;
+
 			for (const [index, planned] of data.steps.entries())
 				step(index, planned.name).instructions = planned.instructions;
 		} else if (data.type === 'step') {
 			const found = step(data.index, data.name);
+
 			const running =
 				data.change === 'started' || data.change === 'resumed';
+
 			found.state = running ? 'running' : data.change;
+
 			// A step that starts again (after an answer) clears what it
 			// asked; failing or asking records why.
 			if (data.change === 'failed' || data.change === 'needs_input')
@@ -89,12 +98,14 @@ export function run_plan(
 		status === 'cancelled'
 	) {
 		generating = false;
+
 		for (const found of steps.values())
 			if (
 				found.state === 'running' ||
 				(status === 'cancelled' && found.state === 'needs_input')
 			) {
 				found.state = status;
+
 				if (status === 'cancelled') found.error = null;
 			}
 	}

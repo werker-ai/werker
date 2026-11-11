@@ -17,6 +17,7 @@
 		needs_input: MessageCircleQuestionMarkIcon,
 		cancelled: CircleDashedIcon,
 	};
+
 	const colours: Record<StepState, string> = {
 		pending: 'text-muted-foreground',
 		running: 'animate-spin text-foreground',

@@ -26,6 +26,7 @@ export async function get_schedule(
 	target: ScheduleTarget,
 ) {
 	if (!valid_target(target)) return null;
+
 	return db_get_schedule(db, tenant_id, target);
 }
 
@@ -43,21 +44,28 @@ export type ScheduleInput = Pick<
 /** What is wrong with a schedule, as sentences; empty when it is fine. */
 export function schedule_problems(schedule: ScheduleInput) {
 	const problems: string[] = [];
+
 	const whole = (value: number, most: number) =>
 		Number.isInteger(value) && value >= 0 && value <= most;
+
 	if (!['hour', 'day', 'week'].includes(schedule.every))
 		problems.push('Choose every hour, day or week.');
+
 	if (!whole(schedule.minute, 59))
 		problems.push('The minute must be from 0 to 59.');
+
 	if (!whole(schedule.hour, 23))
 		problems.push('The hour must be from 0 to 23.');
+
 	if (!whole(schedule.weekday, 6))
 		problems.push('Choose a day of the week.');
+
 	try {
 		new Intl.DateTimeFormat('en', { timeZone: schedule.time_zone });
 	} catch {
 		problems.push(`Unknown time zone ${schedule.time_zone}.`);
 	}
+
 	return problems;
 }
 
@@ -74,9 +82,12 @@ export async function save_schedule(
 	schedule: ScheduleInput,
 ) {
 	const problems = schedule_problems(schedule);
+
 	if (problems.length) throw new TypeError(problems.join(' '));
+
 	if (!valid_target(target)) return null;
 	await run_model_connection(db, tenant_id, schedule.model_id);
+
 	return db_save_schedule(db, tenant_id, target, schedule);
 }
 
@@ -87,6 +98,7 @@ export async function delete_schedule(
 	target: ScheduleTarget,
 ) {
 	if (!valid_target(target)) return false;
+
 	return db_delete_schedule(db, tenant_id, target);
 }
 
@@ -99,10 +111,13 @@ export async function delete_schedule(
  */
 export async function run_due_schedules(db: Db) {
 	let queued = 0;
+
 	for (;;) {
 		const due = await claim_due_schedule(db);
+
 		if (!due) return queued;
 		const tenant_id = due.schedule_tenant_id;
+
 		try {
 			const run_id = await queue_run(db, tenant_id, {
 				model_id: due.schedule_model_id,
@@ -110,6 +125,7 @@ export async function run_due_schedules(db: Db) {
 					? { workflow_id: due.schedule_workflow_id }
 					: { agent_id: due.schedule_agent_id ?? '' }),
 			});
+
 			await record_schedule_run(db, tenant_id, due.schedule_id, {
 				run_id,
 			});
@@ -132,11 +148,14 @@ export function start_scheduler(
 	options: { interval_ms?: number } = {},
 ) {
 	let checking = false;
+
 	const check = async () => {
 		if (checking) return;
 		checking = true;
+
 		try {
 			const queued = await run_due_schedules(db);
+
 			if (queued) console.log(`scheduler queued ${queued} runs`);
 		} catch (error) {
 			console.error(
@@ -146,10 +165,13 @@ export function start_scheduler(
 			checking = false;
 		}
 	};
+
 	const timer = setInterval(
 		() => void check(),
 		options.interval_ms ?? 30_000,
 	);
+
 	void check();
+
 	return () => clearInterval(timer);
 }

@@ -47,10 +47,13 @@ export function add_connection(
 	},
 ) {
 	const key = input.key?.trim();
+
 	if (input.key !== undefined && !key) {
 		throw new TypeError('The key is empty.');
 	}
+
 	const secret_id = randomUUID();
+
 	return insert_connection(db, tenant_id, {
 		adapter: input.adapter,
 		base_url: input.base_url ?? null,
@@ -97,15 +100,19 @@ export async function bind_capability(
 	},
 ) {
 	const rule = bindable[input.capability];
+
 	if (!rule) {
 		throw new TypeError(
 			`Unknown capability ${input.capability}; known: ${Object.keys(bindable).join(', ')}.`,
 		);
 	}
+
 	const connection = (await list_connections(db, tenant_id)).find(
 		(candidate) => candidate.id === input.connection_id,
 	);
+
 	if (!connection) throw new TypeError('Unknown connection.');
+
 	if (rule.model_type) {
 		if (
 			!input.model_id ||
@@ -124,10 +131,12 @@ export async function bind_capability(
 			`${input.capability} needs one of: ${rule.adapters.join(', ')}.`,
 		);
 	}
+
 	const [name, version] = input.capability.split('@') as [
 		string,
 		string,
 	];
+
 	await upsert_capability_binding(db, tenant_id, {
 		name,
 		version,
@@ -161,14 +170,17 @@ export async function list_tenant_models(
 		list_connection_models(db, tenant_id),
 		list_allowed_models(db, tenant_id),
 	]);
+
 	const restricted = allowed_ids.length > 0;
 	const allowed = new Set(allowed_ids);
 	const models = new Map<string, TenantModel>();
+
 	for (const connection of connections) {
 		// No models from a check that worked: availability is unknown.
 		const available = connection.model_ids.length
 			? new Set(connection.model_ids)
 			: null;
+
 		for (const model of adapter_chat_models(connection.adapter)) {
 			const entry: TenantModel = {
 				id: model.id,
@@ -178,7 +190,9 @@ export async function list_tenant_models(
 				available: available ? available.has(model.id) : null,
 				allowed: !restricted || allowed.has(model.id),
 			};
+
 			const earlier = models.get(model.id);
+
 			if (
 				!earlier ||
 				(earlier.available === false && entry.available !== false)
@@ -187,6 +201,7 @@ export async function list_tenant_models(
 			}
 		}
 	}
+
 	return {
 		checks: connections
 			.filter((connection) =>
@@ -216,6 +231,7 @@ export async function list_run_models(
 	tenant_id: string,
 ): Promise<RunModel[]> {
 	const { models } = await list_tenant_models(db, tenant_id);
+
 	return models
 		.filter(usable)
 		.map(({ id, label, adapter }) => ({ id, label, adapter }));
@@ -229,18 +245,22 @@ export async function run_model_connection(
 ) {
 	const { models } = await list_tenant_models(db, tenant_id);
 	const model = models.find((candidate) => candidate.id === model_id);
+
 	if (!model)
 		throw new TypeError(`No connection offers model ${model_id}.`);
+
 	if (model.available === false) {
 		throw new TypeError(
 			`The ${model.adapter} key cannot use model ${model_id}.`,
 		);
 	}
+
 	if (!model.allowed) {
 		throw new TypeError(
 			`Model ${model_id} is not allowed in this tenant.`,
 		);
 	}
+
 	return model.connection_id;
 }
 
@@ -256,15 +276,19 @@ export async function set_allowed_models(
 	if (!model_ids.length) {
 		throw new TypeError('Allow at least one model, or allow all.');
 	}
+
 	const { models } = await list_tenant_models(db, tenant_id);
+
 	for (const id of model_ids) {
 		const model = models.find((candidate) => candidate.id === id);
+
 		if (!model || model.available === false) {
 			throw new TypeError(
 				`Model ${id} is not available to this tenant.`,
 			);
 		}
 	}
+
 	await replace_allowed_models(db, tenant_id, model_ids);
 }
 

@@ -17,7 +17,9 @@ export function filter_rows<Row>(
 	const active = columns.filter(
 		(column) => column.filter && filters[column.key]?.length,
 	);
+
 	if (!active.length) return rows;
+
 	return rows.filter((row) =>
 		active.every((column) =>
 			filters[column.key].includes(value_of(column, row)),
@@ -37,24 +39,30 @@ export function filter_options<Row>(
 		string,
 		{ value: string; count: number; row: Row }
 	>();
+
 	for (const row of rows) {
 		const value = value_of(column, row);
 		const option = options.get(value);
+
 		if (option) option.count += 1;
 		else options.set(value, { value, count: 1, row });
 	}
+
 	const list = [...options.values()];
 	const sort = column.sort;
+
 	const compare = (
 		a: (typeof list)[number],
 		b: (typeof list)[number],
 	) => {
 		const x = sort?.(a.row) ?? a.value;
 		const y = sort?.(b.row) ?? b.value;
+
 		return typeof x === 'number' && typeof y === 'number'
 			? x - y
 			: String(x).localeCompare(String(y), 'en-GB');
 	};
+
 	return list
 		.sort(compare)
 		.map(({ value, count }) => ({ value, count }));
@@ -70,11 +78,14 @@ export function search_rows<Row>(
 		.toLocaleLowerCase('en-GB')
 		.split(/\s+/)
 		.filter(Boolean);
+
 	if (!words.length) return rows;
+
 	return rows.filter((row) => {
 		const haystack = columns
 			.flatMap((column) => {
 				const sorted = column.sort?.(row);
+
 				return [
 					column.text?.(row),
 					column.filter?.(row),
@@ -84,6 +95,7 @@ export function search_rows<Row>(
 			.filter(Boolean)
 			.join(' ')
 			.toLocaleLowerCase('en-GB');
+
 		return words.every((word) => haystack.includes(word));
 	});
 }

@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 const typesafe = classify_implementations.find(
 	(implementation) => implementation.adapter === 'typesafe',
 )!;
+
 const connection = { id: 'c1', adapter: 'typesafe' };
 
 test('classify@1 needs a key and a bound classifier model', () => {

@@ -64,12 +64,14 @@ test('announces runs that finished, failed or need input', () => {
 		run({ id: 'c' }),
 		run({ id: 'd' }),
 	];
+
 	const after = [
 		run({ id: 'a', status: 'done' }),
 		run({ id: 'b', status: 'failed' }),
 		run({ id: 'c', status: 'needs_input' }),
 		run({ id: 'd' }),
 	];
+
 	expect(
 		run_notices(before, after).map(({ kind, run }) => [run.id, kind]),
 	).toEqual([
@@ -84,11 +86,13 @@ test('does not announce stops, restarts or runs not seen before', () => {
 		run({ id: 'a' }),
 		run({ id: 'b', status: 'needs_input' }),
 	];
+
 	const after = [
 		run({ id: 'a', status: 'cancelled' }),
 		run({ id: 'b', status: 'queued' }),
 		run({ id: 'new', status: 'done' }),
 	];
+
 	expect(run_notices(before, after)).toEqual([]);
 });
 

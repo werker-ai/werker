@@ -6,6 +6,7 @@ function pushed<T>() {
 	let push: (value: T) => void = () => {};
 	let fail: (error: unknown) => void = () => {};
 	const stopped = vi.fn();
+
 	const start = vi.fn(async function* (signal: AbortSignal) {
 		const queue: T[] = [];
 		let failure: { error: unknown } | undefined;
@@ -14,25 +15,30 @@ function pushed<T>() {
 			queue.push(value);
 			wake?.();
 		};
+
 		fail = (error) => {
 			failure = { error };
 			wake?.();
 		};
+
 		signal.addEventListener('abort', () => {
 			stopped();
 			wake?.();
 		});
+
 		while (!signal.aborted) {
 			if (queue.length) {
 				yield queue.shift()!;
 				continue;
 			}
+
 			if (failure) throw failure.error;
 			await new Promise<void>((resolve) => {
 				wake = resolve;
 			});
 		}
 	});
+
 	return {
 		start,
 		stopped,

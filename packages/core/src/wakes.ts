@@ -20,26 +20,32 @@ export async function* wakes(
 	const { signal, fallback_ms = 30_000, settle_ms = 75 } = options;
 	let woken = false;
 	let release: (() => void) | undefined;
+
 	const wake = () => {
 		woken = true;
 		release?.();
 	};
+
 	// Subscribe before the first yield: nothing published between the
 	// first read and listening is missed.
 	const unsubscribe = await subscribe(wake);
 	const fallback = setInterval(wake, fallback_ms);
 	signal?.addEventListener('abort', wake, { once: true });
+
 	try {
 		while (!signal?.aborted) {
 			woken = false;
 			yield;
+
 			if (!woken) {
 				await new Promise<void>((resolve) => {
 					release = resolve;
 				});
 				release = undefined;
 			}
+
 			if (signal?.aborted) return;
+
 			if (settle_ms > 0)
 				await new Promise((resolve) =>
 					setTimeout(resolve, settle_ms),

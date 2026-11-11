@@ -29,12 +29,15 @@ import * as v from 'valibot';
  */
 export const watch_runs = query.live(async function* () {
 	const event = getRequestEvent();
+
 	const membership = require_permission(event, 'view:run', {
 		redirect_to_sign_in: false,
 	});
+
 	const feed = follow_runs(db, membership.tenant_id, {
 		signal: event.request.signal,
 	});
+
 	for await (const runs of while_permitted(
 		event,
 		membership,
@@ -58,6 +61,7 @@ export const get_run_overview = query(
 			'view:run',
 			{ redirect_to_sign_in: false },
 		);
+
 		return core_get_run_overview(db, membership.tenant_id, time_zone);
 	},
 );
@@ -71,8 +75,11 @@ export const get_run = query(v.string(), async (id) => {
 			redirect_to_sign_in: false,
 		},
 	);
+
 	const run = await core_get_run(db, membership.tenant_id, id);
+
 	if (!run) error(404, 'Not found');
+
 	return run;
 });
 
@@ -88,7 +95,9 @@ export const get_run_workflow = query(v.string(), async (id) => {
 			redirect_to_sign_in: false,
 		},
 	);
+
 	if (!/^[0-9a-f-]{36}$/i.test(id)) error(404, 'Not found');
+
 	return core_get_run_workflow(db, membership.tenant_id, id);
 });
 
@@ -105,6 +114,7 @@ export const get_run_models = query(() => {
 			redirect_to_sign_in: false,
 		},
 	);
+
 	return list_run_models(db, membership.tenant_id);
 });
 
@@ -117,10 +127,12 @@ export const get_capabilities = query(async () => {
 			redirect_to_sign_in: false,
 		},
 	);
+
 	const [connections, settings] = await Promise.all([
 		list_tenant_connections(db, membership.tenant_id),
 		get_instance_settings(db),
 	]);
+
 	// The shell comes with the instance's sandbox host.
 	return [
 		...new Set([
@@ -142,7 +154,9 @@ export const queue_run = form(
 			'run:workflow',
 			{ redirect_to_sign_in: false },
 		);
+
 		let run_id: string;
+
 		try {
 			run_id = await core_queue_run(db, membership.tenant_id, {
 				model_id,
@@ -152,6 +166,7 @@ export const queue_run = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
 		redirect(303, `/runs/${run_id}`);
 	},
 );
@@ -163,13 +178,16 @@ export const rerun_run = command(v.string(), async (id) => {
 		'view:run',
 		{ redirect_to_sign_in: false },
 	);
+
 	const run = await core_get_run(db, membership.tenant_id, id);
+
 	if (!run) error(404, 'Not found');
 	require_permission(
 		getRequestEvent(),
 		run.is_workflow ? 'run:workflow' : 'run:agent',
 		{ redirect_to_sign_in: false },
 	);
+
 	try {
 		return await core_rerun_run(db, membership.tenant_id, id);
 	} catch (failure) {
@@ -185,6 +203,7 @@ export const cancel_run = command(v.string(), async (id) => {
 		'update:run',
 		{ redirect_to_sign_in: false },
 	);
+
 	if (!(await core_cancel_run(db, membership.tenant_id, id)))
 		error(409, runs_copy.inactive);
 	// Lists of runs follow the database (watch_runs).
@@ -198,6 +217,7 @@ export const get_run_steps = query(v.string(), async (id) => {
 		'view:run',
 		{ redirect_to_sign_in: false },
 	);
+
 	return list_step_results(db, membership.tenant_id, id);
 });
 
@@ -208,6 +228,7 @@ export const get_files = query(() => {
 		'view:run',
 		{ redirect_to_sign_in: false },
 	);
+
 	return list_files(db, membership.tenant_id);
 });
 
@@ -218,6 +239,7 @@ export const get_run_usage = query(v.string(), (id) => {
 		'view:run',
 		{ redirect_to_sign_in: false },
 	);
+
 	return core_get_run_usage(db, membership.tenant_id, id);
 });
 
@@ -233,7 +255,9 @@ export const answer_run = form(
 			'run:workflow',
 			{ redirect_to_sign_in: false },
 		);
+
 		let answered: boolean;
+
 		try {
 			answered = await core_answer_run(
 				db,
@@ -245,6 +269,7 @@ export const answer_run = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
 		if (!answered) error(404, 'Not found');
 		void get_run(run_id).refresh();
 	},

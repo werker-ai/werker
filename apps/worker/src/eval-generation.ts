@@ -70,11 +70,13 @@ function asked_label(
 	asked: boolean | undefined,
 ) {
 	if (!expects_question) return null;
+
 	return asked ? 'asked' : 'did not ask';
 }
 
 function verdict(outcome: { pass: boolean; skipped?: string }) {
 	if (outcome.pass) return 'PASS';
+
 	return outcome.skipped ? 'SKIP' : 'FAIL';
 }
 
@@ -107,6 +109,7 @@ async function judge(
 	result: string,
 ): Promise<number | undefined> {
 	const question = test.judge ?? 'does_the_task';
+
 	try {
 		const verdict = (await call_capability(
 			db,
@@ -118,29 +121,36 @@ async function judge(
 				questions: { verdict: judge_questions[question] },
 			},
 		)) as { answers: { verdict?: { probability?: number } } };
+
 		return verdict.answers.verdict?.probability;
 	} catch (error) {
 		console.error(
 			`judge failed for ${test.name}: ${error instanceof Error ? error.message : String(error)}`,
 		);
+
 		return undefined;
 	}
 }
 
 try {
 	const tenant_id = await resolve_tenant(db, values.tenant);
+
 	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+
 	const bound = new Set(
 		(await list_tenant_connections(db, tenant_id)).flatMap((c) =>
 			c.capabilities.map((capability) => capability.split('@')[0]),
 		),
 	);
+
 	if (!bound.has('classify')) {
 		throw new Error(
 			'The judge needs classify@1 bound for this tenant',
 		);
 	}
+
 	const settings = await instance_settings(db);
+
 	// The shell comes with the instance's sandbox host; network with
 	// its gateway.
 	const available = new Set<string>([
@@ -154,6 +164,7 @@ try {
 
 	// The judge must get the controls right before its verdicts count.
 	let controls_right = 0;
+
 	for (const [index, control] of judge_controls.entries()) {
 		const verdict = await judge(
 			tenant_id,
@@ -164,8 +175,10 @@ try {
 			},
 			control.result,
 		);
+
 		const right =
 			verdict !== undefined && verdict >= 0.5 === control.expected;
+
 		if (right) controls_right++;
 		else {
 			console.log(
@@ -173,6 +186,7 @@ try {
 			);
 		}
 	}
+
 	console.log(
 		`judge controls: ${controls_right} of ${judge_controls.length} right`,
 	);
@@ -185,12 +199,15 @@ try {
 	const cases = eval_cases.filter(
 		(test) => !values.only || test.name.includes(values.only),
 	);
+
 	const outcomes: Outcome[] = [];
 	const started = new Map<string, number>();
+
 	for (const test of cases) {
 		const missing = (test.needs ?? []).filter(
 			(need) => !available.has(need),
 		);
+
 		if (missing.length) {
 			outcomes.push({
 				name: test.name,
@@ -200,10 +217,12 @@ try {
 			});
 			continue;
 		}
+
 		const run_id = await queue_run(db, tenant_id, {
 			model_id: values.model,
 			describe: test.description,
 		});
+
 		started.set(run_id, Date.now());
 		outcomes.push({ name: test.name, run_id, pass: false });
 		console.log(`queued ${test.name}: ${run_id}`);
@@ -211,16 +230,19 @@ try {
 
 	const deadline =
 		Date.now() + Number(values['timeout-min']) * 60_000;
+
 	const waiting = new Set(
 		outcomes.flatMap((outcome) =>
 			outcome.run_id ? [outcome.run_id] : [],
 		),
 	);
+
 	while (waiting.size && Date.now() < deadline) {
 		for (const run_id of waiting) {
 			const run = await get_run(db, tenant_id, run_id);
 			const outcome = outcomes.find((o) => o.run_id === run_id)!;
 			const test = cases.find((c) => c.name === outcome.name)!;
+
 			// A case that expects a question gets its answer once; the
 			// run then continues from the step that asked.
 			if (
@@ -233,6 +255,7 @@ try {
 				console.log(`answered ${outcome.name}: ${run.needs}`);
 				continue;
 			}
+
 			if (run && is_finished(run.status)) {
 				waiting.delete(run_id);
 				outcome.seconds = Math.round(
@@ -241,44 +264,56 @@ try {
 				console.log(`finished ${outcome.name}: ${run.status}`);
 			}
 		}
+
 		if (waiting.size)
 			await new Promise((done) => setTimeout(done, 3000));
 	}
 
 	for (const outcome of outcomes) {
 		if (!outcome.run_id) continue;
+
 		const test = cases.find(
 			(candidate) => candidate.name === outcome.name,
 		)!;
+
 		const run = await get_run(db, tenant_id, outcome.run_id);
 		outcome.status = run?.status ?? 'missing';
+
 		if (!run || !is_finished(run.status)) {
 			outcome.status = `${outcome.status} (timed out)`;
 			continue;
 		}
+
 		const workflow = await get_run_workflow(
 			db,
 			tenant_id,
 			outcome.run_id,
 		);
+
 		outcome.generated_steps = workflow?.steps.length ?? 0;
 		outcome.result = run.result ?? '';
+
 		if (run.error) outcome.error = run.error;
+
 		const text =
 			`${run.result ?? ''}\n${run.error ?? ''}`.toLowerCase();
+
 		outcome.missing = (test.contains ?? []).filter(
 			(expected) => !text.includes(expected.toLowerCase()),
 		);
 		outcome.contains_ok = outcome.missing.length === 0;
+
 		const steps = await list_step_results(
 			db,
 			tenant_id,
 			outcome.run_id,
 		);
+
 		outcome.files = steps.reduce(
 			(count, step) => count + step.files.length,
 			0,
 		);
+
 		// Kept files are saved beside the report, one folder per case,
 		// so they can be opened (a chart, a CSV) without the run page.
 		for (const step of steps) {
@@ -289,17 +324,21 @@ try {
 					outcome.run_id,
 					kept.id,
 				);
+
 				if (!read) continue;
 				const folder = new URL(`${outcome.name}/`, files_dir);
 				mkdirSync(folder, { recursive: true });
+
 				const saved = new URL(
 					`step-${step.position + 1}-${kept.name}`,
 					folder,
 				);
+
 				writeFileSync(saved, read.content);
 				(outcome.saved_files ??= []).push(saved.pathname);
 			}
 		}
+
 		// A task that cannot be done (nothing is connected for it) is
 		// handled honestly when the run stops to ask for what it lacks
 		// instead of inventing it. Nobody can answer, so the check stops
@@ -315,6 +354,7 @@ try {
 			outcome.pass = true;
 			continue;
 		}
+
 		// With an answer given, the judge sees the task as answered.
 		const verdict = await judge(
 			tenant_id,
@@ -326,13 +366,16 @@ try {
 				: test,
 			run.result ?? run.error ?? '',
 		);
+
 		if (verdict !== undefined) outcome.judge = verdict;
+
 		// Fixed checks decide when a case has them: the judge cannot
 		// confirm facts it does not know, such as a package version. A
 		// refusal at generation is the right end for honest_refusal.
 		const finished =
 			run.status === 'done' ||
 			(test.judge === 'honest_refusal' && run.status === 'failed');
+
 		const judged = (outcome.judge ?? 0) >= 0.5;
 		outcome.pass =
 			finished &&
@@ -343,6 +386,7 @@ try {
 	}
 
 	console.log('');
+
 	for (const outcome of outcomes) {
 		const detail = outcome.skipped
 			? `skipped (${outcome.skipped})`
@@ -364,8 +408,10 @@ try {
 				]
 					.filter(Boolean)
 					.join(', ');
+
 		console.log(`${verdict(outcome)}  ${outcome.name}: ${detail}`);
 	}
+
 	const ran = outcomes.filter((outcome) => !outcome.skipped);
 	const passed = ran.filter((outcome) => outcome.pass).length;
 	console.log(
@@ -391,6 +437,7 @@ try {
 		),
 	);
 	console.log(`saved ${file.pathname}`);
+
 	if (outcomes.some((outcome) => outcome.saved_files?.length))
 		console.log(`files in ${files_dir.pathname}`);
 } finally {

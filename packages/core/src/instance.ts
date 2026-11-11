@@ -19,11 +19,14 @@ export function check_instance_settings(
 	change: Partial<InstanceSettings>,
 ): Partial<InstanceSettings> {
 	const clean: Partial<InstanceSettings> = { ...change };
+
 	const whole = (key: keyof InstanceSettings, value: unknown) => {
 		if (value === null) return;
+
 		if (!Number.isInteger(value) || (value as number) < 1)
 			throw new TypeError(`${key} must be a whole number above 0.`);
 	};
+
 	for (const key of [
 		'worker_concurrency',
 		'default_tenant_run_limit',
@@ -33,27 +36,34 @@ export function check_instance_settings(
 	] as const) {
 		if (key in change) whole(key, change[key]);
 	}
+
 	if (change.worker_concurrency === null)
 		throw new TypeError('worker_concurrency is required.');
+
 	if (
 		change.sandbox_cpus !== undefined &&
 		change.sandbox_cpus !== null &&
 		!(change.sandbox_cpus > 0)
 	)
 		throw new TypeError('sandbox_cpus must be above 0.');
+
 	if (change.sandbox_host !== undefined) {
 		const host = change.sandbox_host?.trim() || null;
+
 		if (host && !host_pattern.test(host))
 			throw new TypeError(
 				'The sandbox host must look like ssh://user@host, tcp://host:port or unix:///path.',
 			);
 		clean.sandbox_host = host;
 	}
+
 	if (change.sandbox_image !== undefined) {
 		const image = change.sandbox_image.trim();
+
 		if (!image) throw new TypeError('An image is required.');
 		clean.sandbox_image = image;
 	}
+
 	if (change.sandbox_allowed_hosts) {
 		const hosts = [
 			...new Set(
@@ -62,15 +72,18 @@ export function check_instance_settings(
 					.filter(Boolean),
 			),
 		];
+
 		const wrong = hosts.find(
 			(host) => !allowed_host_pattern.test(host),
 		);
+
 		if (wrong)
 			throw new TypeError(
 				`${wrong} is not a host name (such as api.example.com, or .example.com for its subdomains).`,
 			);
 		clean.sandbox_allowed_hosts = hosts;
 	}
+
 	return clean;
 }
 

@@ -18,6 +18,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	insert_run: vi.fn(),
 	cancel_run: vi.fn(),
 }));
+
 vi.mock('./connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
@@ -26,6 +27,7 @@ const db = {} as Database;
 const run_id = '00000000-0000-4000-8000-000000000001';
 const agent_id = '00000000-0000-4000-8000-000000000002';
 const workflow_id = '00000000-0000-4000-8000-000000000003';
+
 const run = {
 	id: run_id,
 	model_id: 'model',
@@ -47,6 +49,7 @@ const run = {
 	error: null,
 	needs: 'Which website?',
 };
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(db_api.get_run).mockResolvedValue(run);
@@ -60,6 +63,7 @@ test('reruns the current saved workflow, not its old description or snapshot', a
 	const snapshot = {
 		steps: [{ name: 'Updated', instructions: 'The edited task' }],
 	};
+
 	vi.mocked(db_api.workflow_snapshot).mockResolvedValue({
 		name: 'Report',
 		description: 'Edited description',
@@ -148,6 +152,7 @@ test('old explicit workflows retain their agent snapshot when repeated', async (
 			agent: { name: 'Writer', instructions: 'Role' },
 		},
 	];
+
 	vi.mocked(db_api.get_run).mockResolvedValue({
 		...run,
 		workflow_id: null,

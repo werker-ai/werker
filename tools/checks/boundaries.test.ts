@@ -17,6 +17,7 @@ function fixture(
 ) {
 	const root = mkdtempSync(join(tmpdir(), 'werker-boundaries-'));
 	context.after(() => rmSync(root, { recursive: true, force: true }));
+
 	const manifests: Record<string, Record<string, unknown>> = {
 		'': { name: 'werker' },
 		'packages/domain': { name: '@werkerai/domain' },
@@ -40,6 +41,7 @@ function fixture(
 			dependencies: { '@werkerai/core': 'workspace:*' },
 		},
 	};
+
 	for (const [path, manifest] of Object.entries(manifests)) {
 		const directory = join(root, path);
 		mkdirSync(join(directory, 'src'), { recursive: true });
@@ -53,11 +55,13 @@ function fixture(
 		);
 		writeFileSync(join(directory, 'src/index.ts'), 'export {};');
 	}
+
 	for (const [path, source] of Object.entries(files)) {
 		const file = join(root, path);
 		mkdirSync(dirname(file), { recursive: true });
 		writeFileSync(file, source);
 	}
+
 	return root;
 }
 
@@ -68,6 +72,7 @@ await test('accepts the domain to rules to core dependency direction', (context)
 		'packages/core/src/index.ts': "export {} from '@werkerai/rules';",
 		'apps/web/src/index.ts': "import {} from '@werkerai/core';",
 	});
+
 	assert.deepEqual(inspect_boundaries(root).issues, []);
 });
 
@@ -81,6 +86,7 @@ await test('rejects forbidden dependencies even before they are imported', (cont
 			},
 		},
 	);
+
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
 		/must not depend on @werkerai\/core/,
@@ -91,6 +97,7 @@ await test('rules cannot import application orchestration', (context) => {
 	const root = fixture(context, {
 		'packages/rules/src/index.ts': "import {} from '@werkerai/core';",
 	});
+
 	assert.ok(
 		inspect_boundaries(root).issues.some(
 			(issue) =>
@@ -104,6 +111,7 @@ await test('workspace imports must be declared by the importing package', (conte
 	const root = fixture(context, {
 		'apps/web/src/index.ts': "import {} from '@werkerai/rules';",
 	});
+
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
 		/Declare @werkerai\/rules/,
@@ -128,6 +136,7 @@ await test('rejects private package imports and permits exported subpaths', (con
 			},
 		},
 	);
+
 	const issues = inspect_boundaries(root).issues;
 	assert.equal(issues.length, 1);
 	assert.match(issues[0].message, /is not a public package export/);
@@ -138,6 +147,7 @@ await test('rejects relative source imports across workspaces', (context) => {
 		'packages/rules/src/index.ts':
 			"import {} from '../../core/src/index.ts';",
 	});
+
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
 		/Cross-workspace source import/,
@@ -148,6 +158,7 @@ await test('packages cannot import application workspaces', (context) => {
 	const root = fixture(context, {
 		'packages/core/src/index.ts': "import {} from '@werkerai/web';",
 	});
+
 	assert.ok(
 		inspect_boundaries(root).issues.some(
 			(issue) =>
@@ -162,6 +173,7 @@ await test('rejects unknown workspace names', (context) => {
 		'packages/core/src/index.ts':
 			"import {} from '@werkerai/missing';",
 	});
+
 	assert.equal(
 		inspect_boundaries(root).issues[0].message,
 		'Unknown workspace @werkerai/missing.',
@@ -172,6 +184,7 @@ await test('keeps Node runtime imports out of domain and rules', (context) => {
 	const root = fixture(context, {
 		'packages/domain/src/index.ts': "import fs from 'node:fs';",
 	});
+
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
 		/runtime-agnostic/,
@@ -187,6 +200,7 @@ await test('checks Svelte imports, not text that resembles imports', (context) =
 			'<p>import anything</p>',
 		].join('\n'),
 	});
+
 	assert.equal(inspect_boundaries(root).issues.length, 1);
 	assert.equal(inspect_boundaries(root).issues[0].line, 2);
 });
@@ -198,6 +212,7 @@ await test('does not scan dependencies or generated output', (context) => {
 		'apps/web/.svelte-kit/generated.ts':
 			"import '@werkerai/missing';",
 	});
+
 	assert.deepEqual(inspect_boundaries(root).issues, []);
 });
 
@@ -208,6 +223,7 @@ await test('allows Node test utilities in otherwise runtime-agnostic packages', 
 		'packages/rules/src/request.test.ts':
 			"import assert from 'node:assert/strict';",
 	});
+
 	assert.deepEqual(inspect_boundaries(root).issues, []);
 });
 
@@ -215,6 +231,7 @@ await test('allows core to use Node runtime capabilities', (context) => {
 	const root = fixture(context, {
 		'packages/core/src/index.ts': "import fs from 'node:fs';",
 	});
+
 	assert.deepEqual(inspect_boundaries(root).issues, []);
 });
 
@@ -222,6 +239,7 @@ await test('reports Svelte parse failures instead of silently skipping a file', 
 	const root = fixture(context, {
 		'apps/web/src/Broken.svelte': '<script>import {',
 	});
+
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
 		/Could not parse imports/,
@@ -237,6 +255,7 @@ await test('requires every workspace to have a boundary policy', (context) => {
 		{},
 		{ 'packages/db': { name: '@werkerai/unlisted' } },
 	);
+
 	assert.ok(
 		messages(root).includes(
 			'@werkerai/unlisted has no boundary policy; add it to tools/checks/policy.ts.',
@@ -257,6 +276,7 @@ await test('apps cannot reach past core into the database package', (context) =>
 			},
 		},
 	);
+
 	assert.ok(
 		messages(root).includes(
 			'@werkerai/web must not depend on @werkerai/db.',
@@ -278,9 +298,11 @@ await test('only the database package may use pg', (context) => {
 		},
 		{ 'packages/core': { dependencies: { pg: '8.0.0' } } },
 	);
+
 	const found = messages(root).filter((message) =>
 		message.startsWith('pg belongs to @werkerai/db'),
 	);
+
 	// The web import and the core manifest; the db import is allowed.
 	assert.equal(found.length, 2);
 });
@@ -292,6 +314,7 @@ await test('keeps Pi inside the runtime and connections packages', (context) => 
 			"import {} from '@earendil-works/pi-ai/providers/openai';",
 		].join('\n'),
 	});
+
 	assert.ok(
 		messages(root).some((message) =>
 			message.startsWith(
@@ -313,9 +336,11 @@ await test('SQL files live only in the database package', (context) => {
 		'packages/db/sql/001_init.sql': 'SELECT 1;',
 		'apps/web/src/schema.sql': 'SELECT 1;',
 	});
+
 	const issues = inspect_boundaries(root).issues.filter((issue) =>
 		issue.message.startsWith('SQL belongs under packages/db/'),
 	);
+
 	assert.deepEqual(
 		issues.map((issue) => issue.file),
 		['apps/web/src/schema.sql'],
@@ -324,13 +349,16 @@ await test('SQL files live only in the database package', (context) => {
 
 await test('skips the naming check only in vendored directories', (context) => {
 	const source = 'export const camelCase = 1;';
+
 	const root = fixture(context, {
 		'apps/web/src/lib/components/ui/button/index.ts': source,
 		'apps/web/src/lib/owned.ts': source,
 	});
+
 	const issues = inspect_boundaries(root).issues.filter((issue) =>
 		issue.message.includes('snake_case (camelCase)'),
 	);
+
 	assert.deepEqual(
 		issues.map((issue) => issue.file),
 		['apps/web/src/lib/owned.ts'],

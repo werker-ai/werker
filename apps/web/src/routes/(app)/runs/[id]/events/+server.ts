@@ -18,16 +18,20 @@ const heartbeat_ms = 15_000;
  */
 export const GET: RequestHandler = async (event) => {
 	const { params, url, request } = event;
+
 	const { tenant_id } = require_permission(event, 'view:run', {
 		redirect_to_sign_in: false,
 	});
+
 	let after = Number(url.searchParams.get('after') ?? 0);
+
 	const first = await read_run_events(
 		db,
 		tenant_id,
 		params.id,
 		after,
 	);
+
 	if (!first.run) error(404, 'Not found');
 
 	const encoder = new TextEncoder();
@@ -39,16 +43,19 @@ export const GET: RequestHandler = async (event) => {
 			let busy = false;
 			let again = false;
 			let last_status = '';
+
 			// The client can cancel the stream at any moment; writing to or
 			// closing a cancelled stream throws, so both are guarded.
 			const write = (text: string) => {
 				if (closed) return;
+
 				try {
 					controller.enqueue(encoder.encode(text));
 				} catch {
 					cleanup();
 				}
 			};
+
 			const send = (event: string, data: unknown) =>
 				write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
@@ -57,21 +64,28 @@ export const GET: RequestHandler = async (event) => {
 					send('run-event', event);
 					after = event.id;
 				}
+
 				const status = JSON.stringify(batch.run ?? null);
+
 				if (batch.run && status !== last_status) {
 					last_status = status;
 					send('run-status', batch.run);
 				}
+
 				if (batch.run && is_finished(batch.run.status)) cleanup();
 			};
 
 			const pump = async () => {
 				if (closed) return;
+
 				if (busy) {
 					again = true;
+
 					return;
 				}
+
 				busy = true;
+
 				try {
 					do {
 						again = false;
@@ -91,7 +105,9 @@ export const GET: RequestHandler = async (event) => {
 				params.id,
 				() => void pump(),
 			);
+
 			const poll = setInterval(() => void pump(), fallback_poll_ms);
+
 			const heartbeat = setInterval(
 				() => write(': keep-alive\n\n'),
 				heartbeat_ms,
@@ -103,12 +119,14 @@ export const GET: RequestHandler = async (event) => {
 				unsubscribe();
 				clearInterval(poll);
 				clearInterval(heartbeat);
+
 				try {
 					controller.close();
 				} catch {
 					// Already cancelled by the client.
 				}
 			};
+
 			request.signal.addEventListener('abort', () => cleanup());
 
 			deliver(first);

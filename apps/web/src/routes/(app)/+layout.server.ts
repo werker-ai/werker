@@ -10,10 +10,12 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 			`/sign-in?next=${encodeURIComponent(url.pathname + url.search)}`,
 		);
 	}
+
 	const membership = choose_membership(
 		locals.user.memberships,
 		locals.user.active_tenant_id,
 	);
+
 	return {
 		email: locals.user.email,
 		memberships: locals.user.memberships,

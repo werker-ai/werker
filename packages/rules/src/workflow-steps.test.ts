@@ -67,11 +67,13 @@ test('accepts a generated workflow whose steps use its agents', () => {
 
 test('accepts a coherent agent job and rejects an agent plan with multiple stages', () => {
 	const agent = { name: 'Analyst', instructions: 'Analyse data.' };
+
 	const step = {
 		name: 'Report',
 		agent: 'Analyst',
 		instructions: 'Fetch, analyse, check, and write a report.',
 	};
+
 	expect(
 		generated_workflow_problems({
 			kind: 'agent',

@@ -4,6 +4,7 @@ import pg from 'pg';
 export function local_app_url(port = '54329') {
 	return `postgres://werker_app:werker_app@127.0.0.1:${port}/werker`;
 }
+
 export function local_owner_url(port = '54329') {
 	return `postgres://werker:werker@127.0.0.1:${port}/werker`;
 }
@@ -72,6 +73,7 @@ export function create_db(url: string): Db {
 			client.on('error', () => {});
 			client.on('end', () => {
 				listener = undefined;
+
 				if (closed) return;
 				setTimeout(() => {
 					void connect_listener().then(() => {
@@ -81,10 +83,13 @@ export function create_db(url: string): Db {
 				}, 1_000);
 			});
 			await client.connect();
+
 			for (const channel of handlers.keys())
 				await client.query(`LISTEN "${channel}"`);
+
 			return client;
 		})();
+
 		return listener;
 	};
 
@@ -95,6 +100,7 @@ export function create_db(url: string): Db {
 		fn: (client: Queryable) => Promise<T>,
 	) => {
 		const client = await pool.connect();
+
 		try {
 			await client.query('BEGIN');
 			await client.query(`SELECT set_config($1, $2, true)`, [
@@ -103,6 +109,7 @@ export function create_db(url: string): Db {
 			]);
 			const result = await fn(client);
 			await client.query('COMMIT');
+
 			return result;
 		} catch (failure) {
 			await client.query('ROLLBACK').catch(() => {});
@@ -124,12 +131,16 @@ export function create_db(url: string): Db {
 			if (!/^[a-z_][a-z0-9_]*$/.test(channel)) {
 				throw new Error(`Invalid channel name: ${channel}`);
 			}
+
 			let set = handlers.get(channel);
 			const first = !set;
+
 			if (!set) handlers.set(channel, (set = new Set()));
 			set.add(handler);
 			const client = await connect_listener();
+
 			if (first) await client.query(`LISTEN "${channel}"`);
+
 			return () => {
 				set.delete(handler);
 			};

@@ -23,6 +23,7 @@ export function get_schedule(
 			   AND agent_id IS NOT DISTINCT FROM $2`,
 			[target.workflow_id ?? null, target.agent_id ?? null],
 		);
+
 		return rows[0] ?? null;
 	});
 }
@@ -55,7 +56,9 @@ export function save_schedule(
 			: await client.query('SELECT 1 FROM agents WHERE id = $1', [
 					target.agent_id,
 				]);
+
 		if (!found.rowCount) return null;
+
 		const values = [
 			schedule.model_id,
 			schedule.every,
@@ -65,6 +68,7 @@ export function save_schedule(
 			schedule.time_zone,
 			schedule.enabled,
 		];
+
 		const updated = await client.query<Schedule>(
 			`UPDATE schedules
 			 SET model_id = $3, every = $4, minute = $5, hour = $6,
@@ -79,7 +83,9 @@ export function save_schedule(
 				...values,
 			],
 		);
+
 		if (updated.rows[0]) return updated.rows[0];
+
 		const inserted = await client.query<Schedule>(
 			`INSERT INTO schedules
 			   (tenant_id, workflow_id, agent_id, model_id, every, minute,
@@ -93,6 +99,7 @@ export function save_schedule(
 				...values,
 			],
 		);
+
 		return inserted.rows[0]!;
 	});
 }
@@ -110,6 +117,7 @@ export function delete_schedule(
 			   AND agent_id IS NOT DISTINCT FROM $2`,
 			[target.workflow_id ?? null, target.agent_id ?? null],
 		);
+
 		return result.rowCount === 1;
 	});
 }
@@ -133,6 +141,7 @@ export async function claim_due_schedule(
 	const { rows } = await db.query<DueSchedule>(
 		'SELECT * FROM claim_due_schedule()',
 	);
+
 	return rows[0] ?? null;
 }
 

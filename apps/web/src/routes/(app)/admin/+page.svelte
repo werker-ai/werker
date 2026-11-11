@@ -104,11 +104,14 @@
 	let model_problem = $state<string | null>(null);
 
 	const available = (model: TenantModel) => model.available !== false;
+
 	const is_allowed = (model: TenantModel) =>
 		available(model) && (draft[model.id] ?? model.allowed);
+
 	function usable(model: TenantModel) {
 		return available(model) && model.allowed;
 	}
+
 	const unsaved = $derived(
 		model_settings.models.some(
 			(model) =>
@@ -116,16 +119,21 @@
 				draft[model.id] !== model.allowed,
 		),
 	);
+
 	const availability = (model: TenantModel) => {
 		if (model.available === null) return admin_copy.unchecked;
+
 		return model.available
 			? admin_copy.available
 			: admin_copy.unavailable;
 	};
+
 	const availability_variant = (model: TenantModel) => {
 		if (model.available === null) return 'outline';
+
 		return model.available ? 'secondary' : 'destructive';
 	};
+
 	const when = (value: string) =>
 		new Date(value).toLocaleString(undefined, {
 			dateStyle: 'medium',
@@ -134,12 +142,14 @@
 
 	function message_of(failure: unknown) {
 		const body = (failure as { body?: { message?: string } }).body;
+
 		return body?.message ?? String(failure);
 	}
 
 	async function change_models(work: () => Promise<unknown>) {
 		model_busy = 'saving';
 		model_problem = null;
+
 		try {
 			await work();
 			draft = {};
@@ -156,11 +166,13 @@
 				model_settings.models.filter(is_allowed).map((m) => m.id),
 			),
 		);
+
 	const allow_all = () => change_models(() => allow_all_models());
 
 	async function check_now() {
 		model_busy = 'checking';
 		model_problem = null;
+
 		try {
 			await check_models();
 			// A worker checks each provider; give it a moment, then re-read.
@@ -223,6 +235,7 @@
 			cell_class: 'text-muted-foreground',
 		},
 	];
+
 	const member_actions = (member: TenantMember): RowAction[] => [
 		{
 			label: admin_copy.copy_email,
@@ -256,6 +269,7 @@
 			cell_class: 'text-muted-foreground',
 		},
 	];
+
 	const connection_actions = (
 		connection: ConnectionSummary,
 	): RowAction[] => [

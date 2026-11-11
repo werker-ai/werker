@@ -32,6 +32,7 @@ export function read_run_overview(
 			 GROUP BY d.day ORDER BY d.day`,
 			[time_zone],
 		);
+
 		const week = await client.query<RunOverview['week']>(
 			`SELECT count(*)::int AS runs,
 			        count(*) FILTER (WHERE status = 'done')::int AS done,
@@ -44,6 +45,7 @@ export function read_run_overview(
 			         ))::float AS median_seconds
 			 FROM runs WHERE queued_at >= now() - interval '7 days'`,
 		);
+
 		const saved = await client.query<RunOverview['saved'][number]>(
 			`SELECT s.kind, s.id, s.name, s.run_count, s.last_run_id,
 			        s.last_run_status, s.last_run_at::text
@@ -75,6 +77,7 @@ export function read_run_overview(
 			 ORDER BY s.last_run_at DESC NULLS LAST, s.updated_at DESC
 			 LIMIT 6`,
 		);
+
 		return {
 			days: days.rows,
 			week: week.rows[0]!,

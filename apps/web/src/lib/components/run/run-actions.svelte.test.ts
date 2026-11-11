@@ -10,7 +10,9 @@ vi.mock('#lib/runs.remote.js', () => ({
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),
 }));
+
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+
 const run: RunSummary = {
 	id: 'run',
 	status: 'needs_input',
@@ -28,16 +30,19 @@ const run: RunSummary = {
 	workflow_id: null,
 	workflow_name: null,
 };
+
 const permissions = {
 	stop: true,
 	run_agent: true,
 	run_workflow: true,
 };
+
 const confirm_stop = () =>
 	page
 		.getByRole('alertdialog')
 		.getByRole('button', { name: 'Stop run' })
 		.click();
+
 beforeEach(() => {
 	vi.resetAllMocks();
 });

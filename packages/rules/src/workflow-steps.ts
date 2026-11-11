@@ -11,6 +11,7 @@ export function workflow_step_problems(
 	options: { instructions?: string } = {},
 ): string[] {
 	const instructions = options.instructions ?? 'instructions';
+
 	if (steps.length === 0)
 		return ['A workflow needs at least one step.'];
 	const problems: string[] = [];
@@ -18,15 +19,20 @@ export function workflow_step_problems(
 	steps.forEach((step, index) => {
 		const name = step.name.trim();
 		const label = name ? `Step "${name}"` : `Step ${index + 1}`;
+
 		if (!name) problems.push(`${label} needs a name.`);
+
 		if (!step.instructions.trim()) {
 			problems.push(`${label} needs ${instructions}.`);
 		}
+
 		if (name && seen.has(name.toLowerCase())) {
 			problems.push(`${label} uses a name another step already has.`);
 		}
+
 		seen.add(name.toLowerCase());
 	});
+
 	return problems;
 }
 
@@ -40,6 +46,7 @@ export function generated_workflow_problems(
 	workflow: GeneratedWorkflow,
 ): string[] {
 	const problems: string[] = [];
+
 	if (
 		workflow.kind === 'agent' &&
 		(workflow.agents.length !== 1 || workflow.steps.length !== 1)
@@ -48,17 +55,22 @@ export function generated_workflow_problems(
 			'An agent plan needs exactly one agent and one task.',
 		);
 	}
+
 	if (!workflow.name.trim())
 		problems.push('The workflow needs a name.');
+
 	if (workflow.agents.length === 0)
 		problems.push('A workflow needs at least one agent.');
 	const agents = new Set<string>();
 	workflow.agents.forEach((agent, index) => {
 		const name = agent.name.trim();
 		const label = name ? `Agent "${name}"` : `Agent ${index + 1}`;
+
 		if (!name) problems.push(`${label} needs a name.`);
+
 		if (!agent.instructions.trim())
 			problems.push(`${label} needs instructions.`);
+
 		if (name && agents.has(name.toLowerCase()))
 			problems.push(
 				`${label} uses a name another agent already has.`,
@@ -67,19 +79,24 @@ export function generated_workflow_problems(
 	});
 	problems.push(...workflow_step_problems(workflow.steps));
 	const used = new Set<string>();
+
 	for (const step of workflow.steps) {
 		const agent = step.agent.trim().toLowerCase();
 		used.add(agent);
+
 		if (!agents.has(agent)) {
 			problems.push(
 				`Step "${step.name.trim()}" uses agent "${step.agent.trim()}", which is not defined.`,
 			);
 		}
 	}
+
 	for (const agent of workflow.agents) {
 		const name = agent.name.trim();
+
 		if (name && !used.has(name.toLowerCase()))
 			problems.push(`Agent "${name}" is not used by any step.`);
 	}
+
 	return problems;
 }

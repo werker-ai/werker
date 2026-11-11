@@ -13,6 +13,7 @@ const loading = new Set<string>();
 
 function highlighterFor(lang: string): Highlighter | null {
 	if (typeof window === 'undefined') return null;
+
 	if (!highlighters.has(lang) && !loading.has(lang)) {
 		loading.add(lang);
 		loadHighlighter(lang)
@@ -20,6 +21,7 @@ function highlighterFor(lang: string): Highlighter | null {
 			.catch(() => {})
 			.finally(() => loading.delete(lang));
 	}
+
 	return highlighters.get(lang) ?? null;
 }
 
@@ -47,6 +49,7 @@ export function useHighlightedCode(
 		// A trailing newline would render as an extra empty line.
 		const code = raw.endsWith('\n') ? raw.slice(0, -1) : raw;
 		const highlighter = highlighterFor(language());
+
 		// twinkleplop is fast enough to re-highlight the whole block when
 		// streamed code grows.
 		return highlighter

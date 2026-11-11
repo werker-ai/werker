@@ -18,8 +18,10 @@
 	) {
 		for (const { kind, run } of run_notices(before, after)) {
 			const href = `/runs/${run.id}`;
+
 			// The run's own page already shows what happened.
 			if (page.url.pathname === href) continue;
+
 			const options = {
 				id: `run-${run.id}`,
 				description: run_title(run),
@@ -28,6 +30,7 @@
 					onClick: () => void goto(href),
 				},
 			};
+
 			if (kind === 'done') {
 				toast.success(runs_copy.notice.done, options);
 			} else if (kind === 'failed') {
@@ -47,9 +50,11 @@
 		let mounted = true;
 		void (async () => {
 			let seen: readonly RunSummary[] | undefined;
+
 			try {
 				for (;;) {
 					const next = await lists.next();
+
 					if (next.done || !mounted) return;
 					announce(seen, next.value.runs);
 					seen = next.value.runs;
@@ -59,6 +64,7 @@
 				// The pages that show runs report that; nothing to announce.
 			}
 		})();
+
 		return () => {
 			mounted = false;
 			void lists.return?.(undefined);

@@ -31,11 +31,14 @@
 			? run_agent.for(agent_id)
 			: run_workflow.for(workflow_id ?? ''),
 	);
+
 	const fields = $derived(run_form.fields);
+
 	// No default model setting yet, so start on the first offered.
 	const model_id = $derived(
 		fields.model_id.value() || (models[0]?.id ?? ''),
 	);
+
 	const model = $derived(models.find((m) => m.id === model_id));
 </script>
 

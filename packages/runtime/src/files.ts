@@ -38,6 +38,7 @@ const media_types: Record<string, string> = {
 /** A media type from a file name's extension; unknown is binary. */
 export function media_type_for(name: string) {
 	const extension = name.toLowerCase().split('.').at(-1) ?? '';
+
 	return media_types[extension] ?? 'application/octet-stream';
 }
 
@@ -51,17 +52,21 @@ export async function read_step_files(
 	paths: readonly string[],
 ): Promise<StepFileInput[]> {
 	if (!paths.length) return [];
+
 	if (!sandbox) {
 		throw new Error(
 			'This run has no sandbox, so it has no files to keep. Put the result in the summary instead.',
 		);
 	}
+
 	if (paths.length > max_step_files) {
 		throw new Error(
 			`A step can keep at most ${max_step_files} files; ${paths.length} were listed.`,
 		);
 	}
+
 	const files: StepFileInput[] = [];
+
 	for (const path of paths) {
 		const read = await sandbox.read_file(path, max_file_bytes);
 		const name = read.path.split('/').at(-1) ?? read.path;
@@ -72,5 +77,6 @@ export async function read_step_files(
 			content: read.content,
 		});
 	}
+
 	return files;
 }

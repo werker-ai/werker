@@ -12,6 +12,7 @@ export function save_run_usage(
 	usage: readonly RunUsage[],
 ) {
 	if (!usage.length) return Promise.resolve();
+
 	return db.with_tenant(tenant_id, async (client) => {
 		for (const row of usage) {
 			await client.query(
@@ -54,6 +55,7 @@ export function list_run_usage(
 			 FROM run_usage WHERE run_id = $1 ORDER BY model`,
 			[run_id],
 		);
+
 		return rows;
 	});
 }
@@ -90,6 +92,7 @@ export function read_usage_overview(
 			 GROUP BY d.day ORDER BY d.day`,
 			[time_zone],
 		);
+
 		const models = await client.query<
 			UsageOverview['models'][number]
 		>(
@@ -102,6 +105,7 @@ export function read_usage_overview(
 			 WHERE r.queued_at >= now() - interval '30 days'
 			 GROUP BY u.model ORDER BY sum(u.cost) DESC, sum(u.input_tokens) DESC`,
 		);
+
 		const runs = await client.query<UsageOverview['runs'][number]>(
 			`SELECT r.id, r.instructions, r.status, r.queued_at::text,
 			        coalesce(w.name, a.name) AS name,
@@ -117,6 +121,7 @@ export function read_usage_overview(
 			          sum(u.input_tokens + u.output_tokens) DESC
 			 LIMIT 10`,
 		);
+
 		return { days: days.rows, models: models.rows, runs: runs.rows };
 	});
 }

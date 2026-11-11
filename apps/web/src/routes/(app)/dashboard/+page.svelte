@@ -47,15 +47,19 @@
 	// the tenant's runs change, the numbers are read again. No second
 	// connection is opened for the dashboard.
 	const feed = watch_runs();
+
 	onMount(() => {
 		const changes = feed[Symbol.asyncIterator]();
 		void (async () => {
 			try {
 				// The first value is the list as it is now, not a change.
 				let first = true;
+
 				for (;;) {
 					const next = await changes.next();
+
 					if (next.done) return;
+
 					if (!first) void get_run_overview(time_zone).refresh();
 					first = false;
 				}
@@ -63,10 +67,12 @@
 				// The stream failed for good; the page keeps what it has.
 			}
 		})();
+
 		return () => void changes.return?.(undefined);
 	});
 
 	const ended = $derived(data.week.done + data.week.failed);
+
 	const stats = $derived([
 		{
 			label: dashboard_copy.week_runs,
@@ -107,9 +113,11 @@
 	const activity = $derived(
 		data.days.map((day) => {
 			const [year, month, date] = day.date.split('-').map(Number);
+
 			return { ...day, date: new Date(year, month - 1, date) };
 		}),
 	);
+
 	const has_runs = $derived(
 		data.week.runs > 0 ||
 			data.saved.length > 0 ||
@@ -150,7 +158,9 @@
 	// How the activity chart is drawn. The choice is the viewer's and is
 	// kept in this browser; storage can be unavailable, so it is optional.
 	type ChartKind = 'area' | 'bars';
+
 	const chart_kind_key = 'werker:dashboard-chart';
+
 	function stored_chart_kind(): ChartKind {
 		try {
 			return localStorage.getItem(chart_kind_key) === 'bars'
@@ -160,11 +170,14 @@
 			return 'area';
 		}
 	}
+
 	let chart_kind = $state<ChartKind>(stored_chart_kind());
+
 	function choose_chart_kind(value: string) {
 		// Clicking the chosen one again sends an empty value; keep it.
 		if (value !== 'area' && value !== 'bars') return;
 		chart_kind = value;
+
 		try {
 			localStorage.setItem(chart_kind_key, value);
 		} catch {
@@ -187,6 +200,7 @@
 		...shared_tooltip,
 		header: { format: (value: Date) => short_date(value) },
 	};
+
 	const date_time = (value: string) =>
 		new Date(parse_time(value)).toLocaleString(undefined, {
 			dateStyle: 'medium',
@@ -194,10 +208,12 @@
 		});
 
 	type Saved = RunOverview['saved'][number];
+
 	const saved_href = (item: Saved) =>
 		item.kind === 'workflow'
 			? `/workflows/${item.id}`
 			: `/agents/${item.id}`;
+
 	const can_run = (item: Saved) =>
 		item.kind === 'workflow'
 			? page.data.run_permissions.run_workflow
@@ -206,9 +222,11 @@
 	// The saved item being started, so its button shows it and the
 	// others wait.
 	let starting = $state<string | null>(null);
+
 	async function run_again(item: Saved) {
 		if (!item.last_run_id) return;
 		starting = item.id;
+
 		try {
 			await goto(`/runs/${await rerun_run(item.last_run_id)}`);
 		} catch (error) {

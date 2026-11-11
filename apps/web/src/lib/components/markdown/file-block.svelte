@@ -6,6 +6,7 @@
 	let { path }: { path: string } = $props();
 
 	const context = get_markdown_files();
+
 	// By full path, a path under /work, or a file name.
 	const file = $derived(
 		context.files.find(

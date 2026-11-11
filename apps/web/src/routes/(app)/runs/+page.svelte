@@ -36,9 +36,11 @@
 	const data = $derived(await feed);
 	let failure = $state('');
 	let pending = $state(false);
+
 	async function perform(work: () => Promise<unknown>) {
 		pending = true;
 		failure = '';
+
 		try {
 			await work();
 		} catch (error) {
@@ -105,7 +107,9 @@
 
 	const edit_actions = (run: RunSummary): RowAction[] => {
 		const href = run_edit_href(run);
+
 		if (!href) return [];
+
 		return [
 			{
 				label: run.workflow_id

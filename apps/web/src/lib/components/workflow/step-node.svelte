@@ -27,17 +27,22 @@
 		failed: 'border-destructive',
 		needs_input: 'border-warning',
 	};
+
 	const badge_colours: Partial<Record<StepState, string>> = {
 		done: 'bg-success text-success-foreground',
 		cancelled: 'bg-muted-foreground text-background',
 		running: 'bg-info text-info-foreground',
 		needs_input: 'bg-warning text-warning-foreground',
 	};
+
 	const border = $derived.by(() => {
 		const by_state = state && state_borders[state];
+
 		if (by_state) return by_state;
+
 		return selected ? 'border-primary' : 'border-border';
 	});
+
 	const badge = $derived(
 		(state && badge_colours[state]) ??
 			'bg-destructive text-destructive-foreground',

@@ -17,6 +17,7 @@
 
 	const sidebar = Sidebar.useSidebar();
 	const initials = $derived(email.slice(0, 2).toUpperCase());
+
 	const theme_options = [
 		{ value: 'light', label: app_copy.light, icon: SunIcon },
 		{ value: 'dark', label: app_copy.dark, icon: MoonIcon },

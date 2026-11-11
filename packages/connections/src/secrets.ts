@@ -15,11 +15,13 @@ export function parse_master_key(
 ): Buffer {
 	if (!encoded) throw new Error('WERKER_SECRET_KEY is not set');
 	const key = Buffer.from(encoded, 'base64');
+
 	if (key.length !== 32) {
 		throw new Error(
 			'WERKER_SECRET_KEY must be 32 bytes, base64 encoded',
 		);
 	}
+
 	return key;
 }
 
@@ -36,11 +38,14 @@ export function seal_secret(
 	const iv = randomBytes(12);
 	const cipher = createCipheriv('aes-256-gcm', master_key, iv);
 	cipher.setAAD(Buffer.from(context));
+
 	const ciphertext = Buffer.concat([
 		cipher.update(plaintext, 'utf8'),
 		cipher.final(),
 	]);
+
 	const tag = cipher.getAuthTag();
+
 	return `${sealed_version}:${Buffer.concat([iv, tag, ciphertext]).toString('base64')}`;
 }
 
@@ -51,17 +56,22 @@ export function open_secret(
 	context: string,
 ): string {
 	const [version, payload] = sealed.split(':', 2);
+
 	if (version !== sealed_version || !payload) {
 		throw new Error('Unsupported sealed secret format');
 	}
+
 	const bytes = Buffer.from(payload, 'base64');
+
 	const decipher = createDecipheriv(
 		'aes-256-gcm',
 		master_key,
 		bytes.subarray(0, 12),
 	);
+
 	decipher.setAAD(Buffer.from(context));
 	decipher.setAuthTag(bytes.subarray(12, 28));
+
 	return Buffer.concat([
 		decipher.update(bytes.subarray(28)),
 		decipher.final(),

@@ -28,23 +28,29 @@ const key =
 	values['key-env'] === 'none'
 		? undefined
 		: process.env[values['key-env']];
+
 if (values['key-env'] !== 'none' && !key) {
 	throw new Error(`${values['key-env']} is not set`);
 }
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
+
 try {
 	const tenant_id = await resolve_tenant(db, values.tenant);
+
 	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+
 	const connection_id = await add_connection(db, tenant_id, {
 		adapter: values.adapter,
 		key,
 		base_url: values['base-url'],
 		master_key: read_master_key(process.env.WERKER_SECRET_KEY),
 	});
+
 	console.log(
 		`connection ${connection_id} (${values.adapter}) added to ${values.tenant}`,
 	);
+
 	if (values.bind) {
 		await bind_capability(db, tenant_id, {
 			capability: values.bind,

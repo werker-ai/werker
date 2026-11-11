@@ -28,23 +28,29 @@ const inline_types = new Set([
  */
 export const GET: RequestHandler = async (event) => {
 	const { params, url } = event;
+
 	const { tenant_id } = require_permission(event, 'view:run', {
 		redirect_to_sign_in: false,
 	});
+
 	const file = await get_run_file(
 		db,
 		tenant_id,
 		params.id,
 		params.file_id,
 	);
+
 	if (!file) error(404, 'Not found');
 
 	const type =
 		file.media_type === 'text/html' ? 'text/plain' : file.media_type;
+
 	const inline =
 		!url.searchParams.has('download') && inline_types.has(type);
+
 	const text = type.startsWith('text/') || type.endsWith('json');
 	const name = encodeURIComponent(file.name);
+
 	return new Response(new Uint8Array(file.content), {
 		headers: {
 			'content-type': text ? `${type}; charset=utf-8` : type,

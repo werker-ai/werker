@@ -27,6 +27,7 @@ export class SharedFeed<T> {
 		let ended = false;
 		let release: (() => void) | undefined;
 		const wake = () => release?.();
+
 		const leave = this.#join(key, start, {
 			value(value) {
 				latest = { value };
@@ -41,7 +42,9 @@ export class SharedFeed<T> {
 				wake();
 			},
 		});
+
 		signal?.addEventListener('abort', wake, { once: true });
+
 		try {
 			while (!signal?.aborted) {
 				if (latest) {
@@ -50,7 +53,9 @@ export class SharedFeed<T> {
 					yield value;
 					continue;
 				}
+
 				if (failure) throw failure.error;
+
 				if (ended) return;
 				await new Promise<void>((resolve) => {
 					release = resolve;
@@ -69,23 +74,29 @@ export class SharedFeed<T> {
 		consumer: Consumer<T>,
 	) {
 		let source = this.#sources.get(key);
+
 		if (!source) {
 			const created: Source<T> = {
 				consumers: new Set(),
 				stop: new AbortController(),
 			};
+
 			source = created;
 			this.#sources.set(key, created);
+
 			const settle = (tell: (consumer: Consumer<T>) => void) => {
 				// Only if this is still the key's source: a stopped one
 				// must not remove its replacement.
 				if (this.#sources.get(key) === created)
 					this.#sources.delete(key);
+
 				for (const joined of created.consumers) tell(joined);
 			};
+
 			void (async () => {
 				for await (const value of start(created.stop.signal)) {
 					created.latest = { value };
+
 					for (const joined of created.consumers) joined.value(value);
 				}
 			})().then(
@@ -93,12 +104,17 @@ export class SharedFeed<T> {
 				(error: unknown) => settle((joined) => joined.fail(error)),
 			);
 		}
+
 		const joined = source;
 		joined.consumers.add(consumer);
+
 		if (joined.latest) consumer.value(joined.latest.value);
+
 		return () => {
 			joined.consumers.delete(consumer);
+
 			if (joined.consumers.size > 0) return;
+
 			if (this.#sources.get(key) === joined)
 				this.#sources.delete(key);
 			joined.stop.abort();

@@ -24,6 +24,7 @@
 		...workspace_nav,
 		...account_nav(can_admin),
 	]);
+
 	const themes = [
 		{ value: 'light', label: app_copy.light, icon: SunIcon },
 		{ value: 'dark', label: app_copy.dark, icon: MoonIcon },
@@ -40,6 +41,7 @@
 	function sign_out() {
 		open = false;
 		const form = document.getElementById('sign-out-form');
+
 		if (form instanceof HTMLFormElement) form.requestSubmit();
 	}
 </script>

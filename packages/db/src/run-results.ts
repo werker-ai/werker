@@ -57,6 +57,7 @@ export function save_step_report(
 				report.reason,
 			],
 		);
+
 		for (const file of report.files) {
 			await client.query(
 				`INSERT INTO run_files
@@ -104,6 +105,7 @@ export function load_step_report(
 			 GROUP BY s.status, s.summary, s.reason`,
 			[run_id, resume, position],
 		);
+
 		return rows[0];
 	});
 }
@@ -121,11 +123,13 @@ export function list_step_results(
 			 ORDER BY resume, position`,
 			[run_id],
 		);
+
 		const files = await client.query<RunFile>(
 			`SELECT id, position, resume, path, name, media_type, size
 			 FROM run_files WHERE run_id = $1 ORDER BY created_at, path`,
 			[run_id],
 		);
+
 		return steps.rows.map((step): StepResult => ({
 			...step,
 			files: files.rows.filter(
@@ -156,6 +160,7 @@ export function list_tenant_files(db: Db, tenant_id: string) {
 			  AND s.resume = f.resume AND s.position = f.position
 			 ORDER BY f.created_at DESC, f.path LIMIT 200`,
 		);
+
 		return rows;
 	});
 }
@@ -175,6 +180,7 @@ export function get_run_file(
 			 FROM run_files WHERE run_id = $1 AND id = $2`,
 			[run_id, file_id],
 		);
+
 		return rows[0];
 	});
 }

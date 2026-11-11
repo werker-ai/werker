@@ -19,8 +19,10 @@ const { values, positionals } = parseArgs({
 
 const steps = values.step.map((raw) => {
 	const at = raw.indexOf(':');
+
 	if (at < 1)
 		throw new Error(`Step needs "name: instructions": ${raw}`);
+
 	return {
 		name: raw.slice(0, at),
 		instructions: raw.slice(at + 1),
@@ -28,15 +30,19 @@ const steps = values.step.map((raw) => {
 });
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
+
 try {
 	const tenant_id = await resolve_tenant(db, values.tenant);
+
 	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+
 	const run_id = await queue_run(db, tenant_id, {
 		model_id: values.model,
 		instructions: positionals.join(' '),
 		steps,
 		describe: values.describe,
 	});
+
 	console.log(`queued run ${run_id}`);
 } finally {
 	await db.close();

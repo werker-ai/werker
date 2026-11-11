@@ -49,6 +49,7 @@ export type BoundaryIssue = {
 /** The npm package a bare import specifier refers to. */
 function package_of(specifier: string) {
 	const parts = specifier.split('/');
+
 	return specifier.startsWith('@')
 		? parts.slice(0, 2).join('/')
 		: parts[0]!;
@@ -61,22 +62,28 @@ function external_violation(workspace: string, name: string) {
 			typeof rule.package === 'string'
 				? rule.package === name
 				: rule.package.test(name);
+
 		if (!matches) continue;
+
 		// The first matching rule decides, so specific rules come first.
 		return rule.owners.includes(workspace)
 			? undefined
 			: `${name} belongs to ${rule.owners.join(', ')}: ${rule.reason}.`;
 	}
+
 	return undefined;
 }
 
 function sql_files(directory: string): string[] {
 	if (!existsSync(directory)) return [];
+
 	return readdirSync(directory, { withFileTypes: true }).flatMap(
 		(entry) => {
 			if (ignored.has(entry.name)) return [];
 			const path = resolve(directory, entry.name);
+
 			if (entry.isDirectory()) return sql_files(path);
+
 			return extname(path) === '.sql' ? [path] : [];
 		},
 	);
@@ -95,11 +102,14 @@ const ignored = new Set([
 
 function source_files(directory: string): string[] {
 	if (!existsSync(directory)) return [];
+
 	return readdirSync(directory, { withFileTypes: true }).flatMap(
 		(entry) => {
 			if (ignored.has(entry.name)) return [];
 			const path = resolve(directory, entry.name);
+
 			if (entry.isDirectory()) return source_files(path);
+
 			return ['.ts', '.tsx', '.js', '.jsx', '.svelte'].includes(
 				extname(path),
 			)
@@ -120,11 +130,15 @@ function load_workspace(path: string): Workspace {
 
 function workspaces_in(root: string) {
 	const workspaces = [load_workspace(root)];
+
 	for (const group of ['apps', 'packages']) {
 		const path = resolve(root, group);
+
 		if (!existsSync(path)) continue;
+
 		for (const entry of readdirSync(path, { withFileTypes: true })) {
 			const directory = resolve(path, entry.name);
+
 			if (
 				entry.isDirectory() &&
 				existsSync(resolve(directory, 'package.json'))
@@ -133,11 +147,13 @@ function workspaces_in(root: string) {
 			}
 		}
 	}
+
 	return workspaces;
 }
 
 function within(directory: string, file: string) {
 	const path = relative(directory, file);
+
 	return (
 		path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path)
 	);
@@ -145,13 +161,18 @@ function within(directory: string, file: string) {
 
 function public_entrypoint(manifest: Manifest, subpath: string) {
 	const entries = manifest.exports;
+
 	if (!entries) return false;
+
 	if (typeof entries === 'string') return subpath === '.';
 	const keys = Object.keys(entries);
+
 	if (!keys.some((key) => key.startsWith('.')))
 		return subpath === '.';
+
 	return keys.some((key) => {
 		const wildcard = key.indexOf('*');
+
 		return wildcard < 0
 			? key === subpath
 			: subpath.startsWith(key.slice(0, wildcard)) &&
@@ -161,29 +182,35 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 
 export function inspect_boundaries(root: string) {
 	const workspaces = workspaces_in(root);
+
 	const packages = new Map(
 		workspaces.map((workspace) => [
 			workspace.manifest.name,
 			workspace,
 		]),
 	);
+
 	const issues: BoundaryIssue[] = [];
 	let source_count = 0;
 
 	for (const workspace of workspaces) {
 		const { manifest, path } = workspace;
+
 		const dependencies = {
 			...manifest.dependencies,
 			...manifest.devDependencies,
 			...manifest.optionalDependencies,
 			...manifest.peerDependencies,
 		};
+
 		const policy = workspace_policy[manifest.name];
 		const allowed = policy?.workspaces;
+
 		const manifest_file = relative(
 			root,
 			resolve(path, 'package.json'),
 		);
+
 		if (!policy) {
 			issues.push({
 				file: manifest_file,
@@ -191,6 +218,7 @@ export function inspect_boundaries(root: string) {
 				message: `${manifest.name} has no boundary policy; add it to tools/checks/policy.ts.`,
 			});
 		}
+
 		for (const name of Object.keys(dependencies)) {
 			if (allowed && packages.has(name) && !allowed.includes(name)) {
 				issues.push({
@@ -199,9 +227,11 @@ export function inspect_boundaries(root: string) {
 					message: `${manifest.name} must not depend on ${name}.`,
 				});
 			}
+
 			const external = packages.has(name)
 				? undefined
 				: external_violation(manifest.name, name);
+
 			if (external) {
 				issues.push({
 					file: manifest_file,
@@ -223,33 +253,41 @@ export function inspect_boundaries(root: string) {
 
 		for (const file of files) {
 			source_count++;
+
 			const report = (line: number, message: string) => {
 				issues.push({ file: relative(root, file), line, message });
 			};
+
 			let imports;
 			const text = readFileSync(file, 'utf8');
+
 			try {
 				imports = collect_imports(file, text);
 			} catch (error) {
 				report(1, `Could not parse imports: ${String(error)}`);
 				continue;
 			}
+
 			const vendored = vendored_paths.some((prefix) =>
 				relative(root, file).startsWith(prefix),
 			);
+
 			if (!vendored) {
 				for (const issue of naming_issues(file, text)) {
 					report(issue.line, issue.message);
 				}
+
 				for (const line of nested_ternary_lines(file, text)) {
 					report(line, nested_ternary_message);
 				}
 			}
+
 			if (relative(root, file).startsWith(runes_scope)) {
 				for (const line of effect_lines(file, text)) {
 					report(line, no_effect_message);
 				}
 			}
+
 			for (const { specifier, line } of imports) {
 				if (specifier.startsWith('.')) {
 					if (!within(path, resolve(dirname(file), specifier))) {
@@ -258,8 +296,10 @@ export function inspect_boundaries(root: string) {
 							'Cross-workspace source import; use a public package entrypoint.',
 						);
 					}
+
 					continue;
 				}
+
 				if (
 					policy?.runtime_agnostic &&
 					isBuiltin(specifier) &&
@@ -270,6 +310,7 @@ export function inspect_boundaries(root: string) {
 						`${manifest.name} is runtime-agnostic; Node built-ins belong outside domain and rules.`,
 					);
 				}
+
 				if (!specifier.startsWith('@werkerai/')) {
 					const external = isBuiltin(specifier)
 						? undefined
@@ -277,28 +318,34 @@ export function inspect_boundaries(root: string) {
 								manifest.name,
 								package_of(specifier),
 							);
+
 					if (external) report(line, external);
 					continue;
 				}
+
 				const parts = specifier.split('/');
 				const name = parts.slice(0, 2).join('/');
 				const target = packages.get(name);
+
 				if (!target) {
 					report(line, `Unknown workspace ${name}.`);
 					continue;
 				}
+
 				if (within(resolve(root, 'apps'), target.path)) {
 					report(
 						line,
 						'Application workspaces are not package APIs.',
 					);
 				}
+
 				if (name !== manifest.name && !(name in dependencies)) {
 					report(
 						line,
 						`Declare ${name} in ${manifest.name}'s dependencies.`,
 					);
 				}
+
 				if (
 					allowed &&
 					name !== manifest.name &&
@@ -306,8 +353,10 @@ export function inspect_boundaries(root: string) {
 				) {
 					report(line, `${manifest.name} must not import ${name}.`);
 				}
+
 				const subpath =
 					parts.length === 2 ? '.' : './' + parts.slice(2).join('/');
+
 				if (!public_entrypoint(target.manifest, subpath)) {
 					report(
 						line,
@@ -317,8 +366,10 @@ export function inspect_boundaries(root: string) {
 			}
 		}
 	}
+
 	for (const file of sql_files(root)) {
 		const path = relative(root, file);
+
 		if (!path.startsWith(sql_owner)) {
 			issues.push({
 				file: path,
@@ -327,5 +378,6 @@ export function inspect_boundaries(root: string) {
 			});
 		}
 	}
+
 	return { issues, source_count };
 }

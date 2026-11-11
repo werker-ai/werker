@@ -20,12 +20,16 @@ function agent_input(change: {
 }) {
 	const name = change.name.trim();
 	const instructions = change.instructions.trim();
+
 	if (!name) throw new TypeError('An agent needs a name.');
+
 	if (!instructions)
 		throw new TypeError('An agent needs instructions.');
 	const task = change.task?.trim();
+
 	if (task !== undefined && !task)
 		throw new TypeError('An agent needs a task.');
+
 	return {
 		name,
 		instructions,
@@ -44,6 +48,7 @@ export async function get_agent(
 	agent_id: string,
 ) {
 	if (!is_id(agent_id)) return undefined;
+
 	return db_get_agent(db, tenant_id, agent_id);
 }
 
@@ -57,6 +62,7 @@ export async function discard_equipment(
 	agent_id: string,
 ) {
 	if (!is_id(agent_id)) return false;
+
 	return discard_agent_equipment(db, tenant_id, agent_id);
 }
 
@@ -81,7 +87,9 @@ export async function update_agent(
 	change: { name: string; instructions: string; task?: string },
 ) {
 	const input = agent_input(change);
+
 	if (!is_id(agent_id)) return false;
+
 	return db_update_agent(db, tenant_id, agent_id, input);
 }
 
@@ -96,6 +104,7 @@ export async function get_workflow(
 	workflow_id: string,
 ) {
 	if (!is_id(workflow_id)) return undefined;
+
 	return db_get_workflow(db, tenant_id, workflow_id);
 }
 
@@ -106,7 +115,9 @@ export function create_workflow(
 	workflow: { name: string; description?: string },
 ) {
 	const name = workflow.name.trim();
+
 	if (!name) throw new TypeError('A workflow needs a name.');
+
 	return insert_workflow(db, tenant_id, {
 		name,
 		description: workflow.description?.trim() ?? '',
@@ -134,11 +145,13 @@ export async function save_workflow(
 	},
 ) {
 	const name = workflow.name.trim();
+
 	const steps = workflow.steps.map((step) => ({
 		name: step.name.trim(),
 		agent_id: step.agent_id,
 		instructions: step.instructions.trim(),
 	}));
+
 	const problems = [
 		...(name ? [] : ['A workflow needs a name.']),
 		// The builder calls a step's instructions its task.
@@ -149,13 +162,17 @@ export async function save_workflow(
 				: [`Step ${index + 1} needs an agent.`],
 		),
 	];
+
 	if (problems.length) throw new TypeError(problems.join(' '));
+
 	if (!is_id(workflow_id)) return false;
+
 	const saved = await replace_workflow(db, tenant_id, workflow_id, {
 		name,
 		description: workflow.description.trim(),
 		steps,
 	});
+
 	if (saved.status === 'unknown_agents') {
 		throw new TypeError(
 			saved.steps
@@ -166,5 +183,6 @@ export async function save_workflow(
 				.join(' '),
 		);
 	}
+
 	return saved.status === 'saved';
 }

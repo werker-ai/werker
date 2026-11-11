@@ -8,8 +8,10 @@ export function run_title(
 	>,
 ) {
 	const name = run.workflow_name ?? run.agent_name;
+
 	if (name) return name;
 	const task = run.instructions.trim().split('\n')[0] ?? '';
+
 	return task.length > 60 ? `${task.slice(0, 59)}…` : task;
 }
 
@@ -17,10 +19,12 @@ export function run_title(
 export function run_attention(runs: readonly RunSummary[]) {
 	let active = 0;
 	let waiting = 0;
+
 	for (const run of runs) {
 		if (run.status === 'queued' || run.status === 'running') active++;
 		else if (run.status === 'needs_input') waiting++;
 	}
+
 	return { active, waiting };
 }
 
@@ -49,12 +53,16 @@ export function run_notices(
 	if (!before) return [];
 	const earlier = new Map(before.map((run) => [run.id, run.status]));
 	const notices: RunNotice[] = [];
+
 	for (const run of after) {
 		const was = earlier.get(run.id);
+
 		if (was === undefined || was === run.status) continue;
+
 		if (!noticed.includes(run.status)) continue;
 		notices.push({ kind: run.status as RunNotice['kind'], run });
 	}
+
 	return notices;
 }
 
@@ -68,8 +76,10 @@ export function run_progress(
 	run: Pick<RunSummary, 'status' | 'steps_done' | 'steps_total'>,
 ) {
 	if (run.steps_total < 2) return null;
+
 	if (run.status !== 'running' && run.status !== 'needs_input')
 		return null;
+
 	return {
 		done: Math.min(run.steps_done, run.steps_total),
 		total: run.steps_total,

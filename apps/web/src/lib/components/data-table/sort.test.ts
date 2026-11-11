@@ -3,16 +3,19 @@ import { sort_rows } from './sort.js';
 import type { Column } from './types.js';
 
 type Row = { name: string; size: number | null };
+
 const rows: Row[] = [
 	{ name: 'item 10', size: 3 },
 	{ name: 'Item 2', size: null },
 	{ name: 'item 1', size: 1 },
 ];
+
 const name: Column<Row> = {
 	key: 'name',
 	label: 'Name',
 	sort: (row) => row.name,
 };
+
 const size: Column<Row> = {
 	key: 'size',
 	label: 'Size',

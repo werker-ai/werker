@@ -13,8 +13,10 @@ export function parse_csv(
 	let row: string[] = [];
 	let field = '';
 	let quoted = false;
+
 	for (let index = 0; index < text.length; index++) {
 		const char = text[index]!;
+
 		if (quoted) {
 			if (char === '"' && text[index + 1] === '"') {
 				field += '"';
@@ -33,6 +35,7 @@ export function parse_csv(
 			if (char === '\r' && text[index + 1] === '\n') index++;
 			row.push(field);
 			rows.push(row);
+
 			if (rows.length >= max_rows) return rows;
 			row = [];
 			field = '';
@@ -40,9 +43,11 @@ export function parse_csv(
 			field += char;
 		}
 	}
+
 	if (field !== '' || row.length) {
 		row.push(field);
 		rows.push(row);
 	}
+
 	return rows;
 }

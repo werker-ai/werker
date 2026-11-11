@@ -4,11 +4,13 @@ import { wakes } from './wakes.ts';
 function subscription() {
 	let wake = () => {};
 	const unsubscribe = vi.fn();
+
 	return {
 		wake: () => wake(),
 		unsubscribe,
 		subscribe: vi.fn(async (handler: () => void) => {
 			wake = handler;
+
 			return unsubscribe;
 		}),
 	};
@@ -27,6 +29,7 @@ test('yields straight away, after subscribing', async () => {
 
 test('a burst of wakes causes one yield', async () => {
 	vi.useFakeTimers();
+
 	try {
 		const source = subscription();
 		const iterator = wakes(source.subscribe, { settle_ms: 50 });
@@ -68,12 +71,15 @@ test('a wake during the read is not lost', async () => {
 
 test('wakes on the fallback interval when nothing is published', async () => {
 	vi.useFakeTimers();
+
 	try {
 		const source = subscription();
+
 		const iterator = wakes(source.subscribe, {
 			settle_ms: 0,
 			fallback_ms: 1_000,
 		});
+
 		await iterator.next();
 		const seen = vi.fn();
 		void iterator.next().then(seen);
@@ -90,10 +96,12 @@ test('wakes on the fallback interval when nothing is published', async () => {
 test('ends and unsubscribes when the request is aborted', async () => {
 	const source = subscription();
 	const controller = new AbortController();
+
 	const iterator = wakes(source.subscribe, {
 		signal: controller.signal,
 		settle_ms: 0,
 	});
+
 	await iterator.next();
 	const next = iterator.next();
 	controller.abort();
@@ -106,8 +114,10 @@ test('ends and unsubscribes when the request is aborted', async () => {
 
 test('unsubscribes when the consumer stops iterating', async () => {
 	const source = subscription();
+
 	for await (const _ of wakes(source.subscribe, { settle_ms: 0 })) {
 		break;
 	}
+
 	expect(source.unsubscribe).toHaveBeenCalledOnce();
 });

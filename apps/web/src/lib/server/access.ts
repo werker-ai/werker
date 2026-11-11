@@ -15,6 +15,7 @@ export function require_permission(
 	options: { redirect_to_sign_in?: boolean } = {},
 ) {
 	const { locals } = event;
+
 	if (!locals.user) {
 		// Read url only here: remote queries may not access it, and they
 		// pass redirect_to_sign_in: false.
@@ -25,15 +26,19 @@ export function require_permission(
 				`/sign-in?next=${encodeURIComponent(pathname + search)}`,
 			);
 		}
+
 		error(404, 'Not found');
 	}
+
 	const membership = choose_membership(
 		locals.user.memberships,
 		locals.user.active_tenant_id,
 	);
+
 	if (!membership || !has_permission(membership, permission)) {
 		error(404, 'Not found');
 	}
+
 	return membership;
 }
 
@@ -46,7 +51,9 @@ export function require_instance_admin(
 	event: Pick<RequestEvent, 'locals'>,
 ) {
 	const user = event.locals.user;
+
 	if (!user?.instance_admin) error(404, 'Not found');
+
 	return user;
 }
 

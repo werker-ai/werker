@@ -11,6 +11,7 @@ export function sandboxes_that_fit(
 	sandbox_memory_mb: number,
 ) {
 	if (!host_memory_mb || !(sandbox_memory_mb > 0)) return null;
+
 	return Math.max(
 		1,
 		Math.floor(

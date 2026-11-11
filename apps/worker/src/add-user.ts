@@ -22,14 +22,17 @@ const { values } = parseArgs({
 });
 
 if (!values.email) throw new Error('--email is required');
+
 if (!is_role(values.role))
 	throw new Error(`Unknown role ${values.role}`);
+
 const password = process.env[values['password-env']] ?? '';
 
 const { auth, close } = connect_auth({
 	url: process.env.WERKER_AUTH_DATABASE_URL,
 	secret: process.env.WERKER_AUTH_SECRET,
 });
+
 try {
 	const result = await add_user_to_tenant(auth, {
 		email: values.email,
@@ -37,6 +40,7 @@ try {
 		tenant_slug: values.tenant,
 		role: values.role,
 	});
+
 	console.log(
 		[
 			result.user_created ? 'created user' : 'existing user',

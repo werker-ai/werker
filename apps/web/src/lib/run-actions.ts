@@ -17,6 +17,7 @@ export function can_rerun_run(
 	permissions: RunPermissions,
 ) {
 	if (run.is_generating) return false;
+
 	return run.is_workflow
 		? permissions.run_workflow
 		: permissions.run_agent;
@@ -35,7 +36,9 @@ export function run_edit_href(
 	run: Pick<RunSummary, 'agent_id' | 'workflow_id'>,
 ) {
 	if (run.workflow_id) return `/workflows/${run.workflow_id}/builder`;
+
 	if (run.agent_id) return `/agents/${run.agent_id}`;
+
 	return undefined;
 }
 
@@ -44,5 +47,6 @@ export function run_kind_label(
 	run: Pick<RunSummary, 'is_generating' | 'is_workflow'>,
 ) {
 	if (run.is_generating) return runs_copy.planning;
+
 	return run.is_workflow ? runs_copy.workflow : runs_copy.agent;
 }

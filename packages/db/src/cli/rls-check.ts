@@ -19,10 +19,12 @@ import { get_agent, save_generated_workflow } from '../workflows.ts';
 
 // Checks that the app role only sees its tenant's rows.
 const port = process.env.POSTGRES_PORT;
+
 const owner = new pg.Pool({
 	connectionString:
 		process.env.WERKER_OWNER_DATABASE_URL ?? local_owner_url(port),
 });
+
 const { rows: tenants } = await owner.query<{
 	id: string;
 	name: string;
@@ -30,25 +32,31 @@ const { rows: tenants } = await owner.query<{
 	`SELECT id, slug AS name FROM auth.organization
 	 WHERE slug IN ('tenant-a', 'tenant-b') ORDER BY slug`,
 );
+
 const { rows: counts } = await owner.query<{
 	tenant_id: string;
 	count: string;
 }>('SELECT tenant_id, count(*) FROM runs GROUP BY tenant_id');
+
 const { rows: connections } = await owner.query<{
 	id: string;
 	tenant_id: string;
 	secret_id: string | null;
 }>('SELECT id, tenant_id, secret_id FROM connections');
+
 await owner.end();
+
 assert.equal(
 	tenants.length,
 	2,
 	'add tenant-a and tenant-b with pnpm add-user',
 );
+
 const [a, b] = tenants as [
 	{ id: string; name: string },
 	{ id: string; name: string },
 ];
+
 const total_for = (id: string) =>
 	Number(counts.find((row) => row.tenant_id === id)?.count ?? 0);
 
@@ -57,6 +65,7 @@ const app = create_db(
 );
 
 const unscoped = await app.query('SELECT id FROM runs');
+
 assert.equal(unscoped.rowCount, 0, 'no tenant set: no rows');
 
 for (const tenant of [a, b]) {
@@ -64,6 +73,7 @@ for (const tenant of [a, b]) {
 		const { rows } = await client.query<{ tenant_id: string }>(
 			'SELECT tenant_id FROM runs',
 		);
+
 		assert.equal(rows.length, total_for(tenant.id));
 		assert.ok(rows.every((row) => row.tenant_id === tenant.id));
 		console.log(`${tenant.name} sees ${rows.length} of its own runs`);
@@ -73,6 +83,7 @@ for (const tenant of [a, b]) {
 const a_connection = connections.find(
 	(row) => row.tenant_id === a.id,
 );
+
 assert.ok(a_connection, 'tenant-a has a connection');
 
 const b_sees_a_connection = await app.with_tenant(b.id, (client) =>
@@ -80,11 +91,13 @@ const b_sees_a_connection = await app.with_tenant(b.id, (client) =>
 		a_connection.id,
 	]),
 );
+
 assert.equal(
 	b_sees_a_connection.rowCount,
 	0,
 	"b cannot read a's connection",
 );
+
 console.log("tenant-b cannot read tenant-a's connection");
 
 if (a_connection.secret_id) {
@@ -93,18 +106,21 @@ if (a_connection.secret_id) {
 			a_connection.secret_id,
 		]),
 	);
+
 	assert.equal(
 		b_sees_a_secret.rowCount,
 		0,
 		"b cannot read a's secret",
 	);
 	console.log("tenant-b cannot read tenant-a's secret");
+
 	const a_sees_own_secret = await app.with_tenant(a.id, (client) =>
 		client.query<{ sealed: string }>(
 			'SELECT sealed FROM secrets WHERE id = $1',
 			[a_connection.secret_id],
 		),
 	);
+
 	assert.ok(
 		a_sees_own_secret.rows[0]?.sealed.startsWith('v1:'),
 		'a reads its own secret, stored sealed',
@@ -123,7 +139,9 @@ await assert.rejects(
 	/row-level security/,
 	'inserting a row for another tenant is refused',
 );
+
 console.log('cross-tenant insert refused');
+
 await assert.rejects(
 	app.with_tenant(b.id, (client) =>
 		client.query(
@@ -135,23 +153,28 @@ await assert.rejects(
 	/row-level security/,
 	'inserting an agent for another tenant is refused',
 );
+
 for (const table of ['agents', 'workflows', 'workflow_steps']) {
 	const { rows } = await app.with_tenant(b.id, (client) =>
 		client.query<{ tenant_id: string }>(
 			`SELECT tenant_id FROM ${table}`,
 		),
 	);
+
 	assert.ok(
 		rows.every((row) => row.tenant_id === b.id),
 		`tenant-b sees only its own ${table}`,
 	);
 }
+
 console.log('agents and workflows are scoped to their tenant');
+
 await assert.rejects(
 	app.query('SELECT 1 FROM auth."user"'),
 	/permission denied/,
 	'the app role cannot read Better Auth tables',
 );
+
 console.log(
 	'werker_app cannot read Better Auth tables (users, sessions)',
 );
@@ -167,11 +190,13 @@ await assert.rejects(
 	/permission denied/,
 	'a tenant cannot set its own running-runs cap',
 );
+
 await assert.rejects(
 	app.query('UPDATE instance_settings SET worker_concurrency = 1000'),
 	/permission denied/,
 	'the app role cannot change instance settings',
 );
+
 console.log(
 	'the app role cannot change running-runs caps or instance settings',
 );
@@ -179,6 +204,7 @@ console.log(
 // Exercise lifecycle writes as the restricted role. All fixture rows
 // and notifications roll back, so a running worker never sees them.
 const rollback = new Error('rollback lifecycle fixtures');
+
 await assert.rejects(
 	app.with_tenant(a.id, async (client) => {
 		const fixture: Db = {
@@ -188,6 +214,7 @@ await assert.rejects(
 					"SELECT set_config('app.tenant_id', $1, true)",
 					[tenant_id],
 				);
+
 				try {
 					return await fn(client);
 				} finally {
@@ -198,6 +225,7 @@ await assert.rejects(
 				}
 			},
 		};
+
 		for (const kind of ['agent', 'workflow'] as const) {
 			const id = await insert_run(fixture, a.id, {
 				connection_id: a_connection.id,
@@ -206,10 +234,12 @@ await assert.rejects(
 				workflow: null,
 				generate: true,
 			});
+
 			await client.query(
 				"UPDATE runs SET status = 'running', attempts = 1 WHERE id = $1",
 				[id],
 			);
+
 			const plan = {
 				kind,
 				name: 'Lifecycle test',
@@ -222,22 +252,26 @@ await assert.rejects(
 					},
 				],
 			};
+
 			const snapshot = await save_generated_workflow(
 				fixture,
 				a.id,
 				id,
 				plan,
 			);
+
 			const run = await get_run(fixture, a.id, id);
 			assert.ok(run);
 			assert.equal(run.is_workflow, kind === 'workflow');
 			assert.equal(Boolean(run.agent_id), kind === 'agent');
 			assert.equal(Boolean(run.workflow_id), kind === 'workflow');
+
 			if (run.agent_id) {
 				const agent = await get_agent(fixture, a.id, run.agent_id);
 				assert.equal(agent?.task, 'Saved task');
 				assert.equal(agent?.runs[0]?.id, id);
 			}
+
 			assert.deepEqual(
 				await save_generated_workflow(fixture, a.id, id, plan),
 				snapshot,
@@ -325,6 +359,7 @@ await assert.rejects(
 				'stop is terminal',
 			);
 		}
+
 		for (const status of ['queued', 'running', 'done', 'failed']) {
 			const id = await insert_run(fixture, a.id, {
 				connection_id: a_connection.id,
@@ -332,6 +367,7 @@ await assert.rejects(
 				instructions: 'Stop test',
 				workflow: null,
 			});
+
 			await client.query(
 				'UPDATE runs SET status = $2 WHERE id = $1',
 				[id, status],
@@ -341,13 +377,16 @@ await assert.rejects(
 				status === 'queued' || status === 'running',
 			);
 		}
+
 		throw rollback;
 	}),
 	(error: unknown) => error === rollback,
 );
+
 console.log(
 	'agent/workflow generation, replay, tenant-scoped stop and late-write guards passed (fixtures rolled back)',
 );
 
 await app.close();
+
 console.log('RLS check passed');

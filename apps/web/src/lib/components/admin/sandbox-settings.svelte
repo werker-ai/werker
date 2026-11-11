@@ -48,11 +48,14 @@
 	const dirty = $derived(
 		JSON.stringify(draft) !== JSON.stringify(from_saved(settings)),
 	);
+
 	const check = $derived(settings.host_check);
+
 	// The check is of another host until workers check the new one.
 	const checked_current = $derived(
 		!!settings.sandbox_host && check.host === settings.sandbox_host,
 	);
+
 	const fits = $derived(
 		checked_current
 			? sandboxes_that_fit(
@@ -69,6 +72,7 @@
 	async function save() {
 		saving = true;
 		problem = null;
+
 		try {
 			await save_instance({
 				worker_concurrency: draft.worker_concurrency ?? 1,
@@ -101,6 +105,7 @@
 		const minutes = Math.round(
 			(Date.now() - Date.parse(value)) / 60_000,
 		);
+
 		return minutes < 1 ? 'just now' : `${minutes} min ago`;
 	};
 </script>

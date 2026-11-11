@@ -33,10 +33,14 @@ export function save_generated_workflow(
 			'SELECT instructions, workflow, status FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
 		);
+
 		const run = runs[0];
+
 		if (!run) throw new Error('Run not visible to its tenant');
+
 		if (run.status !== 'running')
 			throw new Error('Run is no longer running');
+
 		// A replay must not replace a definition the user may have edited.
 		if (run.workflow) return run.workflow;
 
@@ -66,13 +70,17 @@ export function save_generated_workflow(
 			 ORDER BY lower(name), created_at`,
 			[generated.agents.map((agent) => agent.name.toLowerCase())],
 		);
+
 		const agents = new Map<
 			string,
 			{ id: string; name: string; instructions: string }
 		>(existing.map((agent) => [agent.name.toLowerCase(), agent]));
+
 		for (const agent of generated.agents) {
 			const key = agent.name.toLowerCase();
+
 			if (agents.has(key)) continue;
+
 			const { rows } = await client.query<{ id: string }>(
 				`INSERT INTO agents (tenant_id, name, instructions, source_run_id, task)
 				 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
@@ -86,13 +94,17 @@ export function save_generated_workflow(
 					)?.instructions ?? run.instructions,
 				],
 			);
+
 			agents.set(key, { ...agent, id: rows[0]!.id });
 		}
+
 		const snapshot: WorkflowInput = {
 			steps: generated.steps.map((step) => {
 				const agent = agents.get(step.agent.toLowerCase());
+
 				if (!agent)
 					throw new Error(`Step "${step.name}" has no agent`);
+
 				return {
 					name: step.name,
 					instructions: step.instructions,
@@ -104,19 +116,24 @@ export function save_generated_workflow(
 				};
 			}),
 		};
+
 		if (generated.kind === 'agent') {
 			await client.query(
 				'UPDATE runs SET workflow = $2, agent_id = $3, workflow_id = NULL WHERE id = $1',
 				[run_id, snapshot, snapshot.steps[0]!.agent!.id],
 			);
+
 			return snapshot;
 		}
+
 		const { rows: created } = await client.query<{ id: string }>(
 			`INSERT INTO workflows (tenant_id, name, description, source_run_id)
 			 VALUES ($1, $2, $3, $4) RETURNING id`,
 			[tenant_id, generated.name, run.instructions, run_id],
 		);
+
 		const workflow_id = created[0]!.id;
+
 		for (const [position, step] of snapshot.steps.entries()) {
 			await client.query(
 				`INSERT INTO workflow_steps
@@ -132,10 +149,12 @@ export function save_generated_workflow(
 				],
 			);
 		}
+
 		await client.query(
 			'UPDATE runs SET workflow = $2, workflow_id = $3 WHERE id = $1',
 			[run_id, snapshot, workflow_id],
 		);
+
 		return snapshot;
 	});
 }
@@ -150,6 +169,7 @@ export function list_agents(db: Db, tenant_id: string) {
 			          AS workflow_count
 			 FROM agents a ORDER BY a.created_at DESC LIMIT 200`,
 		);
+
 		return rows;
 	});
 }
@@ -166,8 +186,11 @@ export function get_agent(
 			 FROM agents WHERE id = $1`,
 			[agent_id],
 		);
+
 		const agent = rows[0];
+
 		if (!agent) return undefined;
+
 		const { rows: workflows } = await client.query<{
 			id: string;
 			name: string;
@@ -177,12 +200,14 @@ export function get_agent(
 			 WHERE s.agent_id = $1 ORDER BY w.created_at DESC`,
 			[agent_id],
 		);
+
 		const { rows: equipment } = await client.query<AgentEquipment>(
 			`SELECT id, procedure, source_run_id, created_at::text
 			 FROM agent_equipment
 			 WHERE agent_id = $1 AND status = 'active'`,
 			[agent_id],
 		);
+
 		return {
 			...agent,
 			equipment: (equipment[0] ?? null) as AgentEquipment | null,
@@ -217,7 +242,9 @@ export function update_agent(
 			'SELECT instructions, task FROM agents WHERE id = $1 FOR UPDATE',
 			[agent_id],
 		);
+
 		const before = rows[0];
+
 		if (!before) return false;
 		await client.query(
 			`UPDATE agents SET name = $2, instructions = $3,
@@ -230,6 +257,7 @@ export function update_agent(
 				change.task ?? null,
 			],
 		);
+
 		// A procedure worked out for the old role or task may no longer
 		// fit; the next run works it out again.
 		if (
@@ -243,6 +271,7 @@ export function update_agent(
 				[agent_id],
 			);
 		}
+
 		return true;
 	});
 }
@@ -259,6 +288,7 @@ export function load_agent_equipment(
 			 WHERE agent_id = $1 AND status = 'active'`,
 			[agent_id],
 		);
+
 		return rows[0]?.procedure ?? null;
 	});
 }
@@ -278,6 +308,7 @@ export function save_agent_equipment(
 			'SELECT 1 FROM agents WHERE id = $1 FOR UPDATE',
 			[equipment.agent_id],
 		);
+
 		if (!found.rowCount) return;
 		await client.query(
 			`UPDATE agent_equipment
@@ -312,6 +343,7 @@ export function discard_agent_equipment(
 			 WHERE agent_id = $1 AND status = 'active'`,
 			[agent_id],
 		);
+
 		return result.rowCount === 1;
 	});
 }
@@ -327,6 +359,7 @@ export function list_agent_roles(db: Db, tenant_id: string) {
 			        left(instructions, 240) AS instructions
 			 FROM agents ORDER BY lower(name), created_at LIMIT 40`,
 		);
+
 		return rows;
 	});
 }
@@ -343,6 +376,7 @@ export function list_workflows(db: Db, tenant_id: string) {
 			         WHERE r.workflow_id = w.id) AS last_run_at
 			 FROM workflows w ORDER BY w.created_at DESC LIMIT 200`,
 		);
+
 		return rows;
 	});
 }
@@ -354,8 +388,11 @@ async function read_workflow(client: Queryable, workflow_id: string) {
 		 FROM workflows WHERE id = $1`,
 		[workflow_id],
 	);
+
 	const workflow = rows[0];
+
 	if (!workflow) return undefined;
+
 	const { rows: steps } = await client.query<
 		SavedWorkflowStep & { agent_instructions: string }
 	>(
@@ -365,6 +402,7 @@ async function read_workflow(client: Queryable, workflow_id: string) {
 		 WHERE s.workflow_id = $1 ORDER BY s.position`,
 		[workflow_id],
 	);
+
 	return { ...workflow, steps };
 }
 
@@ -376,7 +414,9 @@ export function get_workflow(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const workflow = await read_workflow(client, workflow_id);
+
 		if (!workflow) return undefined;
+
 		const { rows: runs } = await client.query<RunSummary>(
 			`SELECT id, status, instructions, attempts, queued_at::text,
 			        started_at::text, finished_at::text,
@@ -387,6 +427,7 @@ export function get_workflow(
 			 ORDER BY queued_at DESC LIMIT 20`,
 			[workflow_id, workflow.name],
 		);
+
 		const result: Workflow & { runs: RunSummary[] } = {
 			...workflow,
 			steps: workflow.steps.map((step) => ({
@@ -397,6 +438,7 @@ export function get_workflow(
 			})),
 			runs,
 		};
+
 		return result;
 	});
 }
@@ -412,7 +454,9 @@ export function workflow_snapshot(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const workflow = await read_workflow(client, workflow_id);
+
 		if (!workflow) return undefined;
+
 		const snapshot: WorkflowInput = {
 			steps: workflow.steps.map((step) => ({
 				name: step.name,
@@ -424,6 +468,7 @@ export function workflow_snapshot(
 				},
 			})),
 		};
+
 		return {
 			name: workflow.name,
 			description: workflow.description,
@@ -451,6 +496,7 @@ export function insert_agent(
 				agent.task ?? agent.instructions,
 			],
 		);
+
 		return rows[0]!;
 	});
 }
@@ -467,6 +513,7 @@ export function insert_workflow(
 			 VALUES ($1, $2, $3) RETURNING id`,
 			[tenant_id, workflow.name, workflow.description],
 		);
+
 		return rows[0]!.id;
 	});
 }
@@ -506,26 +553,34 @@ export function replace_workflow(
 				 WHERE id = $1`,
 					[workflow_id, workflow.name, workflow.description],
 				);
+
 				if (updated.rowCount !== 1) return { status: 'missing' };
+
 				const agent_ids = [
 					...new Set(workflow.steps.map((step) => step.agent_id)),
 				];
+
 				const { rows } = await client.query<{ id: string }>(
 					'SELECT id FROM agents WHERE id = ANY($1::uuid[])',
 					[agent_ids],
 				);
+
 				const known = new Set(rows.map((row) => row.id));
+
 				const unknown = workflow.steps.flatMap((step, index) =>
 					known.has(step.agent_id) ? [] : [index],
 				);
+
 				if (unknown.length) {
 					// Leaves the workflow as it was.
 					throw new UnknownAgents(unknown);
 				}
+
 				await client.query(
 					'DELETE FROM workflow_steps WHERE workflow_id = $1',
 					[workflow_id],
 				);
+
 				for (const [position, step] of workflow.steps.entries()) {
 					await client.query(
 						`INSERT INTO workflow_steps
@@ -541,6 +596,7 @@ export function replace_workflow(
 						],
 					);
 				}
+
 				return { status: 'saved' };
 			},
 		)

@@ -27,10 +27,12 @@
 	} = $props();
 
 	const sidebar = Sidebar.useSidebar();
+
 	const groups = $derived([
 		{ label: app_copy.nav_workspace, items: workspace_nav },
 		{ label: app_copy.nav_account, items: account_nav(can_admin) },
 	]);
+
 	const is_active = (href: string) =>
 		page.url.pathname === href ||
 		page.url.pathname.startsWith(`${href}/`);

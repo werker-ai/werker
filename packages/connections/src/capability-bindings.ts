@@ -40,28 +40,34 @@ export async function bind_capabilities(input: {
 			connection,
 		]),
 	);
+
 	return Promise.all(
 		input.bindings.map(async (binding) => {
 			const connection = connections.get(binding.connection_id);
+
 			if (!connection) {
 				throw new Error(
 					`${binding.name}@${binding.version}: unknown connection ${binding.connection_id}`,
 				);
 			}
+
 			const implementation = input.implementations.find(
 				(candidate) =>
 					candidate.name === binding.name &&
 					candidate.version === binding.version &&
 					candidate.adapter === connection.adapter,
 			);
+
 			if (!implementation) {
 				throw new Error(
 					`${binding.name}@${binding.version}: no implementation for adapter ${connection.adapter}`,
 				);
 			}
+
 			const secret = connection.secret_ref
 				? await input.resolve_secret(connection.secret_ref)
 				: undefined;
+
 			return {
 				name: binding.name,
 				version: binding.version,

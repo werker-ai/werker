@@ -19,6 +19,7 @@ test('reads listed files from the sandbox with their names', async () => {
 			content: Buffer.from('a,b\n'),
 		}),
 	};
+
 	await expect(
 		read_step_files(sandbox, ['out/r.csv']),
 	).resolves.toEqual([

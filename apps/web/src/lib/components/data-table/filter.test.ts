@@ -8,11 +8,13 @@ import {
 import type { Column } from './types.js';
 
 type Row = { role: string; mode: string | null; rank: number };
+
 const rows: Row[] = [
 	{ role: 'Platform engineer', mode: 'Remote', rank: 2 },
 	{ role: 'Data engineer', mode: null, rank: 1 },
 	{ role: 'Product designer', mode: 'Hybrid', rank: 2 },
 ];
+
 const columns: Column<Row>[] = [
 	{ key: 'role', label: 'Role', sort: (row) => row.role },
 	{
@@ -22,6 +24,7 @@ const columns: Column<Row>[] = [
 		filter: (row) => row.mode,
 	},
 ];
+
 const roles = (list: Row[]) => list.map((row) => row.role);
 
 describe('filter_rows', () => {

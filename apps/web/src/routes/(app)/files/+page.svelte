@@ -18,12 +18,14 @@
 
 	const file_href = (file: TenantFile) =>
 		`/runs/${file.run_id}/files/${file.id}`;
+
 	const run_name = (file: TenantFile) =>
 		run_title({
 			workflow_name: file.run_name,
 			agent_name: null,
 			instructions: file.run_instructions,
 		});
+
 	const date_time = (value: string) =>
 		new Date(parse_time(value)).toLocaleString(undefined, {
 			dateStyle: 'medium',

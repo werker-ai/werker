@@ -67,6 +67,7 @@ export async function queue_run(
 	if (input.workflow_id && input.agent_id)
 		throw new TypeError('Choose an agent or a workflow, not both.');
 	let run;
+
 	if (input.agent_id)
 		run = await prepare_agent_run(
 			db,
@@ -81,13 +82,16 @@ export async function queue_run(
 		});
 	else run = prepare_run(input);
 	const connections = await list_connections(db, tenant_id);
+
 	if (!connections.length)
 		throw new Error('Tenant has no connection.');
+
 	const connection_id = await run_model_connection(
 		db,
 		tenant_id,
 		run.model_id,
 	);
+
 	return insert_run(db, tenant_id, {
 		...run,
 		connection_id,
@@ -101,14 +105,19 @@ async function prepare_agent_run(
 	agent_id: string,
 ) {
 	const model_id = model.trim();
+
 	if (!model_id) throw new TypeError('A model is required.');
+
 	const agent = is_id(agent_id)
 		? await db_get_agent(db, tenant_id, agent_id)
 		: undefined;
+
 	if (!agent) throw new TypeError('No such agent.');
+
 	const instructions = prepare_workflow_request(
 		agent.task || agent.instructions,
 	).instructions;
+
 	return {
 		model_id,
 		instructions,
@@ -139,12 +148,15 @@ export async function rerun_run(
 	const run = is_id(run_id)
 		? await db_get_run(db, tenant_id, run_id)
 		: undefined;
+
 	if (!run) throw new TypeError('No such run.');
+
 	if (run.agent_id)
 		return queue_run(db, tenant_id, {
 			model_id: run.model_id,
 			agent_id: run.agent_id,
 		});
+
 	if (run.workflow_id)
 		return queue_run(db, tenant_id, {
 			model_id: run.model_id,
@@ -153,8 +165,10 @@ export async function rerun_run(
 	// Older explicit runs have no saved definition. Repeat their snapshot,
 	// not the generator. An unfinished/failed generation cannot be rerun yet.
 	const workflow = await load_run_workflow(db, tenant_id, run_id);
+
 	if (run.is_workflow && !workflow)
 		throw new TypeError('This run has no definition yet.');
+
 	return queue_run(db, tenant_id, {
 		model_id: run.model_id,
 		instructions: run.instructions,
@@ -168,6 +182,7 @@ export function cancel_run(
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return Promise.resolve(false);
+
 	return db_cancel_run(db, tenant_id, run_id);
 }
 
@@ -177,13 +192,18 @@ async function prepare_saved_run(
 	input: { model_id: string; workflow_id: string },
 ) {
 	const model_id = input.model_id.trim();
+
 	if (!model_id) throw new TypeError('A model is required.');
+
 	const saved = is_id(input.workflow_id)
 		? await workflow_snapshot(db, tenant_id, input.workflow_id)
 		: undefined;
+
 	if (!saved) throw new TypeError('No such workflow.');
+
 	if (!saved.snapshot.steps.length)
 		throw new TypeError('The workflow has no steps.');
+
 	return {
 		model_id,
 		instructions: prepare_workflow_request(
@@ -202,12 +222,15 @@ function prepare_run(input: {
 	describe?: string;
 }) {
 	const model_id = input.model_id.trim();
+
 	if (!model_id) throw new TypeError('A model is required.');
 	const description = input.describe?.trim();
+
 	if (description) {
 		if (input.steps?.length) {
 			throw new TypeError('Give steps or a description, not both.');
 		}
+
 		return {
 			model_id,
 			instructions:
@@ -216,23 +239,29 @@ function prepare_run(input: {
 			generate: true,
 		};
 	}
+
 	const steps = (input.steps ?? []).map((step) => ({
 		...step,
 		name: step.name.trim(),
 		instructions: step.instructions.trim(),
 	}));
+
 	for (const step of steps) {
 		if (!step.name || !step.instructions) {
 			throw new TypeError('Each step needs a name and instructions.');
 		}
 	}
+
 	const workflow = steps.length ? { steps } : null;
+
 	const instructions =
 		input.instructions?.trim() ||
 		(workflow
 			? `Workflow: ${steps.map((step) => step.name).join(' -> ')}`
 			: '');
+
 	const request = prepare_workflow_request(instructions);
+
 	return {
 		model_id,
 		instructions: request.instructions,
@@ -289,6 +318,7 @@ async function* read_runs_on_change(
 	options: { signal?: AbortSignal; fallback_ms?: number },
 ) {
 	let last: string | undefined;
+
 	const changes = wakes(
 		(wake) =>
 			db.listen(tenant_runs_channel, (payload) => {
@@ -296,10 +326,12 @@ async function* read_runs_on_change(
 			}),
 		options,
 	);
+
 	for await (const _ of changes) {
 		const runs = await db_list_runs(db, tenant_id);
 		// A fallback wake, or a change outside the latest 50.
 		const snapshot = JSON.stringify(runs);
+
 		if (snapshot === last) continue;
 		last = snapshot;
 		yield runs;
@@ -324,7 +356,9 @@ export function follow_runs(
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
 	let feed = run_feeds.get(db);
+
 	if (!feed) run_feeds.set(db, (feed = new SharedFeed()));
+
 	return feed.follow(
 		tenant_id,
 		(signal) =>
@@ -379,6 +413,7 @@ export async function get_run_usage(
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return [];
+
 	return db_list_run_usage(db, tenant_id, run_id);
 }
 
@@ -407,8 +442,11 @@ export async function answer_run(
 	answer: string,
 ) {
 	const text = answer.trim();
+
 	if (!text) throw new TypeError('An answer is required.');
+
 	if (!is_id(run_id)) return false;
+
 	return db_answer_run(db, tenant_id, run_id, text);
 }
 
@@ -419,6 +457,7 @@ export async function list_step_results(
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return [];
+
 	return db_list_step_results(db, tenant_id, run_id);
 }
 
@@ -435,6 +474,7 @@ export async function get_run_file(
 	file_id: string,
 ) {
 	if (!is_id(run_id) || !is_id(file_id)) return undefined;
+
 	return db_get_run_file(db, tenant_id, run_id, file_id);
 }
 

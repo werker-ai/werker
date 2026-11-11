@@ -17,32 +17,40 @@ function classify_through(adapter: string): CapabilityImplementation {
 		create: ({ connection, secret, model_id }) => {
 			if (!secret)
 				throw new Error('classify@1: connection has no key');
+
 			if (!model_id) throw new Error('classify@1: no model bound');
+
 			const models = models_for({
 				adapter: connection.adapter,
 				key: secret,
 			});
+
 			const model = models.getModelOfType(
 				'classifier',
 				connection.adapter,
 				model_id,
 			);
+
 			if (!model) {
 				throw new Error(
 					`classify@1: ${connection.adapter} has no classifier ${model_id}`,
 				);
 			}
+
 			return async (args) => {
 				const input = args as ClassifierContext;
+
 				const result = await models.classify(model, {
 					state: input.state,
 					questions: input.questions,
 				});
+
 				if (result.stopReason !== 'stop') {
 					throw new Error(
 						`classify@1 failed: ${result.errorMessage ?? result.stopReason}`,
 					);
 				}
+
 				return { answers: result.answers };
 			};
 		},

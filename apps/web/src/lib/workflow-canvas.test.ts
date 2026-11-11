@@ -21,6 +21,7 @@ test('puts start, steps and the add node in one row when they fit', () => {
 		columns: 4,
 		editable: true,
 	});
+
 	expect(
 		layout.nodes.map((node) => [node.id, node.kind, node.x, node.y]),
 	).toEqual([
@@ -50,6 +51,7 @@ test('wraps into rows that turn back, joined top to bottom', () => {
 		columns: 2,
 		editable: false,
 	});
+
 	expect(
 		layout.nodes.map((node) => [node.id, node.x, node.y]),
 	).toEqual([
@@ -81,6 +83,7 @@ test('finds the step slot nearest a dropped card', () => {
 		columns: 2,
 		editable: true,
 	});
+
 	// Slots: a (320, 0), b (320, 170), c (0, 170).
 	expect(nearest_step(layout, { x: 300, y: 20 })).toBe(0);
 	expect(nearest_step(layout, { x: 40, y: 150 })).toBe(2);

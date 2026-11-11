@@ -22,6 +22,7 @@ export {
 	sign_in_email,
 	sign_out,
 };
+
 export type { Auth, CookieToSet };
 
 /** A tenant's members; the caller checks the viewer may see them. */
@@ -38,11 +39,13 @@ export function connect_auth(settings: {
 	const pool = create_auth_pool(
 		settings.url || local_auth_url(process.env.POSTGRES_PORT),
 	);
+
 	const auth = create_auth({
 		pool,
 		secret: settings.secret,
 		base_url: settings.base_url,
 	});
+
 	return { auth, close: () => pool.end() };
 }
 

@@ -48,11 +48,14 @@ test('follows pages and sends the key', async () => {
 			json({ data: [{ id: 'a' }], next_page_token: 'p2' }),
 		)
 		.mockResolvedValueOnce(json({ data: [{ id: 'b' }] }));
+
 	vi.stubGlobal('fetch', fetch_mock);
+
 	const ids = await fetch_available_models({
 		adapter: 'fireworks',
 		key: 'k',
 	});
+
 	expect(ids).toEqual(['a', 'b']);
 	expect(fetch_mock.mock.calls[1]?.[0]).toBe(
 		'https://api.fireworks.ai/inference/v1/models?page_token=p2',

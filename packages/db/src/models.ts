@@ -28,6 +28,7 @@ export async function connection_tenants(db: Db) {
 	const { rows } = await db.query<{ tenant_id: string }>(
 		'SELECT tenant_id FROM connection_tenants()',
 	);
+
 	return rows.map((row) => row.tenant_id);
 }
 
@@ -54,6 +55,7 @@ export function list_model_check_connections(
 			 LEFT JOIN secrets s ON s.id = c.secret_id
 			 ORDER BY c.created_at`,
 		);
+
 		return rows;
 	});
 }
@@ -76,8 +78,10 @@ export function save_connection_models(
 				 WHERE id = $1`,
 				[connection_id, result.error],
 			);
+
 			return;
 		}
+
 		await client.query(
 			'DELETE FROM connection_models WHERE connection_id = $1',
 			[connection_id],
@@ -109,6 +113,7 @@ export function list_connection_models(db: Db, tenant_id: string) {
 			 LEFT JOIN connection_models m ON m.connection_id = c.id
 			 GROUP BY c.id ORDER BY c.created_at`,
 		);
+
 		return rows;
 	});
 }
@@ -119,6 +124,7 @@ export function list_allowed_models(db: Db, tenant_id: string) {
 		const { rows } = await client.query<{ model_id: string }>(
 			'SELECT model_id FROM tenant_models ORDER BY model_id',
 		);
+
 		return rows.map((row) => row.model_id);
 	});
 }
@@ -131,6 +137,7 @@ export function replace_allowed_models(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		await client.query('DELETE FROM tenant_models');
+
 		if (!model_ids.length) return;
 		await client.query(
 			`INSERT INTO tenant_models (tenant_id, model_id)

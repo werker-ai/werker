@@ -7,6 +7,7 @@ describe('useHighlightedCode', () => {
 			() => 'const a = 1;\nconst b = 2;',
 			() => 'ts',
 		);
+
 		expect(lines.current).toEqual(['const a = 1;', 'const b = 2;']);
 		await expect
 			.poll(() => Array.isArray(lines.current[0]), { timeout: 5000 })

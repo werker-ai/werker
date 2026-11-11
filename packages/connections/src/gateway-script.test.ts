@@ -54,6 +54,7 @@ function status_of(options: {
 				resolve(response.statusCode ?? 0);
 			},
 		);
+
 		sent.on('connect', (response) =>
 			resolve(response.statusCode ?? 0),
 		);
@@ -91,6 +92,7 @@ test('forwards a key request with the right token', async () => {
 		'x-werker-run-id': run_id,
 		'x-werker-run-token': 'right',
 	};
+
 	expect(await status_of({ path: key_path, headers })).toBe(502);
 	expect(
 		await status_of({

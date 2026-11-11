@@ -39,18 +39,23 @@
 	let events = $state<RunEvent[]>([]);
 	let live = $state<RunOutcome | undefined>();
 	const current = $derived<RunOutcome>(live ?? run);
+
 	// Stopped: done, failed, or waiting for an answer.
 	const stopped = (status: RunOutcome['status']) =>
 		status === 'done' ||
 		status === 'failed' ||
 		status === 'cancelled' ||
 		status === 'needs_input';
+
 	const finished = $derived(stopped(current.status));
+
 	// Bumped after an answer, to follow the run again from the start.
 	let stream = $state(0);
+
 	// Refresh a generated definition once, including after reconnects.
 	let definition_seen: string | null = null;
 	const plan = $derived(run_plan(events, current.status));
+
 	// The run's steps with their agents, and how far each got.
 	const canvas_steps = $derived(
 		(snapshot?.steps ?? plan.steps).map((step, index) => ({
@@ -74,8 +79,10 @@
 		const source = new EventSource(`/runs/${id}/events`);
 		source.addEventListener('run-event', (message) => {
 			const event: RunEvent = JSON.parse(message.data);
+
 			if (events.some((e) => e.id === event.id)) return;
 			events.push(event);
+
 			// Generation has just saved the steps and their agents. Only
 			// while they are missing: a replayed event must not refetch.
 			if (
@@ -90,8 +97,10 @@
 		});
 		source.addEventListener('run-status', (message) => {
 			live = JSON.parse(message.data);
+
 			if (live && stopped(live.status)) source.close();
 		});
+
 		return () => source.close();
 	};
 

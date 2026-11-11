@@ -14,6 +14,7 @@ import * as v from 'valibot';
 
 function set_cookies(cookies_to_set: readonly CookieToSet[]) {
 	const { cookies } = getRequestEvent();
+
 	for (const cookie of cookies_to_set) {
 		cookies.set(cookie.name, cookie.value, cookie.options);
 	}
@@ -24,6 +25,7 @@ export const sign_in = form(
 	sign_in_schema,
 	async ({ email, _password, next }) => {
 		const { request } = getRequestEvent();
+
 		const session_cookies = await sign_in_email(
 			auth(),
 			request.headers,
@@ -32,6 +34,7 @@ export const sign_in = form(
 				password: _password,
 			},
 		);
+
 		// invalid() keeps the entered email, unlike a returned result.
 		if (!session_cookies) invalid(sign_in_copy.failed);
 		set_cookies(session_cookies);
@@ -50,11 +53,13 @@ export const switch_tenant = form(
 	v.object({ tenant_id: v.string() }),
 	async ({ tenant_id }) => {
 		const { request } = getRequestEvent();
+
 		const session_cookies = await set_active_tenant(
 			auth(),
 			request.headers,
 			tenant_id,
 		);
+
 		if (!session_cookies) error(404, 'Not found');
 		set_cookies(session_cookies);
 		redirect(303, '/dashboard');

@@ -72,8 +72,10 @@ export type SandboxAdapter = {
 };
 
 const max_output_bytes = 16 * 1024 * 1024;
+
 /** Internal: sandboxes and the gateway, no route out. */
 const sandbox_network = 'werker-sandboxes';
+
 /** The gateway's way out. */
 const egress_network = 'werker-egress';
 const gateway_name = 'werker-gateway';
@@ -114,26 +116,35 @@ function docker(
 	options: { input?: string; signal?: AbortSignal | undefined } = {},
 ) {
 	const env: Record<string, string> = {};
+
 	for (const key of ['PATH', 'HOME', 'SSH_AUTH_SOCK']) {
 		const value = process.env[key];
+
 		if (value) env[key] = value;
 	}
+
 	if (host) env.DOCKER_HOST = host;
+
 	return new Promise<ShellResult>((resolve, reject) => {
 		const child = spawn('docker', args, {
 			env,
 			stdio: ['pipe', 'pipe', 'pipe'],
 			...(options.signal ? { signal: options.signal } : {}),
 		});
+
 		let stdout = '';
 		let stderr = '';
 		let size = 0;
+
 		const collect = (into: 'out' | 'err') => (chunk: Buffer) => {
 			size += chunk.length;
+
 			if (size > max_output_bytes) return;
+
 			if (into === 'out') stdout += chunk.toString();
 			else stderr += chunk.toString();
 		};
+
 		child.stdout.on('data', collect('out'));
 		child.stderr.on('data', collect('err'));
 		child.on('error', reject);
@@ -141,6 +152,7 @@ function docker(
 			if (size > max_output_bytes) {
 				stderr += `\n[output cut at ${max_output_bytes} bytes]`;
 			}
+
 			resolve({ stdout, stderr, exit_code: code ?? 1 });
 		});
 		child.stdin.end(options.input ?? '');
@@ -158,9 +170,11 @@ async function must(
 		args,
 		input === undefined ? {} : { input },
 	);
+
 	if (result.exit_code !== 0) {
 		throw new Error(`${what} failed: ${result.stderr.trim()}`);
 	}
+
 	return result;
 }
 
@@ -184,13 +198,16 @@ async function ensure_network(
 	internal: boolean,
 ) {
 	const network = await docker(host, ['network', 'inspect', name]);
+
 	if (network.exit_code === 0) return;
+
 	const created = await docker(host, [
 		'network',
 		'create',
 		...(internal ? ['--internal'] : []),
 		name,
 	]);
+
 	if (
 		created.exit_code !== 0 &&
 		!created.stderr.includes('already exists')
@@ -220,17 +237,22 @@ async function ensure_gateway(
 	await ensure_network(host, egress_network, false);
 	const version = gateway_version(allowed_hosts);
 	const address = `{{(index .NetworkSettings.Networks "${sandbox_network}").IPAddress}}`;
+
 	const current = await docker(host, [
 		'inspect',
 		'--format',
 		`{{index .Config.Labels "werker.gateway"}} {{.State.Running}} ${address}`,
 		gateway_name,
 	]);
+
 	const [label, running, ip] = current.stdout.trim().split(' ');
+
 	if (label === version && running === 'true' && ip) return ip;
+
 	if (current.exit_code === 0) {
 		await docker(host, ['rm', '--force', gateway_name]);
 	}
+
 	const created = await docker(host, [
 		'run',
 		'--detach',
@@ -260,6 +282,7 @@ async function ensure_gateway(
 		'-e',
 		gateway_script,
 	]);
+
 	// Another run may have created it at the same time.
 	if (
 		created.exit_code !== 0 &&
@@ -267,11 +290,13 @@ async function ensure_gateway(
 	) {
 		throw new Error(`gateway failed: ${created.stderr.trim()}`);
 	}
+
 	const started = await must(
 		host,
 		['inspect', '--format', address, gateway_name],
 		'gateway address',
 	);
+
 	return started.stdout.trim();
 }
 
@@ -281,6 +306,7 @@ const grant_path = (run_id: string) => `/run/grants/${run_id}.json`;
 async function remove_run(host: string | null, run_id: string) {
 	const name = `werker-run-${run_id}`;
 	let last = '';
+
 	for (let attempt = 1; attempt <= delete_attempts; attempt++) {
 		const removed = await docker(host, ['rm', '--force', name]).catch(
 			(error: unknown) => ({
@@ -290,6 +316,7 @@ async function remove_run(host: string | null, run_id: string) {
 					error instanceof Error ? error.message : String(error),
 			}),
 		);
+
 		// Already gone counts as removed, so the grant still goes.
 		if (
 			removed.exit_code === 0 ||
@@ -303,11 +330,14 @@ async function remove_run(host: string | null, run_id: string) {
 				'-f',
 				grant_path(run_id),
 			]).catch(() => undefined);
+
 			return;
 		}
+
 		last = removed.stderr.trim();
 		await new Promise((done) => setTimeout(done, attempt * 1000));
 	}
+
 	throw new Error(
 		`sandbox delete failed after ${delete_attempts} tries: ${last}`,
 	);
@@ -327,12 +357,14 @@ function gateway_env(run_id: string, grant: SandboxGrant | null) {
 		WERKER_GATEWAY: gateway_url,
 		WERKER_RUN_ID: run_id,
 	};
+
 	if (grant) {
 		variables.WERKER_RUN_TOKEN = grant.token;
 		variables.WERKER_CONNECTIONS = Object.keys(
 			grant.connections,
 		).join(',');
 	}
+
 	return Object.entries(variables).flatMap(([name, value]) => [
 		'--env',
 		`${name}=${value}`,
@@ -353,11 +385,13 @@ export const docker_gvisor: SandboxAdapter = {
 
 		const ensure = async () => {
 			let gateway_ip = '';
+
 			if (gateway) {
 				gateway_ip = await ensure_gateway(
 					base_url,
 					settings.allowed_hosts,
 				);
+
 				if (grant) {
 					await must(
 						base_url,
@@ -374,18 +408,22 @@ export const docker_gvisor: SandboxAdapter = {
 					);
 				}
 			}
+
 			const state = await docker(base_url, [
 				'inspect',
 				'--format',
 				'{{.State.Running}}',
 				name,
 			]);
+
 			if (state.exit_code === 0) {
 				if (state.stdout.trim() !== 'true') {
 					await must(base_url, ['start', name], 'sandbox start');
 				}
+
 				return;
 			}
+
 			await must(
 				base_url,
 				[
@@ -434,6 +472,7 @@ export const docker_gvisor: SandboxAdapter = {
 					throw failure;
 				});
 				await ready;
+
 				return docker(base_url, ['exec', name, 'sh', '-c', command], {
 					signal,
 				});
@@ -444,6 +483,7 @@ export const docker_gvisor: SandboxAdapter = {
 					throw failure;
 				});
 				await ready;
+
 				const result = await docker(base_url, [
 					'exec',
 					name,
@@ -454,18 +494,23 @@ export const docker_gvisor: SandboxAdapter = {
 					path,
 					String(max_bytes),
 				]);
+
 				if (result.exit_code === 6) {
 					throw new Error(
 						`${path} is ${result.stdout.trim()} bytes; files can be at most ${max_bytes} bytes.`,
 					);
 				}
+
 				if (result.exit_code !== 0) {
 					const problem =
 						read_file_problems[result.exit_code] ??
 						`could not be read (${result.stderr.trim() || `exit ${result.exit_code}`})`;
+
 					throw new Error(`${path} ${problem}.`);
 				}
+
 				const split = result.stdout.indexOf('\n');
+
 				return {
 					path: result.stdout.slice(0, split),
 					content: Buffer.from(
@@ -497,18 +542,21 @@ export const docker_gvisor: SandboxAdapter = {
 			],
 			'sandbox list',
 		);
+
 		const sandboxes = containers.stdout
 			.split('\n')
 			.map((line) => line.trim().split(' '))
 			.flatMap(([run_id, tenant_id]) =>
 				run_id && tenant_id ? [{ run_id, tenant_id }] : [],
 			);
+
 		const listed = await docker(base_url, [
 			'exec',
 			gateway_name,
 			'ls',
 			'/run/grants',
 		]);
+
 		const grants =
 			listed.exit_code === 0
 				? listed.stdout
@@ -516,6 +564,7 @@ export const docker_gvisor: SandboxAdapter = {
 						.map((file) => file.trim().replace(/\.json$/, ''))
 						.filter(Boolean)
 				: [];
+
 		return { sandboxes, grants };
 	},
 
@@ -527,12 +576,15 @@ export const docker_gvisor: SandboxAdapter = {
 			['info', '--format', '{{.NCPU}} {{.MemTotal}}'],
 			'host check',
 		);
+
 		const [cpus, bytes] = result.stdout.trim().split(' ').map(Number);
+
 		if (!cpus || !bytes) {
 			throw new Error(
 				`host check: unexpected "${result.stdout.trim()}"`,
 			);
 		}
+
 		return { cpus, memory_mb: Math.round(bytes / 1024 / 1024) };
 	},
 };

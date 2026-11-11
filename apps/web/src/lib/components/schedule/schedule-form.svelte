@@ -40,6 +40,7 @@
 			schedule?.time_zone ??
 			Intl.DateTimeFormat().resolvedOptions().timeZone,
 	});
+
 	let pending = $state<'save' | 'remove' | null>(null);
 	let failure = $state('');
 
@@ -53,6 +54,7 @@
 	) {
 		pending = action;
 		failure = '';
+
 		try {
 			await work();
 		} catch (error) {
@@ -67,6 +69,7 @@
 		perform('save', () => {
 			const [hour, minute] = draft.time.split(':').map(Number);
 			const hourly = draft.every === 'hour';
+
 			return save_schedule({
 				target,
 				model_id: draft.model_id,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { run_plan } from './run-steps.js';
 
 let next_id = 1;
+
 const event = (
 	kind: string,
 	text: string,
@@ -14,8 +15,10 @@ const event = (
 	text,
 	data,
 });
+
 const generating = () =>
 	event('step', 'generating work', { type: 'generating' });
+
 const generated = (
 	...steps: [name: string, instructions: string][]
 ) =>
@@ -26,6 +29,7 @@ const generated = (
 			instructions,
 		})),
 	});
+
 const step = (
 	index: number,
 	name: string,
@@ -61,6 +65,7 @@ describe('run_plan', () => {
 			],
 			'running',
 		);
+
 		expect(plan.generating).toBe(false);
 		expect(plan.steps).toEqual([
 			{
@@ -91,11 +96,13 @@ describe('run_plan', () => {
 			],
 			'running',
 		);
+
 		expect(plan.steps.map((s) => s.state)).toEqual(['pending']);
 	});
 
 	it('shows generation in progress, then nothing for a failed one', () => {
 		expect(run_plan([generating()], 'running').generating).toBe(true);
+
 		const failed = run_plan(
 			[
 				generating(),
@@ -103,6 +110,7 @@ describe('run_plan', () => {
 			],
 			'failed',
 		);
+
 		expect(failed).toEqual({ generating: false, steps: [] });
 	});
 
@@ -115,6 +123,7 @@ describe('run_plan', () => {
 			],
 			'failed',
 		);
+
 		expect(plan.steps.map((s) => [s.state, s.error])).toEqual([
 			['failed', 'the sandbox timed out'],
 			['failed', null],
@@ -130,6 +139,7 @@ describe('run_plan', () => {
 			],
 			'running',
 		);
+
 		expect(plan.steps.map((s) => [s.state, s.error])).toEqual([
 			['running', null],
 		]);
@@ -139,6 +149,7 @@ describe('run_plan', () => {
 		expect(run_plan([generating()], 'cancelled').generating).toBe(
 			false,
 		);
+
 		const plan = run_plan(
 			[
 				generated(['fetch', 'Fetch.'], ['write', 'Write.']),
@@ -147,6 +158,7 @@ describe('run_plan', () => {
 			],
 			'cancelled',
 		);
+
 		expect(
 			plan.steps.map((step) => [step.state, step.error]),
 		).toEqual([

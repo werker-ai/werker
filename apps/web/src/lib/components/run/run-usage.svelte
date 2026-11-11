@@ -8,12 +8,15 @@
 	let { run_id }: { run_id: string } = $props();
 
 	const usage = $derived(await get_run_usage(run_id));
+
 	const input = $derived(
 		usage.reduce((sum, row) => sum + row.input_tokens, 0),
 	);
+
 	const output = $derived(
 		usage.reduce((sum, row) => sum + row.output_tokens, 0),
 	);
+
 	const cost = $derived(
 		usage.reduce((sum, row) => sum + row.cost, 0),
 	);

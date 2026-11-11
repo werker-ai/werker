@@ -70,10 +70,13 @@
 	let sorted_by = $state<{ key: string; direction: SortDirection }>();
 	let filters = $state<Filters>({});
 	let search = $state('');
+
 	const filtered = $derived(
 		search_rows(filter_rows(rows, columns, filters), columns, search),
 	);
+
 	const filtering = $derived(filtered.length !== rows.length);
+
 	const shown = $derived(
 		sort_rows(
 			filtered,
@@ -81,6 +84,7 @@
 			sorted_by?.direction ?? 'ascending',
 		),
 	);
+
 	// Ascending, then descending, then back to arrival order.
 	const toggle = (column: Column<Row>) => {
 		if (sorted_by?.key !== column.key)
@@ -89,22 +93,29 @@
 			sorted_by = { key: column.key, direction: 'descending' };
 		else sorted_by = undefined;
 	};
+
 	const selection = new RowSelection((row: Row) => key(row));
+
 	// Rows that left (deleted, or gone on reload) drop out of the selection.
 	const chosen = $derived(selection.of(rows));
+
 	const chosen_actions = $derived(
 		bulk_actions && chosen.length
 			? selection.clearing(bulk_actions(chosen))
 			: [],
 	);
+
 	// Right-clicking one of several selected rows acts on all of them.
 	const menu_for = (row: Row, menu: RowAction[]) =>
 		chosen.length > 1 && selection.has(row) ? chosen_actions : menu;
+
 	let confirming = $state<RowAction>();
+
 	const pick = (action: RowAction) => {
 		if (action.confirm) confirming = action;
 		else void action.run?.();
 	};
+
 	const open = (event: MouseEvent, row: Row) =>
 		href && open_row(event, href(row));
 </script>

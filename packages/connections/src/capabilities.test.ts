@@ -30,6 +30,7 @@ test('binds a capability to the connection the operator chose', async () => {
 		implementations: [echo_classifier],
 		resolve_secret: async (ref) => `secret-for-${ref}`,
 	});
+
 	const registry = create_tool_registry(tools);
 
 	expect(registry.list()).toEqual([
