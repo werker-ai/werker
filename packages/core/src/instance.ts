@@ -20,13 +20,6 @@ export function check_instance_settings(
 ): Partial<InstanceSettings> {
 	const clean: Partial<InstanceSettings> = { ...change };
 
-	const whole = (key: keyof InstanceSettings, value: unknown) => {
-		if (value === null) return;
-
-		if (!Number.isInteger(value) || (value as number) < 1)
-			throw new TypeError(`${key} must be a whole number above 0.`);
-	};
-
 	for (const key of [
 		'worker_concurrency',
 		'default_tenant_run_limit',
@@ -34,7 +27,13 @@ export function check_instance_settings(
 		'sandbox_pids_limit',
 		'sandbox_max_running',
 	] as const) {
-		if (key in change) whole(key, change[key]);
+		if (!(key in change)) continue;
+		const value = change[key];
+
+		if (value === null) continue;
+
+		if (value === undefined || !Number.isInteger(value) || value < 1)
+			throw new TypeError(`${key} must be a whole number above 0.`);
 	}
 
 	if (change.worker_concurrency === null)

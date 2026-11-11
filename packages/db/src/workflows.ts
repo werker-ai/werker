@@ -600,13 +600,13 @@ export function replace_workflow(
 				return { status: 'saved' };
 			},
 		)
-		.catch((error: unknown) => {
-			if (error instanceof UnknownAgents)
+		.catch((cause: unknown) => {
+			if (cause instanceof UnknownAgents)
 				return {
 					status: 'unknown_agents' as const,
-					steps: error.steps,
+					steps: cause.steps,
 				};
-			throw error;
+			throw cause;
 		});
 }
 

@@ -15,8 +15,8 @@ import {
 /** How often a worker re-checks every tenant's models. */
 const check_all_ms = 60 * 60_000;
 
-const message_of = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
+const message_of = (cause: unknown) =>
+	cause instanceof Error ? cause.message : String(cause);
 
 /**
  * Asks each of a tenant's model connections which models its key can

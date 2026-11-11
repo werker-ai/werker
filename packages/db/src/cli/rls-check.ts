@@ -380,7 +380,7 @@ await assert.rejects(
 
 		throw rollback;
 	}),
-	(error: unknown) => error === rollback,
+	(cause: unknown) => cause === rollback,
 );
 
 console.log(

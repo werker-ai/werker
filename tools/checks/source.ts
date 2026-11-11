@@ -1,5 +1,8 @@
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
+import * as v from 'valibot';
+
+const offsets = v.object({ start: v.number(), end: v.number() });
 
 export type SourceImport = {
 	specifier: string;
@@ -25,21 +28,16 @@ export function script_regions(
 		const root = parse(source, { modern: true, filename: file });
 		regions = [root.module, root.instance].flatMap((script) => {
 			if (!script) return [];
-			const content = script.content;
-
 			// Svelte supplies offsets that ESTree's Program type omits.
-			if (
-				!('start' in content) ||
-				typeof content.start !== 'number' ||
-				!('end' in content) ||
-				typeof content.end !== 'number'
-			) {
+			const content = v.safeParse(offsets, script.content);
+
+			if (!content.success) {
 				throw new Error(
 					'Svelte script source offsets are unavailable.',
 				);
 			}
 
-			return [{ start: content.start, end: content.end }];
+			return [content.output];
 		});
 	}
 

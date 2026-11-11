@@ -9,6 +9,7 @@ import {
 	type Harness,
 } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
+import * as v from 'valibot';
 import type {
 	GeneratedWorkflow,
 	RunEventData,
@@ -158,6 +159,8 @@ Otherwise call define_workflow once with kind, a name for the saved agent or wor
  * Why a model run ended without an answer: its reason, and the
  * provider's error text when there is one (`model_error`).
  */
+const a_string = v.string();
+
 function failure_reason(settled: {
 	status: string;
 	reason?: unknown;
@@ -165,17 +168,16 @@ function failure_reason(settled: {
 }) {
 	let reason = settled.status;
 
-	if (typeof settled.reason === 'string' && settled.reason)
+	if (v.is(a_string, settled.reason) && settled.reason)
 		reason = settled.reason;
 	else if (settled.reason) reason = JSON.stringify(settled.reason);
 
 	if (settled.detail === undefined || settled.detail === null)
 		return reason;
 
-	const detail =
-		typeof settled.detail === 'string'
-			? settled.detail
-			: JSON.stringify(settled.detail);
+	const detail = v.is(a_string, settled.detail)
+		? settled.detail
+		: JSON.stringify(settled.detail);
 
 	return `${reason}: ${detail}`;
 }

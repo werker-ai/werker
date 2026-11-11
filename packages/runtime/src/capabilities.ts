@@ -1,4 +1,4 @@
-import type { JsonValue } from '@earendil-works/chord';
+import { copyJson } from '@earendil-works/chord';
 import {
 	defineExtension,
 	defineTool,
@@ -52,8 +52,8 @@ export function capability_extension(
 			// A classification has no side effects; repeating it is safe.
 			replay: 'safe',
 			execute: async (args) => {
-				// Capability results are plain JSON from the provider.
-				const value = (await tool.run(args)) as JsonValue;
+				// The schema above leaves values open; tools take plain JSON.
+				const value = await tool.run(copyJson(args));
 
 				return {
 					output: [{ type: 'text', text: JSON.stringify(value) }],

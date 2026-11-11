@@ -8,6 +8,7 @@ import {
 	resolve,
 	sep,
 } from 'node:path';
+import * as v from 'valibot';
 import { naming_issues } from './naming.ts';
 import {
 	external_owners,
@@ -59,9 +60,9 @@ function package_of(specifier: string) {
 function external_violation(workspace: string, name: string) {
 	for (const rule of external_owners) {
 		const matches =
-			typeof rule.package === 'string'
-				? rule.package === name
-				: rule.package.test(name);
+			rule.package instanceof RegExp
+				? rule.package.test(name)
+				: rule.package === name;
 
 		if (!matches) continue;
 
@@ -164,7 +165,7 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 
 	if (!entries) return false;
 
-	if (typeof entries === 'string') return subpath === '.';
+	if (v.is(v.string(), entries)) return subpath === '.';
 	const keys = Object.keys(entries);
 
 	if (!keys.some((key) => key.startsWith('.')))

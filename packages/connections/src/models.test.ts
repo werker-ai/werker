@@ -3,6 +3,7 @@ import {
 	adapter_offers_model,
 	fetch_available_models,
 } from '@werkerai/connections';
+import type { JsonValue } from '@werkerai/domain';
 import { afterEach, expect, test, vi } from 'vitest';
 
 test('accepts a model in the adapter catalogue', () => {
@@ -33,7 +34,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const json = (body: unknown, status = 200) =>
+const json = (body: JsonValue, status = 200) =>
 	new Response(JSON.stringify(body), { status });
 
 test('lists models only for adapters with a models endpoint', () => {

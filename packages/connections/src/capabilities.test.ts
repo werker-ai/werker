@@ -14,7 +14,7 @@ const echo_classifier: CapabilityImplementation = {
 		({ connection, secret }) =>
 		async (args) => ({
 			connection: connection.id,
-			secret,
+			secret: secret ?? null,
 			args,
 		}),
 };

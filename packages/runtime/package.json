@@ -17,7 +17,8 @@
 		"@werkerai/connections": "workspace:*",
 		"@werkerai/db": "workspace:*",
 		"@werkerai/domain": "workspace:*",
-		"@werkerai/rules": "workspace:*"
+		"@werkerai/rules": "workspace:*",
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",

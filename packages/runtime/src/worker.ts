@@ -193,11 +193,11 @@ function log(run_id: string, message: string) {
 export function answer_of(entry: EntryRecord): string {
 	return (entry.model ?? [])
 		.flatMap((message) =>
-			typeof message.content === 'string'
-				? [message.content]
-				: message.content.flatMap((part) =>
+			Array.isArray(message.content)
+				? message.content.flatMap((part) =>
 						part.type === 'text' ? [part.text] : [],
-					),
+					)
+				: [message.content],
 		)
 		.join('\n\n')
 		.trim();
@@ -207,9 +207,8 @@ export function answer_of(entry: EntryRecord): string {
 export function text_of(entry: EntryRecord): string {
 	return (entry.model ?? [])
 		.flatMap((message) =>
-			typeof message.content === 'string'
-				? [message.content]
-				: message.content.flatMap((part) => {
+			Array.isArray(message.content)
+				? message.content.flatMap((part) => {
 						if (part.type === 'text') return [part.text];
 
 						if (part.type === 'toolCall')
@@ -218,7 +217,8 @@ export function text_of(entry: EntryRecord): string {
 							];
 
 						return [];
-					}),
+					})
+				: [message.content],
 		)
 		.join(' ')
 		.replace(/\s+/g, ' ')
@@ -269,8 +269,8 @@ async function execute(
 	let stopped_by_user = false;
 
 	const abort_durably = () => {
-		stopping ??= abort_task?.().catch((error: unknown) =>
-			log(run_id, `abort failed: ${String(error)}`),
+		stopping ??= abort_task?.().catch((cause: unknown) =>
+			log(run_id, `abort failed: ${String(cause)}`),
 		);
 	};
 
@@ -316,10 +316,10 @@ async function execute(
 		if (sandbox) {
 			await sandbox
 				.destroy()
-				.catch((error: unknown) =>
+				.catch((cause: unknown) =>
 					log(
 						run_id,
-						`sandbox cleanup failed: ${error instanceof Error ? error.message : String(error)}`,
+						`sandbox cleanup failed: ${cause instanceof Error ? cause.message : String(cause)}`,
 					),
 				);
 		}
@@ -697,10 +697,10 @@ async function execute(
 					if (settings.sandbox_stop_waiting && sandbox) {
 						await sandbox
 							.stop()
-							.catch((error: unknown) =>
+							.catch((cause: unknown) =>
 								log(
 									run_id,
-									`sandbox stop failed: ${error instanceof Error ? error.message : String(error)}`,
+									`sandbox stop failed: ${cause instanceof Error ? cause.message : String(cause)}`,
 								),
 							);
 					}
@@ -780,8 +780,8 @@ async function execute(
 			if (sandbox && !(await run_is_live(db, tenant_id, run_id))) {
 				await sandbox
 					.destroy()
-					.catch((failure: unknown) =>
-						log(run_id, `sandbox cleanup failed: ${String(failure)}`),
+					.catch((cause: unknown) =>
+						log(run_id, `sandbox cleanup failed: ${String(cause)}`),
 					);
 			}
 		} else {
@@ -910,10 +910,10 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 					if (!claimed) break;
 					active++;
 					void execute(db, options, claimed)
-						.catch((error: unknown) => {
+						.catch((cause: unknown) => {
 							log(
 								claimed.run_id,
-								`execution cleanup failed: ${String(error)}`,
+								`execution cleanup failed: ${String(cause)}`,
 							);
 						})
 						.finally(() => {
@@ -948,9 +948,9 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	void sweep_sandboxes(db);
 
 	const host_check = () =>
-		void check_sandbox_host(db).catch((error: unknown) =>
+		void check_sandbox_host(db).catch((cause: unknown) =>
 			console.error(
-				`sandbox host check failed: ${error instanceof Error ? error.message : String(error)}`,
+				`sandbox host check failed: ${cause instanceof Error ? cause.message : String(cause)}`,
 			),
 		);
 

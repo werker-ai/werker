@@ -1,17 +1,18 @@
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
+import * as v from 'valibot';
 import { line_of, script_regions } from './source.ts';
 
 export const nested_ternary_message =
 	'A ternary is one either/or. For more branches use if/return in a function or $derived.by, {#if} blocks in markup, or a lookup object keyed by one value.';
 
-type MarkupNode = {
-	type?: string;
-	start?: number;
-	test?: MarkupNode;
-	consequent?: MarkupNode;
-	alternate?: MarkupNode;
-};
+const node_list = v.array(v.unknown());
+const node_fields = v.record(v.string(), v.unknown());
+
+const ternary = v.looseObject({
+	type: v.literal('ConditionalExpression'),
+	start: v.number(),
+});
 
 function unwrap(node: ts.Node): ts.Node {
 	if (
@@ -61,35 +62,41 @@ function markup_lines(file: string, source: string) {
 	if (!file.endsWith('.svelte')) return [];
 	const lines: number[] = [];
 
-	const visit = (value: unknown, inside: boolean) => {
-		if (!value || typeof value !== 'object') return;
+	// Svelte's markup tree is walked as plain data: lists, and nodes
+	// read field by field.
+	const pending: { value: unknown; inside: boolean }[] = [];
 
-		if (Array.isArray(value)) {
-			for (const child of value) visit(child, inside);
+	pending.push({
+		value: parse(source, { modern: true, filename: file }).fragment,
+		inside: false,
+	});
 
-			return;
+	for (let next = pending.pop(); next; next = pending.pop()) {
+		const { value, inside } = next;
+
+		if (v.is(node_list, value)) {
+			for (const child of value)
+				pending.push({ value: child, inside });
+
+			continue;
 		}
 
-		const node = value as MarkupNode;
-		const ternary = node.type === 'ConditionalExpression';
+		if (!v.is(node_fields, value)) continue;
+		const is_ternary = v.is(ternary, value);
 
 		if (
-			ternary &&
+			is_ternary &&
 			!inside &&
-			[node.test, node.consequent, node.alternate].some(
-				(part) => part?.type === 'ConditionalExpression',
+			[value.test, value.consequent, value.alternate].some((part) =>
+				v.is(ternary, part),
 			)
 		)
-			lines.push(source.slice(0, node.start).split('\n').length);
+			lines.push(source.slice(0, value.start).split('\n').length);
 
-		for (const [key, child] of Object.entries(node))
-			if (key !== 'metadata') visit(child, ternary);
-	};
-
-	visit(
-		parse(source, { modern: true, filename: file }).fragment,
-		false,
-	);
+		for (const [key, child] of Object.entries(value))
+			if (key !== 'metadata')
+				pending.push({ value: child, inside: is_ternary });
+	}
 
 	return lines;
 }

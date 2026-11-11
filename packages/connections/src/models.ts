@@ -8,6 +8,16 @@ import {
 import { fireworksProvider } from '@earendil-works/pi-ai/providers/fireworks';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { typesafeProvider } from '@earendil-works/pi-ai/providers/typesafe';
+import * as v from 'valibot';
+
+// One page of a provider's models endpoint. Entries without a text id
+// are skipped, and a missing or odd page token ends the listing.
+const models_page = v.object({
+	data: v.nullish(v.array(v.unknown())),
+	next_page_token: v.fallback(v.string(), ''),
+});
+
+const listed_model = v.object({ id: v.string() });
 
 /** A connection's adapter and its decrypted key. */
 export type ModelConnection = {
@@ -188,19 +198,13 @@ export async function fetch_available_models(
 			);
 		}
 
-		const body = (await response.json()) as {
-			data?: { id?: unknown }[];
-			next_page_token?: unknown;
-		};
+		const body = v.parse(models_page, await response.json());
 
 		for (const model of body.data ?? []) {
-			if (typeof model.id === 'string') ids.push(model.id);
+			if (v.is(listed_model, model)) ids.push(model.id);
 		}
 
-		page_token =
-			typeof body.next_page_token === 'string'
-				? body.next_page_token
-				: '';
+		page_token = body.next_page_token;
 
 		if (!page_token) break;
 	}

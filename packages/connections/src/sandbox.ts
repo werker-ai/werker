@@ -309,11 +309,11 @@ async function remove_run(host: string | null, run_id: string) {
 
 	for (let attempt = 1; attempt <= delete_attempts; attempt++) {
 		const removed = await docker(host, ['rm', '--force', name]).catch(
-			(error: unknown) => ({
+			(cause: unknown) => ({
 				exit_code: 1,
 				stdout: '',
 				stderr:
-					error instanceof Error ? error.message : String(error),
+					cause instanceof Error ? cause.message : String(cause),
 			}),
 		);
 
@@ -467,9 +467,9 @@ export const docker_gvisor: SandboxAdapter = {
 		return {
 			name,
 			async shell(command, signal) {
-				ready ??= ensure().catch((failure: unknown) => {
+				ready ??= ensure().catch((cause: unknown) => {
 					ready = undefined;
-					throw failure;
+					throw cause;
 				});
 				await ready;
 
@@ -478,9 +478,9 @@ export const docker_gvisor: SandboxAdapter = {
 				});
 			},
 			async read_file(path, max_bytes) {
-				ready ??= ensure().catch((failure: unknown) => {
+				ready ??= ensure().catch((cause: unknown) => {
 					ready = undefined;
-					throw failure;
+					throw cause;
 				});
 				await ready;
 

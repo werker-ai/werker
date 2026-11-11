@@ -263,20 +263,17 @@ test('a saved agent completes through the same task and result path as a workflo
 });
 
 test('finishing after a superseding claim does not remove its sandbox or overwrite its state', async () => {
-	let complete!: (value: unknown) => void;
-	harness.waitForTask.mockImplementationOnce(
-		() =>
-			new Promise((resolve) => {
-				complete = resolve;
-			}),
-	);
-	await start();
-	vi.mocked(db_api.renew_run_lease).mockResolvedValue(false);
-	complete({
+	const settled = {
 		state: {
 			outcome: { status: 'completed', result: { outputs: [] } },
 		},
-	});
+	};
+
+	const task = Promise.withResolvers<typeof settled>();
+	harness.waitForTask.mockImplementationOnce(() => task.promise);
+	await start();
+	vi.mocked(db_api.renew_run_lease).mockResolvedValue(false);
+	task.resolve(settled);
 	await vi.waitFor(() => expect(harness.close).toHaveBeenCalled());
 	expect(root.abort).not.toHaveBeenCalled();
 	expect(sandbox.destroy).not.toHaveBeenCalled();

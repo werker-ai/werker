@@ -101,7 +101,7 @@ export class SharedFeed<T> {
 				}
 			})().then(
 				() => settle((joined) => joined.end()),
-				(error: unknown) => settle((joined) => joined.fail(error)),
+				(cause: unknown) => settle((joined) => joined.fail(cause)),
 			);
 		}
 
@@ -124,7 +124,7 @@ export class SharedFeed<T> {
 
 type Consumer<T> = {
 	value(value: T): void;
-	fail(error: unknown): void;
+	fail(cause: unknown): void;
 	end(): void;
 };
 

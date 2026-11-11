@@ -16,6 +16,7 @@ import {
 } from '@werkerai/core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import * as v from 'valibot';
 import {
 	eval_cases,
 	judge_controls,
@@ -103,6 +104,15 @@ const judge_questions = {
 	},
 } as const;
 
+// classify@1's answer to the one bool question the judge asks.
+const judge_verdict = v.object({
+	answers: v.object({
+		verdict: v.optional(
+			v.object({ probability: v.optional(v.number()) }),
+		),
+	}),
+});
+
 async function judge(
 	tenant_id: string,
 	test: Pick<EvalCase, 'name' | 'description' | 'judge'>,
@@ -111,16 +121,13 @@ async function judge(
 	const question = test.judge ?? 'does_the_task';
 
 	try {
-		const verdict = (await call_capability(
-			db,
-			tenant_id,
-			master_key,
-			'classify',
-			{
+		const verdict = v.parse(
+			judge_verdict,
+			await call_capability(db, tenant_id, master_key, 'classify', {
 				state: { task: test.description, result },
 				questions: { verdict: judge_questions[question] },
-			},
-		)) as { answers: { verdict?: { probability?: number } } };
+			}),
+		);
 
 		return verdict.answers.verdict?.probability;
 	} catch (error) {

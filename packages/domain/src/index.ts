@@ -26,6 +26,8 @@ export type {
 	ToolDescriptor,
 } from './capabilities.ts';
 
+export type { JsonValue } from './json.ts';
+
 export type {
 	InstanceSettings,
 	SandboxHostCheck,

@@ -5,6 +5,7 @@ import {
 	secret_context,
 } from '@werkerai/connections';
 import { list_capability_bindings } from '@werkerai/db';
+import type { JsonValue } from '@werkerai/domain';
 import type { Database } from './runs.ts';
 
 /**
@@ -16,7 +17,7 @@ export async function call_capability(
 	tenant_id: string,
 	master_key: Buffer,
 	name: string,
-	args: unknown,
+	args: JsonValue,
 ) {
 	const bindings = (
 		await list_capability_bindings(db, tenant_id)

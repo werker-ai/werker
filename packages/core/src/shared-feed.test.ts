@@ -4,7 +4,7 @@ import { SharedFeed } from './shared-feed.ts';
 /** A source the test pushes values into, counting how often it starts. */
 function pushed<T>() {
 	let push: (value: T) => void = () => {};
-	let fail: (error: unknown) => void = () => {};
+	let fail: (cause: unknown) => void = () => {};
 	const stopped = vi.fn();
 
 	const start = vi.fn(async function* (signal: AbortSignal) {
@@ -43,7 +43,7 @@ function pushed<T>() {
 		start,
 		stopped,
 		push: (value: T) => push(value),
-		fail: (error: unknown) => fail(error),
+		fail: (cause: unknown) => fail(cause),
 	};
 }
 

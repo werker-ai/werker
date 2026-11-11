@@ -1,10 +1,15 @@
-import type { CapabilityRef, ToolDescriptor } from '@werkerai/domain';
+import type {
+	CapabilityRef,
+	JsonValue,
+	ToolDescriptor,
+} from '@werkerai/domain';
 import {
 	unmet_capabilities,
 	type CapabilityMismatch,
 } from '@werkerai/rules';
 
-export type ToolHandler = (args: unknown) => Promise<unknown>;
+/** Arguments in, result out: both plain JSON. */
+export type ToolHandler = (args: JsonValue) => Promise<JsonValue>;
 
 export type Tool = ToolDescriptor & {
 	readonly run: ToolHandler;
@@ -13,7 +18,7 @@ export type Tool = ToolDescriptor & {
 export type ToolRegistry = {
 	list(): ToolDescriptor[];
 	get(name: string): Tool | undefined;
-	call(name: string, args: unknown): Promise<unknown>;
+	call(name: string, args: JsonValue): Promise<JsonValue>;
 	unmet(required: readonly CapabilityRef[]): CapabilityMismatch[];
 };
 

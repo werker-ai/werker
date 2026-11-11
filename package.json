@@ -39,6 +39,7 @@
 		"@types/node": "catalog:",
 		"svelte": "catalog:",
 		"typescript": "catalog:",
+		"valibot": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:"
 	},
