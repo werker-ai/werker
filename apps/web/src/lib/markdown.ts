@@ -1,4 +1,12 @@
 import { Lexer, type Token } from 'marked';
+import * as v from 'valibot';
+
+// A fenced code block, with the language written after the fence.
+const code_block = v.object({
+	type: v.literal('code'),
+	text: v.string(),
+	lang: v.optional(v.string()),
+});
 
 /**
  * Markdown as tokens, for components to render. Nothing is turned into
@@ -34,9 +42,9 @@ export function shown_files(text: string) {
 	const shown = new Set<string>();
 
 	for (const token of markdown_tokens(text)) {
-		if (token.type !== 'code' || token.lang?.trim() !== 'file')
+		if (!v.is(code_block, token) || token.lang?.trim() !== 'file')
 			continue;
-		const path = (token as { text: string }).text.trim();
+		const path = token.text.trim();
 		shown.add(path);
 
 		if (!path.startsWith('/'))

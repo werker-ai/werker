@@ -52,10 +52,7 @@ assert.equal(
 	'add tenant-a and tenant-b with pnpm add-user',
 );
 
-const [a, b] = tenants as [
-	{ id: string; name: string },
-	{ id: string; name: string },
-];
+const [a, b] = tenants;
 
 const total_for = (id: string) =>
 	Number(counts.find((row) => row.tenant_id === id)?.count ?? 0);

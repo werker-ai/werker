@@ -48,7 +48,16 @@ const handlers = new Map<
 	Set<(payload: string | undefined) => void>
 >();
 
-const db = {
+// The worker only listens; every query goes through the mocked db.
+const unused = (): never => {
+	throw new Error('the worker does not call this');
+};
+
+const db: Db = {
+	query: unused,
+	with_tenant: unused,
+	with_user: unused,
+	close: unused,
 	async listen(
 		channel: string,
 		handler: (payload: string | undefined) => void,
@@ -61,7 +70,7 @@ const db = {
 			set.delete(handler);
 		};
 	},
-} as Db;
+};
 
 const sandbox = {
 	name: 'fixture',
@@ -98,6 +107,9 @@ beforeEach(() => {
 	handlers.clear();
 	status = 'running';
 	vi.spyOn(Harness, 'open').mockResolvedValue(
+		// Harness is a third-party class; this stand-in has only the
+		// members the worker calls, so it cannot be typed as one.
+		// oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion
 		harness as unknown as Harness,
 	);
 	vi.mocked(db_api.claim_next_run)
@@ -307,6 +319,7 @@ test('a waiting run keeps its sandbox, but a later stop wakes the cleanup sweep'
 	vi.mocked(db_api.pause_run).mockImplementation(async () => {
 		status = 'needs_input';
 
+		// SAFETY: the worker awaits pause_run and ignores what it returns.
 		return {} as Awaited<ReturnType<typeof db_api.pause_run>>;
 	});
 	vi.mocked(adapter.list).mockResolvedValue({

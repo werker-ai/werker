@@ -28,25 +28,25 @@ import {
 	nested_ternary_message,
 } from './ternaries.ts';
 
-/** A package.json export target: a path, null, or nested conditions. */
-type ExportTarget =
-	| string
-	| null
-	| ExportTarget[]
-	| { [condition: string]: ExportTarget };
-
 const policies = new Map<string, WorkspacePolicy>(
 	Object.entries(workspace_policy),
 );
 
-export type Manifest = {
-	name: string;
-	exports?: string | Record<string, ExportTarget>;
-	dependencies?: Record<string, string>;
-	devDependencies?: Record<string, string>;
-	optionalDependencies?: Record<string, string>;
-	peerDependencies?: Record<string, string>;
-};
+const dependency_map = v.optional(v.record(v.string(), v.string()));
+
+/** The parts of a package.json the checks read. */
+const manifest_schema = v.object({
+	name: v.string(),
+	exports: v.optional(
+		v.union([v.string(), v.record(v.string(), v.unknown())]),
+	),
+	dependencies: dependency_map,
+	devDependencies: dependency_map,
+	optionalDependencies: dependency_map,
+	peerDependencies: dependency_map,
+});
+
+export type Manifest = v.InferOutput<typeof manifest_schema>;
 
 type Workspace = {
 	path: string;
@@ -135,9 +135,10 @@ function source_files(directory: string): string[] {
 function load_workspace(path: string): Workspace {
 	return {
 		path,
-		manifest: JSON.parse(
-			readFileSync(resolve(path, 'package.json'), 'utf8'),
-		) as Manifest,
+		manifest: v.parse(
+			manifest_schema,
+			JSON.parse(readFileSync(resolve(path, 'package.json'), 'utf8')),
+		),
 	};
 }
 

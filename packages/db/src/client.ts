@@ -120,6 +120,7 @@ export function create_db(url: string): Db {
 	};
 
 	return {
+		// SAFETY: bind keeps pg's query but drops its overloads from the type.
 		query: pool.query.bind(pool) as Queryable['query'],
 		with_tenant(tenant_id, fn) {
 			return scoped('app.tenant_id', tenant_id, fn);

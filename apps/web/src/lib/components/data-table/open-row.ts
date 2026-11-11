@@ -6,7 +6,9 @@ import { goto } from '$app/navigation';
  * new tab.
  */
 export function open_row(event: MouseEvent, url: string) {
-	const target = event.target as Element;
+	const target = event.target;
+
+	if (!(target instanceof Element)) return;
 
 	if (
 		target.closest(

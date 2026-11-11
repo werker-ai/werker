@@ -13,15 +13,17 @@ import {
 import type { Sandbox, Tool } from '@werkerai/connections';
 
 /** Argument and result shapes of each capability Werker can bind. */
-const shapes = {
-	classify: {
-		parameters: obj({
-			state: map(unknown()),
-			questions: map(unknown()),
-		}),
-		result: obj({ answers: map(unknown()) }),
-	},
-} as const;
+const shape_for = new Map(
+	Object.entries({
+		classify: {
+			parameters: obj({
+				state: map(unknown()),
+				questions: map(unknown()),
+			}),
+			result: obj({ answers: map(unknown()) }),
+		},
+	}),
+);
 
 /**
  * The tenant's bound capabilities as tools Code Mode scripts call as
@@ -34,7 +36,7 @@ export function capability_extension(
 	sandbox: Sandbox | null,
 ) {
 	const bound = tools.map((tool) => {
-		const shape = shapes[tool.name as keyof typeof shapes];
+		const shape = shape_for.get(tool.name);
 
 		if (!shape) {
 			throw new Error(

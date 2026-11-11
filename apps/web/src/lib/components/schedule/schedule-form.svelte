@@ -26,12 +26,14 @@
 
 	const pad = (value: number) => String(value).padStart(2, '0');
 
+	const default_every: Schedule['every'] = 'day';
+
 	// The fields start from the saved schedule; the parent remounts this
 	// form when that changes. A new schedule uses the viewer's time zone.
 	// svelte-ignore state_referenced_locally
 	let draft = $state({
 		enabled: schedule?.enabled ?? true,
-		every: schedule?.every ?? ('day' as Schedule['every']),
+		every: schedule?.every ?? default_every,
 		time: `${pad(schedule?.hour ?? 9)}:${pad(schedule?.minute ?? 0)}`,
 		minute: schedule?.minute ?? 0,
 		weekday: String(schedule?.weekday ?? 1),

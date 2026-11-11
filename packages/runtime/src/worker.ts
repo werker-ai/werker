@@ -51,6 +51,7 @@ import type { RunEventData } from '@werkerai/domain';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import * as v from 'valibot';
 import { capability_extension } from './capabilities.ts';
 import { read_step_files } from './files.ts';
 import { start_model_checks } from './model-check.ts';
@@ -61,6 +62,9 @@ import {
 	type WorkflowResult,
 	type WorkflowTaskInput,
 } from './workflow.ts';
+
+// A workflow task's input, as far as finding its segment needs.
+const with_segment = v.object({ segment: v.number() });
 
 const lease = '30 seconds';
 const lease_renew_ms = 10_000;
@@ -495,7 +499,7 @@ async function execute(
 		registry.install(codemode);
 		registry.install(capabilities);
 		let harness_ref: Harness | undefined;
-		const run_sandbox = sandbox as Sandbox | null;
+		const run_sandbox: Sandbox | null = sandbox;
 
 		const workflow = workflow_extension({
 			harness: () => harness_ref!,
@@ -652,8 +656,9 @@ async function execute(
 						await tx.scanTasks({ kind: workflow_task_kind }, 100)
 					).items.find(
 						(item) =>
-							((item.input as WorkflowTaskInput | null)?.segment ??
-								0) === segment,
+							(v.is(with_segment, item.input)
+								? item.input.segment
+								: 0) === segment,
 					);
 
 					if (existing) return existing.id;
@@ -665,6 +670,8 @@ async function execute(
 				}, context);
 
 				const settled = await harness.waitForTask(
+					// SAFETY: task_id is the workflow task found or created just
+					// above; the commit returns it without its result type.
 					task_id as Parameters<
 						typeof harness.waitForTask<WorkflowResult>
 					>[0],

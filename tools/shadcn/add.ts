@@ -12,16 +12,26 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import * as v from 'valibot';
 
-type RegistryFile = { target: string; type: string; content: string };
+const registry_file = v.object({
+	target: v.string(),
+	type: v.string(),
+	content: v.string(),
+});
 
-type RegistryItem = {
-	name: string;
-	dependencies?: string[];
-	devDependencies?: string[];
-	registryDependencies?: string[];
-	files?: RegistryFile[];
-};
+/** One component in the shadcn-svelte registry. */
+const registry_item = v.object({
+	name: v.string(),
+	dependencies: v.optional(v.array(v.string())),
+	devDependencies: v.optional(v.array(v.string())),
+	registryDependencies: v.optional(v.array(v.string())),
+	files: v.optional(v.array(registry_file)),
+});
+
+type RegistryFile = v.InferOutput<typeof registry_file>;
+
+type RegistryItem = v.InferOutput<typeof registry_item>;
 
 const published = 'https://shadcn-svelte.com/registry';
 
@@ -51,7 +61,8 @@ async function fetch_item(name: string): Promise<RegistryItem> {
 	for (const url of urls) {
 		const response = await fetch(url);
 
-		if (response.ok) return (await response.json()) as RegistryItem;
+		if (response.ok)
+			return v.parse(registry_item, await response.json());
 	}
 
 	console.error(

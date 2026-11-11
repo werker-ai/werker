@@ -130,10 +130,7 @@ export async function bind_capability(
 		);
 	}
 
-	const [name, version] = input.capability.split('@') as [
-		string,
-		string,
-	];
+	const [name, version] = input.capability.split('@');
 
 	const binding = { name, version, connection_id: connection.id };
 

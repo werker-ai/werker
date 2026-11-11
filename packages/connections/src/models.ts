@@ -28,11 +28,14 @@ export type ModelConnection = {
 
 export type ModelType = 'chat' | 'classifier';
 
-const providers = {
-	openai: openaiProvider,
-	fireworks: fireworksProvider,
-	typesafe: typesafeProvider,
-} as const;
+/** Provider factories by connection adapter name. */
+const provider_for = new Map(
+	Object.entries({
+		openai: openaiProvider,
+		fireworks: fireworksProvider,
+		typesafe: typesafeProvider,
+	}),
+);
 
 /** Read-only credentials from Werker connections, keyed by provider. */
 class ConnectionCredentials implements CredentialStore {
@@ -75,7 +78,7 @@ export function adapter_offers_model(
 	model_id: string,
 	type: ModelType = 'chat',
 ) {
-	const create = providers[adapter as keyof typeof providers];
+	const create = provider_for.get(adapter);
 
 	if (!create) return false;
 	const provider = create();
@@ -108,8 +111,7 @@ export function models_for(...connections: ModelConnection[]) {
 	for (const connection of connections) {
 		if (keys.has(connection.adapter)) continue;
 
-		const create =
-			providers[connection.adapter as keyof typeof providers];
+		const create = provider_for.get(connection.adapter);
 
 		if (!create) {
 			throw new Error(
@@ -130,7 +132,7 @@ export function models_for(...connections: ModelConnection[]) {
  * from its model catalogue; undefined for an unknown adapter.
  */
 export function adapter_origin(adapter: string) {
-	const create = providers[adapter as keyof typeof providers];
+	const create = provider_for.get(adapter);
 
 	if (!create) return undefined;
 	const provider = create();
@@ -214,7 +216,7 @@ export async function fetch_available_models(
 
 /** An adapter's chat models from its catalogue: ID and display name. */
 export function adapter_chat_models(adapter: string) {
-	const create = providers[adapter as keyof typeof providers];
+	const create = provider_for.get(adapter);
 
 	if (!create) return [];
 

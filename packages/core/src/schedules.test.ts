@@ -25,6 +25,7 @@ vi.mock('./connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
 
+// SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
 const db = {} as Database;
 const tenant_id = '00000000-0000-4000-8000-00000000000a';
 const workflow_id = '00000000-0000-4000-8000-000000000003';

@@ -24,17 +24,20 @@
 
 	// The form as the inputs hold it: number inputs give a number, or
 	// null when empty (no limit); text inputs give strings.
+	// Every number input can be emptied, whatever the saved type.
+	const or_empty = (value: number | null): number | null => value;
+
 	const from_saved = (saved: InstanceSettings) => ({
 		sandbox_host: saved.sandbox_host ?? '',
 		sandbox_image: saved.sandbox_image,
-		sandbox_cpus: saved.sandbox_cpus as number | null,
-		sandbox_memory_mb: saved.sandbox_memory_mb as number | null,
-		sandbox_pids_limit: saved.sandbox_pids_limit as number | null,
-		sandbox_max_running: saved.sandbox_max_running as number | null,
-		worker_concurrency: saved.worker_concurrency as number | null,
-		default_tenant_run_limit: saved.default_tenant_run_limit as
-			| number
-			| null,
+		sandbox_cpus: or_empty(saved.sandbox_cpus),
+		sandbox_memory_mb: or_empty(saved.sandbox_memory_mb),
+		sandbox_pids_limit: or_empty(saved.sandbox_pids_limit),
+		sandbox_max_running: or_empty(saved.sandbox_max_running),
+		worker_concurrency: or_empty(saved.worker_concurrency),
+		default_tenant_run_limit: or_empty(
+			saved.default_tenant_run_limit,
+		),
 		sandbox_stop_waiting: saved.sandbox_stop_waiting,
 		sandbox_network: saved.sandbox_network,
 		sandbox_allowed_hosts: saved.sandbox_allowed_hosts.join('\n'),

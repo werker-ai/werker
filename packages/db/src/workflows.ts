@@ -210,7 +210,7 @@ export function get_agent(
 
 		return {
 			...agent,
-			equipment: (equipment[0] ?? null) as AgentEquipment | null,
+			equipment: equipment.at(0) ?? null,
 			workflows: workflows.map(({ id, name }) => ({ id, name })),
 			runs: (
 				await client.query<RunSummary>(

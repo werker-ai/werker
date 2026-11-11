@@ -72,10 +72,7 @@ export function is_role(value: string): value is Role {
 
 /** Better Auth's `{ resource: [action] }` form of a permission. */
 export function permission_request(permission: Permission) {
-	const [action, resource] = permission.split(':') as [
-		string,
-		string,
-	];
+	const [action, resource] = permission.split(':');
 
 	return { [resource]: [action] };
 }

@@ -34,11 +34,10 @@ export type RunNotice = {
 	readonly run: RunSummary;
 };
 
-const noticed: readonly RunStatus[] = [
-	'needs_input',
-	'done',
-	'failed',
-];
+const noticed = ['needs_input', 'done', 'failed'] as const;
+
+const is_noticed = (status: RunStatus): status is RunNotice['kind'] =>
+	noticed.some((kind) => kind === status);
 
 /**
  * Runs that, between two reads of the list, finished, failed or
@@ -59,8 +58,8 @@ export function run_notices(
 
 		if (was === undefined || was === run.status) continue;
 
-		if (!noticed.includes(run.status)) continue;
-		notices.push({ kind: run.status as RunNotice['kind'], run });
+		if (!is_noticed(run.status)) continue;
+		notices.push({ kind: run.status, run });
 	}
 
 	return notices;

@@ -23,6 +23,7 @@ vi.mock('./connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
 
+// SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
 const db = {} as Database;
 const run_id = '00000000-0000-4000-8000-000000000001';
 const agent_id = '00000000-0000-4000-8000-000000000002';
@@ -54,6 +55,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(db_api.get_run).mockResolvedValue(run);
 	vi.mocked(db_api.list_connections).mockResolvedValue([
+		// SAFETY: only whether a connection exists is read, not its fields.
 		{} as Awaited<ReturnType<typeof db_api.list_connections>>[number],
 	]);
 	vi.mocked(db_api.insert_run).mockResolvedValue('new-run');
