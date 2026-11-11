@@ -50,7 +50,7 @@
 
 	async function perform(
 		action: 'save' | 'remove',
-		work: () => Promise<unknown>,
+		work: () => Promise<void>,
 	) {
 		pending = action;
 		failure = '';

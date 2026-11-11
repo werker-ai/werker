@@ -86,11 +86,15 @@
 	const row_actions = (file: TenantFile): RowAction[] => [
 		{
 			label: files_copy.open,
-			run: () => window.open(file_href(file), '_blank', 'noopener'),
+			run: () => {
+				window.open(file_href(file), '_blank', 'noopener');
+			},
 		},
 		{
 			label: files_copy.download,
-			run: () => window.open(`${file_href(file)}?download`, '_self'),
+			run: () => {
+				window.open(`${file_href(file)}?download`, '_self');
+			},
 		},
 		{
 			label: files_copy.open_run,

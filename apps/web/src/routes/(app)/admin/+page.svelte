@@ -146,7 +146,7 @@
 		return body?.message ?? String(failure);
 	}
 
-	async function change_models(work: () => Promise<unknown>) {
+	async function change_models(work: () => Promise<void>) {
 		model_busy = 'saving';
 		model_problem = null;
 

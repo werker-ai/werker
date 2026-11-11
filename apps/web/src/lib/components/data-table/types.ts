@@ -28,7 +28,7 @@ export interface RowAction {
 	disabled?: boolean;
 	/** Asks before running, for actions that cannot be undone. */
 	confirm?: { title: string; description: string; action: string };
-	run?: () => unknown;
+	run?: () => void | Promise<void>;
 	/** A submenu, in place of `run`. */
 	items?: RowAction[];
 }

@@ -554,6 +554,7 @@ export function workflow_extension({
 				const checkpoint = task.state.checkpoint;
 				const step = checkpoint.steps[checkpoint.index]!;
 				const label = `step ${checkpoint.index + 1} "${step.name}"`;
+
 				const running = {
 					position: checkpoint.index,
 					name: step.name,

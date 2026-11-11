@@ -37,7 +37,7 @@
 	let failure = $state('');
 	let pending = $state(false);
 
-	async function perform(work: () => Promise<unknown>) {
+	async function perform(work: () => Promise<void>) {
 		pending = true;
 		failure = '';
 
@@ -124,7 +124,9 @@
 		{ label: runs_copy.open, run: () => goto(`/runs/${run.id}`) },
 		{
 			label: runs_copy.open_new_tab,
-			run: () => window.open(`/runs/${run.id}`, '_blank', 'noopener'),
+			run: () => {
+				window.open(`/runs/${run.id}`, '_blank', 'noopener');
+			},
 		},
 		...edit_actions(run),
 		...(can_rerun_run(run, page.data.run_permissions)
