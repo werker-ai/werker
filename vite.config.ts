@@ -21,6 +21,29 @@ const not_owned = [
 	'tools/oxlint/anti-slop/**',
 ];
 
+// Every rule in tools/oxlint/anti-slop, at one level.
+const anti_slop = (level: 'error' | 'off') =>
+	Object.fromEntries(
+		[
+			'no-array-filter-map',
+			'no-reduce-accumulator-copy',
+			'no-chained-type-assertions',
+			'no-conditional-empty-object-spread',
+			'no-known-value-widening',
+			'no-object-parameters',
+			'no-reflect-apply',
+			'no-reflect-get',
+			'no-runtime-typeof',
+			'no-unknown-parameters',
+			'no-unknown-returns',
+			'no-unknown-type-aliases',
+			'no-unsafe-dictionary-type',
+			'no-widen-then-assert',
+			'require-readable-spacing',
+			'require-safety-comment-for-type-assertion',
+		].map((rule) => [`anti-slop/${rule}`, level]),
+	);
+
 export default defineConfig({
 	fmt: {
 		useTabs: true,
@@ -51,22 +74,19 @@ export default defineConfig({
 		],
 		rules: {
 			'oxc/no-accumulating-spread': 'error',
-			'anti-slop/no-array-filter-map': 'error',
-			'anti-slop/no-reduce-accumulator-copy': 'error',
-			'anti-slop/no-chained-type-assertions': 'error',
-			'anti-slop/no-conditional-empty-object-spread': 'error',
-			'anti-slop/no-known-value-widening': 'error',
-			'anti-slop/no-object-parameters': 'error',
-			'anti-slop/no-reflect-apply': 'error',
-			'anti-slop/no-reflect-get': 'error',
-			'anti-slop/no-runtime-typeof': 'error',
-			'anti-slop/no-unknown-parameters': 'error',
-			'anti-slop/no-unknown-returns': 'error',
-			'anti-slop/no-unknown-type-aliases': 'error',
-			'anti-slop/no-unsafe-dictionary-type': 'error',
-			'anti-slop/no-widen-then-assert': 'error',
-			'anti-slop/require-readable-spacing': 'error',
-			'anti-slop/require-safety-comment-for-type-assertion': 'error',
+			...anti_slop('error'),
 		},
+		overrides: [
+			{
+				// Copied from upstream projects; see vendored_paths in
+				// tools/checks/policy.ts.
+				files: [
+					'apps/web/src/lib/components/ui/**',
+					'apps/web/src/lib/hooks/**',
+					'apps/web/src/lib/highlighter.ts',
+				],
+				rules: anti_slop('off'),
+			},
+		],
 	},
 });
