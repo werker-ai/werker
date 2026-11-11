@@ -9,6 +9,7 @@
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
+	import { failure_message } from '#lib/failure-message.js';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import {
@@ -140,12 +141,6 @@
 			timeStyle: 'short',
 		});
 
-	function message_of(failure: unknown) {
-		const body = (failure as { body?: { message?: string } }).body;
-
-		return body?.message ?? String(failure);
-	}
-
 	async function change_models(work: () => Promise<void>) {
 		model_busy = 'saving';
 		model_problem = null;
@@ -154,7 +149,7 @@
 			await work();
 			draft = {};
 		} catch (failure) {
-			model_problem = message_of(failure);
+			model_problem = failure_message(failure);
 		} finally {
 			model_busy = null;
 		}
@@ -179,7 +174,7 @@
 			await new Promise((resolve) => setTimeout(resolve, 3000));
 			await get_models().refresh();
 		} catch (failure) {
-			model_problem = message_of(failure);
+			model_problem = failure_message(failure);
 		} finally {
 			model_busy = null;
 		}

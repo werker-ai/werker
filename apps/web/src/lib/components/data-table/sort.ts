@@ -1,3 +1,4 @@
+import * as v from 'valibot';
 import type { Column, SortDirection, SortValue } from './types.js';
 
 const collator = new Intl.Collator('en-GB', {
@@ -5,8 +6,10 @@ const collator = new Intl.Collator('en-GB', {
 	sensitivity: 'base',
 });
 
+const number = v.number();
+
 const compare = (a: SortValue, b: SortValue) =>
-	typeof a === 'number' && typeof b === 'number'
+	v.is(number, a) && v.is(number, b)
 		? a - b
 		: collator.compare(String(a), String(b));
 

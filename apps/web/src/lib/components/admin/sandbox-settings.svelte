@@ -8,6 +8,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { failure_message } from '#lib/failure-message.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import { sandboxes_that_fit } from '#lib/sandbox-sizing.js';
 	import type {
@@ -94,8 +95,7 @@
 			});
 			draft = from_saved(await get_instance());
 		} catch (failure) {
-			const body = (failure as { body?: { message?: string } }).body;
-			problem = body?.message ?? String(failure);
+			problem = failure_message(failure);
 		} finally {
 			saving = false;
 		}

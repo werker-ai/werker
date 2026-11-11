@@ -1,10 +1,14 @@
 import { table_copy } from '#lib/messaging.js';
+import * as v from 'valibot';
 import type { Column } from './types.js';
 
 /** Chosen values per column key; an empty or missing list filters nothing. */
 export type Filters = Record<string, string[]>;
 
 export const no_value = table_copy.not_stated;
+
+const number = v.number();
+const text = v.string();
 
 const value_of = <Row>(column: Column<Row>, row: Row) =>
 	column.filter?.(row) ?? no_value;
@@ -58,7 +62,7 @@ export function filter_options<Row>(
 		const x = sort?.(a.row) ?? a.value;
 		const y = sort?.(b.row) ?? b.value;
 
-		return typeof x === 'number' && typeof y === 'number'
+		return v.is(number, x) && v.is(number, y)
 			? x - y
 			: String(x).localeCompare(String(y), 'en-GB');
 	};
@@ -89,7 +93,7 @@ export function search_rows<Row>(
 				return [
 					column.text?.(row),
 					column.filter?.(row),
-					typeof sorted === 'string' ? sorted : null,
+					v.is(text, sorted) ? sorted : null,
 				];
 			})
 			.filter(Boolean)

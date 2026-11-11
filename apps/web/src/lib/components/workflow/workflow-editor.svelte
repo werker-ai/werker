@@ -7,6 +7,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { agent_tone } from '#lib/workflow-canvas.js';
 	import {
@@ -135,12 +136,6 @@
 		selected = null;
 	}
 
-	function message_of(failure: unknown) {
-		const body = (failure as { body?: { message?: string } }).body;
-
-		return body?.message ?? String(failure);
-	}
-
 	async function save() {
 		saving = true;
 		problem = null;
@@ -159,7 +154,7 @@
 				),
 			});
 		} catch (failure) {
-			problem = message_of(failure);
+			problem = failure_message(failure);
 		} finally {
 			saving = false;
 		}
@@ -175,7 +170,7 @@
 			creating = false;
 			add_step(agent);
 		} catch (failure) {
-			problem = message_of(failure);
+			problem = failure_message(failure);
 		}
 	}
 </script>

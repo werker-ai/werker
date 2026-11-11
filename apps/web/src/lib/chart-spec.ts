@@ -1,3 +1,10 @@
+import * as v from 'valibot';
+
+const a_list = v.array(v.unknown());
+const an_object = v.record(v.string(), v.unknown());
+const a_string = v.string();
+const a_number = v.number();
+
 /** A chart a step asked for in a ```chart block. */
 export type ChartSpec = {
 	type: 'bar' | 'line' | 'area';
@@ -25,45 +32,43 @@ export function parse_chart_spec(
 		return { problem: 'The chart is not valid JSON.' };
 	}
 
-	if (!value || typeof value !== 'object' || Array.isArray(value))
+	if (v.is(a_list, value) || !v.is(an_object, value))
 		return { problem: 'The chart must be a JSON object.' };
-	const raw = value as Record<string, unknown>;
+	const raw = value;
 	const type = raw.type ?? 'bar';
 
 	if (type !== 'bar' && type !== 'line' && type !== 'area')
 		return { problem: 'The chart type must be bar, line or area.' };
 
-	if (!Array.isArray(raw.data) || raw.data.length === 0)
+	if (!v.is(a_list, raw.data) || raw.data.length === 0)
 		return { problem: 'The chart needs data: a list of objects.' };
 
 	const data = raw.data
 		.slice(0, max_points)
 		.filter(
 			(point): point is Record<string, string | number> =>
-				!!point && typeof point === 'object' && !Array.isArray(point),
+				!v.is(a_list, point) && v.is(an_object, point),
 		);
 
 	const first = data[0];
 
 	if (!first)
 		return { problem: 'The chart needs data: a list of objects.' };
-	const x = typeof raw.x === 'string' ? raw.x : Object.keys(first)[0];
+	const x = v.is(a_string, raw.x) ? raw.x : Object.keys(first)[0];
 
 	if (!x || !(x in first))
 		return { problem: 'The chart needs x: the key for its labels.' };
 
 	let keys: unknown[] = Object.keys(first).filter(
-		(key) => key !== x && typeof first[key] === 'number',
+		(key) => key !== x && v.is(a_number, first[key]),
 	);
 
-	if (Array.isArray(raw.y)) keys = raw.y;
-	else if (typeof raw.y === 'string') keys = [raw.y];
+	if (v.is(a_list, raw.y)) keys = raw.y;
+	else if (v.is(a_string, raw.y)) keys = [raw.y];
 
-	const y = keys.filter(
-		(key): key is string => typeof key === 'string',
-	);
+	const y = keys.filter((key): key is string => v.is(a_string, key));
 
-	if (!y.length || !y.every((key) => typeof first[key] === 'number'))
+	if (!y.length || !y.every((key) => v.is(a_number, first[key])))
 		return {
 			problem: 'The chart needs y: keys with numeric values.',
 		};
@@ -71,7 +76,7 @@ export function parse_chart_spec(
 	return {
 		spec: {
 			type,
-			title: typeof raw.title === 'string' ? raw.title : null,
+			title: v.is(a_string, raw.title) ? raw.title : null,
 			x,
 			y,
 			data,

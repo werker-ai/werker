@@ -56,7 +56,12 @@ export const GET: RequestHandler = async (event) => {
 				}
 			};
 
-			const send = (event: string, data: unknown) =>
+			const send = (
+				event: 'run-event' | 'run-status',
+				data:
+					| (typeof first)['events'][number]
+					| (typeof first)['run'],
+			) =>
 				write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
 			const deliver = (batch: typeof first) => {

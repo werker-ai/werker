@@ -1,4 +1,4 @@
-import type { RunDetail } from '@werkerai/domain';
+import type { RunDetail, RunEvent } from '@werkerai/domain';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -29,7 +29,12 @@ class TestEventSource extends EventTarget {
 		super();
 		sources.push(this);
 	}
-	emit(kind: string, data: unknown) {
+	emit(
+		kind: string,
+		data:
+			| RunEvent
+			| Pick<RunDetail, 'status' | 'result' | 'error' | 'needs'>,
+	) {
 		this.dispatchEvent(
 			new MessageEvent(kind, { data: JSON.stringify(data) }),
 		);

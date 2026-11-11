@@ -1,3 +1,7 @@
+import * as v from 'valibot';
+
+const codemode_args = v.object({ code: v.string() });
+
 /** How to show a piece of run output: optional plain lead-in, then code. */
 export type OutputParts = {
 	readonly lead: string;
@@ -40,17 +44,11 @@ export function codemode_parts(
 	cut_short_note: string,
 ): OutputParts | null {
 	try {
-		const parsed: unknown = JSON.parse(args);
+		const parsed = v.safeParse(codemode_args, JSON.parse(args));
 
-		if (
-			parsed &&
-			typeof parsed === 'object' &&
-			'code' in parsed &&
-			typeof parsed.code === 'string'
-		)
-			return { lead: '', code: parsed.code, language: 'javascript' };
-
-		return null;
+		return parsed.success
+			? { lead: '', code: parsed.output.code, language: 'javascript' }
+			: null;
 	} catch {
 		const match = /^\{"code":"([\s\S]*)$/.exec(args);
 

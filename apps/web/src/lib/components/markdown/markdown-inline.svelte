@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { safe_href } from '#lib/markdown.js';
 	import type { Token } from 'marked';
+	import * as v from 'valibot';
 	import MarkdownInline from './markdown-inline.svelte';
 
 	let { tokens }: { tokens: readonly Token[] } = $props();
@@ -11,10 +12,10 @@
 			? token.tokens
 			: [];
 
+	const with_text = v.object({ text: v.string() });
+
 	const text = (token: Token): string =>
-		'text' in token && typeof token.text === 'string'
-			? token.text
-			: token.raw;
+		v.is(with_text, token) ? token.text : token.raw;
 </script>
 
 {#each tokens as token, index (index)}
