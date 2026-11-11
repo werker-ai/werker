@@ -554,22 +554,28 @@ export function workflow_extension({
 				const checkpoint = task.state.checkpoint;
 				const step = checkpoint.steps[checkpoint.index]!;
 				const label = `step ${checkpoint.index + 1} "${step.name}"`;
-				current = {
+				const running = {
 					position: checkpoint.index,
 					name: step.name,
-					...(step.agent?.id ? { agent_id: step.agent.id } : {}),
 				};
+
+				current = step.agent?.id
+					? { ...running, agent_id: step.agent.id }
+					: running;
 
 				const changed = (
 					change: Extract<RunEventData, { type: 'step' }>['change'],
 					reason?: string,
-				): RunEventData => ({
-					type: 'step',
-					index: checkpoint.index,
-					name: step.name,
-					change,
-					...(reason ? { reason } : {}),
-				});
+				): RunEventData => {
+					const data = {
+						type: 'step',
+						index: checkpoint.index,
+						name: step.name,
+						change,
+					} as const;
+
+					return reason ? { ...data, reason } : data;
+				};
 
 				// The step that asked for input gets the answer.
 				const resume = task.input.resume;

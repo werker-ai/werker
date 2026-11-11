@@ -129,7 +129,7 @@ function docker(
 		const child = spawn('docker', args, {
 			env,
 			stdio: ['pipe', 'pipe', 'pipe'],
-			...(options.signal ? { signal: options.signal } : {}),
+			signal: options.signal,
 		});
 
 		let stdout = '';

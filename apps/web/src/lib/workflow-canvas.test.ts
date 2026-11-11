@@ -8,13 +8,16 @@ import {
 	start_node_id,
 } from './workflow-canvas.ts';
 
-const step = (key: string, state?: 'running') => ({
-	key,
-	name: key,
-	agent_name: 'Writer',
-	instructions: '',
-	...(state ? { state } : {}),
-});
+const step = (key: string, state?: 'running') => {
+	const base = {
+		key,
+		name: key,
+		agent_name: 'Writer',
+		instructions: '',
+	};
+
+	return state ? { ...base, state } : base;
+};
 
 test('puts start, steps and the add node in one row when they fit', () => {
 	const layout = canvas_layout([step('a'), step('b', 'running')], {

@@ -137,12 +137,15 @@ export async function bind_capability(
 		string,
 	];
 
-	await upsert_capability_binding(db, tenant_id, {
-		name,
-		version,
-		connection_id: connection.id,
-		...(rule.model_type ? { model_id: input.model_id } : {}),
-	});
+	const binding = { name, version, connection_id: connection.id };
+
+	await upsert_capability_binding(
+		db,
+		tenant_id,
+		rule.model_type
+			? { ...binding, model_id: input.model_id }
+			: binding,
+	);
 }
 
 /**

@@ -28,11 +28,16 @@ export async function call_capability(
 
 	const [tool] = await bind_capabilities({
 		bindings,
-		connections: bindings.map((binding) => ({
-			id: binding.connection_id,
-			adapter: binding.adapter,
-			...(binding.secret_id ? { secret_ref: binding.secret_id } : {}),
-		})),
+		connections: bindings.map((binding) => {
+			const connection = {
+				id: binding.connection_id,
+				adapter: binding.adapter,
+			};
+
+			return binding.secret_id
+				? { ...connection, secret_ref: binding.secret_id }
+				: connection;
+		}),
 		implementations: classify_implementations,
 		resolve_secret: async (secret_id) => {
 			const sealed = bindings.find(

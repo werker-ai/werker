@@ -30,11 +30,9 @@ function agent_input(change: {
 	if (task !== undefined && !task)
 		throw new TypeError('An agent needs a task.');
 
-	return {
-		name,
-		instructions,
-		...(task === undefined ? {} : { task }),
-	};
+	const agent = { name, instructions };
+
+	return task === undefined ? agent : { ...agent, task };
 }
 
 export function list_agents(db: Db, tenant_id: string) {

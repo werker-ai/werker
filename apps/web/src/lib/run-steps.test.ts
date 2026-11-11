@@ -35,14 +35,15 @@ const step = (
 	name: string,
 	change: Extract<RunEventData, { type: 'step' }>['change'],
 	reason?: string,
-) =>
-	event('step', 'text is not read', {
-		type: 'step',
-		index,
-		name,
-		change,
-		...(reason ? { reason } : {}),
-	});
+) => {
+	const data = { type: 'step', index, name, change } as const;
+
+	return event(
+		'step',
+		'text is not read',
+		reason ? { ...data, reason } : data,
+	);
+};
 
 describe('run_plan', () => {
 	it('reads the planned steps and their progress', () => {

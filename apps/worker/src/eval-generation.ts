@@ -166,13 +166,14 @@ try {
 	let controls_right = 0;
 
 	for (const [index, control] of judge_controls.entries()) {
+		const test = {
+			name: `control ${index + 1}`,
+			description: control.task,
+		};
+
 		const verdict = await judge(
 			tenant_id,
-			{
-				name: `control ${index + 1}`,
-				description: control.task,
-				...(control.judge ? { judge: control.judge } : {}),
-			},
+			control.judge ? { ...test, judge: control.judge } : test,
 			control.result,
 		);
 
