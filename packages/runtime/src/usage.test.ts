@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { usage_rows } from './usage.ts';
 
 test('one row per model, with its tokens and cost', () => {
-	const state = {
+	const state: UsageState = {
 		models: {
 			'openai/gpt-5.6-luna': {
 				input: 1200,
@@ -21,7 +21,7 @@ test('one row per model, with its tokens and cost', () => {
 			},
 		},
 		tools: {},
-	} as unknown as UsageState;
+	};
 
 	expect(usage_rows(state)).toEqual([
 		{

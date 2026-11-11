@@ -10,8 +10,25 @@ vi.mock('@werkerai/db', async (original) => ({
 
 const tenant_id = '00000000-0000-4000-8000-00000000000a';
 
-const run = (status: RunSummary['status']) =>
-	[{ id: 'run', status }] as unknown as RunSummary[];
+const run = (status: RunSummary['status']): RunSummary[] => [
+	{
+		id: 'run',
+		status,
+		instructions: 'Task',
+		attempts: 1,
+		queued_at: '2026-01-01T00:00:00.000Z',
+		started_at: null,
+		finished_at: null,
+		is_workflow: false,
+		is_generating: false,
+		workflow_id: null,
+		workflow_name: null,
+		agent_id: null,
+		agent_name: null,
+		steps_total: 0,
+		steps_done: 0,
+	},
+];
 
 function database() {
 	let handler: db_api.NotificationHandler = () => {};
@@ -25,8 +42,21 @@ function database() {
 		},
 	);
 
+	// follow_runs only listens; list_runs is mocked above.
+	const unused = (): never => {
+		throw new Error('follow_runs does not call this');
+	};
+
+	const db: Database = {
+		query: unused,
+		with_tenant: unused,
+		with_user: unused,
+		listen,
+		close: unused,
+	};
+
 	return {
-		db: { listen } as unknown as Database,
+		db,
 		listen,
 		unsubscribe,
 		notify: (payload: string | undefined) => handler(payload),
@@ -85,7 +115,7 @@ test("ignores another tenant's changes and unchanged lists", async () => {
 		await vi.advanceTimersByTimeAsync(1_000);
 		expect(sent).toHaveBeenCalledWith({
 			done: false,
-			value: [{ id: 'run', status: 'done' }],
+			value: run('done'),
 		});
 		await feed.return();
 		expect(unsubscribe).toHaveBeenCalledOnce();
