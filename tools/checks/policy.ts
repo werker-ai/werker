@@ -112,6 +112,8 @@ export const vendored_paths: readonly string[] = [
 	'apps/web/src/lib/components/ui/',
 	'apps/web/src/lib/hooks/',
 	'apps/web/src/lib/highlighter.ts',
+	// Oxlint rules copied from github.com/dmmulroy/anti-slop
+	'tools/oxlint/anti-slop/',
 ];
 
 /** SQL (schema, migrations, seeds) lives only under this directory. */

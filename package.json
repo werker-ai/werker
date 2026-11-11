@@ -35,6 +35,7 @@
 		"eval:generation": "pnpm --filter @werkerai/worker eval:generation"
 	},
 	"devDependencies": {
+		"@oxlint/plugins": "catalog:",
 		"@types/node": "catalog:",
 		"svelte": "catalog:",
 		"typescript": "catalog:",

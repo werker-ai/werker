@@ -185,6 +185,9 @@ catalogs:
     '@lucide/svelte':
       specifier: 1.70.0
       version: 1.70.0
+    '@oxlint/plugins':
+      specifier: 1.91.0
+      version: 1.91.0
     '@sveltejs/adapter-node':
       specifier: 6.0.1
       version: 6.0.1
@@ -341,6 +344,9 @@ importers:
 
   .:
     devDependencies:
+      '@oxlint/plugins':
+        specifier: 'catalog:'
+        version: 1.91.0
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
