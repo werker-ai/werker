@@ -13,9 +13,7 @@ export type WorkspacePolicy = {
 	readonly runtime_agnostic?: boolean;
 };
 
-export const workspace_policy: Readonly<
-	Record<string, WorkspacePolicy>
-> = {
+export const workspace_policy = {
 	// Repository tooling (tools/, root *.config.ts).
 	werker: { workspaces: [] },
 
@@ -67,7 +65,7 @@ export const workspace_policy: Readonly<
 			'@werkerai/domain',
 		],
 	},
-};
+} satisfies Record<string, WorkspacePolicy>;
 
 /**
  * Third-party packages that belong to one layer. Only the listed

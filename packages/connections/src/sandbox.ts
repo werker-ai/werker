@@ -99,11 +99,11 @@ s=$(stat -c %s -- "$p") || exit 3
 printf '%s\n' "$p"
 base64 "$p" | tr -d '\n'`;
 
-const read_file_problems: Record<number, string> = {
-	3: 'does not exist',
-	4: 'is outside /work',
-	5: 'is not a file',
-};
+const read_file_problems = new Map([
+	[3, 'does not exist'],
+	[4, 'is outside /work'],
+	[5, 'is not a file'],
+]);
 
 /**
  * Runs the Docker CLI against `host` (for example `ssh://user@box`).
@@ -345,27 +345,30 @@ async function remove_run(host: string | null, run_id: string) {
 
 /** Environment that points a sandbox at the gateway. */
 function gateway_env(run_id: string, grant: SandboxGrant | null) {
-	const variables: Record<string, string> = {
-		HTTP_PROXY: gateway_url,
-		HTTPS_PROXY: gateway_url,
-		http_proxy: gateway_url,
-		https_proxy: gateway_url,
-		NO_PROXY: gateway_name,
-		no_proxy: gateway_name,
+	const variables = [
+		['HTTP_PROXY', gateway_url],
+		['HTTPS_PROXY', gateway_url],
+		['http_proxy', gateway_url],
+		['https_proxy', gateway_url],
+		['NO_PROXY', gateway_name],
+		['no_proxy', gateway_name],
 		// Node's built-in fetch uses the proxy variables only with this.
-		NODE_USE_ENV_PROXY: '1',
-		WERKER_GATEWAY: gateway_url,
-		WERKER_RUN_ID: run_id,
-	};
+		['NODE_USE_ENV_PROXY', '1'],
+		['WERKER_GATEWAY', gateway_url],
+		['WERKER_RUN_ID', run_id],
+	];
 
 	if (grant) {
-		variables.WERKER_RUN_TOKEN = grant.token;
-		variables.WERKER_CONNECTIONS = Object.keys(
-			grant.connections,
-		).join(',');
+		variables.push(
+			['WERKER_RUN_TOKEN', grant.token],
+			[
+				'WERKER_CONNECTIONS',
+				Object.keys(grant.connections).join(','),
+			],
+		);
 	}
 
-	return Object.entries(variables).flatMap(([name, value]) => [
+	return variables.flatMap(([name, value]) => [
 		'--env',
 		`${name}=${value}`,
 	]);
@@ -503,7 +506,7 @@ export const docker_gvisor: SandboxAdapter = {
 
 				if (result.exit_code !== 0) {
 					const problem =
-						read_file_problems[result.exit_code] ??
+						read_file_problems.get(result.exit_code) ??
 						`could not be read (${result.stderr.trim() || `exit ${result.exit_code}`})`;
 
 					throw new Error(`${path} ${problem}.`);
@@ -590,8 +593,6 @@ export const docker_gvisor: SandboxAdapter = {
 };
 
 /** Sandbox adapters by connection adapter name. */
-export const sandbox_adapters: Readonly<
-	Record<string, SandboxAdapter>
-> = {
+export const sandbox_adapters = {
 	'docker-gvisor': docker_gvisor,
-};
+} satisfies Record<string, SandboxAdapter>;

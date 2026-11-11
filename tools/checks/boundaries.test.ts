@@ -8,17 +8,17 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { inspect_boundaries } from './boundaries.ts';
+import { inspect_boundaries, type Manifest } from './boundaries.ts';
 
 function fixture(
 	context: TestContext,
 	files: Record<string, string> = {},
-	overrides: Record<string, Record<string, unknown>> = {},
+	overrides: Record<string, Partial<Manifest>> = {},
 ) {
 	const root = mkdtempSync(join(tmpdir(), 'werker-boundaries-'));
 	context.after(() => rmSync(root, { recursive: true, force: true }));
 
-	const manifests: Record<string, Record<string, unknown>> = {
+	const manifests = {
 		'': { name: 'werker' },
 		'packages/domain': { name: '@werkerai/domain' },
 		'packages/rules': {
@@ -40,7 +40,7 @@ function fixture(
 			name: '@werkerai/web',
 			dependencies: { '@werkerai/core': 'workspace:*' },
 		},
-	};
+	} satisfies Record<string, Manifest>;
 
 	for (const [path, manifest] of Object.entries(manifests)) {
 		const directory = join(root, path);

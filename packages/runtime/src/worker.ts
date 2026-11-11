@@ -798,7 +798,7 @@ async function execute(
 }
 
 /** Every run's sandbox runs on the instance's host with this adapter. */
-const sandbox_adapter = sandbox_adapters['docker-gvisor']!;
+const sandbox_adapter = sandbox_adapters['docker-gvisor'];
 
 /**
  * Removes sandboxes (and their grants) whose run is finished or gone:

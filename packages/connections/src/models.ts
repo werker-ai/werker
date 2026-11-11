@@ -147,14 +147,14 @@ export function adapter_origin(adapter: string) {
  * `GET /models` shape). pi-ai has no availability check for these
  * providers, and their catalogue base URLs are for chat requests.
  */
-const model_list_urls: Readonly<Record<string, string>> = {
-	openai: 'https://api.openai.com/v1/models',
-	fireworks: 'https://api.fireworks.ai/inference/v1/models',
-};
+const model_list_urls = new Map([
+	['openai', 'https://api.openai.com/v1/models'],
+	['fireworks', 'https://api.fireworks.ai/inference/v1/models'],
+]);
 
 /** Whether Werker can ask this adapter which models a key can use. */
 export function adapter_lists_models(adapter: string) {
-	return adapter in model_list_urls;
+	return model_list_urls.has(adapter);
 }
 
 /**
@@ -166,7 +166,7 @@ export async function fetch_available_models(
 	connection: ModelConnection,
 	options: { signal?: AbortSignal } = {},
 ): Promise<string[]> {
-	const default_url = model_list_urls[connection.adapter];
+	const default_url = model_list_urls.get(connection.adapter);
 
 	if (!default_url) {
 		throw new Error(`${connection.adapter} cannot list its models`);

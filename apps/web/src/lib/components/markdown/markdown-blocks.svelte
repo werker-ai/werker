@@ -10,19 +10,19 @@
 
 	let { tokens }: { tokens: readonly Token[] } = $props();
 
-	const heading_class: Record<number, string> = {
-		1: 'text-xl font-semibold tracking-tight',
-		2: 'text-lg font-semibold tracking-tight',
-		3: 'text-base font-semibold',
-	};
+	const heading_class = new Map([
+		[1, 'text-xl font-semibold tracking-tight'],
+		[2, 'text-lg font-semibold tracking-tight'],
+		[3, 'text-base font-semibold'],
+	]);
 
-	const align_classes: Record<string, string> = {
-		right: 'text-end',
-		center: 'text-center',
-	};
+	const align_classes = new Map([
+		['right', 'text-end'],
+		['center', 'text-center'],
+	]);
 
 	const align_class = (align: Tokens.TableCell['align']) =>
-		(align && align_classes[align]) ?? '';
+		(align && align_classes.get(align)) ?? '';
 
 	// Fenced code in languages the highlighter knows; others stay plain.
 	// Child tokens; marked's generic token type hides them otherwise.
@@ -39,7 +39,7 @@
 	{#if token.type === 'heading'}
 		<svelte:element
 			this={`h${Math.min(token.depth + 1, 6)}`}
-			class="mt-2 {heading_class[token.depth] ?? 'font-semibold'}"
+			class="mt-2 {heading_class.get(token.depth) ?? 'font-semibold'}"
 		>
 			<MarkdownInline tokens={kids(token)} />
 		</svelte:element>

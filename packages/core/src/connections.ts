@@ -74,16 +74,14 @@ export function add_connection(
  * Capabilities Werker can bind: model capabilities name the model type
  * they need; others name the adapters that can serve them.
  */
-const bindable: Readonly<
-	Record<
-		string,
-		| { model_type: 'classifier'; adapters?: undefined }
-		| { model_type?: undefined; adapters: readonly string[] }
-	>
-> = {
-	'classify@1': { model_type: 'classifier' },
-	'shell@1': { adapters: Object.keys(sandbox_adapters) },
-};
+const bindable = new Map<
+	string,
+	| { model_type: 'classifier'; adapters?: undefined }
+	| { model_type?: undefined; adapters: readonly string[] }
+>([
+	['classify@1', { model_type: 'classifier' }],
+	['shell@1', { adapters: Object.keys(sandbox_adapters) }],
+]);
 
 /**
  * Serves a capability (for example `classify@1` or `shell@1`) for a
@@ -99,11 +97,11 @@ export async function bind_capability(
 		model_id?: string | undefined;
 	},
 ) {
-	const rule = bindable[input.capability];
+	const rule = bindable.get(input.capability);
 
 	if (!rule) {
 		throw new TypeError(
-			`Unknown capability ${input.capability}; known: ${Object.keys(bindable).join(', ')}.`,
+			`Unknown capability ${input.capability}; known: ${[...bindable.keys()].join(', ')}.`,
 		);
 	}
 

@@ -64,7 +64,7 @@ export const roles = {
 		workflow: ['view'],
 		run: ['view'],
 	}),
-} satisfies Record<Role, unknown>;
+} satisfies Record<Role, ReturnType<typeof access_control.newRole>>;
 
 export function is_role(value: string): value is Role {
 	return Object.hasOwn(roles, value);

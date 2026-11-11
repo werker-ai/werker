@@ -15,6 +15,7 @@ import {
 	sql_owner,
 	vendored_paths,
 	workspace_policy,
+	type WorkspacePolicy,
 } from './policy.ts';
 import {
 	effect_lines,
@@ -27,9 +28,20 @@ import {
 	nested_ternary_message,
 } from './ternaries.ts';
 
-type Manifest = {
+/** A package.json export target: a path, null, or nested conditions. */
+type ExportTarget =
+	| string
+	| null
+	| ExportTarget[]
+	| { [condition: string]: ExportTarget };
+
+const policies = new Map<string, WorkspacePolicy>(
+	Object.entries(workspace_policy),
+);
+
+export type Manifest = {
 	name: string;
-	exports?: string | Record<string, unknown>;
+	exports?: string | Record<string, ExportTarget>;
 	dependencies?: Record<string, string>;
 	devDependencies?: Record<string, string>;
 	optionalDependencies?: Record<string, string>;
@@ -204,7 +216,7 @@ export function inspect_boundaries(root: string) {
 			...manifest.peerDependencies,
 		};
 
-		const policy = workspace_policy[manifest.name];
+		const policy = policies.get(manifest.name);
 		const allowed = policy?.workspaces;
 
 		const manifest_file = relative(
