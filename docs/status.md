@@ -9,6 +9,16 @@ Where Werker stands against its goals, and what to work on next.
 Updated 2026-11-10. Everything built so far is spike quality: tested
 end to end by hand, not yet hardened.
 
+## Active implementation
+
+Approved 2026-11-16:
+[factory teams and the decision inbox](factory-teams-plan.md).
+Implementation is delegated to the remote checkout on `ganysloth`:
+agent templates, persistent factory teams, threads, lead-to-specialist
+delegation and an inbox over paused runs. This is planned work, not
+part of the built functionality below. The plan records the acceptance
+path, remote session and known validation limitations.
+
 ## Goals
 
 - Describe the work; Werker builds the agents and workflow and runs
