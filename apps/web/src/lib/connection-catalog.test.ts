@@ -12,7 +12,19 @@ import {
 	managed_connection_input,
 } from './connection-schemas.js';
 
-const catalog = service_catalog(['openai', 'fireworks', 'typesafe']);
+const model_adapters = [
+	'openai',
+	'anthropic',
+	'google',
+	'openrouter',
+	'mistral',
+	'groq',
+	'xai',
+	'fireworks',
+	'typesafe',
+];
+
+const catalog = service_catalog(model_adapters);
 
 const entry = (id: string) => {
 	const found = catalog.find((item) => item.id === id);
@@ -28,14 +40,9 @@ test('every entry has copy, a unique ID and an implemented adapter', () => {
 
 	for (const item of catalog) {
 		expect(Object.keys(service_copy)).toContain(item.id);
-		expect([
-			'openai',
-			'fireworks',
-			'typesafe',
-			'github',
-			'http',
-			'mcp',
-		]).toContain(item.adapter);
+		expect([...model_adapters, 'github', 'http', 'mcp']).toContain(
+			item.adapter,
+		);
 	}
 });
 

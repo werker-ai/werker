@@ -1,7 +1,11 @@
 import {
+	adapter_checks_key,
 	adapter_lists_models,
 	adapter_offers_model,
+	adapter_origin,
+	check_model_key,
 	fetch_available_models,
+	model_adapters,
 	models_for,
 } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
@@ -158,4 +162,53 @@ test('reports status without leaking upstream error text', async () => {
 	await expect(
 		fetch_available_models({ adapter: 'openai', key: 'k' }),
 	).rejects.toThrow('Connection request failed (HTTP 401).');
+});
+
+test('checks a key without listing models, with each provider’s own header', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockImplementation(async () => json({ data: [] }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+	expect(adapter_checks_key('anthropic')).toBe(true);
+	expect(adapter_checks_key('openai')).toBe(false);
+	expect(adapter_lists_models('anthropic')).toBe(false);
+	await check_model_key({ adapter: 'anthropic', key: 'k' });
+	await check_model_key({ adapter: 'google', key: 'k' });
+	await check_model_key({
+		adapter: 'groq',
+		base_url: 'https://proxy.example/v1/',
+		key: 'k',
+	});
+	expect(
+		fetch_mock.mock.calls.map((call) => [
+			call[0],
+			Object.keys(call[1]?.headers ?? {})[0],
+		]),
+	).toEqual([
+		['https://api.anthropic.com/v1/models?limit=1', 'x-api-key'],
+		[
+			'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',
+			'x-goog-api-key',
+		],
+		['https://proxy.example/v1/models', 'authorization'],
+	]);
+	fetch_mock.mockResolvedValueOnce(
+		new Response('bad key', { status: 401 }),
+	);
+	await expect(
+		check_model_key({ adapter: 'openrouter', key: 'k' }),
+	).rejects.toThrow('Connection request failed (HTTP 401).');
+});
+
+test('every model adapter has a catalogue origin and a way to check its key', () => {
+	for (const adapter of model_adapters()) {
+		expect(adapter_origin(adapter), adapter).toMatch(/^https:/);
+		expect(
+			adapter_lists_models(adapter) ||
+				adapter_checks_key(adapter) ||
+				adapter === 'typesafe',
+			adapter,
+		).toBe(true);
+	}
 });

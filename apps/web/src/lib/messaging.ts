@@ -594,6 +594,36 @@ export const service_copy = {
 		description: 'GPT models for agents and workflows.',
 		key: 'API key',
 	},
+	anthropic: {
+		name: 'Anthropic',
+		description: 'Claude models for agents and workflows.',
+		key: 'API key',
+	},
+	google: {
+		name: 'Google Gemini',
+		description: 'Gemini models through the Gemini API.',
+		key: 'API key',
+	},
+	openrouter: {
+		name: 'OpenRouter',
+		description: 'Models from many providers through one key.',
+		key: 'API key',
+	},
+	mistral: {
+		name: 'Mistral',
+		description: 'Mistral and Codestral models.',
+		key: 'API key',
+	},
+	groq: {
+		name: 'Groq',
+		description: 'Open models served by Groq.',
+		key: 'API key',
+	},
+	xai: {
+		name: 'xAI',
+		description: 'Grok models.',
+		key: 'API key',
+	},
 	fireworks: {
 		name: 'Fireworks AI',
 		description: 'Open models served by Fireworks.',

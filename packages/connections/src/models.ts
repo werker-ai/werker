@@ -6,9 +6,15 @@ import {
 	type CredentialStore,
 	type Provider,
 } from '@earendil-works/pi-ai';
+import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
 import { fireworksProvider } from '@earendil-works/pi-ai/providers/fireworks';
+import { googleProvider } from '@earendil-works/pi-ai/providers/google';
+import { groqProvider } from '@earendil-works/pi-ai/providers/groq';
+import { mistralProvider } from '@earendil-works/pi-ai/providers/mistral';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
+import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
 import { typesafeProvider } from '@earendil-works/pi-ai/providers/typesafe';
+import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
 import * as v from 'valibot';
 import { endpoint, guarded_fetch } from './transport.ts';
 
@@ -34,6 +40,12 @@ export type ModelType = 'chat' | 'classifier';
 const provider_for = new Map(
 	Object.entries({
 		openai: openaiProvider,
+		anthropic: anthropicProvider,
+		google: googleProvider,
+		openrouter: openrouterProvider,
+		mistral: mistralProvider,
+		groq: groqProvider,
+		xai: xaiProvider,
 		fireworks: fireworksProvider,
 		typesafe: typesafeProvider,
 	}),
@@ -270,6 +282,95 @@ export async function fetch_available_models(
 	}
 
 	return ids;
+}
+
+const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
+
+/**
+ * A request that succeeds only with a usable key, for adapters whose
+ * listed model IDs have not been matched against pi-ai's catalogue.
+ * `base` is the provider's default API base, which a connection's base
+ * URL replaces; `path` follows it.
+ */
+const key_checks = new Map([
+	[
+		'anthropic',
+		{
+			base: 'https://api.anthropic.com',
+			path: '/v1/models?limit=1',
+			headers: (key: string) => ({
+				'x-api-key': key,
+				'anthropic-version': '2023-06-01',
+			}),
+		},
+	],
+	[
+		'google',
+		{
+			base: 'https://generativelanguage.googleapis.com/v1beta',
+			path: '/models?pageSize=1',
+			headers: (key: string) => ({ 'x-goog-api-key': key }),
+		},
+	],
+	[
+		'openrouter',
+		{
+			base: 'https://openrouter.ai/api/v1',
+			path: '/key',
+			headers: bearer,
+		},
+	],
+	[
+		'mistral',
+		{
+			base: 'https://api.mistral.ai',
+			path: '/v1/models',
+			headers: bearer,
+		},
+	],
+	[
+		'groq',
+		{
+			base: 'https://api.groq.com/openai/v1',
+			path: '/models',
+			headers: bearer,
+		},
+	],
+	[
+		'xai',
+		{ base: 'https://api.x.ai/v1', path: '/models', headers: bearer },
+	],
+]);
+
+/** Whether Werker can check this adapter's key without listing its models. */
+export function adapter_checks_key(adapter: string) {
+	return key_checks.has(adapter);
+}
+
+/**
+ * Asks the provider whether it accepts this key. Throws with a safe
+ * status message when it does not; never follows redirects.
+ */
+export async function check_model_key(
+	connection: ModelConnection,
+	options: { signal?: AbortSignal } = {},
+): Promise<void> {
+	const check = key_checks.get(connection.adapter);
+
+	if (!check) {
+		throw new Error(`${connection.adapter} has no key check`);
+	}
+
+	const base = connection.base_url
+		? endpoint(connection.base_url).href.replace(/\/+$/, '')
+		: check.base;
+
+	const response = await guarded_fetch(`${base}${check.path}`, {
+		headers: check.headers(connection.key),
+		signal: options.signal ?? AbortSignal.timeout(15_000),
+	});
+
+	await response.body?.cancel();
 }
 
 /** An adapter's chat models from its catalogue: ID and display name. */

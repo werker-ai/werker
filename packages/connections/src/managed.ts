@@ -19,7 +19,9 @@ const refused = v.object({
 });
 
 import {
+	adapter_checks_key,
 	adapter_lists_models,
+	check_model_key,
 	fetch_available_models,
 	model_adapters,
 	models_for,
@@ -147,6 +149,15 @@ export async function check_connection(
 					ok: true,
 					message: `Connected. ${models.length} models available.`,
 				};
+			}
+
+			if (adapter_checks_key(connection.adapter)) {
+				await check_model_key(
+					{ ...connection, key: connection.key },
+					signal ? { signal } : {},
+				);
+
+				return { ok: true, message: 'Connection check succeeded.' };
 			}
 
 			// TypeSafe has no model listing endpoint. One small classification checks access.

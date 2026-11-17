@@ -43,9 +43,11 @@ resolves the secret through a caller-supplied function.
 
 - **Provider setup:** Admin → Connections → Connect stores a provider
   API key encrypted with the installation's master key. No
-  per-provider environment variable is needed. OpenAI, Fireworks and
-  Typesafe are currently supported; capability bindings still use the
-  operator CLI.
+  per-provider environment variable is needed. OpenAI, Anthropic,
+  Google Gemini, OpenRouter, Mistral, Groq, xAI, Fireworks and
+  TypeSafe are supported; only OpenAI and Fireworks have been used
+  with a real key and report which models a key can use; capability
+  bindings still use the operator CLI.
 - **classify@1:** label a JSON `state` against `questions` (choice,
   score or bool) and get `{ answers }`. Implemented through pi-ai's
   classifier API for the `typesafe` (Jev) and `openai` adapters

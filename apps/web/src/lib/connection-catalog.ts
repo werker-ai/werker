@@ -217,30 +217,52 @@ export const service_categories: readonly ServiceCategory[] = [
 	'custom',
 ];
 
+/** Logo and key page for the model adapters that have them. */
+const model_details: readonly Pick<
+	ServiceEntry,
+	'id' | 'logo' | 'key_url'
+>[] = [
+	{
+		id: 'openai',
+		logo: 'openai',
+		key_url: 'https://platform.openai.com/api-keys',
+	},
+	{
+		id: 'anthropic',
+		logo: 'anthropic',
+		key_url: 'https://platform.claude.com/settings/keys',
+	},
+	{
+		id: 'google',
+		logo: 'googlegemini',
+		key_url: 'https://aistudio.google.com/apikey',
+	},
+	{
+		id: 'openrouter',
+		logo: 'openrouter',
+		key_url: 'https://openrouter.ai/settings/keys',
+	},
+	{
+		id: 'mistral',
+		logo: 'mistralai',
+		key_url: 'https://console.mistral.ai/api-keys',
+	},
+	{ id: 'groq', key_url: 'https://console.groq.com/keys' },
+	{ id: 'xai', logo: 'x', key_url: 'https://console.x.ai' },
+	{
+		id: 'fireworks',
+		key_url: 'https://app.fireworks.ai/settings/users/api-keys',
+	},
+];
+
 function model_entry(adapter: string): ServiceEntry {
-	const entry = {
+	return {
 		id: adapter,
 		adapter,
 		category: 'models',
 		access: ['models'],
-	} satisfies ServiceEntry;
-
-	if (adapter === 'openai') {
-		return {
-			...entry,
-			logo: 'openai',
-			key_url: 'https://platform.openai.com/api-keys',
-		};
-	}
-
-	if (adapter === 'fireworks') {
-		return {
-			...entry,
-			key_url: 'https://app.fireworks.ai/settings/users/api-keys',
-		};
-	}
-
-	return entry;
+		...model_details.find((detail) => detail.id === adapter),
+	};
 }
 
 /** Everything connectable: the implemented model adapters, then services. */

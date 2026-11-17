@@ -70,13 +70,14 @@ Sandbox networking starts disabled; resource and network settings are
 under **Admin → Sandboxes**. Only the trusted worker receives the
 Docker socket, never the generated-code containers.
 
-Supported model provider adapters currently are OpenAI, Fireworks and
-TypeSafe. The same Connections screen supports GitHub tokens, HTTP
-APIs and remote MCP servers, with test, edit/reconnect and disconnect
-actions. See [integration onboarding](integrations.md) for credential
-handling, sandbox Git access and the remaining integration gaps.
-Adding a model connection does not automatically bind a classifier;
-the capability-binding UI is still missing.
+Supported model provider adapters currently are OpenAI, Anthropic,
+Google Gemini, OpenRouter, Mistral, Groq, xAI, Fireworks and TypeSafe.
+The same Connections screen supports GitHub tokens, HTTP APIs and
+remote MCP servers, with test, edit/reconnect and disconnect actions.
+See [integration onboarding](integrations.md) for credential handling,
+sandbox Git access and the remaining integration gaps. Adding a model
+connection does not automatically bind a classifier; the
+capability-binding UI is still missing.
 
 ## Operations
 

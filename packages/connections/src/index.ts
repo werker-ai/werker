@@ -20,9 +20,11 @@ export { classify_implementations } from './classify.ts';
 
 export {
 	adapter_chat_models,
+	adapter_checks_key,
 	adapter_lists_models,
 	adapter_offers_model,
 	adapter_origin,
+	check_model_key,
 	fetch_available_models,
 	model_adapters,
 	models_for,
