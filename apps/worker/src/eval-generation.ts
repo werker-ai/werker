@@ -14,6 +14,7 @@ import {
 	read_master_key,
 	resolve_tenant,
 } from '@werkerai/core';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
@@ -22,12 +23,15 @@ import {
 	judge_controls,
 	type EvalCase,
 } from './eval-cases.ts';
+import { factory_eval_cases } from './eval-factory-cases.ts';
+import { run_factory_evals } from './factory-evals.ts';
 
 // Generation quality check: queues each case as a workflow generated
 // from its description, waits for the runs (a worker must be running),
 // then scores them with fixed checks and a classify@1 judge. Results
-// are printed and saved to data/evals/. Needs WERKER_SECRET_KEY (for
-// the judge's key), loaded with nopeek.
+// are printed and saved to data/evals/. Factory cases exercise saved
+// teams and threads with fixed checks, not a judge. Generation cases
+// need WERKER_SECRET_KEY for the judge's key, loaded with nopeek.
 const { values } = parseArgs({
 	options: {
 		tenant: { type: 'string', default: 'tenant-a' },
@@ -39,7 +43,24 @@ const { values } = parseArgs({
 	},
 });
 
-const master_key = read_master_key(process.env.WERKER_SECRET_KEY);
+const timeout_ms = Number(values['timeout-min']) * 60_000;
+
+if (!Number.isFinite(timeout_ms) || timeout_ms <= 0)
+	throw new TypeError(
+		'--timeout-min must be a positive finite number.',
+	);
+
+const cases = eval_cases.filter(
+	(test) => !values.only || test.name.includes(values.only),
+);
+
+const factory_cases = factory_eval_cases(randomUUID()).filter(
+	(test) => !values.only || test.name.includes(values.only),
+);
+
+if (!cases.length && !factory_cases.length)
+	throw new TypeError(`No eval cases match ${values.only}.`);
+
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 type Outcome = {
@@ -121,6 +142,8 @@ async function judge(
 	const question = test.judge ?? 'does_the_task';
 
 	try {
+		const master_key = read_master_key(process.env.WERKER_SECRET_KEY);
+
 		const verdict = v.parse(
 			judge_verdict,
 			await call_capability(db, tenant_id, master_key, 'classify', {
@@ -150,7 +173,7 @@ try {
 		),
 	);
 
-	if (!bound.has('classify')) {
+	if (cases.length && !bound.has('classify')) {
 		throw new Error(
 			'The judge needs classify@1 bound for this tenant',
 		);
@@ -172,7 +195,10 @@ try {
 	// The judge must get the controls right before its verdicts count.
 	let controls_right = 0;
 
-	for (const [index, control] of judge_controls.entries()) {
+	for (const [index, control] of (cases.length
+		? judge_controls
+		: []
+	).entries()) {
 		const test = {
 			name: `control ${index + 1}`,
 			description: control.task,
@@ -196,17 +222,15 @@ try {
 	}
 
 	console.log(
-		`judge controls: ${controls_right} of ${judge_controls.length} right`,
+		cases.length
+			? `judge controls: ${controls_right} of ${judge_controls.length} right`
+			: 'Factory cases use fixed checks; no judge needed.',
 	);
 
 	// This report's name, and the folder its runs' files go in.
 	const dir = new URL('../../../data/evals/', import.meta.url);
 	const stamp = `generation-${new Date().toISOString().replace(/[:.]/g, '-')}`;
 	const files_dir = new URL(`${stamp}/`, dir);
-
-	const cases = eval_cases.filter(
-		(test) => !values.only || test.name.includes(values.only),
-	);
 
 	const outcomes: Outcome[] = [];
 	const started = new Map<string, number>();
@@ -236,8 +260,7 @@ try {
 		console.log(`queued ${test.name}: ${run_id}`);
 	}
 
-	const deadline =
-		Date.now() + Number(values['timeout-min']) * 60_000;
+	const deadline = Date.now() + timeout_ms;
 
 	const waiting = new Set(
 		outcomes.flatMap((outcome) =>
@@ -255,11 +278,18 @@ try {
 			// run then continues from the step that asked.
 			if (
 				run?.status === 'needs_input' &&
+				run.resumes !== undefined &&
 				test.answer &&
 				!outcome.asked
 			) {
 				outcome.asked = true;
-				await answer_run(db, tenant_id, run_id, test.answer);
+				await answer_run(
+					db,
+					tenant_id,
+					run_id,
+					test.answer,
+					run.resumes,
+				);
 				console.log(`answered ${outcome.name}: ${run.needs}`);
 				continue;
 			}
@@ -420,10 +450,22 @@ try {
 		console.log(`${verdict(outcome)}  ${outcome.name}: ${detail}`);
 	}
 
-	const ran = outcomes.filter((outcome) => !outcome.skipped);
+	const factory_outcomes = await run_factory_evals(
+		db,
+		tenant_id,
+		values.model,
+		factory_cases,
+		timeout_ms,
+	);
+
+	const ran = [
+		...outcomes.filter((outcome) => !outcome.skipped),
+		...factory_outcomes,
+	];
+
 	const passed = ran.filter((outcome) => outcome.pass).length;
 	console.log(
-		`\n${passed} of ${ran.length} passed (model ${values.model}); judge controls ${controls_right} of ${judge_controls.length} right`,
+		`\n${passed} of ${ran.length} passed (model ${values.model}); judge controls ${controls_right} of ${cases.length ? judge_controls.length : 0} right`,
 	);
 
 	mkdirSync(dir, { recursive: true });
@@ -436,15 +478,23 @@ try {
 				tenant: values.tenant,
 				judge_controls: {
 					right: controls_right,
-					of: judge_controls.length,
+					of: cases.length ? judge_controls.length : 0,
 				},
 				outcomes,
+				factory_outcomes,
 			},
 			null,
 			'\t',
 		),
 	);
 	console.log(`saved ${file.pathname}`);
+
+	if (
+		ran.some((outcome) => !outcome.pass) ||
+		factory_outcomes.length !== factory_cases.length ||
+		(cases.length && controls_right !== judge_controls.length)
+	)
+		process.exitCode = 1;
 
 	if (outcomes.some((outcome) => outcome.saved_files?.length))
 		console.log(`files in ${files_dir.pathname}`);

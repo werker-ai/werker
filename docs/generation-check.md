@@ -52,6 +52,57 @@ that.
   Files the runs kept, such as a chart or a CSV, are saved beside the
   report in `data/evals/generation-<time>/<case>/`.
 
+## Factory coverage
+
+The same `pnpm eval:generation` command also runs three model-only
+factory cases through the public core API, Postgres queue and real
+worker/runtime:
+
+- `factory-delegation`: the lead delegates arithmetic to a specialist;
+  check the specialist's result, a distinct lead follow-up run and the
+  final reply published in the thread.
+- `factory-delegated-qa`: the specialist asks two separate questions.
+  Each pause must appear in Decisions with the right factory, thread
+  and pause generation before the eval answers it. Both answers must
+  survive in the specialist's and lead's final results.
+- `factory-thread-context`: give a specialist a fresh codename, then
+  send a new message asking the lead to delegate its recall. The
+  second request does not repeat the codename, so the result depends
+  on the retained thread history.
+
+Run just the factory cases, or one case, with the existing filter:
+
+```sh
+pnpm eval:generation --only factory --model gpt-4o-mini
+pnpm eval:generation --only factory-delegated-qa --timeout-min 5
+```
+
+Use a model available to the tenant. A worker and the current database
+schema must be running. These cases need no sandbox or classifier; a
+factory-only selection skips judge controls. Model calls incur normal
+provider usage.
+
+Each case creates a fresh factory from the lead/member presets. Exact
+result checks also require evidence of the actual delegated run and
+follow-up: a lead simply printing the right answer cannot pass. The
+Q&A answers and codename are unique to each invocation and recorded in
+the report. Tests of the eval scorer use synthetic state transitions;
+the command itself always uses real runs.
+
+`--timeout-min` is a per-factory-case deadline across its phases.
+Unexpected questions, missing inbox entries, rejected answers, failed
+runs, wrong results and missing delegation fail the case. On failure
+or timeout the eval cancels only that thread's active runs, including
+any follow-up queued by cancellation. Factories, threads and finished
+runs remain available for inspection.
+
+Factory evidence is saved as `factory_outcomes` in the same
+`data/evals/generation-<time>.json` report: factory/thread IDs, run
+statuses and results, questions and answers, messages and fixed-check
+verdicts. Failed selected cases produce a nonzero exit status. Live
+sandbox execution and browser rendering are not covered by these
+model-only cases.
+
 ## Checking the run page by hand
 
 What the check cannot see, on `/runs/<id>` of these cases' runs:
