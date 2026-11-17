@@ -50,18 +50,18 @@ field on the organization would make that possible later.
   both the new role and the person's current one.
 - Checks go through one module. Comparing role names elsewhere can be
   rejected by the [boundary checker](guardrails.md).
-- Operators can adjust a role's permissions in the database without a
-  deploy; the top tenant role cannot be overridden.
+- A tenant can adjust a role's permissions without a deploy; the top
+  tenant role cannot be overridden.
 - Audit events record the role and permission used
   ([audit log](observability.md#audit-log)).
 
 Starting lists:
 
-| List      | Values                                                              |
-| --------- | ------------------------------------------------------------------- |
-| Roles     | owner, admin, member, viewer                                        |
-| Resources | agent, workflow, run, connection, members, settings, audit, billing |
-| Actions   | view, create, update, delete, run, configure                        |
+| List      | Values                                                             |
+| --------- | ------------------------------------------------------------------ |
+| Roles     | owner, admin, member, viewer                                       |
+| Resources | member, agent, workflow, run, connection, settings, audit, billing |
+| Actions   | view, create, update, delete, run, configure                       |
 
 ## Row-level security
 
@@ -105,13 +105,34 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   Auth's access control in `packages/auth/src/access.ts`. Each role
   lists Better Auth's own organization permissions (members,
   invitations) plus Werker's resources, written out per role.
+- **Role permissions per tenant:** Admin → Roles switches a permission
+  on or off for admin, member or viewer. Only differences from the
+  built-in lists are stored (`role_permission_overrides`,
+  `packages/db/src/role-permissions.ts`); `current_user` in
+  `packages/core/src/access.ts` loads them with each membership, so
+  `has_permission` applies them on every check. Changing one needs
+  `configure:settings`. The owner role cannot be changed, nobody
+  changes their own role's permissions, and nobody switches a
+  permission they do not hold (`can_edit_permission`).
+- **Members:** Admin → Members adds a person by email (creating their
+  user with a password the admin types, since Werker sends no email),
+  changes a role and removes a member: `add_member`,
+  `change_member_role` and `remove_member` in
+  `packages/core/src/access.ts`, needing `create:member`,
+  `update:member` and `delete:member`. `can_grant_role`
+  (`packages/auth/src/access.ts`) limits both the role given and the
+  member changed to roles at or below the actor's own. Nobody changes
+  or removes themselves, so a tenant keeps an owner. Better Auth's own
+  HTTP endpoints for inviting, removing and changing members are
+  switched off (`disabledPaths` in `packages/auth/src/auth.ts`),
+  because they would skip a tenant's changes to its roles.
 - **Web:** run pages and `/runs/<id>/events` require `view:run`; a
   denied permission is a 404.
 - **Settings:** `WERKER_AUTH_SECRET` signs cookies and is required in
   production; `WERKER_AUTH_DATABASE_URL` and `ORIGIN` (Better Auth's
   base URL) are optional locally.
 
-Not built yet: managing instance admins from the app, managing members
-or switching tenants from the app's pages, role overrides in the
-database, the boundary check against comparing role names, audit
-events, and a parent tenant field for nested white-label tenants.
+Not built yet: managing instance admins from the app, inviting members
+by email, a member changing their own password, the boundary check
+against comparing role names, audit events, and a parent tenant field
+for nested white-label tenants.
