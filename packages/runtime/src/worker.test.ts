@@ -25,6 +25,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	factory_run_allowed_tools: vi.fn(async () => null),
 	insert_run_event: vi.fn(),
 	list_capability_bindings: vi.fn(),
+	list_service_connections: vi.fn(async () => []),
 	read_instance_settings: vi.fn(),
 	renew_run_lease: vi.fn(),
 	run_is_live: vi.fn(),
@@ -171,6 +172,7 @@ const db: Db = {
 };
 
 const sandbox = {
+	refresh_grant: vi.fn(async () => {}),
 	name: 'fixture',
 	shell: vi.fn(),
 	read_file: vi.fn(),
@@ -236,6 +238,7 @@ beforeEach(() => {
 	} satisfies RunForExecution);
 	vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue(null);
 	vi.mocked(db_api.list_capability_bindings).mockResolvedValue([]);
+	vi.mocked(db_api.list_service_connections).mockResolvedValue([]);
 	vi.mocked(db_api.read_instance_settings).mockResolvedValue({
 		worker_concurrency: 1,
 		default_tenant_run_limit: null,
@@ -357,6 +360,107 @@ test('a factory member may use shell when it is available and allowed', async ()
 	]);
 	await start();
 	expect(adapter.open).toHaveBeenCalledOnce();
+});
+
+test.each([
+	{ allowed: ['shell', 'github_git'], expected: true },
+	{ allowed: ['shell'], expected: false },
+	{ allowed: ['github_git'], expected: false },
+	{ allowed: null, expected: true },
+])(
+	'Git grants require shell and github_git: $allowed',
+	async ({ allowed, expected }) => {
+		vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue(
+			allowed,
+		);
+		const settings = await db_api.read_instance_settings(db);
+		vi.mocked(db_api.read_instance_settings).mockResolvedValue({
+			...settings,
+			sandbox_network: 'gateway',
+		});
+		vi.mocked(db_api.list_service_connections).mockResolvedValue([
+			{
+				id: 'github',
+				adapter: 'github',
+				name: 'GitHub',
+				base_url: null,
+				config: { repositories: ['owner/selected'] },
+				secret_id: 'github-secret',
+				sealed: 'sealed-fixture',
+			},
+		]);
+		await start();
+
+		const granted = vi.mocked(adapter.open).mock.calls[0]?.[0].grant
+			?.connections.github;
+
+		if (expected)
+			expect(granted).toMatchObject({
+				key: 'fixture-key',
+				git: {
+					origin: 'https://github.com',
+					repositories: ['owner/selected'],
+				},
+			});
+		else expect(granted).toBeUndefined();
+		expect(db_api.list_service_connections).toHaveBeenCalledWith(
+			db,
+			'tenant',
+		);
+	},
+);
+
+test('Git grants refresh on the lease heartbeat and remove disconnected connections', async () => {
+	vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue([
+		'shell',
+		'github_git',
+	]);
+	const settings = await db_api.read_instance_settings(db);
+	vi.mocked(db_api.read_instance_settings).mockResolvedValue({
+		...settings,
+		sandbox_network: 'gateway',
+	});
+
+	const connection = {
+		id: 'github',
+		adapter: 'github',
+		name: 'GitHub',
+		base_url: null,
+		config: { repositories: ['owner/selected'] },
+		secret_id: 'github-secret',
+		sealed: 'sealed-fixture',
+	};
+
+	vi.mocked(db_api.list_service_connections).mockResolvedValue([
+		connection,
+	]);
+	await start();
+	vi.mocked(db_api.list_service_connections).mockResolvedValue([
+		{ ...connection, config: { repositories: ['owner/changed'] } },
+	]);
+	await vi.advanceTimersByTimeAsync(10_000);
+	expect(sandbox.refresh_grant).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			connections: expect.objectContaining({
+				github: expect.objectContaining({
+					git: {
+						origin: 'https://github.com',
+						repositories: ['owner/changed'],
+						expires_at: expect.any(Number),
+					},
+				}),
+			}),
+		}),
+	);
+	vi.mocked(db_api.list_service_connections).mockResolvedValue([]);
+	await vi.advanceTimersByTimeAsync(10_000);
+	expect(sandbox.refresh_grant).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			connections: {
+				connection: expect.objectContaining({ key: 'fixture-key' }),
+			},
+		}),
+	);
 });
 
 test.each([

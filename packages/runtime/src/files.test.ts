@@ -13,6 +13,7 @@ test('reads listed files from the sandbox with their names', async () => {
 		name: 'test',
 		shell: async () => ({ stdout: '', stderr: '', exit_code: 0 }),
 		stop: async () => {},
+		refresh_grant: async () => {},
 		destroy: async () => {},
 		read_file: async (path: string) => ({
 			path: `/work/${path}`,

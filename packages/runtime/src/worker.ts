@@ -30,6 +30,7 @@ import {
 	insert_run_event,
 	list_agent_roles,
 	list_capability_bindings,
+	list_service_connections,
 	load_agent_equipment,
 	load_run_workflow,
 	load_step_report,
@@ -65,6 +66,10 @@ import { capability_extension } from './capabilities.ts';
 import { factory_model_connection } from './factory-model.ts';
 import { read_step_files } from './files.ts';
 import { start_model_checks } from './model-check.ts';
+import {
+	service_tools,
+	type RuntimeConnection,
+} from './service-tools.ts';
 import { usage_rows } from './usage.ts';
 import {
 	workflow_extension,
@@ -110,6 +115,8 @@ function sandbox_grant(
 		base_url: string | null;
 		key: string;
 	}[],
+	github: readonly RuntimeConnection[] = [],
+	expires_at = Date.now() + 30_000,
 ): SandboxGrant {
 	const granted: SandboxGrant['connections'] = {};
 
@@ -120,6 +127,19 @@ function sandbox_grant(
 
 		if (origin)
 			granted[connection.id] = { origin, key: connection.key };
+	}
+
+	for (const connection of github) {
+		if (!connection.key) continue;
+		granted[connection.id] = {
+			origin: 'https://api.github.com',
+			key: connection.key,
+			git: {
+				origin: 'https://github.com',
+				repositories: connection.config.repositories ?? [],
+				expires_at,
+			},
+		};
 	}
 
 	return {
@@ -145,6 +165,21 @@ function step_abilities(
 		);
 	}
 
+	const services = tools.filter((name) =>
+		[
+			'connections_list',
+			'connection_request',
+			'mcp_list_tools',
+			'mcp_call_tool',
+			'github_git',
+		].includes(name),
+	);
+
+	if (services.length)
+		lines.push(
+			`- Use saved tenant service connections through Code Mode: ${services.map((name) => `tools.${name}`).join(', ')}. Credentials stay in the worker or gateway. Discover connection IDs with connections_list when available; HTTP paths are relative to the saved endpoint. GitHub Git commands use the gateway and require shell. Mutations are not automatically replayed.`,
+		);
+
 	if (sandbox) {
 		let network = 'no network';
 
@@ -156,7 +191,9 @@ function step_abilities(
 			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (image ${sandbox.sandbox_image}; ${network}). Files under /work persist for the whole run and are shared by all steps.`,
 		);
 	} else {
-		lines.push('- No shell, no files and no network.');
+		lines.push(
+			'- No shell or local files. External access is only through the service tools listed above, if any.',
+		);
 	}
 
 	return lines.join('\n');
@@ -351,6 +388,8 @@ async function execute(
 	// Final events are flushed before the status changes, so live views
 	// that close on a final status do not miss them.
 	let sandbox: Sandbox | null = null;
+	let refresh_git_grants: () => Promise<void> = async () => {};
+
 	// Set once the harness is open. Records what the run has spent so
 	// far; the total replaces what was recorded before, so it is safe to
 	// call at every stopping point. Spend is worth keeping but never
@@ -407,9 +446,19 @@ async function execute(
 					lease,
 					run_attempts,
 				))
-			)
+			) {
 				// Not live: stopped. Live: another attempt owns it now.
 				stop_execution(!(await run_is_live(db, tenant_id, run_id)));
+
+				return;
+			}
+
+			await refresh_git_grants().catch(() =>
+				log(
+					run_id,
+					'Git grant refresh failed; existing Git grants will expire.',
+				),
+			);
 		} catch (error) {
 			log(run_id, `lease renewal failed: ${String(error)}`);
 			// Stop locally without failing the durable run: it can be
@@ -464,6 +513,30 @@ async function execute(
 		const permits = (name: string) =>
 			allowed_tools === null || allowed_tools.includes(name);
 
+		const load_services = async (): Promise<RuntimeConnection[]> =>
+			(await list_service_connections(db, tenant_id)).map(
+				(connection) => {
+					const service: RuntimeConnection = {
+						id: connection.id,
+						adapter: connection.adapter,
+						name: connection.name,
+						base_url: connection.base_url,
+						config: connection.config,
+					};
+
+					if (connection.secret_id && connection.sealed)
+						service.key = open_secret(
+							options.master_key,
+							connection.sealed,
+							secret_context(tenant_id, connection.secret_id),
+						);
+
+					return service;
+				},
+			);
+
+		const services = await load_services();
+
 		const bindings = (
 			await list_capability_bindings(db, tenant_id)
 		).filter((binding) => permits(binding.name));
@@ -485,49 +558,106 @@ async function execute(
 
 		if (settings.sandbox_host && permits('shell')) {
 			const network = settings.sandbox_network;
-			sandbox = sandbox_adapter.open({
-				base_url: settings.sandbox_host,
-				run_id,
-				tenant_id,
-				settings: {
-					image: settings.sandbox_image,
-					memory_mb: settings.sandbox_memory_mb,
-					cpus: settings.sandbox_cpus,
-					pids_limit: settings.sandbox_pids_limit,
-					network,
-					allowed_hosts: settings.sandbox_allowed_hosts,
-				},
-				grant:
-					network === 'gateway'
-						? sandbox_grant(options.master_key, tenant_id, run_id, [
-								{
-									id: run.connection_id,
-									adapter: run.adapter,
-									base_url: run.base_url,
-									key,
-								},
-								...bindings.flatMap((binding) =>
-									binding.secret_id && binding.sealed
-										? [
-												{
-													id: binding.connection_id,
-													adapter: binding.adapter,
-													base_url: binding.base_url,
-													key: open_secret(
-														options.master_key,
-														binding.sealed,
-														secret_context(
-															tenant_id,
-															binding.secret_id,
-														),
-													),
-												},
-											]
+
+			const open_options: Parameters<typeof sandbox_adapter.open>[0] =
+				{
+					base_url: settings.sandbox_host,
+					run_id,
+					tenant_id,
+					settings: {
+						image: settings.sandbox_image,
+						memory_mb: settings.sandbox_memory_mb,
+						cpus: settings.sandbox_cpus,
+						pids_limit: settings.sandbox_pids_limit,
+						network,
+						allowed_hosts: settings.sandbox_allowed_hosts,
+					},
+					grant:
+						network === 'gateway'
+							? sandbox_grant(
+									options.master_key,
+									tenant_id,
+									run_id,
+									[
+										{
+											id: run.connection_id,
+											adapter: run.adapter,
+											base_url: run.base_url,
+											key,
+										},
+										...bindings.flatMap((binding) =>
+											binding.secret_id && binding.sealed
+												? [
+														{
+															id: binding.connection_id,
+															adapter: binding.adapter,
+															base_url: binding.base_url,
+															key: open_secret(
+																options.master_key,
+																binding.sealed,
+																secret_context(
+																	tenant_id,
+																	binding.secret_id,
+																),
+															),
+														},
+													]
+												: [],
+										),
+									],
+									permits('github_git')
+										? services.filter(
+												(connection) =>
+													connection.adapter === 'github',
+											)
 										: [],
-								),
-							])
-						: null,
-			});
+								)
+							: null,
+				};
+
+			sandbox = sandbox_adapter.open(open_options);
+			const initial = open_options.grant;
+
+			if (initial && permits('github_git')) {
+				const run_sandbox = sandbox;
+
+				const model_grants = Object.fromEntries(
+					Object.entries(initial.connections).filter(
+						([, connection]) => !connection.git,
+					),
+				);
+
+				let refreshing = false;
+				refresh_git_grants = async () => {
+					if (refreshing || context.abortSignal?.aborted) return;
+					refreshing = true;
+
+					try {
+						const expires_at = Date.now() + 30_000;
+						const current = await load_services();
+
+						if (context.abortSignal?.aborted) return;
+
+						const next = sandbox_grant(
+							options.master_key,
+							tenant_id,
+							run_id,
+							[],
+							current.filter(
+								(connection) => connection.adapter === 'github',
+							),
+							expires_at,
+						);
+
+						await run_sandbox.refresh_grant({
+							token: initial.token,
+							connections: { ...model_grants, ...next.connections },
+						});
+					} finally {
+						refreshing = false;
+					}
+				};
+			}
 		}
 
 		const capability_tools = await bind_capabilities({
@@ -538,9 +668,13 @@ async function execute(
 					adapter: binding.adapter,
 				};
 
-				return binding.secret_id
-					? { ...connection, secret_ref: binding.secret_id }
+				const with_url = binding.base_url
+					? { ...connection, base_url: binding.base_url }
 					: connection;
+
+				return binding.secret_id
+					? { ...with_url, secret_ref: binding.secret_id }
+					: with_url;
 			}),
 			implementations: classify_implementations,
 			resolve_secret: async (secret_id) => {
@@ -558,9 +692,17 @@ async function execute(
 			},
 		});
 
+		const service_bound = service_tools(
+			services,
+			permits,
+			!!sandbox && settings.sandbox_network === 'gateway',
+			load_services,
+		);
+
 		const capabilities = capability_extension(
 			capability_tools,
 			sandbox,
+			service_bound,
 		);
 
 		const registry = createRegistry();
@@ -727,7 +869,9 @@ async function execute(
 				},
 			},
 			abilities: step_abilities(
-				capability_tools.map((tool) => tool.name),
+				[...capability_tools, ...service_bound].map(
+					(tool) => tool.name,
+				),
 				sandbox_settings,
 			),
 		});
@@ -743,7 +887,11 @@ async function execute(
 		const harness = await Harness.open(
 			storage,
 			{
-				models: models_for({ adapter: run.adapter, key }),
+				models: models_for({
+					adapter: run.adapter,
+					base_url: run.base_url,
+					key,
+				}),
 				registry,
 				// The generator's tool is selected only where generation runs.
 				settings: {

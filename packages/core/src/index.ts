@@ -38,6 +38,12 @@ export {
 	set_allowed_models,
 } from './connections.ts';
 
+export {
+	check_tenant_connection,
+	remove_tenant_connection,
+	save_tenant_connection,
+} from './managed-connections.ts';
+
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 
 export {

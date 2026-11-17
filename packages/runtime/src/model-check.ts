@@ -63,6 +63,7 @@ export async function check_tenant_models(
 			tenant_id,
 			connection.id,
 			result,
+			connection.revision,
 		);
 		console.log(
 			`models check ${connection.adapter} (${connection.id.slice(0, 8)}): ${'error' in result ? `failed: ${result.error}` : `${result.model_ids.length} models`}`,
