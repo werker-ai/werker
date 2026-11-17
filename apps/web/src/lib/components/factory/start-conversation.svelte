@@ -2,6 +2,10 @@
 	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import {
+		mentioned_members,
+		with_new_mentions,
+	} from '#lib/mentions.js';
 	import { factory_detail_copy } from '#lib/messaging.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
@@ -14,7 +18,7 @@
 		send,
 		open,
 	}: {
-		members: readonly { id: string; name: string }[];
+		members: readonly { id: string; name: string; role?: string }[];
 		/** Agent IDs addressed until the user picks others: the lead. */
 		default_recipients: readonly string[];
 		create: (subject: string) => Promise<string>;
@@ -31,6 +35,21 @@
 	let message = $state('');
 	let recipients = $state(untrack(() => [...default_recipients]));
 	let pending = $state(false);
+	let mentioned: string[] = [];
+
+	// Typing @name addresses that member, as ticking it would.
+	function on_input() {
+		const now = mentioned_members(message, members);
+
+		recipients = with_new_mentions(
+			recipients,
+			mentioned,
+			now,
+			members,
+		);
+		mentioned = now;
+	}
+
 	let failure = $state('');
 
 	let attempt = $state<{
@@ -136,6 +155,7 @@
 			: undefined}
 		class="max-h-80 min-h-24 resize-none rounded-none border-0 bg-transparent px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent"
 		onkeydown={on_keydown}
+		oninput={on_input}
 	/>
 	{#if failure}
 		<p

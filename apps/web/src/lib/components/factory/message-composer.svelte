@@ -2,6 +2,10 @@
 	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import {
+		mentioned_members,
+		with_new_mentions,
+	} from '#lib/mentions.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
@@ -13,7 +17,7 @@
 		archived = false,
 		default_recipients = [],
 	}: {
-		members: { id: string; name: string }[];
+		members: { id: string; name: string; role?: string }[];
 		send: (input: {
 			recipient_agent_ids: string[];
 			content: string;
@@ -26,6 +30,21 @@
 
 	let recipients = $state(untrack(() => [...default_recipients]));
 	let content = $state('');
+	let mentioned: string[] = [];
+
+	// Typing @name addresses that member, as ticking it would.
+	function on_input() {
+		const now = mentioned_members(content, members);
+
+		recipients = with_new_mentions(
+			recipients,
+			mentioned,
+			now,
+			members,
+		);
+		mentioned = now;
+	}
+
 	let pending = $state(false);
 	let failure = $state('');
 	let textarea = $state<HTMLTextAreaElement | null>(null);
@@ -90,6 +109,7 @@
 			});
 			attempt = undefined;
 			content = '';
+			mentioned = [];
 		} catch (error) {
 			failure =
 				error instanceof Error ? error.message : String(error);
@@ -124,6 +144,7 @@
 			aria-describedby="factory-message-hint"
 			disabled={pending}
 			onkeydown={on_keydown}
+			oninput={on_input}
 			class="max-h-80 min-h-20 resize-none rounded-none border-0 px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent"
 		/>
 		{#if failure}

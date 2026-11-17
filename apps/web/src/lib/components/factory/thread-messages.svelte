@@ -10,6 +10,7 @@
 	import FileIcon from '@lucide/svelte/icons/file';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
+	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 
 	interface Message {
 		id: string;
@@ -25,12 +26,15 @@
 			name: string;
 			state:
 				| 'working'
+				| 'reading'
 				| 'needs_input'
 				| 'failed'
 				| 'cancelled'
 				| 'empty';
 		}[];
 		artifacts?: { id: string; name: string; href: string }[];
+		/** The room this message's turn opened. */
+		opened_room?: { subject: string; href: string } | null;
 	}
 
 	let { messages }: { messages: Message[] } = $props();
@@ -99,7 +103,7 @@
 							: 'text-muted-foreground',
 					]}
 				>
-					{#if turn.state === 'working'}
+					{#if turn.state === 'working' || turn.state === 'reading'}
 						<LoaderCircleIcon
 							class="size-4 shrink-0 animate-spin motion-reduce:animate-none"
 						/>
@@ -125,6 +129,20 @@
 					</a>
 				</p>
 			{/each}
+			{#if message.opened_room}
+				<Button
+					variant="outline"
+					size="sm"
+					href={message.opened_room.href}
+					class="h-auto max-w-full self-start py-1.5 whitespace-normal"
+				>
+					<MessagesSquareIcon />
+					<span class="min-w-0 text-start wrap-anywhere">
+						{factory_threads_copy.opened_room}: {message.opened_room
+							.subject}
+					</span>
+				</Button>
+			{/if}
 			{#if message.artifacts?.length}
 				<ul class="grid min-w-0 gap-2 sm:grid-cols-2">
 					{#each message.artifacts as artifact (artifact.id)}

@@ -105,14 +105,23 @@ export const factory_detail_copy = {
 	placeholder: 'Describe the work, ask a question, or share an idea…',
 	team_description:
 		'Inspect the team and adjust how its members work.',
+	room_settings: 'Rooms',
 	conversation_prompt: 'How this team talks',
 	conversation_prompt_hint:
-		'Given to every member with each turn, before its own instructions. Leave it as it is to use the built-in prompt.',
-	conversation_prompt_builtin: 'Built-in',
-	conversation_prompt_edited: 'Edited',
-	save_conversation_prompt: 'Save',
-	reset_conversation_prompt: 'Reset to built-in',
-	conversation_prompt_saved: 'Saved.',
+		'Given to every member with each turn, before its own instructions.',
+	builtin: 'Built-in',
+	edited: 'Edited',
+	use_builtin_prompt: 'Use the built-in text',
+	turn_limit: 'Turns per message',
+	turn_limit_hint: (builtin: number) =>
+		`How many turns one of your messages may set off, counting every member asked, every follow-up and every member reading along. Members cannot ask each other past it. Blank uses the built-in ${builtin}.`,
+	turn_limit_invalid:
+		'Give a conversation prompt, and a whole number above 0 for the turn limit or leave it blank.',
+	listen: 'Everyone reads every message',
+	listen_hint:
+		'Members in a room who are not addressed are still given each message, and may speak up when it concerns them. Each read is a model call.',
+	save_room_settings: 'Save',
+	room_settings_saved: 'Saved.',
 	archived: 'Archived',
 	retry: 'Retry send',
 	retry_hint:
@@ -130,7 +139,8 @@ export const factory_threads_copy = {
 	to: 'To',
 	message: 'Message',
 	placeholder: 'Describe the work or ask a follow-up…',
-	keyboard_hint: 'Enter to send · Shift+Enter for a new line',
+	keyboard_hint:
+		'Enter to send · Shift+Enter for a new line · @name or @all to address members',
 	send: 'Send message',
 	sending: 'Sending…',
 	run: 'View run',
@@ -148,12 +158,16 @@ export const factory_threads_copy = {
 	in_room: 'In this room',
 	turn_state: {
 		working: 'is working…',
+		reading: 'is reading…',
 		needs_input: 'is waiting for your answer',
 		failed: 'failed without replying',
 		cancelled: 'was stopped',
 		empty: 'finished without replying',
 	},
 	answer: 'Answer',
+	opened_room: 'Opened room',
+	opened_from: 'Opened from',
+	mention_hint: '@name addresses a member; @all addresses everyone',
 	message_required:
 		'Address at least one member and enter a message.',
 } as const;

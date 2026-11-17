@@ -130,6 +130,43 @@ test('addresses several members, or everyone, from the compact recipient control
 	);
 });
 
+test('typing @name or @all addresses those members', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+	await render(MessageComposer, {
+		members: [
+			{ id: 'lead', name: 'Factory lead', role: 'lead' },
+			{ id: 'specialist', name: 'Specialist A', role: 'member' },
+			{ id: 'writer', name: 'Writer', role: 'member' },
+		],
+		default_recipients: ['lead'],
+		send,
+	});
+
+	const to = page.getByRole('button', { name: /^To:/ });
+	const input = page.getByRole('textbox', { name: 'Message' });
+
+	await input.fill('@specialist-a please check this');
+	await expect
+		.element(to)
+		.toHaveTextContent('To: Factory lead, Specialist A');
+	// Deleting the mention keeps the member addressed.
+	await input.fill('please check this');
+	await expect
+		.element(to)
+		.toHaveTextContent('To: Factory lead, Specialist A');
+	await input.fill('@all please check this');
+	await expect.element(to).toHaveTextContent('To: Everyone');
+	await userEvent.keyboard('{Enter}');
+	await vi.waitFor(() =>
+		expect(send).toHaveBeenCalledWith(
+			expect.objectContaining({
+				recipient_agent_ids: ['lead', 'specialist', 'writer'],
+				content: '@all please check this',
+			}),
+		),
+	);
+});
+
 test('ignores composing Enter and prevents duplicate sends while pending', async () => {
 	const completion = Promise.withResolvers<void>();
 	const send = vi.fn(() => completion.promise);

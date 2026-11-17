@@ -13,13 +13,14 @@ import {
 	reset_factory_preset as core_reset_factory_preset,
 	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
-	set_factory_conversation_prompt as core_set_factory_conversation_prompt,
+	set_factory_settings as core_set_factory_settings,
 	update_factory_member as core_update_factory_member,
 	factory_conversation_prompt,
+	factory_default_turn_limit,
 	follow_factories,
 	follow_factory_thread,
+	follow_factory_threads,
 	has_permission,
-	list_factory_threads,
 } from '@werkerai/core';
 import type { Permission } from '@werkerai/domain';
 import * as v from 'valibot';
@@ -78,12 +79,6 @@ export const get_factory = query(id, async (factory_id) => {
 	if (!factory) error(404, 'Not found');
 
 	return factory;
-});
-
-export const get_factory_threads = query(id, (factory_id) => {
-	const membership = membership_for('view:agent');
-
-	return list_factory_threads(db, membership.tenant_id, factory_id);
 });
 
 export const get_factory_thread = query(
@@ -221,30 +216,67 @@ export const update_factory_member = command(
 	},
 );
 
-/** The built-in conversation prompt, shown until a factory edits its own. */
-export const get_builtin_conversation_prompt = query(() => {
+/** The built-in room settings, shown until a factory sets its own. */
+export const get_builtin_room_settings = query(() => {
 	membership_for('view:agent');
 
-	return factory_conversation_prompt;
+	return {
+		conversation_prompt: factory_conversation_prompt,
+		turn_limit: factory_default_turn_limit,
+	};
 });
 
-/** Sets how a factory's members talk in rooms; blank restores the built-in. */
-export const set_factory_conversation_prompt = command(
-	v.object({ factory_id: id, conversation_prompt: v.string() }),
-	async ({ factory_id, conversation_prompt }) => {
+/** Sets how a factory's rooms run; blank or null restores a built-in. */
+export const set_factory_settings = command(
+	v.object({
+		factory_id: id,
+		conversation_prompt: v.string(),
+		turn_limit: v.nullable(
+			v.pipe(v.number(), v.integer(), v.minValue(1)),
+		),
+		listen: v.boolean(),
+	}),
+	async ({ factory_id, ...settings }) => {
 		const membership = membership_for('update:agent');
 
 		const saved = await checked(() =>
-			core_set_factory_conversation_prompt(
+			core_set_factory_settings(
 				db,
 				membership.tenant_id,
 				factory_id,
-				conversation_prompt,
+				settings,
 			),
 		);
 
 		if (!saved) error(404, 'Not found');
 		await get_factory(factory_id).refresh();
+	},
+);
+
+/** A factory's rooms, live: rooms its members open appear as they do. */
+export const watch_factory_threads = query.live(
+	id,
+	async function* (factory_id) {
+		const event = getRequestEvent();
+
+		const membership = require_permission(event, 'view:agent', {
+			redirect_to_sign_in: false,
+		});
+
+		const feed = follow_factory_threads(
+			db,
+			membership.tenant_id,
+			factory_id,
+			{ signal: event.request.signal },
+		);
+
+		for await (const threads of while_permitted(
+			event,
+			membership,
+			'view:agent',
+			feed,
+		))
+			yield threads;
 	},
 );
 
@@ -263,7 +295,6 @@ export const create_factory_thread = command(
 		);
 
 		if (!thread_id) error(404, 'Not found');
-		void get_factory_threads(factory_id).refresh();
 
 		return thread_id;
 	},
@@ -282,10 +313,7 @@ export const archive_factory_thread = command(
 		);
 
 		if (!archived) error(404, 'Open thread not found');
-		await Promise.all([
-			get_factory_threads(factory_id).refresh(),
-			get_factory_thread({ factory_id, thread_id }).refresh(),
-		]);
+		await get_factory_thread({ factory_id, thread_id }).refresh();
 	},
 );
 

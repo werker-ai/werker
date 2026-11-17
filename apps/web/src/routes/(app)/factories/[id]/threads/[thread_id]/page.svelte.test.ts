@@ -26,13 +26,18 @@ vi.mock('$app/state', () => ({ page: mocks.page }));
 function set_feed(
 	status = 'open',
 	connected = true,
-	room: { messages?: unknown[]; turns?: unknown[] } = {},
+	room: {
+		messages?: unknown[];
+		turns?: unknown[];
+		opened_from?: { id: string; subject: string };
+	} = {},
 ) {
 	mocks.watch_factory_thread.mockReturnValue(
 		Object.assign(
 			Promise.resolve({
 				thread: { subject: 'Investigate the launch', status },
 				participants: ['lead', 'member'],
+				opened_from: room.opened_from ?? null,
 				messages: room.messages ?? [],
 				turns: room.turns ?? [],
 			}),
@@ -107,6 +112,7 @@ test('shows who a message addresses and the turns still answering it', async () 
 		author: 'agent',
 		author_agent_id: 'lead',
 		artifacts: [],
+		opened_room: null,
 		created_at: '2026-01-01T00:00:00Z',
 		...extra,
 	});
@@ -116,6 +122,7 @@ test('shows who a message addresses and the turns still answering it', async () 
 		agent_id: 'member',
 		message_id: 'ask',
 		parent_run_id: 'lead-run',
+		listening: false,
 		status,
 		needs: null,
 		resumes: 0,
@@ -160,6 +167,16 @@ test('shows who a message addresses and the turns still answering it', async () 
 		)
 		.toBeVisible();
 	await expect.element(page.getByText('Found three')).toBeVisible();
+});
+
+test('a room opened from another links back to it', async () => {
+	set_feed('open', true, {
+		opened_from: { id: 'main', subject: 'Launch plan' },
+	});
+	await render(ThreadPage);
+	await expect
+		.element(page.getByRole('link', { name: 'Launch plan' }))
+		.toHaveAttribute('href', '/factories/factory-1/threads/main');
 });
 
 test('keeps reconnect status visible without removing the conversation', async () => {

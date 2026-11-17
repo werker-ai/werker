@@ -21,6 +21,8 @@ const factories: Factory[] = [
 		name: 'Research team',
 		description: '',
 		conversation_prompt: null,
+		turn_limit: null,
+		listen: true,
 		members: [],
 	},
 	{
@@ -28,6 +30,8 @@ const factories: Factory[] = [
 		name: 'Research laboratory',
 		description: '',
 		conversation_prompt: null,
+		turn_limit: null,
+		listen: true,
 		members: [],
 	},
 ];

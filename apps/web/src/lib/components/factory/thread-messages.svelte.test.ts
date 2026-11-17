@@ -17,6 +17,7 @@ test('shows an empty conversation', async () => {
 
 test.each([
 	['working', 'Researcher is working…', '/runs/run-1'],
+	['reading', 'Researcher is reading…', '/runs/run-1'],
 	[
 		'needs_input',
 		'Researcher is waiting for your answer',
@@ -49,6 +50,29 @@ test.each([
 			.toHaveAttribute('href', href);
 	},
 );
+
+test('links a message to the room its turn opened', async () => {
+	await render(ThreadMessages, {
+		messages: [
+			{
+				id: '1',
+				author: 'Lead',
+				recipients: [],
+				body: 'Asked Bo in a room of our own.',
+				created_at: '2026-01-01T00:00:00Z',
+				opened_room: {
+					subject: 'Queue check',
+					href: '/factories/f/threads/side',
+				},
+			},
+		],
+	});
+	await expect
+		.element(
+			page.getByRole('link', { name: 'Opened room: Queue check' }),
+		)
+		.toHaveAttribute('href', '/factories/f/threads/side');
+});
 
 test('distinguishes literal user messages from readable agent markdown', async () => {
 	await render(ThreadMessages, {

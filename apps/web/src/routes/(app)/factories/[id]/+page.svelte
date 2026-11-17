@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ConversationList from '#lib/components/factory/conversation-list.svelte';
-	import ConversationPrompt from '#lib/components/factory/conversation-prompt.svelte';
 	import EditMemberPanel from '#lib/components/factory/edit-member-panel.svelte';
+	import RoomSettings from '#lib/components/factory/room-settings.svelte';
 	import StartConversation from '#lib/components/factory/start-conversation.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -9,11 +9,11 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import {
 		create_factory_thread,
-		get_builtin_conversation_prompt,
+		get_builtin_room_settings,
 		get_factory,
-		get_factory_threads,
 		send_factory_message,
-		set_factory_conversation_prompt,
+		set_factory_settings,
+		watch_factory_threads,
 	} from '#lib/factories.remote.js';
 	import {
 		factories_copy,
@@ -32,9 +32,9 @@
 	const [factory, threads, models, builtin] = $derived(
 		await Promise.all([
 			get_factory(factory_id),
-			get_factory_threads(factory_id),
+			watch_factory_threads(factory_id),
 			get_run_models(),
-			get_builtin_conversation_prompt(),
+			get_builtin_room_settings(),
 		]),
 	);
 
@@ -150,16 +150,13 @@
 						</li>
 					{/each}
 				</ul>
-				{#key `${factory_id}:${factory.conversation_prompt}`}
-					<ConversationPrompt
-						value={factory.conversation_prompt}
+				{#key `${factory_id}:${factory.conversation_prompt}:${factory.turn_limit}:${factory.listen}`}
+					<RoomSettings
+						value={factory}
 						{builtin}
 						editable={page.data.edit_permissions.agent}
-						save={(conversation_prompt) =>
-							set_factory_conversation_prompt({
-								factory_id,
-								conversation_prompt,
-							})}
+						save={(settings) =>
+							set_factory_settings({ factory_id, ...settings })}
 					/>
 				{/key}
 			</div>
@@ -172,6 +169,7 @@
 				members={factory.members.map((member) => ({
 					id: member.agent_id,
 					name: member.name,
+					role: member.role,
 				}))}
 				default_recipients={[lead.agent_id]}
 				create={(subject) =>

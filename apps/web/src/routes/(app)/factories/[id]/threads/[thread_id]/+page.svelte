@@ -55,13 +55,18 @@
 		turn: FactoryTurn,
 	):
 		| 'working'
+		| 'reading'
 		| 'needs_input'
 		| 'failed'
 		| 'cancelled'
 		| 'empty'
 		| undefined {
 		if (turn.status === 'queued' || turn.status === 'running')
-			return 'working';
+			return turn.listening ? 'reading' : 'working';
+
+		// A member that read along and stayed quiet has nothing to show.
+		if (turn.listening && turn.status !== 'needs_input')
+			return turn.status === 'failed' ? 'failed' : undefined;
 
 		if (turn.status === 'done')
 			return replied.has(turn.run_id) ? undefined : 'empty';
@@ -94,6 +99,10 @@
 						]
 					: [];
 			}),
+			opened_room: message.opened_room && {
+				subject: message.opened_room.subject,
+				href: `/factories/${factory_id}/threads/${message.opened_room.id}`,
+			},
 			artifacts: message.artifacts.map((file) => ({
 				id: file.id,
 				name: file.name,
@@ -137,6 +146,17 @@
 				>
 					{factory.name}
 				</a>
+				{#if detail.opened_from}
+					<span class="min-w-0 text-muted-foreground">
+						{factory_threads_copy.opened_from}
+						<a
+							href={`/factories/${factory_id}/threads/${detail.opened_from.id}`}
+							class="underline underline-offset-4 hover:text-foreground"
+						>
+							{detail.opened_from.subject}
+						</a>
+					</span>
+				{/if}
 				<LiveIndicator connected={feed.connected} />
 			</p>
 			{#if detail.participants.length > 0}
@@ -180,6 +200,7 @@
 					members={factory.members.map((member) => ({
 						id: member.agent_id,
 						name: member.name,
+						role: member.role,
 					}))}
 					archived={detail.thread.status === 'archived'}
 					send={async (input) => {
