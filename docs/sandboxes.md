@@ -214,6 +214,61 @@ script checks it is a regular file under `/work` after following
 links, and not over the size limit, then prints it as base64. The path
 is an argument to the script, never part of it.
 
+## Live previews (planned)
+
+**Not built.** Let a user open a dev server an agent is running inside
+its sandbox, inspect the result, and ask the agent for changes without
+deploying the generated app.
+
+### User experience
+
+An agent starts a dev server while working on an app. Werker offers a
+**Preview** action on the run. The user opens it, tries the app, and
+feeds changes back into the same run. Changes can appear through the
+dev server's live reload rather than requiring another deployment.
+
+The intended connection is:
+
+**Browser → authenticated preview gateway → run sandbox's dev server**
+
+Werker would manage the connection. SSH forwarding is one possible
+transport when the sandbox host is remote, not a requirement for the
+user to run SSH themselves. Avoid per-preview DNS setup or exposing a
+dev-server port directly to the internet.
+
+### Access and isolation
+
+- A preview belongs to a run and its tenant. Opening it must check
+  access to that run; an unguessable URL alone is not authorization.
+- Generated apps are untrusted. Serve previews on a separate browser
+  origin, without Werker session cookies or provider credentials.
+- Forward HTTP and WebSockets so interactive apps and hot reload work.
+- Forward only the registered dev-server endpoint for that sandbox,
+  not arbitrary worker, host or internal-network addresses.
+- This is browser access into a sandbox, distinct from the existing
+  gateway's outbound networking and credential injection.
+
+### Lifetime
+
+Keep the dev server and sandbox available while the user reviews the
+result. The existing `needs_input` state retains sandbox files, but
+waiting sandboxes can be stopped; finished runs are cleaned up.
+Preview review therefore needs an explicit lifetime that works with
+pause, completion and cleanup. A stopped or expired preview should
+explain what happened rather than leave a broken link.
+
+### Decisions still open
+
+How agents register a server and its readiness; how preview access is
+authenticated on its separate origin; how routing works for local,
+self-hosted and hosted installations; and when review ends so its
+resources can be released. SSH is an option, not a selected deployment
+architecture.
+
+The feature should be verified with a real sandbox dev server: opening
+it from a run, live reload after an agent's edit, access denial for
+another tenant, and cleanup when review ends.
+
 ## Not built
 
 Other adapters (microsandbox, hosted), installing microsandbox,

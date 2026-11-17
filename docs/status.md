@@ -137,6 +137,9 @@ validate this first-use experience.
    - instance model connections shared with tenants (for the cloud
      offering), and tenants bringing their own sandbox host;
    - a self-host install script;
+   - [live previews](sandboxes.md#live-previews-planned) of dev
+     servers agents run inside sandboxes, so users can inspect and
+     give feedback;
    - credits and billing.
 7. **Little automated testing of the backend.** Row-level security,
    the worker, capabilities, sandboxes, schedules and the usage and
