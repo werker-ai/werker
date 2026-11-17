@@ -16,6 +16,10 @@
  *   series have no status meaning, and the builder's agent tones.
  */
 :root {
+	/* The logo's colours: the accent node, its graphite ground, its ink. */
+	--brand: #d7ff3a;
+	--brand-ground: #15171a;
+	--brand-ink: #eceef0;
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.141 0.005 285.823);
 	--card: oklch(1 0 0);
@@ -104,6 +108,9 @@
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
+	--color-brand: var(--brand);
+	--color-brand-ground: var(--brand-ground);
+	--color-brand-ink: var(--brand-ink);
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);

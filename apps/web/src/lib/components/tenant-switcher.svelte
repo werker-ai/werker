@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { switch_tenant } from '#lib/auth.remote.js';
+	import Logo from '#lib/components/logo.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { app_copy, product } from '#lib/messaging.js';
@@ -39,15 +40,13 @@
 						class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
 						{...props}
 					>
-						<div
-							class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground"
-						>
-							W
-						</div>
+						<Logo />
 						<div class="grid flex-1 text-start text-sm leading-tight">
-							<span class="truncate font-semibold"
-								>{product.name}</span
+							<span
+								class="truncate text-base font-semibold tracking-tighter lowercase"
 							>
+								{product.name}
+							</span>
 							{#if membership}
 								<span class="truncate text-xs text-muted-foreground">
 									{membership.tenant_name}

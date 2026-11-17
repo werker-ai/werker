@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { sign_in_schema } from '#lib/auth-schemas.js';
 	import { sign_in } from '#lib/auth.remote.js';
+	import Logo from '#lib/components/logo.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -22,7 +23,8 @@
 	<title>{sign_in_copy.title} | {product.name}</title>
 </svelte:head>
 
-<main class="mx-auto max-w-sm px-6 py-16">
+<main class="mx-auto grid max-w-sm gap-6 px-6 py-16">
+	<Logo wordmark class="justify-self-center" />
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>
