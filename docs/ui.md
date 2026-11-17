@@ -14,6 +14,9 @@ This records earlier UI decisions recovered with `omnirecall` and the
 UI has not been accepted: working backend flows and passing component
 tests do not establish that it fits the product.
 
+The logo, its colours and the theme tokens are in
+[logo and colours](brand.md).
+
 ## Established direction
 
 ### Put the work first, options second
