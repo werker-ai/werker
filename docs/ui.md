@@ -155,6 +155,38 @@ thread names replace IDs in breadcrumbs. This is presentation and
 interaction polish, not conversational team specialisation or a new
 factory-onboarding implementation.
 
+### List and creation rework (2026-11-17)
+
+`/factories` is now a table like the agents and workflows lists, with
+a New factory button that opens a dialog. The dialog
+(`apps/web/src/lib/components/factory/create_factory.svelte`) asks
+only for a name and what the team works on. It resolves the rest:
+
+- Members: the lead preset and one specialist preset. A Team control
+  adds specialists or copies a saved agent instead.
+- Name, instructions, responsibilities, model and tools: from the
+  role's preset (below). A model picked in the dialog overrides the
+  presets' models for the whole team.
+
+Each member's name, instructions, responsibilities, model and tools
+are edited afterwards in one form in the Team sheet. Not accepted by
+the user yet.
+
+### Role presets (2026-11-17)
+
+`/factories/presets` edits what a new lead and a new specialist start
+with, per tenant: name, instructions, responsibilities, model and
+allowed tools. The built-in presets are in
+`packages/domain/src/factories.ts`; a tenant's edited version is a row
+in `factory_presets` (one per role), and Reset deletes it. Until a
+preset is edited, its model is the first the tenant offers, a lead has
+no tools and a specialist has every tool the tenant has. Editing a
+preset changes factories created afterwards only; members are
+independent copies. This replaces the earlier plan note that presets
+need no table or management UI. Still missing: specialising the team
+from the brief (the description is stored but no agent reads it), and
+any integration with `/new`.
+
 ### Direction for the corrective design
 
 The intended first-use path is a factory starter and a description of
