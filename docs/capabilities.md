@@ -75,6 +75,23 @@ resolves the secret through a caller-supplied function.
   model). The model menu and `queue_run` only accept models that are
   available and allowed.
 
+## Factory member tools
+
+Each factory member has an `allowed_tools` list of unversioned tool
+names, such as `shell` and `classify`. Omitted or empty means no
+capability or sandbox tools, not all tools. The worker intersects that
+list with the tenant's bound, implemented capabilities and the
+instance's available sandbox; a preference cannot grant an unavailable
+tool. It applies to addressed turns, delegated specialist turns and
+lead follow-ups, including retries. Standalone agent and workflow runs
+retain their existing availability. Workflow control tools such as
+finish and delegation are not capability tools and are not governed by
+this list. Factory members are launched through factory threads, not
+as standalone agents or workflow steps, so those preferences cannot be
+bypassed. Configuration changes are blocked while work is active or
+reserved. The preference is read when a turn starts; a later policy
+change does not revoke tools from a turn already running.
+
 ## Not built yet
 
 Other capabilities, operator UI for bindings, and recording capability

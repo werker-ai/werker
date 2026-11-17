@@ -10,6 +10,19 @@ records the agreed scope, not completed functionality. The remote
 checkout is the implementation workspace; this local checkout holds
 the handoff.
 
+## UI review correction
+
+The imported factory UI was rejected on 2026-11-16 as a
+configuration-heavy flow that does not fit the app. See
+[UI direction and factory UX gaps](ui.md) for the recovered design
+history and the missing template experience. Role presets exist, but
+their use still requires manual per-member setup; runtime acceptance
+does not establish UX acceptance. Setting member responsibilities,
+models and tools below describes necessary configuration, not a
+requirement to expose it as an upfront form. Conversational initial
+specialisation remains missing; no UI redesign has been applied in
+this documentation pass.
+
 ## Outcome
 
 Create a factory from agent templates, talk to its lead, let the lead

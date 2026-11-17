@@ -5,8 +5,10 @@ aliases: [factory, software factory, workflow, agent model]
 
 # Agents, workflows and factories
 
-Agents, workflows, a first version of equipment and schedules are
-built (spike quality). The rest of a factory is planned.
+Agents, workflows, equipment and schedules are built at spike quality.
+The factory-teams feature branch adds saved teams and threads with
+bounded delegation and a decisions inbox; complete acceptance and
+sandbox execution are still being validated.
 
 ## Agent
 
@@ -14,7 +16,8 @@ One agent doing one job: a name, standing instructions for its role,
 and a default task when run on its own (`agents` table, `Agent` in
 `packages/domain/src/agents.ts`). Its tools come from the
 [tool registry](capabilities.md); code it runs goes in a
-[sandbox](sandboxes.md). Every agent has the same tools for now.
+[sandbox](sandboxes.md). Standalone agents use tenant-bound tools;
+factory members can additionally restrict their allowed tools.
 
 ### Equipment
 

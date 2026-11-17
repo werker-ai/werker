@@ -10,6 +10,11 @@ description:
 
 # UI primitives
 
+Read [UI direction and factory UX gaps](../../../docs/ui.md) before
+changing a screen. Reusing primitives does not replace the app's
+composer-first interaction: keep configuration secondary, and do not
+mistake blank role presets for usable template onboarding.
+
 Werker's UI is built from shadcn-svelte primitives that are copied
 into the repo as owned code. shadcn-svelte is not a dependency, and
 there is no `components.json`, so the shadcn-svelte CLI does not work
@@ -70,8 +75,7 @@ table or empty state when a primitive covers it.
 6. If the script wrote a file outside `components/ui/` and `hooks/`,
    add its path to `vendored_paths` in `tools/checks/policy.ts` so the
    snake_case naming check skips it.
-7. Run `pnpm vp fmt`, then `pnpm check`, `pnpm lint` and
-   `pnpm test:unit`.
+7. Run `pnpm format`, then `pnpm check` and `pnpm test:unit`.
 
 ## Rules for copied code
 

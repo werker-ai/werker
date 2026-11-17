@@ -12,12 +12,23 @@ end to end by hand, not yet hardened.
 ## Active implementation
 
 Approved 2026-11-16:
-[factory teams and the decision inbox](factory-teams-plan.md).
-Implementation is delegated to the remote checkout on `ganysloth`:
-agent templates, persistent factory teams, threads, lead-to-specialist
-delegation and an inbox over paused runs. This is planned work, not
-part of the built functionality below. The plan records the acceptance
-path, remote session and known validation limitations.
+[factory teams and the decision inbox](factory-teams-plan.md). The
+remote feature branch contains a spike implementation of saved factory
+teams and threads, addressed runs, bounded lead delegation, and a live
+tenant-wide inbox for paused runs. A model-only manual smoke exercised
+a lead delegating, a specialist asking for input, an inbox answer, and
+the specialist and lead replying in the originating thread. Live
+sandbox-backed verification is deferred to the local machine. See the
+plan and remote handoff for limitations. The implementation is not
+hardened or deployed.
+
+The factory UI is **not accepted**: it exposes per-member
+configuration before the work and does not provide the intended
+template-led start. Two role presets exist, but usable starter
+defaults and conversational initial specialisation are missing.
+[UI direction and factory UX gaps](ui.md) records the earlier design
+decisions and the corrective work still needed. Runtime evals do not
+validate this first-use experience.
 
 ## Goals
 
@@ -129,8 +140,8 @@ path, remote session and known validation limitations.
    - credits and billing.
 7. **Little automated testing of the backend.** Row-level security,
    the worker, capabilities, sandboxes, schedules and the usage and
-   overview queries were tested by hand; `pnpm verify` runs no
-   database, worker or sandbox tests.
+   overview queries were tested by hand; `pnpm test` runs no database,
+   worker or sandbox tests.
 8. **The web app and worker stop when the database restarts.** A
    dropped connection ends both processes instead of reconnecting. Not
    a concern until something is deployed.

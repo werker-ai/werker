@@ -12,6 +12,7 @@ runs them. It works end to end at spike quality;
 - [Status and next steps](status.md)
 - [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)
+- [UI direction and factory UX gaps](ui.md)
 - [Connections, capabilities and tools](capabilities.md)
 - [Hosting and pricing plan](hosting-plan.md)
 - [Database, queue and live updates](database-and-events.md)
