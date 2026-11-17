@@ -42,12 +42,17 @@ export function update_factory_member(
 		responsibilities: string;
 		model_id: string;
 		allowed_tools: readonly string[];
+		/** The member agent's own name and instructions, when edited too. */
+		agent?: { name: string; instructions: string };
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		// Dispatch and reservations take the same agent lock before creating work.
-		const member = await client.query<{ agent_id: string }>(
-			`SELECT a.id AS agent_id FROM factory_members m
+		const member = await client.query<{
+			agent_id: string;
+			instructions: string;
+		}>(
+			`SELECT a.id AS agent_id, a.instructions FROM factory_members m
 			 JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
 			 WHERE m.tenant_id = $1 AND m.factory_id = $2 AND m.id = $3 FOR UPDATE OF a`,
 			[tenant_id, factory_id, member_id],
@@ -56,6 +61,27 @@ export function update_factory_member(
 		if (!member.rows[0]) return false;
 
 		await guard_factory_member_work(client, member.rows[0].agent_id);
+
+		if (input.agent) {
+			await client.query(
+				`UPDATE agents SET name = $2, instructions = $3, updated_at = now()
+				 WHERE id = $1`,
+				[
+					member.rows[0].agent_id,
+					input.agent.name,
+					input.agent.instructions,
+				],
+			);
+
+			// A procedure worked out for the old role may no longer fit.
+			if (member.rows[0].instructions !== input.agent.instructions)
+				await client.query(
+					`UPDATE agent_equipment
+					 SET status = 'stale', stale_reason = 'agent edited'
+					 WHERE agent_id = $1 AND status = 'active'`,
+					[member.rows[0].agent_id],
+				);
+		}
 
 		const result = await client.query(
 			`UPDATE factory_members SET responsibilities = $4, model_id = $5, allowed_tools = $6
@@ -96,9 +122,18 @@ export function insert_factory(
 
 			const copy = preset
 				? await client.query<{ id: string }>(
+						// The tenant's edited preset for this role, else the built-in.
 						`INSERT INTO agents (tenant_id, name, instructions, task)
-						 VALUES ($1, $2, $3, '') RETURNING id`,
-						[tenant_id, preset.name, preset.instructions],
+						 SELECT $1, coalesce(p.name, $2), coalesce(p.instructions, $3), ''
+						 FROM (SELECT 1) builtin
+						 LEFT JOIN factory_presets p ON p.tenant_id = $1 AND p.role = $4
+						 RETURNING id`,
+						[
+							tenant_id,
+							preset.name,
+							preset.instructions,
+							preset.role,
+						],
 					)
 				: await client.query<{ id: string }>(
 						`INSERT INTO agents (tenant_id, name, instructions, task)
@@ -152,7 +187,7 @@ export function list_factories(
 		const members = await client.query<
 			FactoryMember & { factory_id: string }
 		>(
-			`SELECT m.factory_id, m.id, m.agent_id, a.name, m.role, m.responsibilities, m.model_id, m.allowed_tools
+			`SELECT m.factory_id, m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools
 			 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
 			 ORDER BY m.role, m.id`,
 		);

@@ -7,6 +7,7 @@ import {
 	insert_factory,
 	insert_run,
 	list_factory_messages,
+	list_factory_presets,
 	save_agent_equipment,
 	update_agent,
 	update_factory_member,
@@ -332,4 +333,39 @@ test('queues the run and message in the same tenant transaction', async () => {
 	expect(query.mock.calls[8]?.[0]).toContain(
 		'INSERT INTO factory_messages',
 	);
+});
+
+test('role presets fall back to the built-in until a tenant edits one', async () => {
+	const { db } = fake_db([
+		{
+			rows: [
+				{
+					role: 'member',
+					name: 'Researcher',
+					instructions: 'Research',
+					responsibilities: 'Find sources',
+					model_id: 'model',
+					allowed_tools: ['shell'],
+				},
+			],
+		},
+	]);
+
+	const presets = await list_factory_presets(db, 'tenant');
+
+	expect(presets.map((preset) => preset.role)).toEqual([
+		'lead',
+		'member',
+	]);
+	expect(presets[0]).toMatchObject({
+		name: 'Factory lead',
+		model_id: null,
+		allowed_tools: null,
+		customised: false,
+	});
+	expect(presets[1]).toMatchObject({
+		name: 'Researcher',
+		allowed_tools: ['shell'],
+		customised: true,
+	});
 });

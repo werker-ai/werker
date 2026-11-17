@@ -890,3 +890,32 @@ CREATE POLICY tenant_isolation ON factory_threads
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON factories, factory_members, factory_threads TO werker_app;
+
+-- A tenant's edited version of a built-in factory role preset. No row
+-- means the built-in preset in packages/domain/src/factories.ts.
+CREATE TABLE factory_presets (
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  role text NOT NULL CHECK (role IN ('lead', 'member')),
+  name text NOT NULL CHECK (btrim(name) <> ''),
+  instructions text NOT NULL CHECK (btrim(instructions) <> ''),
+  responsibilities text NOT NULL CHECK (btrim(responsibilities) <> ''),
+  model_id text NOT NULL CHECK (btrim(model_id) <> ''),
+  allowed_tools text[] NOT NULL DEFAULT '{}',
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, role)
+);
+ALTER TABLE factory_presets ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_presets
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON factory_presets TO werker_app;
+
+-- Wake the factory lists when a tenant's factories change.
+CREATE FUNCTION notify_factory_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_notify('factories_changed', COALESCE(NEW.tenant_id, OLD.tenant_id)::text);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER factory_changed AFTER INSERT OR UPDATE OR DELETE ON factories
+  FOR EACH ROW EXECUTE FUNCTION notify_factory_changed();

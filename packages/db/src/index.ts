@@ -46,6 +46,12 @@ export {
 } from './factories.ts';
 
 export {
+	delete_factory_preset,
+	list_factory_presets,
+	upsert_factory_preset,
+} from './factory-presets.ts';
+
+export {
 	factory_delegation_members,
 	request_factory_delegation,
 	type DelegationMember,

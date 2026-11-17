@@ -64,6 +64,7 @@ export type {
 	Factory,
 	FactoryInput,
 	FactoryMember,
+	FactoryPreset,
 	FactoryThread,
 } from './factories.ts';
 
