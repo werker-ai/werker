@@ -13,6 +13,7 @@ import {
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
+	follow_decisions,
 	follow_runs,
 	get_instance_settings,
 	list_files,
@@ -46,6 +47,26 @@ export const watch_runs = query.live(async function* () {
 	)) {
 		yield { tenant_name: membership.tenant_name, runs };
 	}
+});
+
+export const watch_decisions = query.live(async function* () {
+	const event = getRequestEvent();
+
+	const membership = require_permission(event, 'view:run', {
+		redirect_to_sign_in: false,
+	});
+
+	const feed = follow_decisions(db, membership.tenant_id, {
+		signal: event.request.signal,
+	});
+
+	for await (const decisions of while_permitted(
+		event,
+		membership,
+		'view:run',
+		feed,
+	))
+		yield decisions;
 });
 
 /**
@@ -248,8 +269,16 @@ export const answer_run = form(
 	v.object({
 		run_id: v.pipe(v.string(), v.minLength(1)),
 		answer: v.pipe(v.string(), v.trim(), v.minLength(1)),
+		resumes: v.pipe(
+			v.string(),
+			v.regex(/^\d+$/),
+			v.transform(Number),
+			v.integer(),
+			v.minValue(0),
+			v.maxValue(2147483647),
+		),
 	}),
-	async ({ run_id, answer }) => {
+	async ({ run_id, answer, resumes }) => {
 		const membership = require_permission(
 			getRequestEvent(),
 			'run:workflow',
@@ -264,13 +293,14 @@ export const answer_run = form(
 				membership.tenant_id,
 				run_id,
 				answer,
+				resumes,
 			);
 		} catch (failure) {
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
 
-		if (!answered) error(404, 'Not found');
+		if (!answered) invalid(runs_copy.stale_answer);
 		void get_run(run_id).refresh();
 	},
 );

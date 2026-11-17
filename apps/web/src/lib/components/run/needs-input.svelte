@@ -11,13 +11,16 @@
 		run_id: string;
 		/** What the step asked. */
 		needs: string;
+		resumes: number;
 		/** Called once the answer is in and the run is queued again. */
 		onanswered: () => void;
 	};
 
-	let { run_id, needs, onanswered }: Props = $props();
+	let { run_id, needs, resumes, onanswered }: Props = $props();
 
-	const { fields } = answer_run;
+	const instance = $derived(answer_run.for(`${run_id}-${resumes}`));
+	const fields = $derived(instance.fields);
+	const answer_id = $derived(`run-answer-${run_id}-${resumes}`);
 </script>
 
 <Card.Root class="gap-3 border-warning/50 py-5">
@@ -30,19 +33,30 @@
 	</Card.Header>
 	<Card.Content class="px-5">
 		<form
-			{...answer_run.enhance(async ({ submit }) => {
+			{...instance.enhance(async ({ submit }) => {
 				await submit();
 				if (!fields.allIssues()?.length) onanswered();
 			})}
 			class="grid gap-3"
 		>
-			<p class="text-sm font-medium whitespace-pre-wrap">{needs}</p>
-			<input {...fields.run_id.as('hidden', run_id)} />
-			<label class="sr-only" for="run-answer"
-				>{runs_copy.answer}</label
+			<p
+				id={`${answer_id}-question`}
+				class="text-sm font-medium whitespace-pre-wrap"
 			>
+				{needs}
+			</p>
+			<input {...fields.run_id.as('hidden', run_id)} />
+			<input {...fields.resumes.as('hidden', String(resumes))} />
+			<label
+				id={`${answer_id}-label`}
+				class="sr-only"
+				for={answer_id}
+			>
+				{runs_copy.answer}
+			</label>
 			<Textarea
-				id="run-answer"
+				id={answer_id}
+				aria-labelledby={`${answer_id}-label ${answer_id}-question`}
 				rows={3}
 				placeholder={runs_copy.answer}
 				{...fields.answer.as('text')}
@@ -56,9 +70,9 @@
 				<Button
 					type="submit"
 					size="sm"
-					disabled={answer_run.pending > 0}
+					disabled={instance.pending > 0}
 				>
-					{answer_run.pending > 0
+					{instance.pending > 0
 						? runs_copy.sending_answer
 						: runs_copy.send_answer}
 				</Button>

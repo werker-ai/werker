@@ -1,0 +1,122 @@
+import { expect, test } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+import ThreadMessages from './thread_messages.svelte';
+
+test('shows an empty conversation', async () => {
+	await render(ThreadMessages, { messages: [] });
+
+	await expect
+		.element(
+			page.getByText(
+				'No messages yet. Send a task to start the conversation.',
+			),
+		)
+		.toBeVisible();
+});
+
+test.each([
+	['failed', 'This turn failed.'],
+	['cancelled', 'This turn was cancelled.'],
+	['empty', 'This turn completed without a report.'],
+] as const)(
+	'shows %s terminal status',
+	async (terminal_status, label) => {
+		await render(ThreadMessages, {
+			messages: [
+				{
+					id: '1',
+					author: 'You',
+					recipients: [],
+					body: 'Work',
+					created_at: '2026-01-01T00:00:00Z',
+					terminal_status,
+				},
+			],
+		});
+		await expect
+			.element(page.getByRole('status'))
+			.toHaveTextContent(label);
+	},
+);
+
+test('distinguishes literal user messages from readable agent markdown', async () => {
+	await render(ThreadMessages, {
+		messages: [
+			{
+				id: 'user',
+				author: 'You',
+				is_user: true,
+				recipients: ['Lead'],
+				body: '**Keep this literal**',
+				created_at: '2026-01-01T00:00:00Z',
+			},
+			{
+				id: 'agent',
+				author: 'Lead',
+				recipients: [],
+				body: '## Findings\n\nA **clear** result.\n\n- First finding\n- Second finding',
+				created_at: '2026-01-01T00:01:00Z',
+			},
+		],
+	});
+	await expect
+		.element(
+			page
+				.getByRole('article', { name: 'You' })
+				.getByText('**Keep this literal**', { exact: true }),
+		)
+		.toBeVisible();
+	await expect
+		.element(
+			page
+				.getByRole('article', { name: 'Lead' })
+				.getByRole('heading', { name: 'Findings' }),
+		)
+		.toBeVisible();
+	await expect
+		.element(
+			page.getByRole('listitem').filter({ hasText: 'First finding' }),
+		)
+		.toHaveTextContent('First finding');
+	await expect
+		.element(page.getByText('clear', { exact: true }))
+		.toBeVisible();
+});
+
+test('shows addressed messages, downloadable artifacts and links to their runs', async () => {
+	await render(ThreadMessages, {
+		messages: [
+			{
+				id: 'message-1',
+				author: 'Lead',
+				recipients: ['Specialist'],
+				body: 'Please investigate.',
+				created_at: '2026-01-01T00:00:00Z',
+				run_id: 'run-1',
+				artifacts: [
+					{
+						id: 'file-1',
+						name: 'report.csv',
+						href: '/runs/run-1/files/file-1',
+					},
+				],
+			},
+		],
+	});
+
+	await expect
+		.element(page.getByText('To: Specialist'))
+		.toBeVisible();
+	await expect
+		.element(page.getByText('Please investigate.'))
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('link', { name: 'View run' }))
+		.toHaveAttribute('href', '/runs/run-1');
+	await expect
+		.element(
+			page.getByRole('link', { name: 'View artifact: report.csv' }),
+		)
+		.toHaveAttribute('href', '/runs/run-1/files/file-1');
+});

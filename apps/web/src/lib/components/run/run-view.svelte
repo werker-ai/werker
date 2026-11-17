@@ -98,7 +98,12 @@
 		source.addEventListener('run-status', (message) => {
 			live = JSON.parse(message.data);
 
-			if (live && stopped(live.status)) source.close();
+			if (
+				live &&
+				live.status !== 'needs_input' &&
+				stopped(live.status)
+			)
+				source.close();
 		});
 
 		return () => source.close();
@@ -189,10 +194,11 @@
 		class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
 	>
 		<div class="grid min-w-0 gap-6">
-			{#if current.status === 'needs_input' && current.needs}
+			{#if current.status === 'needs_input' && current.needs && current.resumes !== undefined}
 				<NeedsInput
 					run_id={run.id}
 					needs={current.needs}
+					resumes={current.resumes}
 					onanswered={() => {
 						events = [];
 						live = undefined;

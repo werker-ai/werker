@@ -7,6 +7,103 @@ export const product = {
 		'Early and not hardened: describe some work and Werker builds and runs it.',
 } as const;
 
+export const factories_copy = {
+	title: 'Factories',
+	expand_navigation: 'Expand factories',
+	collapse_navigation: 'Collapse factories',
+	navigation_loading: 'Loading factories…',
+	navigation_failed: 'Factories could not be loaded.',
+	description_text:
+		'Create a team and work with its members in threads.',
+	empty: 'No factories yet.',
+	new_factory: 'New factory',
+	team: 'Team',
+	threads: 'Threads',
+	no_threads: 'No threads yet.',
+	thread_subject: 'Thread subject',
+	create_thread: 'Start thread',
+	starting_thread: 'Starting…',
+	name: 'Factory name',
+	description: 'Description',
+	lead: 'Lead',
+	member: 'Specialist',
+	template: 'Agent template',
+	model: 'Model',
+	responsibilities: 'Responsibilities',
+	allowed_tools: 'Allowed tools',
+	tools_notice:
+		'Tools are available only when configured for this tenant. Unselected tools are blocked.',
+	shell: 'Shell',
+	classify: 'Classify',
+	choose_template: 'Choose an agent template',
+	lead_preset: 'Lead preset',
+	member_preset: 'Unassigned specialist preset',
+	edit_member: 'Edit configuration',
+	save_member: 'Save configuration',
+	saving_member: 'Saving…',
+	cancel_edit: 'Cancel',
+	member_saved: 'Configuration saved.',
+	choose_model: 'Choose a model',
+	create: 'Create factory',
+	creating: 'Creating…',
+	required: 'Complete all required fields.',
+	clone_notice:
+		'Each member gets an independent agent from its preset or a copy of its selected agent.',
+	add_member: 'Add specialist',
+	remove_member: 'Remove specialist',
+	member_number: (number: number) => `Specialist ${number}`,
+} as const;
+
+export const factory_detail_copy = {
+	conversations: 'Conversations',
+	no_conversations: 'No conversations yet',
+	conversation_hint:
+		'Describe the work to start a conversation with your lead.',
+	read_only_hint: 'Conversations with this team will appear here.',
+	start: 'Start conversation',
+	starting: 'Starting…',
+	message: 'What would you like the team to work on?',
+	placeholder: 'Describe the work, ask a question, or share an idea…',
+	to_lead: (name: string) => `To ${name}`,
+	team_description:
+		'Inspect the team and adjust how its members work.',
+	archived: 'Archived',
+	retry: 'Retry send',
+	retry_hint:
+		'Your conversation was created. Your message is kept here; retry sends it to the same conversation.',
+	open: 'Open conversation',
+	open_hint:
+		'Your message was sent. Open the conversation to continue.',
+} as const;
+
+export const factory_threads_copy = {
+	messages: 'Messages',
+	you: 'You',
+	agent: 'Agent',
+	empty: 'No messages yet. Send a task to start the conversation.',
+	to: 'To',
+	message: 'Message',
+	placeholder: 'Describe the work or ask a follow-up…',
+	keyboard_hint: 'Enter to send · Shift+Enter for a new line',
+	send: 'Send message',
+	sending: 'Sending…',
+	run: 'View run',
+	terminal_status: {
+		failed: 'This turn failed.',
+		cancelled: 'This turn was cancelled.',
+		empty: 'This turn completed without a report.',
+	},
+	artifact: 'View artifact',
+	archived: 'This thread is archived.',
+	archived_label: 'Archived',
+	archive: 'Archive thread',
+	archiving: 'Archiving…',
+	archive_failed: 'Could not archive this thread. Please try again.',
+	choose_recipient: 'Choose a recipient',
+	message_required: 'Choose a recipient and enter a message.',
+	refresh_failed: 'Updates are temporarily unavailable. Retrying…',
+} as const;
+
 export const runs_copy = {
 	title: 'Runs',
 	empty: 'No runs yet. Start one from New.',
@@ -90,6 +187,13 @@ export const runs_copy = {
 		needs_input: 'waiting for you',
 		cancelled: 'stopped',
 	},
+	stale_answer:
+		'This question is no longer waiting for an answer. Refresh to see the latest question.',
+	decisions: 'Decisions',
+	decisions_empty: 'No decisions are waiting for you.',
+	decisions_loading: 'Loading decisions…',
+	open_run: 'Open run',
+	open_thread: 'Open factory thread',
 	needs_title: 'Waiting for you',
 	needs_description:
 		'A step needs something only you can give. Answer and the run continues from that step.',

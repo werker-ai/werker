@@ -77,7 +77,12 @@ export const GET: RequestHandler = async (event) => {
 					send('run-status', batch.run);
 				}
 
-				if (batch.run && is_finished(batch.run.status)) cleanup();
+				if (
+					batch.run &&
+					batch.run.status !== 'needs_input' &&
+					is_finished(batch.run.status)
+				)
+					cleanup();
 			};
 
 			const pump = async () => {

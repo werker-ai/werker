@@ -134,6 +134,29 @@ test('navigation under an async boundary closes the previous stream and drops it
 	expect(sources.at(-1)?.url).toBe('/runs/second/events');
 });
 
+test('a waiting run keeps following status updates from another view', async () => {
+	await render(Fixture, { first: second, second });
+	await vi.waitFor(() => expect(sources).toHaveLength(1));
+	const source = sources[0];
+	source.emit('run-status', {
+		status: 'needs_input',
+		result: null,
+		error: null,
+		needs: 'Which option?',
+	});
+	expect(source.close).not.toHaveBeenCalled();
+	source.emit('run-status', {
+		status: 'running',
+		result: null,
+		error: null,
+		needs: null,
+	});
+	await expect
+		.element(page.getByText('Which option?', { exact: true }))
+		.not.toBeInTheDocument();
+	expect(source.close).not.toHaveBeenCalled();
+});
+
 test('generation refreshes its pending definition only once', async () => {
 	await render(Fixture, {
 		first: {

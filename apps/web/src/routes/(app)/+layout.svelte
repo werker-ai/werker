@@ -13,9 +13,13 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
+	import {
+		get_factory,
+		watch_factory_thread,
+	} from '#lib/factories.remote.js';
 	import { app_copy } from '#lib/messaging.js';
 	import { run_attention } from '#lib/run-feed.js';
-	import { watch_runs } from '#lib/runs.remote.js';
+	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -33,6 +37,15 @@
 	// page waits for it. Without a tenant there is nothing to follow.
 	const feed = $derived(data.membership ? watch_runs() : undefined);
 	const runs = $derived(feed?.current?.runs);
+
+	const decision_feed = $derived(
+		data.membership ? watch_decisions() : undefined,
+	);
+
+	const decision_count = $derived(
+		decision_feed?.current?.length ?? 0,
+	);
+
 	const attention = $derived(run_attention(runs ?? []));
 
 	const titles = new Map(
@@ -42,17 +55,51 @@
 		]),
 	);
 
-	// One crumb per path segment; unknown segments (such as a run ID)
-	// are shortened.
+	const factory_id = $derived(
+		page.url.pathname.startsWith('/factories/')
+			? page.params.id
+			: undefined,
+	);
+
+	const factory = $derived(
+		data.membership && factory_id
+			? get_factory(factory_id)
+			: undefined,
+	);
+
+	const thread = $derived(
+		data.membership && factory_id && page.params.thread_id
+			? watch_factory_thread({
+					factory_id,
+					thread_id: page.params.thread_id,
+				})
+			: undefined,
+	);
+
+	// Reuse the page's queries for meaningful factory breadcrumbs. The
+	// threads segment has no index route, so it is not a navigation target.
 	const crumbs = $derived(
 		page.url.pathname
 			.split('/')
 			.filter(Boolean)
 			.map((segment, index, parts) => ({
-				label: titles.get(segment) ?? segment.slice(0, 8),
+				label:
+					(segment === factory_id
+						? factory?.current?.name
+						: undefined) ??
+					(segment === page.params.thread_id
+						? thread?.current?.thread.subject
+						: undefined) ??
+					titles.get(segment) ??
+					segment.slice(0, 8),
 				href: `/${parts.slice(0, index + 1).join('/')}`,
 				is_last: index === parts.length - 1,
-			})),
+			}))
+			.filter(
+				(crumb) =>
+					!factory_id ||
+					crumb.href !== `/factories/${factory_id}/threads`,
+			),
 	);
 </script>
 
@@ -63,6 +110,7 @@
 		membership={data.membership}
 		can_admin={data.can_admin}
 		{attention}
+		{decision_count}
 	/>
 	<Sidebar.Inset>
 		<header
@@ -74,19 +122,31 @@
 				class="me-2 data-[orientation=vertical]:h-4"
 			/>
 			<Breadcrumb.Root class="min-w-0 flex-1">
-				<Breadcrumb.List>
-					{#each crumbs as crumb (crumb.href)}
-						<Breadcrumb.Item>
+				<Breadcrumb.List class="flex-nowrap overflow-hidden">
+					{#each crumbs as crumb, index (crumb.href)}
+						<Breadcrumb.Item
+							class={[
+								'min-w-0',
+								!crumb.is_last && 'hidden sm:inline-flex',
+								index === 0 && crumbs.length > 1 && 'shrink-0',
+							]}
+						>
 							{#if crumb.is_last}
-								<Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
+								<Breadcrumb.Page class="truncate" title={crumb.label}>
+									{crumb.label}
+								</Breadcrumb.Page>
 							{:else}
-								<Breadcrumb.Link href={crumb.href}>
+								<Breadcrumb.Link
+									class="truncate"
+									title={crumb.label}
+									href={crumb.href}
+								>
 									{crumb.label}
 								</Breadcrumb.Link>
 							{/if}
 						</Breadcrumb.Item>
 						{#if !crumb.is_last}
-							<Breadcrumb.Separator />
+							<Breadcrumb.Separator class="hidden sm:block" />
 						{/if}
 					{/each}
 				</Breadcrumb.List>
@@ -95,7 +155,8 @@
 			<Button
 				variant="outline"
 				size="sm"
-				class="w-9 justify-start gap-2 px-2 text-muted-foreground sm:w-56"
+				class="w-9 shrink-0 justify-start gap-2 px-2 text-muted-foreground sm:w-56"
+				aria-label={app_copy.search}
 				onclick={() => (palette_open = true)}
 			>
 				<SearchIcon />
@@ -105,14 +166,16 @@
 				<Kbd class="hidden sm:inline-flex">{shortcut('K')}</Kbd>
 			</Button>
 		</header>
-		<div class="flex flex-1 flex-col">
+		<div class="flex min-w-0 flex-1 flex-col">
 			{@render children()}
 		</div>
 	</Sidebar.Inset>
 </Sidebar.Provider>
 
 <CommandPalette bind:open={palette_open} can_admin={data.can_admin} />
+
 {#if data.membership}
 	<RunWatch />
 {/if}
+
 <Toaster position="bottom-right" closeButton />

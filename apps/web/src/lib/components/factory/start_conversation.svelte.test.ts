@@ -1,0 +1,200 @@
+import { expect, test, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
+import StartConversation from './start_conversation.svelte';
+
+const message_box = () =>
+	page.getByRole('textbox', {
+		name: 'What would you like the team to work on?',
+	});
+
+const callbacks = () => ({
+	lead_name: 'Factory lead',
+	create: vi
+		.fn<(subject: string) => Promise<string>>()
+		.mockResolvedValue('thread-1'),
+	send: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+	open: vi
+		.fn<(thread_id: string) => Promise<void>>()
+		.mockResolvedValue(undefined),
+});
+
+test('starts with the first message and derives the title from the brief', async () => {
+	const props = callbacks();
+	await render(StartConversation, props);
+	await expect
+		.element(page.getByRole('button', { name: 'Start conversation' }))
+		.toBeDisabled();
+	await message_box().fill(
+		'  Investigate the issue\nand suggest a fix.  ',
+	);
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	expect(props.create).toHaveBeenCalledExactlyOnceWith(
+		'Investigate the issue and suggest a fix.',
+	);
+	expect(props.send).toHaveBeenCalledExactlyOnceWith({
+		thread_id: 'thread-1',
+		content: 'Investigate the issue\nand suggest a fix.',
+		idempotency_key: expect.any(String),
+	});
+	expect(props.open).toHaveBeenCalledExactlyOnceWith('thread-1');
+});
+
+test('retains the message and retries the same thread and send key after a send failure', async () => {
+	const props = callbacks();
+	props.send.mockRejectedValueOnce(new Error('Unavailable'));
+	await render(StartConversation, props);
+	await message_box().fill('Investigate');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	await expect
+		.element(page.getByRole('alert'))
+		.toHaveTextContent('Unavailable');
+	await expect.element(message_box()).toHaveValue('Investigate');
+	await expect.element(message_box()).toHaveAttribute('readonly');
+	await expect
+		.element(message_box())
+		.toHaveAccessibleDescription(
+			/Unavailable Your conversation was created\./,
+		);
+	await expect
+		.element(page.getByRole('status'))
+		.toHaveTextContent(
+			'Your conversation was created. Your message is kept here; retry sends it to the same conversation.',
+		);
+	expect(props.open).not.toHaveBeenCalled();
+
+	await page.getByRole('button', { name: 'Retry send' }).click();
+	expect(props.create).toHaveBeenCalledTimes(1);
+	expect(props.send).toHaveBeenCalledTimes(2);
+	expect(props.send.mock.calls[0]).toEqual(props.send.mock.calls[1]);
+	expect(props.open).toHaveBeenCalledExactlyOnceWith('thread-1');
+});
+
+test('retains an editable brief if creating the conversation fails', async () => {
+	const props = callbacks();
+	props.create.mockRejectedValueOnce(new Error('Could not create'));
+	await render(StartConversation, props);
+	await message_box().fill('Initial brief');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	await expect
+		.element(page.getByRole('alert'))
+		.toHaveTextContent('Could not create');
+	await expect.element(message_box()).toHaveValue('Initial brief');
+	await message_box().fill('Updated brief');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	expect(props.create).toHaveBeenLastCalledWith('Updated brief');
+	expect(props.send).toHaveBeenCalledTimes(1);
+});
+
+test('retries only navigation when the message has already been sent', async () => {
+	const props = callbacks();
+	props.open.mockRejectedValueOnce(new Error('Navigation failed'));
+	await render(StartConversation, props);
+	await message_box().fill('Investigate');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	await expect
+		.element(page.getByRole('status'))
+		.toHaveTextContent(
+			'Your message was sent. Open the conversation to continue.',
+		);
+	await page
+		.getByRole('button', { name: 'Open conversation' })
+		.click();
+	expect(props.create).toHaveBeenCalledTimes(1);
+	expect(props.send).toHaveBeenCalledTimes(1);
+	expect(props.open).toHaveBeenCalledTimes(2);
+});
+
+test('Enter submits, Shift+Enter adds a newline, and long briefs get compact titles', async () => {
+	const props = callbacks();
+	await render(StartConversation, props);
+	const brief = 'A long request '.repeat(10);
+	await message_box().fill(brief);
+	await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+	expect(props.create).not.toHaveBeenCalled();
+	await expect.element(message_box()).toHaveValue(`${brief}\n`);
+	await userEvent.keyboard('{Enter}');
+	expect(props.create).toHaveBeenCalledExactlyOnceWith(
+		`${brief.slice(0, 79)}…`,
+	);
+});
+
+test('rejects whitespace and does not submit while composing text', async () => {
+	const props = callbacks();
+	await render(StartConversation, props);
+	await message_box().fill('   \n  ');
+	await expect
+		.element(page.getByRole('button', { name: 'Start conversation' }))
+		.toBeDisabled();
+	await message_box().fill('Investigate');
+	message_box()
+		.element()
+		.dispatchEvent(
+			new KeyboardEvent('keydown', {
+				key: 'Enter',
+				isComposing: true,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+	expect(props.create).not.toHaveBeenCalled();
+});
+
+test('does not show retry guidance while the first message is still sending', async () => {
+	const props = callbacks();
+	let finish!: () => void;
+	props.send.mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+	);
+	await render(StartConversation, props);
+	await message_box().fill('Investigate');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	await expect.poll(() => props.send.mock.calls.length).toBe(1);
+	await expect
+		.element(page.getByRole('status'))
+		.not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('button', { name: 'Starting…' }))
+		.toBeDisabled();
+	finish();
+	await expect.poll(() => props.open.mock.calls.length).toBe(1);
+});
+
+test('does not create a second conversation while a submission is pending', async () => {
+	const props = callbacks();
+	let finish!: (thread_id: string) => void;
+	props.create.mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+	);
+	await render(StartConversation, props);
+	await message_box().fill('Investigate');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	await expect
+		.element(page.getByRole('button', { name: 'Starting…' }))
+		.toBeDisabled();
+	await message_box().click();
+	await userEvent.keyboard('{Enter}');
+	expect(props.create).toHaveBeenCalledTimes(1);
+	finish('thread-1');
+	await expect.poll(() => props.open.mock.calls.length).toBe(1);
+});

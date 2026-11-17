@@ -1,8 +1,14 @@
-import { app_copy } from '#lib/messaging.js';
+import {
+	app_copy,
+	factories_copy,
+	runs_copy,
+} from '#lib/messaging.js';
 import BotIcon from '@lucide/svelte/icons/bot';
+import FactoryIcon from '@lucide/svelte/icons/factory';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import HistoryIcon from '@lucide/svelte/icons/history';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
+import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 import PlusIcon from '@lucide/svelte/icons/plus';
 import SettingsIcon from '@lucide/svelte/icons/settings';
 import ShieldIcon from '@lucide/svelte/icons/shield';
@@ -18,11 +24,21 @@ export const workspace_nav = [
 	},
 	{ title: app_copy.runs, href: '/runs', icon: HistoryIcon },
 	{
+		title: runs_copy.decisions,
+		href: '/decisions',
+		icon: MessageCircleQuestionMarkIcon,
+	},
+	{
 		title: app_copy.workflows,
 		href: '/workflows',
 		icon: WorkflowIcon,
 	},
 	{ title: app_copy.agents, href: '/agents', icon: BotIcon },
+	{
+		title: factories_copy.title,
+		href: '/factories',
+		icon: FactoryIcon,
+	},
 	{ title: app_copy.files, href: '/files', icon: FolderIcon },
 ];
 
