@@ -60,8 +60,8 @@ requires rebuilding the image.
 2. Enter it on the setup screen and choose your email and password.
    This creates the first instance administrator and a workspace.
    Setup closes once an account exists; public signup remains off.
-3. Open **Admin → Connections → Add connection**, choose a provider
-   and paste its API key. The key is encrypted in Postgres.
+3. Open **Admin → Connections**, choose **Connect** on a model
+   provider and paste its API key. The key is encrypted in Postgres.
 4. Check **Admin → Models** for provider availability, then use
    **New** to describe some work.
 
@@ -70,9 +70,13 @@ Sandbox networking starts disabled; resource and network settings are
 under **Admin → Sandboxes**. Only the trusted worker receives the
 Docker socket, never the generated-code containers.
 
-Supported provider adapters currently are OpenAI, Fireworks and
-Typesafe. Adding a connection does not automatically bind a
-classifier; the capability-binding UI is still missing.
+Supported model provider adapters currently are OpenAI, Fireworks and
+TypeSafe. The same Connections screen supports GitHub tokens, HTTP
+APIs and remote MCP servers, with test, edit/reconnect and disconnect
+actions. See [integration onboarding](integrations.md) for credential
+handling, sandbox Git access and the remaining integration gaps.
+Adding a model connection does not automatically bind a classifier;
+the capability-binding UI is still missing.
 
 ## Operations
 

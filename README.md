@@ -78,7 +78,9 @@ docker compose -f deploy/compose.yaml up -d --build
 This starts Postgres, migrations, the web app and worker, and
 generates internal secrets automatically. Create your administrator
 account in the browser and add provider keys through **Admin →
-Connections**. No manual `.env` setup is needed.
+Connections**. The same screen connects GitHub, HTTP APIs and remote
+MCP servers; see [integration onboarding](docs/integrations.md). No
+manual `.env` setup is needed.
 
 The app listens only on `127.0.0.1:5231`. For a VPS, access it through
 an SSH tunnel. See the [self-hosting guide](docs/self-hosting.md) for

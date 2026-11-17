@@ -16,6 +16,7 @@ runs them. It works end to end at spike quality;
 - [UI direction and factory UX gaps](ui.md)
 - [Logo and colours](brand.md)
 - [Connections, capabilities and tools](capabilities.md)
+- [Connections and integration onboarding](integrations.md)
 - [Hosting and pricing plan](hosting-plan.md)
 - [Database, queue and live updates](database-and-events.md)
 - [Sandboxes](sandboxes.md)

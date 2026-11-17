@@ -41,8 +41,8 @@ resolves the secret through a caller-supplied function.
 
 ## What's built
 
-- **Provider setup:** Admin → Connections → Add connection stores a
-  provider API key encrypted with the installation's master key. No
+- **Provider setup:** Admin → Connections → Connect stores a provider
+  API key encrypted with the installation's master key. No
   per-provider environment variable is needed. OpenAI, Fireworks and
   Typesafe are currently supported; capability bindings still use the
   operator CLI.
@@ -100,7 +100,24 @@ cannot be changed while its team has a turn queued, running or
 waiting. The preference is read when a turn starts; a later policy
 change does not revoke tools from a turn already running.
 
+## Service connections
+
+**Admin → Connections** manages model keys, GitHub tokens, HTTP APIs
+and remote MCP servers: named connections, checks, credential
+replacement and disconnection. Service tools are available to runs
+without a capability-binding setup step; factory members still need
+the corresponding allowed tool names. See
+[connection and integration onboarding](integrations.md) for the
+flows, runtime tools, Git gateway and limitations.
+
+The registry of implemented model providers is still explicit. A
+custom endpoint changes where that adapter connects; it does not add
+an arbitrary new provider or model catalog.
+
 ## Not built yet
 
-Other capabilities, operator UI for bindings, and recording capability
-calls in the audit log.
+Other capabilities, operator UI for capability bindings, and recording
+capability calls in the audit log. GitHub App/OAuth installation, a
+hosted app catalog and automatic notification routing are also not
+implemented; generic API/MCP access is not a substitute for claiming
+those flows exist.

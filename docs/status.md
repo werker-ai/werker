@@ -62,6 +62,13 @@ validate this first-use experience.
   waits for the user
   ([what is live](database-and-events.md#what-is-live-in-the-web-app)).
 - **Encrypted keys** per tenant, sealed with the install's master key.
+- **Connection management:** model providers, GitHub, HTTP APIs and
+  remote MCP servers can be connected, checked, updated and
+  disconnected through Admin → Connections. Service tools resolve
+  tenant credentials in the worker; Git uses a sandbox gateway. Direct
+  keys/tokens only, not OAuth or a hosted app catalog. See
+  [integration onboarding and remaining gaps](integrations.md). Live
+  account verification is still needed.
 - **Queue-time model check:** a run whose connection does not offer
   its model is refused.
 - **Sign-in, tenants and roles** with Better Auth and its organization
