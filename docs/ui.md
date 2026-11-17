@@ -187,6 +187,14 @@ need no table or management UI. Still missing: specialising the team
 from the brief (the description is stored but no agent reads it), and
 any integration with `/new`.
 
+### Rooms (2026-11-17)
+
+The room page lists who is in the room, shows who each message
+addresses, and shows a member's turn under the message it answers
+while it is working, waiting for an answer, or after it failed. The
+composer's recipient control addresses one member, several, or
+everyone. See [factory rooms](factory-rooms.md).
+
 ### Direction for the corrective design
 
 The intended first-use path is a factory starter and a description of

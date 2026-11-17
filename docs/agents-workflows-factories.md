@@ -6,9 +6,9 @@ aliases: [factory, software factory, workflow, agent model]
 # Agents, workflows and factories
 
 Agents, workflows, equipment and schedules are built at spike quality.
-The factory-teams feature branch adds saved teams and threads with
-bounded delegation and a decisions inbox; complete acceptance and
-sandbox execution are still being validated.
+Factories add saved teams, [rooms](factory-rooms.md) where members
+talk to each other, and a decisions inbox; sandbox execution inside a
+factory is still to be validated.
 
 ## Agent
 

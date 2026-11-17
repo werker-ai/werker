@@ -23,6 +23,16 @@ requirement to expose it as an upfront form. Conversational initial
 specialisation remains missing; no UI redesign has been applied in
 this documentation pass.
 
+## Rooms correction
+
+Superseded on 2026-11-17: the first implementation read "a message
+must not invoke every member" and "avoid uncontrolled agent reply
+loops" below as one hand-off from the lead to one specialist. The user
+asked for rooms as in the source video instead.
+[Factory rooms](factory-rooms.md) describes what is built: members
+address and ask each other, bounded by a turn limit per user message
+rather than by a single hand-off.
+
 ## Outcome
 
 Create a factory from agent templates, talk to its lead, let the lead

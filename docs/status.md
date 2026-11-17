@@ -13,11 +13,11 @@ end to end by hand, not yet hardened.
 
 Approved 2026-11-16:
 [factory teams and the decision inbox](factory-teams-plan.md). The
-remote feature branch contains a spike implementation of saved factory
-teams and threads, addressed runs, bounded lead delegation, and a live
-tenant-wide inbox for paused runs. A model-only manual smoke exercised
-a lead delegating, a specialist asking for input, an inbox answer, and
-the specialist and lead replying in the originating thread. Live
+implementation is a spike of saved factory teams, rooms where members
+talk to each other ([factory rooms](factory-rooms.md)), and a live
+tenant-wide inbox for paused runs. The model-only factory evals
+exercise a lead asking a specialist, a specialist asking the user
+through the inbox, and a lead asking two specialists in one room. Live
 sandbox-backed verification is deferred to the local machine. See the
 plan and remote handoff for limitations. The implementation is not
 hardened or deployed.

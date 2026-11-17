@@ -54,21 +54,25 @@ that.
 
 ## Factory coverage
 
-The same `pnpm eval:generation` command also runs three model-only
+The same `pnpm eval:generation` command also runs four model-only
 factory cases through the public core API, Postgres queue and real
 worker/runtime:
 
-- `factory-delegation`: the lead delegates arithmetic to a specialist;
-  check the specialist's result, a distinct lead follow-up run and the
-  final reply published in the thread.
+- `factory-delegation`: the lead asks a specialist for arithmetic with
+  `ask_members`; check the specialist's reply, a distinct lead
+  follow-up turn and the final reply published in the room.
 - `factory-delegated-qa`: the specialist asks two separate questions.
   Each pause must appear in Decisions with the right factory, thread
   and pause generation before the eval answers it. Both answers must
   survive in the specialist's and lead's final results.
 - `factory-thread-context`: give a specialist a fresh codename, then
-  send a new message asking the lead to delegate its recall. The
-  second request does not repeat the codename, so the result depends
-  on the retained thread history.
+  send a new message asking the lead to have it recalled. The second
+  request does not repeat the codename, so the result depends on the
+  room's earlier messages.
+- `factory-room`: a lead and two specialists, each with its own
+  codeword. First the user addresses both specialists and each must
+  reply for itself. Then the lead must ask both in one `ask_members`
+  call and report both codewords after both have replied.
 
 Run just the factory cases, or one case, with the existing filter:
 

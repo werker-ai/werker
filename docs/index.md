@@ -18,6 +18,7 @@ runs them. It works end to end at spike quality;
 - [Database, queue and live updates](database-and-events.md)
 - [Sandboxes](sandboxes.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)
+- [Factory rooms](factory-rooms.md)
 - [Factory teams implementation plan](factory-teams-plan.md)
 - [Run traces, audit log and telemetry](observability.md)
 - [Tenancy and access](tenancy-and-access.md)

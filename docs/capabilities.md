@@ -84,14 +84,15 @@ every available tool for a specialist. Omitted or empty means no
 capability or sandbox tools, not all tools. The worker intersects that
 list with the tenant's bound, implemented capabilities and the
 instance's available sandbox; a preference cannot grant an unavailable
-tool. It applies to addressed turns, delegated specialist turns and
-lead follow-ups, including retries. Standalone agent and workflow runs
-retain their existing availability. Workflow control tools such as
-finish and delegation are not capability tools and are not governed by
-this list. Factory members are launched through factory threads, not
-as standalone agents or workflow steps, so those preferences cannot be
-bypassed. Configuration changes are blocked while work is active or
-reserved. The preference is read when a turn starts; a later policy
+tool. It applies to every turn a member takes in a room, including
+follow-ups and retries. Standalone agent and workflow runs retain
+their existing availability. Workflow control tools such as
+`finish_step`, `ask_members` and `open_room` are not capability tools
+and are not governed by this list. Factory members are launched
+through factory threads, not as standalone agents or workflow steps,
+so those preferences cannot be bypassed. A member's configuration
+cannot be changed while its team has a turn queued, running or
+waiting. The preference is read when a turn starts; a later policy
 change does not revoke tools from a turn already running.
 
 ## Not built yet
