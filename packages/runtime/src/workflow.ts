@@ -256,7 +256,7 @@ export function workflow_extension({
 	reports,
 	equipment,
 	abilities,
-	delegation,
+	room,
 }: {
 	harness: () => Harness;
 	/** An answer's text, with its line breaks. */
@@ -268,14 +268,16 @@ export function workflow_extension({
 	equipment: EquipmentStore;
 	/** What step agents can do in this run, for the generator. */
 	abilities: string;
-	delegation?:
+	/** A factory turn's room: what to tell the member and how it asks others. */
+	room?:
 		| {
-				members: readonly {
-					agent_id: string;
-					name: string;
-					responsibilities: string;
-				}[];
-				request(agent_id: string, task: string): Promise<void>;
+				/** The conversation prompt, who the member is and who it can ask. */
+				instructions: string;
+				ask(
+					agent_ids: readonly string[],
+					message: string,
+					room_subject?: string,
+				): Promise<void>;
 		  }
 		| undefined;
 }) {
@@ -346,35 +348,64 @@ export function workflow_extension({
 		},
 	});
 
-	const delegate_work = defineTool({
-		name: 'delegate_work',
+	const ask_text = (message: string) => {
+		const trimmed = message.trim();
+
+		if (!trimmed || trimmed.length > 20000)
+			throw new Error('Give the members a concise message.');
+
+		return trimmed;
+	};
+
+	const asked = {
+		output: [
+			{
+				type: 'text' as const,
+				text: 'Recorded. Finish this step now; the members are asked when it finishes, and you get another turn when they have all replied.',
+			},
+		],
+	};
+
+	const ask_members = defineTool({
+		name: 'ask_members',
 		description:
-			'Queue a task for one named factory specialist after this lead turn completes. You may delegate once; finish this step after delegating.',
-		parameters: obj({ agent_id: str(), task: str() }),
+			'Post one message in this room addressed to other team members, by agent_id. Each of them replies in the room. You may ask once per turn; finish this step after asking.',
+		parameters: obj({ agent_ids: arr(str()), message: str() }),
 		replay: 'safe',
-		execute: async ({ agent_id, task }) => {
-			if (!delegation || !current)
-				throw new Error('Delegation is unavailable.');
-			const trimmed = task.trim();
+		execute: async ({ agent_ids, message }) => {
+			if (!room || !current) throw new Error('No room to ask in.');
+			await room.ask(agent_ids, ask_text(message));
 
-			if (!trimmed || trimmed.length > 20000)
-				throw new Error('Give a concise task to the specialist.');
-			await delegation.request(agent_id, trimmed);
+			return asked;
+		},
+	});
 
-			return {
-				output: [
-					{
-						type: 'text',
-						text: 'Delegation recorded. Finish this step; the specialist will be queued afterwards.',
-					},
-				],
-			};
+	const open_room = defineTool({
+		name: 'open_room',
+		description:
+			'Open a new room with the named team members and post one message to them there, instead of asking in this room. Use it for work that only concerns them. You may ask once per turn; finish this step after asking.',
+		parameters: obj({
+			subject: str(),
+			agent_ids: arr(str()),
+			message: str(),
+		}),
+		replay: 'safe',
+		execute: async ({ subject, agent_ids, message }) => {
+			if (!room || !current) throw new Error('No room to ask in.');
+			const name = subject.trim().slice(0, 200);
+
+			if (!name) throw new Error('Give the new room a subject.');
+			await room.ask(agent_ids, ask_text(message), name);
+
+			return asked;
 		},
 	});
 
 	const step_extension = defineExtension({
 		name: 'werker-step',
-		tools: delegation ? [finish_step, delegate_work] : [finish_step],
+		tools: room
+			? [finish_step, ask_members, open_room]
+			: [finish_step],
 	});
 
 	const define_workflow = defineTool({
@@ -658,9 +689,7 @@ export function workflow_extension({
 						await configure(tx, created.id, {
 							extensions: { add: [step_extension] },
 							instructions:
-								(delegation
-									? `You may delegate once using delegate_work to one of these specialists: ${JSON.stringify(delegation.members)}. After delegation, finish_step with a brief acknowledgement; the specialist result will be returned for your follow-up.\n\n`
-									: '') +
+								(room ? `${room.instructions}\n\n` : '') +
 								step_instructions(step.agent, saved_procedure),
 						});
 						conversation_id = created.id;

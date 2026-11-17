@@ -21,7 +21,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	claim_next_run: vi.fn(),
 	get_run_for_execution: vi.fn(),
-	factory_delegation_members: vi.fn(async () => []),
+	factory_turn_room: vi.fn(async () => null),
 	factory_run_allowed_tools: vi.fn(async () => null),
 	insert_run_event: vi.fn(),
 	list_capability_bindings: vi.fn(),

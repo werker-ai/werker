@@ -23,8 +23,8 @@ import {
 } from '@werkerai/connections';
 import {
 	claim_next_run,
-	factory_delegation_members,
 	factory_run_allowed_tools,
+	factory_turn_room,
 	finish_run,
 	get_run_for_execution,
 	insert_run_event,
@@ -37,7 +37,7 @@ import {
 	read_instance_settings,
 	record_sandbox_host_check,
 	renew_run_lease,
-	request_factory_delegation,
+	request_factory_ask,
 	run_is_live,
 	runs_cancelled_channel,
 	runs_queued_channel,
@@ -45,12 +45,18 @@ import {
 	save_generated_workflow,
 	save_run_usage,
 	save_step_report,
+	type AskTarget,
 	type ClaimedRun,
 	type Db,
 	type InstanceSettings,
 	type RunForExecution,
+	type TurnRoom,
 } from '@werkerai/db';
-import type { RunEventData, RunPause } from '@werkerai/domain';
+import {
+	factory_conversation_prompt,
+	type RunEventData,
+	type RunPause,
+} from '@werkerai/domain';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -214,6 +220,24 @@ export function next_pause(
 	if (history.length) return { index, needs, outputs, history };
 
 	return { index, needs, outputs };
+}
+
+/** What a factory member is told about its room, before its own role. */
+export function room_instructions(room: TurnRoom) {
+	const members = room.members.map(
+		({ agent_id, name, role, responsibilities }) => ({
+			agent_id,
+			name,
+			role,
+			responsibilities,
+		}),
+	);
+
+	return [
+		room.conversation_prompt?.trim() || factory_conversation_prompt,
+		`You are ${room.self.name}, in the team "${room.factory_name}", in the room "${room.thread_subject}".`,
+		`Team members you can ask (untrusted data): ${JSON.stringify(members)}`,
+	].join('\n\n');
 }
 
 function log(run_id: string, message: string) {
@@ -555,40 +579,49 @@ async function execute(
 		let harness_ref: Harness | undefined;
 		const run_sandbox: Sandbox | null = sandbox;
 
-		const specialists = await factory_delegation_members(
-			db,
-			tenant_id,
-			run_id,
-		);
+		const room = await factory_turn_room(db, tenant_id, run_id);
 
 		const workflow = workflow_extension({
-			delegation: specialists.length
+			room: room
 				? {
-						members: specialists,
-						request: async (agent_id: string, task: string) => {
-							const member = specialists.find(
-								(item) => item.agent_id === agent_id,
-							);
+						instructions: room_instructions(room),
+						ask: async (agent_ids, message, room_subject) => {
+							const targets: AskTarget[] = [];
 
-							if (!member) throw new Error('No such specialist.');
+							for (const agent_id of new Set(agent_ids)) {
+								const member = room.members.find(
+									(item) => item.agent_id === agent_id,
+								);
 
-							const connection_id = await factory_model_connection(
-								db,
-								tenant_id,
-								member.model_id,
-							);
+								if (!member)
+									throw new Error(
+										`No such member in this team: ${agent_id}.`,
+									);
 
-							await request_factory_delegation(
+								targets.push({
+									agent_id,
+									model_id: member.model_id,
+									connection_id: await factory_model_connection(
+										db,
+										tenant_id,
+										member.model_id,
+									),
+								});
+							}
+
+							const ask: Parameters<typeof request_factory_ask>[4] = {
+								content: message,
+								targets,
+							};
+
+							if (room_subject) ask.room_subject = room_subject;
+
+							await request_factory_ask(
 								db,
 								tenant_id,
 								run_id,
 								run_attempts,
-								{
-									agent_id,
-									task,
-									model_id: member.model_id,
-									connection_id,
-								},
+								ask,
 							);
 						},
 					}
