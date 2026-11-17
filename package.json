@@ -24,7 +24,7 @@
 		"format": "vp check --fix",
 		"test:unit": "pnpm test:boundaries && pnpm test:packages && pnpm --filter @werkerai/web test:unit",
 		"test:boundaries": "node --test tools/checks/*.test.ts",
-		"test:packages": "vp test run --config vitest.packages.config.ts",
+		"test:packages": "vp test run",
 		"test": "pnpm test:unit",
 		"docs:index": "pnpx @wiki0/cli@0.1.0 index",
 		"docs:lint": "pnpx @wiki0/cli@0.1.0 lint",
