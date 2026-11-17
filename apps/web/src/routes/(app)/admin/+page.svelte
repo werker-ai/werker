@@ -77,24 +77,36 @@
 			key: 'members',
 			label: admin_copy.members,
 			value: members.members.length,
+			detail: admin_copy.stat_members(
+				members.members.map((member) => member.role),
+			),
 			icon: UsersIcon,
 		},
 		{
 			key: 'connections',
 			label: admin_copy.connections,
 			value: connections.length,
+			detail: [
+				...new Set(
+					connections.map((connection) => connection.adapter),
+				),
+			].join(', '),
 			icon: PlugIcon,
 		},
 		{
 			key: 'connections',
 			label: admin_copy.tools,
 			value: tools.length,
+			detail: tools.join(', '),
 			icon: WrenchIcon,
 		},
 		{
 			key: 'models',
 			label: admin_copy.models,
 			value: model_settings.models.filter(usable).length,
+			detail: admin_copy.stat_models(
+				model_settings.models.filter(available).length,
+			),
 			icon: BoxIcon,
 		},
 	]);
@@ -104,7 +116,9 @@
 	let model_busy = $state<'saving' | 'checking' | null>(null);
 	let model_problem = $state<string | null>(null);
 
-	const available = (model: TenantModel) => model.available !== false;
+	function available(model: TenantModel) {
+		return model.available !== false;
+	}
 
 	const is_allowed = (model: TenantModel) =>
 		available(model) && (draft[model.id] ?? model.allowed);
@@ -297,6 +311,11 @@
 						<Card.Title class="text-2xl tabular-nums sm:text-3xl">
 							{stat.value}
 						</Card.Title>
+						<p
+							class="col-span-full truncate text-xs text-muted-foreground"
+						>
+							{stat.detail || admin_copy.stat_none}
+						</p>
 					</Card.Header>
 				</Card.Root>
 			</button>
@@ -320,7 +339,7 @@
 			{/if}
 		</Tabs.List>
 
-		<Tabs.Content value="members">
+		<Tabs.Content value="members" class="grid gap-4">
 			<MembersPanel access={members} email={data.email} />
 		</Tabs.Content>
 
@@ -525,7 +544,6 @@
 			<RolesPanel
 				resources={permissions.resources}
 				roles={permissions.roles}
-				own_role={data.membership?.role}
 			/>
 		</Tabs.Content>
 

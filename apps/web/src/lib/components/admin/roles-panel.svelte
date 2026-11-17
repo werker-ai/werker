@@ -5,10 +5,13 @@
 	} from '#lib/admin.remote.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
+	import LockIcon from '@lucide/svelte/icons/lock';
+	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import type {
 		Permission,
 		Resource,
@@ -23,11 +26,9 @@
 			permissions: readonly Permission[];
 		}[];
 		roles: readonly RolePermissions[];
-		/** The viewer's own role, to mark its column. */
-		own_role: Role | undefined;
 	};
 
-	let { resources, roles, own_role }: Props = $props();
+	let { resources, roles }: Props = $props();
 
 	const busy = $derived(
 		set_role_permission.pending > 0 ||
@@ -37,14 +38,15 @@
 	const cell = (role: RolePermissions, permission: Permission) =>
 		role.permissions.find((entry) => entry.permission === permission);
 
-	// Something the viewer may put back.
-	const resettable = $derived(
-		roles.some((role) =>
-			role.permissions.some(
-				(entry) => entry.changed && entry.editable,
-			),
-		),
-	);
+	// Something in the column that the viewer may put back.
+	const resettable = (role: RolePermissions) =>
+		role.permissions.some((entry) => entry.changed && entry.editable);
+
+	const lock_reason = (role: RolePermissions) => {
+		if (role.locked === 'fixed') return admin_copy.roles_locked_fixed;
+
+		return role.locked === 'own' ? admin_copy.roles_locked_own : null;
+	};
 
 	const action_of = (permission: Permission) =>
 		permission.split(':')[0];
@@ -61,47 +63,64 @@
 		}
 	}
 
-	async function reset() {
+	async function reset(role: Role) {
 		try {
-			await reset_role_permissions(undefined);
-			toast.success(admin_copy.roles_reset_done);
+			await reset_role_permissions(role);
+			toast.success(admin_copy.roles_reset_done(role));
 		} catch (failure) {
 			toast.error(failure_message(failure));
 		}
 	}
 </script>
 
-<div class="flex flex-wrap items-start justify-between gap-3">
-	<div class="grid gap-1 text-sm text-muted-foreground">
-		<p>{admin_copy.roles_description}</p>
-		<p>{admin_copy.roles_limits}</p>
-	</div>
-	{#if resettable}
-		<Button
-			variant="outline"
-			size="sm"
-			disabled={busy}
-			onclick={reset}
-		>
-			{admin_copy.roles_reset}
-		</Button>
-	{/if}
-</div>
+<p class="text-sm text-muted-foreground">
+	{admin_copy.roles_description}
+</p>
 <div class="overflow-hidden rounded-xl border bg-card">
 	<Table.Root>
 		<Table.Header>
 			<Table.Row>
-				<Table.Head class="ps-4">{admin_copy.resource}</Table.Head>
+				<Table.Head class="ps-4 align-top">
+					<div class="py-3">{admin_copy.resource}</div>
+				</Table.Head>
 				{#each roles as role (role.role)}
+					{@const reason = lock_reason(role)}
 					<Table.Head
-						class={role.role === own_role ? 'bg-muted/50' : ''}
+						class="align-top {role.locked ? 'bg-muted/50' : ''}"
 					>
-						{role.role}
-						{#if role.role === own_role}
-							<Badge variant="secondary" class="ms-1">
-								{admin_copy.you}
-							</Badge>
-						{/if}
+						<div class="grid gap-1.5 py-3">
+							<div class="flex flex-wrap items-center gap-1.5">
+								<span class="text-foreground">{role.role}</span>
+								{#if role.locked === 'own'}
+									<Badge variant="secondary">{admin_copy.you}</Badge>
+								{/if}
+								<Badge variant={role.changed ? 'default' : 'outline'}>
+									{role.changed
+										? admin_copy.roles_edited
+										: admin_copy.roles_built_in}
+								</Badge>
+							</div>
+							{#if reason}
+								<span
+									class="flex items-center gap-1 text-xs font-normal text-muted-foreground"
+								>
+									<LockIcon class="size-3" />
+									{reason}
+								</span>
+							{:else if resettable(role)}
+								<Button
+									variant="ghost"
+									size="sm"
+									class="-ms-2 h-6 justify-self-start px-2 text-xs font-normal"
+									aria-label={admin_copy.roles_reset_label(role.role)}
+									disabled={busy}
+									onclick={() => reset(role.role)}
+								>
+									<RotateCcwIcon class="size-3" />
+									{admin_copy.roles_reset}
+								</Button>
+							{/if}
+						</div>
 					</Table.Head>
 				{/each}
 			</Table.Row>
@@ -113,9 +132,7 @@
 						{group.resource}
 					</Table.Cell>
 					{#each roles as role (role.role)}
-						<Table.Cell
-							class={role.role === own_role ? 'bg-muted/50' : ''}
-						>
+						<Table.Cell class={role.locked ? 'bg-muted/50' : ''}>
 							<div class="flex flex-wrap gap-1">
 								{#each group.permissions as permission (permission)}
 									{@const entry = cell(role, permission)}
@@ -131,6 +148,9 @@
 												group.resource,
 												role.role,
 											)}
+											title={!entry.editable && !role.locked
+												? admin_copy.roles_not_held
+												: undefined}
 											disabled={!entry.editable || busy}
 											bind:pressed={
 												() => entry.allowed,
@@ -150,3 +170,30 @@
 		</Table.Body>
 	</Table.Root>
 </div>
+
+<Card.Root class="gap-3">
+	<Card.Header>
+		<Card.Title class="flex items-center gap-2">
+			{admin_copy.fixed_rules}
+			<Badge variant="outline">
+				<LockIcon />
+				{admin_copy.fixed_rules_list.length}
+			</Badge>
+		</Card.Title>
+		<Card.Description>
+			{admin_copy.fixed_rules_description}
+		</Card.Description>
+	</Card.Header>
+	<Card.Content>
+		<ol class="grid gap-2 text-sm">
+			{#each admin_copy.fixed_rules_list as rule, index (rule)}
+				<li class="flex gap-3">
+					<span class="w-4 text-muted-foreground tabular-nums">
+						{index + 1}
+					</span>
+					{rule}
+				</li>
+			{/each}
+		</ol>
+	</Card.Content>
+</Card.Root>

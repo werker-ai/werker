@@ -649,11 +649,59 @@ export const admin_copy = {
 	tools_description: 'Every run in this tenant can use these.',
 	roles: 'Roles',
 	roles_description:
-		'What each role can do in this tenant. Switch a permission on or off for a role; a dashed outline marks a change from the built-in permissions.',
-	roles_limits:
-		'Owner keeps every permission. You can change only permissions you hold yourself, and not your own role’s.',
+		'What each role can do in this tenant. Switch a permission on or off for a role; a dashed outline marks a change.',
+	roles_built_in: 'Built-in',
+	roles_edited: 'Edited',
 	roles_reset: 'Reset to built-in',
-	roles_reset_done: 'Built-in permissions restored.',
+	roles_reset_label: (role: string) => `Reset ${role} to built-in`,
+	roles_reset_done: (role: string) =>
+		`${role} is back to its built-in permissions.`,
+	roles_locked_fixed: 'Locked: keeps every permission',
+	roles_locked_own: 'Locked: your own role',
+	roles_not_held:
+		'You do not hold this permission, so you cannot switch it.',
+	fixed_rules: 'Fixed rules',
+	fixed_rules_description:
+		'Not settings. Shown so nobody goes looking for a switch.',
+	fixed_rules_list: [
+		'Owner keeps every permission.',
+		'Nobody changes their own role’s permissions.',
+		'You can switch only permissions you hold yourself.',
+		'Nobody changes or removes themselves, or a member whose role is above their own.',
+	],
+	planned: 'Planned',
+	planned_description: 'Not built yet. Nothing here works.',
+	planned_list: [
+		{
+			name: 'Invite by email',
+			detail:
+				'Werker emails a sign-in link, so an admin no longer types a password.',
+		},
+		{
+			name: 'Change your own password',
+			detail: 'A member replaces the password an admin gave them.',
+		},
+		{
+			name: 'Change log',
+			detail:
+				'Who added, re-roled or removed a member, and who changed a role.',
+		},
+	],
+	member_locked_self: 'Locked: this is you',
+	member_locked_above: 'Locked: above your role',
+	stat_members: (roles: readonly string[]) => {
+		const counts = new Map<string, number>();
+
+		for (const role of roles)
+			counts.set(role, (counts.get(role) ?? 0) + 1);
+
+		return [...counts]
+			.map(([role, count]) => `${count} ${role}`)
+			.join(', ');
+	},
+	stat_models: (available: number) =>
+		`allowed, of ${available} available`,
+	stat_none: 'None yet',
 	permission_label: (
 		action: string,
 		resource: string,

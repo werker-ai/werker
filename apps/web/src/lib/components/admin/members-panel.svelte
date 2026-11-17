@@ -11,12 +11,14 @@
 	} from '#lib/components/data-table/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
+	import LockIcon from '@lucide/svelte/icons/lock';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { Role, TenantMember } from '@werkerai/domain';
 	import { toast } from 'svelte-sonner';
@@ -81,6 +83,9 @@
 	// The server refuses the same: yourself, and roles above your own.
 	const changeable = (member: TenantMember) =>
 		member.email !== email && grantable.includes(member.role);
+
+	// Only someone who may change members is told why a row is locked.
+	const manages = $derived(can_change_role || can_remove);
 
 	const row_actions = (member: TenantMember): RowAction[] => [
 		{
@@ -188,11 +193,45 @@
 					{#if member.email === email}
 						<Badge variant="secondary">{admin_copy.you}</Badge>
 					{/if}
+					{#if manages && !changeable(member)}
+						<span
+							class="flex items-center gap-1 text-xs text-muted-foreground"
+						>
+							<LockIcon class="size-3" />
+							{member.email === email
+								? admin_copy.member_locked_self
+								: admin_copy.member_locked_above}
+						</span>
+					{/if}
 				</div>
 			{/if}
 		{/snippet}
 	</DataTable>
 </div>
+
+<Card.Root class="gap-3 border-dashed bg-transparent shadow-none">
+	<Card.Header>
+		<Card.Title class="flex items-center gap-2">
+			{admin_copy.planned}
+			<Badge variant="outline">
+				{admin_copy.planned_list.length}
+			</Badge>
+		</Card.Title>
+		<Card.Description>
+			{admin_copy.planned_description}
+		</Card.Description>
+	</Card.Header>
+	<Card.Content>
+		<ul class="grid gap-2 text-sm">
+			{#each admin_copy.planned_list as item (item.name)}
+				<li class="grid gap-x-3 sm:grid-cols-[14rem_1fr]">
+					<span class="font-medium">{item.name}</span>
+					<span class="text-muted-foreground">{item.detail}</span>
+				</li>
+			{/each}
+		</ul>
+	</Card.Content>
+</Card.Root>
 
 <Dialog.Root bind:open={adding}>
 	<Dialog.Content>

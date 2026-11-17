@@ -162,6 +162,16 @@ function can_edit_permission(
 	);
 }
 
+/** Why a role's permissions cannot be changed by the actor, if so. */
+function why_locked(
+	actor: Membership,
+	role: Role,
+): RolePermissions['locked'] {
+	if (!is_overridable(role)) return 'fixed';
+
+	return role === actor.role ? 'own' : null;
+}
+
 /**
  * What each role may do in the actor's tenant, by resource, and which
  * of those the actor may change.
@@ -197,6 +207,8 @@ export async function list_role_permissions(
 			return {
 				role,
 				editable: cells.some((cell) => cell.editable),
+				locked: why_locked(actor, role),
+				changed: cells.some((cell) => cell.changed),
 				permissions: cells,
 			};
 		}),

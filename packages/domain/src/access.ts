@@ -49,6 +49,13 @@ export type RolePermissions = {
 	readonly role: Role;
 	/** Whether the viewer may change this role's permissions at all. */
 	readonly editable: boolean;
+	/**
+	 * Why nobody, or not this viewer, may change the role: `fixed` for
+	 * the top role, `own` for the viewer's own role.
+	 */
+	readonly locked: 'fixed' | 'own' | null;
+	/** Whether any permission differs from the role's built-in ones. */
+	readonly changed: boolean;
 	readonly permissions: readonly {
 		readonly permission: Permission;
 		readonly allowed: boolean;
