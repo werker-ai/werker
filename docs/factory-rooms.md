@@ -20,8 +20,14 @@ Source: the room behaviour in the video recorded in
   (`factory_thread_participants`).
 - **Addressing.** Every message lists the members it addresses
   (`factory_messages.recipients`). Each addressed member is given a
-  turn. Members who are not addressed are not run; they are given the
-  room's messages the next time they are.
+  turn and replies.
+- **Reading along.** The other members already in the room are given
+  the message too, as a listening turn (`factory_turns.listening`).
+  They are told to stay quiet unless it is squarely theirs and nobody
+  addressed covers it. A quiet member reports `(quiet)`, which is
+  never posted. Each read is a model call; a factory can switch
+  reading along off (`factories.listen`). It applies to the user's
+  messages and to what members ask, not to replies.
 - **Turns.** A turn is one run answering one message
   (`factory_turns`). Its final report is posted to the room as the
   member's message. The private transcript is not.
@@ -34,26 +40,35 @@ Source: the room behaviour in the video recorded in
   members named, and the follow-up comes back to the room it was
   called from.
 - **The user.** The room page's composer addresses one member,
-  several, or everyone. Starting a conversation from a factory page
-  works the same way; the lead is the default.
+  several, or everyone, from the recipient control or by typing
+  `@name` (the member's name with hyphens for spaces), `@lead` or
+  `@all` (`apps/web/src/lib/mentions.ts`). Starting a conversation
+  from a factory page works the same way; the lead is the default.
+- **Room links.** A message links to the room its turn opened, and
+  that room links back. A factory's list of rooms updates live.
 
 The tools are in `packages/runtime/src/workflow.ts`; dispatch, the
 join and the follow-up are in `packages/db/src/factory-rooms.ts`.
 
-## Conversation prompt
+## Settings
 
-Every turn is given a conversation prompt before the member's own
-instructions: how to talk in the room and how to ask others. The
-built-in text is `factory_conversation_prompt` in
-`packages/domain/src/factories.ts`. A factory can replace it under
-Team → How this team talks (`factories.conversation_prompt`).
+Each factory sets these under Team → Rooms
+(`apps/web/src/lib/components/factory/room-settings.svelte`):
 
-## Limits
+- **Conversation prompt.** Every turn is given it before the member's
+  own instructions: how to talk in the room and how to ask others. The
+  built-in text is `factory_conversation_prompt` in
+  `packages/domain/src/factories.ts`.
+- **Turns per message.** How many turns one user message may set off,
+  counting every member asked, every follow-up and every member
+  reading along. Members can ask each other, so without a limit two of
+  them could keep a room running, and spending, indefinitely. An ask
+  that would pass the limit is refused and the member is told to reply
+  with what it has. The built-in is 24 (`factory_default_turn_limit`).
+- **Everyone reads every message.** On by default; see Reading along.
 
-- **24 turns per user message** (`factory_wave_turn_limit`). Members
-  can ask each other, so two of them could otherwise keep a room
-  running, and spending, indefinitely. An ask that would pass the
-  limit is refused and the member is told to reply with what it has.
+## Fixed rules
+
 - **One ask per turn.** A turn can call `ask_members` or `open_room`
   once, naming as many members as it needs.
 - **No change to a member while its team is working.** Editing a
@@ -71,17 +86,17 @@ Team → How this team talks (`factories.conversation_prompt`).
 
 ## Not built
 
-- Unaddressed members do not read the room as it happens, as they do
-  in the video; they see it when next addressed.
-- A room does not link to the rooms opened from it.
-- The factory page's conversation list does not update live.
-- Typing `@name` in a message does not address a member; use the
-  recipient control.
+- Members do not read each other's replies as they arrive, only the
+  user's messages and what members ask. In the video they read every
+  message.
+- A member cannot stay quiet without a turn: the quiet marker is a
+  convention in the prompt, matched leniently, not a tool.
+- `@name` has no autocomplete.
 
 ## Tests
 
 - `packages/db/src/factory-rooms.postgres.test.ts`: the whole flow
   against a real database. It only runs with
   `WERKER_FACTORY_PG_TEST=1` and a disposable database on port 55439.
-- `pnpm eval:generation --only factory`: four cases on real models,
+- `pnpm eval:generation --only factory`: five cases on real models,
   described in [the generation check](generation-check.md).

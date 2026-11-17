@@ -54,7 +54,7 @@ that.
 
 ## Factory coverage
 
-The same `pnpm eval:generation` command also runs four model-only
+The same `pnpm eval:generation` command also runs five model-only
 factory cases through the public core API, Postgres queue and real
 worker/runtime:
 
@@ -73,6 +73,12 @@ worker/runtime:
   codeword. First the user addresses both specialists and each must
   reply for itself. Then the lead must ask both in one `ask_members`
   call and report both codewords after both have replied.
+- `factory-listening`: with reading along switched on, all three
+  members join a room, then the user addresses only the lead. Both
+  specialists must be given the message and post nothing.
+
+The first four cases switch reading along off, so the turns they check
+are only the ones addressed.
 
 Run just the factory cases, or one case, with the existing filter:
 
