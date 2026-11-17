@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gateway_script } from './gateway-script.ts';
+import { sandbox_scope } from './sandbox-scope.ts';
 
 /** Operator-set image, limits and network for every sandbox. */
 export type SandboxSettings = {
@@ -73,12 +74,16 @@ export type SandboxAdapter = {
 
 const max_output_bytes = 16 * 1024 * 1024;
 
+const { prefix, run_label } = sandbox_scope(
+	process.env.WERKER_SANDBOX_NAMESPACE,
+);
+
 /** Internal: sandboxes and the gateway, no route out. */
-const sandbox_network = 'werker-sandboxes';
+const sandbox_network = `${prefix}-sandboxes`;
 
 /** The gateway's way out. */
-const egress_network = 'werker-egress';
-const gateway_name = 'werker-gateway';
+const egress_network = `${prefix}-egress`;
+const gateway_name = `${prefix}-gateway`;
 const gateway_image = 'node:22-alpine';
 const gateway_url = `http://${gateway_name}:8080`;
 const delete_attempts = 3;
@@ -304,7 +309,7 @@ const grant_path = (run_id: string) => `/run/grants/${run_id}.json`;
 
 /** Removes a run's sandbox, then its grant; retries the removal. */
 async function remove_run(host: string | null, run_id: string) {
-	const name = `werker-run-${run_id}`;
+	const name = `${prefix}-run-${run_id}`;
 	let last = '';
 
 	for (let attempt = 1; attempt <= delete_attempts; attempt++) {
@@ -382,7 +387,7 @@ function gateway_env(run_id: string, grant: SandboxGrant | null) {
  */
 export const docker_gvisor: SandboxAdapter = {
 	open({ base_url, run_id, tenant_id, settings, grant }) {
-		const name = `werker-run-${run_id}`;
+		const name = `${prefix}-run-${run_id}`;
 		const gateway = settings.network === 'gateway';
 		let ready: Promise<void> | undefined;
 
@@ -438,7 +443,7 @@ export const docker_gvisor: SandboxAdapter = {
 					'--network',
 					gateway ? sandbox_network : 'none',
 					'--label',
-					`werker.run=${run_id}`,
+					`${run_label}=${run_id}`,
 					'--label',
 					`werker.tenant=${tenant_id}`,
 					'--workdir',
@@ -539,9 +544,9 @@ export const docker_gvisor: SandboxAdapter = {
 				'ps',
 				'--all',
 				'--filter',
-				'label=werker.run',
+				`label=${run_label}`,
 				'--format',
-				'{{.Label "werker.run"}} {{.Label "werker.tenant"}}',
+				`{{.Label "${run_label}"}} {{.Label "werker.tenant"}}`,
 			],
 			'sandbox list',
 		);
