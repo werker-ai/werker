@@ -41,6 +41,11 @@ resolves the secret through a caller-supplied function.
 
 ## What's built
 
+- **Provider setup:** Admin → Connections → Add connection stores a
+  provider API key encrypted with the installation's master key. No
+  per-provider environment variable is needed. OpenAI, Fireworks and
+  Typesafe are currently supported; capability bindings still use the
+  operator CLI.
 - **classify@1:** label a JSON `state` against `questions` (choice,
   score or bool) and get `{ answers }`. Implemented through pi-ai's
   classifier API for the `typesafe` (Jev) and `openai` adapters

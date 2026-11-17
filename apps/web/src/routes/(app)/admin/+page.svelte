@@ -9,6 +9,7 @@
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
+	import AddConnection from '#lib/components/admin/add-connection.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
@@ -344,9 +345,12 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="connections" class="grid gap-4">
-			<p class="text-sm text-muted-foreground">
-				{admin_copy.connections_description}
-			</p>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<p class="text-sm text-muted-foreground">
+					{admin_copy.connections_description}
+				</p>
+				<AddConnection />
+			</div>
 			<div class="overflow-hidden rounded-xl border bg-card">
 				<DataTable
 					rows={[...connections]}

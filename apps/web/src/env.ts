@@ -22,6 +22,16 @@ export const variables = defineEnvVars({
 		description:
 			'Secret that signs session cookies. Required in production.',
 	},
+	WERKER_SECRET_KEY: {
+		schema: (input) => input || undefined,
+		description:
+			'Install-generated key used to encrypt connector credentials.',
+	},
+	WERKER_SETUP_CODE: {
+		schema: (input) => input || undefined,
+		description:
+			'Install-generated code for creating the first administrator.',
+	},
 	POSTGRES_PORT: {
 		schema: (input) => input || '54329',
 		description:

@@ -11,6 +11,11 @@ export {
 } from './client.ts';
 
 export {
+	installation_has_users,
+	with_installation_lock,
+} from './installation.ts';
+
+export {
 	insert_connection,
 	list_capability_bindings,
 	list_connection_summaries,

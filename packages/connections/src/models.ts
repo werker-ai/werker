@@ -37,6 +37,11 @@ const provider_for = new Map(
 	}),
 );
 
+/** Implemented provider adapters that can be configured with an API key. */
+export function model_adapters() {
+	return [...provider_for.keys()];
+}
+
 /** Read-only credentials from Werker connections, keyed by provider. */
 class ConnectionCredentials implements CredentialStore {
 	#keys: Map<string, string>;

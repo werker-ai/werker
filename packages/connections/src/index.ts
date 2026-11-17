@@ -12,6 +12,7 @@ export {
 	adapter_offers_model,
 	adapter_origin,
 	fetch_available_models,
+	model_adapters,
 	models_for,
 	type ModelConnection,
 	type ModelType,

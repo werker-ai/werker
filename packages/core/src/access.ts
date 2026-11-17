@@ -34,6 +34,7 @@ import type {
 	Role,
 	RolePermissions,
 } from '@werkerai/domain';
+import { installation_setup } from './installation.ts';
 import type { Database } from './runs.ts';
 
 export {
@@ -56,6 +57,7 @@ export function connect_auth(settings: {
 	url?: string | undefined;
 	secret?: string | undefined;
 	base_url?: string | undefined;
+	setup_code?: string | undefined;
 }) {
 	const pool = create_auth_pool(
 		settings.url || local_auth_url(process.env.POSTGRES_PORT),
@@ -67,7 +69,11 @@ export function connect_auth(settings: {
 		base_url: settings.base_url,
 	});
 
-	return { auth, close: () => pool.end() };
+	return {
+		auth,
+		setup: installation_setup(auth, pool, settings.setup_code),
+		close: () => pool.end(),
+	};
 }
 
 /** Better Auth's HTTP endpoints, mounted at `/api/auth`. */

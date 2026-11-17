@@ -459,6 +459,33 @@ export const sign_in_copy = {
 	submitting: 'Signing in…',
 } as const;
 
+export const setup_copy = {
+	title: 'Set up Werker',
+	description:
+		'Create your administrator account. Provider keys are added in Connections after setup.',
+	code: 'Setup code',
+	code_help:
+		'On your server, run: docker compose -f deploy/compose.yaml exec web node deploy/start.ts setup-code',
+	code_required: 'Enter the setup code from your server.',
+	password_length: 'Use 8 to 128 characters.',
+	submit: 'Create administrator',
+	submitting: 'Creating account…',
+} as const;
+
+export const connection_copy = {
+	add: 'Add connection',
+	description:
+		'Choose your provider and paste its API key. Werker encrypts the key and never shows it again.',
+	provider: 'Provider',
+	key: 'API key',
+	key_required: 'Enter an API key.',
+	provider_required: 'Choose a provider.',
+	save: 'Save connection',
+	saving: 'Saving…',
+	saved:
+		'Connection saved. Available models are checked by the worker.',
+} as const;
+
 export const app_copy = {
 	live: 'Live',
 	reconnecting: 'Reconnecting…',
@@ -738,7 +765,7 @@ export const admin_copy = {
 	copy_email: 'Copy email',
 	copy_id: 'Copy connection ID',
 	no_connections:
-		'No connections yet. Add one with the worker’s connect script.',
+		'No connections yet. Add a provider and its API key to start running work.',
 	no_tools: 'No tools bound yet.',
 	models: 'Models',
 	models_noun: 'models',

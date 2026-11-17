@@ -2,6 +2,7 @@ import {
 	adapter_chat_models,
 	adapter_lists_models,
 	adapter_offers_model,
+	model_adapters,
 	parse_master_key,
 	sandbox_adapters,
 	seal_secret,
@@ -68,6 +69,21 @@ export function add_connection(
 				}
 			: null,
 	});
+}
+
+export { model_adapters };
+
+/** Adds an implemented model provider, with a required API key. */
+export function add_provider_connection(
+	db: Database,
+	tenant_id: string,
+	input: { adapter: string; key: string; master_key: Buffer },
+) {
+	if (!model_adapters().includes(input.adapter)) {
+		throw new TypeError('Unknown model provider.');
+	}
+
+	return add_connection(db, tenant_id, input);
 }
 
 /**

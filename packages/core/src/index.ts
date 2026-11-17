@@ -25,12 +25,14 @@ export { call_capability } from './capabilities.ts';
 
 export {
 	add_connection,
+	add_provider_connection,
 	allow_all_models,
 	bind_capability,
 	check_models,
 	list_run_models,
 	list_tenant_connections,
 	list_tenant_models,
+	model_adapters,
 	read_master_key,
 	run_model_connection,
 	set_allowed_models,
