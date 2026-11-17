@@ -1,4 +1,9 @@
-import type { Permission, Role } from '@werkerai/domain';
+import type {
+	Permission,
+	PermissionOverride,
+	Resource,
+	Role,
+} from '@werkerai/domain';
 import { createAccessControl } from 'better-auth/plugins/access';
 import {
 	adminAc,
@@ -77,10 +82,79 @@ export function permission_request(permission: Permission) {
 	return { [resource]: [action] };
 }
 
-/** Whether a role holds a permission (no database call). */
-export function role_can(role: string, permission: Permission) {
+const resources = [
+	'member',
+	'agent',
+	'workflow',
+	'run',
+	'connection',
+	'settings',
+	'audit',
+	'billing',
+] as const satisfies readonly Resource[];
+
+/** Every permission a role can hold, grouped by resource. */
+export const permissions: readonly {
+	resource: Resource;
+	permissions: readonly Permission[];
+}[] = resources.map((resource) => ({
+	resource,
+	permissions: statements[resource].map(
+		(action) => `${action}:${resource}` satisfies Permission,
+	),
+}));
+
+export function is_permission(value: string): value is Permission {
+	return permissions.some((group) =>
+		group.permissions.some((permission) => permission === value),
+	);
+}
+
+/** Lowest first. A role can be granted by anyone at or above it. */
+const rank: readonly Role[] = ['viewer', 'member', 'admin', 'owner'];
+
+/**
+ * Whether a tenant may change this role's permissions. The top role
+ * keeps its built-in ones, so a tenant cannot lock itself out.
+ */
+export function is_overridable(role: Role) {
+	return role !== rank.at(-1);
+}
+
+/**
+ * Whether someone with `actor` may give a person `role`, or change or
+ * remove a person who has it: only roles at or below their own, so
+ * nobody grants more than they hold.
+ */
+export function can_grant_role(actor: Role, role: Role) {
+	return rank.indexOf(role) <= rank.indexOf(actor);
+}
+
+/** Whether a role's built-in list holds a permission. */
+export function role_can_by_default(
+	role: string,
+	permission: Permission,
+) {
 	if (!is_role(role)) return false;
 
 	return roles[role].authorize(permission_request(permission))
 		.success;
+}
+
+/**
+ * Whether a role holds a permission (no database call): the tenant's
+ * override for it if there is one, else the role's built-in list.
+ */
+export function role_can(
+	role: string,
+	permission: Permission,
+	overrides: readonly PermissionOverride[] = [],
+) {
+	if (!is_role(role)) return false;
+
+	const override = is_overridable(role)
+		? overrides.find((entry) => entry.permission === permission)
+		: undefined;
+
+	return override?.allowed ?? role_can_by_default(role, permission);
 }

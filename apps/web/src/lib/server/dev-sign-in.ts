@@ -1,4 +1,4 @@
-import { auth } from '#lib/server/db.js';
+import { auth, db } from '#lib/server/db.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import {
 	current_user,
@@ -38,5 +38,5 @@ export async function dev_sign_in(event: RequestEvent) {
 			.join('; '),
 	);
 
-	return current_user(auth(), headers);
+	return current_user(auth(), db, headers);
 }

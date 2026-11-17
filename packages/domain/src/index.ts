@@ -2,8 +2,10 @@ export type {
 	Action,
 	Membership,
 	Permission,
+	PermissionOverride,
 	Resource,
 	Role,
+	RolePermissions,
 	TenantMember,
 } from './access.ts';
 

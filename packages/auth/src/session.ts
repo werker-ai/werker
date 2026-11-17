@@ -162,6 +162,124 @@ async function claim_instance_admin(auth: Auth, user_id: string) {
 }
 
 /**
+ * The user with this email, created with the password if there is
+ * none. An existing user's password is left as it is.
+ */
+async function ensure_user(
+	auth: Auth,
+	input: { email: string; password: string },
+) {
+	const context = await auth.$context;
+	const email = input.email.trim().toLowerCase();
+
+	const existing = (
+		await context.internalAdapter.findUserByEmail(email)
+	)?.user;
+
+	if (existing) return { user: existing, user_created: false };
+
+	const limits = context.password.config;
+
+	if (
+		input.password.length < limits.minPasswordLength ||
+		input.password.length > limits.maxPasswordLength
+	) {
+		throw new TypeError(
+			`A password of ${limits.minPasswordLength} to ${limits.maxPasswordLength} characters is required.`,
+		);
+	}
+
+	const user = await context.internalAdapter.createUser(
+		{ email, name: email, emailVerified: false },
+		{ method: 'admin' },
+	);
+
+	await context.internalAdapter.linkAccount({
+		userId: user.id,
+		providerId: 'credential',
+		accountId: user.id,
+		password: await context.password.hash(input.password),
+	});
+
+	return { user, user_created: true };
+}
+
+const member_of = (tenant_id: string, user_id: string) => [
+	{ field: 'organizationId', value: tenant_id },
+	{ field: 'userId', value: user_id },
+];
+
+/**
+ * Adds the person with this email to a tenant, creating their user
+ * with the password if they have none. The caller checks the actor may
+ * grant the role. Refuses someone who is already a member.
+ */
+export async function add_tenant_member(
+	auth: Auth,
+	input: {
+		tenant_id: string;
+		email: string;
+		password: string;
+		role: Role;
+	},
+) {
+	const { adapter } = await auth.$context;
+	const { user, user_created } = await ensure_user(auth, input);
+
+	const existing = await adapter.findOne<MemberRow>({
+		model: 'member',
+		where: member_of(input.tenant_id, user.id),
+	});
+
+	if (existing) {
+		throw new TypeError(`${user.email} is already a member.`);
+	}
+
+	await auth.api.addMember({
+		body: {
+			userId: user.id,
+			organizationId: input.tenant_id,
+			role: input.role,
+		},
+	});
+
+	return { user_id: user.id, email: user.email, user_created };
+}
+
+/** Changes a member's role. The caller checks the actor may. */
+export async function set_tenant_member_role(
+	auth: Auth,
+	tenant_id: string,
+	user_id: string,
+	role: Role,
+) {
+	const { adapter } = await auth.$context;
+
+	await adapter.update({
+		model: 'member',
+		where: member_of(tenant_id, user_id),
+		update: { role },
+	});
+}
+
+/**
+ * Removes a member from a tenant. Their user and what they made stay.
+ * The caller checks the actor may.
+ */
+export async function remove_tenant_member(
+	auth: Auth,
+	tenant_id: string,
+	user_id: string,
+) {
+	const { adapter } = await auth.$context;
+
+	await adapter.delete({
+		model: 'member',
+		where: member_of(tenant_id, user_id),
+	});
+}
+
+/**
  * Operator action: makes sure a user exists, then adds them to the
  * tenant with this slug. A new tenant is created with the user as its
  * owner. An existing membership is left as it is. The first user added
@@ -177,28 +295,7 @@ export async function add_user_to_tenant(
 	},
 ) {
 	const context = await auth.$context;
-	const email = input.email.trim().toLowerCase();
-
-	let user = (await context.internalAdapter.findUserByEmail(email))
-		?.user;
-
-	const user_created = !user;
-
-	if (!user) {
-		if (!input.password)
-			throw new TypeError('A password is required.');
-		user = await context.internalAdapter.createUser(
-			{ email, name: email, emailVerified: false },
-			{ method: 'admin' },
-		);
-		await context.internalAdapter.linkAccount({
-			userId: user.id,
-			providerId: 'credential',
-			accountId: user.id,
-			password: await context.password.hash(input.password),
-		});
-	}
-
+	const { user, user_created } = await ensure_user(auth, input);
 	const instance_admin = await claim_instance_admin(auth, user.id);
 
 	const organization = await context.adapter.findOne<OrganizationRow>(
@@ -227,10 +324,7 @@ export async function add_user_to_tenant(
 
 	const existing = await context.adapter.findOne<MemberRow>({
 		model: 'member',
-		where: [
-			{ field: 'organizationId', value: organization.id },
-			{ field: 'userId', value: user.id },
-		],
+		where: member_of(organization.id, user.id),
 	});
 
 	if (existing) {

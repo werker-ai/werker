@@ -1,8 +1,8 @@
-import { auth } from '#lib/server/db.js';
+import { auth, db } from '#lib/server/db.js';
 import { dev_sign_in } from '#lib/server/dev-sign-in.js';
 import { dev } from '$app/env';
-import { current_user } from '@werkerai/core';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { current_user } from '@werkerai/core';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
@@ -15,6 +15,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	event.locals.user = await current_user(
 		auth(),
+		db,
 		event.request.headers,
 	);
 

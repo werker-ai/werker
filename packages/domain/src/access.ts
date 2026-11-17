@@ -1,7 +1,12 @@
 export type Role = 'owner' | 'admin' | 'member' | 'viewer';
 
-/** Werker's own resources. Members and invitations are Better Auth's. */
+/**
+ * What permissions are about. `member` is Better Auth's (adding people
+ * to a tenant, changing their role, removing them); the rest are
+ * Werker's own.
+ */
 export type Resource =
+	| 'member'
 	| 'agent'
 	| 'workflow'
 	| 'run'
@@ -21,11 +26,37 @@ export type Action =
 /** `action:resource`, for example `update:connection`. */
 export type Permission = `${Action}:${Resource}`;
 
+/**
+ * A tenant's change to what one of its roles may do: a permission the
+ * role's built-in list lacks, or one taken away from it.
+ */
+export type PermissionOverride = {
+	readonly permission: Permission;
+	readonly allowed: boolean;
+};
+
 /** A user's role in one tenant. */
 export type Membership = {
 	readonly tenant_id: string;
 	readonly tenant_name: string;
 	readonly role: Role;
+	/** The tenant's changes to this role's permissions, if any. */
+	readonly overrides?: readonly PermissionOverride[];
+};
+
+/** One role's column in the tenant's permission grid. */
+export type RolePermissions = {
+	readonly role: Role;
+	/** Whether the viewer may change this role's permissions at all. */
+	readonly editable: boolean;
+	readonly permissions: readonly {
+		readonly permission: Permission;
+		readonly allowed: boolean;
+		/** Differs from the role's built-in permissions. */
+		readonly changed: boolean;
+		/** Whether the viewer may switch this one. */
+		readonly editable: boolean;
+	}[];
 };
 
 /** A member of a tenant, for display. */

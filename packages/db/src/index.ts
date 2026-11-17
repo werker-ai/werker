@@ -112,6 +112,12 @@ export {
 	type ScheduleTarget,
 } from './schedules.ts';
 
+export {
+	list_role_overrides,
+	set_role_override,
+	type RoleOverrideRow,
+} from './role-permissions.ts';
+
 export { tenant_id_by_name } from './tenants.ts';
 
 export {

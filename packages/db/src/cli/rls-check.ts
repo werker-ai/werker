@@ -330,6 +330,13 @@ await assert.rejects(
 
 		assert.equal(preset.rowCount, 1);
 
+		const override = await client.query(
+			"INSERT INTO role_permission_overrides (tenant_id, role, permission, allowed) VALUES ($1, 'viewer', 'run:agent', true)",
+			[a.id],
+		);
+
+		assert.equal(override.rowCount, 1);
+
 		// The app role may read and add to these, never change them.
 		const append_only = [
 			'factory_thread_participants',
@@ -344,6 +351,7 @@ await assert.rejects(
 			...append_only,
 			'factory_asks',
 			'factory_presets',
+			'role_permission_overrides',
 		]) {
 			assert.equal(
 				(

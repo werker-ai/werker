@@ -24,6 +24,14 @@ export function auth_options(settings: AuthSettings) {
 		advanced: { database: { generateId: 'uuid' } },
 		// Users are added by an operator for now, not by signing up.
 		emailAndPassword: { enabled: true, disableSignUp: true },
+		// Members are managed through Werker's own checks (core's
+		// access.ts), which apply a tenant's changes to its roles. Better
+		// Auth's HTTP endpoints for the same would skip those.
+		disabledPaths: [
+			'/organization/invite-member',
+			'/organization/remove-member',
+			'/organization/update-member-role',
+		],
 		plugins: [
 			// Instance admins (user role `admin`): above every tenant, they
 			// set what the whole instance shares, such as its sandboxes.

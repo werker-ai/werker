@@ -7,7 +7,7 @@ import {
 	has_permission,
 } from '@werkerai/core';
 import type { Membership, Permission } from '@werkerai/domain';
-import { auth } from './db.ts';
+import { auth, db } from './db.ts';
 
 /**
  * Keeps a live query's stream open only while the session that opened
@@ -29,7 +29,7 @@ export function while_permitted<T>(
 
 	return while_allowed(source, async () => {
 		if (dev_passthrough) return true;
-		const user = await current_user(auth(), headers);
+		const user = await current_user(auth(), db, headers);
 
 		if (!user) {
 			dev_passthrough = dev;

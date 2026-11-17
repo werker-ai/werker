@@ -962,6 +962,23 @@ CREATE POLICY tenant_isolation ON factory_presets
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON factory_presets TO werker_app;
 
+-- A tenant's change to what one of its roles may do. No row means the
+-- role's built-in permission in packages/auth/src/access.ts. The owner
+-- role has no rows: it keeps its built-in permissions.
+CREATE TABLE role_permission_overrides (
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  role text NOT NULL CHECK (role IN ('admin', 'member', 'viewer')),
+  permission text NOT NULL CHECK (btrim(permission) <> ''),
+  allowed boolean NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, role, permission)
+);
+ALTER TABLE role_permission_overrides ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON role_permission_overrides
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON role_permission_overrides TO werker_app;
+
 -- Wake the factory lists when a tenant's factories change.
 CREATE FUNCTION notify_factory_changed() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

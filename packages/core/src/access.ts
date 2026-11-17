@@ -1,22 +1,43 @@
 import {
+	add_tenant_member,
 	add_user_to_tenant,
+	can_grant_role,
 	create_auth,
-	current_user,
+	is_overridable,
+	is_permission,
 	is_role,
 	list_tenant_members,
+	permissions,
+	remove_tenant_member,
 	role_can,
+	role_can_by_default,
+	roles,
+	current_user as session_user,
 	set_active_tenant,
+	set_tenant_member_role,
 	sign_in_email,
 	sign_out,
 	type Auth,
 	type CookieToSet,
 } from '@werkerai/auth';
-import { create_auth_pool, local_auth_url } from '@werkerai/db';
-import type { Membership, Permission } from '@werkerai/domain';
+import {
+	create_auth_pool,
+	list_role_overrides,
+	local_auth_url,
+	set_role_override,
+	type RoleOverrideRow,
+} from '@werkerai/db';
+import type {
+	Membership,
+	Permission,
+	PermissionOverride,
+	Role,
+	RolePermissions,
+} from '@werkerai/domain';
+import type { Database } from './runs.ts';
 
 export {
 	add_user_to_tenant,
-	current_user,
 	is_role,
 	set_active_tenant,
 	sign_in_email,
@@ -69,10 +90,297 @@ export function choose_membership(
 	);
 }
 
-/** Whether a membership's role holds a permission. */
+/**
+ * Whether a membership's role holds a permission, counting the
+ * tenant's changes to that role.
+ */
 export function has_permission(
 	membership: Membership | null,
 	permission: Permission,
 ) {
-	return membership !== null && role_can(membership.role, permission);
+	return (
+		membership !== null &&
+		role_can(membership.role, permission, membership.overrides)
+	);
+}
+
+const overrides_for = (
+	rows: readonly RoleOverrideRow[],
+	role: Role,
+): PermissionOverride[] =>
+	rows.flatMap((row) =>
+		row.role === role && is_permission(row.permission)
+			? [{ permission: row.permission, allowed: row.allowed }]
+			: [],
+	);
+
+/**
+ * The signed-in user, their active tenant and memberships, or null.
+ * Each membership carries its tenant's changes to its role, so
+ * `has_permission` needs no further lookup.
+ */
+export async function current_user(
+	auth: Auth,
+	db: Database,
+	headers: Headers,
+) {
+	const user = await session_user(auth, headers);
+
+	if (!user) return null;
+
+	const memberships: Membership[] = await Promise.all(
+		user.memberships.map(async (membership) => ({
+			...membership,
+			overrides: overrides_for(
+				await list_role_overrides(db, membership.tenant_id),
+				membership.role,
+			),
+		})),
+	);
+
+	return { ...user, memberships };
+}
+
+const role_names = Object.keys(roles).filter(is_role);
+
+/**
+ * Whether `actor` may switch `permission` for `role`: only with
+ * `configure:settings`, never for the top role or their own role, and
+ * only a permission they hold themselves, so nobody grants more than
+ * they have or locks themselves out.
+ */
+function can_edit_permission(
+	actor: Membership,
+	role: Role,
+	permission: Permission,
+) {
+	return (
+		has_permission(actor, 'configure:settings') &&
+		is_overridable(role) &&
+		role !== actor.role &&
+		has_permission(actor, permission)
+	);
+}
+
+/**
+ * What each role may do in the actor's tenant, by resource, and which
+ * of those the actor may change.
+ */
+export async function list_role_permissions(
+	db: Database,
+	actor: Membership,
+): Promise<{
+	resources: typeof permissions;
+	roles: RolePermissions[];
+}> {
+	const rows = await list_role_overrides(db, actor.tenant_id);
+
+	return {
+		resources: permissions,
+		roles: role_names.map((role) => {
+			const overrides = overrides_for(rows, role);
+
+			const cells = permissions
+				.flatMap((group) => group.permissions)
+				.map((permission) => {
+					const allowed = role_can(role, permission, overrides);
+
+					return {
+						permission,
+						allowed,
+						changed:
+							allowed !== role_can_by_default(role, permission),
+						editable: can_edit_permission(actor, role, permission),
+					};
+				});
+
+			return {
+				role,
+				editable: cells.some((cell) => cell.editable),
+				permissions: cells,
+			};
+		}),
+	};
+}
+
+/**
+ * Sets whether a role holds a permission in the actor's tenant. Setting
+ * it to the role's built-in value removes the tenant's change.
+ */
+export async function set_role_permission(
+	db: Database,
+	actor: Membership,
+	input: { role: string; permission: string; allowed: boolean },
+) {
+	const { role, permission, allowed } = input;
+
+	if (!is_role(role) || !is_permission(permission)) {
+		throw new TypeError('Unknown role or permission.');
+	}
+
+	if (!can_edit_permission(actor, role, permission)) {
+		throw new TypeError(
+			`You cannot change ${permission} for ${role}.`,
+		);
+	}
+
+	await set_role_override(
+		db,
+		actor.tenant_id,
+		role,
+		permission,
+		allowed === role_can_by_default(role, permission)
+			? null
+			: allowed,
+	);
+}
+
+/**
+ * Puts back the built-in permissions: for one role, or for every role
+ * when none is given. Changes the actor may not make are left.
+ */
+export async function reset_role_permissions(
+	db: Database,
+	actor: Membership,
+	role?: string,
+) {
+	const rows = await list_role_overrides(db, actor.tenant_id);
+
+	for (const row of rows) {
+		if (role !== undefined && row.role !== role) continue;
+
+		if (!is_role(row.role) || !is_permission(row.permission))
+			continue;
+
+		if (!can_edit_permission(actor, row.role, row.permission))
+			continue;
+		await set_role_override(
+			db,
+			actor.tenant_id,
+			row.role,
+			row.permission,
+			null,
+		);
+	}
+}
+
+/** The roles the actor may give someone, highest first. */
+export function grantable_roles(actor: Membership) {
+	return role_names.filter((role) =>
+		can_grant_role(actor.role, role),
+	);
+}
+
+/**
+ * Adds the person with this email to the actor's tenant. Someone with
+ * no Werker user yet gets one with the password; an existing user's
+ * password is left as it is.
+ */
+export async function add_member(
+	auth: Auth,
+	actor: Membership,
+	input: { email: string; password: string; role: string },
+) {
+	const email = input.email.trim();
+
+	if (!/^[^@\s]+@[^@\s]+$/.test(email)) {
+		throw new TypeError('Enter an email address.');
+	}
+
+	if (
+		!has_permission(actor, 'create:member') ||
+		!is_role(input.role) ||
+		!can_grant_role(actor.role, input.role)
+	) {
+		throw new TypeError(`You cannot add a member as ${input.role}.`);
+	}
+
+	return add_tenant_member(auth, {
+		tenant_id: actor.tenant_id,
+		email,
+		password: input.password,
+		role: input.role,
+	});
+}
+
+/**
+ * The member the actor is about to change. Nobody changes themselves
+ * (so a tenant always keeps an owner: only an owner can change one),
+ * or someone whose role is above their own.
+ */
+async function member_to_change(
+	auth: Auth,
+	actor: Membership,
+	actor_user_id: string,
+	user_id: string,
+	permission: Permission,
+) {
+	const member = (
+		await list_tenant_members(auth, actor.tenant_id)
+	).find((candidate) => candidate.user_id === user_id);
+
+	if (!member) throw new TypeError('No such member.');
+
+	if (user_id === actor_user_id) {
+		throw new TypeError('You cannot change your own membership.');
+	}
+
+	if (
+		!has_permission(actor, permission) ||
+		!can_grant_role(actor.role, member.role)
+	) {
+		throw new TypeError(`You cannot change ${member.email}.`);
+	}
+
+	return member;
+}
+
+/** Changes a member's role in the actor's tenant. */
+export async function change_member_role(
+	auth: Auth,
+	actor: Membership,
+	actor_user_id: string,
+	input: { user_id: string; role: string },
+) {
+	const member = await member_to_change(
+		auth,
+		actor,
+		actor_user_id,
+		input.user_id,
+		'update:member',
+	);
+
+	if (
+		!is_role(input.role) ||
+		!can_grant_role(actor.role, input.role)
+	) {
+		throw new TypeError(
+			`You cannot make ${member.email} ${input.role}.`,
+		);
+	}
+
+	await set_tenant_member_role(
+		auth,
+		actor.tenant_id,
+		member.user_id,
+		input.role,
+	);
+}
+
+/** Removes a member from the actor's tenant. Their user stays. */
+export async function remove_member(
+	auth: Auth,
+	actor: Membership,
+	actor_user_id: string,
+	user_id: string,
+) {
+	const member = await member_to_change(
+		auth,
+		actor,
+		actor_user_id,
+		user_id,
+		'delete:member',
+	);
+
+	await remove_tenant_member(auth, actor.tenant_id, member.user_id);
 }
