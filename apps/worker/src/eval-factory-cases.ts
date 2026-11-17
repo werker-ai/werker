@@ -13,6 +13,8 @@ export type FactoryEvalPhase = {
 	expected: string;
 	/** The exact reply of a specialist, where it differs from `expected`. */
 	replies?: Partial<Record<'first' | 'second', string>>;
+	/** Members in the room who must read the user's message and stay quiet. */
+	quiet?: readonly FactoryEvalMember[];
 	answers: readonly { question: string; answer: string }[];
 };
 
@@ -20,6 +22,8 @@ export type FactoryEvalCase = {
 	name: string;
 	/** Extra responsibilities for each specialist; one specialist by default. */
 	specialists?: readonly string[];
+	/** Members not addressed read along; off unless the case is about it. */
+	listen?: boolean;
 	phases: readonly FactoryEvalPhase[];
 };
 
@@ -116,6 +120,31 @@ export function factory_eval_cases(nonce: string): FactoryEvalCase[] {
 						first: `WORD=${first_word}`,
 						second: `WORD=${second_word}`,
 					},
+					answers: [],
+				},
+			],
+		},
+		{
+			name: 'factory-listening',
+			specialists: ['', ''],
+			listen: true,
+			phases: [
+				{
+					name: 'join-the-room',
+					prompt: 'Everyone: reply with only HERE.',
+					recipients: ['lead', 'first', 'second'],
+					asks: [],
+					expected: 'HERE',
+					answers: [],
+				},
+				{
+					name: 'read-and-stay-quiet',
+					prompt:
+						'Lead only: reply with only READY. This needs nothing from anyone else.',
+					recipients: ['lead'],
+					asks: [],
+					expected: 'READY',
+					quiet: ['first', 'second'],
 					answers: [],
 				},
 			],

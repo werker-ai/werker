@@ -328,6 +328,19 @@ export async function evaluate_factory_phase(
 						Boolean(followup && !roots.has(followup.run_id)),
 					questions_answered:
 						evidence.answers.length === phase.answers.length,
+					// Each must have been given the user's message to read, and
+					// posted nothing.
+					listeners_quiet: (phase.quiet ?? []).every((key) =>
+						evidence.turns.some(
+							(turn) =>
+								turn.listening &&
+								turn.agent_id === input.members[key] &&
+								run_of(turn.run_id)?.status === 'done' &&
+								!evidence.messages.some(
+									(message) => message.run_id === turn.run_id,
+								),
+						),
+					),
 					all_runs_done: evidence.runs.every(
 						(run) => run.status === 'done',
 					),

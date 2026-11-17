@@ -9,6 +9,7 @@ import {
 	list_decisions,
 	run_model_connection,
 	send_factory_message,
+	set_factory_settings,
 	update_factory_member,
 	type Database,
 } from '@werkerai/core';
@@ -83,6 +84,12 @@ export async function run_factory_evals(
 			});
 
 			outcome.factory_id = factory_id;
+			// Members reading along would add turns the other cases do not expect.
+			await set_factory_settings(db, tenant_id, factory_id, {
+				conversation_prompt: '',
+				turn_limit: null,
+				listen: test.listen ?? false,
+			});
 			const factory = await get_factory(db, tenant_id, factory_id);
 
 			const lead = factory?.members.find(
@@ -96,13 +103,16 @@ export async function run_factory_evals(
 					(member) => member.role === 'member',
 				) ?? [];
 
+			// Specialists created alike are matched once each.
+			const unmatched = [...created];
+
 			const specialists = (test.specialists ?? ['']).flatMap(
 				(extra) => {
-					const member = created.find((item) =>
+					const index = unmatched.findIndex((item) =>
 						item.responsibilities.endsWith(extra),
 					);
 
-					return member ? [member] : [];
+					return index < 0 ? [] : unmatched.splice(index, 1);
 				},
 			);
 

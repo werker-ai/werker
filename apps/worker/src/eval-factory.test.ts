@@ -31,6 +31,7 @@ const message = (
 	content,
 	run_id,
 	artifacts: [],
+	opened_room: null,
 	created_at: '2026-01-01T00:00:00Z',
 });
 
@@ -40,11 +41,13 @@ const turn = (
 	message_id: string,
 	parent_run_id: string | null = null,
 	status: FactoryTurn['status'] = 'done',
+	listening = false,
 ): FactoryTurn => ({
 	run_id,
 	agent_id,
 	message_id,
 	parent_run_id,
+	listening,
 	status,
 	needs: null,
 	resumes: 0,
@@ -147,6 +150,7 @@ test('passes when the lead asks the room and reports the replies', async () => {
 		asked: true,
 		lead_followup: true,
 		questions_answered: true,
+		listeners_quiet: true,
 		all_runs_done: true,
 		specialist_replies: true,
 		final_replies: true,
@@ -238,6 +242,57 @@ test('members addressed together each reply for themselves', async () => {
 
 	expect(evidence.error).toBeUndefined();
 	expect(evidence.pass).toBe(true);
+});
+
+test.each([
+	['stays quiet', [], true],
+	['speaks up', [message('m3', 'ada', [], 'Me too', 'a1')], false],
+])('a member reading along that %s', async (_label, extra, pass) => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [
+					message('m1', null, ['lead'], 'Ready?', null),
+					message('m2', 'lead', [], 'READY', 'l1'),
+					...extra,
+				],
+				turns: [
+					turn('l1', 'lead', 'm1'),
+					turn('a1', 'ada', 'm1', null, 'done', true),
+				],
+			},
+			[run('l1', 'lead', 'READY'), run('a1', 'ada', '(quiet)')],
+		),
+		{
+			...asking,
+			asks: [],
+			expected: 'READY',
+			quiet: ['first'],
+		},
+		input(['l1']),
+	);
+
+	expect(evidence.pass).toBe(pass);
+	expect(evidence.checks.listeners_quiet).toBe(pass);
+});
+
+test('a member that was never given the message does not count as quiet', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [
+					message('m1', null, ['lead'], 'Ready?', null),
+					message('m2', 'lead', [], 'READY', 'l1'),
+				],
+				turns: [turn('l1', 'lead', 'm1')],
+			},
+			[run('l1', 'lead', 'READY')],
+		),
+		{ ...asking, asks: [], expected: 'READY', quiet: ['first'] },
+		input(['l1']),
+	);
+
+	expect(evidence.checks.listeners_quiet).toBe(false);
 });
 
 test('answers a specialist question through the decision inbox, once', async () => {
