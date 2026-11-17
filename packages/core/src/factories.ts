@@ -10,6 +10,9 @@ import {
 	insert_factory_thread,
 	list_factory_messages,
 	list_factory_presets,
+	list_factory_thread_participants,
+	list_factory_turns,
+	update_factory_conversation_prompt,
 	upsert_factory_preset,
 	type Db,
 } from '@werkerai/db';
@@ -264,6 +267,7 @@ export function archive_factory_thread(
 		: Promise.resolve(false);
 }
 
+/** A room: its thread, who is in it, its messages and the turns taken. */
 export async function get_factory_thread(
 	db: Db,
 	tenant_id: string,
@@ -278,15 +282,18 @@ export async function get_factory_thread(
 
 	if (!thread) return undefined;
 
-	return {
-		thread,
-		messages: await list_factory_messages(
+	const [participants, messages, turns] = await Promise.all([
+		list_factory_thread_participants(
 			db,
 			tenant_id,
 			factory_id,
 			thread_id,
 		),
-	};
+		list_factory_messages(db, tenant_id, factory_id, thread_id),
+		list_factory_turns(db, tenant_id, factory_id, thread_id),
+	]);
+
+	return { thread, participants, messages, turns };
 }
 
 /** Follow committed product messages; notifications are only wakeups. */
@@ -325,6 +332,10 @@ export async function* follow_factory_thread(
 	}
 }
 
+/**
+ * Posts the user's message to a room. Every member it addresses is
+ * given a turn; nobody else is.
+ */
 export async function send_factory_message(
 	db: Db,
 	tenant_id: string,
@@ -332,51 +343,76 @@ export async function send_factory_message(
 	thread_id: string,
 	input: {
 		content: string;
-		recipient_agent_id: string;
+		recipient_agent_ids: readonly string[];
 		idempotency_key: string;
 	},
 ) {
 	const content = input.content.trim();
 	const idempotency_key = input.idempotency_key.trim();
+	const recipient_ids = [...new Set(input.recipient_agent_ids)];
 
 	if (
 		!is_id(factory_id) ||
 		!is_id(thread_id) ||
-		!is_id(input.recipient_agent_id) ||
+		!recipient_ids.length ||
+		!recipient_ids.every(is_id) ||
 		!content ||
 		!idempotency_key ||
 		idempotency_key.length > 200
 	)
 		throw new TypeError(
-			'A message needs a thread, recipient, content and idempotency key.',
+			'A message needs a thread, at least one recipient, content and an idempotency key.',
 		);
 	const factory = await db_get_factory(db, tenant_id, factory_id);
+	const recipients = [];
 
-	const member = factory?.members.find(
-		(item) => item.agent_id === input.recipient_agent_id,
-	);
+	for (const agent_id of recipient_ids) {
+		const member = factory?.members.find(
+			(item) => item.agent_id === agent_id,
+		);
 
-	if (!member) throw new TypeError('No such factory member.');
+		if (!member) throw new TypeError('No such factory member.');
 
-	const connection_id = await run_model_connection(
-		db,
-		tenant_id,
-		member.model_id,
-	);
+		recipients.push({
+			agent_id,
+			model_id: member.model_id,
+			connection_id: await run_model_connection(
+				db,
+				tenant_id,
+				member.model_id,
+			),
+		});
+	}
 
 	return enqueue_factory_message(
 		db,
 		tenant_id,
 		factory_id,
 		thread_id,
-		{
-			content,
-			recipient_agent_id: input.recipient_agent_id,
-			idempotency_key,
-			connection_id,
-			model_id: member.model_id,
-		},
+		{ content, idempotency_key, recipients },
 	);
+}
+
+/** Sets how a factory's members talk in rooms; blank restores the built-in. */
+export function set_factory_conversation_prompt(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	conversation_prompt: string,
+) {
+	const prompt = conversation_prompt.trim();
+
+	if (prompt.length > 20000)
+		throw new TypeError('The conversation prompt is too long.');
+
+	return is_id(factory_id)
+		? update_factory_conversation_prompt(
+				db,
+				tenant_id,
+				factory_id,
+				prompt || null,
+			)
+		: Promise.resolve(false);
 }
 
 export function list_factory_threads(

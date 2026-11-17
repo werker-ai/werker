@@ -90,7 +90,7 @@ test('rejects malformed identifiers and empty messages', async () => {
 	).resolves.toBeUndefined();
 	await expect(
 		send_factory_message(db, 'tenant', 'bad', 'bad', {
-			recipient_agent_id: agent_id,
+			recipient_agent_ids: [agent_id],
 			content: '',
 			idempotency_key: 'key',
 		}),

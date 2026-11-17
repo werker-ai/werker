@@ -31,6 +31,8 @@ export {
 
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 
+export { factory_conversation_prompt } from '@werkerai/domain';
+
 export {
 	archive_factory_thread,
 	create_factory,
@@ -45,6 +47,7 @@ export {
 	reset_factory_preset,
 	save_factory_preset,
 	send_factory_message,
+	set_factory_conversation_prompt,
 	update_factory_member,
 } from './factories.ts';
 
@@ -55,6 +58,7 @@ export type {
 	FactoryMessage,
 	FactoryPreset,
 	FactoryThread,
+	FactoryTurn,
 } from '@werkerai/domain';
 
 export {
