@@ -26,7 +26,11 @@ export type {
 	ToolDescriptor,
 } from './capabilities.ts';
 
-export { factory_preset, factory_presets } from './factories.ts';
+export {
+	factory_conversation_prompt,
+	factory_preset,
+	factory_presets,
+} from './factories.ts';
 
 export type { JsonValue } from './json.ts';
 
@@ -68,6 +72,9 @@ export type {
 	FactoryThread,
 } from './factories.ts';
 
-export type { FactoryMessage } from './factory-messages.ts';
+export type {
+	FactoryMessage,
+	FactoryTurn,
+} from './factory-messages.ts';
 
 export type { WorkflowRequest } from './workflow-request.ts';

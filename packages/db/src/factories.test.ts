@@ -16,10 +16,14 @@ import { expect, test, vi } from 'vitest';
 
 const input = {
 	content: 'Hello',
-	recipient_agent_id: 'agent',
 	idempotency_key: 'key',
-	connection_id: 'connection',
-	model_id: 'model',
+	recipients: [
+		{
+			agent_id: 'agent',
+			connection_id: 'connection',
+			model_id: 'model',
+		},
+	],
 };
 
 function fake_db(responses: unknown[]) {
@@ -103,9 +107,8 @@ test('thread messages include files from the producing run', async () => {
 		list_factory_messages(db, 'tenant', 'factory', 'thread'),
 	).resolves.toEqual([{ artifacts }]);
 	expect(query.mock.calls[0]?.[0]).toContain(
-		'COALESCE(m.source_run_id',
+		'FROM run_files f WHERE f.run_id = m.run_id',
 	);
-	expect(query.mock.calls[0]?.[0]).toContain('FROM run_files f');
 });
 
 test('standalone member runs are rejected even without active factory work', async () => {
@@ -168,9 +171,10 @@ test('standalone workflows cannot launch factory members', async () => {
 	);
 });
 
-test('member configuration rejects active and reserved work', async () => {
+test('member configuration is refused while the team is working', async () => {
 	const { db, query } = fake_db([
 		{ rows: [{ agent_id: 'agent' }] },
+		{ rows: [] },
 		{ rowCount: 1 },
 	]);
 
@@ -180,12 +184,13 @@ test('member configuration rejects active and reserved work', async () => {
 			model_id: 'model',
 			allowed_tools: [],
 		}),
-	).rejects.toThrow('active work');
-	expect(query.mock.calls[0]?.[0]).toContain('FOR UPDATE OF a');
-	expect(query.mock.calls[1]?.[0]).toContain('factory_delegations');
+	).rejects.toThrow('work in progress');
+	// Dispatch takes the same factory lock before it queues turns.
+	expect(query.mock.calls[1]?.[0]).toContain('FOR UPDATE OF f');
+	expect(query.mock.calls[2]?.[0]).toContain('factory_turns');
 });
 
-test('ordinary agent edits and equipment discard reject reserved work', async () => {
+test('ordinary agent edits and equipment discard are refused while the team is working', async () => {
 	for (const operation of [
 		(db: Db) =>
 			update_agent(db, 'tenant', 'agent', {
@@ -196,12 +201,13 @@ test('ordinary agent edits and equipment discard reject reserved work', async ()
 	]) {
 		const { db, query } = fake_db([
 			{ rows: [{ instructions: 'Help', task: 'Task' }], rowCount: 1 },
+			{ rows: [] },
 			{ rowCount: 1 },
 		]);
 
-		await expect(operation(db)).rejects.toThrow('active work');
+		await expect(operation(db)).rejects.toThrow('work in progress');
 		expect(query.mock.calls[0]?.[0]).toContain('FOR UPDATE');
-		expect(query.mock.calls[1]?.[0]).toContain('d.pause_committed');
+		expect(query.mock.calls[2]?.[0]).toContain('factory_turns');
 	}
 });
 
@@ -230,9 +236,7 @@ test('factory run preferences distinguish standalone and missing members', async
 		await expect(
 			factory_run_allowed_tools(db, 'tenant', 'run'),
 		).resolves.toEqual(expected);
-		expect(query.mock.calls[0]?.[0]).toContain(
-			'request.recipient_agent_id',
-		);
+		expect(query.mock.calls[0]?.[0]).toContain('factory_turns');
 	}
 });
 
@@ -256,83 +260,70 @@ test('archive does not notify when absent', async () => {
 });
 
 test('archived threads reject new messages', async () => {
-	const { db } = fake_db([{ rows: [{ status: 'archived' }] }]);
+	const { db } = fake_db([
+		{ rows: [] },
+		{ rows: [{ status: 'archived' }] },
+	]);
+
 	await expect(
 		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
 	).rejects.toThrow('No open thread');
 });
 
-test('a retry returns the same work without queueing another run', async () => {
+test('a retry returns the same turns without queueing more', async () => {
 	const { db, query } = fake_db([
+		{ rows: [] },
 		{ rows: [{ status: 'open' }] },
 		{
 			rows: [
-				{
-					message_id: 'message',
-					run_id: 'run',
-					content: 'Hello',
-					recipient_agent_id: 'agent',
-				},
+				{ id: 'message', content: 'Hello', recipients: ['agent'] },
 			],
 		},
+		{ rows: [{ run_id: 'run' }] },
 	]);
 
 	await expect(
 		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
-	).resolves.toEqual({ message_id: 'message', run_id: 'run' });
-	expect(query).toHaveBeenCalledTimes(2);
+	).resolves.toEqual({ message_id: 'message', run_ids: ['run'] });
+	expect(query).toHaveBeenCalledTimes(4);
 });
 
-test('rejects reuse of a key with different content', async () => {
+test.each([
+	[
+		'different content',
+		{ content: 'Different', recipients: ['agent'] },
+	],
+	['different members', { content: 'Hello', recipients: ['other'] }],
+])('rejects reuse of a key with %s', async (_label, prior) => {
 	const { db, query } = fake_db([
+		{ rows: [] },
 		{ rows: [{ status: 'open' }] },
-		{
-			rows: [
-				{
-					message_id: 'message',
-					run_id: 'run',
-					content: 'Different',
-					recipient_agent_id: 'agent',
-				},
-			],
-		},
+		{ rows: [{ id: 'message', ...prior }] },
 	]);
 
 	await expect(
 		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
 	).rejects.toThrow('different message');
-	expect(query).toHaveBeenCalledTimes(2);
+	expect(query).toHaveBeenCalledTimes(3);
 });
 
-test('queues the run and message in the same tenant transaction', async () => {
-	const { db, query } = fake_db([
-		{ rows: [{ status: 'open' }] },
-		{ rows: [] },
-		{ rows: [], rowCount: 0 },
-		{
-			rows: [
-				{
-					name: 'Agent',
-					instructions: 'Help',
-					responsibilities: 'Support',
-				},
-			],
-		},
-		{ rows: [{ responsibilities: 'Support' }] },
-		{ rows: [], rowCount: 0 },
-		{ rows: [] },
-		{ rows: [{ id: 'run' }] },
-		{ rows: [{ id: 'message' }] },
-	]);
+test('a message must address at least one member, each once', async () => {
+	for (const recipients of [
+		[],
+		[input.recipients[0]!, input.recipients[0]!],
+	]) {
+		const { db } = fake_db([
+			{ rows: [] },
+			{ rows: [{ status: 'open' }] },
+		]);
 
-	await expect(
-		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
-	).resolves.toEqual({ message_id: 'message', run_id: 'run' });
-	expect(query).toHaveBeenCalledTimes(9);
-	expect(query.mock.calls[7]?.[0]).toContain('INSERT INTO runs');
-	expect(query.mock.calls[8]?.[0]).toContain(
-		'INSERT INTO factory_messages',
-	);
+		await expect(
+			enqueue_factory_message(db, 'tenant', 'factory', 'thread', {
+				...input,
+				recipients,
+			}),
+		).rejects.toThrow('at least one member');
+	}
 });
 
 test('role presets fall back to the built-in until a tenant edits one', async () => {

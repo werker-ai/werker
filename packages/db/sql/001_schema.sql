@@ -776,6 +776,8 @@ CREATE TABLE factories (
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
   name text NOT NULL CHECK (btrim(name) <> ''),
   description text NOT NULL DEFAULT '',
+  -- How members talk in rooms; null means the built-in prompt.
+  conversation_prompt text,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
@@ -811,62 +813,102 @@ CREATE TABLE factory_threads (
 
 ALTER TABLE runs ADD CONSTRAINT runs_tenant_id_id_unique UNIQUE (tenant_id, id);
 
+-- A thread is a room. Its participants are the members who have been
+-- addressed in it; everyone in the room is given its messages.
+CREATE TABLE factory_thread_participants (
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  thread_id uuid NOT NULL,
+  agent_id uuid NOT NULL,
+  PRIMARY KEY (thread_id, agent_id),
+  FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id)
+);
+
+-- One row per message in a room. `recipients` are the members it
+-- addresses: each of them is given a turn. `run_id` is the turn that
+-- wrote an agent's message.
 CREATE TABLE factory_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
   factory_id uuid NOT NULL,
   thread_id uuid NOT NULL,
   author text NOT NULL CHECK (author IN ('user', 'agent')),
-  kind text NOT NULL DEFAULT 'request' CHECK (kind IN ('request', 'reply')),
   author_agent_id uuid,
-  recipient_agent_id uuid,
+  recipients uuid[] NOT NULL DEFAULT '{}',
   content text NOT NULL,
   run_id uuid,
-  source_run_id uuid,
   idempotency_key text,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  CHECK ((author = 'user') = (author_agent_id IS NULL)),
   FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, factory_id, author_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
-  FOREIGN KEY (tenant_id, factory_id, recipient_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
   FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
-  FOREIGN KEY (tenant_id, source_run_id) REFERENCES runs(tenant_id, id),
-  UNIQUE (thread_id, idempotency_key),
-  UNIQUE (run_id, kind)
+  UNIQUE (thread_id, idempotency_key)
 );
+CREATE INDEX factory_messages_thread ON factory_messages(thread_id, created_at);
+CREATE INDEX factory_messages_run ON factory_messages(run_id);
 
--- A lead may delegate once; following up never delegates again.
-ALTER TABLE connections ADD CONSTRAINT connections_tenant_id_id_unique UNIQUE (tenant_id, id);
-CREATE TABLE factory_delegations (
+-- A member's turn: the run that answers `message_id`. `parent_run_id`
+-- is the turn of the member who asked and waits for this reply; it is
+-- null when the user asked. A follow-up turn `continues_run_id` an
+-- earlier turn of the same member and takes over its parent. `wave_id`
+-- is the user message everything started from; turns are counted
+-- against a limit per wave so members cannot ask each other forever.
+CREATE TABLE factory_turns (
+  run_id uuid PRIMARY KEY,
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
   factory_id uuid NOT NULL,
   thread_id uuid NOT NULL,
-  lead_run_id uuid PRIMARY KEY,
-  lead_attempt integer NOT NULL CHECK (lead_attempt > 0),
-  pause_committed boolean NOT NULL DEFAULT false,
-  target_agent_id uuid NOT NULL,
-  task text NOT NULL CHECK (btrim(task) <> ''),
-  target_model_id text NOT NULL,
-  target_connection_id uuid NOT NULL,
-  specialist_run_id uuid UNIQUE,
-  followup_run_id uuid UNIQUE,
-  FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id),
-  FOREIGN KEY (tenant_id, factory_id, target_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
-  FOREIGN KEY (tenant_id, target_connection_id) REFERENCES connections(tenant_id, id),
-  FOREIGN KEY (tenant_id, lead_run_id) REFERENCES runs(tenant_id, id),
-  FOREIGN KEY (tenant_id, specialist_run_id) REFERENCES runs(tenant_id, id),
-  FOREIGN KEY (tenant_id, followup_run_id) REFERENCES runs(tenant_id, id)
+  agent_id uuid NOT NULL,
+  message_id uuid NOT NULL REFERENCES factory_messages(id),
+  parent_run_id uuid REFERENCES factory_turns(run_id),
+  continues_run_id uuid REFERENCES factory_turns(run_id),
+  wave_id uuid NOT NULL,
+  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
+  FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id)
 );
-ALTER TABLE factory_delegations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON factory_delegations
+CREATE INDEX factory_turns_thread ON factory_turns(thread_id);
+CREATE INDEX factory_turns_parent ON factory_turns(parent_run_id);
+CREATE INDEX factory_turns_wave ON factory_turns(wave_id);
+
+-- What a running turn asked of other members. It is recorded while the
+-- turn runs (for one attempt, so a retried turn does not ask twice) and
+-- sent when the turn finishes: `message_id` is the posted message. The
+-- asker gets `followup_run_id` once every asked member has replied.
+-- `room_subject` opens a new room for the ask instead of using this one.
+CREATE TABLE factory_asks (
+  run_id uuid PRIMARY KEY REFERENCES factory_turns(run_id) ON DELETE CASCADE,
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  attempt integer NOT NULL CHECK (attempt > 0),
+  pause_committed boolean NOT NULL DEFAULT false,
+  content text NOT NULL CHECK (btrim(content) <> ''),
+  room_subject text,
+  -- [{ agent_id, model_id, connection_id }]
+  targets jsonb NOT NULL,
+  message_id uuid REFERENCES factory_messages(id),
+  followup_run_id uuid UNIQUE
+);
+
+ALTER TABLE factory_thread_participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE factory_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE factory_turns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE factory_asks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_thread_participants
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-GRANT SELECT, INSERT, UPDATE ON factory_delegations TO werker_app;
-
-ALTER TABLE factory_messages ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON factory_messages
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-GRANT SELECT, INSERT ON factory_messages TO werker_app;
+CREATE POLICY tenant_isolation ON factory_turns
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON factory_asks
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT ON factory_thread_participants, factory_messages, factory_turns TO werker_app;
+GRANT SELECT, INSERT, UPDATE ON factory_asks TO werker_app;
 
 CREATE FUNCTION notify_factory_message() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

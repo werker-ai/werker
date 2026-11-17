@@ -35,7 +35,11 @@ test('answer is accepted only once', async () => {
 	expect(query.mock.calls[0]?.[0]).toContain(
 		"status = 'needs_input' AND resumes = $3",
 	);
-	expect(query).toHaveBeenCalledTimes(1);
+	// An accepted answer also wakes the room the turn is in.
+	expect(query).toHaveBeenCalledTimes(2);
+	expect(query.mock.calls[1]?.[0]).toContain(
+		'factory_messages_changed',
+	);
 	query.mockClear();
 	query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
 	expect(await answer_run(db, 'tenant', 'run', 'stale', 2)).toBe(
@@ -44,7 +48,7 @@ test('answer is accepted only once', async () => {
 	expect(query).toHaveBeenCalledTimes(1);
 });
 
-test('only a successful pause commits the current attempt delegation', async () => {
+test('only a successful pause commits what the current attempt asked', async () => {
 	const query = vi.fn(async (_sql: string, _values?: unknown[]) => ({
 		rowCount: 1,
 	}));

@@ -8,10 +8,10 @@ import {
 } from '../client.ts';
 import {
 	archive_factory_thread,
-	enqueue_factory_message,
 	insert_factory_thread,
 	list_factory_messages,
 } from '../factories.ts';
+import { enqueue_factory_message } from '../factory-rooms.ts';
 import {
 	answer_run,
 	cancel_run,
@@ -275,10 +275,14 @@ await assert.rejects(
 
 		const input = {
 			content: 'Hello',
-			recipient_agent_id: agent_id,
 			idempotency_key: 'retry',
-			connection_id: a_connection.id,
-			model_id: 'test',
+			recipients: [
+				{
+					agent_id,
+					connection_id: a_connection.id,
+					model_id: 'test',
+				},
+			],
 		};
 
 		const first = await enqueue_factory_message(
@@ -298,7 +302,7 @@ await assert.rejects(
 				input,
 			),
 			first,
-			'retry returns the same message and run',
+			'retry returns the same message and turns',
 		);
 		await assert.rejects(
 			enqueue_factory_message(fixture, a.id, factory_id, thread_id, {
@@ -308,26 +312,38 @@ await assert.rejects(
 			/Idempotency key/,
 		);
 
-		const delegation = await client.query(
-			"INSERT INTO factory_delegations (tenant_id, factory_id, thread_id, lead_run_id, target_agent_id, task, target_model_id, target_connection_id, lead_attempt) VALUES ($1, $2, $3, $4, $5, 'Test', 'test', $6, 1)",
-			[
-				a.id,
-				factory_id,
-				thread_id,
-				first.run_id,
-				agent_id,
-				a_connection.id,
-			],
+		const turn_run_id = first.run_ids[0];
+
+		assert.ok(turn_run_id);
+
+		const ask = await client.query(
+			"INSERT INTO factory_asks (run_id, tenant_id, attempt, content, targets) VALUES ($1, $2, 1, 'Test', '[]')",
+			[turn_run_id, a.id],
 		);
 
-		assert.equal(delegation.rowCount, 1);
+		assert.equal(ask.rowCount, 1);
+
+		const preset = await client.query(
+			"INSERT INTO factory_presets (tenant_id, role, name, instructions, responsibilities, model_id) VALUES ($1, 'lead', 'Lead', 'Test', 'Test', 'test')",
+			[a.id],
+		);
+
+		assert.equal(preset.rowCount, 1);
+
+		// The app role may read and add to these, never change them.
+		const append_only = [
+			'factory_thread_participants',
+			'factory_messages',
+			'factory_turns',
+		];
 
 		for (const table of [
 			'factories',
 			'factory_members',
 			'factory_threads',
-			'factory_messages',
-			'factory_delegations',
+			...append_only,
+			'factory_asks',
+			'factory_presets',
 		]) {
 			assert.equal(
 				(
@@ -354,7 +370,7 @@ await assert.rejects(
 				`other tenant cannot see ${table}`,
 			);
 
-			if (table !== 'factory_messages')
+			if (!append_only.includes(table))
 				assert.equal(
 					(
 						await client.query(
@@ -381,8 +397,8 @@ await assert.rejects(
 			/permission denied/,
 		);
 		await refused(
-			'DELETE FROM factory_delegations WHERE lead_run_id = $1',
-			[first.run_id],
+			'DELETE FROM factory_asks WHERE run_id = $1',
+			[turn_run_id],
 			/permission denied/,
 		);
 		await client.query(

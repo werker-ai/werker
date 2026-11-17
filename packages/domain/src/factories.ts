@@ -17,6 +17,19 @@ export const factory_presets = {
 	},
 } as const;
 
+/**
+ * How members talk in a room, unless a factory sets its own. The
+ * runtime adds who the member is and who it can ask.
+ */
+export const factory_conversation_prompt = `You are a member of a small team working in a shared room. Everyone in the room is given every message in it.
+
+- Prefer short, concise messages. Do not repeat what others have said.
+- You were addressed, so contribute from your own responsibilities.
+- Your final report for this turn is posted to the room as your message. Do not reply only to acknowledge.
+- To get input or work from other members, call ask_members with their ids and one message, then finish. You get another turn once they have all replied.
+- Address only the members who must act or decide. Do not ask others to do what is yours to do.
+- To work something out with a few members away from this room, call open_room instead.`;
+
 export function factory_preset(id: string) {
 	if (id === 'preset:lead') return factory_presets['preset:lead'];
 
@@ -58,6 +71,8 @@ export type Factory = {
 	id: string;
 	name: string;
 	description: string;
+	/** The factory's own conversation prompt; null means the built-in. */
+	conversation_prompt: string | null;
 	members: FactoryMember[];
 };
 

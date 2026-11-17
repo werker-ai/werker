@@ -10,7 +10,11 @@ import type {
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
-import { advance_factory_delegation } from './factory-delegations.ts';
+import {
+	commit_factory_ask,
+	notify_factory_turn,
+	settle_factory_turn,
+} from './factory-rooms.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
@@ -89,7 +93,7 @@ export function get_run_for_execution(
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
 			        r.pause, r.resumes,
-			        EXISTS (SELECT 1 FROM factory_messages m WHERE m.run_id = r.id AND m.kind = 'request') AS factory_run,
+			        EXISTS (SELECT 1 FROM factory_turns t WHERE t.run_id = r.id) AS factory_run,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r
 			 JOIN connections c ON c.id = r.connection_id
@@ -160,40 +164,12 @@ export function finish_run(
 		if (updated.rowCount === 1) {
 			const done = outcome.status === 'done';
 
-			const report =
-				done && outcome.result?.trim() ? outcome.result : null;
-
-			// A lead that delegated and then reported nothing still hands
-			// its task to the specialist; only a failed lead does not.
-			const advanced = await advance_factory_delegation(
-				client,
-				tenant_id,
-				run_id,
-				report ??
-					(done
-						? 'The specialist completed without a report.'
-						: 'The specialist run failed without a report.'),
-				!done,
-				report,
-			);
-
-			// Only explicit reports become product messages, never transcripts.
-			if (report && !advanced) {
-				await client.query(
-					`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, kind, author_agent_id, content, run_id)
-					 SELECT tenant_id, factory_id, thread_id, 'agent', 'reply', recipient_agent_id, $2, run_id
-					 FROM factory_messages WHERE run_id = $1 AND kind = 'request'
-					 ON CONFLICT (run_id, kind) DO NOTHING`,
-					[run_id, report],
-				);
-			}
-		}
-
-		if (updated.rowCount === 1) {
-			await client.query(
-				"SELECT pg_notify('factory_messages_changed', thread_id::text) FROM factory_messages WHERE run_id = $1 AND kind = 'request'",
-				[run_id],
-			);
+			// Only an explicit report becomes a room message, never the transcript.
+			await settle_factory_turn(client, tenant_id, run_id, {
+				done,
+				report:
+					done && outcome.result?.trim() ? outcome.result : null,
+			});
 		}
 
 		return updated;
@@ -223,11 +199,8 @@ export function pause_run(
 		);
 
 		if (updated.rowCount === 1) {
-			await client.query(
-				`UPDATE factory_delegations SET pause_committed = true
-				 WHERE lead_run_id = $1 AND lead_attempt = $2 AND specialist_run_id IS NULL`,
-				[run_id, attempt],
-			);
+			await commit_factory_ask(client, run_id, attempt);
+			await notify_factory_turn(client, run_id);
 		}
 
 		return updated;
@@ -249,17 +222,10 @@ export function cancel_run(
 		);
 
 		if (updated.rowCount === 1) {
-			await advance_factory_delegation(
-				client,
-				tenant_id,
-				run_id,
-				'The specialist run was cancelled without a report.',
-				true,
-			);
-			await client.query(
-				"SELECT pg_notify('factory_messages_changed', thread_id::text) FROM factory_messages WHERE run_id = $1 AND kind = 'request'",
-				[run_id],
-			);
+			await settle_factory_turn(client, tenant_id, run_id, {
+				done: false,
+				report: null,
+			});
 		}
 
 		return updated.rowCount === 1;
@@ -285,6 +251,9 @@ export function answer_run(
 			 WHERE id = $1 AND status = 'needs_input' AND resumes = $3`,
 			[run_id, answer, resumes],
 		);
+
+		if (updated.rowCount === 1)
+			await notify_factory_turn(client, run_id);
 
 		return updated.rowCount === 1;
 	});
@@ -396,22 +365,16 @@ export function list_decisions(db: Db, tenant_id: string) {
 			RunDetail & {
 				factory_id: string | null;
 				thread_id: string | null;
-				/** The thread message a factory run answers, not its prompt. */
+				/** The room message a factory turn answers, not its prompt. */
 				request: string | null;
 			}
 		>(
 			`SELECT ${run_summary_columns}, r.model_id, r.result, r.error,
 			        r.pause->>'needs' AS needs, r.resumes,
-			        origin.factory_id, origin.thread_id, origin.request
+			        t.factory_id, t.thread_id, asked.content AS request
 			 FROM runs r
-			 LEFT JOIN LATERAL (
-			   SELECT m.factory_id, m.thread_id, m.content AS request
-			   FROM factory_messages m WHERE m.run_id = r.id AND m.kind = 'request'
-			   UNION ALL
-			   SELECT d.factory_id, d.thread_id, NULL FROM factory_delegations d
-			   WHERE r.id IN (d.lead_run_id, d.specialist_run_id, d.followup_run_id)
-			   LIMIT 1
-			 ) origin ON true
+			 LEFT JOIN factory_turns t ON t.run_id = r.id
+			 LEFT JOIN factory_messages asked ON asked.id = t.message_id
 			 LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
 			 WHERE r.status = 'needs_input' ORDER BY r.queued_at DESC`,
