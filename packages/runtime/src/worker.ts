@@ -616,6 +616,38 @@ async function execute(
 
 							if (room_subject) ask.room_subject = room_subject;
 
+							// The others in the room read what is asked here. One whose
+							// model is unavailable is left out rather than failing the ask.
+							if (room.listen && !room_subject) {
+								const listeners: AskTarget[] = [];
+
+								for (const member of room.members) {
+									if (
+										!room.participants.includes(member.agent_id) ||
+										targets.some(
+											(item) => item.agent_id === member.agent_id,
+										)
+									)
+										continue;
+
+									const connection_id =
+										await factory_model_connection(
+											db,
+											tenant_id,
+											member.model_id,
+										).catch(() => undefined);
+
+									if (connection_id)
+										listeners.push({
+											agent_id: member.agent_id,
+											model_id: member.model_id,
+											connection_id,
+										});
+								}
+
+								ask.listeners = listeners;
+							}
+
 							await request_factory_ask(
 								db,
 								tenant_id,
