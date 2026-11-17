@@ -9,6 +9,7 @@ import {
 	list_decisions,
 	run_model_connection,
 	send_factory_message,
+	update_factory_member,
 	type Database,
 } from '@werkerai/core';
 import { randomUUID } from 'node:crypto';
@@ -68,16 +69,16 @@ export async function run_factory_evals(
 						model_id,
 						allowed_tools: [],
 						responsibilities:
-							'Delegate requested work to the specialist using delegate_work, then finish your initial turn so it can run. Do not solve delegated tasks or ask the user on behalf of the specialist. When its result comes back, finish with exactly the requested result line, without commentary or markdown. Do not delegate again on a follow-up.',
+							'Ask the specialists for requested work with ask_members, then finish your turn so they can reply. Do not solve their tasks or ask the user on their behalf. When their replies come back, finish with exactly the requested result line, without commentary or markdown, and do not ask again.',
 					},
-					{
+					...(test.specialists ?? ['']).map((extra) => ({
 						agent_id: 'preset:member',
-						role: 'member',
+						role: 'member' as const,
 						model_id,
 						allowed_tools: [],
 						responsibilities:
-							'Perform the assigned task. Use finish_step with needs_input for missing information, one question per pause. Retain every previous answer. Use the supplied thread history for recall tasks. Finish with exactly the requested summary, without commentary or markdown.',
-					},
+							`Perform the task you are given yourself; do not ask other members. Use finish_step with needs_input for missing information, one question per pause. Retain every previous answer. Use the room messages for recall tasks. Finish with exactly the requested summary, without commentary or markdown. ${extra}`.trim(),
+					})),
 				],
 			});
 
@@ -88,9 +89,46 @@ export async function run_factory_evals(
 				(member) => member.role === 'lead',
 			);
 
-			const specialist = factory?.members.find(
-				(member) => member.role === 'member',
+			// The team is not listed in creation order: match each
+			// specialist to the responsibilities it was created with.
+			const created =
+				factory?.members.filter(
+					(member) => member.role === 'member',
+				) ?? [];
+
+			const specialists = (test.specialists ?? ['']).flatMap(
+				(extra) => {
+					const member = created.find((item) =>
+						item.responsibilities.endsWith(extra),
+					);
+
+					return member ? [member] : [];
+				},
 			);
+
+			// Specialists are told apart by name in the room.
+			for (const [index, member] of specialists.entries())
+				await update_factory_member(
+					db,
+					tenant_id,
+					factory_id,
+					member.id,
+					{
+						responsibilities: member.responsibilities,
+						model_id: member.model_id,
+						allowed_tools: member.allowed_tools,
+						agent: {
+							name: `Specialist ${index === 0 ? 'A' : 'B'}`,
+							instructions: member.instructions,
+						},
+					},
+				);
+
+			const members = {
+				lead: lead?.agent_id,
+				first: specialists[0]?.agent_id,
+				second: specialists[1]?.agent_id,
+			};
 
 			const thread_id = await create_factory_thread(
 				db,
@@ -99,7 +137,7 @@ export async function run_factory_evals(
 				{ subject: test.name },
 			);
 
-			if (!lead || !specialist || !thread_id)
+			if (!lead || !specialists.length || !thread_id)
 				throw new Error('Could not create the eval factory/thread.');
 
 			outcome.thread_id = thread_id;
@@ -126,10 +164,11 @@ export async function run_factory_evals(
 					thread_id,
 					{
 						content: phase.prompt,
-						recipient_agent_id:
-							phase.recipient === 'lead'
-								? lead.agent_id
-								: specialist.agent_id,
+						recipient_agent_ids: phase.recipients.flatMap((key) => {
+							const id = members[key];
+
+							return id ? [id] : [];
+						}),
 						idempotency_key: `eval:${nonce}:${test.name}:${phase.name}`,
 					},
 				);
@@ -140,9 +179,8 @@ export async function run_factory_evals(
 					{
 						factory_id,
 						thread_id,
-						root_run_id: request.run_id,
-						lead_id: lead.agent_id,
-						member_id: specialist.agent_id,
+						root_run_ids: request.run_ids,
+						members,
 						prior_message_ids:
 							before?.messages.map((message) => message.id) ?? [],
 						timeout_ms: deadline - Date.now(),

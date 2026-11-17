@@ -1,6 +1,5 @@
-import type { FactoryMessage } from '@werkerai/core';
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import type { FactoryMessage, FactoryTurn } from '@werkerai/core';
+import { expect, test, vi } from 'vitest';
 import {
 	factory_eval_cases,
 	type FactoryEvalPhase,
@@ -11,351 +10,382 @@ import {
 	type FactoryEvalRuntime,
 } from './eval-factory-runner.ts';
 
+const members = { lead: 'lead', first: 'ada', second: 'bo' };
+
 type Run = NonNullable<
 	Awaited<ReturnType<FactoryEvalRuntime['run']>>
 >;
 
-type Stage = { messages: FactoryMessage[]; runs: Run[] };
+const message = (
+	id: string,
+	author_agent_id: string | null,
+	recipients: string[],
+	content: string,
+	run_id: string | null,
+): FactoryMessage => ({
+	id,
+	thread_id: 'thread',
+	author: author_agent_id ? 'agent' : 'user',
+	author_agent_id,
+	recipients,
+	content,
+	run_id,
+	artifacts: [],
+	created_at: '2026-01-01T00:00:00Z',
+});
 
-function run(
+const turn = (
+	run_id: string,
+	agent_id: string,
+	message_id: string,
+	parent_run_id: string | null = null,
+	status: FactoryTurn['status'] = 'done',
+): FactoryTurn => ({
+	run_id,
+	agent_id,
+	message_id,
+	parent_run_id,
+	status,
+	needs: null,
+	resumes: 0,
+});
+
+const run = (
 	id: string,
 	agent_id: string,
-	status: Run['status'] = 'done',
-	result = 'RESULT=391',
-): Run {
+	result: string | null,
+	extra: Partial<Run> = {},
+): Run => ({
+	id,
+	agent_id,
+	status: 'done',
+	resumes: 0,
+	needs: null,
+	result,
+	error: null,
+	...extra,
+});
+
+/** A room in one fixed state, as the eval sees it. */
+function runtime(
+	room: { messages: FactoryMessage[]; turns: FactoryTurn[] },
+	runs: Run[],
+	extra: Partial<FactoryEvalRuntime> = {},
+): FactoryEvalRuntime {
 	return {
-		id,
-		agent_id,
-		status,
-		result,
-		error: null,
-		needs: null,
-		resumes: 0,
+		thread: async () => room,
+		run: async (id) => runs.find((item) => item.id === id),
+		decisions: async () => [],
+		answer: async () => true,
+		cancel: async () => true,
+		...extra,
 	};
 }
 
-function message(
-	id: string,
-	run_id: string,
-	author_agent_id: string | null,
-	recipient_agent_id: string | null,
-	content = '',
-	source_run_id: string | null = null,
-): FactoryMessage {
-	return {
-		id,
-		thread_id: 'thread',
-		author: author_agent_id ? 'agent' : 'user',
-		author_agent_id,
-		recipient_agent_id,
-		content,
-		run_id,
-		source_run_id,
-		terminal_status: null,
-		artifacts: [],
-		created_at: '2026-01-01T00:00:00Z',
-	};
-}
-
-const initial = [
-	message('request', 'root', null, 'lead'),
-	message('initial-reply', 'root', 'lead', null, 'Delegated'),
-	message('delegation', 'specialist', 'lead', 'member'),
-];
-
-function complete(result = 'RESULT=391'): Stage {
-	return {
-		messages: [
-			...initial,
-			message(
-				'followup-request',
-				'followup',
-				'member',
-				'lead',
-				result,
-				'specialist',
-			),
-			message('final-reply', 'followup', 'lead', null, result),
-		],
-		runs: [
-			run('root', 'lead'),
-			run('specialist', 'member', 'done', result),
-			run('followup', 'lead', 'done', result),
-		],
-	};
-}
-
-function question(needs: string, resumes: number): Stage {
-	return {
-		messages: initial,
-		runs: [
-			run('root', 'lead'),
-			{
-				...run('specialist', 'member', 'needs_input', ''),
-				needs,
-				resumes,
-			},
-		],
-	};
-}
-
-function fixture(stages: Stage[]) {
-	let index = -1;
-	let current = stages[0]!;
-
-	const answered: { id: string; answer: string; resumes: number }[] =
-		[];
-
-	const cancelled: string[] = [];
-
-	const runtime: FactoryEvalRuntime = {
-		async thread() {
-			current = stages[Math.min(++index, stages.length - 1)]!;
-
-			return { messages: current.messages };
-		},
-		async run(id) {
-			return current.runs.find((item) => item.id === id);
-		},
-		async decisions() {
-			return current.runs
-				.filter((item) => item.status === 'needs_input')
-				.map((item) => ({
-					id: item.id,
-					resumes: item.resumes,
-					factory_id: 'factory',
-					thread_id: 'thread',
-				}));
-		},
-		async answer(id, answer, resumes) {
-			answered.push({ id, answer, resumes });
-
-			return true;
-		},
-		async cancel(id) {
-			cancelled.push(id);
-
-			return true;
-		},
-	};
-
-	return { runtime, answered, cancelled };
-}
-
-const options = {
+const input = (root_run_ids: string[]) => ({
 	factory_id: 'factory',
 	thread_id: 'thread',
-	root_run_id: 'root',
-	lead_id: 'lead',
-	member_id: 'member',
+	root_run_ids,
+	members,
 	prior_message_ids: [],
-	timeout_ms: 1000,
-	poll_ms: 0,
+	timeout_ms: 200,
+	poll_ms: 1,
+});
+
+const asking: FactoryEvalPhase = {
+	name: 'ask',
+	prompt: 'Ask',
+	recipients: ['lead'],
+	asks: ['first', 'second'],
+	expected: 'RESULT=a|b',
+	replies: { first: 'WORD=a', second: 'WORD=b' },
+	answers: [],
 };
 
-const cases = factory_eval_cases('nonce');
-const calculation = cases[0]!.phases[0]!;
-const qa = cases[1]!.phases[0]!;
+// The lead is addressed, asks both specialists, and reports their replies.
+const asked_room = () => ({
+	messages: [
+		message('m1', null, ['lead'], 'Ask', null),
+		message('m2', 'lead', [], 'Asking.', 'l1'),
+		message('m3', 'lead', ['ada', 'bo'], 'Codewords?', 'l1'),
+		message('m4', 'ada', ['lead'], 'WORD=a', 'a1'),
+		message('m5', 'bo', ['lead'], 'WORD=b', 'b1'),
+		message('m6', 'lead', [], 'RESULT=a|b', 'l2'),
+	],
+	turns: [
+		turn('l1', 'lead', 'm1'),
+		turn('a1', 'ada', 'm3', 'l1'),
+		turn('b1', 'bo', 'm3', 'l1'),
+		turn('l2', 'lead', 'm3'),
+	],
+});
 
-function evaluate(
-	runtime: FactoryEvalRuntime,
-	phase: FactoryEvalPhase = calculation,
-) {
-	return evaluate_factory_phase(runtime, phase, options);
-}
+const asked_runs = () => [
+	run('l1', 'lead', 'Asking.'),
+	run('a1', 'ada', 'WORD=a'),
+	run('b1', 'bo', 'WORD=b'),
+	run('l2', 'lead', 'RESULT=a|b'),
+];
 
-await test('requires real specialist and follow-up run identities and a published result', async () => {
-	const { runtime } = fixture([complete()]);
-	const result = await evaluate(runtime);
-	assert.equal(result.pass, true);
-	assert.equal(result.checks.lead_followup, true);
-	assert.deepEqual(
-		result.runs.map((item) => item.id),
-		['root', 'specialist', 'followup'],
+test('cases use a fresh nonce for every value a model could guess', () => {
+	const text = JSON.stringify(factory_eval_cases('nonce-1'));
+
+	for (const word of ['cedar', 'heron', 'orchid', 'maple', 'birch'])
+		expect(text).toContain(`${word}-nonce-1`);
+});
+
+test('passes when the lead asks the room and reports the replies', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(asked_room(), asked_runs()),
+		asking,
+		input(['l1']),
 	);
-});
 
-await test('answers separate specialist pauses through the inbox with their observed generation', async () => {
-	const first = question('What is the project code?', 0);
-
-	const { runtime, answered } = fixture([
-		first,
-		first,
-		question('What is the delivery code?', 1),
-		complete(qa.expected),
-	]);
-
-	const result = await evaluate(runtime, qa);
-	assert.equal(result.pass, true);
-	assert.deepEqual(answered, [
-		{ id: 'specialist', answer: 'cedar-nonce', resumes: 0 },
-		{ id: 'specialist', answer: 'heron-nonce', resumes: 1 },
-	]);
-});
-
-await test('fails when the first answer is lost from the specialist/final result', async () => {
-	const { runtime } = fixture([
-		question('project code?', 0),
-		question('delivery code?', 1),
-		complete('RESULT=heron-nonce'),
-	]);
-
-	const result = await evaluate(runtime, qa);
-	assert.equal(result.pass, false);
-	assert.equal(result.checks.specialist_result, false);
-});
-
-await test('correct text from an initial lead reply is not delegation', async () => {
-	const { runtime } = fixture([
-		{
-			messages: [
-				message('request', 'root', null, 'lead'),
-				message('reply', 'root', 'lead', null, calculation.expected),
-			],
-			runs: [run('root', 'lead')],
-		},
-	]);
-
-	const result = await evaluate_factory_phase(runtime, calculation, {
-		...options,
-		timeout_ms: 10,
+	expect(evidence.error).toBeUndefined();
+	expect(evidence.pass).toBe(true);
+	expect(evidence.checks).toEqual({
+		asked: true,
+		lead_followup: true,
+		questions_answered: true,
+		all_runs_done: true,
+		specialist_replies: true,
+		final_replies: true,
 	});
-
-	assert.equal(result.pass, false);
-	assert.match(result.error!, /Timed out/);
 });
 
-await test('questions from the lead do not count as specialist Q&A', async () => {
-	const { runtime, answered } = fixture([
+test('a lead that answers without asking does not pass', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [
+					message('m1', null, ['lead'], 'Ask', null),
+					message('m2', 'lead', [], 'RESULT=a|b', 'l1'),
+				],
+				turns: [turn('l1', 'lead', 'm1')],
+			},
+			[run('l1', 'lead', 'RESULT=a|b')],
+		),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.pass).toBe(false);
+	expect(evidence.error).toContain('without asking');
+});
+
+test('asking only some of the members fails the asked check', async () => {
+	const room = asked_room();
+
+	room.messages[2] = message(
+		'm3',
+		'lead',
+		['ada'],
+		'Codewords?',
+		'l1',
+	);
+	room.turns = room.turns.filter((item) => item.run_id !== 'b1');
+	room.messages = room.messages.filter((item) => item.id !== 'm5');
+
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			room,
+			asked_runs().filter((item) => item.id !== 'b1'),
+		),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.pass).toBe(false);
+	expect(evidence.error).toContain('asked');
+});
+
+test('a wrong specialist reply fails even when the lead reports the right line', async () => {
+	const runs = asked_runs();
+
+	runs[1] = run('a1', 'ada', 'WORD=wrong');
+
+	const evidence = await evaluate_factory_phase(
+		runtime(asked_room(), runs),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.pass).toBe(false);
+	expect(evidence.error).toContain('specialist_replies');
+});
+
+test('members addressed together each reply for themselves', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [
+					message('m1', null, ['ada', 'bo'], 'Words?', null),
+					message('m2', 'ada', [], 'WORD=a', 'a1'),
+					message('m3', 'bo', [], 'WORD=b', 'b1'),
+				],
+				turns: [turn('a1', 'ada', 'm1'), turn('b1', 'bo', 'm1')],
+			},
+			[run('a1', 'ada', 'WORD=a'), run('b1', 'bo', 'WORD=b')],
+		),
 		{
-			messages: [initial[0]!],
-			runs: [
-				{
-					...run('root', 'lead', 'needs_input'),
-					needs: 'project code?',
-				},
-			],
+			...asking,
+			recipients: ['first', 'second'],
+			asks: [],
+			expected: '',
 		},
-	]);
+		input(['a1', 'b1']),
+	);
 
-	assert.equal((await evaluate(runtime, qa)).pass, false);
-	assert.equal(answered.length, 0);
+	expect(evidence.error).toBeUndefined();
+	expect(evidence.pass).toBe(true);
 });
 
-await test('combined questions and a missing inbox entry fail without answering', async () => {
-	const combined = fixture([
-		question('project code and delivery code?', 0),
-	]);
-
-	assert.match(
-		(await evaluate(combined.runtime, qa)).error!,
-		/combined/,
-	);
-	assert.equal(combined.answered.length, 0);
-	const missing = fixture([question('project code?', 0)]);
-	missing.runtime.decisions = async () => [];
-	assert.match(
-		(await evaluate(missing.runtime, qa)).error!,
-		/decision inbox/,
-	);
-	assert.equal(missing.answered.length, 0);
-});
-
-await test('a stale/rejected answer is a failure rather than an observed answer', async () => {
-	const { runtime } = fixture([question('project code?', 0)]);
-	runtime.answer = async () => false;
-	const result = await evaluate(runtime, qa);
-	assert.match(result.error!, /rejected/);
-	assert.equal(result.answers.length, 0);
-});
-
-await test('duplicate delegation, failed runs and wrong final results fail', async () => {
-	const duplicate = complete();
-	duplicate.messages.push({ ...initial[2]!, id: 'duplicate' });
-	assert.match(
-		(await evaluate(fixture([duplicate]).runtime)).error!,
-		/Duplicate/,
-	);
-	const failed = complete();
-	failed.runs[1] = {
-		...failed.runs[1]!,
-		status: 'failed',
-		error: 'provider failure',
-	};
-	assert.match(
-		(await evaluate(fixture([failed]).runtime)).error!,
-		/provider failure/,
-	);
-	const wrong = complete();
-	wrong.runs[2] = { ...wrong.runs[2]!, result: 'RESULT=392' };
-	assert.equal(
-		(await evaluate(fixture([wrong]).runtime)).checks.final_result,
-		false,
-	);
-});
-
-await test('requires both Q&A pauses even if the model guesses the expected result', async () => {
-	const result = await evaluate(
-		fixture([complete(qa.expected)]).runtime,
-		qa,
-	);
-
-	assert.equal(result.pass, false);
-	assert.equal(result.checks.questions_answered, false);
-});
-
-await test('recall prompt does not leak its answer and old replies cannot satisfy a new phase', async () => {
-	const recall = cases[2]!.phases[1]!;
-	assert.equal(recall.prompt.includes('orchid-nonce'), false);
-	assert.ok(cases[2]!.phases[0]!.prompt.includes('orchid-nonce'));
-	assert.ok(
-		qa.answers.every((answer) => !qa.prompt.includes(answer.answer)),
-	);
-	const old = complete(recall.expected);
-
-	const { runtime } = fixture([
-		{
-			messages: [
-				...old.messages,
-				message('new-request', 'new-root', null, 'lead'),
-			],
-			runs: [...old.runs, run('new-root', 'lead')],
-		},
-	]);
-
-	const result = await evaluate_factory_phase(runtime, recall, {
-		...options,
-		root_run_id: 'new-root',
-		prior_message_ids: old.messages.map((item) => item.id),
-		timeout_ms: 10,
-	});
-
-	assert.equal(result.pass, false);
-});
-
-await test('cleanup stops newly queued follow-ups but leaves completed runs alone', async () => {
-	const first = question('project code?', 0);
-	const second = complete();
-	second.runs[1] = { ...second.runs[1]!, status: 'cancelled' };
-	second.runs[2] = { ...second.runs[2]!, status: 'queued' };
-
-	const third = {
-		...second,
-		runs: second.runs.map((item) => ({
-			...item,
-			status: 'cancelled' as const,
-		})),
+test('answers a specialist question through the decision inbox, once', async () => {
+	const room = {
+		messages: [
+			message('m1', null, ['lead'], 'Ask', null),
+			message('m3', 'lead', ['ada'], 'Get the code', 'l1'),
+		],
+		turns: [
+			turn('l1', 'lead', 'm1'),
+			turn('a1', 'ada', 'm3', 'l1', 'needs_input'),
+		],
 	};
 
-	const { runtime, cancelled } = fixture([first, second, third]);
-	await stop_factory_eval(runtime);
-	assert.deepEqual(cancelled, ['specialist', 'followup']);
+	const answer = vi.fn(async () => true);
+
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			room,
+			[
+				run('l1', 'lead', 'Asking.'),
+				run('a1', 'ada', null, {
+					status: 'needs_input',
+					needs: 'What is the project code?',
+					resumes: 2,
+				}),
+			],
+			{
+				answer,
+				decisions: async () => [
+					{
+						id: 'a1',
+						factory_id: 'factory',
+						thread_id: 'thread',
+						resumes: 2,
+					},
+				],
+			},
+		),
+		{
+			...asking,
+			asks: ['first'],
+			answers: [{ question: 'project code', answer: 'cedar' }],
+		},
+		input(['l1']),
+	);
+
+	// The room never moves on in this fixture, so the phase times out,
+	// having answered the one pause it saw exactly once.
+	expect(answer).toHaveBeenCalledExactlyOnceWith('a1', 'cedar', 2);
+	expect(evidence.answers).toHaveLength(1);
+	expect(evidence.error).toContain('Timed out');
 });
 
-await test('cleanup reports failure if work keeps running', async () => {
-	const { runtime } = fixture([question('project code?', 0)]);
-	await assert.rejects(
-		stop_factory_eval(runtime),
-		/could not confirm/,
+test.each([
+	['an unexpected question', 'What colour?', 'Unexpected question'],
+	[
+		'combined questions',
+		'What are the project code and delivery code?',
+		'combined',
+	],
+])('%s fails the phase', async (_label, needs, error) => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [
+					message('m1', null, ['lead'], 'Ask', null),
+					message('m3', 'lead', ['ada'], 'Get the codes', 'l1'),
+				],
+				turns: [
+					turn('l1', 'lead', 'm1'),
+					turn('a1', 'ada', 'm3', 'l1', 'needs_input'),
+				],
+			},
+			[
+				run('l1', 'lead', 'Asking.'),
+				run('a1', 'ada', null, { status: 'needs_input', needs }),
+			],
+		),
+		{
+			...asking,
+			asks: ['first'],
+			answers: [
+				{ question: 'project code', answer: 'cedar' },
+				{ question: 'delivery code', answer: 'heron' },
+			],
+		},
+		input(['l1']),
 	);
+
+	expect(evidence.pass).toBe(false);
+	expect(evidence.error).toContain(error);
+});
+
+test('a question from the lead fails the phase', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [message('m1', null, ['lead'], 'Ask', null)],
+				turns: [turn('l1', 'lead', 'm1', null, 'needs_input')],
+			},
+			[
+				run('l1', 'lead', null, {
+					status: 'needs_input',
+					needs: 'What is the project code?',
+				}),
+			],
+		),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.error).toContain('not the lead');
+});
+
+test('a failed turn fails the phase with its error', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [message('m1', null, ['lead'], 'Ask', null)],
+				turns: [turn('l1', 'lead', 'm1', null, 'failed')],
+			},
+			[run('l1', 'lead', null, { status: 'failed', error: 'boom' })],
+		),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.error).toContain('boom');
+});
+
+test('cleanup stops follow-ups that stopping a member queues', async () => {
+	const rounds = [
+		[turn('a1', 'ada', 'm3', 'l1', 'running')],
+		[turn('l2', 'lead', 'm3', null, 'queued')],
+		[],
+	];
+
+	const cancel = vi.fn(async () => true);
+
+	await stop_factory_eval(
+		runtime({ messages: [], turns: [] }, [], {
+			thread: async () => ({
+				messages: [],
+				turns: rounds.shift() ?? [],
+			}),
+			cancel,
+		}),
+	);
+	expect(cancel.mock.calls).toEqual([['a1'], ['l2']]);
 });
