@@ -7,45 +7,25 @@ import { auth, db } from '#lib/server/db.js';
 import { command, getRequestEvent, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
+	change_member_role,
+	add_member as core_add_member,
 	allow_all_models as core_allow_all_models,
 	check_models as core_check_models,
+	remove_member as core_remove_member,
+	reset_role_permissions as core_reset_role_permissions,
 	set_allowed_models as core_set_allowed_models,
+	set_role_permission as core_set_role_permission,
 	get_instance_settings,
 	get_usage_overview,
+	grantable_roles,
 	has_permission,
 	list_members,
+	list_role_permissions,
 	list_tenant_connections,
 	list_tenant_models,
 	update_instance_settings,
 } from '@werkerai/core';
-import type {
-	Action,
-	Permission,
-	Resource,
-	Role,
-} from '@werkerai/domain';
 import * as v from 'valibot';
-
-const roles: Role[] = ['owner', 'admin', 'member', 'viewer'];
-
-const resources: Resource[] = [
-	'agent',
-	'workflow',
-	'run',
-	'connection',
-	'settings',
-	'audit',
-	'billing',
-];
-
-const actions: Action[] = [
-	'view',
-	'create',
-	'update',
-	'delete',
-	'run',
-	'configure',
-];
 
 const admin_membership = () =>
 	require_permission(getRequestEvent(), 'configure:settings', {
@@ -65,32 +45,118 @@ export const get_usage = query(
 	},
 );
 
-/** What each role may do with each resource, for display. */
-export const get_permission_matrix = query(() => {
+/** A use case's TypeError is the caller's mistake: a 400 with its message. */
+async function checked<T>(work: () => Promise<T>) {
+	try {
+		return await work();
+	} catch (failure) {
+		if (failure instanceof TypeError) error(400, failure.message);
+		throw failure;
+	}
+}
+
+/**
+ * What each role may do with each resource in this tenant, and which
+ * of those the viewer may change.
+ */
+export const get_permission_matrix = query(() =>
+	list_role_permissions(db, admin_membership()),
+);
+
+/** Switches one permission of one role in this tenant. */
+export const set_role_permission = command(
+	v.object({
+		role: v.string(),
+		permission: v.string(),
+		allowed: v.boolean(),
+	}),
+	async (change) => {
+		const membership = admin_membership();
+		await checked(() =>
+			core_set_role_permission(db, membership, change),
+		);
+		void get_permission_matrix().refresh();
+	},
+);
+
+/** Puts back a role's built-in permissions, or every role's. */
+export const reset_role_permissions = command(
+	v.optional(v.string()),
+	async (role) => {
+		const membership = admin_membership();
+		await core_reset_role_permissions(db, membership, role);
+		void get_permission_matrix().refresh();
+	},
+);
+
+/**
+ * Members of the active tenant, oldest first, with what the viewer may
+ * do to them.
+ */
+export const get_members = query(async () => {
 	const membership = admin_membership();
 
 	return {
-		roles,
-		matrix: resources.map((resource) => ({
-			resource,
-			roles: roles.map((role) => ({
-				role,
-				actions: actions.filter((action) =>
-					has_permission(
-						{ ...membership, role },
-						`${action}:${resource}` satisfies Permission,
-					),
-				),
-			})),
-		})),
+		members: await list_members(auth(), membership.tenant_id),
+		/** Roles the viewer may give, and whose holders they may change. */
+		grantable: grantable_roles(membership),
+		can_add: has_permission(membership, 'create:member'),
+		can_change_role: has_permission(membership, 'update:member'),
+		can_remove: has_permission(membership, 'delete:member'),
 	};
 });
 
-/** Members of the active tenant, oldest first. */
-export const get_members = query(() => {
+/** The signed-in admin's membership and user ID. */
+function acting_admin() {
 	const membership = admin_membership();
+	// admin_membership refuses a request with no user.
+	const user_id = getRequestEvent().locals.user?.id ?? '';
 
-	return list_members(auth(), membership.tenant_id);
+	return { membership, user_id };
+}
+
+/**
+ * Adds a person to this tenant. Someone without a Werker user gets one
+ * with this password. Says whether a user was created.
+ */
+export const add_member = command(
+	v.object({
+		email: v.pipe(v.string(), v.maxLength(320)),
+		password: v.pipe(v.string(), v.maxLength(128)),
+		role: v.string(),
+	}),
+	async (input) => {
+		const { membership } = acting_admin();
+
+		const added = await checked(() =>
+			core_add_member(auth(), membership, input),
+		);
+
+		void get_members().refresh();
+
+		return { user_created: added.user_created };
+	},
+);
+
+/** Changes a member's role in this tenant. */
+export const set_member_role = command(
+	v.object({ user_id: v.string(), role: v.string() }),
+	async (input) => {
+		const { membership, user_id } = acting_admin();
+		await checked(() =>
+			change_member_role(auth(), membership, user_id, input),
+		);
+		void get_members().refresh();
+	},
+);
+
+/** Removes a member from this tenant. */
+export const remove_member = command(v.string(), async (target) => {
+	const { membership, user_id } = acting_admin();
+	await checked(() =>
+		core_remove_member(auth(), membership, user_id, target),
+	);
+	void get_members().refresh();
 });
 
 /** Model provider connections of the active tenant (no secrets). */
@@ -108,16 +174,6 @@ const model_admin = () =>
 	require_permission(getRequestEvent(), 'update:connection', {
 		redirect_to_sign_in: false,
 	});
-
-/** A use case's TypeError is the caller's mistake: a 400 with its message. */
-async function checked<T>(work: () => Promise<T>) {
-	try {
-		return await work();
-	} catch (failure) {
-		if (failure instanceof TypeError) error(400, failure.message);
-		throw failure;
-	}
-}
 
 /**
  * Every chat model the tenant's connections offer, whether its key can

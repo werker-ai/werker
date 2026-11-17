@@ -648,7 +648,37 @@ export const admin_copy = {
 	tools: 'Tools',
 	tools_description: 'Every run in this tenant can use these.',
 	roles: 'Roles',
-	roles_description: 'What each role can do in this tenant.',
+	roles_description:
+		'What each role can do in this tenant. Switch a permission on or off for a role; a dashed outline marks a change from the built-in permissions.',
+	roles_limits:
+		'Owner keeps every permission. You can change only permissions you hold yourself, and not your own role’s.',
+	roles_reset: 'Reset to built-in',
+	roles_reset_done: 'Built-in permissions restored.',
+	permission_label: (
+		action: string,
+		resource: string,
+		role: string,
+	) => `${role}: ${action} ${resource}`,
+	add_member: 'Add member',
+	add_member_description:
+		'They can sign in with this email and password straight away. Werker sends no email, so pass the password on yourself.',
+	password: 'Password',
+	password_hint:
+		'At least 8 characters. Ignored when this person already has a Werker account: they keep their own password.',
+	adding: 'Adding…',
+	add: 'Add',
+	member_added: (email: string) => `Added ${email}.`,
+	member_added_existing: (email: string) =>
+		`Added ${email}. They already had an account, so their password is unchanged.`,
+	change_role: 'Change role',
+	role_changed: (email: string, role: string) =>
+		`${email} is now ${role}.`,
+	remove_member: 'Remove from tenant',
+	remove_member_title: (email: string) => `Remove ${email}?`,
+	remove_member_description:
+		'They lose access to this tenant. Their account and what they made here stay.',
+	remove: 'Remove',
+	member_removed: (email: string) => `Removed ${email}.`,
 	resource: 'Resource',
 	you: 'You',
 	email: 'Email',
@@ -684,7 +714,9 @@ export const admin_copy = {
 		`${provider}: check failed: ${reason}`,
 	check_now: 'Check now',
 	checking: 'Checking…',
-	allow_all: 'Allow all',
+	all_on: 'All on',
+	all_off: 'All off',
+	none_allowed: 'Switch on at least one model to save.',
 	save: 'Save',
 	saving: 'Saving…',
 	cancel: 'Cancel',

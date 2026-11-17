@@ -1,0 +1,271 @@
+<script lang="ts">
+	import {
+		add_member,
+		remove_member,
+		set_member_role,
+	} from '#lib/admin.remote.js';
+	import {
+		DataTable,
+		type Column,
+		type RowAction,
+	} from '#lib/components/data-table/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import { failure_message } from '#lib/failure-message.js';
+	import { admin_copy } from '#lib/messaging.js';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import type { Role, TenantMember } from '@werkerai/domain';
+	import { toast } from 'svelte-sonner';
+
+	type Props = {
+		/** The tenant's members and what the viewer may do to them. */
+		access: {
+			members: readonly TenantMember[];
+			/** Roles the viewer may give, and whose holders they may change. */
+			grantable: readonly Role[];
+			can_add: boolean;
+			can_change_role: boolean;
+			can_remove: boolean;
+		};
+		/** The viewer's own email: nobody changes their own membership. */
+		email: string;
+	};
+
+	let { access, email }: Props = $props();
+
+	const { members, grantable, can_add, can_change_role, can_remove } =
+		$derived(access);
+
+	const date = (value: string) =>
+		new Date(value).toLocaleDateString(undefined, {
+			dateStyle: 'medium',
+		});
+
+	const columns: Column<TenantMember>[] = [
+		{
+			key: 'email',
+			label: admin_copy.email,
+			text: (member) => member.email,
+			sort: (member) => member.email,
+		},
+		{
+			key: 'role',
+			label: admin_copy.role,
+			sort: (member) => member.role,
+			filter: (member) => member.role,
+		},
+		{
+			key: 'joined',
+			label: admin_copy.joined,
+			sort: (member) => Date.parse(member.joined_at),
+			text: (member) => date(member.joined_at),
+			class: 'hidden text-end sm:table-cell',
+			cell_class: 'text-muted-foreground',
+		},
+	];
+
+	/** Runs a change and says how it went. */
+	async function report(work: () => Promise<void>, done: string) {
+		try {
+			await work();
+			toast.success(done);
+		} catch (failure) {
+			toast.error(failure_message(failure));
+		}
+	}
+
+	// The server refuses the same: yourself, and roles above your own.
+	const changeable = (member: TenantMember) =>
+		member.email !== email && grantable.includes(member.role);
+
+	const row_actions = (member: TenantMember): RowAction[] => [
+		{
+			label: admin_copy.copy_email,
+			run: () => navigator.clipboard.writeText(member.email),
+		},
+		...(can_change_role && changeable(member)
+			? [
+					{
+						label: admin_copy.change_role,
+						items: grantable.map((role) => ({
+							label: role,
+							disabled: role === member.role,
+							run: () =>
+								report(
+									() =>
+										set_member_role({
+											user_id: member.user_id,
+											role,
+										}),
+									admin_copy.role_changed(member.email, role),
+								),
+						})),
+					},
+				]
+			: []),
+		...(can_remove && changeable(member)
+			? [
+					{
+						label: admin_copy.remove_member,
+						destructive: true,
+						confirm: {
+							title: admin_copy.remove_member_title(member.email),
+							description: admin_copy.remove_member_description,
+							action: admin_copy.remove,
+						},
+						run: () =>
+							report(
+								() => remove_member(member.user_id),
+								admin_copy.member_removed(member.email),
+							),
+					},
+				]
+			: []),
+	];
+
+	// The lowest role that can do work, when the viewer may give it.
+	const first_role = (): Role =>
+		grantable.includes('member')
+			? 'member'
+			: (grantable.at(-1) ?? 'viewer');
+
+	const blank = () => ({
+		email: '',
+		password: '',
+		role: first_role(),
+	});
+
+	let adding = $state(false);
+	let draft = $state(blank());
+	let problem = $state<string | null>(null);
+
+	async function add(event: SubmitEvent) {
+		event.preventDefault();
+		problem = null;
+
+		try {
+			const { user_created } = await add_member(draft);
+			const added = draft.email.trim();
+
+			toast.success(
+				user_created
+					? admin_copy.member_added(added)
+					: admin_copy.member_added_existing(added),
+			);
+			adding = false;
+			draft = blank();
+		} catch (failure) {
+			problem = failure_message(failure);
+		}
+	}
+</script>
+
+<div class="overflow-hidden rounded-xl border bg-card">
+	<DataTable
+		rows={[...members]}
+		{columns}
+		key={(member) => member.user_id}
+		label={admin_copy.members_label}
+		noun={admin_copy.members_noun}
+		{row_actions}
+	>
+		{#snippet actions()}
+			{#if can_add && grantable.length}
+				<Button size="sm" onclick={() => (adding = true)}>
+					<PlusIcon />
+					{admin_copy.add_member}
+				</Button>
+			{/if}
+		{/snippet}
+		{#snippet cell(member, column)}
+			{#if column === 'role'}
+				<div class="flex items-center gap-1.5">
+					<Badge variant="outline">{member.role}</Badge>
+					{#if member.email === email}
+						<Badge variant="secondary">{admin_copy.you}</Badge>
+					{/if}
+				</div>
+			{/if}
+		{/snippet}
+	</DataTable>
+</div>
+
+<Dialog.Root bind:open={adding}>
+	<Dialog.Content>
+		<form class="grid gap-4" onsubmit={add}>
+			<Dialog.Header>
+				<Dialog.Title>{admin_copy.add_member}</Dialog.Title>
+				<Dialog.Description>
+					{admin_copy.add_member_description}
+				</Dialog.Description>
+			</Dialog.Header>
+			<Field.Group>
+				<Field.Field>
+					<Field.Label for="member-email">
+						{admin_copy.email}
+					</Field.Label>
+					<Input
+						id="member-email"
+						type="email"
+						autocomplete="off"
+						required
+						bind:value={draft.email}
+					/>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="member-password">
+						{admin_copy.password}
+					</Field.Label>
+					<Input
+						id="member-password"
+						type="password"
+						autocomplete="new-password"
+						bind:value={draft.password}
+					/>
+					<Field.Description>
+						{admin_copy.password_hint}
+					</Field.Description>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="member-role">
+						{admin_copy.role}
+					</Field.Label>
+					<Select.Root type="single" bind:value={draft.role}>
+						<Select.Trigger id="member-role" class="w-full">
+							{draft.role}
+						</Select.Trigger>
+						<Select.Content>
+							{#each grantable as role (role)}
+								<Select.Item value={role} label={role} />
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</Field.Field>
+				{#if problem}
+					<Field.Error>{problem}</Field.Error>
+				{/if}
+			</Field.Group>
+			<Dialog.Footer>
+				<Button
+					type="button"
+					variant="ghost"
+					onclick={() => (adding = false)}
+				>
+					{admin_copy.cancel}
+				</Button>
+				<Button
+					type="submit"
+					disabled={!draft.email.trim() || add_member.pending > 0}
+				>
+					{add_member.pending > 0
+						? admin_copy.adding
+						: admin_copy.add}
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

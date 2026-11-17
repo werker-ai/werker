@@ -9,7 +9,8 @@
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
-	import { failure_message } from '#lib/failure-message.js';
+	import MembersPanel from '#lib/components/admin/members-panel.svelte';
+	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import {
@@ -23,8 +24,8 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { failure_message } from '#lib/failure-message.js';
 	import {
 		admin_copy,
 		product,
@@ -39,7 +40,6 @@
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type {
 		ConnectionSummary,
-		TenantMember,
 		TenantModel,
 	} from '@werkerai/domain';
 
@@ -76,7 +76,7 @@
 		{
 			key: 'members',
 			label: admin_copy.members,
-			value: members.length,
+			value: members.members.length,
 			icon: UsersIcon,
 		},
 		{
@@ -155,14 +155,29 @@
 		}
 	}
 
+	const switchable = $derived(
+		model_settings.models.filter(available),
+	);
+
+	const on_count = $derived(switchable.filter(is_allowed).length);
+
+	/** Switches every available model on or off, as unsaved changes. */
+	function switch_all(on: boolean) {
+		draft = Object.fromEntries(
+			switchable.map((model) => [model.id, on]),
+		);
+	}
+
+	// Every available model on is saved as "allow all", so models a
+	// provider adds later are allowed too.
 	const save_models = () =>
 		change_models(() =>
-			set_allowed_models(
-				model_settings.models.filter(is_allowed).map((m) => m.id),
-			),
+			on_count === switchable.length
+				? allow_all_models()
+				: set_allowed_models(
+						switchable.filter(is_allowed).map((m) => m.id),
+					),
 		);
-
-	const allow_all = () => change_models(() => allow_all_models());
 
 	async function check_now() {
 		model_busy = 'checking';
@@ -205,36 +220,6 @@
 			label: admin_copy.availability,
 			sort: availability,
 			filter: availability,
-		},
-	];
-
-	const member_columns: Column<TenantMember>[] = [
-		{
-			key: 'email',
-			label: admin_copy.email,
-			text: (member) => member.email,
-			sort: (member) => member.email,
-		},
-		{
-			key: 'role',
-			label: admin_copy.role,
-			sort: (member) => member.role,
-			filter: (member) => member.role,
-		},
-		{
-			key: 'joined',
-			label: admin_copy.joined,
-			sort: (member) => Date.parse(member.joined_at),
-			text: (member) => date(member.joined_at),
-			class: 'hidden text-end sm:table-cell',
-			cell_class: 'text-muted-foreground',
-		},
-	];
-
-	const member_actions = (member: TenantMember): RowAction[] => [
-		{
-			label: admin_copy.copy_email,
-			run: () => navigator.clipboard.writeText(member.email),
 		},
 	];
 
@@ -336,27 +321,7 @@
 		</Tabs.List>
 
 		<Tabs.Content value="members">
-			<div class="overflow-hidden rounded-xl border bg-card">
-				<DataTable
-					rows={[...members]}
-					columns={member_columns}
-					key={(member) => member.user_id}
-					label={admin_copy.members_label}
-					noun={admin_copy.members_noun}
-					row_actions={member_actions}
-				>
-					{#snippet cell(member, column)}
-						{#if column === 'role'}
-							<div class="flex items-center gap-1.5">
-								<Badge variant="outline">{member.role}</Badge>
-								{#if member.email === data.email}
-									<Badge variant="secondary">{admin_copy.you}</Badge>
-								{/if}
-							</div>
-						{/if}
-					{/snippet}
-				</DataTable>
-			</div>
+			<MembersPanel access={members} email={data.email} />
 		</Tabs.Content>
 
 		<Tabs.Content value="connections" class="grid gap-4">
@@ -398,14 +363,15 @@
 			<Card.Root class="gap-3">
 				<Card.Header>
 					<Card.Title>{admin_copy.tools}</Card.Title>
-					<Card.Description
-						>{admin_copy.tools_description}</Card.Description
-					>
+					<Card.Description>
+						{admin_copy.tools_description}
+					</Card.Description>
 				</Card.Header>
 				<Card.Content class="flex flex-wrap gap-1.5">
 					{#each tools as tool (tool)}
-						<Badge variant="secondary" class="font-mono">{tool}</Badge
-						>
+						<Badge variant="secondary" class="font-mono">
+							{tool}
+						</Badge>
 					{:else}
 						<span class="text-sm text-muted-foreground">
 							{admin_copy.no_tools}
@@ -445,6 +411,11 @@
 						{/if}
 					</p>
 				{/each}
+				{#if unsaved && on_count === 0}
+					<p class="text-muted-foreground">
+						{admin_copy.none_allowed}
+					</p>
+				{/if}
 				{#if model_problem}
 					<p class="text-destructive" role="alert">{model_problem}</p>
 				{/if}
@@ -469,14 +440,24 @@
 									? admin_copy.checking
 									: admin_copy.check_now}
 							</Button>
-							{#if model_settings.restricted && !unsaved}
+							{#if on_count < switchable.length}
 								<Button
 									variant="outline"
 									size="sm"
 									disabled={model_busy !== null}
-									onclick={allow_all}
+									onclick={() => switch_all(true)}
 								>
-									{admin_copy.allow_all}
+									{admin_copy.all_on}
+								</Button>
+							{/if}
+							{#if on_count > 0}
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={model_busy !== null}
+									onclick={() => switch_all(false)}
+								>
+									{admin_copy.all_off}
 								</Button>
 							{/if}
 							{#if unsaved}
@@ -490,7 +471,7 @@
 								</Button>
 								<Button
 									size="sm"
-									disabled={model_busy !== null}
+									disabled={model_busy !== null || on_count === 0}
 									onclick={save_models}
 								>
 									{model_busy === 'saving'
@@ -515,8 +496,9 @@
 								{#if model.label !== model.id}
 									<span
 										class="font-mono text-xs break-all text-muted-foreground"
-										>{model.id}</span
 									>
+										{model.id}
+									</span>
 								{/if}
 							</div>
 						{:else if column === 'availability'}
@@ -540,64 +522,17 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="roles" class="grid gap-4">
-			<p class="text-sm text-muted-foreground">
-				{admin_copy.roles_description}
-			</p>
-			<div class="overflow-hidden rounded-xl border bg-card">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head class="ps-4"
-								>{admin_copy.resource}</Table.Head
-							>
-							{#each permissions.roles as role (role)}
-								<Table.Head
-									class={role === data.membership?.role
-										? 'bg-muted/50'
-										: ''}
-								>
-									{role}
-									{#if role === data.membership?.role}
-										<Badge variant="secondary" class="ms-1">
-											{admin_copy.you}
-										</Badge>
-									{/if}
-								</Table.Head>
-							{/each}
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each permissions.matrix as row (row.resource)}
-							<Table.Row>
-								<Table.Cell class="ps-4 font-medium">
-									{row.resource}
-								</Table.Cell>
-								{#each row.roles as cell (cell.role)}
-									<Table.Cell
-										class={cell.role === data.membership?.role
-											? 'bg-muted/50'
-											: ''}
-									>
-										{#if cell.actions.length === 0}
-											<span class="text-muted-foreground">—</span>
-										{:else}
-											<div class="flex flex-wrap gap-1">
-												{#each cell.actions as action (action)}
-													<Badge variant="outline">{action}</Badge>
-												{/each}
-											</div>
-										{/if}
-									</Table.Cell>
-								{/each}
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</div>
+			<RolesPanel
+				resources={permissions.resources}
+				roles={permissions.roles}
+				own_role={data.membership?.role}
+			/>
 		</Tabs.Content>
 
 		<Tabs.Content value="usage">
-			<UsagePanel />
+			{#if tab === 'usage'}
+				<UsagePanel />
+			{/if}
 		</Tabs.Content>
 
 		{#if instance}
