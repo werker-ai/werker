@@ -1,0 +1,12 @@
+FROM docker:27-cli AS docker
+FROM node:24.15.0-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssh-client \
+	&& rm -rf /var/lib/apt/lists/* \
+	&& npm install --global pnpm@12.11.2
+COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
+WORKDIR /app
+COPY . .
+# This adapter version fixes its request origin at build time.
+ENV ORIGIN=http://localhost:5231
+RUN pnpm install --frozen-lockfile && pnpm build
+ENTRYPOINT ["node", "deploy/start.ts"]

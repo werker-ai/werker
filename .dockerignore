@@ -1,0 +1,8 @@
+.git
+.env
+.env.*
+**/node_modules
+**/.svelte-kit
+**/build
+data
+.pi

@@ -1,0 +1,121 @@
+---
+title: Self-hosting
+aliases: [install, private VPS installation]
+---
+
+# Self-hosting
+
+This is a private, single-server installation of the current spike. It
+is not a hardened public deployment.
+
+## Requirements
+
+- A Linux server with Docker Engine and Docker Compose.
+- gVisor (`runsc`) registered as a Docker runtime for code execution.
+  On Ubuntu, `bash scripts/install-gvisor.sh` installs it.
+- A copy of this repository.
+- An AI provider account and API key, added in the web app after
+  setup.
+
+Node and pnpm run inside the image; they are not required on the host.
+The first build needs internet access. No provider keys or local
+`.env` files are copied into the image.
+
+## Install
+
+From the repository directory on the server:
+
+```sh
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+This builds the app, generates and retains internal secrets, starts
+Postgres, applies the schema, replaces development database passwords,
+and starts the web app and worker. It does not seed a development
+user.
+
+The web listener is bound to **127.0.0.1:5231**, not a public
+interface. There are no DNS, reverse proxy or existing website
+changes. Postgres has no published port.
+
+From your own computer, keep this tunnel running:
+
+```sh
+ssh -N -L 127.0.0.1:5231:127.0.0.1:5231 your-server
+```
+
+Open **http://localhost:5231**. Use that exact hostname and port: this
+recipe configures them as the authentication origin and builds the web
+image for that origin. Changing the browser-facing address currently
+requires rebuilding the image.
+
+## First use
+
+1. Get your setup code on the server:
+
+   ```sh
+   docker compose -f deploy/compose.yaml exec web node deploy/start.ts setup-code
+   ```
+
+2. Enter it on the setup screen and choose your email and password.
+   This creates the first instance administrator and a workspace.
+   Setup closes once an account exists; public signup remains off.
+3. Open **Admin → Connections → Add connection**, choose a provider
+   and paste its API key. The key is encrypted in Postgres.
+4. Check **Admin → Models** for provider availability, then use
+   **New** to describe some work.
+
+The worker uses this server's Docker socket for gVisor sandboxes.
+Sandbox networking starts disabled; resource and network settings are
+under **Admin → Sandboxes**. Only the trusted worker receives the
+Docker socket, never the generated-code containers.
+
+Supported provider adapters currently are OpenAI, Fireworks and
+Typesafe. Adding a connection does not automatically bind a
+classifier; the capability-binding UI is still missing.
+
+## Operations
+
+```sh
+docker compose -f deploy/compose.yaml ps
+docker compose -f deploy/compose.yaml logs --tail=100 web worker
+docker compose -f deploy/compose.yaml restart web worker
+docker compose -f deploy/compose.yaml stop
+docker compose -f deploy/compose.yaml up -d
+```
+
+Docker restarts the long-running services after a reboot. The
+`configure` and `migrate` containers are one-time jobs; an exited
+status with code 0 is normal.
+
+Persistent Docker volumes:
+
+- `werker-selfhost_postgres`: accounts, connections, workflows and
+  runs.
+- `werker-selfhost_runs`: durable per-run SQLite files.
+- `werker-selfhost_config`: generated database passwords,
+  authentication secret, encryption key and setup code. Treat this
+  volume as credentials.
+
+Preserve **all three**. Losing the configuration volume loses access
+to encrypted provider keys and the database. Do not use `down -v`
+unless you intend to destroy the installation.
+
+A coordinated backup and restore procedure is not yet implemented. The
+database schema is still squashed into `001_schema.sql`; rebuilding
+against later source does **not** safely upgrade an existing database.
+Do not reset a populated installation to work around that.
+
+## Current limits
+
+This recipe does not configure a public domain or TLS, email/password
+recovery, or automatic upgrades. Minimum server sizing has not been
+established. The tested VPS is Ubuntu 24.04 on ARM64 with 8 GB RAM.
+
+`/api/health` is not proof that an AI run works. A successful first
+run still depends on a valid provider key, model access and, for code
+execution, a working gVisor runtime.
+
+The Docker installation gives its sandboxes, cleanup labels and
+optional egress gateway an installation-specific namespace, so they do
+not collide with an existing Werker worker on the same Docker host.

@@ -23,13 +23,14 @@ options.
 
 ## Current state
 
-Spike quality: it works end to end on one machine and is not ready to
-deploy. You can describe work in the web app; Werker generates an
-agent or a workflow, saves it, runs it and shows the run live. Saved
-agents and workflows can be edited, run again and put on a schedule.
-Sign-in, tenants, roles, encrypted provider keys and per-run sandboxes
-are built. Billing, an install script and most automated backend tests
-are not. [Status and next steps](docs/status.md) has the list.
+Spike quality: it works end to end locally, and a private VPS install
+is available. It is not hardened for public deployment. You can
+describe work in the web app; Werker generates an agent or a workflow,
+saves it, runs it and shows the run live. Saved agents and workflows
+can be edited, run again and put on a schedule. Sign-in, tenants,
+roles, encrypted provider keys and per-run sandboxes are built.
+Billing, an install script and most automated backend tests are not.
+[Status and next steps](docs/status.md) has the list.
 
 ## Getting started
 
@@ -68,22 +69,23 @@ CI installs the browser and runs `pnpm check`, `pnpm test`,
 
 ## Self-hosting
 
+A private Linux installation is available using Docker Compose:
+
 ```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm start
+docker compose -f deploy/compose.yaml up -d --build
 ```
 
-The Node server defaults to port 3000. It needs the build output,
-workspace package files, and installed dependencies.
+This starts Postgres, migrations, the web app and worker, and
+generates internal secrets automatically. Create your administrator
+account in the browser and add provider keys through **Admin →
+Connections**. No manual `.env` setup is needed.
 
-Optional settings are documented in [.env.example](.env.example). If
-needed, copy it to `.env` at the repository root. `ORIGIN` is read at
-build time; rebuild after changing it. `HOST` and `PORT` are read when
-the production server starts.
+The app listens only on `127.0.0.1:5231`. For a VPS, access it through
+an SSH tunnel. See the [self-hosting guide](docs/self-hosting.md) for
+prerequisites, setup-code retrieval, access and storage.
 
-`GET /api/health` returns `{"status":"ok"}`. This is a process
-liveness check, not a check of external services.
+This is still a spike, not a hardened public deployment. Backups,
+upgrades and account recovery need further work.
 
 ## Project documentation
 

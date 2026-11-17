@@ -1,0 +1,78 @@
+name: werker-selfhost
+
+x-app: &app
+  image: werker-selfhost:local
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  init: true
+
+services:
+  configure:
+    <<: *app
+    command: configure
+    volumes:
+      - config:/var/lib/werker
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    depends_on:
+      configure:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: werker
+      POSTGRES_USER: werker
+      POSTGRES_PASSWORD_FILE: /var/lib/werker/postgres-password
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - config:/var/lib/werker:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U werker -d werker']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - config:/var/lib/werker:ro
+
+  web:
+    <<: *app
+    command: web
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      ORIGIN: http://localhost:5231
+      HOST: 0.0.0.0
+      PORT: '3000'
+    # Private by default. Access a remote installation through SSH.
+    ports:
+      - '127.0.0.1:5231:3000'
+    volumes:
+      - config:/var/lib/werker:ro
+
+  worker:
+    <<: *app
+    command: worker
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - config:/var/lib/werker:ro
+      - runs:/app/data/runs
+      # Only the trusted worker controls Docker, never agent containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  config:
+  postgres:
+  runs:

@@ -9,6 +9,7 @@ runs them. It works end to end at spike quality;
 [status and next steps](status.md) says what is built.
 
 - [Getting started and commands](../README.md)
+- [Self-hosting](self-hosting.md)
 - [Status and next steps](status.md)
 - [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)
