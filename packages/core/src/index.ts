@@ -35,11 +35,15 @@ export {
 	archive_factory_thread,
 	create_factory,
 	create_factory_thread,
+	follow_factories,
 	follow_factory_thread,
 	get_factory,
+	get_factory_presets,
 	get_factory_thread,
 	list_factories,
 	list_factory_threads,
+	reset_factory_preset,
+	save_factory_preset,
 	send_factory_message,
 	update_factory_member,
 } from './factories.ts';
@@ -49,6 +53,7 @@ export type {
 	FactoryInput,
 	FactoryMember,
 	FactoryMessage,
+	FactoryPreset,
 	FactoryThread,
 } from '@werkerai/domain';
 

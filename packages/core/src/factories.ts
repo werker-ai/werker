@@ -4,13 +4,20 @@ import {
 	list_factories as db_list_factories,
 	list_factory_threads as db_list_factory_threads,
 	update_factory_member as db_update_factory_member,
+	delete_factory_preset,
 	enqueue_factory_message,
 	insert_factory,
 	insert_factory_thread,
 	list_factory_messages,
+	list_factory_presets,
+	upsert_factory_preset,
 	type Db,
 } from '@werkerai/db';
-import { factory_preset, type FactoryInput } from '@werkerai/domain';
+import {
+	factory_preset,
+	type FactoryInput,
+	type FactoryPreset,
+} from '@werkerai/domain';
 import * as v from 'valibot';
 import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
@@ -80,10 +87,20 @@ export async function update_factory_member(
 		responsibilities: string;
 		model_id: string;
 		allowed_tools: readonly string[];
+		/** The member agent's own name and instructions, when edited too. */
+		agent?: { name: string; instructions: string };
 	},
 ) {
 	if (!is_id(factory_id) || !is_id(member_id))
 		throw new TypeError('Invalid factory or member.');
+
+	const agent = input.agent && {
+		name: input.agent.name.trim(),
+		instructions: input.agent.instructions.trim(),
+	};
+
+	if (agent && (!agent.name || !agent.instructions))
+		throw new TypeError('A member needs a name and instructions.');
 
 	const responsibilities = input.responsibilities.trim();
 	const model_id = input.model_id.trim();
@@ -105,21 +122,110 @@ export async function update_factory_member(
 
 	await run_model_connection(db, tenant_id, model_id);
 
+	const change: Parameters<typeof db_update_factory_member>[4] = {
+		responsibilities,
+		model_id,
+		allowed_tools: [...new Set(input.allowed_tools)],
+	};
+
+	if (agent) change.agent = agent;
+
 	return db_update_factory_member(
 		db,
 		tenant_id,
 		factory_id,
 		member_id,
-		{
-			responsibilities,
-			model_id,
-			allowed_tools: [...new Set(input.allowed_tools)],
-		},
+		change,
 	);
+}
+
+/** Both role presets new factory members start from, lead first. */
+export function get_factory_presets(db: Db, tenant_id: string) {
+	return list_factory_presets(db, tenant_id);
+}
+
+/** Saves the tenant's version of a role preset. New factories use it. */
+export async function save_factory_preset(
+	db: Db,
+	tenant_id: string,
+	role: FactoryPreset['role'],
+	input: {
+		name: string;
+		instructions: string;
+		responsibilities: string;
+		model_id: string;
+		allowed_tools: readonly string[];
+	},
+) {
+	const preset = {
+		name: input.name.trim(),
+		instructions: input.instructions.trim(),
+		responsibilities: input.responsibilities.trim(),
+		model_id: input.model_id.trim(),
+		allowed_tools: [...new Set(input.allowed_tools)],
+	};
+
+	if (
+		!preset.name ||
+		!preset.instructions ||
+		!preset.responsibilities ||
+		!preset.model_id
+	)
+		throw new TypeError(
+			'A preset needs a name, instructions, responsibilities and a model.',
+		);
+
+	if (
+		!v.safeParse(
+			v.array(v.picklist(['shell', 'classify'])),
+			preset.allowed_tools,
+		).success
+	)
+		throw new TypeError(
+			'Allowed tools must be supported tool names.',
+		);
+
+	await run_model_connection(db, tenant_id, preset.model_id);
+	await upsert_factory_preset(db, tenant_id, role, preset);
+}
+
+/** Back to the built-in preset for a role. */
+export function reset_factory_preset(
+	db: Db,
+	tenant_id: string,
+	role: FactoryPreset['role'],
+) {
+	return delete_factory_preset(db, tenant_id, role);
 }
 
 export function list_factories(db: Db, tenant_id: string) {
 	return db_list_factories(db, tenant_id);
+}
+
+/** Follow a tenant's factories; notifications are only wakeups. */
+export async function* follow_factories(
+	db: Db,
+	tenant_id: string,
+	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+) {
+	let last: string | undefined;
+
+	const changes = wakes(
+		(wake) =>
+			db.listen('factories_changed', (payload) => {
+				if (payload === undefined || payload === tenant_id) wake();
+			}),
+		options,
+	);
+
+	for await (const _ of changes) {
+		const factories = await db_list_factories(db, tenant_id);
+		const snapshot = JSON.stringify(factories);
+
+		if (snapshot === last) continue;
+		last = snapshot;
+		yield factories;
+	}
 }
 
 export function get_factory(
