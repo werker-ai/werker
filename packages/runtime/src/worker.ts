@@ -23,6 +23,8 @@ import {
 } from '@werkerai/connections';
 import {
 	claim_next_run,
+	factory_delegation_members,
+	factory_run_allowed_tools,
 	finish_run,
 	get_run_for_execution,
 	insert_run_event,
@@ -35,6 +37,7 @@ import {
 	read_instance_settings,
 	record_sandbox_host_check,
 	renew_run_lease,
+	request_factory_delegation,
 	run_is_live,
 	runs_cancelled_channel,
 	runs_queued_channel,
@@ -47,12 +50,13 @@ import {
 	type InstanceSettings,
 	type RunForExecution,
 } from '@werkerai/db';
-import type { RunEventData } from '@werkerai/domain';
+import type { RunEventData, RunPause } from '@werkerai/domain';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { capability_extension } from './capabilities.ts';
+import { factory_model_connection } from './factory-model.ts';
 import { read_step_files } from './files.ts';
 import { start_model_checks } from './model-check.ts';
 import { usage_rows } from './usage.ts';
@@ -156,7 +160,7 @@ function step_abilities(
  * What a workflow task starts from: the description to generate from,
  * the steps, or (after the user answered) the step that asked.
  */
-function task_input(
+export function task_input(
 	run: RunForExecution,
 	segment: number,
 ): WorkflowTaskInput {
@@ -179,9 +183,37 @@ function task_input(
 			outputs: pause.outputs,
 			needs: pause.needs,
 			answer: pause.answer,
+			history: pause.history,
 		},
 		segment,
 	};
+}
+
+// Only explicit questions and answers are retained, never the private transcript.
+// Bound both the count and size of earlier entries. The current answer remains
+// intact until it becomes an earlier entry on a subsequent pause.
+export function next_pause(
+	previous: RunPause | null,
+	index: number,
+	needs: string,
+	outputs: RunPause['outputs'],
+): RunPause {
+	const history =
+		previous?.index === index && previous.answer !== undefined
+			? [
+					...(previous.history ?? []),
+					{ needs: previous.needs, answer: previous.answer },
+				]
+					.slice(-10)
+					.map((pair) => ({
+						needs: pair.needs.slice(0, 4000),
+						answer: pair.answer.slice(0, 4000),
+					}))
+			: [];
+
+	if (history.length) return { index, needs, outputs, history };
+
+	return { index, needs, outputs };
 }
 
 function log(run_id: string, message: string) {
@@ -375,6 +407,16 @@ async function execute(
 
 		if (!run) throw new Error('Run not visible to its tenant');
 
+		// Factory requests may wait in the queue after their model or its
+		// bound connection has been revoked. Never silently switch bindings.
+		if (run.factory_run)
+			await factory_model_connection(
+				db,
+				tenant_id,
+				run.model_id,
+				run.connection_id,
+			);
+
 		if (!run.secret_id || !run.sealed) {
 			throw new Error("The run's connection has no key");
 		}
@@ -387,8 +429,20 @@ async function execute(
 		);
 
 		let definition_kind = run.agent_id ? 'agent' : 'workflow';
+
 		// The tenant's bound capabilities, each with its own key.
-		const bindings = await list_capability_bindings(db, tenant_id);
+		const allowed_tools = await factory_run_allowed_tools(
+			db,
+			tenant_id,
+			run_id,
+		);
+
+		const permits = (name: string) =>
+			allowed_tools === null || allowed_tools.includes(name);
+
+		const bindings = (
+			await list_capability_bindings(db, tenant_id)
+		).filter((binding) => permits(binding.name));
 
 		const tool_bindings = bindings.filter((binding) =>
 			classify_implementations.some(
@@ -403,9 +457,9 @@ async function execute(
 		const settings = await read_instance_settings(db);
 
 		const sandbox_settings: InstanceSettings | null =
-			settings.sandbox_host ? settings : null;
+			settings.sandbox_host && permits('shell') ? settings : null;
 
-		if (settings.sandbox_host) {
+		if (settings.sandbox_host && permits('shell')) {
 			const network = settings.sandbox_network;
 			sandbox = sandbox_adapter.open({
 				base_url: settings.sandbox_host,
@@ -501,7 +555,44 @@ async function execute(
 		let harness_ref: Harness | undefined;
 		const run_sandbox: Sandbox | null = sandbox;
 
+		const specialists = await factory_delegation_members(
+			db,
+			tenant_id,
+			run_id,
+		);
+
 		const workflow = workflow_extension({
+			delegation: specialists.length
+				? {
+						members: specialists,
+						request: async (agent_id: string, task: string) => {
+							const member = specialists.find(
+								(item) => item.agent_id === agent_id,
+							);
+
+							if (!member) throw new Error('No such specialist.');
+
+							const connection_id = await factory_model_connection(
+								db,
+								tenant_id,
+								member.model_id,
+							);
+
+							await request_factory_delegation(
+								db,
+								tenant_id,
+								run_id,
+								run_attempts,
+								{
+									agent_id,
+									task,
+									model_id: member.model_id,
+									connection_id,
+								},
+							);
+						},
+					}
+				: undefined,
 			harness: () => harness_ref!,
 			answer_of,
 			log: (kind, text, data) => events.record(kind, text, data),
@@ -692,11 +783,12 @@ async function execute(
 						db,
 						tenant_id,
 						run_id,
-						{
+						next_pause(
+							run.pause,
 							index,
 							needs,
-							outputs: outcome.result.outputs,
-						},
+							outcome.result.outputs,
+						),
 						run_attempts,
 					);
 

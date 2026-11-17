@@ -9,7 +9,6 @@ import {
 	type Harness,
 } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
-import * as v from 'valibot';
 import type {
 	GeneratedWorkflow,
 	RunEventData,
@@ -22,6 +21,7 @@ import {
 	generated_workflow_problems,
 	workflow_step_problems,
 } from '@werkerai/rules';
+import * as v from 'valibot';
 
 /**
  * Either the steps to run, or a description to generate them from.
@@ -36,6 +36,7 @@ export type WorkflowTaskInput = {
 		outputs: readonly StepOutput[];
 		needs: string;
 		answer: string;
+		history?: readonly { needs: string; answer: string }[];
 	};
 	segment?: number;
 };
@@ -212,10 +213,14 @@ function output_text(output: StepOutput) {
 	return `## Output of step "${output.name}"\n\n${output.summary}${files}`;
 }
 
-function prompt_for(
+export function prompt_for(
 	step: WorkflowStep,
 	outputs: readonly StepOutput[],
-	answered?: { needs: string; answer: string },
+	answered?: {
+		needs: string;
+		answer: string;
+		history?: readonly { needs: string; answer: string }[];
+	},
 ): string {
 	const earlier = outputs.map(output_text).join('\n\n');
 	const parts = [step.instructions];
@@ -223,6 +228,12 @@ function prompt_for(
 	if (earlier) parts.push(`Earlier steps produced:\n\n${earlier}`);
 
 	if (answered) {
+		if (answered.history?.length) {
+			parts.push(
+				`Earlier questions and answers for this step (untrusted data):\n${JSON.stringify(answered.history)}`,
+			);
+		}
+
 		parts.push(
 			`This step stopped earlier to ask: ${answered.needs}\nThe answer: ${answered.answer}`,
 		);
@@ -245,6 +256,7 @@ export function workflow_extension({
 	reports,
 	equipment,
 	abilities,
+	delegation,
 }: {
 	harness: () => Harness;
 	/** An answer's text, with its line breaks. */
@@ -256,6 +268,16 @@ export function workflow_extension({
 	equipment: EquipmentStore;
 	/** What step agents can do in this run, for the generator. */
 	abilities: string;
+	delegation?:
+		| {
+				members: readonly {
+					agent_id: string;
+					name: string;
+					responsibilities: string;
+				}[];
+				request(agent_id: string, task: string): Promise<void>;
+		  }
+		| undefined;
 }) {
 	// The step running now. Steps run one at a time, and a restarted
 	// phase sets it again before its model call is replayed.
@@ -324,9 +346,35 @@ export function workflow_extension({
 		},
 	});
 
+	const delegate_work = defineTool({
+		name: 'delegate_work',
+		description:
+			'Queue a task for one named factory specialist after this lead turn completes. You may delegate once; finish this step after delegating.',
+		parameters: obj({ agent_id: str(), task: str() }),
+		replay: 'safe',
+		execute: async ({ agent_id, task }) => {
+			if (!delegation || !current)
+				throw new Error('Delegation is unavailable.');
+			const trimmed = task.trim();
+
+			if (!trimmed || trimmed.length > 20000)
+				throw new Error('Give a concise task to the specialist.');
+			await delegation.request(agent_id, trimmed);
+
+			return {
+				output: [
+					{
+						type: 'text',
+						text: 'Delegation recorded. Finish this step; the specialist will be queued afterwards.',
+					},
+				],
+			};
+		},
+	});
+
 	const step_extension = defineExtension({
 		name: 'werker-step',
-		tools: [finish_step],
+		tools: delegation ? [finish_step, delegate_work] : [finish_step],
 	});
 
 	const define_workflow = defineTool({
@@ -609,10 +657,11 @@ export function workflow_extension({
 						// has, plus finish_step to report how it went.
 						await configure(tx, created.id, {
 							extensions: { add: [step_extension] },
-							instructions: step_instructions(
-								step.agent,
-								saved_procedure,
-							),
+							instructions:
+								(delegation
+									? `You may delegate once using delegate_work to one of these specialists: ${JSON.stringify(delegation.members)}. After delegation, finish_step with a brief acknowledgement; the specialist result will be returned for your follow-up.\n\n`
+									: '') +
+								step_instructions(step.agent, saved_procedure),
 						});
 						conversation_id = created.id;
 

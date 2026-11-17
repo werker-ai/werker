@@ -1,10 +1,15 @@
 import type { Context } from '@earendil-works/chord';
 import { Harness } from '@earendil-works/pi-durable';
-import type { SandboxAdapter } from '@werkerai/connections';
+import {
+	bind_capabilities,
+	type SandboxAdapter,
+} from '@werkerai/connections';
 import type { Db, RunForExecution } from '@werkerai/db';
 import * as db_api from '@werkerai/db';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { start_worker } from './worker.ts';
+import { factory_model_connection } from './factory-model.ts';
+import { next_pause, start_worker, task_input } from './worker.ts';
+import { prompt_for } from './workflow.ts';
 
 const adapter = vi.hoisted(() => ({
 	open: vi.fn<SandboxAdapter['open']>(),
@@ -16,6 +21,8 @@ vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	claim_next_run: vi.fn(),
 	get_run_for_execution: vi.fn(),
+	factory_delegation_members: vi.fn(async () => []),
+	factory_run_allowed_tools: vi.fn(async () => null),
 	insert_run_event: vi.fn(),
 	list_capability_bindings: vi.fn(),
 	read_instance_settings: vi.fn(),
@@ -37,9 +44,100 @@ vi.mock('@earendil-works/pi-durable/storage/sqlite/node', () => ({
 	openNodeSqliteStorage: vi.fn(async () => ({})),
 }));
 
+vi.mock('./factory-model.ts', () => ({
+	factory_model_connection: vi.fn(async () => 'connection'),
+}));
+
 vi.mock('./model-check.ts', () => ({
 	start_model_checks: vi.fn(async () => () => {}),
 }));
+
+test('two consecutive pauses retain the first answer in the resumed prompt', async () => {
+	const first = next_pause(null, 0, 'Which site?', []);
+
+	const second = next_pause(
+		{ ...first, answer: 'Example' },
+		0,
+		'Which page?',
+		[],
+	);
+
+	const run = await db_api.get_run_for_execution(
+		db,
+		'tenant',
+		run_id,
+	);
+
+	if (!run) throw new Error('Missing test run');
+
+	const input = task_input(
+		{ ...run, pause: { ...second, answer: 'About' }, resumes: 2 },
+		2,
+	);
+
+	expect(input.resume?.history).toEqual([
+		{ needs: 'Which site?', answer: 'Example' },
+	]);
+
+	const prompt = prompt_for(
+		run.workflow!.steps[0]!,
+		[],
+		input.resume,
+	);
+
+	expect(prompt).toContain('Which site?');
+	expect(prompt).toContain('Example');
+	expect(prompt).toContain('Which page?');
+	expect(prompt).toContain('About');
+});
+
+test('pause history is bounded and does not cross steps', () => {
+	let pause = next_pause(null, 0, 'Question', []);
+
+	for (let i = 0; i < 12; i++) {
+		pause = next_pause(
+			{ ...pause, answer: `${i}`.repeat(5000) },
+			0,
+			`Question ${i}`,
+			[],
+		);
+	}
+
+	expect(pause.history).toHaveLength(10);
+	expect(pause.history?.[0]?.answer).toHaveLength(4000);
+	expect(
+		next_pause({ ...pause, answer: 'Done' }, 1, 'Next step?', [])
+			.history,
+	).toBeUndefined();
+});
+
+test('legacy pause without history resumes normally', async () => {
+	const run = await db_api.get_run_for_execution(
+		db,
+		'tenant',
+		run_id,
+	);
+
+	if (!run) throw new Error('Missing test run');
+
+	const input = task_input(
+		{
+			...run,
+			pause: {
+				index: 0,
+				needs: 'Question?',
+				answer: 'Answer',
+				outputs: [],
+			},
+			resumes: 1,
+		},
+		1,
+	);
+
+	expect(
+		prompt_for(run.workflow!.steps[0]!, [], input.resume),
+	).toContain('The answer: Answer');
+});
 
 const run_id = '00000000-0000-4000-8000-000000000001';
 
@@ -112,6 +210,7 @@ beforeEach(() => {
 		// oxlint-disable-next-line anti-slop/no-chained-type-assertions, anti-slop/require-safety-comment-for-type-assertion
 		harness as unknown as Harness,
 	);
+	vi.mocked(db_api.claim_next_run).mockReset();
 	vi.mocked(db_api.claim_next_run)
 		.mockResolvedValueOnce({
 			run_id,
@@ -127,6 +226,7 @@ beforeEach(() => {
 		instructions: 'Task',
 		workflow: { steps: [{ name: 'Work', instructions: 'Task' }] },
 		generate: false,
+		factory_run: false,
 		pause: null,
 		resumes: 0,
 		adapter: 'openai',
@@ -134,6 +234,7 @@ beforeEach(() => {
 		secret_id: 'secret',
 		sealed: 'sealed-fixture',
 	} satisfies RunForExecution);
+	vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue(null);
 	vi.mocked(db_api.list_capability_bindings).mockResolvedValue([]);
 	vi.mocked(db_api.read_instance_settings).mockResolvedValue({
 		worker_concurrency: 1,
@@ -202,6 +303,97 @@ function notify_stop() {
 		[])
 		handler(run_id);
 }
+
+test('a revoked factory model fails visibly before execution', async () => {
+	const run = await db_api.get_run_for_execution(
+		db,
+		'tenant',
+		run_id,
+	);
+
+	vi.mocked(db_api.get_run_for_execution).mockResolvedValue({
+		...run!,
+		factory_run: true,
+	});
+	vi.mocked(factory_model_connection).mockRejectedValueOnce(
+		new Error('The specialist model is not allowed in this tenant.'),
+	);
+	worker = await start_worker(db, {
+		runs_dir: '/tmp/werker-lifecycle-unit',
+		master_key: Buffer.alloc(32),
+		concurrency: 1,
+	});
+	await vi.waitFor(() =>
+		expect(db_api.finish_run).toHaveBeenCalled(),
+	);
+	expect(factory_model_connection).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		'model',
+		'connection',
+	);
+	expect(db_api.finish_run).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		run_id,
+		expect.objectContaining({
+			status: 'failed',
+			error: expect.stringContaining('not allowed'),
+		}),
+		1,
+	);
+	expect(harness.waitForTask).not.toHaveBeenCalled();
+});
+
+test('factory preferences deny shell unless explicitly allowed', async () => {
+	vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue([]);
+	await start();
+	expect(adapter.open).not.toHaveBeenCalled();
+});
+
+test('a factory member may use shell when it is available and allowed', async () => {
+	vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue([
+		'shell',
+	]);
+	await start();
+	expect(adapter.open).toHaveBeenCalledOnce();
+});
+
+test.each([
+	{ allowed: [], expected: false },
+	{ allowed: ['classify'], expected: true },
+	{ allowed: null, expected: true },
+])(
+	'capability bindings respect factory preferences: $allowed',
+	async ({ allowed, expected }) => {
+		const binding = {
+			name: 'classify',
+			version: '1',
+			connection_id: 'connection',
+			adapter: 'openai',
+			base_url: null,
+			secret_id: null,
+			sealed: null,
+			model_id: undefined,
+		};
+
+		vi.mocked(db_api.factory_run_allowed_tools).mockResolvedValue(
+			allowed,
+		);
+		vi.mocked(db_api.list_capability_bindings).mockResolvedValue([
+			binding,
+		]);
+		await start();
+		expect(bind_capabilities).toHaveBeenCalledWith(
+			expect.objectContaining({
+				bindings: expected ? [binding] : [],
+				connections: expected
+					? [{ id: 'connection', adapter: 'openai' }]
+					: [],
+			}),
+		);
+	},
+);
 
 test('stop notifications abort the durable task, close it and destroy the sandbox without completing the run', async () => {
 	await start();
@@ -302,6 +494,51 @@ test('a failed renewal stops locally and leaves the durable tasks for recovery',
 	expect(harness.close).toHaveBeenCalledOnce();
 	expect(sandbox.destroy).not.toHaveBeenCalled();
 	expect(db_api.finish_run).not.toHaveBeenCalled();
+});
+
+test('a second pause persists the prior answered question', async () => {
+	const run = await db_api.get_run_for_execution(
+		db,
+		'tenant',
+		run_id,
+	);
+
+	if (!run) throw new Error('Missing test run');
+	vi.mocked(db_api.get_run_for_execution).mockResolvedValue({
+		...run,
+		resumes: 1,
+		pause: {
+			index: 0,
+			needs: 'Which site?',
+			answer: 'Example',
+			outputs: [],
+		},
+	});
+	harness.waitForTask.mockResolvedValue({
+		state: {
+			outcome: {
+				status: 'completed',
+				result: {
+					outputs: [],
+					paused: { index: 0, needs: 'Which page?' },
+				},
+			},
+		},
+	});
+	await start();
+	await vi.waitFor(() => expect(db_api.pause_run).toHaveBeenCalled());
+	expect(db_api.pause_run).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		run_id,
+		{
+			index: 0,
+			needs: 'Which page?',
+			outputs: [],
+			history: [{ needs: 'Which site?', answer: 'Example' }],
+		},
+		1,
+	);
 });
 
 test('a waiting run keeps its sandbox, but a later stop wakes the cleanup sweep', async () => {
