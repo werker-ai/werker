@@ -84,9 +84,7 @@ test('keeps reconnect status visible without removing the conversation', async (
 	await render(ThreadPage);
 	await expect
 		.element(page.getByRole('status'))
-		.toHaveTextContent(
-			'Updates are temporarily unavailable. Retrying…',
-		);
+		.toHaveTextContent('Reconnecting…');
 	await expect
 		.element(page.getByRole('region', { name: 'Messages' }))
 		.toBeVisible();
@@ -118,8 +116,8 @@ test('marks archived threads and removes send and archive actions', async () => 
 		.element(page.getByText('Archived', { exact: true }))
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('status'))
-		.toHaveTextContent('This thread is archived.');
+		.element(page.getByText('This thread is archived.'))
+		.toBeVisible();
 	await expect
 		.element(page.getByRole('textbox', { name: 'Message' }))
 		.not.toBeInTheDocument();

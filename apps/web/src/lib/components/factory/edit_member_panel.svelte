@@ -17,17 +17,20 @@
 	const models = $derived(await get_run_models());
 </script>
 
-<EditMember
-	{member}
-	models={models.map(({ id, label }) => ({ id, name: label }))}
-	cancel={done}
-	save={async (input) => {
-		await update_factory_member({
-			factory_id,
-			member_id: member.id,
-			...input,
-		});
-		await get_factory(factory_id).refresh();
-		done();
-	}}
-/>
+<div class="rounded-lg border bg-muted/30 p-3">
+	<EditMember
+		{member}
+		{models}
+		cancel={done}
+		save={async ({ name, instructions, ...input }) => {
+			await update_factory_member({
+				factory_id,
+				member_id: member.id,
+				agent: { name, instructions },
+				...input,
+			});
+			await get_factory(factory_id).refresh();
+			done();
+		}}
+	/>
+</div>

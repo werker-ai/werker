@@ -7,6 +7,7 @@ const member = {
 	id: 'member',
 	agent_id: 'agent',
 	name: 'Lead',
+	instructions: 'Lead the team',
 	role: 'lead' as const,
 	responsibilities: 'Coordinate',
 	model_id: 'model',
@@ -18,14 +19,18 @@ test('edits member configuration and saves selected tools', async () => {
 	await render(EditMember, {
 		member,
 		models: [
-			{ id: 'model', name: 'Model' },
-			{ id: 'other', name: 'Other' },
+			{ id: 'model', label: 'First', adapter: 'test' },
+			{ id: 'other', label: 'Other', adapter: 'test' },
 		],
 		save,
 		cancel: vi.fn(),
 	});
-	await page.getByRole('combobox', { name: 'Model' }).click();
+	await page.getByRole('button', { name: 'Model' }).click();
 	await page.getByRole('option', { name: 'Other' }).click();
+	await page.getByRole('textbox', { name: 'Name' }).fill('Scout');
+	await page
+		.getByRole('textbox', { name: 'Instructions' })
+		.fill('Find sources');
 	await page
 		.getByRole('textbox', { name: 'Responsibilities' })
 		.fill('Research');
@@ -35,6 +40,8 @@ test('edits member configuration and saves selected tools', async () => {
 		.getByRole('button', { name: 'Save configuration' })
 		.click();
 	expect(save).toHaveBeenCalledWith({
+		name: 'Scout',
+		instructions: 'Find sources',
 		model_id: 'other',
 		responsibilities: 'Research',
 		allowed_tools: ['classify'],
@@ -48,7 +55,7 @@ test('shows save errors without losing edits', async () => {
 
 	await render(EditMember, {
 		member,
-		models: [{ id: 'model', name: 'Model' }],
+		models: [{ id: 'model', label: 'First', adapter: 'test' }],
 		save,
 		cancel: vi.fn(),
 	});

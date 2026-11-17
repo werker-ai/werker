@@ -1,6 +1,7 @@
 <script lang="ts">
 	import MessageComposer from '#lib/components/factory/message_composer.svelte';
 	import ThreadMessages from '#lib/components/factory/thread_messages.svelte';
+	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
@@ -12,7 +13,6 @@
 	import { factory_threads_copy, product } from '#lib/messaging.js';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 
 	let archiving = $state(false);
 	let archive_error = $state(false);
@@ -71,53 +71,50 @@
 <svelte:head>
 	<title>{detail.thread.subject} | {product.name}</title>
 </svelte:head>
+
 <div
 	class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 p-4 md:p-6"
 >
-	<header class="grid gap-3 border-b pb-4">
-		<div class="flex min-w-0 items-center justify-between gap-2">
-			<Button
-				href={`/factories/${factory_id}`}
-				variant="ghost"
-				size="sm"
-				class="-ms-2.5 min-w-0 shrink text-muted-foreground"
-			>
-				<ArrowLeftIcon />
-				<span class="truncate">{factory.name}</span>
-			</Button>
-			{#if page.data.run_permissions.run_agent && detail.thread.status === 'open'}
-				<Button
-					variant="ghost"
-					size="sm"
-					class="text-muted-foreground"
-					disabled={archiving}
-					onclick={archive}
+	<header
+		class="flex flex-wrap items-start gap-x-3 gap-y-2 border-b pb-4"
+	>
+		<div class="grid min-w-0 flex-1 gap-1">
+			<div class="flex flex-wrap items-center gap-2">
+				<h1
+					class="min-w-0 text-xl font-semibold tracking-tight wrap-anywhere"
 				>
-					<ArchiveIcon />
-					{archiving
-						? factory_threads_copy.archiving
-						: factory_threads_copy.archive}
-				</Button>
-			{/if}
+					{detail.thread.subject}
+				</h1>
+				{#if detail.thread.status === 'archived'}
+					<Badge variant="secondary">
+						{factory_threads_copy.archived_label}
+					</Badge>
+				{/if}
+			</div>
+			<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+				<a
+					href={`/factories/${factory_id}`}
+					class="min-w-0 truncate text-muted-foreground underline-offset-4 hover:underline"
+				>
+					{factory.name}
+				</a>
+				<LiveIndicator connected={feed.connected} />
+			</p>
 		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			<h1
-				class="min-w-0 text-xl font-semibold tracking-tight wrap-anywhere"
+		{#if page.data.run_permissions.run_agent && detail.thread.status === 'open'}
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={archiving}
+				onclick={archive}
 			>
-				{detail.thread.subject}
-			</h1>
-			{#if detail.thread.status === 'archived'}
-				<Badge variant="secondary">
-					{factory_threads_copy.archived_label}
-				</Badge>
-			{/if}
-		</div>
+				<ArchiveIcon />
+				{archiving
+					? factory_threads_copy.archiving
+					: factory_threads_copy.archive}
+			</Button>
+		{/if}
 	</header>
-	{#if !feed.connected}
-		<p role="status" class="text-sm text-muted-foreground">
-			{factory_threads_copy.refresh_failed}
-		</p>
-	{/if}
 	{#if archive_error}
 		<p role="alert" class="text-sm text-destructive">
 			{factory_threads_copy.archive_failed}

@@ -17,7 +17,7 @@
 		get_factory,
 		watch_factory_thread,
 	} from '#lib/factories.remote.js';
-	import { app_copy } from '#lib/messaging.js';
+	import { app_copy, factories_copy } from '#lib/messaging.js';
 	import { run_attention } from '#lib/run-feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
@@ -48,12 +48,12 @@
 
 	const attention = $derived(run_attention(runs ?? []));
 
-	const titles = new Map(
-		[...workspace_nav, ...account_nav(true)].map((item) => [
-			item.href.slice(1),
-			item.title,
-		]),
-	);
+	const titles = new Map([
+		...[...workspace_nav, ...account_nav(true)].map(
+			(item) => [item.href.slice(1), item.title] as const,
+		),
+		['presets', factories_copy.presets] as const,
+	]);
 
 	const factory_id = $derived(
 		page.url.pathname.startsWith('/factories/')

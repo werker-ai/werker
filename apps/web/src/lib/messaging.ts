@@ -14,8 +14,46 @@ export const factories_copy = {
 	navigation_loading: 'Loading factories…',
 	navigation_failed: 'Factories could not be loaded.',
 	description_text:
-		'Create a team and work with its members in threads.',
+		'Teams of agents you work with in conversations. A lead takes your request and delegates to specialists.',
 	empty: 'No factories yet.',
+	empty_hint:
+		'A factory is a lead and its specialists. Name one, say what it works on, and start a conversation.',
+	table_label: 'Factories in this tenant',
+	search_noun: 'factories',
+	column_name: 'Name',
+	column_about: 'Works on',
+	column_team: 'Team',
+	open: 'Open',
+	create_description:
+		'Name the team and say what it works on. Adjust its members later under Team.',
+	brief: 'What this team works on',
+	brief_placeholder:
+		'What will this team work on? For example: research competitors and write a weekly briefing.',
+	team_summary: (specialists: number) =>
+		`Lead + ${specialists} ${specialists === 1 ? 'specialist' : 'specialists'}`,
+	presets: 'Presets',
+	presets_title: 'Factory presets',
+	presets_description:
+		'What a new lead and a new specialist start with. Changes apply to factories created afterwards; existing teams keep their own settings.',
+	presets_hint: 'Members start from your presets.',
+	edit_presets: 'Edit presets',
+	preset_builtin: 'Built-in',
+	preset_edited: 'Edited',
+	save_preset: 'Save preset',
+	reset_preset: 'Reset to built-in',
+	preset_saved: 'Preset saved.',
+	preset_reset: 'Preset reset to the built-in.',
+	member_name: 'Name',
+	instructions: 'Instructions',
+	instructions_hint:
+		'Standing instructions for this role, sent with every turn.',
+	responsibilities_hint:
+		'What this member owns in the team. The lead sees it when choosing who to delegate to.',
+	lead_tools_hint:
+		'A lead coordinates; it usually needs no tools of its own.',
+	no_tools: 'No tools',
+	name_required: 'Give the factory a name.',
+	model_required: 'Choose a model.',
 	new_factory: 'New factory',
 	team: 'Team',
 	threads: 'Threads',
@@ -37,7 +75,8 @@ export const factories_copy = {
 	classify: 'Classify',
 	choose_template: 'Choose an agent template',
 	lead_preset: 'Lead preset',
-	member_preset: 'Unassigned specialist preset',
+	member_preset: 'Specialist preset',
+	edit: 'Edit',
 	edit_member: 'Edit configuration',
 	save_member: 'Save configuration',
 	saving_member: 'Saving…',
@@ -101,7 +140,6 @@ export const factory_threads_copy = {
 	archive_failed: 'Could not archive this thread. Please try again.',
 	choose_recipient: 'Choose a recipient',
 	message_required: 'Choose a recipient and enter a message.',
-	refresh_failed: 'Updates are temporarily unavailable. Retrying…',
 } as const;
 
 export const runs_copy = {

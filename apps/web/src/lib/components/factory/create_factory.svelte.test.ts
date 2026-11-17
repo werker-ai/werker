@@ -1,122 +1,180 @@
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import CreateFactory from './create_factory.svelte';
 
-test('creates a configured lead and specialist from templates', async () => {
+const presets = [
+	{
+		role: 'lead' as const,
+		name: 'Factory lead',
+		instructions: 'Lead',
+		responsibilities: 'Coordinate',
+		model_id: null,
+		allowed_tools: null,
+		customised: false,
+	},
+	{
+		role: 'member' as const,
+		name: 'Specialist',
+		instructions: 'Work',
+		responsibilities: 'Deliver',
+		model_id: 'other',
+		allowed_tools: ['classify'],
+		customised: true,
+	},
+];
+
+const models = [
+	{ id: 'model', label: 'First', adapter: 'test' },
+	{ id: 'other', label: 'Other', adapter: 'test' },
+];
+
+test('creates a team from a name alone, each member from its preset', async () => {
 	const create = vi.fn().mockResolvedValue(undefined);
 	await render(CreateFactory, {
-		agents: [{ id: 'agent', name: 'Template' }],
-		models: [{ id: 'model', name: 'Model' }],
+		agents: [],
+		models,
+		tools: ['shell'],
+		presets,
 		create,
 	});
 	await page
 		.getByRole('textbox', { name: 'Factory name' })
 		.fill('Research');
-
-	for (const role of ['Lead', 'Specialist 1']) {
-		await page
-			.getByRole('combobox', { name: `${role}: Agent template` })
-			.click();
-		await page.getByRole('option', { name: 'Template' }).click();
-		await page
-			.getByRole('combobox', { name: `${role}: Model` })
-			.click();
-		await page.getByRole('option', { name: 'Model' }).click();
-	}
-
-	const responsibilities = page.getByRole('textbox', {
-		name: 'Responsibilities',
-	});
-
-	await responsibilities.nth(0).fill('Coordinate');
-	await responsibilities.nth(1).fill('Research');
-	await page.getByRole('checkbox', { name: 'Shell' }).first().click();
+	await page
+		.getByRole('textbox', { name: 'What this team works on' })
+		.fill('Weekly briefings');
 	await page.getByRole('button', { name: 'Create factory' }).click();
 	expect(create).toHaveBeenCalledWith({
 		name: 'Research',
-		description: '',
+		description: 'Weekly briefings',
 		members: [
 			{
-				agent_id: 'agent',
+				// Built-in lead: the first model and no tools.
+				agent_id: 'preset:lead',
 				model_id: 'model',
 				responsibilities: 'Coordinate',
 				role: 'lead',
-				allowed_tools: ['shell'],
+				allowed_tools: [],
 			},
 			{
-				agent_id: 'agent',
-				model_id: 'model',
-				responsibilities: 'Research',
+				// Edited specialist preset: its own model and tools.
+				agent_id: 'preset:member',
+				model_id: 'other',
+				responsibilities: 'Deliver',
 				role: 'member',
-				allowed_tools: [],
+				allowed_tools: ['classify'],
 			},
 		],
 	});
 });
 
-test('can create a factory from built-in presets without saved agents', async () => {
+test('a built-in specialist gets the tools the tenant has', async () => {
 	const create = vi.fn().mockResolvedValue(undefined);
 	await render(CreateFactory, {
 		agents: [],
-		models: [{ id: 'model', name: 'Model' }],
+		models,
+		tools: ['shell'],
+		presets: presets.map((preset) => ({
+			...preset,
+			model_id: null,
+			allowed_tools: null,
+		})),
 		create,
 	});
 	await page
 		.getByRole('textbox', { name: 'Factory name' })
 		.fill('Team');
-
-	for (const role of ['Lead', 'Specialist 1']) {
-		await page
-			.getByRole('combobox', { name: `${role}: Model` })
-			.click();
-		await page.getByRole('option', { name: 'Model' }).click();
-	}
-
-	const responsibilities = page.getByRole('textbox', {
-		name: 'Responsibilities',
-	});
-
-	await responsibilities.nth(0).fill('Coordinate');
-	await responsibilities.nth(1).fill('Help');
 	await page.getByRole('button', { name: 'Create factory' }).click();
 	expect(create).toHaveBeenCalledWith(
 		expect.objectContaining({
 			members: [
+				expect.objectContaining({ role: 'lead', allowed_tools: [] }),
 				expect.objectContaining({
-					agent_id: 'preset:lead',
-					role: 'lead',
-				}),
-				expect.objectContaining({
-					agent_id: 'preset:member',
 					role: 'member',
+					model_id: 'model',
+					allowed_tools: ['shell'],
 				}),
 			],
 		}),
 	);
 });
 
-test('requires a configured lead and specialist before creating', async () => {
-	const create = vi.fn();
+test('optional controls override the model and change the team', async () => {
+	const create = vi.fn().mockResolvedValue(undefined);
 	await render(CreateFactory, {
 		agents: [{ id: 'agent', name: 'Template' }],
-		models: [{ id: 'model', name: 'Model' }],
+		models: [
+			...models,
+			{ id: 'third', label: 'Third', adapter: 'test' },
+		],
+		presets,
 		create,
 	});
+	await page
+		.getByRole('textbox', { name: 'Factory name' })
+		.fill('Team');
+	await page.getByRole('button', { name: 'Model' }).click();
+	await page.getByRole('option', { name: 'Third' }).click();
+	await page
+		.getByRole('button', { name: 'Lead + 1 specialist' })
+		.click();
+	await expect
+		.element(page.getByRole('link', { name: 'Edit presets' }))
+		.toHaveAttribute('href', '/factories/presets');
+	await page.getByRole('button', { name: 'Add specialist' }).click();
+	await page
+		.getByRole('combobox', { name: 'Specialist 2: Agent template' })
+		.click();
+	await page.getByRole('option', { name: 'Template' }).click();
+	await userEvent.keyboard('{Escape}');
+	await expect
+		.element(
+			page.getByRole('button', { name: 'Lead + 2 specialists' }),
+		)
+		.toBeVisible();
+	await page.getByRole('button', { name: 'Create factory' }).click();
+	expect(create).toHaveBeenCalledWith(
+		expect.objectContaining({
+			members: [
+				expect.objectContaining({
+					agent_id: 'preset:lead',
+					model_id: 'third',
+				}),
+				expect.objectContaining({
+					agent_id: 'preset:member',
+					model_id: 'third',
+				}),
+				expect.objectContaining({
+					agent_id: 'agent',
+					role: 'member',
+					model_id: 'third',
+					responsibilities: 'Deliver',
+				}),
+			],
+		}),
+	);
+});
 
+test('needs a name, and keeps what was typed when creating fails', async () => {
+	const create = vi.fn().mockRejectedValue(new Error('No model'));
+	await render(CreateFactory, {
+		agents: [],
+		models,
+		presets,
+		create,
+	});
+	await expect
+		.element(page.getByRole('button', { name: 'Create factory' }))
+		.toBeDisabled();
+	await page
+		.getByRole('textbox', { name: 'Factory name' })
+		.fill('Team');
 	await page.getByRole('button', { name: 'Create factory' }).click();
 	await expect
 		.element(page.getByRole('alert'))
-		.toHaveTextContent('Complete all required fields.');
-	expect(create).not.toHaveBeenCalled();
-	await page.getByRole('button', { name: 'Add specialist' }).click();
+		.toHaveTextContent('No model');
 	await expect
-		.element(page.getByText('Specialist 2', { exact: true }))
-		.toBeVisible();
-	await page
-		.getByRole('button', { name: 'Remove specialist' })
-		.click();
-	await expect
-		.element(page.getByText('Specialist 2', { exact: true }))
-		.not.toBeInTheDocument();
+		.element(page.getByRole('textbox', { name: 'Factory name' }))
+		.toHaveValue('Team');
 });

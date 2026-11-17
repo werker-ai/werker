@@ -11,7 +11,9 @@ const { query } = vi.hoisted(() => ({
 		>(),
 }));
 
-vi.mock('#lib/factories.remote.js', () => ({ get_factories: query }));
+vi.mock('#lib/factories.remote.js', () => ({
+	watch_factories: query,
+}));
 
 const factories: Factory[] = [
 	{

@@ -17,16 +17,20 @@
 		factory_detail_copy,
 		product,
 	} from '#lib/messaging.js';
+	import { get_run_models } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import WrenchIcon from '@lucide/svelte/icons/wrench';
 
 	const factory_id = $derived(page.params.id ?? '');
 
-	const [factory, threads] = $derived(
+	const [factory, threads, models] = $derived(
 		await Promise.all([
 			get_factory(factory_id),
 			get_factory_threads(factory_id),
+			get_run_models(),
 		]),
 	);
 
@@ -41,9 +45,9 @@
 	let editing_member = $state<string | null>(null);
 </script>
 
-<svelte:head
-	><title>{factory.name} | {product.name}</title></svelte:head
->
+<svelte:head>
+	<title>{factory.name} | {product.name}</title>
+</svelte:head>
 
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 p-4 md:p-6">
 	<Sheet.Root
@@ -60,9 +64,9 @@
 					{#snippet child({ props })}
 						<Button {...props} variant="outline" size="sm">
 							<UsersIcon />{factories_copy.team}
-							<span class="text-muted-foreground"
-								>{factory.members.length}</span
-							>
+							<span class="text-muted-foreground">
+								{factory.members.length}
+							</span>
 						</Button>
 					{/snippet}
 				</Sheet.Trigger>
@@ -71,52 +75,73 @@
 		<Sheet.Content class="w-full gap-0 sm:max-w-lg">
 			<Sheet.Header class="border-b pe-12">
 				<Sheet.Title>{factories_copy.team}</Sheet.Title>
-				<Sheet.Description
-					>{factory_detail_copy.team_description}</Sheet.Description
-				>
+				<Sheet.Description>
+					{factory_detail_copy.team_description}
+				</Sheet.Description>
 			</Sheet.Header>
 			<div class="min-h-0 flex-1 overflow-y-auto px-4">
 				<ul class="divide-y">
 					{#each factory.members as member (member.id)}
-						<li class="grid min-w-0 gap-3 py-5">
-							<div class="flex flex-wrap items-center gap-2">
+						<li class="grid min-w-0 gap-2 py-4">
+							<div class="flex items-center gap-2">
 								<a
-									class="min-w-0 text-sm font-medium wrap-break-word underline-offset-4 hover:underline"
+									class="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline"
 									href={`/agents/${member.agent_id}`}
-									>{member.name}
+								>
+									{member.name}
 								</a>
-								<Badge variant="secondary">
+								<Badge variant="secondary" class="shrink-0">
 									{member.role === 'lead'
 										? factories_copy.lead
 										: factories_copy.member}
 								</Badge>
-							</div>
-							<p
-								class="text-sm wrap-break-word whitespace-pre-wrap text-muted-foreground"
-							>
-								{member.responsibilities}
-							</p>
-							<p class="text-xs break-all text-muted-foreground">
-								{factories_copy.model}: {member.model_id}
-							</p>
-							{#if page.data.edit_permissions.agent}
-								{#if editing_member === member.id}
-									<EditMemberPanel
-										{factory_id}
-										{member}
-										done={() => (editing_member = null)}
-									/>
-								{:else}
+								{#if page.data.edit_permissions.agent && editing_member !== member.id}
 									<Button
 										type="button"
-										variant="outline"
+										variant="ghost"
 										size="sm"
-										class="justify-self-start"
+										class="ms-auto shrink-0 text-muted-foreground"
+										aria-label={`${factories_copy.edit_member}: ${member.name}`}
 										onclick={() => (editing_member = member.id)}
 									>
-										{factories_copy.edit_member}
+										<PencilIcon />
+										{factories_copy.edit}
 									</Button>
 								{/if}
+							</div>
+							{#if editing_member === member.id}
+								<EditMemberPanel
+									{factory_id}
+									{member}
+									done={() => (editing_member = null)}
+								/>
+							{:else}
+								<p
+									class="line-clamp-4 text-sm wrap-break-word whitespace-pre-wrap text-muted-foreground"
+								>
+									{member.responsibilities}
+								</p>
+								<div class="flex flex-wrap gap-1.5">
+									<Badge variant="outline" class="max-w-full">
+										<span class="truncate">
+											{models.find(
+												(model) => model.id === member.model_id,
+											)?.label ?? member.model_id}
+										</span>
+									</Badge>
+									{#each member.allowed_tools as tool (tool)}
+										<Badge variant="outline">
+											<WrenchIcon />{tool}
+										</Badge>
+									{:else}
+										<Badge
+											variant="outline"
+											class="text-muted-foreground"
+										>
+											{factories_copy.no_tools}
+										</Badge>
+									{/each}
+								</div>
 							{/if}
 						</li>
 					{/each}

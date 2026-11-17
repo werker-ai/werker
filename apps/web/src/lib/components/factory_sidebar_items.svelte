@@ -1,11 +1,11 @@
 <script lang="ts">
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { get_factories } from '#lib/factories.remote.js';
+	import { watch_factories } from '#lib/factories.remote.js';
 	import { factories_copy } from '#lib/messaging.js';
 
 	let { pathname }: { pathname: string } = $props();
 
-	const data = $derived(await get_factories());
+	const data = $derived(await watch_factories());
 </script>
 
 {#each data.factories as factory (factory.id)}

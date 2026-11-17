@@ -56,6 +56,15 @@
 						timeStyle: 'short',
 					})}
 				</time>
+				{#if message.run_id}
+					<a
+						href={`/runs/${message.run_id}`}
+						class="inline-flex items-center gap-0.5 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+					>
+						{factory_threads_copy.run}
+						<ArrowUpRightIcon class="size-3" />
+					</a>
+				{/if}
 			</header>
 			{#if message.body}
 				{#if message.is_user}
@@ -104,17 +113,6 @@
 						</li>
 					{/each}
 				</ul>
-			{/if}
-			{#if message.run_id}
-				<Button
-					variant="ghost"
-					size="sm"
-					class="-ms-2.5 self-start text-muted-foreground"
-					href={`/runs/${message.run_id}`}
-				>
-					{factory_threads_copy.run}
-					<ArrowUpRightIcon />
-				</Button>
 			{/if}
 		</article>
 	{:else}

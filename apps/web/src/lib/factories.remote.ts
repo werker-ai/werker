@@ -8,12 +8,15 @@ import {
 	create_factory as core_create_factory,
 	create_factory_thread as core_create_factory_thread,
 	get_factory as core_get_factory,
+	get_factory_presets as core_get_factory_presets,
 	get_factory_thread as core_get_factory_thread,
+	reset_factory_preset as core_reset_factory_preset,
+	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
 	update_factory_member as core_update_factory_member,
+	follow_factories,
 	follow_factory_thread,
 	has_permission,
-	list_factories,
 	list_factory_threads,
 } from '@werkerai/core';
 import type { Permission } from '@werkerai/domain';
@@ -37,13 +40,28 @@ async function checked<T>(work: () => Promise<T>) {
 const id = v.pipe(v.string(), v.minLength(1));
 const thread_key = v.object({ factory_id: id, thread_id: id });
 
-export const get_factories = query(async () => {
-	const membership = membership_for('view:agent');
+/** The tenant's factories, live: the list and the sidebar follow it. */
+export const watch_factories = query.live(async function* () {
+	const event = getRequestEvent();
 
-	return {
-		factories: await list_factories(db, membership.tenant_id),
-		can_create: has_permission(membership, 'create:agent'),
-	};
+	const membership = require_permission(event, 'view:agent', {
+		redirect_to_sign_in: false,
+	});
+
+	const feed = follow_factories(db, membership.tenant_id, {
+		signal: event.request.signal,
+	});
+
+	for await (const factories of while_permitted(
+		event,
+		membership,
+		'view:agent',
+		feed,
+	))
+		yield {
+			factories,
+			can_create: has_permission(membership, 'create:agent'),
+		};
 });
 
 export const get_factory = query(id, async (factory_id) => {
@@ -136,16 +154,49 @@ export const create_factory = command(
 			core_create_factory(db, membership.tenant_id, input),
 		);
 
-		void get_factories().refresh();
-
 		return factory_id;
 	},
 );
+
+const tools = v.array(v.picklist(['shell', 'classify']));
+const role = v.picklist(['lead', 'member']);
+
+/** The role presets new factory members start from. */
+export const get_factory_presets = query(() => {
+	const membership = membership_for('view:agent');
+
+	return core_get_factory_presets(db, membership.tenant_id);
+});
+
+export const save_factory_preset = command(
+	v.object({
+		role,
+		name: id,
+		instructions: id,
+		responsibilities: id,
+		model_id: id,
+		allowed_tools: tools,
+	}),
+	async ({ role, ...input }) => {
+		const membership = membership_for('update:agent');
+		await checked(() =>
+			core_save_factory_preset(db, membership.tenant_id, role, input),
+		);
+		await get_factory_presets().refresh();
+	},
+);
+
+export const reset_factory_preset = command(role, async (role) => {
+	const membership = membership_for('update:agent');
+	await core_reset_factory_preset(db, membership.tenant_id, role);
+	await get_factory_presets().refresh();
+});
 
 export const update_factory_member = command(
 	v.object({
 		factory_id: id,
 		member_id: id,
+		agent: v.object({ name: id, instructions: id }),
 		model_id: id,
 		responsibilities: id,
 		allowed_tools: v.array(v.picklist(['shell', 'classify'])),
