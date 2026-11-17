@@ -29,12 +29,43 @@ export type CapabilityBinding = CapabilityRef & {
 	readonly model_id?: string;
 };
 
+/** Non-secret settings for a managed connection. */
+export type ConnectionConfig = {
+	readonly auth?: 'bearer' | 'header' | 'none';
+	readonly header_name?: string;
+	/** Relative HTTP API path used for the connection's GET check. */
+	readonly check_path?: string;
+	/** Empty means every repository accessible to the GitHub token. */
+	readonly repositories?: readonly string[];
+};
+
+export type ManagedConnectionInput = {
+	readonly id?: string;
+	readonly adapter: string;
+	readonly name: string;
+	readonly base_url?: string;
+	/** Omitted on edit to retain the stored credential. */
+	readonly key?: string;
+	readonly config?: ConnectionConfig;
+};
+
+/** Safe to display; never includes credentials or raw upstream errors. */
+export type ConnectionCheck = {
+	readonly ok: boolean;
+	readonly message: string;
+	readonly details?: readonly string[];
+};
+
 /** A tenant's connection for display: never its key. */
 export type ConnectionSummary = {
 	readonly id: string;
 	readonly adapter: string;
 	readonly base_url: string | null;
 	readonly created_at: string;
+	readonly name: string;
+	readonly config: ConnectionConfig;
+	readonly checked_at: string | null;
+	readonly check_error: string | null;
 	/** Capabilities it serves, as `name@version`. */
 	readonly capabilities: readonly string[];
 };

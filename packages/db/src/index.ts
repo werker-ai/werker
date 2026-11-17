@@ -20,8 +20,15 @@ export {
 	list_capability_bindings,
 	list_connection_summaries,
 	list_connections,
+	list_service_connections,
+	read_connection,
+	remove_connection,
+	save_connection_check,
+	update_connection,
 	upsert_capability_binding,
 	type BoundConnection,
+	type ManagedConnection,
+	type ServiceConnection,
 } from './connections.ts';
 
 export {

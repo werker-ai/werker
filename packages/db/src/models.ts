@@ -6,6 +6,7 @@ export const models_check_channel = 'models_check';
 /** A connection with its sealed key, for asking its provider. */
 export type ModelCheckConnection = {
 	id: string;
+	revision: number;
 	adapter: string;
 	base_url: string | null;
 	secret_id: string | null;
@@ -50,9 +51,10 @@ export function list_model_check_connections(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<ModelCheckConnection>(
-			`SELECT c.id, c.adapter, c.base_url, c.secret_id, s.sealed
+			`SELECT c.id, c.revision, c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM connections c
 			 LEFT JOIN secrets s ON s.id = c.secret_id
+			 WHERE c.deleted_at IS NULL
 			 ORDER BY c.created_at`,
 		);
 
@@ -69,8 +71,19 @@ export function save_connection_models(
 	tenant_id: string,
 	connection_id: string,
 	result: { model_ids: readonly string[] } | { error: string },
+	expected_revision?: number,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
+		// A check started before replacement/removal must not restore old
+		// availability. Lock before touching model rows to serialize updates.
+		const { rowCount: row_count } = await client.query(
+			`SELECT id FROM connections WHERE id = $1 AND deleted_at IS NULL
+			 AND ($2::integer IS NULL OR revision = $2) FOR UPDATE`,
+			[connection_id, expected_revision ?? null],
+		);
+
+		if (!row_count) return;
+
 		if ('error' in result) {
 			await client.query(
 				`UPDATE connections
@@ -111,6 +124,7 @@ export function list_connection_models(db: Db, tenant_id: string) {
 			                 '{}') AS model_ids
 			 FROM connections c
 			 LEFT JOIN connection_models m ON m.connection_id = c.id
+			 WHERE c.deleted_at IS NULL
 			 GROUP BY c.id ORDER BY c.created_at`,
 		);
 

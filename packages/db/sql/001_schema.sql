@@ -51,7 +51,14 @@ CREATE TABLE connections (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
 	adapter text NOT NULL,
+	name text,
 	base_url text,
+	config jsonb NOT NULL DEFAULT '{}',
+	checked_at timestamptz,
+	check_error text,
+	-- Keep historical run references when a connection is disconnected.
+	deleted_at timestamptz,
+	revision integer NOT NULL DEFAULT 0,
 	secret_id uuid REFERENCES secrets (id),
 	created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -111,8 +118,29 @@ CREATE POLICY tenant_isolation ON runs
 	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
-GRANT SELECT, INSERT ON secrets TO werker_app;
+GRANT SELECT, INSERT, DELETE ON secrets TO werker_app;
+GRANT DELETE ON capability_bindings TO werker_app;
 GRANT SELECT, INSERT, UPDATE ON connections, runs, capability_bindings TO werker_app;
+
+-- Serialize activation with disconnects so an already selected connection
+-- cannot be queued after it was disconnected. Historical run rows remain.
+CREATE FUNCTION require_active_run_connection() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	IF NEW.status IN ('queued', 'running', 'needs_input') THEN
+		PERFORM pg_advisory_xact_lock(hashtextextended('connection-management:' || NEW.tenant_id::text, 0));
+		PERFORM 1 FROM connections WHERE id = NEW.connection_id AND deleted_at IS NULL FOR SHARE;
+		IF NOT FOUND THEN
+			RAISE EXCEPTION 'Connection is unavailable.' USING ERRCODE = '23503';
+		END IF;
+	END IF;
+	RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER runs_require_active_connection
+	BEFORE INSERT OR UPDATE OF connection_id, status ON runs
+	FOR EACH ROW EXECUTE FUNCTION require_active_run_connection();
 
 -- Wake workers when a run is queued.
 CREATE FUNCTION notify_run_queued() RETURNS trigger
@@ -489,7 +517,7 @@ CREATE TRIGGER connections_notify_models_check
 CREATE FUNCTION connection_tenants()
 RETURNS TABLE (tenant_id uuid)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-	SELECT DISTINCT c.tenant_id FROM connections c;
+	SELECT DISTINCT c.tenant_id FROM connections c WHERE c.deleted_at IS NULL;
 $$;
 
 REVOKE ALL ON FUNCTION connection_tenants() FROM PUBLIC;

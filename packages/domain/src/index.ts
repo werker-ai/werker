@@ -24,7 +24,10 @@ export type {
 	CapabilityBinding,
 	CapabilityRef,
 	Connection,
+	ConnectionCheck,
+	ConnectionConfig,
 	ConnectionSummary,
+	ManagedConnectionInput,
 	ToolDescriptor,
 } from './capabilities.ts';
 
