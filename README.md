@@ -50,14 +50,11 @@ the starter.
 pnpm dev           # Postgres, migrations, dev seed, web (http://localhost:5230) and worker
 pnpm dev:seed      # dev user auto-dev@werker.local in tenant-a, connections for keys in .env, and the sandbox at WERKER_SANDBOX_HOST
 pnpm db:reset      # wipe the local database, then rebuild it (migrations and dev seed)
-pnpm check         # package boundaries, Svelte, and TypeScript
-pnpm lint          # type-aware linting
-pnpm format        # format the repository
-pnpm format:check  # check formatting without changing files
+pnpm check         # formatting, linting, package boundaries, Svelte, and TypeScript (changes nothing)
+pnpm format        # format the repository and apply lint fixes
 pnpm test:unit     # boundary checks, package, browser, and Node tests
 pnpm build         # production build
 pnpm start         # run the production Node server
-pnpm verify        # checks, tests, build, and documentation validation
 ```
 
 Install Chromium before running browser tests for the first time:
@@ -66,7 +63,8 @@ Install Chromium before running browser tests for the first time:
 pnpm --filter @werkerai/web exec playwright install chromium
 ```
 
-CI installs the browser and runs `pnpm verify`.
+CI installs the browser and runs `pnpm check`, `pnpm test`,
+`pnpm build`, `pnpm docs:index` and `pnpm docs:lint`.
 
 ## Self-hosting
 

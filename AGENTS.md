@@ -41,15 +41,17 @@ already works.
 
 ## Validation
 
-- `pnpm check`: package boundaries, Svelte, and TypeScript.
+- `pnpm check`: formatting, linting, package boundaries, Svelte, and
+  TypeScript. Changes nothing.
+- `pnpm format`: formats and applies lint fixes.
 - `pnpm check:boundaries`: import and dependency boundaries.
-- `pnpm lint`: type-aware linting.
-- `pnpm format:check`: formatting.
 - `pnpm test:unit`: boundary, package, browser component, and Node
   tests.
 - `pnpm test:boundaries`: checker regression tests.
 - `pnpm test:packages`: package tests.
-- `pnpm verify`: the complete CI sequence.
+
+CI runs `pnpm check`, `pnpm test`, `pnpm build`, `pnpm docs:index` and
+`pnpm docs:lint` as separate steps.
 
 Browser tests use `*.svelte.test.ts`; Node tests use `*.test.ts`.
 Every test needs an assertion. SvelteKit reserves the `+` prefix for

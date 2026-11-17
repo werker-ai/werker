@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,4 +27,8 @@ jobs:
       - run:
           pnpm --filter @werkerai/web exec playwright install
           --with-deps chromium
-      - run: pnpm verify
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm docs:index
+      - run: pnpm docs:lint
