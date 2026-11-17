@@ -1,0 +1,195 @@
+import * as v from 'valibot';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { connection_schema } from './connection-schemas.js';
+
+const mocks = vi.hoisted(() => ({
+	save: vi.fn(),
+	check: vi.fn(),
+	remove: vi.fn(),
+	permission: vi.fn(),
+	refresh: vi.fn(),
+	form_handler: (
+		_input: v.InferOutput<typeof connection_schema>,
+	): Promise<{ saved: boolean }> =>
+		Promise.reject(new Error('Missing form handler')),
+}));
+
+vi.mock('$app/server', () => ({
+	getRequestEvent: () => ({}),
+	query: <T>(handler: () => T) =>
+		Object.assign(handler, { __: { type: 'query' } }),
+	command: <I, O>(
+		_schema: v.GenericSchema<I>,
+		handler: (input: I) => Promise<O>,
+	) => Object.assign(handler, { __: { type: 'command' } }),
+	form: (
+		_schema: typeof connection_schema,
+		handler: typeof mocks.form_handler,
+	) => {
+		mocks.form_handler = handler;
+
+		return { __: { type: 'form' } };
+	},
+}));
+
+vi.mock('$app/env/private', () => ({
+	WERKER_SECRET_KEY: 'synthetic-master-key',
+}));
+
+vi.mock('#lib/server/access.js', () => ({
+	require_permission: mocks.permission,
+}));
+
+vi.mock('#lib/server/db.js', () => ({ db: {} }));
+
+vi.mock('#lib/admin.remote.js', () => ({
+	get_connections: () => ({ refresh: mocks.refresh }),
+	get_models: () => ({ refresh: mocks.refresh }),
+}));
+
+vi.mock('#lib/runs.remote.js', () => ({
+	get_run_models: () => ({ refresh: mocks.refresh }),
+	get_capabilities: () => ({ refresh: mocks.refresh }),
+}));
+
+vi.mock('@werkerai/core', () => ({
+	save_tenant_connection: mocks.save,
+	check_tenant_connection: mocks.check,
+	remove_tenant_connection: mocks.remove,
+	read_master_key: () => Buffer.alloc(32),
+	model_adapters: () => ['openai'],
+	has_permission: () => true,
+}));
+
+import {
+	delete_connection,
+	test_connection,
+} from './connections.remote.js';
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	mocks.permission.mockReturnValue({ tenant_id: 'tenant-a' });
+	mocks.save.mockResolvedValue('connection');
+	mocks.check.mockResolvedValue({ ok: true, message: 'Connected.' });
+	mocks.remove.mockResolvedValue(undefined);
+});
+
+const save = (input: v.InferInput<typeof connection_schema>) =>
+	mocks.form_handler(v.parse(connection_schema, input));
+
+describe('connection remote permission and credential boundary', () => {
+	it('creates for the active tenant and only returns a saved flag', async () => {
+		const result = await save({
+			adapter: 'github',
+			_key: 'synthetic-token',
+			repositories: 'owner/repo',
+		});
+
+		expect(mocks.permission).toHaveBeenCalledWith(
+			{},
+			'create:connection',
+			{ redirect_to_sign_in: false },
+		);
+		expect(mocks.save).toHaveBeenCalledWith(
+			{},
+			'tenant-a',
+			{
+				adapter: 'github',
+				name: 'github',
+				key: 'synthetic-token',
+				config: { repositories: ['owner/repo'] },
+			},
+			expect.any(Buffer),
+		);
+		expect(result).toEqual({ saved: true });
+		expect(JSON.stringify(result)).not.toContain('synthetic-token');
+		expect(mocks.refresh).toHaveBeenCalledTimes(4);
+	});
+
+	it('requires update permission for IDs and omits unchanged credentials', async () => {
+		await save({
+			id: 'connection',
+			adapter: 'openai',
+			name: 'Writer',
+			_key: '',
+		});
+		expect(mocks.permission).toHaveBeenCalledWith(
+			{},
+			'update:connection',
+			{ redirect_to_sign_in: false },
+		);
+		expect(mocks.save.mock.calls[0]?.[2]).toEqual({
+			id: 'connection',
+			adapter: 'openai',
+			name: 'Writer',
+			config: {},
+		});
+	});
+
+	it('does not save when permission is refused', async () => {
+		mocks.permission.mockImplementationOnce(() => {
+			throw new Error('Forbidden');
+		});
+		await expect(
+			save({ adapter: 'openai', _key: 'synthetic-key' }),
+		).rejects.toThrow('Forbidden');
+		expect(mocks.save).not.toHaveBeenCalled();
+	});
+
+	it('keeps failed credential checks as form validation failures without refresh', async () => {
+		mocks.save.mockRejectedValueOnce(
+			new TypeError('The connection could not be verified.'),
+		);
+		await expect(
+			save({ adapter: 'openai', _key: 'synthetic-key' }),
+		).rejects.toBeDefined();
+		expect(mocks.refresh).not.toHaveBeenCalled();
+	});
+
+	it('tests by tenant and ID, returns only safe check output and refreshes status', async () => {
+		expect(await test_connection('connection')).toEqual({
+			ok: true,
+			message: 'Connected.',
+		});
+		expect(mocks.permission).toHaveBeenCalledWith(
+			{},
+			'update:connection',
+			{ redirect_to_sign_in: false },
+		);
+		expect(mocks.check).toHaveBeenCalledWith(
+			{},
+			'tenant-a',
+			'connection',
+			expect.any(Buffer),
+		);
+		expect(mocks.refresh).toHaveBeenCalledTimes(1);
+	});
+
+	it('requires delete permission and delegates active-run protection to core', async () => {
+		mocks.remove.mockRejectedValueOnce(
+			new TypeError('This connection is used by an active run.'),
+		);
+		await expect(
+			delete_connection('connection'),
+		).rejects.toMatchObject({
+			status: 400,
+			body: { message: 'This connection is used by an active run.' },
+		});
+		expect(mocks.permission).toHaveBeenCalledWith(
+			{},
+			'delete:connection',
+			{ redirect_to_sign_in: false },
+		);
+		expect(mocks.remove).toHaveBeenCalledWith(
+			{},
+			'tenant-a',
+			'connection',
+		);
+		expect(mocks.refresh).not.toHaveBeenCalled();
+	});
+
+	it('refreshes connection, capability and model lists after disconnecting', async () => {
+		await delete_connection('connection');
+		expect(mocks.refresh).toHaveBeenCalledTimes(4);
+	});
+});

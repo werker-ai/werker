@@ -9,7 +9,7 @@
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
-	import AddConnection from '#lib/components/admin/add-connection.svelte';
+	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
@@ -17,7 +17,6 @@
 	import {
 		DataTable,
 		type Column,
-		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -39,10 +38,7 @@
 	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
-	import type {
-		ConnectionSummary,
-		TenantModel,
-	} from '@werkerai/domain';
+	import type { TenantModel } from '@werkerai/domain';
 
 	let { data } = $props();
 
@@ -67,11 +63,6 @@
 	);
 
 	let tab = $state('members');
-
-	const date = (value: string) =>
-		new Date(value).toLocaleDateString(undefined, {
-			dateStyle: 'medium',
-		});
 
 	const stats = $derived([
 		{
@@ -237,42 +228,6 @@
 			filter: availability,
 		},
 	];
-
-	const connection_columns: Column<ConnectionSummary>[] = [
-		{
-			key: 'provider',
-			label: admin_copy.provider,
-			text: (connection) => connection.adapter,
-			sort: (connection) => connection.adapter,
-			filter: (connection) => connection.adapter,
-			cell_class: 'font-medium',
-		},
-		{
-			key: 'base_url',
-			label: admin_copy.base_url,
-			text: (connection) => connection.base_url ?? '—',
-			class: 'hidden md:table-cell',
-			cell_class: 'font-mono text-xs text-muted-foreground',
-		},
-		{ key: 'tools', label: admin_copy.tools },
-		{
-			key: 'added',
-			label: admin_copy.added,
-			sort: (connection) => Date.parse(connection.created_at),
-			text: (connection) => date(connection.created_at),
-			class: 'hidden text-end sm:table-cell',
-			cell_class: 'text-muted-foreground',
-		},
-	];
-
-	const connection_actions = (
-		connection: ConnectionSummary,
-	): RowAction[] => [
-		{
-			label: admin_copy.copy_id,
-			run: () => navigator.clipboard.writeText(connection.id),
-		},
-	];
 </script>
 
 <svelte:head>
@@ -345,44 +300,7 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="connections" class="grid gap-4">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<p class="text-sm text-muted-foreground">
-					{admin_copy.connections_description}
-				</p>
-				<AddConnection />
-			</div>
-			<div class="overflow-hidden rounded-xl border bg-card">
-				<DataTable
-					rows={[...connections]}
-					columns={connection_columns}
-					key={(connection) => connection.id}
-					label={admin_copy.connections_label}
-					noun={admin_copy.connections_noun}
-					row_actions={connection_actions}
-				>
-					{#snippet cell(connection, column)}
-						{#if column === 'tools'}
-							<div class="flex flex-wrap gap-1">
-								{#each connection.capabilities as capability (capability)}
-									<Badge variant="secondary">{capability}</Badge>
-								{:else}
-									<span class="text-muted-foreground">—</span>
-								{/each}
-							</div>
-						{/if}
-					{/snippet}
-					{#snippet empty()}
-						<Empty.Root>
-							<Empty.Header>
-								<Empty.Media variant="icon"><PlugIcon /></Empty.Media>
-								<Empty.Description>
-									{admin_copy.no_connections}
-								</Empty.Description>
-							</Empty.Header>
-						</Empty.Root>
-					{/snippet}
-				</DataTable>
-			</div>
+			<ConnectionsPanel {connections} />
 			<Card.Root class="gap-3">
 				<Card.Header>
 					<Card.Title>{admin_copy.tools}</Card.Title>

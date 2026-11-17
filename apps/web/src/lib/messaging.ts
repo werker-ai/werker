@@ -473,18 +473,228 @@ export const setup_copy = {
 } as const;
 
 export const connection_copy = {
-	add: 'Add connection',
-	description:
-		'Choose your provider and paste its API key. Werker encrypts the key and never shows it again.',
-	provider: 'Provider',
-	key: 'API key',
-	key_required: 'Enter an API key.',
-	provider_required: 'Choose a provider.',
-	save: 'Save connection',
-	saving: 'Saving…',
-	saved:
-		'Connection saved. Available models are checked by the worker.',
+	search: 'Search connections and services',
+	category: 'Filter by category',
+	all: 'All',
+	categories: {
+		models: 'Models',
+		code: 'Code',
+		messaging: 'Messaging',
+		cloud: 'Cloud',
+		business: 'Business',
+		docs: 'Docs',
+		custom: 'Custom',
+	},
+	access: {
+		models: 'Models',
+		api: 'API',
+		git: 'Git',
+		mcp: 'MCP',
+	},
+	access_detail: {
+		models: 'Agents and workflows can run on this provider’s models.',
+		api: 'Agents can call this API. Requests stay within the saved endpoint.',
+		git: 'Sandboxes can clone, fetch and push through Werker’s Git gateway. The token stays outside the sandbox.',
+		mcp: 'Agents can discover and call this server’s tools.',
+	},
+	connected_heading: 'Connected',
+	available_heading: 'Add a connection',
+	connect: 'Connect',
+	connect_another: 'Add another',
+	connect_service: (name: string) => `Connect ${name}`,
+	connect_another_service: (name: string) =>
+		`Add another ${name} connection`,
+	manage_service: (name: string) => `Manage ${name}`,
+	reconnect: 'Reconnect',
+	in_use: (count: number) =>
+		count === 1 ? 'Connected' : `${count} connected`,
+	no_match: 'No connections or services match.',
+	clear_filters: 'Clear search and filters',
+	none_connected:
+		'Nothing connected yet. Start with a model provider so runs have a model to use.',
+	none_connected_viewer: 'Nothing connected yet.',
+	all_repositories: 'All repositories the token can access',
+	repository_count: (count: number) =>
+		count === 1 ? '1 repository' : `${count} repositories`,
+	no_key_needed: 'This server needs no credential.',
+	key_url: 'Where to get one',
+	secure_note:
+		'Werker tests the connection before saving. The credential is encrypted and never shown again.',
+	model_fallback: 'A model provider for agents and workflows.',
+	edit: 'Edit / reconnect',
+	edit_description:
+		'Update this connection or replace its credentials. Leave the credential blank to keep the saved one. Changes are tested before saving.',
+	provider_required: 'Choose a provider or service.',
+	name: 'Name',
+	name_hint: 'Optional. Defaults to the provider or service name.',
+	key: 'API key or token',
+	key_required: 'Enter an API key or token.',
+	key_keep: 'Leave blank to keep the saved credential.',
+	url: 'Endpoint URL',
+	url_hint:
+		'The API base URL, or the full Streamable HTTP endpoint for MCP. HTTP connections are tested with a GET request.',
+	model_url_hint:
+		'Optional. Leave blank to use the provider’s default endpoint.',
+	url_visibility_hint:
+		'URLs and test paths are visible connection details. Do not include passwords, tokens or secret webhook URLs. Put credentials in the API key or token field.',
+	endpoint_credentials_hint:
+		'If you change this URL and leave the credential blank, the saved credential will be sent to the new endpoint.',
+	check_path: 'Test path',
+	check_path_hint:
+		'Optional GET path within this API base URL, for example /auth.test. Leave blank to test the base URL. This checks HTTP reachability; task action permissions may differ.',
+	url_required: 'Enter an endpoint URL.',
+	url_invalid:
+		'Enter an HTTP or HTTPS URL without credentials in it.',
+	auth: 'Authentication',
+	auth_bearer: 'Bearer token',
+	auth_header: 'API key header',
+	auth_none: 'No authentication',
+	header_name: 'Header name',
+	header_required: 'Enter the API key header name.',
+	repositories: 'GitHub repositories',
+	repositories_hint:
+		'Optional owner/repo names, separated by commas or new lines. Leave empty to allow all repositories the token can access. The token’s permissions still apply.',
+	repositories_invalid:
+		'Use owner/repo names, separated by commas or new lines.',
+	save: 'Test and connect',
+	update: 'Test and save changes',
+	saving: 'Testing and saving…',
+	saved: 'Connection tested and saved.',
+	test: 'Test connection',
+	testing: 'Testing…',
+	connected: 'Connected',
+	failed: 'Needs attention',
+	unchecked: 'Not tested',
+	checked: 'Last tested',
+	test_details: 'Test details',
+	disconnect: 'Disconnect',
+	disconnecting: 'Disconnecting…',
+	disconnect_title: (name: string) => `Disconnect ${name}?`,
+	disconnect_description:
+		'Future runs cannot use this connection. Saved credentials and tool bindings are removed. In-flight operations may finish, and sandbox Git access can take up to 30 seconds to expire. Model connections used by active runs cannot be disconnected.',
+	disconnected: 'Connection disconnected.',
+	operation_failed: 'The connection could not be changed. Try again.',
 } as const;
+
+export type ServiceText = {
+	readonly name: string;
+	readonly description: string;
+	readonly key?: string;
+	readonly key_hint?: string;
+};
+
+/**
+ * Names and descriptions for the service catalogue, by entry ID
+ * (`lib/connection-catalog.ts`). `key` names the credential as the
+ * service does; `key_hint` says which one to use.
+ */
+export const service_copy = {
+	openai: {
+		name: 'OpenAI',
+		description: 'GPT models for agents and workflows.',
+		key: 'API key',
+	},
+	fireworks: {
+		name: 'Fireworks AI',
+		description: 'Open models served by Fireworks.',
+		key: 'API key',
+	},
+	typesafe: {
+		name: 'TypeSafe',
+		description: 'Classifier models for structured decisions.',
+		key: 'API key',
+		key_hint:
+			'Testing TypeSafe makes a small classification request and may incur usage.',
+	},
+	github: {
+		name: 'GitHub',
+		description:
+			'Read repositories, pull requests and checks, and work with Git from a sandbox.',
+		key: 'Personal access token',
+		key_hint:
+			'Give the token the repository access this work needs. Werker grants nothing beyond it.',
+	},
+	'github-mcp': {
+		name: 'GitHub MCP',
+		description:
+			'GitHub’s own MCP server: issues, pull requests, code search and Actions as tools.',
+		key: 'Personal access token',
+	},
+	gitlab: {
+		name: 'GitLab',
+		description:
+			'Call the GitLab.com API for projects, merge requests and pipelines.',
+		key: 'Personal access token',
+		key_hint:
+			'For a self-managed GitLab, use HTTP API with your own endpoint.',
+	},
+	slack: {
+		name: 'Slack',
+		description:
+			'Post messages and read channels through the Slack Web API.',
+		key: 'Bot token',
+		key_hint:
+			'Starts with xoxb-. Create a Slack app, add the scopes this work needs and install it to your workspace.',
+	},
+	discord: {
+		name: 'Discord',
+		description: 'Send messages and read channels as a Discord bot.',
+		key: 'Bot token',
+		key_hint:
+			'Enter the word Bot, a space, then the token from your application’s Bot page.',
+	},
+	linear: {
+		name: 'Linear',
+		description:
+			'Find, create and update issues and projects through Linear’s MCP server.',
+		key: 'API key',
+	},
+	stripe: {
+		name: 'Stripe',
+		description:
+			'Work with customers, payments and invoices through Stripe’s MCP server.',
+		key: 'Restricted API key',
+		key_hint:
+			'Use a restricted key limited to what agents should be able to do.',
+	},
+	cloudflare: {
+		name: 'Cloudflare',
+		description:
+			'Manage Workers, DNS and other resources through the Cloudflare API.',
+		key: 'API token',
+	},
+	vercel: {
+		name: 'Vercel',
+		description:
+			'Read projects and deployments through the Vercel API.',
+		key: 'Access token',
+	},
+	context7: {
+		name: 'Context7',
+		description: 'Current library documentation for coding agents.',
+	},
+	deepwiki: {
+		name: 'DeepWiki',
+		description: 'Ask questions about public GitHub repositories.',
+	},
+	svelte: {
+		name: 'Svelte',
+		description:
+			'Svelte and SvelteKit documentation and code checks.',
+	},
+	'cloudflare-docs': {
+		name: 'Cloudflare Docs',
+		description: 'Search the Cloudflare documentation.',
+	},
+	http: {
+		name: 'HTTP API',
+		description: 'Any service with an HTTP API and a key or token.',
+	},
+	mcp: {
+		name: 'Remote MCP server',
+		description: 'Any MCP server reachable over Streamable HTTP.',
+	},
+} as const satisfies Record<string, ServiceText>;
 
 export const app_copy = {
 	live: 'Live',
@@ -669,9 +879,9 @@ export const admin_copy = {
 	members_label: 'Members of this tenant',
 	connections: 'Connections',
 	connections_noun: 'connections',
-	connections_label: 'Model provider connections',
+	connections_label: 'Tenant connections',
 	connections_description:
-		'Model providers this tenant can use. Secrets are never shown.',
+		'Model providers and services this tenant’s runs can use. Credentials are never shown.',
 	tools: 'Tools',
 	tools_description: 'Every run in this tenant can use these.',
 	roles: 'Roles',
@@ -764,8 +974,6 @@ export const admin_copy = {
 	added: 'Added',
 	copy_email: 'Copy email',
 	copy_id: 'Copy connection ID',
-	no_connections:
-		'No connections yet. Add a provider and its API key to start running work.',
 	no_tools: 'No tools bound yet.',
 	models: 'Models',
 	models_noun: 'models',

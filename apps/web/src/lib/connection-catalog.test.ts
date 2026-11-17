@@ -1,0 +1,117 @@
+import { service_copy } from '#lib/messaging.js';
+import * as v from 'valibot';
+import { expect, test } from 'vitest';
+import {
+	service_catalog,
+	service_for,
+	service_matches,
+	service_text,
+} from './connection-catalog.js';
+import {
+	connection_schema,
+	managed_connection_input,
+} from './connection-schemas.js';
+
+const catalog = service_catalog(['openai', 'fireworks', 'typesafe']);
+
+const entry = (id: string) => {
+	const found = catalog.find((item) => item.id === id);
+
+	if (!found) throw new Error(`No catalogue entry ${id}`);
+
+	return found;
+};
+
+test('every entry has copy, a unique ID and an implemented adapter', () => {
+	const ids = catalog.map((item) => item.id);
+	expect(new Set(ids).size).toBe(ids.length);
+
+	for (const item of catalog) {
+		expect(Object.keys(service_copy)).toContain(item.id);
+		expect([
+			'openai',
+			'fireworks',
+			'typesafe',
+			'github',
+			'http',
+			'mcp',
+		]).toContain(item.adapter);
+	}
+});
+
+test('every preset passes the shared form schema with only a credential added', () => {
+	for (const item of catalog) {
+		if (!item.preset) continue;
+
+		const parsed = v.safeParse(connection_schema, {
+			adapter: item.adapter,
+			name: service_text(item).name,
+			base_url: item.preset.base_url,
+			auth: item.preset.auth,
+			header_name: item.preset.header_name ?? '',
+			check_path: item.preset.check_path ?? '',
+			_key: item.preset.auth === 'none' ? '' : 'synthetic',
+		});
+
+		expect(parsed.success, item.id).toBe(true);
+
+		if (parsed.success) {
+			expect(managed_connection_input(parsed.output)).toMatchObject({
+				adapter: item.adapter,
+				base_url: item.preset.base_url,
+				config: { auth: item.preset.auth },
+			});
+		}
+	}
+});
+
+test('a saved connection maps back to the entry it was made from', () => {
+	expect(
+		service_for({ adapter: 'openai', base_url: null }, catalog).id,
+	).toBe('openai');
+	expect(
+		service_for({ adapter: 'github', base_url: null }, catalog).id,
+	).toBe('github');
+	expect(
+		service_for(
+			{ adapter: 'http', base_url: 'https://slack.com/api/' },
+			catalog,
+		).id,
+	).toBe('slack');
+	expect(
+		service_for(
+			{ adapter: 'mcp', base_url: 'https://mcp.linear.app/mcp' },
+			catalog,
+		).id,
+	).toBe('linear');
+	expect(
+		service_for(
+			{ adapter: 'http', base_url: 'https://api.invalid/v1' },
+			catalog,
+		).id,
+	).toBe('http');
+	expect(
+		service_for(
+			{ adapter: 'mcp', base_url: 'https://mcp.invalid/tools' },
+			catalog,
+		).id,
+	).toBe('mcp');
+});
+
+test('an adapter outside the catalogue is shown as a model provider by its ID', () => {
+	const unknown = service_for(
+		{ adapter: 'later', base_url: null },
+		catalog,
+	);
+
+	expect(unknown.category).toBe('models');
+	expect(service_text(unknown).name).toBe('later');
+});
+
+test('search matches every word across name, description, category and access', () => {
+	expect(service_matches(entry('slack'), 'slack')).toBe(true);
+	expect(service_matches(entry('slack'), 'MESSAGING api')).toBe(true);
+	expect(service_matches(entry('slack'), 'slack mcp')).toBe(false);
+	expect(service_matches(entry('linear'), 'issues')).toBe(true);
+	expect(service_matches(entry('linear'), '')).toBe(true);
+});
