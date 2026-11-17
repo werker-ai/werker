@@ -768,3 +768,125 @@ $$;
 
 REVOKE ALL ON FUNCTION claim_due_schedule() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION claim_due_schedule() TO werker_app;
+
+-- Factories own independent agent copies. Composite keys keep all links
+-- within a tenant even when a caller supplies an arbitrary UUID.
+CREATE TABLE factories (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  name text NOT NULL CHECK (btrim(name) <> ''),
+  description text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id)
+);
+
+ALTER TABLE agents ADD CONSTRAINT agents_tenant_id_id_unique UNIQUE (tenant_id, id);
+
+CREATE TABLE factory_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  agent_id uuid NOT NULL,
+  role text NOT NULL CHECK (role IN ('lead', 'member')),
+  responsibilities text NOT NULL,
+  model_id text NOT NULL CHECK (btrim(model_id) <> ''),
+  allowed_tools text[] NOT NULL DEFAULT '{}',
+  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, agent_id) REFERENCES agents(tenant_id, id) ON DELETE RESTRICT,
+  UNIQUE (factory_id, agent_id),
+  UNIQUE (tenant_id, factory_id, agent_id)
+);
+CREATE UNIQUE INDEX factory_one_lead ON factory_members(factory_id) WHERE role = 'lead';
+
+CREATE TABLE factory_threads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  subject text NOT NULL CHECK (btrim(subject) <> ''),
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'archived')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
+  UNIQUE (tenant_id, factory_id, id)
+);
+
+ALTER TABLE runs ADD CONSTRAINT runs_tenant_id_id_unique UNIQUE (tenant_id, id);
+
+CREATE TABLE factory_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  thread_id uuid NOT NULL,
+  author text NOT NULL CHECK (author IN ('user', 'agent')),
+  kind text NOT NULL DEFAULT 'request' CHECK (kind IN ('request', 'reply')),
+  author_agent_id uuid,
+  recipient_agent_id uuid,
+  content text NOT NULL,
+  run_id uuid,
+  source_run_id uuid,
+  idempotency_key text,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, factory_id, author_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
+  FOREIGN KEY (tenant_id, factory_id, recipient_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
+  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
+  FOREIGN KEY (tenant_id, source_run_id) REFERENCES runs(tenant_id, id),
+  UNIQUE (thread_id, idempotency_key),
+  UNIQUE (run_id, kind)
+);
+
+-- A lead may delegate once; following up never delegates again.
+ALTER TABLE connections ADD CONSTRAINT connections_tenant_id_id_unique UNIQUE (tenant_id, id);
+CREATE TABLE factory_delegations (
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  thread_id uuid NOT NULL,
+  lead_run_id uuid PRIMARY KEY,
+  lead_attempt integer NOT NULL CHECK (lead_attempt > 0),
+  pause_committed boolean NOT NULL DEFAULT false,
+  target_agent_id uuid NOT NULL,
+  task text NOT NULL CHECK (btrim(task) <> ''),
+  target_model_id text NOT NULL,
+  target_connection_id uuid NOT NULL,
+  specialist_run_id uuid UNIQUE,
+  followup_run_id uuid UNIQUE,
+  FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id),
+  FOREIGN KEY (tenant_id, factory_id, target_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
+  FOREIGN KEY (tenant_id, target_connection_id) REFERENCES connections(tenant_id, id),
+  FOREIGN KEY (tenant_id, lead_run_id) REFERENCES runs(tenant_id, id),
+  FOREIGN KEY (tenant_id, specialist_run_id) REFERENCES runs(tenant_id, id),
+  FOREIGN KEY (tenant_id, followup_run_id) REFERENCES runs(tenant_id, id)
+);
+ALTER TABLE factory_delegations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_delegations
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON factory_delegations TO werker_app;
+
+ALTER TABLE factory_messages ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_messages
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT ON factory_messages TO werker_app;
+
+CREATE FUNCTION notify_factory_message() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_notify('factory_messages_changed', NEW.thread_id::text);
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER factory_message_changed AFTER INSERT ON factory_messages
+  FOR EACH ROW EXECUTE FUNCTION notify_factory_message();
+
+ALTER TABLE factories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE factory_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE factory_threads ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factories
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON factory_members
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON factory_threads
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON factories, factory_members, factory_threads TO werker_app;

@@ -140,6 +140,7 @@ export type UsageOverview = {
 };
 
 export type RunDetail = RunSummary & {
+	readonly resumes?: number;
 	readonly model_id: string;
 	readonly result: string | null;
 	readonly error: string | null;
@@ -148,6 +149,8 @@ export type RunDetail = RunSummary & {
 };
 
 export type RunOutcome = {
+	/** Pause generation, incremented whenever an answer is accepted. */
+	readonly resumes?: number;
 	readonly status: RunStatus;
 	/** Markdown: the last step's summary, or an agent run's answer. */
 	readonly result: string | null;
@@ -207,6 +210,11 @@ export type RunPause = {
 	readonly needs: string;
 	readonly outputs: readonly StepOutput[];
 	readonly answer?: string;
+	/** Earlier answered questions from this step, oldest first. */
+	readonly history?: readonly {
+		readonly needs: string;
+		readonly answer: string;
+	}[];
 };
 
 /** One step's report, with the files it produced. */

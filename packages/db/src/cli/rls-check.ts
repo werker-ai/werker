@@ -7,11 +7,18 @@ import {
 	type Db,
 } from '../client.ts';
 import {
+	archive_factory_thread,
+	enqueue_factory_message,
+	insert_factory_thread,
+	list_factory_messages,
+} from '../factories.ts';
+import {
 	answer_run,
 	cancel_run,
 	finish_run,
 	get_run,
 	insert_run,
+	list_decisions,
 	pause_run,
 	renew_run_lease,
 } from '../runs.ts';
@@ -223,6 +230,232 @@ await assert.rejects(
 			},
 		};
 
+		// Savepoints keep expected PostgreSQL errors from aborting the fixture transaction.
+		async function refused(
+			sql: string,
+			params: unknown[],
+			pattern: RegExp,
+		) {
+			await client.query('SAVEPOINT expected_failure');
+
+			try {
+				await assert.rejects(client.query(sql, params), pattern);
+			} finally {
+				await client.query('ROLLBACK TO SAVEPOINT expected_failure');
+				await client.query('RELEASE SAVEPOINT expected_failure');
+			}
+		}
+
+		const agent = await client.query<{ id: string }>(
+			"INSERT INTO agents (tenant_id, name, instructions) VALUES ($1, 'Factory fixture', 'Test') RETURNING id",
+			[a.id],
+		);
+
+		const agent_id = agent.rows[0]!.id;
+
+		const factory = await client.query<{ id: string }>(
+			"INSERT INTO factories (tenant_id, name) VALUES ($1, 'Factory fixture') RETURNING id",
+			[a.id],
+		);
+
+		const factory_id = factory.rows[0]!.id;
+		await client.query(
+			"INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id) VALUES ($1, $2, $3, 'lead', 'Test', 'test')",
+			[a.id, factory_id, agent_id],
+		);
+
+		const thread_id = await insert_factory_thread(
+			fixture,
+			a.id,
+			factory_id,
+			'Fixture',
+		);
+
+		assert.ok(thread_id);
+
+		const input = {
+			content: 'Hello',
+			recipient_agent_id: agent_id,
+			idempotency_key: 'retry',
+			connection_id: a_connection.id,
+			model_id: 'test',
+		};
+
+		const first = await enqueue_factory_message(
+			fixture,
+			a.id,
+			factory_id,
+			thread_id,
+			input,
+		);
+
+		assert.deepEqual(
+			await enqueue_factory_message(
+				fixture,
+				a.id,
+				factory_id,
+				thread_id,
+				input,
+			),
+			first,
+			'retry returns the same message and run',
+		);
+		await assert.rejects(
+			enqueue_factory_message(fixture, a.id, factory_id, thread_id, {
+				...input,
+				content: 'Different',
+			}),
+			/Idempotency key/,
+		);
+
+		const delegation = await client.query(
+			"INSERT INTO factory_delegations (tenant_id, factory_id, thread_id, lead_run_id, target_agent_id, task, target_model_id, target_connection_id, lead_attempt) VALUES ($1, $2, $3, $4, $5, 'Test', 'test', $6, 1)",
+			[
+				a.id,
+				factory_id,
+				thread_id,
+				first.run_id,
+				agent_id,
+				a_connection.id,
+			],
+		);
+
+		assert.equal(delegation.rowCount, 1);
+
+		for (const table of [
+			'factories',
+			'factory_members',
+			'factory_threads',
+			'factory_messages',
+			'factory_delegations',
+		]) {
+			assert.equal(
+				(
+					await client.query(
+						`SELECT 1 FROM ${table} WHERE tenant_id = $1`,
+						[a.id],
+					)
+				).rowCount! > 0,
+				true,
+				`owner sees ${table}`,
+			);
+			await client.query(
+				"SELECT set_config('app.tenant_id', $1, true)",
+				[b.id],
+			);
+			assert.equal(
+				(
+					await client.query(
+						`SELECT 1 FROM ${table} WHERE tenant_id = $1`,
+						[a.id],
+					)
+				).rowCount,
+				0,
+				`other tenant cannot see ${table}`,
+			);
+
+			if (table !== 'factory_messages')
+				assert.equal(
+					(
+						await client.query(
+							`UPDATE ${table} SET tenant_id = tenant_id WHERE tenant_id = $1`,
+							[a.id],
+						)
+					).rowCount,
+					0,
+				);
+			await client.query(
+				"SELECT set_config('app.tenant_id', $1, true)",
+				[a.id],
+			);
+		}
+
+		await refused(
+			'UPDATE factory_messages SET content = $1 WHERE id = $2',
+			['changed', first.message_id],
+			/permission denied/,
+		);
+		await refused(
+			'DELETE FROM factory_messages WHERE id = $1',
+			[first.message_id],
+			/permission denied/,
+		);
+		await refused(
+			'DELETE FROM factory_delegations WHERE lead_run_id = $1',
+			[first.run_id],
+			/permission denied/,
+		);
+		await client.query(
+			"SELECT set_config('app.tenant_id', $1, true)",
+			[b.id],
+		);
+		await refused(
+			"INSERT INTO factories (tenant_id, name) VALUES ($1, 'Forbidden')",
+			[a.id],
+			/row-level security/,
+		);
+		await client.query(
+			"SELECT set_config('app.tenant_id', $1, true)",
+			[a.id],
+		);
+		assert.equal(
+			await archive_factory_thread(
+				fixture,
+				b.id,
+				factory_id,
+				thread_id,
+			),
+			false,
+		);
+		assert.deepEqual(
+			await list_factory_messages(
+				fixture,
+				b.id,
+				factory_id,
+				thread_id,
+			),
+			[],
+		);
+		assert.equal(
+			await archive_factory_thread(
+				fixture,
+				a.id,
+				factory_id,
+				thread_id,
+			),
+			true,
+		);
+		assert.equal(
+			await archive_factory_thread(
+				fixture,
+				a.id,
+				factory_id,
+				thread_id,
+			),
+			false,
+		);
+		await assert.rejects(
+			enqueue_factory_message(
+				fixture,
+				a.id,
+				factory_id,
+				thread_id,
+				input,
+			),
+			/No open thread/,
+		);
+		assert.equal(
+			(
+				await list_factory_messages(
+					fixture,
+					a.id,
+					factory_id,
+					thread_id,
+				)
+			).length,
+			1,
+		);
+
 		for (const kind of ['agent', 'workflow'] as const) {
 			const id = await insert_run(fixture, a.id, {
 				connection_id: a_connection.id,
@@ -233,7 +466,7 @@ await assert.rejects(
 			});
 
 			await client.query(
-				"UPDATE runs SET status = 'running', attempts = 1 WHERE id = $1",
+				"UPDATE runs SET status = 'running', attempts = 1, lease_until = now() + interval '1 minute' WHERE id = $1",
 				[id],
 			);
 
@@ -318,6 +551,63 @@ await assert.rejects(
 				(await get_run(fixture, a.id, id))?.status,
 				'needs_input',
 			);
+			await client.query(
+				`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, queued_at)
+				 SELECT $1, $2, 'test', 'Newer run', now() + interval '1 minute'
+				 FROM generate_series(1, 51)`,
+				[a.id, a_connection.id],
+			);
+			assert.ok(
+				(await list_decisions(fixture, a.id)).some(
+					(decision) => decision.id === id,
+				),
+				'waiting questions remain visible beyond the latest 50 runs',
+			);
+			assert.ok(
+				!(await list_decisions(fixture, b.id)).some(
+					(decision) => decision.id === id,
+				),
+				'another tenant cannot see the question',
+			);
+			assert.equal(
+				await answer_run(fixture, b.id, id, 'Cross-tenant answer', 0),
+				false,
+				'another tenant cannot answer',
+			);
+			assert.equal(
+				await answer_run(fixture, a.id, id, 'Stale answer', 1),
+				false,
+				'a different pause generation cannot be answered',
+			);
+			assert.equal(
+				await answer_run(fixture, a.id, id, 'First', 0),
+				true,
+			);
+			assert.equal(
+				await answer_run(fixture, a.id, id, 'Competing', 0),
+				false,
+				'only one answer can claim the same pause',
+			);
+			await client.query(
+				"UPDATE runs SET status = 'running', attempts = 2, lease_until = now() + interval '1 minute' WHERE id = $1",
+				[id],
+			);
+			await pause_run(
+				fixture,
+				a.id,
+				id,
+				{ index: 0, needs: 'A later question', outputs: [] },
+				2,
+			);
+			assert.equal(
+				await answer_run(fixture, a.id, id, 'Stale first answer', 0),
+				false,
+				'an old tab cannot answer a later pause',
+			);
+			assert.equal(
+				(await get_run(fixture, a.id, id))?.needs,
+				'A later question',
+			);
 			assert.equal(
 				await cancel_run(fixture, a.id, id),
 				true,
@@ -343,7 +633,7 @@ await assert.rejects(
 				'late worker writes cannot undo stop',
 			);
 			assert.equal(
-				await answer_run(fixture, a.id, id, 'Late answer'),
+				await answer_run(fixture, a.id, id, 'Late answer', 0),
 				false,
 			);
 			assert.equal(

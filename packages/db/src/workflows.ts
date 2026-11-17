@@ -9,6 +9,7 @@ import type {
 	WorkflowInput,
 	WorkflowSummary,
 } from '@werkerai/domain';
+import { guard_factory_member_work } from './agent-work-guard.ts';
 import type { Db, Queryable } from './client.ts';
 
 /**
@@ -246,6 +247,7 @@ export function update_agent(
 		const before = rows[0];
 
 		if (!before) return false;
+		await guard_factory_member_work(client, agent_id);
 		await client.query(
 			`UPDATE agents SET name = $2, instructions = $3,
 			        task = coalesce($4, task), updated_at = now()
@@ -337,6 +339,14 @@ export function discard_agent_equipment(
 	agent_id: string,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
+		const agent = await client.query(
+			'SELECT 1 FROM agents WHERE id = $1 FOR UPDATE',
+			[agent_id],
+		);
+
+		if (!agent.rowCount) return false;
+		await guard_factory_member_work(client, agent_id);
+
 		const result = await client.query(
 			`UPDATE agent_equipment
 			 SET status = 'stale', stale_reason = 'discarded'
