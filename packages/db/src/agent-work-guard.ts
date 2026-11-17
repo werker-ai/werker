@@ -21,5 +21,5 @@ export async function guard_factory_member_work(
 	);
 
 	if (active.rowCount)
-		throw new Error('This agent already has active work.');
+		throw new TypeError('This agent already has active work.');
 }

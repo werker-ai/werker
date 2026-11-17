@@ -154,16 +154,18 @@ test.each([
 		'failed',
 		null,
 		'The specialist run failed without a report.',
+		true,
 	],
 	[
 		'empty',
 		'done',
 		'  ',
 		'The specialist completed without a report.',
+		false,
 	],
 ] as const)(
 	'%s specialist advances with a safe summary',
-	async (_label, status, result, summary) => {
+	async (_label, status, result, summary, specialist_only) => {
 		const { db, query } = fixture([
 			{ rowCount: 1 },
 			{ rows: [] },
@@ -191,13 +193,55 @@ test.each([
 			{ status, result, error: 'private error' },
 			1,
 		);
-		expect(query.mock.calls[1]?.[1]).toEqual(['run', true]);
+		expect(query.mock.calls[1]?.[1]).toEqual([
+			'run',
+			specialist_only,
+		]);
 		expect(query.mock.calls[5]?.[1]?.[5]).toBe(summary);
 		expect(query.mock.calls[7]?.[0]).toContain(
 			'factory_messages_changed',
 		);
 	},
 );
+
+test('a lead that delegates and reports nothing still queues the specialist', async () => {
+	const { db, query } = fixture([
+		{ rowCount: 1 },
+		{
+			rows: [
+				{
+					factory_id: 'factory',
+					thread_id: 'thread',
+					target_agent_id: 'specialist',
+					task: 'Research',
+					lead_agent_id: 'lead',
+				},
+			],
+		},
+		{ rows: [] },
+		{ rows: [{ id: 'specialist-run' }] },
+		{ rows: [] },
+		{ rows: [] },
+		{ rows: [] },
+	]);
+
+	await finish_run(
+		db,
+		'tenant',
+		'lead-run',
+		{ status: 'done', result: '', error: null },
+		1,
+	);
+	expect(query.mock.calls[1]?.[1]).toEqual(['lead-run', false]);
+	// No empty reply is published; the next write is the specialist run.
+	expect(query.mock.calls[3]?.[0]).toContain('INSERT INTO runs');
+	expect(query.mock.calls[4]?.[1]?.[5]).toBe('Research');
+	expect(query.mock.calls[5]?.[1]).toEqual([
+		'lead-run',
+		'specialist-run',
+	]);
+	expect(query).toHaveBeenCalledTimes(7);
+});
 
 test('cancelled specialist advances with a safe summary', async () => {
 	const { db, query } = fixture([

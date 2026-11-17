@@ -90,6 +90,7 @@ test('decision feed reads the tenant inbox again after a change', async () => {
 			resumes: 0,
 			factory_id: null,
 			thread_id: null,
+			request: null,
 		},
 	]);
 	notify(tenant_id);

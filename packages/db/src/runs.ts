@@ -157,38 +157,36 @@ export function finish_run(
 			],
 		);
 
-		if (
-			updated.rowCount === 1 &&
-			outcome.status === 'done' &&
-			outcome.result?.trim()
-		) {
-			const specialist_reply = await advance_factory_delegation(
+		if (updated.rowCount === 1) {
+			const done = outcome.status === 'done';
+
+			const report =
+				done && outcome.result?.trim() ? outcome.result : null;
+
+			// A lead that delegated and then reported nothing still hands
+			// its task to the specialist; only a failed lead does not.
+			const advanced = await advance_factory_delegation(
 				client,
 				tenant_id,
 				run_id,
-				outcome.result,
+				report ??
+					(done
+						? 'The specialist completed without a report.'
+						: 'The specialist run failed without a report.'),
+				!done,
+				report,
 			);
 
 			// Only explicit reports become product messages, never transcripts.
-			if (!specialist_reply) {
+			if (report && !advanced) {
 				await client.query(
 					`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, kind, author_agent_id, content, run_id)
 					 SELECT tenant_id, factory_id, thread_id, 'agent', 'reply', recipient_agent_id, $2, run_id
 					 FROM factory_messages WHERE run_id = $1 AND kind = 'request'
 					 ON CONFLICT (run_id, kind) DO NOTHING`,
-					[run_id, outcome.result],
+					[run_id, report],
 				);
 			}
-		} else if (updated.rowCount === 1) {
-			await advance_factory_delegation(
-				client,
-				tenant_id,
-				run_id,
-				outcome.status === 'failed'
-					? 'The specialist run failed without a report.'
-					: 'The specialist completed without a report.',
-				true,
-			);
 		}
 
 		if (updated.rowCount === 1) {
@@ -335,7 +333,7 @@ export function insert_run(
 			);
 
 			if (member.rowCount)
-				throw new Error(
+				throw new TypeError(
 					'Factory members must be launched from their factory.',
 				);
 		}
@@ -353,7 +351,7 @@ export function insert_run(
 			);
 
 			if (members.rowCount)
-				throw new Error(
+				throw new TypeError(
 					'Factory members must be launched from their factory.',
 				);
 		}
@@ -398,16 +396,19 @@ export function list_decisions(db: Db, tenant_id: string) {
 			RunDetail & {
 				factory_id: string | null;
 				thread_id: string | null;
+				/** The thread message a factory run answers, not its prompt. */
+				request: string | null;
 			}
 		>(
 			`SELECT ${run_summary_columns}, r.model_id, r.result, r.error,
 			        r.pause->>'needs' AS needs, r.resumes,
-			        origin.factory_id, origin.thread_id
+			        origin.factory_id, origin.thread_id, origin.request
 			 FROM runs r
 			 LEFT JOIN LATERAL (
-			   SELECT m.factory_id, m.thread_id FROM factory_messages m WHERE m.run_id = r.id
+			   SELECT m.factory_id, m.thread_id, m.content AS request
+			   FROM factory_messages m WHERE m.run_id = r.id AND m.kind = 'request'
 			   UNION ALL
-			   SELECT d.factory_id, d.thread_id FROM factory_delegations d
+			   SELECT d.factory_id, d.thread_id, NULL FROM factory_delegations d
 			   WHERE r.id IN (d.lead_run_id, d.specialist_run_id, d.followup_run_id)
 			   LIMIT 1
 			 ) origin ON true

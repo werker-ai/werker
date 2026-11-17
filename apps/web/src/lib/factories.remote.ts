@@ -24,6 +24,16 @@ const membership_for = (permission: Permission) =>
 		redirect_to_sign_in: false,
 	});
 
+/** A use case's TypeError is the caller's mistake: a 400 with its message. */
+async function checked<T>(work: () => Promise<T>) {
+	try {
+		return await work();
+	} catch (failure) {
+		if (failure instanceof TypeError) error(400, failure.message);
+		throw failure;
+	}
+}
+
 const id = v.pipe(v.string(), v.minLength(1));
 const thread_key = v.object({ factory_id: id, thread_id: id });
 
@@ -122,10 +132,8 @@ export const create_factory = command(
 	async (input) => {
 		const membership = membership_for('create:agent');
 
-		const factory_id = await core_create_factory(
-			db,
-			membership.tenant_id,
-			input,
+		const factory_id = await checked(() =>
+			core_create_factory(db, membership.tenant_id, input),
 		);
 
 		void get_factories().refresh();
@@ -146,12 +154,14 @@ export const update_factory_member = command(
 		const membership = membership_for('update:agent');
 
 		if (
-			!(await core_update_factory_member(
-				db,
-				membership.tenant_id,
-				factory_id,
-				member_id,
-				input,
+			!(await checked(() =>
+				core_update_factory_member(
+					db,
+					membership.tenant_id,
+					factory_id,
+					member_id,
+					input,
+				),
 			))
 		)
 			error(404, 'Not found');
@@ -163,11 +173,13 @@ export const create_factory_thread = command(
 	async ({ factory_id, subject }) => {
 		const membership = membership_for('run:agent');
 
-		const thread_id = await core_create_factory_thread(
-			db,
-			membership.tenant_id,
-			factory_id,
-			{ subject },
+		const thread_id = await checked(() =>
+			core_create_factory_thread(
+				db,
+				membership.tenant_id,
+				factory_id,
+				{ subject },
+			),
 		);
 
 		if (!thread_id) error(404, 'Not found');
@@ -207,12 +219,14 @@ export const send_factory_message = command(
 	}),
 	async ({ factory_id, thread_id, ...input }) => {
 		const membership = membership_for('run:agent');
-		await core_send_factory_message(
-			db,
-			membership.tenant_id,
-			factory_id,
-			thread_id,
-			input,
+		await checked(() =>
+			core_send_factory_message(
+				db,
+				membership.tenant_id,
+				factory_id,
+				thread_id,
+				input,
+			),
 		);
 		await get_factory_thread({ factory_id, thread_id }).refresh();
 	},

@@ -292,7 +292,7 @@ export function enqueue_factory_message(
 		);
 
 		if (active.rowCount)
-			throw new Error('A turn is already active in this thread.');
+			throw new TypeError('A turn is already active in this thread.');
 
 		const member = await client.query<{
 			name: string;
@@ -336,7 +336,7 @@ export function enqueue_factory_message(
 		);
 
 		if (agent_active.rowCount)
-			throw new Error('This agent already has an active run.');
+			throw new TypeError('This agent already has an active run.');
 
 		const history = await client.query<{
 			author: string;

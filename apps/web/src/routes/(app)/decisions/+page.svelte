@@ -29,7 +29,9 @@
 						? runs_copy.workflow
 						: runs_copy.agent)}
 			</p>
-			<p class="whitespace-pre-wrap">{decision.instructions}</p>
+			<p class="whitespace-pre-wrap">
+				{decision.request ?? decision.instructions}
+			</p>
 			<a
 				id={`decision-${decision.id}-link`}
 				class="text-primary underline"

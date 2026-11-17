@@ -147,13 +147,18 @@ export function request_factory_delegation(
 	});
 }
 
-/** Called within the terminal run transaction. Failure only advances a specialist. */
+/**
+ * Called within the terminal run transaction. Failure only advances a
+ * specialist. `lead_reply` is what a delegating lead reported; null
+ * when it reported nothing, so no empty reply is published.
+ */
 export async function advance_factory_delegation(
 	client: Queryable,
 	tenant_id: string,
 	run_id: string,
 	result: string,
 	specialist_only = false,
+	lead_reply: string | null = result,
 ) {
 	const request = await client.query<{
 		factory_id: string;
@@ -178,12 +183,14 @@ export async function advance_factory_delegation(
 
 	if (request.rows[0]) {
 		const d = request.rows[0];
-		await client.query(
-			`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, kind, author_agent_id, content, run_id)
-			 SELECT tenant_id, factory_id, thread_id, 'agent', 'reply', recipient_agent_id, $2, run_id
-			 FROM factory_messages WHERE run_id = $1 AND kind = 'request' ON CONFLICT (run_id, kind) DO NOTHING`,
-			[run_id, result],
-		);
+
+		if (lead_reply !== null)
+			await client.query(
+				`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, kind, author_agent_id, content, run_id)
+				 SELECT tenant_id, factory_id, thread_id, 'agent', 'reply', recipient_agent_id, $2, run_id
+				 FROM factory_messages WHERE run_id = $1 AND kind = 'request' ON CONFLICT (run_id, kind) DO NOTHING`,
+				[run_id, lead_reply],
+			);
 
 		const history = await client.query<{
 			author: string;
