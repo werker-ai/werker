@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import StartConversation from './start_conversation.svelte';
+import StartConversation from './start-conversation.svelte';
 
 const message_box = () =>
 	page.getByRole('textbox', {

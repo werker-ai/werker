@@ -2,7 +2,7 @@ import type { Factory } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import FactorySidebarFixture from './factory_sidebar.test-fixture.svelte';
+import FactorySidebarFixture from './factory-sidebar.test-fixture.svelte';
 
 const { query } = vi.hoisted(() => ({
 	query:

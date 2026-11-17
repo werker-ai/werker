@@ -1,5 +1,5 @@
 <script lang="ts">
-	import EditMember from '#lib/components/factory/edit_member.svelte';
+	import EditMember from '#lib/components/factory/edit-member.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';

@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import EditMember from './edit_member.svelte';
+import EditMember from './edit-member.svelte';
 
 const member = {
 	id: 'member',

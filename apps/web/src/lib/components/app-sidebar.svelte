@@ -1,5 +1,5 @@
 <script lang="ts">
-	import FactorySidebarNav from '#lib/components/factory_sidebar_nav.svelte';
+	import FactorySidebarNav from '#lib/components/factory-sidebar-nav.svelte';
 	import {
 		account_nav,
 		workspace_nav,

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import MessageComposer from '#lib/components/factory/message_composer.svelte';
-	import ThreadMessages from '#lib/components/factory/thread_messages.svelte';
+	import MessageComposer from '#lib/components/factory/message-composer.svelte';
+	import ThreadMessages from '#lib/components/factory/thread-messages.svelte';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';

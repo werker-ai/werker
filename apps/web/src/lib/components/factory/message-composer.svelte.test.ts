@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import MessageComposer from './message_composer.svelte';
+import MessageComposer from './message-composer.svelte';
 
 test('requires an addressed message', async () => {
 	const send = vi.fn();

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import ThreadMessages from './thread_messages.svelte';
+import ThreadMessages from './thread-messages.svelte';
 
 test('shows an empty conversation', async () => {
 	await render(ThreadMessages, { messages: [] });

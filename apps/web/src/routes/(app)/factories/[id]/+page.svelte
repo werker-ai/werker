@@ -1,7 +1,7 @@
 <script lang="ts">
-	import ConversationList from '#lib/components/factory/conversation_list.svelte';
-	import EditMemberPanel from '#lib/components/factory/edit_member_panel.svelte';
-	import StartConversation from '#lib/components/factory/start_conversation.svelte';
+	import ConversationList from '#lib/components/factory/conversation-list.svelte';
+	import EditMemberPanel from '#lib/components/factory/edit-member-panel.svelte';
+	import StartConversation from '#lib/components/factory/start-conversation.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';

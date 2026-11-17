@@ -1,5 +1,5 @@
 <script lang="ts">
-	import EditMember from '#lib/components/factory/edit_member.svelte';
+	import EditMember from '#lib/components/factory/edit-member.svelte';
 	import {
 		get_factory,
 		update_factory_member,

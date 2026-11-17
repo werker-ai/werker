@@ -4,7 +4,7 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
-	import CreateFactory from '#lib/components/factory/create_factory.svelte';
+	import CreateFactory from '#lib/components/factory/create-factory.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';

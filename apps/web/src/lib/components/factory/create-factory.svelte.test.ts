@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import CreateFactory from './create_factory.svelte';
+import CreateFactory from './create-factory.svelte';
 
 const presets = [
 	{

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import '../../routes/layout.css';
-	import FactorySidebarNav from './factory_sidebar_nav.svelte';
+	import FactorySidebarNav from './factory-sidebar-nav.svelte';
 
 	let {
 		pathname = '/factories',

@@ -102,7 +102,7 @@ agents.
 That is useful plumbing, but it is not the intended starter
 experience:
 
-- `create_factory.svelte` selects the two preset IDs but initialises
+- `create-factory.svelte` selects the two preset IDs but initialises
   each model and responsibility as blank. The user must fill them in.
 - `packages/core/src/factories.ts` also requires a model and nonempty
   responsibilities for every member. This is a contract/defaults gap,
@@ -131,7 +131,7 @@ remain open.
 | Creation asks for name/description and repeats template, model, responsibilities and shell/classify controls for each member. | Users assemble the team before they can describe work to its lead. Presets do not remove the required setup.                                                  |
 | Factory model controls use ordinary select menus, dropping the existing picker's provider grouping and search.                | A parallel interaction for something the app already handles.                                                                                                 |
 | The factory detail page leads with member/configuration cards, then threads and a required thread-subject form.               | Configuration and naming come before the conversation about work.                                                                                             |
-| `message_composer.svelte` presents a full recipient field, textarea and submit button.                                        | It does not reuse the compact composer interaction; the route does default the recipient to the lead, so manual recipient selection is not actually required. |
+| `message-composer.svelte` presents a full recipient field, textarea and submit button.                                        | It does not reuse the compact composer interaction; the route does default the recipient to the lead, so manual recipient selection is not actually required. |
 | Member editing expands configuration in the main factory page.                                                                | Advanced controls compete with the working conversation rather than supporting it.                                                                            |
 
 Relevant files are under `apps/web/src/lib/components/factory/` and
@@ -159,7 +159,7 @@ factory-onboarding implementation.
 
 `/factories` is now a table like the agents and workflows lists, with
 a New factory button that opens a dialog. The dialog
-(`apps/web/src/lib/components/factory/create_factory.svelte`) asks
+(`apps/web/src/lib/components/factory/create-factory.svelte`) asks
 only for a name and what the team works on. It resolves the rest:
 
 - Members: the lead preset and one specialist preset. A Team control

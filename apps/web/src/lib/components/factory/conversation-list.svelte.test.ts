@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import ConversationList from './conversation_list.svelte';
+import ConversationList from './conversation-list.svelte';
 
 test('links to existing conversations and identifies archived ones', async () => {
 	await render(ConversationList, {

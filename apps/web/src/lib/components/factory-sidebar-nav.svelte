@@ -1,5 +1,5 @@
 <script lang="ts">
-	import FactorySidebarItems from '#lib/components/factory_sidebar_items.svelte';
+	import FactorySidebarItems from '#lib/components/factory-sidebar-items.svelte';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { factories_copy } from '#lib/messaging.js';
