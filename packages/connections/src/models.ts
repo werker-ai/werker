@@ -4,11 +4,13 @@ import {
 	type Credential,
 	type CredentialInfo,
 	type CredentialStore,
+	type Provider,
 } from '@earendil-works/pi-ai';
 import { fireworksProvider } from '@earendil-works/pi-ai/providers/fireworks';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { typesafeProvider } from '@earendil-works/pi-ai/providers/typesafe';
 import * as v from 'valibot';
+import { endpoint, guarded_fetch } from './transport.ts';
 
 // One page of a provider's models endpoint. Entries without a text id
 // are skipped, and a missing or odd page token ends the listing.
@@ -126,7 +128,59 @@ export function models_for(...connections: ModelConnection[]) {
 
 		if (!connection.key) throw new Error('Connection has no key');
 		keys.set(connection.adapter, connection.key);
-		models.setProvider(create());
+		const provider: Provider = create();
+
+		const base_url = connection.base_url
+			? endpoint(connection.base_url).href.replace(/\/$/, '')
+			: undefined;
+
+		const origin = base_url
+			? new URL(base_url).origin
+			: adapter_origin(connection.adapter);
+
+		const request: typeof fetch = (input, init) => {
+			const url = new URL(
+				input instanceof Request ? input.url : input,
+			);
+
+			if (url.origin !== origin || url.username || url.password)
+				throw new Error(
+					'Model request is outside the saved connection origin.',
+				);
+
+			return guarded_fetch(input, init);
+		};
+
+		const bound: Provider = {
+			...provider,
+			stream: (model, context, options) =>
+				provider.stream(
+					base_url ? { ...model, baseUrl: base_url } : model,
+					context,
+					Object.assign({}, options, { fetch: request }),
+				),
+			streamSimple: (model, context, options) =>
+				provider.streamSimple(
+					base_url ? { ...model, baseUrl: base_url } : model,
+					context,
+					{
+						...options,
+						fetch: request,
+					},
+				),
+		};
+
+		if (provider.classify)
+			bound.classify = (model, context, options) =>
+				provider.classify!(
+					base_url ? { ...model, baseUrl: base_url } : model,
+					context,
+					{
+						...options,
+						fetch: request,
+					},
+				);
+		models.setProvider(bound);
 	}
 
 	return models;
@@ -167,7 +221,7 @@ export function adapter_lists_models(adapter: string) {
 /**
  * The model IDs the provider says this key can use, following pages.
  * A connection's base URL replaces the default endpoint's base. Throws
- * with the provider's status and message when the request fails.
+ * with a safe status message when the request fails; never follows redirects.
  */
 export async function fetch_available_models(
 	connection: ModelConnection,
@@ -180,7 +234,7 @@ export async function fetch_available_models(
 	}
 
 	const url = connection.base_url
-		? `${connection.base_url.replace(/\/+$/, '')}/models`
+		? `${endpoint(connection.base_url).href.replace(/\/+$/, '')}/models`
 		: default_url;
 
 	const ids: string[] = [];
@@ -188,7 +242,7 @@ export async function fetch_available_models(
 
 	// A provider that keeps returning pages is cut off, not followed forever.
 	for (let page = 0; page < 20; page++) {
-		const response = await fetch(
+		const response = await guarded_fetch(
 			page_token
 				? `${url}?page_token=${encodeURIComponent(page_token)}`
 				: url,
@@ -198,14 +252,13 @@ export async function fetch_available_models(
 			},
 		);
 
-		if (!response.ok) {
-			const detail = (await response.text()).slice(0, 300);
-			throw new Error(
-				`${connection.adapter} models request failed (${response.status}): ${detail}`,
-			);
-		}
+		let body: v.InferOutput<typeof models_page>;
 
-		const body = v.parse(models_page, await response.json());
+		try {
+			body = v.parse(models_page, await response.json());
+		} catch {
+			throw new Error('Invalid model listing response.');
+		}
 
 		for (const model of body.data ?? []) {
 			if (v.is(listed_model, model)) ids.push(model.id);

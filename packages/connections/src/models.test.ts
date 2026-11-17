@@ -2,6 +2,7 @@ import {
 	adapter_lists_models,
 	adapter_offers_model,
 	fetch_available_models,
+	models_for,
 } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -79,7 +80,75 @@ test('uses the connection base URL', async () => {
 	);
 });
 
-test('reports the provider status and message on failure', async () => {
+test('runtime models honor the configured endpoint and reject another origin', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockResolvedValue(
+			json({ answers: { check: { type: 'noul', noul: 1 } } }),
+		);
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	const models = models_for({
+		adapter: 'typesafe',
+		base_url: 'https://proxy.example/v1',
+		key: 'fixture-secret',
+	});
+
+	const model = models.getModelOfType(
+		'classifier',
+		'typesafe',
+		'jev-latest',
+	)!;
+
+	const input = {
+		state: { text: 'hello' },
+		questions: {
+			check: {
+				type: 'bool' as const,
+				instructions: 'Text?',
+				criteria: { true: 'yes', false: 'no' },
+			},
+		},
+	};
+
+	expect((await models.classify(model, input)).stopReason).toBe(
+		'stop',
+	);
+	expect(String(fetch_mock.mock.calls[0]?.[0])).toBe(
+		'https://proxy.example/v1/systemone',
+	);
+	expect(fetch_mock.mock.calls[0]?.[1]?.redirect).toBe('error');
+
+	const direct = models_for({
+		adapter: 'typesafe',
+		key: 'fixture-secret',
+	});
+
+	const rejected = await direct.classify(
+		{ ...model, baseUrl: 'https://elsewhere.example' },
+		input,
+	);
+
+	expect(rejected.stopReason).toBe('error');
+	expect(rejected.errorMessage).not.toContain('fixture-secret');
+	expect(fetch_mock).toHaveBeenCalledTimes(1);
+});
+
+test('malformed model responses do not expose upstream text', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValue(new Response('fixture-secret')),
+	);
+	await expect(
+		fetch_available_models({
+			adapter: 'openai',
+			key: 'fixture-secret',
+		}),
+	).rejects.toThrow('Invalid model listing response.');
+});
+
+test('reports status without leaking upstream error text', async () => {
 	vi.stubGlobal(
 		'fetch',
 		vi
@@ -88,5 +157,5 @@ test('reports the provider status and message on failure', async () => {
 	);
 	await expect(
 		fetch_available_models({ adapter: 'openai', key: 'k' }),
-	).rejects.toThrow('openai models request failed (401): bad key');
+	).rejects.toThrow('Connection request failed (HTTP 401).');
 });

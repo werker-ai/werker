@@ -24,12 +24,26 @@ export type ShellResult = {
 /** One run's keys, held by the gateway, never by the sandbox. */
 export type SandboxGrant = {
 	token: string;
-	connections: Record<string, { origin: string; key: string }>;
+	connections: Record<
+		string,
+		{
+			origin: string;
+			key: string;
+			/** Git grants cannot be used through the general API proxy. */
+			git?: {
+				origin: string;
+				repositories: readonly string[];
+				expires_at: number;
+			};
+		}
+	>;
 };
 
 /** One run's sandbox: created on first use, reused after a restart. */
 export type Sandbox = {
 	readonly name: string;
+	/** Atomically replaces the gateway grant without creating an unused sandbox. */
+	refresh_grant(grant: SandboxGrant): Promise<void>;
 	shell(command: string, signal?: AbortSignal): Promise<ShellResult>;
 	/**
 	 * Reads a file under /work (a relative path is taken from /work),
@@ -334,6 +348,7 @@ async function remove_run(host: string | null, run_id: string) {
 				'rm',
 				'-f',
 				grant_path(run_id),
+				`${grant_path(run_id)}.next`,
 			]).catch(() => undefined);
 
 			return;
@@ -390,6 +405,26 @@ export const docker_gvisor: SandboxAdapter = {
 		const name = `${prefix}-run-${run_id}`;
 		const gateway = settings.network === 'gateway';
 		let ready: Promise<void> | undefined;
+		let grant_write: Promise<ShellResult> | undefined;
+		let destroyed = false;
+
+		const save_grant = async () => {
+			if (!gateway || !grant || destroyed) return;
+			grant_write = must(
+				base_url,
+				[
+					'exec',
+					'--interactive',
+					gateway_name,
+					'sh',
+					'-c',
+					`umask 077 && cat > ${grant_path(run_id)}.next && mv ${grant_path(run_id)}.next ${grant_path(run_id)}`,
+				],
+				'grant',
+				JSON.stringify(grant),
+			);
+			await grant_write;
+		};
 
 		const ensure = async () => {
 			let gateway_ip = '';
@@ -400,21 +435,7 @@ export const docker_gvisor: SandboxAdapter = {
 					settings.allowed_hosts,
 				);
 
-				if (grant) {
-					await must(
-						base_url,
-						[
-							'exec',
-							'--interactive',
-							gateway_name,
-							'sh',
-							'-c',
-							`umask 077 && cat > ${grant_path(run_id)}`,
-						],
-						'grant',
-						JSON.stringify(grant),
-					);
-				}
+				await save_grant();
 			}
 
 			const state = await docker(base_url, [
@@ -474,6 +495,14 @@ export const docker_gvisor: SandboxAdapter = {
 
 		return {
 			name,
+			async refresh_grant(next) {
+				if (destroyed) return;
+				grant = next;
+
+				if (!ready) return;
+				await ready;
+				await save_grant();
+			},
 			async shell(command, signal) {
 				ready ??= ensure().catch((cause: unknown) => {
 					ready = undefined;
@@ -533,7 +562,11 @@ export const docker_gvisor: SandboxAdapter = {
 				await docker(base_url, ['stop', '--time', '5', name]);
 				ready = undefined;
 			},
-			destroy: () => remove_run(base_url, run_id),
+			async destroy() {
+				destroyed = true;
+				await grant_write?.catch(() => {});
+				await remove_run(base_url, run_id);
+			},
 		};
 	},
 
@@ -569,7 +602,9 @@ export const docker_gvisor: SandboxAdapter = {
 			listed.exit_code === 0
 				? listed.stdout
 						.split('\n')
-						.map((file) => file.trim().replace(/\.json$/, ''))
+						.map((file) =>
+							file.trim().replace(/\.json(?:\.next)?$/, ''),
+						)
 						.filter(Boolean)
 				: [];
 

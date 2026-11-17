@@ -61,6 +61,7 @@ function classify_through(adapter: string): CapabilityImplementation {
 
 			const models = models_for({
 				adapter: connection.adapter,
+				base_url: connection.base_url ?? null,
 				key: secret,
 			});
 

@@ -1,4 +1,16 @@
 export {
+	check_connection,
+	validate_connection_setup,
+} from './managed.ts';
+
+export {
+	service_request,
+	type ServiceTransport,
+} from './transport.ts';
+
+export { mcp_call_tool, mcp_list_tools } from './mcp.ts';
+
+export {
 	bind_capabilities,
 	type CapabilityImplementation,
 	type ResolveSecret,
