@@ -31,7 +31,10 @@ export {
 
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 
-export { factory_conversation_prompt } from '@werkerai/domain';
+export {
+	factory_conversation_prompt,
+	factory_default_turn_limit,
+} from '@werkerai/domain';
 
 export {
 	archive_factory_thread,
@@ -39,6 +42,7 @@ export {
 	create_factory_thread,
 	follow_factories,
 	follow_factory_thread,
+	follow_factory_threads,
 	get_factory,
 	get_factory_presets,
 	get_factory_thread,
@@ -47,7 +51,7 @@ export {
 	reset_factory_preset,
 	save_factory_preset,
 	send_factory_message,
-	set_factory_conversation_prompt,
+	set_factory_settings,
 	update_factory_member,
 } from './factories.ts';
 

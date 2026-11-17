@@ -6,13 +6,14 @@ import {
 	update_factory_member as db_update_factory_member,
 	delete_factory_preset,
 	enqueue_factory_message,
+	factory_thread_origin,
 	insert_factory,
 	insert_factory_thread,
 	list_factory_messages,
 	list_factory_presets,
 	list_factory_thread_participants,
 	list_factory_turns,
-	update_factory_conversation_prompt,
+	update_factory_settings,
 	upsert_factory_preset,
 	type Db,
 } from '@werkerai/db';
@@ -282,18 +283,20 @@ export async function get_factory_thread(
 
 	if (!thread) return undefined;
 
-	const [participants, messages, turns] = await Promise.all([
-		list_factory_thread_participants(
-			db,
-			tenant_id,
-			factory_id,
-			thread_id,
-		),
-		list_factory_messages(db, tenant_id, factory_id, thread_id),
-		list_factory_turns(db, tenant_id, factory_id, thread_id),
-	]);
+	const [participants, messages, turns, opened_from] =
+		await Promise.all([
+			list_factory_thread_participants(
+				db,
+				tenant_id,
+				factory_id,
+				thread_id,
+			),
+			list_factory_messages(db, tenant_id, factory_id, thread_id),
+			list_factory_turns(db, tenant_id, factory_id, thread_id),
+			factory_thread_origin(db, tenant_id, factory_id, thread_id),
+		]);
 
-	return { thread, participants, messages, turns };
+	return { thread, participants, messages, turns, opened_from };
 }
 
 /** Follow committed product messages; notifications are only wakeups. */
@@ -384,35 +387,117 @@ export async function send_factory_message(
 		});
 	}
 
+	// The others already in the room read the message. One whose model
+	// is unavailable is left out rather than failing the send.
+	const listeners = [];
+
+	if (factory?.listen) {
+		const present = await list_factory_thread_participants(
+			db,
+			tenant_id,
+			factory_id,
+			thread_id,
+		);
+
+		for (const member of factory.members) {
+			if (
+				!present.includes(member.agent_id) ||
+				recipient_ids.includes(member.agent_id)
+			)
+				continue;
+
+			const connection_id = await run_model_connection(
+				db,
+				tenant_id,
+				member.model_id,
+			).catch(() => undefined);
+
+			if (connection_id)
+				listeners.push({
+					agent_id: member.agent_id,
+					model_id: member.model_id,
+					connection_id,
+				});
+		}
+	}
+
 	return enqueue_factory_message(
 		db,
 		tenant_id,
 		factory_id,
 		thread_id,
-		{ content, idempotency_key, recipients },
+		{ content, idempotency_key, recipients, listeners },
 	);
 }
 
-/** Sets how a factory's members talk in rooms; blank restores the built-in. */
-export function set_factory_conversation_prompt(
+/**
+ * Sets how a factory's rooms run. A blank conversation prompt or a
+ * null turn limit restores the built-in.
+ */
+export function set_factory_settings(
 	db: Db,
 	tenant_id: string,
 	factory_id: string,
-	conversation_prompt: string,
+	settings: {
+		conversation_prompt: string;
+		turn_limit: number | null;
+		listen: boolean;
+	},
 ) {
-	const prompt = conversation_prompt.trim();
+	const prompt = settings.conversation_prompt.trim();
 
 	if (prompt.length > 20000)
 		throw new TypeError('The conversation prompt is too long.');
 
+	if (
+		settings.turn_limit !== null &&
+		(!Number.isInteger(settings.turn_limit) ||
+			settings.turn_limit < 1 ||
+			settings.turn_limit > 2147483647)
+	)
+		throw new TypeError(
+			'The turn limit must be a whole number above 0.',
+		);
+
 	return is_id(factory_id)
-		? update_factory_conversation_prompt(
-				db,
-				tenant_id,
-				factory_id,
-				prompt || null,
-			)
+		? update_factory_settings(db, tenant_id, factory_id, {
+				conversation_prompt: prompt || null,
+				turn_limit: settings.turn_limit,
+				listen: settings.listen,
+			})
 		: Promise.resolve(false);
+}
+
+/** Follow a factory's rooms; notifications are only wakeups. */
+export async function* follow_factory_threads(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+) {
+	let last: string | undefined;
+
+	const changes = wakes(
+		(wake) =>
+			db.listen('factory_threads_changed', (payload) => {
+				if (payload === undefined || payload === factory_id) wake();
+			}),
+		options,
+	);
+
+	for await (const _ of changes) {
+		const threads = await list_factory_threads(
+			db,
+			tenant_id,
+			factory_id,
+		);
+
+		const snapshot = JSON.stringify(threads);
+
+		if (snapshot === last) continue;
+		last = snapshot;
+		yield threads;
+	}
 }
 
 export function list_factory_threads(
