@@ -32,6 +32,27 @@ export {
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 
 export {
+	archive_factory_thread,
+	create_factory,
+	create_factory_thread,
+	follow_factory_thread,
+	get_factory,
+	get_factory_thread,
+	list_factories,
+	list_factory_threads,
+	send_factory_message,
+	update_factory_member,
+} from './factories.ts';
+
+export type {
+	Factory,
+	FactoryInput,
+	FactoryMember,
+	FactoryMessage,
+	FactoryThread,
+} from '@werkerai/domain';
+
+export {
 	check_instance_settings,
 	get_instance_settings,
 	update_instance_settings,
@@ -41,6 +62,7 @@ export {
 	answer_run,
 	cancel_run,
 	connect_database,
+	follow_decisions,
 	follow_runs,
 	get_run,
 	get_run_file,
@@ -50,6 +72,7 @@ export {
 	get_usage_overview,
 	instance_settings,
 	is_finished,
+	list_decisions,
 	list_files,
 	list_runs,
 	list_step_results,

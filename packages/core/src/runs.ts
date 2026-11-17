@@ -5,6 +5,7 @@ import {
 	get_agent as db_get_agent,
 	get_run as db_get_run,
 	get_run_file as db_get_run_file,
+	list_decisions as db_list_decisions,
 	list_run_usage as db_list_run_usage,
 	list_runs as db_list_runs,
 	list_step_results as db_list_step_results,
@@ -274,6 +275,50 @@ export function list_runs(db: Database, tenant_id: string) {
 	return db_list_runs(db, tenant_id);
 }
 
+export function list_decisions(db: Database, tenant_id: string) {
+	return db_list_decisions(db, tenant_id);
+}
+
+const decision_feeds = new WeakMap<
+	Database,
+	SharedFeed<Awaited<ReturnType<typeof db_list_decisions>>>
+>();
+
+export function follow_decisions(
+	db: Database,
+	tenant_id: string,
+	options: { signal?: AbortSignal; fallback_ms?: number } = {},
+) {
+	let feed = decision_feeds.get(db);
+
+	if (!feed) decision_feeds.set(db, (feed = new SharedFeed()));
+
+	return feed.follow(
+		tenant_id,
+		async function* (signal) {
+			let last: string | undefined;
+
+			for await (const _ of wakes(
+				(wake) =>
+					db.listen(tenant_runs_channel, (payload) => {
+						if (payload === undefined || payload === tenant_id)
+							wake();
+					}),
+				{ signal, fallback_ms: options.fallback_ms },
+			)) {
+				const decisions = await db_list_decisions(db, tenant_id);
+				const snapshot = JSON.stringify(decisions);
+
+				if (snapshot !== last) {
+					last = snapshot;
+					yield decisions;
+				}
+			}
+		},
+		options.signal,
+	);
+}
+
 export function get_run(
 	db: Database,
 	tenant_id: string,
@@ -440,6 +485,7 @@ export async function answer_run(
 	tenant_id: string,
 	run_id: string,
 	answer: string,
+	resumes: number,
 ) {
 	const text = answer.trim();
 
@@ -447,7 +493,7 @@ export async function answer_run(
 
 	if (!is_id(run_id)) return false;
 
-	return db_answer_run(db, tenant_id, run_id, text);
+	return db_answer_run(db, tenant_id, run_id, text, resumes);
 }
 
 /** Every step report of a run, oldest first, with its files. */

@@ -1,11 +1,16 @@
 import * as db_api from '@werkerai/db';
 import type { RunSummary } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { follow_runs, type Database } from './runs.ts';
+import {
+	follow_decisions,
+	follow_runs,
+	type Database,
+} from './runs.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	list_runs: vi.fn(),
+	list_decisions: vi.fn(),
 }));
 
 const tenant_id = '00000000-0000-4000-8000-00000000000a';
@@ -65,6 +70,33 @@ function database() {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+});
+
+test('decision feed reads the tenant inbox again after a change', async () => {
+	const { db, notify } = database();
+	vi.mocked(db_api.list_decisions).mockResolvedValue([]);
+	const feed = follow_decisions(db, tenant_id);
+
+	await expect(feed.next()).resolves.toMatchObject({ value: [] });
+	expect(db_api.list_decisions).toHaveBeenCalledWith(db, tenant_id);
+	const next = feed.next();
+	vi.mocked(db_api.list_decisions).mockResolvedValueOnce([
+		{
+			...run('needs_input')[0]!,
+			model_id: 'model',
+			result: null,
+			error: null,
+			needs: 'Question',
+			resumes: 0,
+			factory_id: null,
+			thread_id: null,
+		},
+	]);
+	notify(tenant_id);
+	await expect(next).resolves.toMatchObject({
+		value: [{ needs: 'Question' }],
+	});
+	await feed.return();
 });
 
 test('sends the list first, then again when the tenant is notified', async () => {
