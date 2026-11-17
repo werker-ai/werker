@@ -28,7 +28,21 @@ export const factory_conversation_prompt = `You are a member of a small team wor
 - Your final report for this turn is posted to the room as your message. Do not reply only to acknowledge.
 - To get input or work from other members, call ask_members with their ids and one message, then finish. You get another turn once they have all replied.
 - Address only the members who must act or decide. Do not ask others to do what is yours to do.
-- To work something out with a few members away from this room, call open_room instead.`;
+- To work something out with a few members away from this room, call open_room instead.
+- When a message does not address you, you are only reading it. Stay quiet unless it falls squarely within your responsibilities and no member it addresses covers it.`;
+
+/**
+ * Turns one user message may set off, unless a factory sets its own.
+ * Members can ask each other, so without a limit two of them could
+ * keep a room going, and spending, indefinitely.
+ */
+export const factory_default_turn_limit = 24;
+
+/**
+ * What a member reports to stay quiet after reading a message that
+ * did not address it. It is never posted to the room.
+ */
+export const factory_quiet_reply = '(quiet)';
 
 export function factory_preset(id: string) {
 	if (id === 'preset:lead') return factory_presets['preset:lead'];
@@ -73,6 +87,10 @@ export type Factory = {
 	description: string;
 	/** The factory's own conversation prompt; null means the built-in. */
 	conversation_prompt: string | null;
+	/** Turns one user message may set off; null means the built-in limit. */
+	turn_limit: number | null;
+	/** Whether members not addressed in a room read each message. */
+	listen: boolean;
 	members: FactoryMember[];
 };
 

@@ -778,6 +778,11 @@ CREATE TABLE factories (
   description text NOT NULL DEFAULT '',
   -- How members talk in rooms; null means the built-in prompt.
   conversation_prompt text,
+  -- Turns one user message may set off; null means the built-in limit.
+  turn_limit integer CHECK (turn_limit > 0),
+  -- Whether members in a room who are not addressed are given each
+  -- message to read, and may speak up.
+  listen boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
@@ -865,6 +870,9 @@ CREATE TABLE factory_turns (
   parent_run_id uuid REFERENCES factory_turns(run_id),
   continues_run_id uuid REFERENCES factory_turns(run_id),
   wave_id uuid NOT NULL,
+  -- The message did not address this member: it reads, and usually
+  -- stays quiet.
+  listening boolean NOT NULL DEFAULT false,
   FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
   FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id)
@@ -887,6 +895,8 @@ CREATE TABLE factory_asks (
   room_subject text,
   -- [{ agent_id, model_id, connection_id }]
   targets jsonb NOT NULL,
+  -- Members in the room the ask does not address, who read it.
+  listeners jsonb NOT NULL DEFAULT '[]',
   message_id uuid REFERENCES factory_messages(id),
   followup_run_id uuid UNIQUE
 );
@@ -961,3 +971,13 @@ END;
 $$;
 CREATE TRIGGER factory_changed AFTER INSERT OR UPDATE OR DELETE ON factories
   FOR EACH ROW EXECUTE FUNCTION notify_factory_changed();
+
+-- Wake a factory's list of rooms when one is opened or archived.
+CREATE FUNCTION notify_factory_thread_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_notify('factory_threads_changed', NEW.factory_id::text);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER factory_thread_changed AFTER INSERT OR UPDATE ON factory_threads
+  FOR EACH ROW EXECUTE FUNCTION notify_factory_thread_changed();

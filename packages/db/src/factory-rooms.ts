@@ -1,11 +1,8 @@
+import {
+	factory_default_turn_limit,
+	factory_quiet_reply,
+} from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
-
-/**
- * Turns one user message may set off, counting every member asked and
- * every follow-up. Members can ask each other, so without a limit two
- * of them could keep a room going, and spending, indefinitely.
- */
-export const factory_wave_turn_limit = 24;
 
 const active_statuses = `('queued', 'running', 'needs_input')`;
 
@@ -25,6 +22,10 @@ export type TurnRoom = {
 	self: { agent_id: string; name: string };
 	/** The other members of the factory, whether or not they are in the room. */
 	members: RoomMember[];
+	/** Agent IDs of the members in the room, this one included. */
+	participants: string[];
+	/** Whether members in the room who are not addressed read each message. */
+	listen: boolean;
 };
 
 export type AskTarget = {
@@ -42,14 +43,16 @@ export function factory_turn_room(
 	return db.with_tenant(tenant_id, async (client) => {
 		const turn = await client.query<{
 			factory_id: string;
+			thread_id: string;
 			agent_id: string;
 			name: string;
 			factory_name: string;
 			thread_subject: string;
 			conversation_prompt: string | null;
+			listen: boolean;
 		}>(
-			`SELECT t.factory_id, t.agent_id, a.name, f.name AS factory_name,
-			        th.subject AS thread_subject, f.conversation_prompt
+			`SELECT t.factory_id, t.thread_id, t.agent_id, a.name, f.name AS factory_name,
+			        th.subject AS thread_subject, f.conversation_prompt, f.listen
 			 FROM factory_turns t
 			 JOIN factories f ON f.id = t.factory_id
 			 JOIN factory_threads th ON th.id = t.thread_id
@@ -70,12 +73,19 @@ export function factory_turn_room(
 			[row.factory_id, row.agent_id],
 		);
 
+		const participants = await client.query<{ agent_id: string }>(
+			'SELECT agent_id FROM factory_thread_participants WHERE thread_id = $1',
+			[row.thread_id],
+		);
+
 		return {
 			factory_name: row.factory_name,
 			thread_subject: row.thread_subject,
 			conversation_prompt: row.conversation_prompt,
 			self: { agent_id: row.agent_id, name: row.name },
 			members: members.rows,
+			participants: participants.rows.map((item) => item.agent_id),
+			listen: row.listen,
 		};
 	});
 }
@@ -163,6 +173,8 @@ async function queue_turn(
 		parent_run_id: string | null;
 		continues_run_id: string | null;
 		wave_id: string;
+		/** The message does not address this member; it only reads it. */
+		listening?: boolean;
 		/** What this turn is for, after the room's messages. */
 		prompt: string;
 	},
@@ -215,8 +227,8 @@ async function queue_turn(
 	const run_id = run.rows[0]!.id;
 
 	await client.query(
-		`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, parent_run_id, continues_run_id, wave_id)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, parent_run_id, continues_run_id, wave_id, listening)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		[
 			run_id,
 			tenant_id,
@@ -227,6 +239,7 @@ async function queue_turn(
 			turn.parent_run_id,
 			turn.continues_run_id,
 			turn.wave_id,
+			turn.listening ?? false,
 		],
 	);
 	await client.query(
@@ -236,6 +249,72 @@ async function queue_turn(
 	);
 
 	return run_id;
+}
+
+const listening_prompt = `The latest message in the room is addressed to other members, not to you. You are only reading it, so that you know what is going on. Do not answer it, and do not answer any earlier message again. To stay quiet, call finish_step with status done and a summary of exactly ${factory_quiet_reply} and no other words. The one exception: reply if the message is about something that is squarely your responsibility and none of the members it addresses can cover it.`;
+
+// Models pad the marker ("quiet: nothing to add"), so anything that
+// opens with it counts as staying quiet.
+const is_quiet = (report: string) => /^\W*quiet\b/i.test(report);
+
+/**
+ * Gives the members already in a room who a message does not address a
+ * turn to read it. They answer nobody, so nothing waits for them.
+ */
+async function queue_listeners(
+	client: Queryable,
+	tenant_id: string,
+	message: {
+		factory_id: string;
+		thread_id: string;
+		message_id: string;
+		wave_id: string;
+		/** Members the message addresses, and its author. */
+		skip: readonly string[];
+	},
+	listeners: readonly AskTarget[],
+) {
+	if (!listeners.length) return;
+
+	const present = await client.query<{
+		agent_id: string;
+		model_id: string;
+	}>(
+		`SELECT p.agent_id, m.model_id FROM factory_thread_participants p
+		 JOIN factory_members m ON m.factory_id = p.factory_id AND m.agent_id = p.agent_id
+		 WHERE p.thread_id = $1`,
+		[message.thread_id],
+	);
+
+	const queued = new Set(message.skip);
+
+	for (const listener of listeners) {
+		const member = present.rows.find(
+			(row) => row.agent_id === listener.agent_id,
+		);
+
+		// Only members still in the room on the model that was resolved.
+		if (
+			queued.has(listener.agent_id) ||
+			member?.model_id !== listener.model_id
+		)
+			continue;
+
+		queued.add(listener.agent_id);
+		await queue_turn(client, tenant_id, {
+			factory_id: message.factory_id,
+			thread_id: message.thread_id,
+			agent_id: listener.agent_id,
+			connection_id: listener.connection_id,
+			model_id: listener.model_id,
+			message_id: message.message_id,
+			parent_run_id: null,
+			continues_run_id: null,
+			wave_id: message.wave_id,
+			listening: true,
+			prompt: listening_prompt,
+		});
+	}
 }
 
 const same_members = (a: readonly string[], b: readonly string[]) =>
@@ -255,6 +334,8 @@ export function enqueue_factory_message(
 		content: string;
 		idempotency_key: string;
 		recipients: readonly AskTarget[];
+		/** Members in the room it does not address, who read it. */
+		listeners?: readonly AskTarget[];
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
@@ -295,7 +376,7 @@ export function enqueue_factory_message(
 				);
 
 			const turns = await client.query<{ run_id: string }>(
-				'SELECT run_id FROM factory_turns WHERE message_id = $1 AND parent_run_id IS NULL AND continues_run_id IS NULL',
+				'SELECT run_id FROM factory_turns WHERE message_id = $1 AND parent_run_id IS NULL AND continues_run_id IS NULL AND NOT listening',
 				[prior.rows[0].id],
 			);
 
@@ -358,6 +439,19 @@ export function enqueue_factory_message(
 			);
 		}
 
+		await queue_listeners(
+			client,
+			tenant_id,
+			{
+				factory_id,
+				thread_id,
+				message_id,
+				wave_id: message_id,
+				skip: recipients,
+			},
+			input.listeners ?? [],
+		);
+
 		return { message_id, run_ids };
 	});
 }
@@ -376,6 +470,8 @@ export function request_factory_ask(
 	input: {
 		content: string;
 		targets: readonly AskTarget[];
+		/** Members in the room the ask does not address, who read it. */
+		listeners?: readonly AskTarget[];
 		/** Opens a new room with this subject instead of asking here. */
 		room_subject?: string;
 	},
@@ -466,19 +562,32 @@ export function request_factory_ask(
 		)
 			throw new Error('No such member in this team.');
 
-		// Each member asked takes a turn, and the asker takes one more
-		// when they have replied.
-		const used = await client.query<{ count: number }>(
-			'SELECT count(*)::int AS count FROM factory_turns WHERE wave_id = $1',
-			[turn.wave_id],
+		const listeners = (input.listeners ?? []).filter(
+			(item) =>
+				!targets.includes(item.agent_id) &&
+				item.agent_id !== turn.agent_id,
 		);
 
+		// Each member asked or reading takes a turn, and the asker takes
+		// one more when those asked have replied.
+		const used = await client.query<{
+			count: number;
+			turn_limit: number | null;
+		}>(
+			`SELECT (SELECT count(*)::int FROM factory_turns WHERE wave_id = $1) AS count,
+			        (SELECT turn_limit FROM factories WHERE id = $2) AS turn_limit`,
+			[turn.wave_id, turn.factory_id],
+		);
+
+		const limit =
+			used.rows[0]!.turn_limit ?? factory_default_turn_limit;
+
 		if (
-			used.rows[0]!.count + targets.length + 1 >
-			factory_wave_turn_limit
+			used.rows[0]!.count + targets.length + listeners.length + 1 >
+			limit
 		)
 			throw new Error(
-				`This request has used its ${factory_wave_turn_limit} turns, so no more members can be asked. Reply with what you have.`,
+				`This request has used its ${limit} turns, so no more members can be asked. Reply with what you have.`,
 			);
 
 		// Taking the factory lock may have waited past lease expiry.
@@ -491,11 +600,11 @@ export function request_factory_ask(
 			throw new Error('This turn is no longer active.');
 
 		await client.query(
-			`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, room_subject, targets)
-			 VALUES ($1, $2, $3, $4, $5, $6)
+			`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, room_subject, targets, listeners)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7)
 			 ON CONFLICT (run_id) DO UPDATE SET attempt = EXCLUDED.attempt,
 			 content = EXCLUDED.content, room_subject = EXCLUDED.room_subject,
-			 targets = EXCLUDED.targets
+			 targets = EXCLUDED.targets, listeners = EXCLUDED.listeners
 			 WHERE factory_asks.message_id IS NULL AND NOT factory_asks.pause_committed
 			 AND factory_asks.attempt < EXCLUDED.attempt`,
 			[
@@ -505,6 +614,7 @@ export function request_factory_ask(
 				input.content,
 				room_subject,
 				JSON.stringify(input.targets),
+				JSON.stringify(listeners),
 			],
 		);
 	});
@@ -524,6 +634,7 @@ export function commit_factory_ask(
 }
 
 type Turn = {
+	listening: boolean;
 	run_id: string;
 	factory_id: string;
 	thread_id: string;
@@ -537,7 +648,7 @@ type Turn = {
 
 function load_turn(client: Queryable, run_id: string) {
 	return client.query<Turn>(
-		`SELECT t.run_id, t.factory_id, t.thread_id, t.agent_id, t.parent_run_id,
+		`SELECT t.listening, t.run_id, t.factory_id, t.thread_id, t.agent_id, t.parent_run_id,
 		        t.wave_id, r.attempts, r.connection_id, r.model_id
 		 FROM factory_turns t JOIN runs r ON r.id = t.run_id WHERE t.run_id = $1`,
 		[run_id],
@@ -563,7 +674,13 @@ export async function settle_factory_turn(
 
 	await lock_factory(client, turn.factory_id);
 
-	if (outcome.done && outcome.report) {
+	// A member that only read the message and has nothing to add posts nothing.
+	const quiet =
+		turn.listening &&
+		outcome.report !== null &&
+		is_quiet(outcome.report);
+
+	if (outcome.done && outcome.report && !quiet) {
 		// A reply to the member who asked addresses that member, so the
 		// room shows who it was for. It does not start another turn.
 		const asker = turn.parent_run_id
@@ -593,8 +710,9 @@ export async function settle_factory_turn(
 				content: string;
 				room_subject: string | null;
 				targets: AskTarget[];
+				listeners: AskTarget[];
 			}>(
-				`SELECT content, room_subject, targets FROM factory_asks
+				`SELECT content, room_subject, targets, listeners FROM factory_asks
 				 WHERE run_id = $1 AND message_id IS NULL
 				 AND (pause_committed OR attempt = $2) FOR UPDATE`,
 				[run_id, turn.attempts],
@@ -619,6 +737,7 @@ async function send_ask(
 		content: string;
 		room_subject: string | null;
 		targets: AskTarget[];
+		listeners: AskTarget[];
 	},
 ) {
 	let thread_id = turn.thread_id;
@@ -669,6 +788,24 @@ async function send_ask(
 				'The latest message from a team member addresses you. Reply to it.',
 		});
 	}
+
+	// A new room has nobody else in it yet to read along.
+	if (thread_id === turn.thread_id)
+		await queue_listeners(
+			client,
+			tenant_id,
+			{
+				factory_id: turn.factory_id,
+				thread_id,
+				message_id,
+				wave_id: turn.wave_id,
+				skip: [
+					turn.agent_id,
+					...ask.targets.map((item) => item.agent_id),
+				],
+			},
+			ask.listeners,
+		);
 
 	await client.query(
 		'UPDATE factory_asks SET message_id = $2 WHERE run_id = $1',

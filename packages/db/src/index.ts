@@ -34,6 +34,7 @@ export {
 
 export {
 	archive_factory_thread,
+	factory_thread_origin,
 	get_factory,
 	insert_factory,
 	insert_factory_thread,
@@ -42,8 +43,8 @@ export {
 	list_factory_thread_participants,
 	list_factory_threads,
 	list_factory_turns,
-	update_factory_conversation_prompt,
 	update_factory_member,
+	update_factory_settings,
 } from './factories.ts';
 
 export {
@@ -56,7 +57,6 @@ export {
 	enqueue_factory_message,
 	factory_run_allowed_tools,
 	factory_turn_room,
-	factory_wave_turn_limit,
 	request_factory_ask,
 	type AskTarget,
 	type RoomMember,

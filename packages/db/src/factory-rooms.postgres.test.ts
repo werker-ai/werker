@@ -12,12 +12,12 @@ import {
 	list_factory_threads,
 	list_factory_turns,
 	update_factory_member,
+	update_factory_settings,
 } from './factories.ts';
 import {
 	enqueue_factory_message,
 	factory_run_allowed_tools,
 	factory_turn_room,
-	factory_wave_turn_limit,
 	request_factory_ask,
 } from './factory-rooms.ts';
 import {
@@ -379,10 +379,37 @@ integration(
 					content: 'And the database?',
 					idempotency_key: 'second',
 					recipients: [to(lead), to(ada)],
+					// Bo is in the room but not addressed: it reads along. A
+					// listener who is addressed, or not in the room, is ignored.
+					listeners: [to(bo), to(ada)],
 				},
 			);
 
 			expect(again.run_ids).toHaveLength(2);
+
+			const reading = await claim(bo);
+
+			expect(
+				(
+					await owner.query<{
+						listening: boolean;
+						parent_run_id: string | null;
+					}>(
+						'SELECT listening, parent_run_id FROM factory_turns WHERE run_id = $1',
+						[reading],
+					)
+				).rows,
+			).toEqual([{ listening: true, parent_run_id: null }]);
+			// Staying quiet posts nothing.
+			await done(reading, 'quiet: nothing to add.');
+			expect(
+				(
+					await owner.query(
+						'SELECT 1 FROM factory_messages WHERE run_id = $1',
+						[reading],
+					)
+				).rowCount,
+			).toBe(0);
 
 			const stale = await claim(lead);
 
@@ -413,8 +440,22 @@ integration(
 			await request_factory_ask(db, tenant, waiting, 1, {
 				content: 'Which engine?',
 				targets: [to(bo)],
+				listeners: [to(lead), to(bo)],
 			});
 			await done(waiting, 'Asking Bo.');
+
+			// The lead reads Ada's question and speaks up. Nobody waits for it.
+			const overheard = await claim(lead);
+
+			await done(overheard, 'Lead: we already run Postgres.');
+			expect(
+				(
+					await owner.query<{ recipients: string[] }>(
+						'SELECT recipients FROM factory_messages WHERE run_id = $1',
+						[overheard],
+					)
+				).rows,
+			).toEqual([{ recipients: [] }]);
 
 			const asked = await claim(bo);
 
@@ -443,7 +484,17 @@ integration(
 			expect(resumed).not.toBe(waiting);
 			await done(resumed, 'Bo was stopped; use Postgres.');
 
-			// Members cannot keep asking each other past the wave's limit.
+			// Members cannot keep asking each other past the factory's limit.
+			const limit = 8;
+
+			expect(
+				await update_factory_settings(db, tenant, factory, {
+					conversation_prompt: null,
+					turn_limit: limit,
+					listen: true,
+				}),
+			).toBe(true);
+
 			const wave = await enqueue_factory_message(
 				db,
 				tenant,
@@ -471,12 +522,20 @@ integration(
 					bo,
 					factory,
 					thread,
-					factory_wave_turn_limit - 3,
+					limit - 3,
 					wave.message_id,
 				],
 			);
 			await expect(
 				request_factory_ask(db, tenant, looping, 1, ask),
+			).rejects.toThrow(`has used its ${limit} turns`);
+			// A member reading along counts towards the limit too.
+			await expect(
+				request_factory_ask(db, tenant, looping, 1, {
+					content: 'Last one.',
+					targets: [to(ada)],
+					listeners: [to(bo)],
+				}),
 			).rejects.toThrow('has used its');
 			await request_factory_ask(db, tenant, looping, 1, {
 				content: 'Last one.',

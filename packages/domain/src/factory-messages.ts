@@ -12,6 +12,8 @@ export type FactoryMessage = {
 	/** The turn that wrote an agent's message. */
 	run_id: string | null;
 	artifacts: { id: string; name: string; run_id: string }[];
+	/** The room the turn that wrote this opened, when it opened one. */
+	opened_room: { id: string; subject: string } | null;
 	created_at: string;
 };
 
@@ -23,6 +25,8 @@ export type FactoryTurn = {
 	message_id: string;
 	/** The turn of the member who asked and waits for this reply. */
 	parent_run_id: string | null;
+	/** The message did not address this member; it only read it. */
+	listening: boolean;
 	status: RunStatus;
 	/** The question it stopped to ask the user, while it waits. */
 	needs: string | null;

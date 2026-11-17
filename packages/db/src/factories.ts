@@ -158,8 +158,10 @@ export function list_factories(
 			name: string;
 			description: string;
 			conversation_prompt: string | null;
+			turn_limit: number | null;
+			listen: boolean;
 		}>(
-			'SELECT id, name, description, conversation_prompt FROM factories ORDER BY created_at, id',
+			'SELECT id, name, description, conversation_prompt, turn_limit, listen FROM factories ORDER BY created_at, id',
 		);
 
 		const members = await client.query<
@@ -241,7 +243,12 @@ export function list_factory_messages(
 			 -- Files belong to the turn; show them on its report, not on what it asked.
 			 CASE WHEN EXISTS (SELECT 1 FROM factory_asks a WHERE a.message_id = m.id) THEN '[]'::jsonb
 			 ELSE COALESCE((SELECT jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'run_id', f.run_id) ORDER BY f.created_at, f.id)
-			                FROM run_files f WHERE f.run_id = m.run_id), '[]'::jsonb) END AS artifacts
+			                FROM run_files f WHERE f.run_id = m.run_id), '[]'::jsonb) END AS artifacts,
+			 -- The room this message's turn opened, shown on what it reported here.
+			 (SELECT jsonb_build_object('id', th.id, 'subject', th.subject)
+			  FROM factory_asks a JOIN factory_messages am ON am.id = a.message_id
+			  JOIN factory_threads th ON th.id = am.thread_id
+			  WHERE a.run_id = m.run_id AND am.thread_id <> m.thread_id) AS opened_room
 			 FROM factory_messages m
 			 WHERE m.factory_id = $1 AND m.thread_id = $2 ORDER BY m.created_at, m.id`,
 			[factory_id, thread_id],
@@ -260,7 +267,7 @@ export function list_factory_turns(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<FactoryTurn>(
-			`SELECT t.run_id, t.agent_id, t.message_id, t.parent_run_id, r.status,
+			`SELECT t.run_id, t.agent_id, t.message_id, t.parent_run_id, t.listening, r.status,
 			        r.pause->>'needs' AS needs, r.resumes
 			 FROM factory_turns t JOIN runs r ON r.id = t.run_id
 			 WHERE t.factory_id = $1 AND t.thread_id = $2 ORDER BY r.queued_at, t.run_id`,
@@ -289,17 +296,57 @@ export function list_factory_thread_participants(
 	});
 }
 
-/** Sets how the factory's members talk in rooms; null restores the built-in. */
-export function update_factory_conversation_prompt(
+/** The room a room was opened from by one of its members, if it was. */
+export function factory_thread_origin(
 	db: Db,
 	tenant_id: string,
 	factory_id: string,
-	conversation_prompt: string | null,
+	thread_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{
+			id: string;
+			subject: string;
+		}>(
+			`SELECT th.id, th.subject FROM factory_asks a
+			 JOIN factory_messages am ON am.id = a.message_id
+			 JOIN factory_turns t ON t.run_id = a.run_id
+			 JOIN factory_threads th ON th.id = t.thread_id
+			 WHERE am.factory_id = $1 AND am.thread_id = $2 AND t.thread_id <> am.thread_id
+			 ORDER BY am.created_at LIMIT 1`,
+			[factory_id, thread_id],
+		);
+
+		return rows[0] ?? null;
+	});
+}
+
+/**
+ * Sets how a factory's rooms run: the conversation prompt and turn
+ * limit (null restores the built-in) and whether members read
+ * messages that do not address them.
+ */
+export function update_factory_settings(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	settings: {
+		conversation_prompt: string | null;
+		turn_limit: number | null;
+		listen: boolean;
+	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const result = await client.query(
-			'UPDATE factories SET conversation_prompt = $3 WHERE tenant_id = $1 AND id = $2',
-			[tenant_id, factory_id, conversation_prompt],
+			`UPDATE factories SET conversation_prompt = $3, turn_limit = $4, listen = $5
+			 WHERE tenant_id = $1 AND id = $2`,
+			[
+				tenant_id,
+				factory_id,
+				settings.conversation_prompt,
+				settings.turn_limit,
+				settings.listen,
+			],
 		);
 
 		return result.rowCount === 1;

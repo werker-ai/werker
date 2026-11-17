@@ -28,8 +28,10 @@ export type {
 
 export {
 	factory_conversation_prompt,
+	factory_default_turn_limit,
 	factory_preset,
 	factory_presets,
+	factory_quiet_reply,
 } from './factories.ts';
 
 export type { JsonValue } from './json.ts';
