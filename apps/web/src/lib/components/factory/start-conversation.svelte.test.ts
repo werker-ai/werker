@@ -9,7 +9,11 @@ const message_box = () =>
 	});
 
 const callbacks = () => ({
-	lead_name: 'Factory lead',
+	members: [
+		{ id: 'lead', name: 'Factory lead' },
+		{ id: 'member', name: 'Researcher' },
+	],
+	default_recipients: ['lead'],
 	create: vi
 		.fn<(subject: string) => Promise<string>>()
 		.mockResolvedValue('thread-1'),
@@ -36,6 +40,7 @@ test('starts with the first message and derives the title from the brief', async
 	);
 	expect(props.send).toHaveBeenCalledExactlyOnceWith({
 		thread_id: 'thread-1',
+		recipient_agent_ids: ['lead'],
 		content: 'Investigate the issue\nand suggest a fix.',
 		idempotency_key: expect.any(String),
 	});

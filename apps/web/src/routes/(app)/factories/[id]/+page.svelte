@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ConversationList from '#lib/components/factory/conversation-list.svelte';
+	import ConversationPrompt from '#lib/components/factory/conversation-prompt.svelte';
 	import EditMemberPanel from '#lib/components/factory/edit-member-panel.svelte';
 	import StartConversation from '#lib/components/factory/start-conversation.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
@@ -8,9 +9,11 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import {
 		create_factory_thread,
+		get_builtin_conversation_prompt,
 		get_factory,
 		get_factory_threads,
 		send_factory_message,
+		set_factory_conversation_prompt,
 	} from '#lib/factories.remote.js';
 	import {
 		factories_copy,
@@ -26,11 +29,12 @@
 
 	const factory_id = $derived(page.params.id ?? '');
 
-	const [factory, threads, models] = $derived(
+	const [factory, threads, models, builtin] = $derived(
 		await Promise.all([
 			get_factory(factory_id),
 			get_factory_threads(factory_id),
 			get_run_models(),
+			get_builtin_conversation_prompt(),
 		]),
 	);
 
@@ -146,6 +150,18 @@
 						</li>
 					{/each}
 				</ul>
+				{#key `${factory_id}:${factory.conversation_prompt}`}
+					<ConversationPrompt
+						value={factory.conversation_prompt}
+						{builtin}
+						editable={page.data.edit_permissions.agent}
+						save={(conversation_prompt) =>
+							set_factory_conversation_prompt({
+								factory_id,
+								conversation_prompt,
+							})}
+					/>
+				{/key}
 			</div>
 		</Sheet.Content>
 	</Sheet.Root>
@@ -153,15 +169,15 @@
 	{#if can_start && lead}
 		{#key factory_id}
 			<StartConversation
-				lead_name={lead.name}
+				members={factory.members.map((member) => ({
+					id: member.agent_id,
+					name: member.name,
+				}))}
+				default_recipients={[lead.agent_id]}
 				create={(subject) =>
 					create_factory_thread({ factory_id, subject })}
 				send={(input) =>
-					send_factory_message({
-						factory_id,
-						recipient_agent_id: lead.agent_id,
-						...input,
-					})}
+					send_factory_message({ factory_id, ...input })}
 				open={(thread_id) =>
 					goto(`/factories/${factory_id}/threads/${thread_id}`)}
 			/>

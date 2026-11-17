@@ -6,7 +6,9 @@
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleHelpIcon from '@lucide/svelte/icons/circle-question-mark';
 	import FileIcon from '@lucide/svelte/icons/file';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
 
 	interface Message {
@@ -17,7 +19,17 @@
 		body: string;
 		created_at: string;
 		run_id?: string | null;
-		terminal_status?: 'failed' | 'cancelled' | 'empty' | null;
+		/** Turns answering this message that have no reply to show. */
+		turns?: {
+			run_id: string;
+			name: string;
+			state:
+				| 'working'
+				| 'needs_input'
+				| 'failed'
+				| 'cancelled'
+				| 'empty';
+		}[];
 		artifacts?: { id: string; name: string; href: string }[];
 	}
 
@@ -77,22 +89,42 @@
 					<Markdown text={message.body} run_id={message.run_id} />
 				{/if}
 			{/if}
-			{#if message.terminal_status}
+			{#each message.turns ?? [] as turn (turn.run_id)}
 				<p
 					role="status"
 					class={[
-						'flex items-start gap-2 text-sm',
-						message.terminal_status === 'failed'
+						'flex flex-wrap items-center gap-x-2 gap-y-1 text-sm',
+						turn.state === 'failed'
 							? 'text-destructive'
 							: 'text-muted-foreground',
 					]}
 				>
-					<CircleAlertIcon class="mt-0.5 size-4 shrink-0" />
-					{factory_threads_copy.terminal_status[
-						message.terminal_status
-					]}
+					{#if turn.state === 'working'}
+						<LoaderCircleIcon
+							class="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+						/>
+					{:else if turn.state === 'needs_input'}
+						<CircleHelpIcon class="size-4 shrink-0" />
+					{:else}
+						<CircleAlertIcon class="size-4 shrink-0" />
+					{/if}
+					<span>
+						<span class="font-medium">{turn.name}</span>
+						{` ${factory_threads_copy.turn_state[turn.state]}`}
+					</span>
+					<a
+						href={turn.state === 'needs_input'
+							? '/decisions'
+							: `/runs/${turn.run_id}`}
+						class="inline-flex items-center gap-0.5 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+					>
+						{turn.state === 'needs_input'
+							? factory_threads_copy.answer
+							: factory_threads_copy.run}
+						<ArrowUpRightIcon class="size-3" />
+					</a>
 				</p>
-			{/if}
+			{/each}
 			{#if message.artifacts?.length}
 				<ul class="grid min-w-0 gap-2 sm:grid-cols-2">
 					{#each message.artifacts as artifact (artifact.id)}

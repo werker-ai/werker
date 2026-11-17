@@ -29,8 +29,9 @@ test('retries the same addressed message with the same idempotency key', async (
 		members: [{ id: 'agent', name: 'Lead' }],
 		send,
 	});
-	await page.getByRole('combobox', { name: 'To' }).click();
-	await page.getByRole('option', { name: 'Lead' }).click();
+	await page.getByRole('button', { name: /^To:/ }).click();
+	await page.getByRole('checkbox', { name: 'Lead' }).click();
+	await userEvent.keyboard('{Escape}');
 	await page
 		.getByRole('textbox', { name: 'Message' })
 		.fill('Investigate');
@@ -53,14 +54,14 @@ test('starts a new conversation addressed to the lead', async () => {
 			{ id: 'lead', name: 'Lead' },
 			{ id: 'member', name: 'Specialist' },
 		],
-		default_recipient: 'lead',
+		default_recipients: ['lead'],
 		send,
 	});
 	await page.getByRole('textbox', { name: 'Message' }).fill('Start');
 	await page.getByRole('button', { name: 'Send message' }).click();
 	expect(send).toHaveBeenCalledWith(
 		expect.objectContaining({
-			recipient_agent_id: 'lead',
+			recipient_agent_ids: ['lead'],
 			content: 'Start',
 		}),
 	);
@@ -70,7 +71,7 @@ test('sends with Enter, keeps Shift+Enter as a newline, and restores focus', asy
 	const send = vi.fn().mockResolvedValue(undefined);
 	await render(MessageComposer, {
 		members: [{ id: 'lead', name: 'Lead' }],
-		default_recipient: 'lead',
+		default_recipients: ['lead'],
 		send,
 	});
 	const input = page.getByRole('textbox', { name: 'Message' });
@@ -82,7 +83,7 @@ test('sends with Enter, keeps Shift+Enter as a newline, and restores focus', asy
 	await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
 	expect(send).toHaveBeenCalledWith(
 		expect.objectContaining({
-			recipient_agent_id: 'lead',
+			recipient_agent_ids: ['lead'],
 			content: 'First line\nSecond line',
 		}),
 	);
@@ -90,21 +91,30 @@ test('sends with Enter, keeps Shift+Enter as a newline, and restores focus', asy
 	await expect.element(input).toHaveFocus();
 });
 
-test('allows targeting a specialist from the compact recipient control', async () => {
+test('addresses several members, or everyone, from the compact recipient control', async () => {
 	const send = vi.fn().mockResolvedValue(undefined);
 	await render(MessageComposer, {
 		members: [
 			{ id: 'lead', name: 'Lead' },
 			{ id: 'specialist', name: 'Researcher' },
+			{ id: 'writer', name: 'Writer' },
 		],
-		default_recipient: 'lead',
+		default_recipients: ['lead'],
 		send,
 	});
-	await expect
-		.element(page.getByRole('combobox', { name: 'To' }))
-		.toHaveTextContent('To: Lead');
-	await page.getByRole('combobox', { name: 'To' }).click();
-	await page.getByRole('option', { name: 'Researcher' }).click();
+
+	const to = page.getByRole('button', { name: /^To:/ });
+
+	await expect.element(to).toHaveTextContent('To: Lead');
+	await to.click();
+	await page.getByRole('checkbox', { name: 'Writer' }).click();
+	await expect.element(to).toHaveTextContent('To: Lead, Writer');
+	await page
+		.getByRole('button', { name: 'Everyone', exact: true })
+		.click();
+	await expect.element(to).toHaveTextContent('To: Everyone');
+	await page.getByRole('checkbox', { name: 'Lead' }).click();
+	await userEvent.keyboard('{Escape}');
 	const input = page.getByRole('textbox', { name: 'Message' });
 	await expect.element(input).toHaveFocus();
 	await input.fill('Research this');
@@ -112,7 +122,8 @@ test('allows targeting a specialist from the compact recipient control', async (
 	await vi.waitFor(() =>
 		expect(send).toHaveBeenCalledWith(
 			expect.objectContaining({
-				recipient_agent_id: 'specialist',
+				// In the team's order, whatever order they were ticked in.
+				recipient_agent_ids: ['specialist', 'writer'],
 				content: 'Research this',
 			}),
 		),
@@ -124,7 +135,7 @@ test('ignores composing Enter and prevents duplicate sends while pending', async
 	const send = vi.fn(() => completion.promise);
 	await render(MessageComposer, {
 		members: [{ id: 'lead', name: 'Lead' }],
-		default_recipient: 'lead',
+		default_recipients: ['lead'],
 		send,
 	});
 	const input = page.getByRole('textbox', { name: 'Message' });
@@ -140,7 +151,7 @@ test('ignores composing Enter and prevents duplicate sends while pending', async
 	await userEvent.keyboard('{Enter}');
 	await expect.element(input).toBeDisabled();
 	await expect
-		.element(page.getByRole('combobox', { name: 'To' }))
+		.element(page.getByRole('button', { name: /^To:/ }))
 		.toBeDisabled();
 	await expect
 		.element(page.getByRole('button', { name: 'Sending…' }))

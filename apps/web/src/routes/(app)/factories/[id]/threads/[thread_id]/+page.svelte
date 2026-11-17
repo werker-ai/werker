@@ -13,6 +13,7 @@
 	import { factory_threads_copy, product } from '#lib/messaging.js';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
+	import type { FactoryTurn } from '@werkerai/domain';
 
 	let archiving = $state(false);
 	let archive_error = $state(false);
@@ -44,6 +45,30 @@
 		factory.members.find((member) => member.agent_id === id)?.name ??
 		factory_threads_copy.agent;
 
+	// A turn with a reply shows as that reply; the rest show their state
+	// under the message they answer.
+	const replied = $derived(
+		new Set(detail.messages.map((message) => message.run_id)),
+	);
+
+	function turn_state(
+		turn: FactoryTurn,
+	):
+		| 'working'
+		| 'needs_input'
+		| 'failed'
+		| 'cancelled'
+		| 'empty'
+		| undefined {
+		if (turn.status === 'queued' || turn.status === 'running')
+			return 'working';
+
+		if (turn.status === 'done')
+			return replied.has(turn.run_id) ? undefined : 'empty';
+
+		return turn.status;
+	}
+
 	const messages = $derived(
 		detail.messages.map((message) => ({
 			id: message.id,
@@ -52,19 +77,33 @@
 				message.author === 'user'
 					? factory_threads_copy.you
 					: name_for(message.author_agent_id),
-			recipients: message.recipient_agent_id
-				? [name_for(message.recipient_agent_id)]
-				: [],
+			recipients: message.recipients.map(name_for),
 			body: message.content,
 			created_at: message.created_at,
 			run_id: message.run_id,
-			terminal_status: message.terminal_status,
+			turns: detail.turns.flatMap((turn) => {
+				const state = turn_state(turn);
+
+				return turn.message_id === message.id && state
+					? [
+							{
+								run_id: turn.run_id,
+								name: name_for(turn.agent_id),
+								state,
+							},
+						]
+					: [];
+			}),
 			artifacts: message.artifacts.map((file) => ({
 				id: file.id,
 				name: file.name,
 				href: `/runs/${file.run_id}/files/${file.id}`,
 			})),
 		})),
+	);
+
+	const lead = $derived(
+		factory.members.find((member) => member.role === 'lead'),
 	);
 </script>
 
@@ -100,6 +139,18 @@
 				</a>
 				<LiveIndicator connected={feed.connected} />
 			</p>
+			{#if detail.participants.length > 0}
+				<ul
+					class="flex flex-wrap items-center gap-1.5 pt-1"
+					aria-label={factory_threads_copy.in_room}
+				>
+					{#each detail.participants as agent_id (agent_id)}
+						<li>
+							<Badge variant="outline">{name_for(agent_id)}</Badge>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</div>
 		{#if page.data.run_permissions.run_agent && detail.thread.status === 'open'}
 			<Button
@@ -125,9 +176,7 @@
 		{#key `${factory_id}:${thread_id}`}
 			<div class="grid gap-2 pt-2">
 				<MessageComposer
-					default_recipient={factory.members.find(
-						(member) => member.role === 'lead',
-					)?.agent_id}
+					default_recipients={lead ? [lead.agent_id] : []}
 					members={factory.members.map((member) => ({
 						id: member.agent_id,
 						name: member.name,

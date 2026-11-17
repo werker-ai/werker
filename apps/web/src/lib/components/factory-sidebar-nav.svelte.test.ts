@@ -20,12 +20,14 @@ const factories: Factory[] = [
 		id: 'research',
 		name: 'Research team',
 		description: '',
+		conversation_prompt: null,
 		members: [],
 	},
 	{
 		id: 'research-lab',
 		name: 'Research laboratory',
 		description: '',
+		conversation_prompt: null,
 		members: [],
 	},
 ];

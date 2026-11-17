@@ -1,20 +1,26 @@
 <script lang="ts">
+	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { factory_detail_copy } from '#lib/messaging.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import { untrack } from 'svelte';
 
 	let {
-		lead_name,
+		members,
+		default_recipients,
 		create,
 		send,
 		open,
 	}: {
-		lead_name: string;
+		members: readonly { id: string; name: string }[];
+		/** Agent IDs addressed until the user picks others: the lead. */
+		default_recipients: readonly string[];
 		create: (subject: string) => Promise<string>;
 		send: (input: {
 			thread_id: string;
+			recipient_agent_ids: string[];
 			content: string;
 			idempotency_key: string;
 		}) => Promise<void>;
@@ -23,17 +29,21 @@
 
 	const id = $props.id();
 	let message = $state('');
+	let recipients = $state(untrack(() => [...default_recipients]));
 	let pending = $state(false);
 	let failure = $state('');
 
 	let attempt = $state<{
 		thread_id: string;
+		recipient_agent_ids: string[];
 		content: string;
 		idempotency_key: string;
 		sent: boolean;
 	} | null>(null);
 
-	const can_submit = $derived(!pending && message.trim().length > 0);
+	const can_submit = $derived(
+		!pending && message.trim().length > 0 && recipients.length > 0,
+	);
 
 	const action = $derived.by(() => {
 		if (pending) return factory_detail_copy.starting;
@@ -65,6 +75,7 @@
 
 				attempt = {
 					thread_id,
+					recipient_agent_ids: [...recipients],
 					content,
 					idempotency_key: crypto.randomUUID(),
 					sent: false,
@@ -76,6 +87,7 @@
 			if (!attempt.sent) {
 				await send({
 					thread_id: attempt.thread_id,
+					recipient_agent_ids: attempt.recipient_agent_ids,
 					content: attempt.content,
 					idempotency_key: attempt.idempotency_key,
 				});
@@ -148,9 +160,12 @@
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 px-3 pb-3"
 	>
-		<span class="min-w-0 truncate text-xs text-muted-foreground">
-			{factory_detail_copy.to_lead(lead_name)}
-		</span>
+		<RecipientPicker
+			{members}
+			value={recipients}
+			onchange={(value) => (recipients = value)}
+			disabled={pending || attempt !== null}
+		/>
 		<Button
 			type="submit"
 			size="sm"

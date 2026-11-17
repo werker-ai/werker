@@ -103,9 +103,16 @@ export const factory_detail_copy = {
 	starting: 'Starting…',
 	message: 'What would you like the team to work on?',
 	placeholder: 'Describe the work, ask a question, or share an idea…',
-	to_lead: (name: string) => `To ${name}`,
 	team_description:
 		'Inspect the team and adjust how its members work.',
+	conversation_prompt: 'How this team talks',
+	conversation_prompt_hint:
+		'Given to every member with each turn, before its own instructions. Leave it as it is to use the built-in prompt.',
+	conversation_prompt_builtin: 'Built-in',
+	conversation_prompt_edited: 'Edited',
+	save_conversation_prompt: 'Save',
+	reset_conversation_prompt: 'Reset to built-in',
+	conversation_prompt_saved: 'Saved.',
 	archived: 'Archived',
 	retry: 'Retry send',
 	retry_hint:
@@ -127,19 +134,28 @@ export const factory_threads_copy = {
 	send: 'Send message',
 	sending: 'Sending…',
 	run: 'View run',
-	terminal_status: {
-		failed: 'This turn failed.',
-		cancelled: 'This turn was cancelled.',
-		empty: 'This turn completed without a report.',
-	},
 	artifact: 'View artifact',
 	archived: 'This thread is archived.',
 	archived_label: 'Archived',
 	archive: 'Archive thread',
 	archiving: 'Archiving…',
 	archive_failed: 'Could not archive this thread. Please try again.',
-	choose_recipient: 'Choose a recipient',
-	message_required: 'Choose a recipient and enter a message.',
+	choose_recipient: 'Choose who to address',
+	everyone: 'Everyone',
+	clear_recipients: 'Clear',
+	recipients_hint:
+		'Members you address reply in the room. The others are not asked, but see the messages when they are.',
+	in_room: 'In this room',
+	turn_state: {
+		working: 'is working…',
+		needs_input: 'is waiting for your answer',
+		failed: 'failed without replying',
+		cancelled: 'was stopped',
+		empty: 'finished without replying',
+	},
+	answer: 'Answer',
+	message_required:
+		'Address at least one member and enter a message.',
 } as const;
 
 export const runs_copy = {

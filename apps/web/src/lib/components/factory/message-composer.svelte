@@ -1,6 +1,6 @@
 <script lang="ts">
+	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
@@ -11,30 +11,30 @@
 		members,
 		send,
 		archived = false,
-		default_recipient = '',
+		default_recipients = [],
 	}: {
 		members: { id: string; name: string }[];
 		send: (input: {
-			recipient_agent_id: string;
+			recipient_agent_ids: string[];
 			content: string;
 			idempotency_key: string;
 		}) => Promise<void>;
 		archived?: boolean;
-		default_recipient?: string;
+		/** Agent IDs addressed until the user picks others. */
+		default_recipients?: readonly string[];
 	} = $props();
 
-	let recipient = $state(untrack(() => default_recipient));
+	let recipients = $state(untrack(() => [...default_recipients]));
 	let content = $state('');
 	let pending = $state(false);
 	let failure = $state('');
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 
-	const selected_member = $derived(
-		members.find((member) => member.id === recipient),
-	);
-
 	const can_submit = $derived(
-		!!selected_member && !!content.trim() && !pending && !archived,
+		recipients.length > 0 &&
+			!!content.trim() &&
+			!pending &&
+			!archived,
 	);
 
 	function on_keydown(event: KeyboardEvent) {
@@ -46,7 +46,7 @@
 	}
 
 	let attempt:
-		| { recipient: string; content: string; key: string }
+		| { recipients: string; content: string; key: string }
 		| undefined;
 
 	async function submit(event: SubmitEvent) {
@@ -56,7 +56,7 @@
 
 		failure = '';
 
-		if (!recipient || !content.trim()) {
+		if (!recipients.length || !content.trim()) {
 			failure = factory_threads_copy.message_required;
 
 			return;
@@ -64,13 +64,17 @@
 
 		const text = content.trim();
 
+		// The same message to the same members reuses its key, so a retry
+		// after a lost response cannot queue the turns twice.
+		const addressed = recipients.join(',');
+
 		if (
 			!attempt ||
-			attempt.recipient !== recipient ||
+			attempt.recipients !== addressed ||
 			attempt.content !== text
 		) {
 			attempt = {
-				recipient,
+				recipients: addressed,
 				content: text,
 				key: crypto.randomUUID(),
 			};
@@ -80,7 +84,7 @@
 
 		try {
 			await send({
-				recipient_agent_id: recipient,
+				recipient_agent_ids: [...recipients],
 				content: text,
 				idempotency_key: attempt.key,
 			});
@@ -128,30 +132,13 @@
 			</p>
 		{/if}
 		<div class="flex items-center gap-2 px-2 pb-2">
-			<Select.Root
-				type="single"
-				bind:value={recipient}
+			<RecipientPicker
+				{members}
+				value={recipients}
+				onchange={(value) => (recipients = value)}
 				disabled={pending}
-				onOpenChangeComplete={(open) => {
-					if (!open) textarea?.focus();
-				}}
-			>
-				<Select.Trigger
-					size="sm"
-					aria-label={factory_threads_copy.to}
-					class="min-w-0 border-0 text-muted-foreground shadow-none hover:bg-accent dark:bg-transparent"
-				>
-					<span class="truncate">
-						{factory_threads_copy.to}: {selected_member?.name ??
-							factory_threads_copy.choose_recipient}
-					</span>
-				</Select.Trigger>
-				<Select.Content align="start">
-					{#each members as member (member.id)}
-						<Select.Item value={member.id} label={member.name} />
-					{/each}
-				</Select.Content>
-			</Select.Root>
+				onclose={() => textarea?.focus()}
+			/>
 			<Button
 				type="submit"
 				size="icon"

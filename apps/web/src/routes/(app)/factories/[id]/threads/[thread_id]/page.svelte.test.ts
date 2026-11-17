@@ -23,12 +23,18 @@ vi.mock('#lib/factories.remote.js', () => ({
 
 vi.mock('$app/state', () => ({ page: mocks.page }));
 
-function set_feed(status = 'open', connected = true) {
+function set_feed(
+	status = 'open',
+	connected = true,
+	room: { messages?: unknown[]; turns?: unknown[] } = {},
+) {
 	mocks.watch_factory_thread.mockReturnValue(
 		Object.assign(
 			Promise.resolve({
 				thread: { subject: 'Investigate the launch', status },
-				messages: [],
+				participants: ['lead', 'member'],
+				messages: room.messages ?? [],
+				turns: room.turns ?? [],
 			}),
 			{ connected },
 		),
@@ -59,8 +65,15 @@ test('links back to the factory and sends to the lead in the watched thread', as
 		.element(page.getByRole('link', { name: 'Launch team' }))
 		.toHaveAttribute('href', '/factories/factory-1');
 	await expect
-		.element(page.getByRole('combobox', { name: 'To' }))
+		.element(page.getByRole('button', { name: /^To:/ }))
 		.toHaveTextContent('To: Lead');
+	await expect
+		.element(
+			page
+				.getByRole('list', { name: 'In this room' })
+				.getByText('Researcher'),
+		)
+		.toBeVisible();
 	await page
 		.getByRole('textbox', { name: 'Message' })
 		.fill('Check the plan');
@@ -69,7 +82,7 @@ test('links back to the factory and sends to the lead in the watched thread', as
 		expect.objectContaining({
 			factory_id: 'factory-1',
 			thread_id: 'thread-1',
-			recipient_agent_id: 'lead',
+			recipient_agent_ids: ['lead'],
 			content: 'Check the plan',
 		}),
 	);
@@ -77,6 +90,76 @@ test('links back to the factory and sends to the lead in the watched thread', as
 		factory_id: 'factory-1',
 		thread_id: 'thread-1',
 	});
+});
+
+test('shows who a message addresses and the turns still answering it', async () => {
+	const message = (
+		id: string,
+		extra: {
+			author_agent_id?: string;
+			recipients: string[];
+			content: string;
+			run_id: string;
+		},
+	) => ({
+		id,
+		thread_id: 'thread-1',
+		author: 'agent',
+		author_agent_id: 'lead',
+		artifacts: [],
+		created_at: '2026-01-01T00:00:00Z',
+		...extra,
+	});
+
+	const turn = (run_id: string, status = 'done') => ({
+		run_id,
+		agent_id: 'member',
+		message_id: 'ask',
+		parent_run_id: 'lead-run',
+		status,
+		needs: null,
+		resumes: 0,
+	});
+
+	set_feed('open', true, {
+		messages: [
+			message('ask', {
+				recipients: ['member'],
+				content: 'Find sources',
+				run_id: 'lead-run',
+			}),
+			message('reply', {
+				author_agent_id: 'member',
+				recipients: ['lead'],
+				content: 'Found three',
+				run_id: 'replied',
+			}),
+		],
+		turns: [
+			// A turn with a reply shows as the reply, not as a status.
+			turn('replied'),
+			turn('waiting', 'needs_input'),
+		],
+	});
+	await render(ThreadPage);
+	await expect
+		.element(
+			page
+				.getByRole('article', { name: 'Lead' })
+				.getByText('To: Researcher'),
+		)
+		.toBeVisible();
+
+	const statuses = page
+		.getByRole('article', { name: 'Lead' })
+		.getByRole('status');
+
+	await expect
+		.element(
+			statuses.getByText('Researcher is waiting for your answer'),
+		)
+		.toBeVisible();
+	await expect.element(page.getByText('Found three')).toBeVisible();
 });
 
 test('keeps reconnect status visible without removing the conversation', async () => {

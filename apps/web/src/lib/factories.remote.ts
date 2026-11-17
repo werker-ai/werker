@@ -13,7 +13,9 @@ import {
 	reset_factory_preset as core_reset_factory_preset,
 	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
+	set_factory_conversation_prompt as core_set_factory_conversation_prompt,
 	update_factory_member as core_update_factory_member,
+	factory_conversation_prompt,
 	follow_factories,
 	follow_factory_thread,
 	has_permission,
@@ -219,6 +221,33 @@ export const update_factory_member = command(
 	},
 );
 
+/** The built-in conversation prompt, shown until a factory edits its own. */
+export const get_builtin_conversation_prompt = query(() => {
+	membership_for('view:agent');
+
+	return factory_conversation_prompt;
+});
+
+/** Sets how a factory's members talk in rooms; blank restores the built-in. */
+export const set_factory_conversation_prompt = command(
+	v.object({ factory_id: id, conversation_prompt: v.string() }),
+	async ({ factory_id, conversation_prompt }) => {
+		const membership = membership_for('update:agent');
+
+		const saved = await checked(() =>
+			core_set_factory_conversation_prompt(
+				db,
+				membership.tenant_id,
+				factory_id,
+				conversation_prompt,
+			),
+		);
+
+		if (!saved) error(404, 'Not found');
+		await get_factory(factory_id).refresh();
+	},
+);
+
 export const create_factory_thread = command(
 	v.object({ factory_id: id, subject: id }),
 	async ({ factory_id, subject }) => {
@@ -264,7 +293,7 @@ export const send_factory_message = command(
 	v.object({
 		factory_id: id,
 		thread_id: id,
-		recipient_agent_id: id,
+		recipient_agent_ids: v.pipe(v.array(id), v.minLength(1)),
 		content: id,
 		idempotency_key: id,
 	}),

@@ -16,27 +16,37 @@ test('shows an empty conversation', async () => {
 });
 
 test.each([
-	['failed', 'This turn failed.'],
-	['cancelled', 'This turn was cancelled.'],
-	['empty', 'This turn completed without a report.'],
+	['working', 'Researcher is working…', '/runs/run-1'],
+	[
+		'needs_input',
+		'Researcher is waiting for your answer',
+		'/decisions',
+	],
+	['failed', 'Researcher failed without replying', '/runs/run-1'],
+	['cancelled', 'Researcher was stopped', '/runs/run-1'],
+	['empty', 'Researcher finished without replying', '/runs/run-1'],
 ] as const)(
-	'shows %s terminal status',
-	async (terminal_status, label) => {
+	'shows a %s turn under the message it answers',
+	async (state, label, href) => {
 		await render(ThreadMessages, {
 			messages: [
 				{
 					id: '1',
 					author: 'You',
-					recipients: [],
+					recipients: ['Researcher'],
 					body: 'Work',
 					created_at: '2026-01-01T00:00:00Z',
-					terminal_status,
+					turns: [{ run_id: 'run-1', name: 'Researcher', state }],
 				},
 			],
 		});
+
+		const status = page.getByRole('status');
+
+		await expect.element(status.getByText(label)).toBeVisible();
 		await expect
-			.element(page.getByRole('status'))
-			.toHaveTextContent(label);
+			.element(status.getByRole('link'))
+			.toHaveAttribute('href', href);
 	},
 );
 
