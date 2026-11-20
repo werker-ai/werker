@@ -10,14 +10,17 @@ import {
 } from '#lib/runs.remote.js';
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
-import { WERKER_SECRET_KEY } from '$app/env/private';
+import {
+	WERKER_SEAL_PUBLIC_KEY,
+	WERKER_SECRET_KEY,
+} from '$app/env/private';
 import { command, form, getRequestEvent, query } from '$app/server';
 import { error, invalid } from '@sveltejs/kit';
 import {
 	check_tenant_connection,
 	has_permission,
 	model_adapters,
-	read_master_key,
+	read_seal_key,
 	remove_tenant_connection,
 	save_tenant_connection,
 } from '@werkerai/core';
@@ -67,7 +70,8 @@ export const create_connection = form(
 				db,
 				membership.tenant_id,
 				managed_connection_input(input),
-				read_master_key(WERKER_SECRET_KEY),
+				// Seals only: the web app cannot open a stored credential.
+				read_seal_key(WERKER_SEAL_PUBLIC_KEY, WERKER_SECRET_KEY),
 			);
 		} catch (failure) {
 			if (failure instanceof TypeError) invalid(failure.message);
@@ -86,11 +90,11 @@ export const test_connection = command(
 		const membership = membership_for('update:connection');
 
 		try {
+			// A worker runs the check; only it can open the credential.
 			const result = await check_tenant_connection(
 				db,
 				membership.tenant_id,
 				id,
-				read_master_key(WERKER_SECRET_KEY),
 			);
 
 			await get_connections().refresh();

@@ -32,8 +32,10 @@ export {
 	list_run_models,
 	list_tenant_connections,
 	list_tenant_models,
+	master_key_seal_public_key,
 	model_adapters,
 	read_master_key,
+	read_seal_key,
 	run_model_connection,
 	set_allowed_models,
 } from './connections.ts';

@@ -1,17 +1,16 @@
 import {
 	check_connection,
-	open_secret,
-	seal_secret,
+	seal_secret_for_master_key,
 	secret_context,
 	validate_connection_setup,
 } from '@werkerai/connections';
 import {
 	insert_connection,
 	read_connection,
+	read_connection_check,
 	remove_connection,
-	save_connection_check,
+	request_connection_check,
 	update_connection,
-	type ManagedConnection,
 } from '@werkerai/db';
 import type {
 	ConnectionCheck,
@@ -20,6 +19,9 @@ import type {
 import { randomUUID } from 'node:crypto';
 import { is_id } from './ids.ts';
 import type { Database } from './runs.ts';
+
+/** How long to wait for a worker to check, and how often to look. */
+export type CheckWait = { timeout_ms?: number; poll_ms?: number };
 
 async function require_connection(
 	db: Database,
@@ -34,32 +36,22 @@ async function require_connection(
 	return connection;
 }
 
-function credential(
-	connection: ManagedConnection | undefined,
-	tenant_id: string,
-	master_key: Buffer,
-) {
-	if (!connection?.secret_id || !connection.sealed) return undefined;
-
-	try {
-		return open_secret(
-			master_key,
-			connection.sealed,
-			secret_context(tenant_id, connection.secret_id),
-		);
-	} catch {
-		throw new TypeError(
-			'The stored credential could not be opened. Replace it and try again.',
-		);
-	}
-}
-
-/** Check before saving; failures leave the existing credential untouched. */
+/**
+ * Saves a connection. These functions run in the web app, which holds
+ * only the public sealing key: it can store a credential but never open
+ * one.
+ *
+ * A credential given here is checked before saving, and a failed check
+ * saves nothing. An edit that keeps the stored credential is saved
+ * first and then checked by a worker, because only a worker can open
+ * it; a failed check is reported and recorded on the connection.
+ */
 export async function save_tenant_connection(
 	db: Database,
 	tenant_id: string,
 	input: ManagedConnectionInput,
-	master_key: Buffer,
+	seal_key: Buffer,
+	wait?: CheckWait,
 ): Promise<string> {
 	const existing =
 		input.id === undefined
@@ -72,12 +64,12 @@ export async function save_tenant_connection(
 		);
 
 	const config = input.config ?? existing?.config ?? {};
+	const key = config.auth === 'none' ? undefined : input.key?.trim();
 
-	const key =
-		config.auth === 'none'
-			? undefined
-			: (input.key?.trim() ??
-				credential(existing, tenant_id, master_key));
+	const keeps_credential =
+		existing !== undefined &&
+		input.key === undefined &&
+		config.auth !== 'none';
 
 	const setup = {
 		...input,
@@ -88,6 +80,36 @@ export async function save_tenant_connection(
 	};
 
 	validate_connection_setup(setup);
+
+	if (keeps_credential) {
+		await update_connection(
+			db,
+			tenant_id,
+			existing.id,
+			existing.revision,
+			{
+				name: setup.name,
+				base_url: setup.base_url ?? null,
+				config,
+				secret: undefined,
+			},
+		);
+
+		const result = await await_worker_check(
+			db,
+			tenant_id,
+			existing.id,
+			wait,
+		);
+
+		if (!result.ok)
+			throw new TypeError(
+				`Saved, but its check failed. ${result.message}`,
+			);
+
+		return existing.id;
+	}
+
 	const result = await safe_check(setup);
 
 	if (!result.ok) throw new TypeError(result.message);
@@ -97,8 +119,8 @@ export async function save_tenant_connection(
 	const secret = key
 		? {
 				id: secret_id,
-				sealed: seal_secret(
-					master_key,
+				sealed: seal_secret_for_master_key(
+					seal_key,
 					key,
 					secret_context(tenant_id, secret_id),
 				),
@@ -125,10 +147,7 @@ export async function save_tenant_connection(
 			name: setup.name,
 			base_url: setup.base_url ?? null,
 			config,
-			secret:
-				input.key === undefined && config.auth !== 'none'
-					? undefined
-					: secret,
+			secret,
 		},
 	);
 }
@@ -157,37 +176,57 @@ async function safe_check(
 	}
 }
 
+/**
+ * Asks a worker to check the connection with its stored credential and
+ * waits for the recorded result. The check runs in the worker, so the
+ * web app never needs the master key.
+ */
+async function await_worker_check(
+	db: Database,
+	tenant_id: string,
+	id: string,
+	wait: CheckWait = {},
+): Promise<ConnectionCheck> {
+	const timeout_ms = wait.timeout_ms ?? 25_000;
+	const poll_ms = wait.poll_ms ?? 300;
+	const before = await read_connection_check(db, tenant_id, id);
+
+	if (!before) throw new TypeError('Unknown connection.');
+
+	await request_connection_check(db, tenant_id, id);
+	const deadline = Date.now() + timeout_ms;
+
+	while (Date.now() < deadline) {
+		await new Promise((resolve) => setTimeout(resolve, poll_ms));
+		const now = await read_connection_check(db, tenant_id, id);
+
+		if (!now || now.revision !== before.revision)
+			throw new TypeError(
+				'Connection changed or was removed. Reload and try again.',
+			);
+
+		if (now.checked_at !== before.checked_at) {
+			return now.check_error
+				? { ok: false, message: now.check_error }
+				: { ok: true, message: 'Connection check succeeded.' };
+		}
+	}
+
+	return {
+		ok: false,
+		message:
+			'No worker answered the check. Make sure the worker is running, then try again.',
+	};
+}
+
+/** Tests a saved connection through a worker; see `await_worker_check`. */
 export async function check_tenant_connection(
 	db: Database,
 	tenant_id: string,
 	id: string,
-	master_key: Buffer,
+	wait?: CheckWait,
 ): Promise<ConnectionCheck> {
-	const connection = await require_connection(db, tenant_id, id);
-	let result: ConnectionCheck;
+	await require_connection(db, tenant_id, id);
 
-	try {
-		result = await safe_check({
-			adapter: connection.adapter,
-			base_url: connection.base_url,
-			config: connection.config,
-			key: credential(connection, tenant_id, master_key),
-		});
-	} catch {
-		result = {
-			ok: false,
-			message:
-				'The stored credential could not be opened. Replace it and try again.',
-		};
-	}
-
-	await save_connection_check(
-		db,
-		tenant_id,
-		id,
-		connection.revision,
-		result,
-	);
-
-	return result;
+	return await_worker_check(db, tenant_id, id, wait);
 }

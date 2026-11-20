@@ -1,6 +1,8 @@
 import {
 	check_connection,
 	open_secret,
+	parse_seal_public_key,
+	seal_public_key,
 	seal_secret,
 	secret_context,
 	validate_connection_setup,
@@ -8,8 +10,9 @@ import {
 import {
 	insert_connection,
 	read_connection,
+	read_connection_check,
 	remove_connection,
-	save_connection_check,
+	request_connection_check,
 	update_connection,
 	type Db,
 	type ManagedConnection,
@@ -31,8 +34,9 @@ vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	insert_connection: vi.fn(),
 	read_connection: vi.fn(),
+	read_connection_check: vi.fn(),
 	remove_connection: vi.fn(),
-	save_connection_check: vi.fn(),
+	request_connection_check: vi.fn(),
 	update_connection: vi.fn(),
 }));
 
@@ -40,8 +44,12 @@ vi.mock('@werkerai/db', async (original) => ({
 const db = {} as Db;
 const tenant = 'tenant';
 const id = '00000000-0000-4000-8000-000000000001';
+
+// The worker's key. The functions under test only ever get `seal_key`.
 const master_key = Buffer.alloc(32, 7);
+const seal_key = parse_seal_public_key(seal_public_key(master_key));
 const old_key = 'old-synthetic-key';
+const wait = { timeout_ms: 200, poll_ms: 1 };
 
 const saved: ManagedConnection = {
 	id,
@@ -65,9 +73,27 @@ const setup = {
 	config: { auth: 'bearer' as const },
 };
 
+const unchecked = {
+	revision: 4,
+	checked_at: 'before',
+	check_error: null,
+};
+
+/** A worker answers the next check request with this error, or success. */
+function worker_answers(check_error: string | null) {
+	vi.mocked(read_connection_check)
+		.mockResolvedValueOnce(unchecked)
+		.mockResolvedValue({
+			...unchecked,
+			checked_at: 'after',
+			check_error,
+		});
+}
+
 beforeEach(() => {
 	vi.resetAllMocks();
 	vi.mocked(read_connection).mockResolvedValue(saved);
+	vi.mocked(read_connection_check).mockResolvedValue(unchecked);
 	vi.mocked(check_connection).mockResolvedValue({
 		ok: true,
 		message: 'Connected.',
@@ -82,7 +108,7 @@ test('tests before inserting and only sends sealed credentials to the database',
 			db,
 			tenant,
 			{ ...setup, key: 'new-key' },
-			master_key,
+			seal_key,
 		),
 	).resolves.toBe(id);
 	expect(validate_connection_setup).toHaveBeenCalledWith(
@@ -103,16 +129,37 @@ test('tests before inserting and only sends sealed credentials to the database',
 	).toBe('new-key');
 });
 
-test('reconnect without a new key checks and retains the existing secret', async () => {
+test('a stored credential cannot be opened with the key the web app holds', async () => {
 	await save_tenant_connection(
 		db,
 		tenant,
-		{ ...setup, id },
-		master_key,
+		{ ...setup, key: 'new-key' },
+		seal_key,
 	);
-	expect(check_connection).toHaveBeenCalledWith(
-		expect.objectContaining({ key: old_key }),
-	);
+	const stored = vi.mocked(insert_connection).mock.calls[0]![2];
+
+	expect(() =>
+		open_secret(
+			seal_key,
+			stored.secret!.sealed,
+			secret_context(tenant, stored.secret!.id),
+		),
+	).toThrow();
+});
+
+test('an edit that keeps the credential saves, then has a worker check it', async () => {
+	worker_answers(null);
+	await expect(
+		save_tenant_connection(
+			db,
+			tenant,
+			{ ...setup, id },
+			seal_key,
+			wait,
+		),
+	).resolves.toBe(id);
+	// The web app has no way to open the stored credential.
+	expect(check_connection).not.toHaveBeenCalled();
 	expect(update_connection).toHaveBeenCalledWith(
 		db,
 		tenant,
@@ -120,6 +167,32 @@ test('reconnect without a new key checks and retains the existing secret', async
 		4,
 		expect.objectContaining({ secret: undefined }),
 	);
+	expect(request_connection_check).toHaveBeenCalledWith(
+		db,
+		tenant,
+		id,
+	);
+	expect(
+		vi.mocked(update_connection).mock.invocationCallOrder[0],
+	).toBeLessThan(
+		vi.mocked(request_connection_check).mock.invocationCallOrder[0]!,
+	);
+});
+
+test('an edit that keeps the credential reports a failed worker check', async () => {
+	worker_answers('Authentication failed.');
+	await expect(
+		save_tenant_connection(
+			db,
+			tenant,
+			{ ...setup, id },
+			seal_key,
+			wait,
+		),
+	).rejects.toThrow(
+		'Saved, but its check failed. Authentication failed.',
+	);
+	expect(update_connection).toHaveBeenCalled();
 });
 
 test('replacement stores a new encrypted credential only after a successful check', async () => {
@@ -127,7 +200,7 @@ test('replacement stores a new encrypted credential only after a successful chec
 		db,
 		tenant,
 		{ ...setup, id, key: 'replacement-key' },
-		master_key,
+		seal_key,
 	);
 	const stored = vi.mocked(update_connection).mock.calls[0]![4];
 	expect(stored.secret?.id).not.toBe(saved.secret_id);
@@ -143,6 +216,7 @@ test('replacement stores a new encrypted credential only after a successful chec
 	).toBeLessThan(
 		vi.mocked(update_connection).mock.invocationCallOrder[0]!,
 	);
+	expect(request_connection_check).not.toHaveBeenCalled();
 });
 
 test('reconnect cannot change the adapter of existing run and capability references', async () => {
@@ -151,7 +225,7 @@ test('reconnect cannot change the adapter of existing run and capability referen
 			db,
 			tenant,
 			{ ...setup, id, adapter: 'github' },
-			master_key,
+			seal_key,
 		),
 	).rejects.toThrow('adapter cannot be changed');
 	expect(check_connection).not.toHaveBeenCalled();
@@ -168,12 +242,12 @@ test('failed replacement leaves the old connection and its check metadata unchan
 			db,
 			tenant,
 			{ ...setup, id, key: 'bad-key' },
-			master_key,
+			seal_key,
 		),
 	).rejects.toThrow('Authentication failed.');
 	expect(update_connection).not.toHaveBeenCalled();
 	expect(insert_connection).not.toHaveBeenCalled();
-	expect(save_connection_check).not.toHaveBeenCalled();
+	expect(request_connection_check).not.toHaveBeenCalled();
 });
 
 test('auth none removes credentials rather than retaining them', async () => {
@@ -181,7 +255,7 @@ test('auth none removes credentials rather than retaining them', async () => {
 		db,
 		tenant,
 		{ ...setup, id, config: { auth: 'none' } },
-		master_key,
+		seal_key,
 	);
 	expect(check_connection).toHaveBeenCalledWith(
 		expect.objectContaining({ key: undefined }),
@@ -195,63 +269,62 @@ test('auth none removes credentials rather than retaining them', async () => {
 	);
 });
 
-test('unknown or cross-tenant IDs cannot access a credential or make a network check', async () => {
+test('unknown or cross-tenant IDs cannot reach a credential or ask for a check', async () => {
 	vi.mocked(read_connection).mockResolvedValue(undefined);
 	await expect(
-		save_tenant_connection(db, tenant, { ...setup, id }, master_key),
+		save_tenant_connection(db, tenant, { ...setup, id }, seal_key),
 	).rejects.toThrow('Unknown connection.');
 	await expect(
-		check_tenant_connection(db, tenant, 'not-an-id', master_key),
+		check_tenant_connection(db, tenant, 'not-an-id'),
+	).rejects.toThrow('Unknown connection.');
+	await expect(
+		check_tenant_connection(db, tenant, id),
 	).rejects.toThrow('Unknown connection.');
 	expect(check_connection).not.toHaveBeenCalled();
+	expect(request_connection_check).not.toHaveBeenCalled();
 });
 
-test('explicit checks record safe failure metadata against the checked revision', async () => {
-	vi.mocked(check_connection).mockRejectedValue(
-		new Error('request header old-synthetic-key'),
-	);
-
-	const result = await check_tenant_connection(
+test('an explicit check is run by a worker and returns what it recorded', async () => {
+	worker_answers(null);
+	await expect(
+		check_tenant_connection(db, tenant, id, wait),
+	).resolves.toEqual({
+		ok: true,
+		message: 'Connection check succeeded.',
+	});
+	expect(request_connection_check).toHaveBeenCalledWith(
 		db,
 		tenant,
 		id,
-		master_key,
 	);
+	expect(check_connection).not.toHaveBeenCalled();
 
-	expect(result.ok).toBe(false);
-	expect(JSON.stringify(result)).not.toContain(old_key);
-	expect(save_connection_check).toHaveBeenCalledWith(
-		db,
-		tenant,
-		id,
-		4,
-		result,
-	);
+	worker_answers('Authentication failed.');
+	await expect(
+		check_tenant_connection(db, tenant, id, wait),
+	).resolves.toEqual({
+		ok: false,
+		message: 'Authentication failed.',
+	});
 });
 
-test('unreadable stored secrets give safe errors and can be replaced', async () => {
-	vi.mocked(read_connection).mockResolvedValue({
-		...saved,
-		sealed: 'invalid',
+test('an explicit check says so when no worker answers', async () => {
+	const result = await check_tenant_connection(db, tenant, id, {
+		timeout_ms: 20,
+		poll_ms: 1,
 	});
 
-	const result = await check_tenant_connection(
-		db,
-		tenant,
-		id,
-		master_key,
-	);
-
 	expect(result.ok).toBe(false);
-	expect(check_connection).not.toHaveBeenCalled();
+	expect(result.message).toContain('No worker answered');
+});
+
+test('a check of a connection that changes meanwhile is refused', async () => {
+	vi.mocked(read_connection_check)
+		.mockResolvedValueOnce(unchecked)
+		.mockResolvedValue({ ...unchecked, revision: 5 });
 	await expect(
-		save_tenant_connection(
-			db,
-			tenant,
-			{ ...setup, id, key: 'replacement' },
-			master_key,
-		),
-	).resolves.toBe(id);
+		check_tenant_connection(db, tenant, id, wait),
+	).rejects.toThrow('Connection changed or was removed.');
 });
 
 test('disconnect validates the ID and delegates within the tenant scope', async () => {
@@ -272,7 +345,7 @@ test('validation failure never reaches adapters or persistence', async () => {
 			db,
 			tenant,
 			{ ...setup, key: 'synthetic' },
-			master_key,
+			seal_key,
 		),
 	).rejects.toThrow('Invalid settings.');
 	expect(check_connection).not.toHaveBeenCalled();

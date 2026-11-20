@@ -44,6 +44,12 @@ export {
 
 export {
 	open_secret,
+	parse_seal_public_key,
+	seal_public_key,
+	seal_secret_for_master_key,
+} from './sealed-box.ts';
+
+export {
 	parse_master_key,
 	seal_secret,
 	secret_context,

@@ -258,6 +258,47 @@ export function save_connection_check(
 	});
 }
 
+/** Channel notified with `tenant_id:connection_id` to ask for a check. */
+export const connection_check_channel = 'connection_check';
+
+/**
+ * Asks workers to check a connection with its stored credential. The
+ * web app cannot: only a worker can open the credential.
+ */
+export async function request_connection_check(
+	db: Db,
+	tenant_id: string,
+	id: string,
+) {
+	await db.query('SELECT pg_notify($1, $2)', [
+		connection_check_channel,
+		`${tenant_id}:${id}`,
+	]);
+}
+
+/** A connection's last check; `checked_at` changes with every check. */
+export type ConnectionCheckStatus = {
+	revision: number;
+	checked_at: string | null;
+	check_error: string | null;
+};
+
+export function read_connection_check(
+	db: Db,
+	tenant_id: string,
+	id: string,
+): Promise<ConnectionCheckStatus | undefined> {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<ConnectionCheckStatus>(
+			`SELECT revision, checked_at::text AS checked_at, check_error
+			 FROM connections WHERE id = $1 AND deleted_at IS NULL`,
+			[id],
+		);
+
+		return rows[0];
+	});
+}
+
 /** The tenant's connections, oldest first. */
 export function list_connections(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {

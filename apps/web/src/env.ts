@@ -22,10 +22,15 @@ export const variables = defineEnvVars({
 		description:
 			'Secret that signs session cookies. Required in production.',
 	},
+	WERKER_SEAL_PUBLIC_KEY: {
+		schema: (input) => input || undefined,
+		description:
+			'Public key that encrypts connection credentials; only the worker can decrypt them.',
+	},
 	WERKER_SECRET_KEY: {
 		schema: (input) => input || undefined,
 		description:
-			'Install-generated key used to encrypt connector credentials.',
+			'Development only: the master key, used to derive WERKER_SEAL_PUBLIC_KEY when that is unset. An install never gives it to the web app.',
 	},
 	WERKER_SETUP_CODE: {
 		schema: (input) => input || undefined,

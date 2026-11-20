@@ -63,6 +63,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { capability_extension } from './capabilities.ts';
+import { start_connection_checks } from './connection-check.ts';
 import { factory_model_connection } from './factory-model.ts';
 import { read_step_files } from './files.ts';
 import { start_model_checks } from './model-check.ts';
@@ -1274,6 +1275,11 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		options.master_key,
 	);
 
+	const stop_connection_checks = await start_connection_checks(
+		db,
+		options.master_key,
+	);
+
 	// Anything queued before this process started.
 	await drain();
 
@@ -1284,6 +1290,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			clearInterval(sweep);
 			clearInterval(host_checks);
 			stop_model_checks();
+			stop_connection_checks();
 		},
 	};
 }

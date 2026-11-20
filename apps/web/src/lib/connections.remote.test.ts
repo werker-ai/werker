@@ -5,6 +5,7 @@ import { connection_schema } from './connection-schemas.js';
 const mocks = vi.hoisted(() => ({
 	save: vi.fn(),
 	check: vi.fn(),
+	seal_key: vi.fn(),
 	remove: vi.fn(),
 	permission: vi.fn(),
 	refresh: vi.fn(),
@@ -33,7 +34,8 @@ vi.mock('$app/server', () => ({
 }));
 
 vi.mock('$app/env/private', () => ({
-	WERKER_SECRET_KEY: 'synthetic-master-key',
+	WERKER_SEAL_PUBLIC_KEY: 'synthetic-public-key',
+	WERKER_SECRET_KEY: undefined,
 }));
 
 vi.mock('#lib/server/access.js', () => ({
@@ -56,7 +58,7 @@ vi.mock('@werkerai/core', () => ({
 	save_tenant_connection: mocks.save,
 	check_tenant_connection: mocks.check,
 	remove_tenant_connection: mocks.remove,
-	read_master_key: () => Buffer.alloc(32),
+	read_seal_key: mocks.seal_key,
 	model_adapters: () => ['openai'],
 	has_permission: () => true,
 }));
@@ -72,6 +74,7 @@ beforeEach(() => {
 	mocks.save.mockResolvedValue('connection');
 	mocks.check.mockResolvedValue({ ok: true, message: 'Connected.' });
 	mocks.remove.mockResolvedValue(undefined);
+	mocks.seal_key.mockReturnValue(Buffer.alloc(32, 9));
 });
 
 const save = (input: v.InferInput<typeof connection_schema>) =>
@@ -99,7 +102,12 @@ describe('connection remote permission and credential boundary', () => {
 				key: 'synthetic-token',
 				config: { repositories: ['owner/repo'] },
 			},
-			expect.any(Buffer),
+			Buffer.alloc(32, 9),
+		);
+		// The web app seals with the public key; it is given no master key.
+		expect(mocks.seal_key).toHaveBeenCalledWith(
+			'synthetic-public-key',
+			undefined,
 		);
 		expect(result).toEqual({ saved: true });
 		expect(JSON.stringify(result)).not.toContain('synthetic-token');
@@ -156,12 +164,13 @@ describe('connection remote permission and credential boundary', () => {
 			'update:connection',
 			{ redirect_to_sign_in: false },
 		);
+		// No key of any kind: a worker opens the credential and checks.
 		expect(mocks.check).toHaveBeenCalledWith(
 			{},
 			'tenant-a',
 			'connection',
-			expect.any(Buffer),
 		);
+		expect(mocks.seal_key).not.toHaveBeenCalled();
 		expect(mocks.refresh).toHaveBeenCalledTimes(1);
 	});
 

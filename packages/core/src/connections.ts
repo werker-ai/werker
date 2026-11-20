@@ -4,7 +4,9 @@ import {
 	adapter_offers_model,
 	model_adapters,
 	parse_master_key,
+	parse_seal_public_key,
 	sandbox_adapters,
+	seal_public_key,
 	seal_secret,
 	secret_context,
 } from '@werkerai/connections';
@@ -29,6 +31,32 @@ import type { Database } from './runs.ts';
 /** Decodes the install's master key (`WERKER_SECRET_KEY`). */
 export function read_master_key(encoded: string | undefined) {
 	return parse_master_key(encoded);
+}
+
+/**
+ * The key the web app encrypts credentials with. It can seal but not
+ * open: only a process holding the master key (the worker) can read a
+ * stored credential. An install gives the web app the public key alone
+ * (`WERKER_SEAL_PUBLIC_KEY`); in development, where web and worker
+ * share one `.env`, it is derived from `WERKER_SECRET_KEY`.
+ */
+export function read_seal_key(
+	public_key: string | undefined,
+	development_master_key?: string,
+) {
+	return parse_seal_public_key(
+		public_key ||
+			(development_master_key
+				? seal_public_key(parse_master_key(development_master_key))
+				: undefined),
+	);
+}
+
+/** The public sealing key that belongs to a master key, base64. */
+export function master_key_seal_public_key(
+	encoded: string | undefined,
+) {
+	return seal_public_key(parse_master_key(encoded));
 }
 
 /**
