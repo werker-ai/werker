@@ -28,6 +28,7 @@ export {
 	add_provider_connection,
 	allow_all_models,
 	bind_capability,
+	bind_default_classifier,
 	check_models,
 	list_run_models,
 	list_tenant_connections,

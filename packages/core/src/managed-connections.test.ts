@@ -9,11 +9,14 @@ import {
 } from '@werkerai/connections';
 import {
 	insert_connection,
+	list_capability_bindings,
+	list_connections,
 	read_connection,
 	read_connection_check,
 	remove_connection,
 	request_connection_check,
 	update_connection,
+	upsert_capability_binding,
 	type Db,
 	type ManagedConnection,
 } from '@werkerai/db';
@@ -33,11 +36,14 @@ vi.mock('@werkerai/connections', async (original) => ({
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	insert_connection: vi.fn(),
+	list_capability_bindings: vi.fn(),
+	list_connections: vi.fn(),
 	read_connection: vi.fn(),
 	read_connection_check: vi.fn(),
 	remove_connection: vi.fn(),
 	request_connection_check: vi.fn(),
 	update_connection: vi.fn(),
+	upsert_capability_binding: vi.fn(),
 }));
 
 // SAFETY: all database operations are mocked; the placeholder is never used.
@@ -100,6 +106,7 @@ beforeEach(() => {
 	});
 	vi.mocked(insert_connection).mockResolvedValue(id);
 	vi.mocked(update_connection).mockResolvedValue(id);
+	vi.mocked(list_capability_bindings).mockResolvedValue([]);
 });
 
 test('tests before inserting and only sends sealed credentials to the database', async () => {
@@ -325,6 +332,52 @@ test('a check of a connection that changes meanwhile is refused', async () => {
 	await expect(
 		check_tenant_connection(db, tenant, id, wait),
 	).rejects.toThrow('Connection changed or was removed.');
+});
+
+test('the first connection with a classifier model is bound to classify@1', async () => {
+	vi.mocked(list_connections).mockResolvedValue([
+		// SAFETY: bind_capability reads only the ID and adapter.
+		{ id, adapter: 'openai' } as Awaited<
+			ReturnType<typeof list_connections>
+		>[number],
+	]);
+	await save_tenant_connection(
+		db,
+		tenant,
+		{ adapter: 'openai', name: 'OpenAI', key: 'synthetic' },
+		seal_key,
+	);
+	expect(upsert_capability_binding).toHaveBeenCalledWith(
+		db,
+		tenant,
+		expect.objectContaining({
+			name: 'classify',
+			version: '1',
+			connection_id: id,
+		}),
+	);
+});
+
+test('an existing classifier binding is kept, and other adapters bind nothing', async () => {
+	vi.mocked(list_capability_bindings).mockResolvedValue([
+		// SAFETY: bind_default_classifier reads only the name and version.
+		{ name: 'classify', version: '1' } as Awaited<
+			ReturnType<typeof list_capability_bindings>
+		>[number],
+	]);
+	await save_tenant_connection(
+		db,
+		tenant,
+		{ adapter: 'openai', name: 'OpenAI', key: 'synthetic' },
+		seal_key,
+	);
+	await save_tenant_connection(
+		db,
+		tenant,
+		{ ...setup, key: 'synthetic' },
+		seal_key,
+	);
+	expect(upsert_capability_binding).not.toHaveBeenCalled();
 });
 
 test('disconnect validates the ID and delegates within the tenant scope', async () => {

@@ -112,13 +112,19 @@ configure an account, webhook, recipient or messaging policy.
 
 ## Credentials and sandbox access
 
-Werker already encrypts tenant credentials with its installation
-master key. Retain that storage, server-only decryption and tenant
-boundaries. Never return credentials from list, check or update
+Werker encrypts tenant credentials so that only a holder of the
+installation master key can open them. The web app seals a credential
+with the matching public key and cannot read it back; the worker holds
+the master key, so it runs **Test connection** and every other use of
+a stored credential. Retain that storage, worker-only decryption and
+tenant boundaries. Never return credentials from list, check or update
 responses. Replacing a key should not require showing the old one. A
 blank key on edit retains the existing credential, including when an
-administrator changes its endpoint. The form warns that the saved
-credential will be sent to the newly chosen endpoint.
+administrator changes its endpoint. Such an edit is saved first and
+then checked by the worker, because the web app cannot open the
+credential to check it beforehand; a failed check is reported and
+recorded on the connection. The form warns that the saved credential
+will be sent to the newly chosen endpoint.
 
 Endpoint URLs are visible metadata, not secret storage. Do not paste
 passwords, tokens or secret webhook URLs into that field. The current

@@ -1,5 +1,6 @@
 import {
 	adapter_chat_models,
+	adapter_classifier_models,
 	adapter_lists_models,
 	adapter_offers_model,
 	model_adapters,
@@ -13,6 +14,7 @@ import {
 import {
 	insert_connection,
 	list_allowed_models,
+	list_capability_bindings,
 	list_connection_models,
 	list_connection_summaries,
 	list_connections,
@@ -185,6 +187,36 @@ export async function bind_capability(
 			? { ...binding, model_id: input.model_id }
 			: binding,
 	);
+}
+
+/**
+ * Serves `classify@1` through a new connection when the tenant has no
+ * classifier yet and the adapter's catalogue offers one. An existing
+ * binding is never replaced. Returns the model bound, if any.
+ */
+export async function bind_default_classifier(
+	db: Database,
+	tenant_id: string,
+	connection: { id: string; adapter: string },
+) {
+	const [model_id] = adapter_classifier_models(connection.adapter);
+
+	if (!model_id) return undefined;
+
+	const bound = (await list_capability_bindings(db, tenant_id)).some(
+		(binding) =>
+			binding.name === 'classify' && binding.version === '1',
+	);
+
+	if (bound) return undefined;
+
+	await bind_capability(db, tenant_id, {
+		capability: 'classify@1',
+		connection_id: connection.id,
+		model_id,
+	});
+
+	return model_id;
 }
 
 /**

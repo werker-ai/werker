@@ -373,6 +373,17 @@ export async function check_model_key(
 	await response.body?.cancel();
 }
 
+/** An adapter's classifier model IDs from its catalogue; often none. */
+export function adapter_classifier_models(adapter: string) {
+	const create = provider_for.get(adapter);
+
+	if (!create) return [];
+
+	return (create().getAllModels?.() ?? [])
+		.filter((model) => model.type === 'classifier')
+		.map((model) => model.id);
+}
+
 /** An adapter's chat models from its catalogue: ID and display name. */
 export function adapter_chat_models(adapter: string) {
 	const create = provider_for.get(adapter);

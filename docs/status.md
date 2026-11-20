@@ -61,7 +61,9 @@ validate this first-use experience.
   progress, durations, and a notice when a run finishes, fails or
   waits for the user
   ([what is live](database-and-events.md#what-is-live-in-the-web-app)).
-- **Encrypted keys** per tenant, sealed with the install's master key.
+- **Encrypted keys** per tenant. The web app seals them with a public
+  key and cannot open them; only the worker, which holds the install's
+  master key, can.
 - **Connection management:** model providers, GitHub, HTTP APIs and
   remote MCP servers can be connected, checked, updated and
   disconnected through Admin → Connections. Service tools resolve
@@ -69,6 +71,13 @@ validate this first-use experience.
   keys/tokens only, not OAuth or a hosted app catalog. See
   [integration onboarding and remaining gaps](integrations.md). Live
   account verification is still needed.
+- **Self-host install:** `deploy/install.sh` builds and starts a
+  private single-server install with generated secrets, a
+  first-administrator setup screen and an optional HTTPS domain. See
+  [self-hosting](self-hosting.md). Install, setup, and saving and
+  testing a connection have run end to end on one machine; a complete
+  AI run on a fresh install, the HTTPS option, restore and upgrades
+  have not.
 - **Queue-time model check:** a run whose connection does not offer
   its model is refused.
 - **Sign-in, tenants and roles** with Better Auth and its organization
@@ -143,7 +152,6 @@ validate this first-use experience.
    - triggers on incoming work, verification and the improvement loop;
    - instance model connections shared with tenants (for the cloud
      offering), and tenants bringing their own sandbox host;
-   - a self-host install script;
    - [live previews](sandboxes.md#live-previews-planned) of dev
      servers agents run inside sandboxes, so users can inspect and
      give feedback;

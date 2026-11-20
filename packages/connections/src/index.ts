@@ -21,6 +21,7 @@ export { classify_implementations } from './classify.ts';
 export {
 	adapter_chat_models,
 	adapter_checks_key,
+	adapter_classifier_models,
 	adapter_lists_models,
 	adapter_offers_model,
 	adapter_origin,

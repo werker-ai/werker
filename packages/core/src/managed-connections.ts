@@ -17,6 +17,7 @@ import type {
 	ManagedConnectionInput,
 } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
+import { bind_default_classifier } from './connections.ts';
 import { is_id } from './ids.ts';
 import type { Database } from './runs.ts';
 
@@ -128,7 +129,7 @@ export async function save_tenant_connection(
 		: null;
 
 	if (!existing) {
-		return insert_connection(db, tenant_id, {
+		const id = await insert_connection(db, tenant_id, {
 			adapter: setup.adapter,
 			name: setup.name,
 			base_url: setup.base_url ?? null,
@@ -136,6 +137,18 @@ export async function save_tenant_connection(
 			checked: true,
 			secret,
 		});
+
+		// The connection is saved either way; a classifier can be bound later.
+		await bind_default_classifier(db, tenant_id, {
+			id,
+			adapter: setup.adapter,
+		}).catch((cause: unknown) =>
+			console.error(
+				`default classifier not bound: ${cause instanceof Error ? cause.message : String(cause)}`,
+			),
+		);
+
+		return id;
 	}
 
 	return update_connection(

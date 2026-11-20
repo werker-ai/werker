@@ -72,19 +72,21 @@ CI installs the browser and runs `pnpm check`, `pnpm test`,
 A private Linux installation is available using Docker Compose:
 
 ```sh
-docker compose -f deploy/compose.yaml up -d --build
+deploy/install.sh
 ```
 
-This starts Postgres, migrations, the web app and worker, and
-generates internal secrets automatically. Create your administrator
-account in the browser and add provider keys through **Admin →
-Connections**. The same screen connects GitHub, HTTP APIs and remote
-MCP servers; see [integration onboarding](docs/integrations.md). No
-manual `.env` setup is needed.
+This checks Docker, installs gVisor if it is missing, starts Postgres,
+migrations, the web app and worker, and generates internal secrets
+automatically. Create your administrator account in the browser and
+add provider keys through **Admin → Connections**. The same screen
+connects GitHub, HTTP APIs and remote MCP servers; see
+[integration onboarding](docs/integrations.md). No manual `.env` setup
+is needed.
 
 The app listens only on `127.0.0.1:5231`. For a VPS, access it through
-an SSH tunnel. See the [self-hosting guide](docs/self-hosting.md) for
-prerequisites, setup-code retrieval, access and storage.
+an SSH tunnel, or pass `--domain` for HTTPS (untested). See the
+[self-hosting guide](docs/self-hosting.md) for prerequisites,
+setup-code retrieval, access and storage.
 
 This is still a spike, not a hardened public deployment. Backups,
 upgrades and account recovery need further work.
