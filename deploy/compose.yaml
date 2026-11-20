@@ -5,14 +5,22 @@ x-app: &app
   build:
     context: ..
     dockerfile: deploy/Dockerfile
+    args:
+      # The web adapter fixes its request origin at build time.
+      WERKER_ORIGIN: ${WERKER_ORIGIN:-http://localhost:5231}
   init: true
 
 services:
+  # Generates the install's secrets once, then hands each service its
+  # own on a separate volume. Only this job and `migrate` see them all.
   configure:
     <<: *app
     command: configure
     volumes:
-      - config:/var/lib/werker
+      - secrets:/var/lib/werker/install
+      - secrets-postgres:/var/lib/werker/postgres
+      - secrets-web:/var/lib/werker/web
+      - secrets-worker:/var/lib/werker/worker
 
   postgres:
     image: postgres:17
@@ -23,10 +31,10 @@ services:
     environment:
       POSTGRES_DB: werker
       POSTGRES_USER: werker
-      POSTGRES_PASSWORD_FILE: /var/lib/werker/postgres-password
+      POSTGRES_PASSWORD_FILE: /var/lib/werker/postgres/password
     volumes:
       - postgres:/var/lib/postgresql/data
-      - config:/var/lib/werker:ro
+      - secrets-postgres:/var/lib/werker/postgres:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U werker -d werker']
       interval: 2s
@@ -40,8 +48,10 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - config:/var/lib/werker:ro
+      - secrets:/var/lib/werker/install:ro
 
+  # Holds no master key: it encrypts connection credentials with a
+  # public key and only the worker can decrypt them.
   web:
     <<: *app
     command: web
@@ -50,14 +60,15 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      ORIGIN: http://localhost:5231
+      ORIGIN: ${WERKER_ORIGIN:-http://localhost:5231}
       HOST: 0.0.0.0
       PORT: '3000'
-    # Private by default. Access a remote installation through SSH.
+    # Private by default. Access a remote installation through SSH, or
+    # enable the `domain` profile below.
     ports:
       - '127.0.0.1:5231:3000'
     volumes:
-      - config:/var/lib/werker:ro
+      - secrets-web:/var/lib/werker/web:ro
 
   worker:
     <<: *app
@@ -67,12 +78,35 @@ services:
       migrate:
         condition: service_completed_successfully
     volumes:
-      - config:/var/lib/werker:ro
+      - secrets-worker:/var/lib/werker/worker:ro
       - runs:/app/data/runs
       # Only the trusted worker controls Docker, never agent containers.
       - /var/run/docker.sock:/var/run/docker.sock
 
+  # Optional public HTTPS: `deploy/install.sh --domain werker.example.com`
+  # enables this profile. Caddy gets and renews the certificate itself;
+  # it needs ports 80 and 443 and a DNS record for the domain.
+  proxy:
+    image: caddy:2
+    profiles: [domain]
+    restart: unless-stopped
+    depends_on:
+      - web
+    command:
+      caddy reverse-proxy --from ${WERKER_DOMAIN:-localhost} --to
+      web:3000
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy:/data
+
 volumes:
-  config:
+  secrets:
+  secrets-postgres:
+  secrets-web:
+  secrets-worker:
   postgres:
   runs:
+  caddy:

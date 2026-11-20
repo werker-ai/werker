@@ -7,6 +7,7 @@ COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 WORKDIR /app
 COPY . .
 # This adapter version fixes its request origin at build time.
-ENV ORIGIN=http://localhost:5231
+ARG WERKER_ORIGIN=http://localhost:5231
+ENV ORIGIN=$WERKER_ORIGIN
 RUN pnpm install --frozen-lockfile && pnpm build
 ENTRYPOINT ["node", "deploy/start.ts"]
