@@ -93,7 +93,13 @@ CREATE TABLE runs (
 	lease_until timestamptz,
 	queued_at timestamptz NOT NULL DEFAULT now(),
 	started_at timestamptz,
-	finished_at timestamptz
+	finished_at timestamptz,
+	-- The viewer's time zone when the work was described, so work that
+	-- repeats gets a schedule in their own time. Null when not known.
+	time_zone text,
+	-- The plan of a generated run: its schedule, each need and whether
+	-- it was ready, and what could not be done. Null when not generated.
+	plan jsonb
 );
 
 CREATE INDEX runs_claimable_idx ON runs (queued_at)
@@ -406,7 +412,11 @@ CREATE TABLE agents (
 	-- The run whose generation made it; null when made by hand.
 	source_run_id uuid REFERENCES runs (id) ON DELETE SET NULL,
 	created_at timestamptz NOT NULL DEFAULT now(),
-	updated_at timestamptz NOT NULL DEFAULT now()
+	updated_at timestamptz NOT NULL DEFAULT now(),
+	-- The plan of the run that created it (as on `runs.plan`), for its
+	-- own page and its later runs. Null when made by hand, and on an
+	-- agent a plan reused.
+	plan jsonb
 );
 
 CREATE TABLE workflows (
@@ -418,7 +428,9 @@ CREATE TABLE workflows (
 	-- The run whose generation made it; null when made by hand.
 	source_run_id uuid UNIQUE REFERENCES runs (id) ON DELETE SET NULL,
 	created_at timestamptz NOT NULL DEFAULT now(),
-	updated_at timestamptz NOT NULL DEFAULT now()
+	updated_at timestamptz NOT NULL DEFAULT now(),
+	-- The plan of the run that created it; null when made by hand.
+	plan jsonb
 );
 
 CREATE TABLE workflow_steps (
