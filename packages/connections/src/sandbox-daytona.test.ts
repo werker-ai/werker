@@ -260,4 +260,35 @@ test('says when the sandbox is created, stopped, started again and deleted, and 
 		'started',
 		'deleted',
 	]);
+
+	// A run that never used its sandbox has none to report deleted.
+	const unused: string[] = [];
+
+	await daytona_adapter(() => client)
+		.open({
+			host,
+			run_id: 'run-2',
+			tenant_id: 'tenant',
+			settings,
+			grant: null,
+			on_change: (change) => unused.push(change),
+		})
+		.destroy();
+	expect(unused).toEqual([]);
+});
+
+test('a sandbox Daytona is still deleting is neither listed for the sweep nor used again', async () => {
+	const { client, remotes } = fake_daytona();
+	const adapter = daytona_adapter(() => client);
+
+	await open(client, 'run-1').shell('true');
+
+	const remote = remotes.get('werker-run-run-1');
+
+	if (remote) remote.state = 'destroying';
+
+	expect((await adapter.list(host)).sandboxes).toEqual([]);
+	// Nothing to delete: it is already going.
+	await adapter.remove(host, 'run-1');
+	expect(remotes.size).toBe(1);
 });

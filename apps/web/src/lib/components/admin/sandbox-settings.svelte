@@ -148,7 +148,8 @@
 	};
 </script>
 
-<div class="grid gap-4">
+<!-- Settings read better at a form's width than across the page. -->
+<div class="grid max-w-5xl gap-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			{sandboxes_copy.description}

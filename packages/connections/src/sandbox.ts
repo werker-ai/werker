@@ -332,7 +332,11 @@ async function ensure_gateway(
 
 const grant_path = (run_id: string) => `/run/grants/${run_id}.json`;
 
-/** Removes a run's sandbox, then its grant; retries the removal. */
+/**
+ * Removes a run's sandbox, then its grant; retries the removal. Says
+ * whether there was a sandbox to remove: Docker prints the name of a
+ * container it removed, and nothing for one that was not there.
+ */
 async function remove_run(host: string | null, run_id: string) {
 	const name = `${prefix}-run-${run_id}`;
 	let last = '';
@@ -362,7 +366,7 @@ async function remove_run(host: string | null, run_id: string) {
 				`${grant_path(run_id)}.next`,
 			]).catch(() => undefined);
 
-			return;
+			return removed.stdout.includes(name);
 		}
 
 		last = removed.stderr.trim();
@@ -560,8 +564,9 @@ export const docker_gvisor: SandboxAdapter = {
 			async destroy() {
 				destroyed = true;
 				await grant_write?.catch(() => {});
-				await remove_run(base_url, run_id);
-				on_change?.('deleted');
+
+				if (await remove_run(base_url, run_id))
+					on_change?.('deleted');
 			},
 		};
 	},
@@ -609,7 +614,9 @@ export const docker_gvisor: SandboxAdapter = {
 		return { sandboxes, grants };
 	},
 
-	remove: (host, run_id) => remove_run(host.base_url, run_id),
+	async remove(host, run_id) {
+		await remove_run(host.base_url, run_id);
+	},
 
 	async info({ base_url }) {
 		const result = await must(

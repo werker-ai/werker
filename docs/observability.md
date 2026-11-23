@@ -87,10 +87,12 @@ The lists of actions and entity types are in
 
 ### Reading it
 
-- **Admin → Audit** shows the tenant's events, newest first, with a
-  filter by kind. Choosing a thing an event touched shows only that
-  thing's events. Needs the `view:audit` permission. Instance admins
-  also see the instance's events there.
+- **Admin → Audit** shows the tenant's newest 200 events in the same
+  table the runs page uses: search, sorting, and filters by who, kind
+  and run. A row's menu shows only the events touching one thing it
+  names (from the whole log), and copies an event's details. Needs the
+  `view:audit` permission. Instance admins also see the instance's
+  events there. Seen working with real runs on 2026-11-23.
 - **Sandbox time per run** comes from the sandbox events
   (`read_sandbox_time`): each stretch from created or started to the
   next stopped or deleted. Checked against a real Postgres: 60 seconds
@@ -106,8 +108,8 @@ The lists of actions and entity types are in
 - External actions with an idempotency key, so a step run again after
   a restart does not repeat them. That was the original reason for the
   audit log and is still planned.
-- Tested against Postgres and with unit tests. Not yet seen running in
-  the app with real runs.
+- Events older than the newest 200 are reachable only through a row's
+  "only events touching" filter.
 
 ## Usage
 

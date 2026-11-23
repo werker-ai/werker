@@ -249,7 +249,7 @@
 	<title>{admin_copy.title} | {product.name}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+<div class="flex flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={admin_copy.title}
 		description={admin_copy.description(
@@ -264,30 +264,29 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+	<!-- A compact summary that doubles as shortcuts to the tabs. -->
+	<div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
 		{#each stats as stat (stat.label)}
 			<button
 				type="button"
 				class="rounded-xl text-start focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 				onclick={() => (tab = stat.key)}
 			>
-				<Card.Root class="gap-2 transition-colors hover:bg-accent/50">
-					<Card.Header>
-						<Card.Description>{stat.label}</Card.Description>
-						<Card.Action>
-							<stat.icon
-								class="hidden size-4 text-muted-foreground sm:block"
-							/>
-						</Card.Action>
-						<Card.Title class="text-2xl tabular-nums sm:text-3xl">
+				<Card.Root class="py-3 transition-colors hover:bg-accent/50">
+					<Card.Content class="flex items-center gap-3 px-4">
+						<stat.icon
+							class="hidden size-4 shrink-0 text-muted-foreground sm:block"
+						/>
+						<span class="grid min-w-0 flex-1">
+							<span class="text-sm font-medium">{stat.label}</span>
+							<span class="truncate text-xs text-muted-foreground">
+								{stat.detail || admin_copy.stat_none}
+							</span>
+						</span>
+						<span class="text-2xl font-semibold tabular-nums">
 							{stat.value}
-						</Card.Title>
-						<p
-							class="col-span-full truncate text-xs text-muted-foreground"
-						>
-							{stat.detail || admin_copy.stat_none}
-						</p>
-					</Card.Header>
+						</span>
+					</Card.Content>
 				</Card.Root>
 			</button>
 		{/each}

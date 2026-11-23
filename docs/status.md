@@ -124,8 +124,8 @@ validate this first-use experience.
   page and in Admin → Usage ([usage](observability.md#usage)).
 - **Audit log:** an append-only record of what people, Werker and
   agents did, with the things each event touched, in Admin → Audit
-  ([audit log](observability.md#audit-log)). Tested against Postgres;
-  not yet seen with real runs.
+  ([audit log](observability.md#audit-log)). Seen recording real runs
+  on Daytona on 2026-11-23.
 - **Files page:** every file runs kept, across runs (`/files`).
 - **Structured workflow events:** the run page follows steps from
   `run_events.data`, not from event text

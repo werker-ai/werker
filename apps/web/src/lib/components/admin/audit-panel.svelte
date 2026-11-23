@@ -1,25 +1,21 @@
 <script lang="ts">
 	import { get_audit } from '#lib/admin.remote.js';
+	import {
+		DataTable,
+		type Column,
+		type RowAction,
+	} from '#lib/components/data-table/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { audit_copy } from '#lib/messaging.js';
-	import {
-		audit_groups,
-		type AuditEntity,
-		type AuditEvent,
-	} from '@werkerai/domain';
+	import type { AuditEntity, AuditEvent } from '@werkerai/domain';
 
-	const page_size = 50;
+	// The newest events; the table searches, sorts and filters these.
 	const most = 200;
 
-	let group = $state('all');
-	let limit = $state(page_size);
-
-	// Set by choosing a thing an event touched: only its events show.
+	// Set from a row's menu: only events touching that thing, from the
+	// whole log, not only the newest.
 	let about = $state<Pick<
 		AuditEntity,
 		'type' | 'id' | 'label'
@@ -27,8 +23,7 @@
 
 	const audit = $derived(
 		await get_audit({
-			limit,
-			group: group === 'all' ? undefined : group,
+			limit: most,
 			entity_type: about?.type,
 			entity_id: about?.id,
 		}),
@@ -38,8 +33,12 @@
 		Object.entries(audit_copy.groups),
 	);
 
-	const group_label = (name: string) =>
-		group_labels.get(name) ?? name;
+	/** What kind of thing an event is about, from its action's first part. */
+	const kind = (event: AuditEvent) => {
+		const group = event.action.split('.')[0] ?? '';
+
+		return group_labels.get(group) ?? group;
+	};
 
 	const when = (at: string) =>
 		new Date(at).toLocaleString(undefined, {
@@ -50,101 +49,140 @@
 	const who = (event: AuditEvent) =>
 		event.actor_label ?? audit_copy.sources[event.source];
 
-	/** An event's facts as `name value` pairs, without empty ones. */
-	const facts = (event: AuditEvent) =>
+	/** An event's facts as `name: value`, without empty ones. */
+	const details = (event: AuditEvent) =>
 		Object.entries(event.data)
 			.filter(([, value]) => value !== null && value !== '')
 			.map(
 				([name, value]) => `${name.replaceAll('_', ' ')}: ${value}`,
-			);
+			)
+			.join(' · ');
 
-	function show(entity: AuditEntity) {
-		about = { type: entity.type, id: entity.id, label: entity.label };
-		limit = page_size;
-	}
+	/** The run an event belongs to, when it has one. */
+	const run_label = (event: AuditEvent) =>
+		event.entities.find((entity) => entity.type === 'run')?.label ??
+		'';
+
+	const columns: Column<AuditEvent>[] = [
+		{
+			key: 'when',
+			label: audit_copy.when,
+			sort: (event) => Date.parse(event.at),
+			text: (event) => when(event.at),
+			cell_class:
+				'whitespace-nowrap text-muted-foreground tabular-nums',
+		},
+		{
+			key: 'who',
+			label: audit_copy.who,
+			sort: who,
+			filter: who,
+			text: who,
+			class: 'hidden sm:table-cell',
+		},
+		{
+			key: 'kind',
+			label: audit_copy.kind,
+			sort: kind,
+			filter: kind,
+			text: kind,
+			class: 'hidden md:table-cell',
+			cell_class: 'font-medium',
+		},
+		{
+			key: 'what',
+			label: audit_copy.what,
+			// Searched as text; the cell adds a badge for a warning.
+			sort: (event) => event.message,
+		},
+		{
+			key: 'run',
+			label: audit_copy.run,
+			sort: run_label,
+			filter: (event) => run_label(event) || null,
+			text: run_label,
+			class: 'hidden lg:table-cell',
+			cell_class: 'font-mono text-xs text-muted-foreground',
+		},
+		{
+			key: 'details',
+			label: audit_copy.details,
+			text: details,
+			class: 'hidden xl:table-cell',
+			cell_class:
+				'max-w-md truncate font-mono text-xs text-muted-foreground 2xl:max-w-lg',
+		},
+	];
+
+	const row_actions = (event: AuditEvent): RowAction[] => [
+		...event.entities.map((entity) => ({
+			label: audit_copy.only(`${entity.type} ${entity.label}`),
+			run: () => {
+				about = {
+					type: entity.type,
+					id: entity.id,
+					label: entity.label,
+				};
+			},
+		})),
+		{
+			label: audit_copy.copy_details,
+			run: () =>
+				navigator.clipboard.writeText(
+					JSON.stringify(
+						{
+							at: event.at,
+							action: event.action,
+							who: who(event),
+							message: event.message,
+							data: event.data,
+							entities: event.entities,
+						},
+						null,
+						2,
+					),
+				),
+		},
+	];
 </script>
 
-{#snippet rows(events: readonly AuditEvent[])}
-	<Table.Root aria-label={audit_copy.table_label}>
-		<Table.Header>
-			<Table.Row>
-				<Table.Head>{audit_copy.when}</Table.Head>
-				<Table.Head>{audit_copy.who}</Table.Head>
-				<Table.Head>{audit_copy.what}</Table.Head>
-				<Table.Head class="hidden md:table-cell">
-					{audit_copy.touched}
-				</Table.Head>
-			</Table.Row>
-		</Table.Header>
-		<Table.Body>
-			{#each events as event (event.id)}
-				<Table.Row>
-					<Table.Cell
-						class="align-top text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-					>
-						{when(event.at)}
-					</Table.Cell>
-					<Table.Cell class="align-top text-sm"
-						>{who(event)}</Table.Cell
-					>
-					<Table.Cell class="align-top whitespace-normal">
-						<p class="text-sm">
-							{#if event.level !== 'info'}
-								<Badge variant="destructive" class="me-1">
-									{event.level}
-								</Badge>
-							{/if}
-							{event.message}
-						</p>
-						<p
-							class="font-mono text-xs break-all text-muted-foreground"
-						>
-							{event.action}{#each facts(event) as fact (fact)}
-								· {fact}
-							{/each}
-						</p>
-					</Table.Cell>
-					<Table.Cell class="hidden align-top md:table-cell">
-						<div class="flex flex-wrap gap-1">
-							{#each event.entities as entity (entity.type + entity.id)}
-								<Button
-									variant="outline"
-									size="sm"
-									class="h-6 px-2 text-xs"
-									onclick={() => show(entity)}
-								>
-									{entity.type}: {entity.label}
-								</Button>
-							{/each}
-						</div>
-					</Table.Cell>
-				</Table.Row>
-			{/each}
-		</Table.Body>
-	</Table.Root>
+{#snippet table(events: readonly AuditEvent[], label: string)}
+	<div class="overflow-hidden rounded-xl border bg-card">
+		<DataTable
+			rows={[...events]}
+			{columns}
+			key={(event) => event.id}
+			{label}
+			noun={audit_copy.search_noun}
+			{row_actions}
+		>
+			{#snippet cell(event, column)}
+				{#if column === 'what'}
+					<span class="flex flex-wrap items-center gap-2">
+						{#if event.level !== 'info'}
+							<Badge variant="destructive">{event.level}</Badge>
+						{/if}
+						{event.message}
+					</span>
+				{/if}
+			{/snippet}
+			{#snippet empty()}
+				<Empty.Root>
+					<Empty.Header>
+						<Empty.Description>
+							{about ? audit_copy.empty_filtered : audit_copy.empty}
+						</Empty.Description>
+					</Empty.Header>
+				</Empty.Root>
+			{/snippet}
+		</DataTable>
+	</div>
 {/snippet}
 
 <div class="grid gap-4">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<p class="max-w-2xl text-sm text-muted-foreground">
-			{audit_copy.description}
-		</p>
-		<Select.Root
-			type="single"
-			bind:value={group}
-			onValueChange={() => (limit = page_size)}
-		>
-			<Select.Trigger class="w-48" aria-label={audit_copy.group}>
-				{group === 'all' ? audit_copy.all : group_label(group)}
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="all" label={audit_copy.all} />
-				{#each audit_groups as name (name)}
-					<Select.Item value={name} label={group_label(name)} />
-				{/each}
-			</Select.Content>
-		</Select.Root>
-	</div>
+	<p class="max-w-2xl text-sm text-muted-foreground">
+		{audit_copy.description}
+	</p>
 
 	{#if about}
 		<div class="flex flex-wrap items-center gap-2 text-sm">
@@ -154,57 +192,25 @@
 			<Button
 				variant="ghost"
 				size="sm"
-				onclick={() => {
-					about = null;
-					limit = page_size;
-				}}
+				onclick={() => (about = null)}
 			>
 				{audit_copy.clear}
 			</Button>
 		</div>
 	{/if}
 
-	{#if audit.instance_events.length && (group === 'all' || group === 'instance')}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{audit_copy.instance_title}</Card.Title>
-				<Card.Description>
-					{audit_copy.instance_description}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				{@render rows(audit.instance_events)}
-			</Card.Content>
-		</Card.Root>
-	{/if}
+	{@render table(audit.events, audit_copy.table_label)}
 
-	<Card.Root>
-		<Card.Content>
-			{#if audit.events.length}
-				{@render rows(audit.events)}
-				{#if audit.events.length >= limit && limit < most}
-					<div class="mt-4 flex justify-center">
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() =>
-								(limit = Math.min(limit + page_size, most))}
-						>
-							{audit_copy.more}
-						</Button>
-					</div>
-				{/if}
-			{:else}
-				<Empty.Root>
-					<Empty.Header>
-						<Empty.Title>
-							{group === 'all' && !about
-								? audit_copy.empty
-								: audit_copy.empty_filtered}
-						</Empty.Title>
-					</Empty.Header>
-				</Empty.Root>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+	{#if audit.instance_events.length}
+		<div class="grid gap-2">
+			<h3 class="text-sm font-medium">{audit_copy.instance_title}</h3>
+			<p class="text-sm text-muted-foreground">
+				{audit_copy.instance_description}
+			</p>
+			{@render table(
+				audit.instance_events,
+				audit_copy.instance_table_label,
+			)}
+		</div>
+	{/if}
 </div>

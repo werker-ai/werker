@@ -202,18 +202,28 @@ function resources(settings: SandboxSettings) {
 	return cpu || memory ? { resources: sized } : {};
 }
 
+/**
+ * Daytona still returns a sandbox while it deletes it, and for a while
+ * after: neither is a sandbox to use, or one the sweep should remove.
+ */
+const is_gone = (remote: RemoteSandbox) =>
+	remote.state === 'destroyed' || remote.state === 'destroying';
+
 async function find(client: DaytonaClient, run_id: string) {
 	try {
 		const found = await client.get(sandbox_name(run_id));
 
-		return found.state === 'destroyed' ? null : found;
+		return is_gone(found) ? null : found;
 	} catch (cause) {
 		if (is_missing(cause)) return null;
 		throw cause;
 	}
 }
 
-/** Deletes a run's sandbox; one already gone counts as deleted. */
+/**
+ * Deletes a run's sandbox; one already gone counts as deleted. Says
+ * whether there was a sandbox to delete.
+ */
 async function remove_run(client: DaytonaClient, run_id: string) {
 	let last = '';
 
@@ -223,9 +233,9 @@ async function remove_run(client: DaytonaClient, run_id: string) {
 
 			if (found) await found.delete();
 
-			return;
+			return found !== null;
 		} catch (cause) {
-			if (is_missing(cause)) return;
+			if (is_missing(cause)) return false;
 			last = cause instanceof Error ? cause.message : String(cause);
 			await new Promise((done) => setTimeout(done, attempt * 1000));
 		}
@@ -374,8 +384,9 @@ export function daytona_adapter(
 				},
 				async destroy() {
 					await ready?.catch(() => {});
-					await remove_run(client_for(host), run_id);
-					on_change?.('deleted');
+
+					if (await remove_run(client_for(host), run_id))
+						on_change?.('deleted');
 				},
 			};
 
@@ -395,14 +406,16 @@ export function daytona_adapter(
 				const run_id = remote.labels[run_label];
 				const tenant_id = remote.labels[tenant_label];
 
-				if (run_id && tenant_id && remote.state !== 'destroyed')
+				if (run_id && tenant_id && !is_gone(remote))
 					sandboxes.push({ run_id, tenant_id, name: remote.name });
 			}
 
 			return { sandboxes, grants: [] };
 		},
 
-		remove: (host, run_id) => remove_run(client_for(host), run_id),
+		async remove(host, run_id) {
+			await remove_run(client_for(host), run_id);
+		},
 
 		/** Daytona has no host to size: this only checks the key works. */
 		async info(host) {

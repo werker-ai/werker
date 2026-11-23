@@ -829,7 +829,7 @@ async function execute(
 					message:
 						ran.exit_code === null
 							? 'A shell command was cut off.'
-							: `A shell command exited ${ran.exit_code}.`,
+							: `A shell command exited ${ran.exit_code} after ${(ran.duration_ms / 1000).toFixed(1)} s.`,
 					entities: [
 						{ ...run_entity, role: 'primary' },
 						...(sandbox
