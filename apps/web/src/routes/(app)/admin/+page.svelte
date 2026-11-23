@@ -13,6 +13,7 @@
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
+	import PriceSettings from '#lib/components/admin/price-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
@@ -505,8 +506,11 @@
 		</Tabs.Content>
 
 		{#if instance}
-			<Tabs.Content value="sandboxes">
+			<Tabs.Content value="sandboxes" class="grid gap-4">
 				<SandboxSettings settings={instance} />
+				{#if tab === 'sandboxes'}
+					<PriceSettings />
+				{/if}
 			</Tabs.Content>
 
 			<Tabs.Content value="analytics">

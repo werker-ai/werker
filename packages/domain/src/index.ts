@@ -16,9 +16,9 @@ export type {
 	GeneratedWorkflow,
 	NeedState,
 	PlanNeed,
+	PlanReport,
 	PlanSchedule,
 	PlanUnsupported,
-	PlanReport,
 	SavedWorkflowStep,
 	Schedule,
 	Workflow,
@@ -52,10 +52,10 @@ export {
 	capabilities,
 	record_tables,
 	service_adapters,
+	services,
 	things,
 	tools,
 	triggers,
-	services,
 } from './registry.ts';
 
 export type {
@@ -150,3 +150,40 @@ export type {
 	PageViewInput,
 	VisitorAnalytics,
 } from './analytics.ts';
+
+export {
+	conversation_kinds,
+	observability_ranges,
+	sandbox_default_size,
+} from './observability.ts';
+
+export type {
+	ConversationKind,
+	CostParts,
+	CostRollup,
+	CostRollups,
+	DailyStats,
+	FailureRow,
+	ModelTotals,
+	ObservabilityOverview,
+	ObservabilityRange,
+	PriceList,
+	RunSpan,
+	RunStats,
+	RunTimeline,
+	RunTrace,
+	SandboxPrice,
+	SandboxUsage,
+	ServiceCalls,
+	ServicePrice,
+	SpanKind,
+	SpanTotals,
+	StatsTotals,
+	StepTotals,
+	TimelineSpan,
+	TimelineSpanKind,
+	ToolSpanRow,
+	ToolStats,
+	TraceMetrics,
+	TurnSpanRow,
+} from './observability.ts';

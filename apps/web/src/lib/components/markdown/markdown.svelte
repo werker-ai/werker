@@ -29,7 +29,7 @@
 <!-- Rendered from tokens with components; no HTML from the text is
      ever inserted, so model output cannot add markup or scripts. -->
 <div
-	class="grid min-w-0 gap-3 text-sm leading-relaxed wrap-break-word"
+	class="grid min-w-0 grid-cols-1 gap-3 text-sm leading-relaxed wrap-break-word"
 >
 	<MarkdownBlocks {tokens} />
 </div>

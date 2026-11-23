@@ -102,8 +102,8 @@ export {
 	get_run,
 	get_run_file,
 	get_run_overview,
-	get_run_usage,
 	get_run_plan,
+	get_run_usage,
 	get_run_workflow,
 	get_usage_overview,
 	instance_settings,
@@ -161,3 +161,12 @@ export {
 	page_view_salt,
 	record_page_view,
 } from './analytics.ts';
+
+export {
+	get_cost_rollups,
+	get_failures,
+	get_observability_overview,
+	get_prices,
+	get_run_trace,
+	set_prices,
+} from './observability.ts';

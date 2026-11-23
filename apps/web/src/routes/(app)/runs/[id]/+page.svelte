@@ -1,6 +1,7 @@
 <script lang="ts">
 	import RunView from '#lib/components/run/run-view.svelte';
 	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
 	const [run, snapshot] = $derived(
@@ -9,6 +10,32 @@
 			get_run_workflow(page.params.id ?? ''),
 		]),
 	);
+
+	// ?tab=trace opens the run's trace; ?span= one span in it.
+	const view = $derived(
+		page.url.searchParams.get('tab') === 'trace'
+			? 'trace'
+			: 'activity',
+	);
+
+	const span = $derived(page.url.searchParams.get('span'));
+
+	function navigate(next: {
+		view: 'activity' | 'trace';
+		span: string | null;
+	}) {
+		const url = new URL(page.url.href);
+
+		if (next.view === 'trace') url.searchParams.set('tab', 'trace');
+		else url.searchParams.delete('tab');
+
+		if (next.span) url.searchParams.set('span', next.span);
+		else url.searchParams.delete('span');
+		void goto(url, {
+			replace: true,
+			reset: false,
+		});
+	}
 </script>
 
 <!-- Each execution owns its stream and state. Navigating directly to
@@ -19,5 +46,8 @@
 		{snapshot}
 		permissions={page.data.run_permissions}
 		can_view_audit={page.data.can_view_audit}
+		{view}
+		{span}
+		onnavigate={navigate}
 	/>
 {/key}

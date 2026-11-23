@@ -105,8 +105,8 @@ export {
 	load_run_workflow,
 	pause_run,
 	read_instance_settings,
-	read_sandbox_key,
 	read_run_events,
+	read_sandbox_key,
 	record_sandbox_host_check,
 	renew_run_lease,
 	run_events_channel,
@@ -178,3 +178,19 @@ export {
 	read_page_view_salt,
 	read_visitor_analytics,
 } from './page-views.ts';
+
+export {
+	list_run_spans,
+	read_daily_stats,
+	read_failures,
+	read_prices,
+	read_run_meters,
+	read_run_stats,
+	read_run_usage_total,
+	read_spend,
+	read_stats_totals,
+	read_tool_stats,
+	save_run_spans,
+	write_prices,
+	type RunSpend,
+} from './spans.ts';

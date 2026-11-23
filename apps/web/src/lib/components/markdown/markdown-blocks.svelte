@@ -52,7 +52,7 @@
 			start={list.ordered && token.start !== ''
 				? token.start
 				: undefined}
-			class="grid gap-1 ps-5 {list.ordered
+			class="grid grid-cols-1 gap-1 ps-5 {list.ordered
 				? 'list-decimal'
 				: 'list-disc'}"
 		>
@@ -76,7 +76,7 @@
 		</svelte:element>
 	{:else if token.type === 'blockquote'}
 		<blockquote
-			class="grid gap-2 border-s-2 ps-4 text-muted-foreground"
+			class="grid grid-cols-1 gap-2 border-s-2 ps-4 text-muted-foreground"
 		>
 			<MarkdownBlocks tokens={kids(token)} />
 		</blockquote>

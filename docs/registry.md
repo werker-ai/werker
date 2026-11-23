@@ -77,6 +77,8 @@ says why.
   image, network and limits. Why: An operator setting.
 - thing `tenant_limit`: How many runs a tenant may have running at
   once. Why: An operator setting.
+- thing `instance_prices`: What sandbox time and service calls cost,
+  for the cost of a run. Why: An operator setting.
 - ability `team`: Ask other members of a factory, or open a room. Why:
   Only a factory turn has other members to ask.
 
@@ -161,6 +163,8 @@ what the connection can do.
 - `audit_event_entities`: The things each audit event touched.
 - `run_events`: What a run did, written by the worker.
 - `run_usage`: Tokens and cost of a run, written by the worker.
+- `run_spans`: Each model turn and tool call of a run, written by the
+  worker.
 - `connection_models`: Models a connection was found to offer, by a
   check.
 - `auth.session`: Sign-in state.

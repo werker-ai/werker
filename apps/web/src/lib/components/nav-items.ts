@@ -1,8 +1,10 @@
 import {
 	app_copy,
 	factories_copy,
+	observability_copy,
 	runs_copy,
 } from '#lib/messaging.js';
+import ActivityIcon from '@lucide/svelte/icons/activity';
 import BotIcon from '@lucide/svelte/icons/bot';
 import FactoryIcon from '@lucide/svelte/icons/factory';
 import FolderIcon from '@lucide/svelte/icons/folder';
@@ -40,6 +42,11 @@ export const workspace_nav = [
 		icon: FactoryIcon,
 	},
 	{ title: app_copy.files, href: '/files', icon: FolderIcon },
+	{
+		title: observability_copy.nav,
+		href: '/observability',
+		icon: ActivityIcon,
+	},
 ];
 
 export const settings_nav = {

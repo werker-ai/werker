@@ -40,3 +40,15 @@ export {
 	generated_workflow_problems,
 	workflow_step_problems,
 } from './workflow-steps.ts';
+
+export { cost_parts, sandbox_cost, service_cost } from './costs.ts';
+
+export { model_totals, span_totals, step_totals } from './spans.ts';
+
+export {
+	build_timeline,
+	tool_rows,
+	trace_metrics,
+	trace_span_id,
+	turn_rows,
+} from './trace.ts';

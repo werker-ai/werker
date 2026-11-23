@@ -39,7 +39,7 @@
 				<CopyButton value={result} />
 			</Card.Action>
 		</Card.Header>
-		<Card.Content class="grid gap-4 px-5">
+		<Card.Content class="grid grid-cols-1 gap-4 px-5">
 			<Markdown text={result} {files} {run_id} />
 		</Card.Content>
 	</Card.Root>
@@ -79,7 +79,7 @@
 							</Badge>
 						</span>
 					</Accordion.Trigger>
-					<Accordion.Content class="grid gap-3">
+					<Accordion.Content class="grid grid-cols-1 gap-3">
 						{#if step.reason}
 							<p class="text-sm text-muted-foreground">
 								{step.reason}

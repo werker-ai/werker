@@ -140,6 +140,21 @@ export type StepReports = {
 export const workflow_task_kind = 'werker.workflow';
 
 /**
+ * Run traces: told which conversation is generation and which is a
+ * step, and when one has finished, so its spans can be written then.
+ */
+export type SpanHooks = {
+	conversation(
+		id: ConversationId,
+		place:
+			| { kind: 'generation' }
+			| { kind: 'step'; position: number },
+	): void;
+	/** Never throws: a trace is not worth failing a run over. */
+	ended(id: ConversationId): Promise<void>;
+};
+
+/**
  * Durable storage for a generated workflow, outside the transcript:
  * `save` keeps the agents and workflow the generator defined, and
  * `load` returns the steps to run, each with its agent.
@@ -551,6 +566,7 @@ export function workflow_extension({
 	planning,
 	inspection,
 	room,
+	spans,
 }: {
 	harness: () => Harness;
 	/** An answer's text, with its line breaks. */
@@ -578,6 +594,8 @@ export function workflow_extension({
 				): Promise<void>;
 		  }
 		| undefined;
+	/** Run traces: where each conversation sits, and when it ended. */
+	spans?: SpanHooks | undefined;
 }) {
 	// The step running now. Steps run one at a time, and a restarted
 	// phase sets it again before its model call is replayed.
@@ -983,6 +1001,8 @@ export function workflow_extension({
 					});
 				}
 
+				spans?.conversation(conversation_id!, { kind: 'generation' });
+
 				const handle = await runtime.conversation(
 					conversation_id!,
 					context,
@@ -1043,6 +1063,7 @@ export function workflow_extension({
 
 				const settled = await submission.wait(context);
 				await watch.stop();
+				await spans?.ended(conversation_id!);
 
 				// The whole conversation, so nothing a throttle held back
 				// or a restart skipped is left out.
@@ -1312,6 +1333,11 @@ export function workflow_extension({
 
 				if (!handle) throw new Error('Step conversation missing');
 
+				spans?.conversation(conversation_id!, {
+					kind: 'step',
+					position: checkpoint.index,
+				});
+
 				const submission = await handle.submit(
 					{
 						type: 'input',
@@ -1322,6 +1348,8 @@ export function workflow_extension({
 				);
 
 				const settled = await submission.wait(context);
+				// The step's turns are done, however it ended.
+				await spans?.ended(conversation_id!);
 
 				if (settled.status !== 'done' || settled.type !== 'input') {
 					const reason = failure_reason(settled);

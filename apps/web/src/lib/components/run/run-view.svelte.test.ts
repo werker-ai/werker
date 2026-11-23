@@ -21,6 +21,10 @@ vi.mock('#lib/runs.remote.js', () => ({
 	answer_run: vi.fn(),
 }));
 
+vi.mock('#lib/observability.remote.js', () => ({
+	get_run_trace: vi.fn(() => ({ refresh: vi.fn() })),
+}));
+
 const sources: TestEventSource[] = [];
 
 class TestEventSource extends EventTarget {

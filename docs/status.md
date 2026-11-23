@@ -126,6 +126,15 @@ validate this first-use experience.
   agents did, with the things each event touched, in Admin → Audit
   ([audit log](observability.md#audit-log)). Seen recording real runs
   on Daytona on 2026-11-23.
+- **Run traces and the cost of a unit of work (2026-11-23):** one span
+  per model turn and tool call in `run_spans`, written by the worker;
+  a Trace tab on the run page and an Observability area
+  (`/observability`) ported from my-pi's pi-observability; cost per
+  step, agent, workflow and factory; prices for sandbox time and
+  service calls in Admin → Sandboxes
+  ([cost of a unit of work](observability.md#the-cost-of-a-unit-of-work),
+  [run traces](observability.md#run-traces)). Seen in a browser with
+  fixture rows only, not with a real run.
 - **Files page:** every file runs kept, across runs (`/files`).
 - **Visitor analytics:** page views without IP addresses or cookies,
   shown to instance admins in Admin → Analytics
@@ -154,10 +163,10 @@ validate this first-use experience.
    sign-ins, runs from schedules and scripts, operator scripts,
    sandbox lifecycle, shell commands and service calls are recorded
    and shown in Admin → Audit (with paging) and on a run's page, and
-   sandbox time per run comes from it. Not yet: factory conversations,
-   prices for sandbox time and service calls, cost per step,
-   idempotency keys for external actions, the Pi version per run, and
-   visitor analytics
+   sandbox time per run comes from it. Run traces, prices and cost per
+   step were added the same day. Not yet: factory conversations,
+   idempotency keys for external actions, the Pi version per run and
+   trace retention
    ([audit log, costs, run traces and analytics](observability.md)).
 5. **Done 2026-11-09: starting runs from the web app.** The `/new`
    page describes the work and calls `queue_run` in

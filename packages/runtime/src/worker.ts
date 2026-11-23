@@ -5,6 +5,7 @@ import {
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import {
 	createRegistry,
+	type ConversationId,
 	Harness,
 	type EntryRecord,
 } from '@earendil-works/pi-durable';
@@ -51,6 +52,7 @@ import {
 	runs_queued_channel,
 	save_agent_equipment,
 	save_generated_workflow,
+	save_run_spans,
 	save_run_usage,
 	save_step_report,
 	type AskTarget,
@@ -90,6 +92,7 @@ import {
 	service_tools,
 	type RuntimeConnection,
 } from './service-tools.ts';
+import { read_spans, type ConversationPlace } from './spans.ts';
 import { usage_rows } from './usage.ts';
 import {
 	workflow_extension,
@@ -940,7 +943,39 @@ async function execute(
 				connections: plan_connections,
 			});
 
+		// Run traces: where each conversation sits. Steps and generation
+		// say so as they start; a run without a workflow has its own
+		// conversation; anything else is not placed. Kept in memory: a
+		// step's spans are written when it ends, with its place.
+		const places = new Map<ConversationId, ConversationPlace>();
+
+		const place_of = (id: ConversationId): ConversationPlace =>
+			places.get(id) ?? {
+				kind: run.workflow || run.generate ? 'other' : 'run',
+				step_resume: null,
+				step_position: null,
+			};
+
+		// Set once the durable storage is open.
+		let save_spans: (
+			only?: ConversationId,
+		) => Promise<void> = async () => {};
+
+		// A factory member's turn runs as a workflow step in its room.
+		const step_kind = room ? 'factory_turn' : 'step';
+
 		const workflow = workflow_extension({
+			spans: {
+				conversation: (id, place) =>
+					places.set(id, {
+						kind:
+							place.kind === 'generation' ? 'generation' : step_kind,
+						step_resume: run.resumes,
+						step_position:
+							place.kind === 'step' ? place.position : null,
+					}),
+				ended: (id) => save_spans(id),
+			},
 			room: room
 				? {
 						instructions: room_instructions(room),
@@ -1127,7 +1162,23 @@ async function execute(
 		);
 
 		harness_ref = harness;
+		save_spans = async (only) => {
+			try {
+				await save_run_spans(
+					db,
+					tenant_id,
+					run_id,
+					await read_spans(storage, place_of, only),
+				);
+			} catch (error) {
+				log(run_id, `trace write failed: ${String(error)}`);
+			}
+		};
+
 		save_usage = async () => {
+			// The whole run's spans too: whatever no step's end wrote.
+			await save_spans();
+
 			try {
 				await save_run_usage(
 					db,

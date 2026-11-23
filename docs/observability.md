@@ -18,13 +18,13 @@ aliases:
 What Werker records about what happened, and what it does not yet.
 Each record answers a different question.
 
-| Record            | Question it answers                          | Store                   | State             |
-| ----------------- | -------------------------------------------- | ----------------------- | ----------------- |
-| Audit log         | Who or what did something, to what, when?    | Postgres, append-only   | Built             |
-| Usage             | What did this run spend on models?           | Postgres                | Built             |
-| Run trace         | What did this run actually do, turn by turn? | Per-run durable storage | Stored, not shown |
-| Visitor analytics | Who visits the site, and from where?         | Postgres                | Built             |
-| Telemetry         | Is the system healthy?                       | OpenTelemetry           | Planned           |
+| Record            | Question it answers                          | Store                  | State   |
+| ----------------- | -------------------------------------------- | ---------------------- | ------- |
+| Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built   |
+| Usage             | What did this run spend on models?           | Postgres               | Built   |
+| Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built   |
+| Visitor analytics | Who visits the site, and from where?         | Postgres               | Built   |
+| Telemetry         | Is the system healthy?                       | OpenTelemetry          | Planned |
 
 ## Audit log
 
@@ -68,6 +68,7 @@ The lists of actions and entity types are in
 | `role.permission_changed`, `role.permissions_reset`                        | user   | Web app                          |
 | `instance.settings_changed`                                                | user   | Web app                          |
 | `instance.sandbox_key_saved`, `instance.sandbox_key_removed`               | user   | Web app                          |
+| `instance.prices_changed`                                                  | user   | Web app                          |
 | `run.queued`, `run.cancelled`, `run.answered`                              | user   | Web app                          |
 | `run.queued`                                                               | system | Worker, for a schedule           |
 | `run.queued`, `run.cancelled`, `run.answered`                              | system | `pnpm enqueue`, the eval scripts |
@@ -189,48 +190,170 @@ second was stored.
 
 ## The cost of a unit of work
 
-Planned. Someone building a factory wants to know what one piece of
-work cost: one run, one step of it, one agent over a month.
+Built 2026-11-23. What one run, one step, one agent, one workflow or
+one factory cost, in three parts:
 
-What a run costs has three parts:
+| Part          | Where the number comes from                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Model calls   | Per run: `run_usage`, the authoritative total. Per step, agent, workflow, factory and day: the turns' `cost_usd` in `run_spans`. |
+| Sandbox time  | `sandbox.*` audit events: seconds running, with the CPUs and memory on the event, times the adapter's prices.                    |
+| Service calls | `service.called` audit events per service (`data.service`, else the adapter), times the service's price per call.                |
 
-| Part          | Recorded today                                | Missing to turn it into money       |
-| ------------- | --------------------------------------------- | ----------------------------------- |
-| Model calls   | Tokens and cost per run and model             | Nothing                             |
-| Sandbox time  | Seconds per run, from the audit log           | The provider's rate per CPU and GiB |
-| Service calls | Each call, with its service, in the audit log | The service's price per call        |
-
-- **Rates:** a list of prices the operator sets (per sandbox adapter,
-  per service). Cost is then time or calls times the rate. Not built.
-- **Per step and per agent:** usage is per run. Splitting it by step
-  and adding it up per agent, workflow and factory is not built.
-- **One figure per run** on the run's page and in Admin → Usage, with
-  the three parts. Not built.
+- **Prices:** `instance_prices`, set by instance admins in Admin →
+  Sandboxes
+  (`apps/web/src/lib/components/admin/price-settings.svelte`) and
+  written only through `set_instance_prices` (SECURITY DEFINER). Per
+  sandbox adapter: US dollars per CPU-second and per GiB-second. Per
+  service: US dollars per call. Each save is an
+  `instance.prices_changed` audit event.
+- **Size when none was recorded:** `sandbox_default_size` in
+  `packages/domain/src/observability.ts`: Daytona 1 CPU and 1 GiB
+  (Daytona's documented default, not checked against a bill); none for
+  a Docker host, whose sandboxes without limits may use the whole
+  host, so that time has no price.
+- **No price, no figure:** a part with usage and no price is shown as
+  seconds or calls with "no price set", left out of the total, and the
+  total is marked incomplete (`cost_parts` in
+  `packages/rules/src/costs.ts`).
+- **Where it shows:** the run page's Trace tab ("Cost of this run":
+  the three parts, calls per service, per step, per model) and
+  Observability → Costs (per agent, workflow and factory, and the
+  range's total).
+- **Roll-ups** (`get_cost_rollups` in
+  `packages/core/src/observability.ts`, `read_spend` in
+  `packages/db/src/spans.ts`): model spend is split by the agent each
+  step ran as (the step's agent in `runs.workflow`, else the factory
+  member in `factory_turns`, else `runs.agent_id`). Sandbox time and
+  service calls are per run: they count for the run's workflow and
+  factory, and for an agent only when the run had that one agent.
+- **Turns against `run_usage`:** the run page says so when the turns
+  add up to a model cost more than 1% away from `run_usage`.
 - These records are what [credits](hosting-plan.md#credits) would be
   charged from.
 
+Not built: prices per tenant, prices that change over time (a new
+price list reprices past runs), and a default size for Docker hosts.
+
 ## Run traces
 
-A run can report success while its setup is broken: an agent works
-around stale instructions or failing tools and still finishes. Finding
-that needs the run's history, not only its result.
+Built 2026-11-23. A run can report success while its setup is broken;
+its trace shows each model turn and tool call, how long each took and
+what failed.
 
-- **Already stored:**
-  [Pi Durable](https://github.com/earendil-works/pi/tree/main/packages/durable)
-  keeps each run's whole conversation (what went in, every model
-  response, every tool call and result) and its usage in the run's own
-  SQLite file on the worker's disk (`data/runs/<id>.sqlite`).
-- **Not built:** showing it. A run's page shows steps and results, not
-  the turns behind them.
-- **Not built:** searching across runs. The history is one file per
-  run, on one machine, outside Postgres and outside the tenant's
-  row-level security.
-- **Planned:** a trace view on the run's page read from the run's
-  storage; then a searchable index of sessions per tenant, so "which
-  runs hit this error" can be answered; then signals for the
-  [improvement loop](agents-workflows-factories.md), such as failed
-  tool calls, the same call repeated and success reached after errors.
-- Keep traces long enough to evaluate them (retention not set).
+### What is stored
+
+`run_spans`: one row per model turn and per tool call, per tenant with
+row-level security. The worker reads them from the run's durable
+conversations (`read_spans`, `spans_of` in
+`packages/runtime/src/spans.ts`) and writes them (`save_run_spans` in
+`packages/db/src/spans.ts`).
+
+- **When:** a step's conversation once its turns end (the `spans` hook
+  in `packages/runtime/src/workflow.ts`), and all the run's
+  conversations whenever usage is saved: when it finishes, fails, is
+  stopped or waits for input.
+- **Written once:** keyed on run, conversation and span
+  (`turn:<entry>:<message>`, `tool:<call id>`,
+  `nested:<parent call id>:<call id>`), so writing again after a
+  resume or restart replaces rows. A row keeps its step when the run's
+  end writes it again without one.
+- **Which step:** `step_resume` (the run segment) and `step_position`.
+  `conversation_kind` is `generation`, `step`, `factory_turn` (a
+  factory member's step), `run` (a run without a workflow) or `other`.
+- **Columns** follow my-pi's pi-observability derived event columns:
+  `turn_index`, `tool_call_id`, `tool_name`, `parent_tool_call_id`,
+  `is_error`, `error_text`, `exit_code`, `duration_ms`, `stop_reason`,
+  token counts and `cost_usd`, plus `model` and `response_model`.
+- **Durations:** a turn's `durationMs`; a tool call's `durationMs`,
+  else from the end of its turn to its result. Calls a tool made
+  (nested calls, such as the shell from Code Mode) have a duration but
+  no start: they are laid out one after another from the start of the
+  call that made them, and the drawer says so.
+- **Redaction and size** (`packages/runtime/src/redact.ts`, ported
+  from my-pi's `src/redact.ts` and its summary limits): values of keys
+  like api key, authorization, bearer, client secret, cookie,
+  password, secret and token (not token counts) become `[REDACTED]`,
+  as do JWT-shaped strings and provider keys. Werker adds a credential
+  after its label in text (`Authorization: Bearer x`, `api_key=x`).
+  Limits: 500 characters per string, 4,000 for a prompt, 2,000 for a
+  tool input's value (a command, a Code Mode script), 16,000 for an
+  assistant's visible text and a failure's output. Thinking is never
+  stored.
+
+### What is shown
+
+Ported from my-pi's pi-observability package
+(`packages/pi-observability/src/web/src/lib`); a session there is a
+run here. Components are in
+`apps/web/src/lib/components/observability/`; the trace shapes are
+built from stored rows by `packages/rules/src/trace.ts`.
+
+- **Run page → Trace** (`run-trace.svelte`, needs `view:run`): tiles
+  (cost, tokens, turns, tool calls, model time, tool time), where each
+  turn's time went, and the Trace, Turns, Tools and Context tabs, with
+  "Failures only", "Next failure" and the span drawer. Each step is
+  one collapsible run in the trace. `?tab=trace&span=<id>` opens a
+  span. The trace is read again when a step ends and when the run
+  stops.
+- **Observability** (`/observability`, needs `view:run`): Overview
+  (tiles with model latency p50 and p95, cost and turns per day,
+  slowest tools, recent runs), Runs (search, workflow or agent
+  filter), Tools (tiles, recent failures that open the failing span,
+  slowest tools, a table of calls, errors, p50, p95, max and total
+  time) and Costs (Werker only, above). Ranges: 24 hours, 7, 30 or 90
+  days, in the viewer's time zone.
+- Admin → Usage is unchanged.
+
+### Differences from my-pi
+
+- Data comes from `run_spans` for the signed-in tenant through remote
+  functions (`apps/web/src/lib/observability.remote.ts` →
+  `packages/core` → `packages/db`), not a local server and SQLite.
+- Left out, because Werker cannot feed them truthfully: the Events tab
+  and event drawer and the span drawer's Events section (Werker stores
+  spans, not lifecycle events; the run's events are on the Activity
+  tab), the context usage meter, the system prompt and working
+  directory on the Context tab, progress-update counts, and live
+  per-event streaming.
+- Ranges are 24 hours, 7, 30 and 90 days, not 24 hours, 7 days, 14
+  days and all retained.
+- A turn's tool time adds up top-level calls only; my-pi also adds the
+  nested calls inside them. Tool counts include nested calls in both.
+- A turn ends when its last tool call ends; there is no turn end
+  event.
+- The span drawer shows a tool's stored output; Tools tab rows open
+  their span.
+- Loading uses the app's await boundaries, not skeletons. Copy is in
+  `observability_copy` in `apps/web/src/lib/messaging.ts`.
+
+### Tested
+
+- Extraction against a hand-built conversation
+  (`packages/runtime/src/spans.test.ts`), redaction
+  (`redact.test.ts`), trace building and per-step totals
+  (`packages/rules/src/trace.test.ts`, `spans.test.ts`), rate maths
+  (`costs.test.ts`), roll-ups per agent, workflow and factory
+  (`packages/core/src/observability.test.ts`), and the queries on a
+  throwaway Postgres (`packages/db/src/spans.postgres.test.ts`: per
+  tenant, written once, percentiles, failures with their span, sandbox
+  size from audit events, prices only through the function).
+- Seen in a browser on 2026-11-23 with fixture rows in a throwaway
+  database: the run page's Trace tab, a failure's drawer opened from
+  its link, Observability Overview, Tools and Costs, and saving prices
+  (recorded as `instance.prices_changed`).
+- **Not seen:** a trace the worker wrote from a real run. Real run
+  files were not read, so whether Werker's own tools (Code Mode,
+  `finish_step`, the shell inside Code Mode) set `durationMs`, and
+  what Code Mode results carry in `details`, is not confirmed; the
+  fallbacks above cover a missing `durationMs`.
+
+### Not built
+
+Searching traces for an error beyond the recent-failures list, signals
+for the [improvement loop](agents-workflows-factories.md) (repeated
+calls, success after errors), exit codes of shell commands run inside
+Code Mode (they are on `shell.ran` audit events, not the nested span),
+and trace retention.
 
 ## Visitor analytics
 

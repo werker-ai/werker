@@ -1296,3 +1296,99 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
 $$;
 REVOKE ALL ON FUNCTION delete_old_page_views(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION delete_old_page_views(integer) TO werker_app;
+
+-- Run traces: one row per model turn and per tool call of a run, read
+-- back by the worker from the run's durable conversations when a step
+-- ends and when the run finishes, stops, fails or waits. Keyed on the
+-- run, the conversation and the message or tool call, so writing them
+-- again after a resume or a restart replaces rows instead of adding
+-- them. Summaries only: arguments and results are shortened and
+-- redacted by the worker before they are written.
+CREATE TABLE run_spans (
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+	conversation_id text NOT NULL,
+	-- `turn:<entry>:<message>`, `tool:<call id>` or
+	-- `nested:<parent call id>:<call id>`.
+	span_key text NOT NULL,
+	conversation_kind text NOT NULL
+		CHECK (conversation_kind IN ('generation', 'step', 'factory_turn', 'run', 'other')),
+	-- The run segment (resumes before it) and step position (from 0);
+	-- null outside a workflow step.
+	step_resume integer CHECK (step_resume >= 0),
+	step_position integer CHECK (step_position >= 0),
+	seq integer NOT NULL DEFAULT 0,
+	-- The turn's place after its prompt, from 0 (a tool call has its
+	-- turn's), as in my-pi's pi-observability `turn_index`.
+	turn_index integer,
+	kind text NOT NULL CHECK (kind IN ('turn', 'tool')),
+	started_at timestamptz NOT NULL,
+	duration_ms integer CHECK (duration_ms >= 0),
+	-- `provider/model`, for turns.
+	model text,
+	-- The model the provider says answered, when it differs.
+	response_model text,
+	input_tokens bigint NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+	output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+	cache_read_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_read_tokens >= 0),
+	cache_write_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_write_tokens >= 0),
+	-- US dollars at the provider catalog's prices.
+	cost_usd numeric(14, 6) NOT NULL DEFAULT 0 CHECK (cost_usd >= 0),
+	stop_reason text,
+	tool_name text,
+	tool_call_id text,
+	parent_tool_call_id text,
+	-- The turn that asked for this tool call.
+	turn_key text,
+	is_error boolean NOT NULL DEFAULT false,
+	error_text text,
+	exit_code integer,
+	input_summary text,
+	output_summary text,
+	updated_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (run_id, conversation_id, span_key)
+);
+
+CREATE INDEX run_spans_tenant_time ON run_spans (tenant_id, started_at);
+CREATE INDEX run_spans_tenant_errors ON run_spans (tenant_id, started_at DESC)
+	WHERE is_error;
+
+ALTER TABLE run_spans ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON run_spans
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON run_spans TO werker_app;
+
+-- What sandbox time and service calls cost, set by an instance admin:
+-- per sandbox adapter, a price per CPU-second and per GiB-second of
+-- memory; per service (the id recorded on `service.called` events), a
+-- price per call. US dollars. No row: no price, and the time or calls
+-- are shown without one.
+CREATE TABLE instance_prices (
+	kind text NOT NULL CHECK (kind IN ('sandbox', 'service')),
+	key text NOT NULL CHECK (btrim(key) <> ''),
+	cpu_second numeric(18, 10) CHECK (cpu_second >= 0),
+	gib_second numeric(18, 10) CHECK (gib_second >= 0),
+	per_call numeric(14, 6) CHECK (per_call >= 0),
+	updated_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (kind, key)
+);
+GRANT SELECT ON instance_prices TO werker_app;
+
+-- The app role cannot write prices directly: the web app replaces the
+-- whole list through this function after checking the user is an
+-- instance admin.
+CREATE FUNCTION set_instance_prices(prices jsonb)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	DELETE FROM instance_prices WHERE true;
+	INSERT INTO instance_prices (kind, key, cpu_second, gib_second, per_call)
+	SELECT p.kind, p.key, p.cpu_second, p.gib_second, p.per_call
+	FROM jsonb_to_recordset(coalesce(prices, '[]'::jsonb)) AS p (
+		kind text, key text, cpu_second numeric, gib_second numeric,
+		per_call numeric);
+END
+$$;
+REVOKE ALL ON FUNCTION set_instance_prices(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION set_instance_prices(jsonb) TO werker_app;
