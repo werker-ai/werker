@@ -41,6 +41,7 @@ import {
 	pause_run,
 	read_instance_settings,
 	read_sandbox_key,
+	record_audit_event,
 	record_sandbox_host_check,
 	renew_run_lease,
 	request_factory_ask,
@@ -62,6 +63,7 @@ import {
 	factory_conversation_prompt,
 	tools as registry_tools,
 	service_adapters,
+	type AuditEventInput,
 	type InstanceSettingsView,
 	type PlanNeed,
 	type RunEventData,
@@ -435,6 +437,17 @@ async function execute(
 	let sandbox: Sandbox | null = null;
 	let refresh_git_grants: () => Promise<void> = async () => {};
 
+	// What this run did that costs money or touches the outside world
+	// goes to the tenant's audit log. Never worth failing a run over.
+	const run_entity = {
+		type: 'run',
+		id: run_id,
+		label: run_id.slice(0, 8),
+	} as const;
+
+	const audit = (event: AuditEventInput) =>
+		void record_audit_event(db, tenant_id, event);
+
 	// Set once the harness is open. Records what the run has spent so
 	// far; the total replaces what was recorded before, so it is safe to
 	// call at every stopping point. Spend is worth keeping but never
@@ -616,9 +629,33 @@ async function execute(
 			gateway_keys =
 				network === 'gateway' && sandbox_adapter.key_references;
 
+			const sandbox_facts = {
+				adapter: settings.sandbox_adapter,
+				image: settings.sandbox_image,
+				cpus: settings.sandbox_cpus,
+				memory_mb: settings.sandbox_memory_mb,
+				network,
+			};
+
 			const open_options: Parameters<typeof sandbox_adapter.open>[0] =
 				{
 					host,
+					on_change: (change) =>
+						audit({
+							action: `sandbox.${change}`,
+							source: 'system',
+							message: `Sandbox ${change} for run ${run_entity.label}.`,
+							entities: [
+								{
+									type: 'sandbox',
+									id: sandbox?.name ?? run_id,
+									label: sandbox?.name ?? run_id,
+									role: 'primary',
+								},
+								run_entity,
+							],
+							data: sandbox_facts,
+						}),
 					run_id,
 					tenant_id,
 					settings: {
@@ -752,12 +789,65 @@ async function execute(
 			permits,
 			!!sandbox && gateway_keys,
 			load_services,
+			(call) =>
+				audit({
+					action:
+						call.tool === 'mcp_call_tool'
+							? 'mcp.called'
+							: 'service.called',
+					source: 'agent',
+					level: call.failed ? 'warning' : 'info',
+					message: `${call.connection.name ?? call.connection.adapter}: ${call.what}${call.failed ? ' failed' : ''}.`,
+					entities: [
+						{
+							type: 'connection',
+							id: call.connection.id,
+							label: call.connection.name ?? call.connection.adapter,
+							role: 'primary',
+						},
+						run_entity,
+					],
+					data: {
+						adapter: call.connection.adapter,
+						service: call.connection.config.service ?? null,
+						what: call.what,
+						status: call.status,
+						duration_ms: call.duration_ms,
+					},
+				}),
 		);
 
 		const capabilities = capability_extension(
 			capability_tools,
 			sandbox,
 			service_bound,
+			(ran) =>
+				audit({
+					action: 'shell.ran',
+					source: 'agent',
+					level: ran.exit_code === null ? 'warning' : 'info',
+					message:
+						ran.exit_code === null
+							? 'A shell command was cut off.'
+							: `A shell command exited ${ran.exit_code}.`,
+					entities: [
+						{ ...run_entity, role: 'primary' },
+						...(sandbox
+							? [
+									{
+										type: 'sandbox' as const,
+										id: sandbox.name,
+										label: sandbox.name,
+									},
+								]
+							: []),
+					],
+					data: {
+						command: ran.command.slice(0, 500),
+						exit_code: ran.exit_code,
+						duration_ms: ran.duration_ms,
+					},
+				}),
 		);
 
 		// The capability and service tools this run was actually given.
@@ -1289,6 +1379,25 @@ async function sweep_sandboxes(db: Db, master_key: Buffer) {
 				continue;
 			await adapter.remove(host, left.run_id);
 			log(left.run_id, 'swept a leftover sandbox');
+			void record_audit_event(db, left.tenant_id, {
+				action: 'sandbox.deleted',
+				source: 'system',
+				message: `A leftover sandbox of run ${left.run_id.slice(0, 8)} was swept.`,
+				entities: [
+					{
+						type: 'sandbox',
+						id: left.name,
+						label: left.name,
+						role: 'primary',
+					},
+					{
+						type: 'run',
+						id: left.run_id,
+						label: left.run_id.slice(0, 8),
+					},
+				],
+				data: { adapter: settings.sandbox_adapter, swept: true },
+			});
 		}
 	} catch (error) {
 		console.error(

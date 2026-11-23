@@ -73,7 +73,7 @@ worker and Postgres
 - Model keys belong to one tenant each. A key every tenant can use (an
   instance connection) is not built.
 - What is recorded today, and what is planned, is in
-  [run traces, audit log and telemetry](observability.md).
+  [audit log, costs, run traces and analytics](observability.md).
 
 ## Credits
 

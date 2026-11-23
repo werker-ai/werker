@@ -1,3 +1,4 @@
+import { audit, short } from '#lib/server/audit.js';
 import { get_run_models } from '#lib/runs.remote.js';
 import {
 	require_instance_admin,
@@ -20,6 +21,8 @@ import {
 	set_allowed_models as core_set_allowed_models,
 	set_role_permission as core_set_role_permission,
 	get_instance_settings,
+	list_audit,
+	list_instance_audit,
 	read_seal_key,
 	set_sandbox_key,
 	get_usage_overview,
@@ -82,6 +85,22 @@ export const set_role_permission = command(
 		await checked(() =>
 			core_set_role_permission(db, membership, change),
 		);
+		await audit(membership.tenant_id, {
+			action: 'role.permission_changed',
+			message: `${change.allowed ? 'Allowed' : 'Stopped'} ${change.role} to ${change.permission}.`,
+			entities: [
+				{
+					type: 'role',
+					id: change.role,
+					label: change.role,
+					role: 'primary',
+				},
+			],
+			data: {
+				permission: change.permission,
+				allowed: change.allowed,
+			},
+		});
 		void get_permission_matrix().refresh();
 	},
 );
@@ -92,6 +111,15 @@ export const reset_role_permissions = command(
 	async (role) => {
 		const membership = admin_membership();
 		await core_reset_role_permissions(db, membership, role);
+		await audit(membership.tenant_id, {
+			action: 'role.permissions_reset',
+			message: role
+				? `Put back the built-in permissions of ${role}.`
+				: 'Put back the built-in permissions of every role.',
+			entities: role
+				? [{ type: 'role', id: role, label: role, role: 'primary' }]
+				: [],
+		});
 		void get_permission_matrix().refresh();
 	},
 );
@@ -139,6 +167,20 @@ export const add_member = command(
 			core_add_member(auth(), membership, input),
 		);
 
+		await audit(membership.tenant_id, {
+			action: 'member.added',
+			message: `Added ${input.email} as ${input.role}.`,
+			entities: [
+				{
+					type: 'member',
+					id: input.email,
+					label: input.email,
+					role: 'primary',
+				},
+			],
+			data: { role: input.role, user_created: added.user_created },
+		});
+
 		void get_members().refresh();
 
 		return { user_created: added.user_created };
@@ -153,6 +195,19 @@ export const set_member_role = command(
 		await checked(() =>
 			change_member_role(auth(), membership, user_id, input),
 		);
+		await audit(membership.tenant_id, {
+			action: 'member.role_changed',
+			message: `Changed member ${short(input.user_id)} to ${input.role}.`,
+			entities: [
+				{
+					type: 'member',
+					id: input.user_id,
+					label: short(input.user_id),
+					role: 'primary',
+				},
+			],
+			data: { role: input.role },
+		});
 		void get_members().refresh();
 	},
 );
@@ -163,6 +218,18 @@ export const remove_member = command(v.string(), async (target) => {
 	await checked(() =>
 		core_remove_member(auth(), membership, user_id, target),
 	);
+	await audit(membership.tenant_id, {
+		action: 'member.removed',
+		message: `Removed member ${short(target)}.`,
+		entities: [
+			{
+				type: 'member',
+				id: target,
+				label: short(target),
+				role: 'primary',
+			},
+		],
+	});
 	void get_members().refresh();
 });
 
@@ -231,6 +298,14 @@ export const check_models = command(async () => {
 const instance_admin = () =>
 	require_instance_admin(getRequestEvent());
 
+/** What an event of the whole instance is about. */
+const instance_entity = {
+	type: 'instance',
+	id: 'instance',
+	label: 'Instance',
+	role: 'primary',
+} as const;
+
 /** The instance's settings and its sandbox host's last check. */
 export const get_instance = query(() => {
 	instance_admin();
@@ -265,6 +340,21 @@ export const save_instance = command(
 	async (change) => {
 		instance_admin();
 		await checked(() => update_instance_settings(db, change));
+		await audit(null, {
+			action: 'instance.settings_changed',
+			message: 'Changed the instance settings.',
+			entities: [instance_entity],
+			data: {
+				sandbox_adapter: change.sandbox_adapter,
+				sandbox_host: change.sandbox_host,
+				sandbox_image: change.sandbox_image,
+				sandbox_network: change.sandbox_network,
+				sandbox_cpus: change.sandbox_cpus,
+				sandbox_memory_mb: change.sandbox_memory_mb,
+				sandbox_max_running: change.sandbox_max_running,
+				worker_concurrency: change.worker_concurrency,
+			},
+		});
 		void get_instance().refresh();
 	},
 );
@@ -283,6 +373,51 @@ export const save_sandbox_key = command(
 			// Seals only: the web app cannot open a stored credential.
 			read_seal_key(WERKER_SEAL_PUBLIC_KEY, WERKER_SECRET_KEY),
 		);
+		// Only that a key was saved or removed: never the key.
+		await audit(null, {
+			action: key?.trim()
+				? 'instance.sandbox_key_saved'
+				: 'instance.sandbox_key_removed',
+			message: key?.trim()
+				? 'Saved a sandbox provider key.'
+				: 'Removed the sandbox provider key.',
+			entities: [instance_entity],
+		});
 		void get_instance().refresh();
+	},
+);
+
+/**
+ * The tenant's audit events, newest first: optionally one group
+ * (`sandbox`, `connection`, …) or the events touching one thing. An
+ * instance admin also gets the instance's own events.
+ */
+export const get_audit = query(
+	v.object({
+		group: v.optional(v.pipe(v.string(), v.maxLength(32))),
+		entity_type: v.optional(v.pipe(v.string(), v.maxLength(32))),
+		entity_id: v.optional(v.pipe(v.string(), v.maxLength(128))),
+		limit: v.pipe(
+			v.number(),
+			v.integer(),
+			v.minValue(1),
+			v.maxValue(200),
+		),
+	}),
+	async (filter) => {
+		const event = getRequestEvent();
+
+		const membership = require_permission(event, 'view:audit', {
+			redirect_to_sign_in: false,
+		});
+
+		const [events, instance_events] = await Promise.all([
+			list_audit(db, membership.tenant_id, filter),
+			event.locals.user?.instance_admin && !filter.entity_id
+				? list_instance_audit(db, 20)
+				: [],
+		]);
+
+		return { events, instance_events };
 	},
 );

@@ -122,6 +122,10 @@ validate this first-use experience.
   week ([schedules](agents-workflows-factories.md#schedules)).
 - **Usage per run:** tokens and estimated cost per model, on the run
   page and in Admin → Usage ([usage](observability.md#usage)).
+- **Audit log:** an append-only record of what people, Werker and
+  agents did, with the things each event touched, in Admin → Audit
+  ([audit log](observability.md#audit-log)). Tested against Postgres;
+  not yet seen with real runs.
 - **Files page:** every file runs kept, across runs (`/files`).
 - **Structured workflow events:** the run page follows steps from
   `run_events.data`, not from event text
@@ -143,11 +147,13 @@ validate this first-use experience.
    run's lease expires and a worker on another machine claims it, that
    worker does not have the run's history. It is also not held to its
    tenant the way Postgres rows are by row-level security.
-4. **No audit or telemetry records.** Model usage per run is recorded
-   (2026-11-10); sandbox time is not.
-   [Observability](observability.md) calls for an append-only audit
-   log with idempotency keys (so a restart does not repeat external
-   actions) and the Pi version per run. Neither exists.
+4. **Audit log, first part (2026-11-23); no telemetry.** People's
+   changes, sandbox lifecycle, shell commands and service calls are
+   recorded and shown in Admin → Audit, and sandbox time per run comes
+   from it. Not yet: prices for sandbox time and service calls, cost
+   per step, idempotency keys for external actions, the Pi version per
+   run, and visitor analytics
+   ([audit log, costs, run traces and analytics](observability.md)).
 5. **Done 2026-11-09: starting runs from the web app.** The `/new`
    page describes the work and calls `queue_run` in
    `apps/web/src/lib/runs.remote.ts`. Generation that cannot proceed

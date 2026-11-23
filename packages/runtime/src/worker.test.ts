@@ -807,7 +807,7 @@ test('a waiting run keeps its sandbox, but a later stop wakes the cleanup sweep'
 		return {} as Awaited<ReturnType<typeof db_api.pause_run>>;
 	});
 	vi.mocked(adapter.list).mockResolvedValue({
-		sandboxes: [{ run_id, tenant_id: 'tenant' }],
+		sandboxes: [{ run_id, tenant_id: 'tenant', name: 'fixture' }],
 		grants: [],
 	});
 	await start();

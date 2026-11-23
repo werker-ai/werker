@@ -1,3 +1,4 @@
+import { audit_run } from '#lib/server/audit.js';
 import { runs_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
@@ -189,6 +190,11 @@ export const queue_run = form(
 			throw failure;
 		}
 
+		await audit_run(membership.tenant_id, run_id, 'run.queued', {
+			model_id,
+			from: 'description',
+		});
+
 		// Creation is followed on its own page until the work is saved.
 		redirect(303, `/new/${run_id}`);
 	},
@@ -229,6 +235,7 @@ export const cancel_run = command(v.string(), async (id) => {
 
 	if (!(await core_cancel_run(db, membership.tenant_id, id)))
 		error(409, runs_copy.inactive);
+	await audit_run(membership.tenant_id, id, 'run.cancelled');
 	// Lists of runs follow the database (watch_runs).
 	await get_run(id).refresh();
 });
@@ -303,6 +310,7 @@ export const answer_run = form(
 		}
 
 		if (!answered) invalid(runs_copy.stale_answer);
+		await audit_run(membership.tenant_id, run_id, 'run.answered');
 		void get_run(run_id).refresh();
 	},
 );
@@ -347,6 +355,7 @@ export const answer_creation = form(
 		}
 
 		if (!answered) invalid(runs_copy.stale_answer);
+		await audit_run(membership.tenant_id, run_id, 'run.answered');
 		void get_run(run_id).refresh();
 	},
 );

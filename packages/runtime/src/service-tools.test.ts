@@ -8,6 +8,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
 	service_tools,
 	type RuntimeConnection,
+	type ServiceCall,
 } from './service-tools.ts';
 
 vi.mock('@werkerai/connections', async (original) => ({
@@ -179,4 +180,71 @@ test('Git instructions contain only gateway/run references and enforce selection
 			BACKGROUND_CONTEXT,
 		),
 	).rejects.toThrow('not selected');
+});
+
+test('reports each service call with its status, and a failed one as failed, never a body or key', async () => {
+	const calls: ServiceCall[] = [];
+
+	const tools = service_tools(
+		connections,
+		() => true,
+		false,
+		async () => connections,
+		(call) => calls.push(call),
+	);
+
+	const request = tools.find(
+		(tool) => tool.name === 'connection_request',
+	)!;
+
+	await request.execute(
+		{ ...args, path: '/items?token=private', body: { secret: 'x' } },
+		api,
+		BACKGROUND_CONTEXT,
+	);
+	vi.mocked(service_request).mockRejectedValueOnce(new Error('down'));
+	await expect(
+		request.execute(args, api, BACKGROUND_CONTEXT),
+	).rejects.toThrow('down');
+
+	await tools
+		.find((tool) => tool.name === 'mcp_call_tool')!
+		.execute(
+			{ ...args, connection_id: 'mcp' },
+			api,
+			BACKGROUND_CONTEXT,
+		);
+
+	expect(
+		calls.map(({ tool, connection, what, status, failed }) => ({
+			tool,
+			connection: connection.id,
+			what,
+			status,
+			failed,
+		})),
+	).toEqual([
+		{
+			tool: 'connection_request',
+			connection: 'http',
+			// The query string can hold a credential: only the path is kept.
+			what: 'POST /items',
+			status: 200,
+			failed: false,
+		},
+		{
+			tool: 'connection_request',
+			connection: 'http',
+			what: 'POST /items',
+			status: null,
+			failed: true,
+		},
+		{
+			tool: 'mcp_call_tool',
+			connection: 'mcp',
+			what: 'write',
+			status: null,
+			failed: false,
+		},
+	]);
 });

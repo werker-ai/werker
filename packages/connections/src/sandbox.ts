@@ -70,6 +70,13 @@ export type Sandbox = {
 	destroy(): Promise<void>;
 };
 
+/** What happened to a run's sandbox. */
+export type SandboxChange =
+	| 'created'
+	| 'started'
+	| 'stopped'
+	| 'deleted';
+
 /** Where an adapter's sandboxes run, and the key that reaches it. */
 export type SandboxHost = {
 	/** A Docker host (`ssh://user@box`) or a provider's API URL. */
@@ -91,10 +98,16 @@ export type SandboxAdapter = {
 		settings: SandboxSettings;
 		/** Keys the run may use through the gateway (gateway network). */
 		grant: SandboxGrant | null;
+		/**
+		 * Told when the sandbox is created, started again, stopped or
+		 * deleted, so its time can be recorded. Not told when a sandbox
+		 * is found already running.
+		 */
+		on_change?: (change: SandboxChange) => void;
 	}): Sandbox;
 	/** Sandboxes and grants on a host, for the sweep. */
 	list(host: SandboxHost): Promise<{
-		sandboxes: { run_id: string; tenant_id: string }[];
+		sandboxes: { run_id: string; tenant_id: string; name: string }[];
 		grants: string[];
 	}>;
 	/** Removes a run's sandbox and grant (sweep). */
@@ -401,7 +414,7 @@ function gateway_env(run_id: string, grant: SandboxGrant | null) {
 export const docker_gvisor: SandboxAdapter = {
 	key_references: true,
 
-	open({ host, run_id, tenant_id, settings, grant }) {
+	open({ host, run_id, tenant_id, settings, grant, on_change }) {
 		const base_url = host.base_url;
 		const name = `${prefix}-run-${run_id}`;
 		const gateway = settings.network === 'gateway';
@@ -449,6 +462,7 @@ export const docker_gvisor: SandboxAdapter = {
 			if (state.exit_code === 0) {
 				if (state.stdout.trim() !== 'true') {
 					await must(base_url, ['start', name], 'sandbox start');
+					on_change?.('started');
 				}
 
 				return;
@@ -492,6 +506,7 @@ export const docker_gvisor: SandboxAdapter = {
 				],
 				'sandbox create',
 			);
+			on_change?.('created');
 		};
 
 		return {
@@ -540,11 +555,13 @@ export const docker_gvisor: SandboxAdapter = {
 				if (!ready) return;
 				await docker(base_url, ['stop', '--time', '5', name]);
 				ready = undefined;
+				on_change?.('stopped');
 			},
 			async destroy() {
 				destroyed = true;
 				await grant_write?.catch(() => {});
 				await remove_run(base_url, run_id);
+				on_change?.('deleted');
 			},
 		};
 	},
@@ -567,7 +584,9 @@ export const docker_gvisor: SandboxAdapter = {
 			.split('\n')
 			.map((line) => line.trim().split(' '))
 			.flatMap(([run_id, tenant_id]) =>
-				run_id && tenant_id ? [{ run_id, tenant_id }] : [],
+				run_id && tenant_id
+					? [{ run_id, tenant_id, name: `${prefix}-run-${run_id}` }]
+					: [],
 			);
 
 		const listed = await docker(base_url, [

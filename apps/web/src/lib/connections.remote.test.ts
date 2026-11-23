@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 	remove: vi.fn(),
 	permission: vi.fn(),
 	refresh: vi.fn(),
+	audit: vi.fn(),
 	form_handler: (
 		_input: v.InferOutput<typeof connection_schema>,
 	): Promise<{ saved: boolean }> =>
@@ -43,6 +44,11 @@ vi.mock('#lib/server/access.js', () => ({
 }));
 
 vi.mock('#lib/server/db.js', () => ({ db: {} }));
+
+vi.mock('#lib/server/audit.js', () => ({
+	audit: mocks.audit,
+	short: (id: string) => id.slice(0, 8),
+}));
 
 vi.mock('#lib/admin.remote.js', () => ({
 	get_connections: () => ({ refresh: mocks.refresh }),
@@ -104,6 +110,20 @@ describe('connection remote permission and credential boundary', () => {
 			},
 			Buffer.alloc(32, 9),
 		);
+		// What was done is recorded with the connection's name, never its key.
+		expect(mocks.audit).toHaveBeenCalledWith('tenant-a', {
+			action: 'connection.saved',
+			message: 'Connected github.',
+			entities: [
+				{
+					type: 'connection',
+					id: 'connection',
+					label: 'github',
+					role: 'primary',
+				},
+			],
+			data: { adapter: 'github', changed: false },
+		});
 		// The web app seals with the public key; it is given no master key.
 		expect(mocks.seal_key).toHaveBeenCalledWith(
 			'synthetic-public-key',
@@ -200,5 +220,9 @@ describe('connection remote permission and credential boundary', () => {
 	it('refreshes connection, capability and model lists after disconnecting', async () => {
 		await delete_connection('connection');
 		expect(mocks.refresh).toHaveBeenCalledTimes(4);
+		expect(mocks.audit).toHaveBeenCalledWith(
+			'tenant-a',
+			expect.objectContaining({ action: 'connection.removed' }),
+		);
 	});
 });

@@ -152,6 +152,9 @@ what the connection can do.
 
 ## Tables that are records, not things
 
+- `audit_events`: What people, the system and agents did, written as
+  it happens.
+- `audit_event_entities`: The things each audit event touched.
 - `run_events`: What a run did, written by the worker.
 - `run_usage`: Tokens and cost of a run, written by the worker.
 - `connection_models`: Models a connection was found to offer, by a

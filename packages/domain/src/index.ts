@@ -124,3 +124,20 @@ export type {
 } from './factory-messages.ts';
 
 export type { WorkflowRequest } from './workflow-request.ts';
+
+export {
+	audit_actions,
+	audit_entity_types,
+	audit_groups,
+} from './audit.ts';
+
+export type {
+	AuditAction,
+	AuditData,
+	AuditEntity,
+	AuditEntityType,
+	AuditEvent,
+	AuditEventInput,
+	AuditLevel,
+	AuditSource,
+} from './audit.ts';

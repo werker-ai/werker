@@ -142,3 +142,12 @@ export {
 	save_workflow,
 	update_agent,
 } from './workflows.ts';
+
+export {
+	get_sandbox_time,
+	list_audit,
+	list_instance_audit,
+	record_action,
+	type AuditActor,
+	type UserAction,
+} from './audit.ts';

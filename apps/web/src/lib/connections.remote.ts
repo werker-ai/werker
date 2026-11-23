@@ -1,3 +1,4 @@
+import { audit, short } from '#lib/server/audit.js';
 import { get_connections, get_models } from '#lib/admin.remote.js';
 import {
 	connection_id_schema,
@@ -65,8 +66,10 @@ export const create_connection = form(
 			input.id ? 'update:connection' : 'create:connection',
 		);
 
+		let connection_id: string;
+
 		try {
-			await save_tenant_connection(
+			connection_id = await save_tenant_connection(
 				db,
 				membership.tenant_id,
 				managed_connection_input(input),
@@ -77,6 +80,22 @@ export const create_connection = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
+		const label = input.name?.trim() || input.adapter;
+
+		await audit(membership.tenant_id, {
+			action: 'connection.saved',
+			message: `${input.id ? 'Changed' : 'Connected'} ${label}.`,
+			entities: [
+				{
+					type: 'connection',
+					id: connection_id,
+					label,
+					role: 'primary',
+				},
+			],
+			data: { adapter: input.adapter, changed: !!input.id },
+		});
 
 		await refresh_connections();
 
@@ -118,6 +137,19 @@ export const delete_connection = command(
 			if (failure instanceof TypeError) error(400, failure.message);
 			throw failure;
 		}
+
+		await audit(membership.tenant_id, {
+			action: 'connection.removed',
+			message: `Disconnected connection ${short(id)}.`,
+			entities: [
+				{
+					type: 'connection',
+					id,
+					label: short(id),
+					role: 'primary',
+				},
+			],
+		});
 
 		await refresh_connections();
 	},

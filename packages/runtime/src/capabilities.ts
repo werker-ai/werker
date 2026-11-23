@@ -35,6 +35,7 @@ export function capability_extension(
 	tools: readonly Tool[],
 	sandbox: Sandbox | null,
 	services: ReturnType<typeof service_tools> = [],
+	on_shell?: (ran: ShellRan) => void,
 ) {
 	const bound = tools.map((tool) => {
 		const shape = shape_for.get(tool.name);
@@ -71,17 +72,28 @@ export function capability_extension(
 		tools: [
 			...bound,
 			...services,
-			...(sandbox ? [shell_tool(sandbox)] : []),
+			...(sandbox ? [shell_tool(sandbox, on_shell)] : []),
 		],
 	});
 }
+
+/** One shell command a run made, for the audit log. */
+export type ShellRan = {
+	command: string;
+	/** Null when the command was cut off before it returned. */
+	exit_code: number | null;
+	duration_ms: number;
+};
 
 /**
  * shell@1: runs a command with `sh -c` in the run's own sandbox, never
  * in the worker. Not replay-safe: after a crash mid-command the script
  * gets an interrupted result instead of the command running twice.
  */
-function shell_tool(sandbox: Sandbox) {
+function shell_tool(
+	sandbox: Sandbox,
+	on_shell?: (ran: ShellRan) => void,
+) {
 	return define_tool({
 		name: 'shell',
 		description:
@@ -94,20 +106,33 @@ function shell_tool(sandbox: Sandbox) {
 		}),
 		callers: ['tools'],
 		execute: async (args, _api, context) => {
-			const result = await sandbox.shell(
-				args.command,
-				context.abortSignal,
-			);
+			const started = Date.now();
+			let exit_code: number | null = null;
 
-			return {
-				output: [
-					{
-						type: 'text',
-						text: `exit ${result.exit_code}\n${result.stdout}${result.stderr ? `\nstderr:\n${result.stderr}` : ''}`,
-					},
-				],
-				structuredOutput: result,
-			};
+			try {
+				const result = await sandbox.shell(
+					args.command,
+					context.abortSignal,
+				);
+
+				exit_code = result.exit_code;
+
+				return {
+					output: [
+						{
+							type: 'text',
+							text: `exit ${result.exit_code}\n${result.stdout}${result.stderr ? `\nstderr:\n${result.stderr}` : ''}`,
+						},
+					],
+					structuredOutput: result,
+				};
+			} finally {
+				on_shell?.({
+					command: args.command,
+					exit_code,
+					duration_ms: Date.now() - started,
+				});
+			}
 		},
 	});
 }

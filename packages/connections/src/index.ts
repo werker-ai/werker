@@ -39,6 +39,7 @@ export {
 	sandbox_key_context,
 	type Sandbox,
 	type SandboxAdapter,
+	type SandboxChange,
 	type SandboxGrant,
 	type SandboxHost,
 	type SandboxSettings,

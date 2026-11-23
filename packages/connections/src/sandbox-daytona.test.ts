@@ -184,7 +184,13 @@ test('the sweep lists this install’s sandboxes and removes one by run', async 
 	await open(client, 'run-1').shell('true');
 
 	expect(await adapter.list(host)).toEqual({
-		sandboxes: [{ run_id: 'run-1', tenant_id: 'tenant' }],
+		sandboxes: [
+			{
+				run_id: 'run-1',
+				tenant_id: 'tenant',
+				name: 'werker-run-run-1',
+			},
+		],
 		grants: [],
 	});
 
@@ -220,4 +226,38 @@ test('the host check passes with a working key and has no size to report', async
 		cpus: null,
 		memory_mb: null,
 	});
+});
+
+test('says when the sandbox is created, stopped, started again and deleted, and not when it is only found', async () => {
+	const { client } = fake_daytona();
+	const changes: string[] = [];
+
+	const open_recording = () =>
+		daytona_adapter(() => client).open({
+			host,
+			run_id: 'run-1',
+			tenant_id: 'tenant',
+			settings,
+			grant: null,
+			on_change: (change) => changes.push(change),
+		});
+
+	const first = open_recording();
+
+	await first.shell('true');
+	// A restarted worker finds it running: nothing changed.
+	await open_recording().shell('true');
+	await first.stop();
+
+	const second = open_recording();
+
+	await second.shell('true');
+	await second.destroy();
+
+	expect(changes).toEqual([
+		'created',
+		'stopped',
+		'started',
+		'deleted',
+	]);
 });

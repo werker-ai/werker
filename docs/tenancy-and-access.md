@@ -129,6 +129,9 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   `configure:settings`. The owner role cannot be changed, nobody
   changes their own role's permissions, and nobody switches a
   permission they do not hold (`can_edit_permission`).
+- **Audit:** changes to members, roles and connections are recorded
+  with who made them, and shown in Admin → Audit to roles with
+  `view:audit` ([audit log](observability.md#audit-log)).
 - **Members:** Admin → Members adds a person by email (creating their
   user with a password the admin types, since Werker sends no email),
   changes a role and removes a member: `add_member`,
@@ -151,5 +154,5 @@ Not built yet: instance connections for model and service keys,
 creating a tenant from the web app, public sign-up, managing instance
 admins from the app, inviting members by email, a member changing
 their own password, the boundary check against comparing role names,
-audit events, and a parent tenant field for nested white-label
-tenants.
+the role and permission used on each audit event, and a parent tenant
+field for nested white-label tenants.

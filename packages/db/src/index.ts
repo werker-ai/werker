@@ -160,3 +160,14 @@ export {
 	update_agent,
 	workflow_snapshot,
 } from './workflows.ts';
+
+export {
+	insert_audit_event,
+	insert_instance_audit_event,
+	list_audit_events,
+	list_instance_audit_events,
+	read_sandbox_time,
+	record_audit_event,
+	type AuditFilter,
+	type SandboxTime,
+} from './audit.ts';

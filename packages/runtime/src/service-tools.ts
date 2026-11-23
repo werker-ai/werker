@@ -13,7 +13,11 @@ import {
 } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
 import { adapter_tools } from '@werkerai/rules';
+import * as v from 'valibot';
 import { define_tool } from './tool.ts';
+
+/** A service's reply carries its HTTP status. */
+const with_status = v.looseObject({ status: v.number() });
 
 export type RuntimeConnection = ServiceTransport & {
 	id: string;
@@ -21,13 +25,57 @@ export type RuntimeConnection = ServiceTransport & {
 };
 
 /** Only tenant-scoped rows enter here; tools accept IDs, never endpoints or keys. */
+/** One call a run made to a connected service, for the audit log. */
+export type ServiceCall = {
+	tool: 'connection_request' | 'mcp_call_tool';
+	connection: RuntimeConnection;
+	/** The method and path, or the MCP tool's name. Never a body. */
+	what: string;
+	/** The HTTP status, when the service answered with one. */
+	status: number | null;
+	failed: boolean;
+	duration_ms: number;
+};
+
 export function service_tools(
 	connections: readonly RuntimeConnection[],
 	permits: (name: string) => boolean,
 	git_available: boolean,
 	load: () => Promise<readonly RuntimeConnection[]> = async () =>
 		connections,
+	on_call?: (call: ServiceCall) => void,
 ) {
+	/** Runs a call to a service and reports it, however it ends. */
+	const reported = async <Value>(
+		tool: ServiceCall['tool'],
+		connection: RuntimeConnection,
+		what: string,
+		work: () => Promise<Value>,
+		status_of: (value: Value) => number | null = () => null,
+	) => {
+		const started = Date.now();
+		let status: number | null = null;
+		let failed = true;
+
+		try {
+			const value = await work();
+
+			status = status_of(value);
+			failed = false;
+
+			return value;
+		} finally {
+			on_call?.({
+				tool,
+				connection,
+				what,
+				status,
+				failed,
+				duration_ms: Date.now() - started,
+			});
+		}
+	};
+
 	const find = async (id: string, adapters: readonly string[]) => {
 		const connection = (await load()).find(
 			(item) => item.id === id && adapters.includes(item.adapter),
@@ -88,14 +136,27 @@ export function service_tools(
 		}),
 		structuredOutputSchema: unknown(),
 		callers: ['tools'],
-		execute: async (args, _api, context) =>
-			output(
-				await service_request(
-					await find(args.connection_id, ['github', 'http']),
-					args,
-					context.abortSignal,
+		execute: async (args, _api, context) => {
+			const connection = await find(args.connection_id, [
+				'github',
+				'http',
+			]);
+
+			return output(
+				await reported(
+					'connection_request',
+					connection,
+					`${args.method.toUpperCase()} ${args.path.split('?')[0] ?? ''}`,
+					() =>
+						service_request(connection, args, context.abortSignal),
+					(reply) => {
+						const answered = v.safeParse(with_status, reply);
+
+						return answered.success ? answered.output.status : null;
+					},
 				),
-			),
+			);
+		},
 	});
 
 	const list_mcp = define_tool({
@@ -126,15 +187,20 @@ export function service_tools(
 		}),
 		structuredOutputSchema: unknown(),
 		callers: ['tools'],
-		execute: async (args, _api, context) =>
-			output(
-				await mcp_call_tool(
-					await find(args.connection_id, ['mcp']),
-					args.name,
-					args.arguments,
-					context.abortSignal,
+		execute: async (args, _api, context) => {
+			const connection = await find(args.connection_id, ['mcp']);
+
+			return output(
+				await reported('mcp_call_tool', connection, args.name, () =>
+					mcp_call_tool(
+						connection,
+						args.name,
+						args.arguments,
+						context.abortSignal,
+					),
 				),
-			),
+			);
+		},
 	});
 
 	const git = define_tool({

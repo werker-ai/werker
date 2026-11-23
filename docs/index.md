@@ -25,7 +25,7 @@ runs them. It works end to end at spike quality;
 - [Registry](registry.md)
 - [Factory rooms](factory-rooms.md)
 - [Factory teams implementation plan](factory-teams-plan.md)
-- [Run traces, audit log and telemetry](observability.md)
+- [Audit log, costs, run traces and analytics](observability.md)
 - [Tenancy and access](tenancy-and-access.md)
 - [Executable boundary checks](guardrails.md)
 - [Domain package](../packages/domain/README.md)

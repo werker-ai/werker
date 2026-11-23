@@ -1,3 +1,4 @@
+import { audit_run } from '#lib/server/audit.js';
 import { workflows_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
@@ -85,6 +86,11 @@ export const run_workflow = form(
 			throw failure;
 		}
 
+		await audit_run(membership.tenant_id, run_id, 'run.queued', {
+			model_id,
+			from: 'workflow',
+		});
+
 		redirect(303, `/runs/${run_id}`);
 	},
 );
@@ -108,6 +114,11 @@ export const run_agent = form(
 			if (failure instanceof TypeError) invalid(failure.message);
 			throw failure;
 		}
+
+		await audit_run(membership.tenant_id, run_id, 'run.queued', {
+			model_id,
+			from: 'agent',
+		});
 
 		redirect(303, `/runs/${run_id}`);
 	},

@@ -1057,3 +1057,97 @@ END;
 $$;
 CREATE TRIGGER factory_thread_changed AFTER INSERT OR UPDATE ON factory_threads
   FOR EACH ROW EXECUTE FUNCTION notify_factory_thread_changed();
+
+-- The audit log: what people, the system and agents did. Append-only:
+-- the app role can add and read events, never change or delete them.
+-- `tenant_id` is null for an event of the whole instance (its shared
+-- settings), which the app role writes and reads only through the
+-- functions below.
+CREATE TABLE audit_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid REFERENCES auth.organization(id),
+  at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  -- `thing.what_happened`, from the list in packages/domain/src/audit.ts.
+  action text NOT NULL CHECK (btrim(action) <> ''),
+  source text NOT NULL CHECK (source IN ('user', 'system', 'agent')),
+  -- The person, for a `user` event, and their email as it was then.
+  -- No foreign key: an event outlives its user.
+  actor_user_id uuid,
+  actor_label text,
+  level text NOT NULL DEFAULT 'info' CHECK (level IN ('info', 'warning', 'error')),
+  message text NOT NULL,
+  -- Numbers and short facts, such as a duration. Never a secret.
+  data jsonb NOT NULL DEFAULT '{}'
+);
+CREATE INDEX audit_events_tenant ON audit_events(tenant_id, at DESC, id);
+CREATE INDEX audit_events_action ON audit_events(tenant_id, action, at DESC);
+
+-- The things an event touched, one row each, so everything about one
+-- run, sandbox or connection can be found by its ID.
+CREATE TABLE audit_event_entities (
+  event_id uuid NOT NULL REFERENCES audit_events(id) ON DELETE CASCADE,
+  tenant_id uuid REFERENCES auth.organization(id),
+  entity_type text NOT NULL,
+  entity_id text NOT NULL,
+  label text NOT NULL,
+  entity_role text NOT NULL DEFAULT 'related' CHECK (entity_role IN ('primary', 'related')),
+  PRIMARY KEY (event_id, entity_type, entity_id)
+);
+CREATE INDEX audit_event_entities_entity
+  ON audit_event_entities(tenant_id, entity_type, entity_id);
+
+ALTER TABLE audit_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_event_entities ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON audit_events
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON audit_event_entities
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT ON audit_events, audit_event_entities TO werker_app;
+
+-- Instance events belong to no tenant, so row-level security hides
+-- them from the app role. The web app writes one after checking the
+-- user is an instance admin, and reads them the same way.
+CREATE FUNCTION record_instance_audit_event(event jsonb)
+RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  event_id uuid;
+BEGIN
+  INSERT INTO audit_events
+    (action, source, actor_user_id, actor_label, level, message, data)
+  VALUES (
+    event->>'action', event->>'source',
+    (event->>'actor_user_id')::uuid, event->>'actor_label',
+    coalesce(event->>'level', 'info'), event->>'message',
+    coalesce(event->'data', '{}'::jsonb))
+  RETURNING id INTO event_id;
+
+  INSERT INTO audit_event_entities
+    (event_id, entity_type, entity_id, label, entity_role)
+  SELECT event_id, entity->>'type', entity->>'id', entity->>'label',
+         coalesce(entity->>'role', 'related')
+  FROM jsonb_array_elements(coalesce(event->'entities', '[]'::jsonb)) AS entity;
+
+  RETURN event_id;
+END
+$$;
+REVOKE ALL ON FUNCTION record_instance_audit_event(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION record_instance_audit_event(jsonb) TO werker_app;
+
+CREATE FUNCTION list_instance_audit_events(most integer)
+RETURNS TABLE (event jsonb)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT to_jsonb(e) || jsonb_build_object('entities', coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+      'type', x.entity_type, 'id', x.entity_id,
+      'label', x.label, 'role', x.entity_role))
+    FROM audit_event_entities x WHERE x.event_id = e.id), '[]'::jsonb))
+  FROM audit_events e
+  WHERE e.tenant_id IS NULL
+  ORDER BY e.at DESC, e.id
+  LIMIT most;
+$$;
+REVOKE ALL ON FUNCTION list_instance_audit_events(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION list_instance_audit_events(integer) TO werker_app;

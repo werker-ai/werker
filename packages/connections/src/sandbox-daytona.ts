@@ -269,7 +269,7 @@ export function daytona_adapter(
 	return {
 		key_references: false,
 
-		open({ host, run_id, tenant_id, settings }) {
+		open({ host, run_id, tenant_id, settings, on_change }) {
 			const name = sandbox_name(run_id);
 			let ready: Promise<RemoteSandbox> | undefined;
 
@@ -279,7 +279,10 @@ export function daytona_adapter(
 
 				if (remote && remote.state !== 'started') {
 					await remote.start(start_timeout_seconds);
+					on_change?.('started');
 				}
+
+				const found = remote !== null;
 
 				remote ??= await client
 					.create(
@@ -309,6 +312,8 @@ export function daytona_adapter(
 
 						return existing;
 					});
+
+				if (!found) on_change?.('created');
 
 				const made =
 					await remote.process.executeCommand('mkdir -p /work');
@@ -365,10 +370,12 @@ export function daytona_adapter(
 
 					ready = undefined;
 					await remote.stop();
+					on_change?.('stopped');
 				},
 				async destroy() {
 					await ready?.catch(() => {});
 					await remove_run(client_for(host), run_id);
+					on_change?.('deleted');
 				},
 			};
 
@@ -376,7 +383,11 @@ export function daytona_adapter(
 		},
 
 		async list(host) {
-			const sandboxes: { run_id: string; tenant_id: string }[] = [];
+			const sandboxes: {
+				run_id: string;
+				tenant_id: string;
+				name: string;
+			}[] = [];
 
 			for await (const remote of client_for(host).list({
 				labels: { [scope_label]: prefix },
@@ -385,7 +396,7 @@ export function daytona_adapter(
 				const tenant_id = remote.labels[tenant_label];
 
 				if (run_id && tenant_id && remote.state !== 'destroyed')
-					sandboxes.push({ run_id, tenant_id });
+					sandboxes.push({ run_id, tenant_id, name: remote.name });
 			}
 
 			return { sandboxes, grants: [] };

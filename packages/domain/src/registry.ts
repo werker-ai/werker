@@ -429,6 +429,33 @@ export type ThingId = keyof typeof things;
 
 /** Tables that record what happened; nothing creates them as a part. */
 export const record_tables = {
+	audit_events: {
+		reason:
+			'What people, the system and agents did, written as it happens.',
+		columns: [
+			'id',
+			'tenant_id',
+			'at',
+			'action',
+			'source',
+			'actor_user_id',
+			'actor_label',
+			'level',
+			'message',
+			'data',
+		],
+	},
+	audit_event_entities: {
+		reason: 'The things each audit event touched.',
+		columns: [
+			'event_id',
+			'tenant_id',
+			'entity_type',
+			'entity_id',
+			'label',
+			'entity_role',
+		],
+	},
 	run_events: {
 		reason: 'What a run did, written by the worker.',
 		columns: [

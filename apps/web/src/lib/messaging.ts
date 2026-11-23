@@ -1114,6 +1114,40 @@ export const equipment_copy = {
 		'Discarding makes the next run work the job out again. Editing the role or task also sets it aside.',
 } as const;
 
+export const audit_copy = {
+	tab: 'Audit',
+	description:
+		'What people, Werker and agents did in this tenant, newest first. Nothing here can be changed or deleted.',
+	group: 'Show',
+	all: 'Everything',
+	groups: {
+		connection: 'Connections',
+		member: 'Members',
+		role: 'Roles',
+		instance: 'Instance',
+		run: 'Runs',
+		sandbox: 'Sandboxes',
+		shell: 'Shell commands',
+		service: 'Service calls',
+		mcp: 'MCP calls',
+	},
+	when: 'When',
+	who: 'Who',
+	what: 'What happened',
+	touched: 'Touched',
+	details: 'Details',
+	sources: { user: 'A person', system: 'Werker', agent: 'An agent' },
+	empty: 'Nothing recorded yet.',
+	empty_filtered: 'Nothing recorded for this filter.',
+	more: 'Show older',
+	instance_title: 'Instance',
+	instance_description:
+		'Changes to what the whole instance shares. Only instance admins see these.',
+	about: (label: string) => `Only events touching ${label}`,
+	clear: 'Show everything',
+	table_label: 'Audit events',
+} as const;
+
 export const usage_copy = {
 	tab: 'Usage',
 	description:

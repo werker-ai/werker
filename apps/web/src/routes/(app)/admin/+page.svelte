@@ -9,6 +9,7 @@
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
+	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
@@ -28,6 +29,7 @@
 	import { failure_message } from '#lib/failure-message.js';
 	import {
 		admin_copy,
+		audit_copy,
 		product,
 		sandboxes_copy,
 		usage_copy,
@@ -70,6 +72,7 @@
 		'models',
 		'roles',
 		'usage',
+		'audit',
 		'sandboxes',
 	];
 
@@ -300,6 +303,7 @@
 			<Tabs.Trigger value="models">{admin_copy.models}</Tabs.Trigger>
 			<Tabs.Trigger value="roles">{admin_copy.roles}</Tabs.Trigger>
 			<Tabs.Trigger value="usage">{usage_copy.tab}</Tabs.Trigger>
+			<Tabs.Trigger value="audit">{audit_copy.tab}</Tabs.Trigger>
 			{#if instance}
 				<Tabs.Trigger value="sandboxes"
 					>{sandboxes_copy.tab}</Tabs.Trigger
@@ -484,6 +488,12 @@
 		<Tabs.Content value="usage">
 			{#if tab === 'usage'}
 				<UsagePanel />
+			{/if}
+		</Tabs.Content>
+
+		<Tabs.Content value="audit">
+			{#if tab === 'audit'}
+				<AuditPanel />
 			{/if}
 		</Tabs.Content>
 
