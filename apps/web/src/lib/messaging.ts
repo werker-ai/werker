@@ -581,9 +581,16 @@ export const setup_copy = {
 } as const;
 
 export const connection_copy = {
-	search: 'Search connections and services',
-	category: 'Filter by category',
-	all: 'All',
+	search: 'Search connections',
+	category: 'Category',
+	status: 'Status',
+	add: 'Add connection',
+	pick_description: 'Choose a service to connect.',
+	pick_placeholder: 'Search services…',
+	pick_none: 'No service matches.',
+	palette: 'Connect a service…',
+	palette_heading: 'Connections',
+	palette_keywords: ['connectors', 'connections', 'integrations'],
 	categories: {
 		models: 'Models',
 		code: 'Code',
@@ -607,17 +614,12 @@ export const connection_copy = {
 		mcp: 'Agents can discover and call this server’s tools.',
 	},
 	connected_heading: 'Connected',
-	available_heading: 'Add a connection',
-	connect: 'Connect',
-	connect_another: 'Add another',
 	connect_service: (name: string) => `Connect ${name}`,
-	connect_another_service: (name: string) =>
-		`Add another ${name} connection`,
 	manage_service: (name: string) => `Manage ${name}`,
 	reconnect: 'Reconnect',
 	in_use: (count: number) =>
 		count === 1 ? 'Connected' : `${count} connected`,
-	no_match: 'No connections or services match.',
+	no_match: 'No connections match.',
 	clear_filters: 'Clear search and filters',
 	none_connected:
 		'Nothing connected yet. Start with a model provider so runs have a model to use.',

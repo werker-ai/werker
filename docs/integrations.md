@@ -38,11 +38,12 @@ variables. The existing `pnpm connect` command remains available for
 operator setup, but using the web app should not require a shell or
 `.env` edit.
 
-**Admin → Connections** lists the tenant's connections above a
-catalogue of services, with one search and category filter for both.
-The flow is:
+**Admin → Connections** lists the tenant's connections, with a search
+and filters by category and status. The flow is:
 
-1. Find a service in the catalogue and choose **Connect**.
+1. Choose **Add connection** and pick a service from the searchable
+   catalogue. An admin can also open the command palette (Ctrl K) from
+   any page and choose **Connect a service…** for the same catalogue.
 2. Enter the key or token in the private form, not in a conversation.
    A listed service supplies its own endpoint and authentication, so
    its form asks only for a name and a credential.

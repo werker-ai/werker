@@ -354,26 +354,36 @@ export function service_for(
 	);
 }
 
-/** Whether an entry matches every word of a search, by name, description or category. */
-export function service_matches(
-	entry: ServiceEntry,
-	query: string,
-): boolean {
+/** The words a search for an entry matches: name, description, ID, category and access. */
+export function service_keywords(entry: ServiceEntry): string[] {
 	const text = service_text(entry);
 
-	const haystack = [
+	return [
 		text.name,
 		text.description,
 		entry.id,
 		connection_copy.categories[entry.category],
 		...entry.access.map((access) => connection_copy.access[access]),
-	]
-		.join(' ')
-		.toLowerCase();
+	];
+}
 
-	return query
+/**
+ * A `Command` filter that keeps an item when its value or keywords
+ * contain every word of the search. The default filter is fuzzy, so
+ * "slack" also matched GitHub's description letter by letter.
+ */
+export function words_filter(
+	value: string,
+	search: string,
+	keywords: readonly string[] = [],
+): number {
+	const haystack = [value, ...keywords].join(' ').toLowerCase();
+
+	return search
 		.toLowerCase()
 		.split(/\s+/)
 		.filter(Boolean)
-		.every((word) => haystack.includes(word));
+		.every((word) => haystack.includes(word))
+		? 1
+		: 0;
 }

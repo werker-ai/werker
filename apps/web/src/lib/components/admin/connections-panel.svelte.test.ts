@@ -6,7 +6,7 @@ import {
 import type { ConnectionSummary } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import ConnectionsPanel from './connections-panel.svelte';
 
 // The connect dialog renders the real form, so the remote form needs
@@ -143,7 +143,7 @@ test('requires confirmation before disconnecting and shows active-run failures',
 	expect(delete_connection).toHaveBeenCalledWith('connection');
 });
 
-test('read-only viewers see metadata and status without the catalogue or management actions', async () => {
+test('read-only viewers see metadata and status without Add connection or management actions', async () => {
 	vi.mocked(get_connection_adapters).mockResolvedValue({
 		adapters: ['openai'],
 		can_create: false,
@@ -157,10 +157,7 @@ test('read-only viewers see metadata and status without the catalogue or managem
 		.element(page.getByText('Not tested', { exact: true }))
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('heading', { name: 'Add a connection' }))
-		.not.toBeInTheDocument();
-	await expect
-		.element(page.getByRole('button', { name: 'Connect Slack' }))
+		.element(page.getByRole('button', { name: 'Add connection' }))
 		.not.toBeInTheDocument();
 	await expect
 		.element(page.getByRole('button', { name: 'Test connection' }))
@@ -208,12 +205,23 @@ test('a saved check failure offers reconnecting, which opens that service with i
 		.not.toBeInTheDocument();
 });
 
-test('the catalogue connects a service through its own dialog', async () => {
+test('Add connection opens a searchable picker that connects a service through its own dialog', async () => {
 	await render(ConnectionsPanel, { connections: [] });
 	await expect
 		.element(page.getByText(/Nothing connected yet/))
 		.toBeVisible();
-	await page.getByRole('button', { name: 'Connect Linear' }).click();
+	await expect
+		.element(page.getByRole('option', { name: /Linear/ }))
+		.not.toBeInTheDocument();
+	await page
+		.getByRole('button', { name: 'Add connection' })
+		.first()
+		.click();
+	await page.getByPlaceholder('Search services…').fill('linear');
+	await expect
+		.element(page.getByRole('option', { name: /Discord/ }))
+		.not.toBeInTheDocument();
+	await page.getByRole('option', { name: /Linear/ }).click();
 	await expect
 		.element(page.getByRole('dialog', { name: 'Connect Linear' }))
 		.toBeVisible();
@@ -227,57 +235,65 @@ test('the catalogue connects a service through its own dialog', async () => {
 	await expect.element(page.getByLabelText('API key')).toBeVisible();
 });
 
-test('a connected service is marked and offers another connection', async () => {
+test('the picker marks a service that is already connected', async () => {
 	await render(ConnectionsPanel, { connections: [slack] });
+	await page.getByRole('button', { name: 'Add connection' }).click();
 	await expect
-		.element(
-			page.getByRole('button', {
-				name: 'Add another Slack connection',
-			}),
-		)
+		.element(page.getByRole('option', { name: /Slack.*Connected/ }))
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('button', { name: 'Connect Discord' }))
+		.element(page.getByRole('option', { name: /Discord/ }))
 		.toBeVisible();
+	await expect
+		.element(page.getByRole('option', { name: /Discord.*Connected/ }))
+		.not.toBeInTheDocument();
 });
 
-test('search and category narrow connections and the catalogue together', async () => {
+test('search, category and status narrow the connections', async () => {
 	await render(ConnectionsPanel, {
-		connections: [connection, slack],
+		connections: [
+			connection,
+			{ ...slack, check_error: 'Credentials were rejected.' },
+		],
 	});
-	await page
-		.getByRole('searchbox', {
-			name: 'Search connections and services',
-		})
-		.fill('slack');
+
+	const search = page.getByRole('searchbox', {
+		name: 'Search connections',
+	});
+
+	await search.fill('slack');
 	await expect
 		.element(page.getByText('Team chat', { exact: true }))
 		.toBeVisible();
 	await expect
 		.element(page.getByText('Source repositories', { exact: true }))
 		.not.toBeInTheDocument();
+	await search.fill('no such service');
 	await expect
-		.element(page.getByRole('button', { name: 'Connect Discord' }))
-		.not.toBeInTheDocument();
-	await page
-		.getByRole('searchbox', {
-			name: 'Search connections and services',
-		})
-		.fill('no such service');
-	await expect
-		.element(page.getByText('No connections or services match.'))
+		.element(page.getByText('No connections match.'))
 		.toBeVisible();
 	await page
 		.getByRole('button', { name: 'Clear search and filters' })
 		.click();
-	await page.getByRole('radio', { name: 'Docs' }).click();
+	await page.getByRole('button', { name: 'Category' }).click();
+	await page.getByRole('menuitemcheckbox', { name: /Code/ }).click();
 	await expect
-		.element(page.getByRole('button', { name: 'Connect Context7' }))
+		.element(page.getByText('Source repositories', { exact: true }))
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('button', { name: 'Connect Discord' }))
+		.element(page.getByText('Team chat', { exact: true }))
 		.not.toBeInTheDocument();
+	await userEvent.keyboard('{Escape}');
+	await page.getByRole('button', { name: /Category/ }).click();
+	await page.getByRole('menuitem', { name: 'Show all' }).click();
+	await page.getByRole('button', { name: 'Status' }).click();
+	await page
+		.getByRole('menuitemcheckbox', { name: /Needs attention/ })
+		.click();
 	await expect
 		.element(page.getByText('Team chat', { exact: true }))
+		.toBeVisible();
+	await expect
+		.element(page.getByText('Source repositories', { exact: true }))
 		.not.toBeInTheDocument();
 });

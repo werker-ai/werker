@@ -1,21 +1,23 @@
 <script lang="ts">
 	import ConnectionDialog from '#lib/components/admin/connection-dialog.svelte';
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
+	import ServicePicker from '#lib/components/admin/service-picker.svelte';
+	import ColumnFilter from '#lib/components/data-table/column-filter.svelte';
 	import ConfirmAction from '#lib/components/data-table/confirm-action.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
 	import RowMenu from '#lib/components/data-table/row-menu.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import {
 		service_catalog,
 		service_categories,
 		service_for,
-		service_matches,
 		service_text,
+		words_filter,
 		type ServiceEntry,
 	} from '#lib/connection-catalog.js';
 	import {
@@ -29,7 +31,6 @@
 		connection_copy,
 		table_copy,
 	} from '#lib/messaging.js';
-	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlugIcon from '@lucide/svelte/icons/plug';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -40,8 +41,8 @@
 	import { toast } from 'svelte-sonner';
 
 	/**
-	 * A tenant's connections above the catalogue of services it can
-	 * connect. One search and category filter narrows both.
+	 * A tenant's connections, with a search and filters by category and
+	 * status. Add connection opens the service catalogue as a picker.
 	 */
 	let { connections }: { connections: readonly ConnectionSummary[] } =
 		$props();
@@ -50,53 +51,102 @@
 	const catalog = $derived(service_catalog(access.adapters));
 
 	let query = $state('');
-	let category = $state('all');
+	let categories = $state<string[]>([]);
+	let statuses = $state<string[]>([]);
+	let picking = $state(false);
 
-	const in_category = (entry: ServiceEntry) =>
-		category === 'all' || entry.category === category;
+	function status(connection: ConnectionSummary) {
+		if (connection.check_error) return connection_copy.failed;
+
+		if (connection.checked_at) return connection_copy.connected;
+
+		return connection_copy.unchecked;
+	}
 
 	const words = $derived(
 		query.toLowerCase().split(/\s+/).filter(Boolean),
 	);
 
 	const rows = $derived(
-		connections.map((connection) => ({
-			connection,
-			entry: service_for(connection, catalog),
-		})),
+		connections.map((connection) => {
+			const entry = service_for(connection, catalog);
+
+			return {
+				connection,
+				entry,
+				category: connection_copy.categories[entry.category],
+				status: status(connection),
+			};
+		}),
 	);
 
 	const shown_rows = $derived(
-		rows.filter(({ connection, entry }) => {
-			const own =
-				`${connection.name} ${connection.base_url ?? ''}`.toLowerCase();
+		rows.filter((row) => {
+			const text = service_text(row.entry);
+
+			const haystack = [
+				row.connection.name,
+				row.connection.base_url ?? '',
+				text.name,
+				text.description,
+				row.category,
+				row.status,
+			]
+				.join(' ')
+				.toLowerCase();
 
 			return (
-				in_category(entry) &&
-				(service_matches(entry, query) ||
-					words.every((word) => own.includes(word)))
+				(categories.length === 0 ||
+					categories.includes(row.category)) &&
+				(statuses.length === 0 || statuses.includes(row.status)) &&
+				words.every((word) => haystack.includes(word))
 			);
 		}),
 	);
 
-	const groups = $derived(
-		service_categories
-			.map((name) => ({
-				name,
-				entries: catalog.filter(
-					(entry) =>
-						entry.category === name &&
-						in_category(entry) &&
-						service_matches(entry, query),
-				),
-			}))
-			.filter((group) => group.entries.length > 0),
+	/** Each value some connection has, in the given order, with its count. */
+	const options = (
+		values: readonly string[],
+		order: readonly string[],
+	) =>
+		order.flatMap((value) => {
+			const count = values.filter((other) => other === value).length;
+
+			return count > 0 ? [{ value, count }] : [];
+		});
+
+	const category_options = $derived(
+		options(
+			rows.map((row) => row.category),
+			service_categories.map(
+				(name) => connection_copy.categories[name],
+			),
+		),
 	);
 
-	const filtered = $derived(words.length > 0 || category !== 'all');
+	const status_options = $derived(
+		options(
+			rows.map((row) => row.status),
+			[
+				connection_copy.failed,
+				connection_copy.unchecked,
+				connection_copy.connected,
+			],
+		),
+	);
 
-	const count = (entry: ServiceEntry) =>
-		rows.filter((row) => row.entry.id === entry.id).length;
+	const filtered = $derived(
+		words.length > 0 || categories.length > 0 || statuses.length > 0,
+	);
+
+	/** How many connections each catalogue entry has, by entry ID. */
+	const connected = $derived(
+		rows.reduce<Record<string, number>>((counts, row) => {
+			counts[row.entry.id] = (counts[row.entry.id] ?? 0) + 1;
+
+			return counts;
+		}, {}),
+	);
 
 	/** The service being connected, or the connection being edited. */
 	let dialog = $state<{
@@ -112,14 +162,6 @@
 	let results = $state<Record<string, ConnectionCheck>>({});
 	let problem = $state<string | null>(null);
 	let confirming = $state<RowAction>();
-
-	function status(connection: ConnectionSummary) {
-		if (connection.check_error) return connection_copy.failed;
-
-		if (connection.checked_at) return connection_copy.connected;
-
-		return connection_copy.unchecked;
-	}
 
 	function status_variant(
 		connection: ConnectionSummary,
@@ -248,7 +290,8 @@
 
 	function clear_filters() {
 		query = '';
-		category = 'all';
+		categories = [];
+		statuses = [];
 	}
 </script>
 
@@ -270,28 +313,32 @@
 			class="h-8 pl-8"
 		/>
 	</div>
-	<ToggleGroup.Root
-		type="single"
-		variant="outline"
-		size="sm"
-		spacing={1}
-		class="flex-wrap"
-		aria-label={connection_copy.category}
-		value={category}
-		onValueChange={(value) => {
-			// Pressing the active filter again would clear it; fall back to all.
-			category = value || 'all';
-		}}
-	>
-		<ToggleGroup.Item value="all">
-			{connection_copy.all}
-		</ToggleGroup.Item>
-		{#each service_categories as name (name)}
-			<ToggleGroup.Item value={name}>
-				{connection_copy.categories[name]}
-			</ToggleGroup.Item>
-		{/each}
-	</ToggleGroup.Root>
+	{#if category_options.length > 1}
+		<ColumnFilter
+			label={connection_copy.category}
+			options={category_options}
+			chosen={categories}
+			onchange={(chosen) => (categories = chosen)}
+		/>
+	{/if}
+	{#if status_options.length > 1}
+		<ColumnFilter
+			label={connection_copy.status}
+			options={status_options}
+			chosen={statuses}
+			onchange={(chosen) => (statuses = chosen)}
+		/>
+	{/if}
+	{#if access.can_create}
+		<Button
+			size="sm"
+			class="ms-auto"
+			onclick={() => (picking = true)}
+		>
+			<PlusIcon aria-hidden="true" />
+			{connection_copy.add}
+		</Button>
+	{/if}
 </div>
 
 {#if problem}
@@ -315,6 +362,14 @@
 						: connection_copy.none_connected_viewer}
 				</Empty.Description>
 			</Empty.Header>
+			{#if access.can_create}
+				<Empty.Content>
+					<Button size="sm" onclick={() => (picking = true)}>
+						<PlusIcon aria-hidden="true" />
+						{connection_copy.add}
+					</Button>
+				</Empty.Content>
+			{/if}
 		</Empty.Root>
 	</div>
 {/if}
@@ -433,72 +488,7 @@
 	</section>
 {/if}
 
-{#if access.can_create && groups.length > 0}
-	<section class="grid gap-4" aria-labelledby="connections-available">
-		<h3 id="connections-available" class="text-sm font-medium">
-			{connection_copy.available_heading}
-		</h3>
-		{#each groups as group (group.name)}
-			<div class="grid gap-2">
-				<h4 class="text-xs font-medium text-muted-foreground">
-					{connection_copy.categories[group.name]}
-				</h4>
-				<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{#each group.entries as entry (entry.id)}
-						{@const text = service_text(entry)}
-						{@const connected = count(entry)}
-						<li
-							class="flex flex-col gap-3 rounded-xl border bg-card p-4"
-						>
-							<div class="flex items-center gap-3">
-								<ServiceLogo {entry} />
-								<div class="grid min-w-0 flex-1 gap-1">
-									<p class="truncate font-medium">
-										{text.name}
-									</p>
-									<div class="flex flex-wrap gap-1">
-										{#each entry.access as kind (kind)}
-											<Badge variant="outline">
-												{connection_copy.access[kind]}
-											</Badge>
-										{/each}
-										{#if connected > 0}
-											<Badge variant="secondary">
-												<CheckIcon aria-hidden="true" />
-												{connection_copy.in_use(connected)}
-											</Badge>
-										{/if}
-									</div>
-								</div>
-							</div>
-							<p class="flex-1 text-sm text-muted-foreground">
-								{text.description}
-							</p>
-							<Button
-								variant="outline"
-								size="sm"
-								class="self-start"
-								aria-label={connected > 0
-									? connection_copy.connect_another_service(text.name)
-									: connection_copy.connect_service(text.name)}
-								onclick={() => {
-									dialog = { entry };
-								}}
-							>
-								<PlusIcon aria-hidden="true" />
-								{connected > 0
-									? connection_copy.connect_another
-									: connection_copy.connect}
-							</Button>
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/each}
-	</section>
-{/if}
-
-{#if filtered && shown_rows.length === 0 && (groups.length === 0 || !access.can_create)}
+{#if filtered && shown_rows.length === 0}
 	<div class="rounded-xl border bg-card">
 		<Empty.Root>
 			<Empty.Header>
@@ -519,5 +509,25 @@
 {/if}
 
 <ConfirmAction bind:confirming />
+
+<Command.Dialog
+	bind:open={picking}
+	title={connection_copy.add}
+	description={connection_copy.pick_description}
+	filter={words_filter}
+>
+	<Command.Input placeholder={connection_copy.pick_placeholder} />
+	<Command.List class="max-h-[60dvh]">
+		<Command.Empty>{connection_copy.pick_none}</Command.Empty>
+		<ServicePicker
+			{catalog}
+			{connected}
+			onpick={(entry) => {
+				picking = false;
+				dialog = { entry };
+			}}
+		/>
+	</Command.List>
+</Command.Dialog>
 
 <ConnectionDialog bind:target={dialog} />

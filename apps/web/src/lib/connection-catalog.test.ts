@@ -4,8 +4,9 @@ import { expect, test } from 'vitest';
 import {
 	service_catalog,
 	service_for,
-	service_matches,
+	service_keywords,
 	service_text,
+	words_filter,
 } from './connection-catalog.js';
 import {
 	connection_schema,
@@ -116,9 +117,14 @@ test('an adapter outside the catalogue is shown as a model provider by its ID', 
 });
 
 test('search matches every word across name, description, category and access', () => {
-	expect(service_matches(entry('slack'), 'slack')).toBe(true);
-	expect(service_matches(entry('slack'), 'MESSAGING api')).toBe(true);
-	expect(service_matches(entry('slack'), 'slack mcp')).toBe(false);
-	expect(service_matches(entry('linear'), 'issues')).toBe(true);
-	expect(service_matches(entry('linear'), '')).toBe(true);
+	const matches = (id: string, search: string) =>
+		words_filter(id, search, service_keywords(entry(id)));
+
+	expect(matches('slack', 'slack')).toBe(1);
+	expect(matches('slack', 'MESSAGING api')).toBe(1);
+	expect(matches('slack', 'slack mcp')).toBe(0);
+	expect(matches('linear', 'issues')).toBe(1);
+	expect(matches('linear', '')).toBe(1);
+	// Not fuzzy: GitHub's description has the letters of "slack" in order.
+	expect(matches('github', 'slack')).toBe(0);
 });
