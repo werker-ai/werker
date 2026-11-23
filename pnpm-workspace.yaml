@@ -29,6 +29,8 @@ catalog:
   '@earendil-works/pi-codemode': 1.5.0
   '@earendil-works/pi-durable': 1.5.0
   '@earendil-works/pi-schema': 1.5.0
+  # Hosted sandboxes (packages/connections only)
+  '@daytona/sdk': 2.1.0
   # UI primitives copied from shadcn-svelte (apps/web/src/lib/components/ui)
   bits-ui: 2.20.6
   '@internationalized/date': 3.12.4

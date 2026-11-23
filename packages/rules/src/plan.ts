@@ -249,6 +249,12 @@ function missing_for(
 	)
 		return 'network';
 
+	if (
+		need.ability === 'provider_api' &&
+		facts.sandbox?.key_references === false
+	)
+		return 'keys';
+
 	if (need.ability === 'web') {
 		const sandbox = facts.sandbox;
 
@@ -271,8 +277,14 @@ function missing_for(
 		if (!connected) return 'connection';
 
 		// Git also needs the sandbox and its network.
-		if (!ready.includes(need.ability))
-			return facts.sandbox ? 'network' : 'sandbox';
+		if (!ready.includes(need.ability)) {
+			if (!facts.sandbox) return 'sandbox';
+
+			return facts.sandbox.network === 'gateway' &&
+				facts.sandbox.key_references === false
+				? 'keys'
+				: 'network';
+		}
 	}
 
 	return undefined;

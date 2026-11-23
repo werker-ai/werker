@@ -1,3 +1,15 @@
+/** The sandbox adapters an instance can run its sandboxes with. */
+export const sandbox_adapter_names = [
+	'docker-gvisor',
+	'daytona',
+] as const;
+
+/** Where Daytona sandboxes run: its one API address. */
+export const daytona_api_url = 'https://app.daytona.io/api';
+
+export type SandboxAdapterName =
+	(typeof sandbox_adapter_names)[number];
+
 /**
  * What the whole instance shares, set by an instance admin: how many
  * runs go at once, and every run's sandbox.
@@ -7,7 +19,12 @@ export type InstanceSettings = {
 	worker_concurrency: number;
 	/** Running-runs cap per tenant; null for none. */
 	default_tenant_run_limit: number | null;
-	/** Docker host with gVisor, such as ssh://user@box; null: no sandboxes. */
+	/** What runs the sandboxes: a Docker host with gVisor, or Daytona. */
+	sandbox_adapter: SandboxAdapterName;
+	/**
+	 * Where they run; null: no sandboxes. A Docker host such as
+	 * ssh://user@box, or Daytona's API URL.
+	 */
 	sandbox_host: string | null;
 	sandbox_image: string;
 	/** Per sandbox; null for no limit. */
@@ -21,6 +38,13 @@ export type InstanceSettings = {
 	/** `none`: no network. `gateway`: only to the allowed hosts. */
 	sandbox_network: 'none' | 'gateway';
 	sandbox_allowed_hosts: string[];
+};
+
+/** The saved settings as read back: never the sandbox key itself. */
+export type InstanceSettingsView = InstanceSettings & {
+	host_check: SandboxHostCheck;
+	/** Whether a sandbox provider API key is stored. */
+	sandbox_key_set: boolean;
 };
 
 /** The sandbox host's size, from the workers' last check of it. */

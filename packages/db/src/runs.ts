@@ -1,5 +1,6 @@
 import type {
 	InstanceSettings,
+	InstanceSettingsView,
 	RunDetail,
 	RunEvent,
 	RunEventData,
@@ -7,7 +8,6 @@ import type {
 	RunPause,
 	PlanReport,
 	RunSummary,
-	SandboxHostCheck,
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
@@ -487,10 +487,9 @@ export type { InstanceSettings } from '@werkerai/domain';
 
 /** The instance's operator-set settings. */
 export async function read_instance_settings(db: Db) {
-	const { rows } = await db.query<
-		InstanceSettings & { host_check: SandboxHostCheck }
-	>(
+	const { rows } = await db.query<InstanceSettingsView>(
 		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_host,
+		        sandbox_adapter, sandbox_key IS NOT NULL AS sandbox_key_set,
 		        sandbox_image, sandbox_memory_mb, sandbox_cpus,
 		        sandbox_pids_limit, sandbox_max_running, sandbox_stop_waiting,
 		        sandbox_network, sandbox_allowed_hosts,
@@ -515,9 +514,24 @@ export async function read_instance_settings(db: Db) {
  */
 export async function update_instance_settings(
 	db: Db,
-	change: Partial<InstanceSettings>,
+	change: Partial<InstanceSettings> & {
+		/** The sealed sandbox provider key; null removes it. */
+		sandbox_key?: string | null;
+	},
 ) {
 	await db.query('SELECT update_instance_settings($1)', [change]);
+}
+
+/**
+ * The sandbox provider's API key as stored: sealed, so only a holder
+ * of the master key (a worker) can open it. Null when none is stored.
+ */
+export async function read_sandbox_key(db: Db) {
+	const { rows } = await db.query<{ sandbox_key: string | null }>(
+		'SELECT sandbox_key FROM instance_settings',
+	);
+
+	return rows[0]?.sandbox_key ?? null;
 }
 
 /** Records what a worker found when it checked the sandbox host. */

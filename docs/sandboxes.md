@@ -1,14 +1,22 @@
 ---
 title: Sandboxes
 aliases:
-  [sandbox adapters, gvisor, microvm, firecracker, microsandbox]
+  [
+    sandbox adapters,
+    gvisor,
+    daytona,
+    microvm,
+    firecracker,
+    microsandbox,
+  ]
 ---
 
 # Sandboxes
 
-Where agent code runs. The Docker with gVisor adapter is built (see
-[what's built](#whats-built-docker-with-gvisor)); the rest is planned
-design.
+Where agent code runs. Two adapters are built:
+[Docker with gVisor](#whats-built-docker-with-gvisor) on the
+operator's own host, and [Daytona](#whats-built-daytona-hosted), which
+hosts the sandboxes. The rest is planned design.
 
 ## Why sandbox
 
@@ -160,7 +168,82 @@ value of at least 1024 on this 4-CPU host.
   create about 1.3 s, each command about 0.9 s. A worker on the
   sandbox host avoids the network round trips.
 
+## What's built: Daytona (hosted)
+
+Added 2026-11-23 and run on Daytona the same day with
+`pnpm eval:generation` (results file
+`generation-2026-11-23T18-56-17-746Z.json`, model `gpt-5.6-luna`),
+image `node:22-alpine`, network `none`:
+
+- 8 cases needed a shell. 5 passed: `poem-word-count`,
+  `tested-function`, `prime-squares-chart`, `sales-bar-chart` and
+  `access-log-report`.
+- 11 files were copied out of sandboxes across 7 runs.
+- Afterwards the Daytona account held no sandboxes: every one was
+  deleted.
+- `word-frequency-pipeline` failed because the image has no `python3`.
+- `team-salaries` failed ("the shell tool was interrupted twice") and
+  `cli-three-files` finished but kept no files. Both runs were claimed
+  again mid-step. The worker was running under `node --watch` and its
+  source files were saved between 18:57:41 and 18:58:48, which
+  restarts it. That is the likely cause; the adapter was not shown to
+  be at fault, and it was not ruled out.
+
+Not run on Daytona yet: the allowed-sites network (every case that
+needs `web` was skipped), CPU and memory limits, and stopping and
+restarting the sandbox of a run that waits for input.
+
+- **Adapter** `daytona`
+  (`packages/connections/src/sandbox-daytona.ts`) through
+  `@daytona/sdk` 2.1.0, using its `v0` client: the API at
+  `https://app.daytona.io/api` that existing Daytona API keys work
+  with. The SDK's README calls 2.x alpha.
+- **Choosing it:** Admin → Sandboxes → "Sandboxes run on" → Daytona,
+  then paste a Daytona API key. `instance_settings.sandbox_adapter`
+  holds the choice; `sandbox_host` holds Daytona's API address when
+  Daytona is on and stays what turns sandboxes on.
+- **The key** is sealed by the web app to the install's public key
+  (`instance_settings.sandbox_key`, context
+  `werker-secret:instance:sandbox-key`). Only a worker can open it,
+  and it is never shown again. Saving a key or changing the adapter
+  makes workers check again within 30 seconds; the check lists
+  sandboxes, so it passes only with a working key.
+- **One sandbox per run**, named `werker-run-<run id>` and labelled
+  with the run and tenant, created from the image setting on the run's
+  first command. A restarted worker finds it by name and starts it if
+  it was stopped.
+- **It never stops on its own** (`autoStopInterval: 0`), so a long
+  command is not cut off. The worker stops and deletes it and the
+  sweep removes leftovers. If every worker stays down, sandboxes keep
+  running, and costing, until deleted in Daytona.
+- **Commands:** Daytona returns one output stream, so each command
+  runs inside a wrapper that reports its exit code, stdout and stderr
+  separately. Command and wrapper are sent as base64. A stopped run
+  stops waiting for its command; Daytona has no cancel, so the command
+  itself ends when the sandbox is deleted.
+- **Limits:** CPUs and memory round up to whole CPUs and whole GiB
+  (Daytona's units). The process limit is not applied. Empty limits
+  leave Daytona's defaults.
+- **Network:** `none` is Daytona's `networkBlockAll`. `gateway` with
+  allowed sites becomes Daytona's `domainAllowList` (`.example.com` is
+  sent as `example.com` and `*.example.com`); with no sites it blocks
+  everything. Daytona's
+  [network limits](https://www.daytona.io/docs/en/network-limits/) say
+  that on tiers 1 and 2 the organisation's own restrictions apply and
+  a sandbox's setting cannot override them.
+- **No gateway, so no key references:** a Daytona sandbox cannot reach
+  the gateway. It gets no provider keys and no Git through the
+  gateway, `github_git` is not offered, and a plan that needs
+  `provider_api` or Git waits with the reason `keys`.
+- **Not built for Daytona:** choosing a region (the organisation's
+  default is used), a self-hosted Daytona address, Daytona's newer
+  `v2` API, and sizing "how many fit" (Daytona has no host to size).
+- **Image:** the wrapper needs `sh`, `base64`, `mktemp`, `head` and
+  `tr`. The default `node:22-alpine` has them.
+
 ## Network and key references: the gateway
+
+Docker with gVisor only.
 
 With `sandbox_network = gateway`:
 
@@ -200,12 +283,11 @@ token got 403, and no key was in the sandbox's environment.
 
 ## Sweep
 
-On start and every 10 minutes, a worker lists sandboxes on every
-sandbox host (`sandbox_hosts()`, the one cross-tenant read: host URLs
-only) and removes those whose run is finished or gone, with their
-grants. A run waiting for input (`needs_input`) keeps its sandbox: its
-files are the work so far. Tested by planting a sandbox labelled with
-a finished run.
+On start and every 10 minutes, a worker lists sandboxes on the
+instance's sandbox host or Daytona account and removes those whose run
+is finished or gone, with their grants. A run waiting for input
+(`needs_input`) keeps its sandbox: its files are the work so far.
+Tested by planting a sandbox labelled with a finished run.
 
 ## Files out of the sandbox
 
@@ -271,6 +353,6 @@ another tenant, and cleanup when review ends.
 
 ## Not built
 
-Other adapters (microsandbox, hosted), installing microsandbox,
+Other adapters (microsandbox, E2B), installing microsandbox,
 per-tenant allowlists, and recording gateway requests in the audit
 log.

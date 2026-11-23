@@ -395,6 +395,27 @@ export const sandboxes_copy = {
 	host_description:
 		'A Docker host with gVisor where sandboxes run. Leave empty for no sandboxes: runs then have no shell and keep no files.',
 	host_placeholder: 'ssh://user@host',
+	where: 'Where sandboxes run',
+	where_description:
+		'Your own Docker host with gVisor, or Daytona, which hosts them for you. With neither set up, runs have no shell and keep no files.',
+	adapter: 'Sandboxes run on',
+	adapter_docker: 'A Docker host with gVisor',
+	adapter_daytona: 'Daytona (hosted)',
+	daytona_on: 'Use Daytona for sandboxes',
+	daytona_on_hint:
+		'Off: runs have no shell and keep no files. Daytona charges your Daytona account for the sandboxes.',
+	daytona_key: 'Daytona API key',
+	daytona_key_saved: 'A key is saved. Paste a new one to replace it.',
+	daytona_key_missing: 'No key is saved yet: sandboxes cannot start.',
+	daytona_key_hint:
+		'Stored encrypted. Only workers can read it; it is never shown again.',
+	daytona_key_save: 'Save key',
+	daytona_key_remove: 'Remove key',
+	daytona_ok: 'Daytona accepted the key',
+	daytona_limits:
+		'On Daytona, CPUs and memory round up to whole CPUs and whole GB, the process limit is not applied, and sandboxes cannot use saved keys or Git. The first sandbox from a new image takes longer while Daytona pulls it.',
+	daytona_network_description:
+		'Daytona enforces the allowed sites itself. On Daytona’s lower account tiers its own network limits apply instead.',
 	host_size: (cpus: number, memory_gb: string) =>
 		`${cpus} CPUs · ${memory_gb} GB memory`,
 	host_checking:
@@ -1063,6 +1084,8 @@ export const plan_copy = {
 		network: () => `The sandbox has no network. ${sandbox_admin}`,
 		hosts: () =>
 			`The sandbox network does not allow all of these sites. ${sandbox_admin}`,
+		keys: () =>
+			`Sandboxes on Daytona cannot use saved keys or Git. That needs a Docker host. ${sandbox_admin}`,
 		classifier: () =>
 			'No classifier is connected. Connect OpenAI or TypeSafe in Admin, under Connections.',
 		connection: (need: NeedState) =>

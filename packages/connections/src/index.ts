@@ -36,9 +36,11 @@ export {
 export {
 	docker_gvisor,
 	sandbox_adapters,
+	sandbox_key_context,
 	type Sandbox,
 	type SandboxAdapter,
 	type SandboxGrant,
+	type SandboxHost,
 	type SandboxSettings,
 	type ShellResult,
 } from './sandbox.ts';

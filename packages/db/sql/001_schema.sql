@@ -185,9 +185,17 @@ CREATE TABLE instance_settings (
 	sandbox_network text NOT NULL DEFAULT 'none'
 		CHECK (sandbox_network IN ('none', 'gateway')),
 	sandbox_allowed_hosts text[] NOT NULL DEFAULT '{}',
+	-- What runs the sandboxes: a Docker host with gVisor, or Daytona
+	-- (hosted).
+	sandbox_adapter text NOT NULL DEFAULT 'docker-gvisor'
+		CHECK (sandbox_adapter IN ('docker-gvisor', 'daytona')),
 	-- Where every run's sandbox runs: a Docker host with gVisor, such as
-	-- ssh://user@box. Null: runs have no sandbox (no shell or files).
+	-- ssh://user@box, or Daytona's API URL. Null: runs have no sandbox
+	-- (no shell or files).
 	sandbox_host text CHECK (btrim(sandbox_host) <> ''),
+	-- The sandbox provider's API key, sealed to the install's public
+	-- key by the web app: only a worker (the master key) can open it.
+	sandbox_key text CHECK (btrim(sandbox_key) <> ''),
 	-- Most sandboxes at once on the host; null for no limit. Counts
 	-- running runs, and waiting runs whose sandbox keeps running.
 	sandbox_max_running integer CHECK (sandbox_max_running > 0),
@@ -348,6 +356,8 @@ GRANT EXECUTE ON FUNCTION tenant_id_by_name(text) TO werker_app;
 -- changes them through this function, after checking the user is an
 -- instance admin; workers record the sandbox host check through the
 -- next. Keys absent from `change` keep their value; null clears.
+-- Changing the adapter or the sealed key makes the last host check
+-- stale, so workers check again.
 CREATE FUNCTION update_instance_settings(change jsonb)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -370,12 +380,21 @@ BEGIN
 		sandbox_allowed_hosts = CASE WHEN change ? 'sandbox_allowed_hosts'
 			THEN ARRAY(SELECT jsonb_array_elements_text(change->'sandbox_allowed_hosts'))
 			ELSE sandbox_allowed_hosts END,
+		sandbox_adapter = CASE WHEN change ? 'sandbox_adapter'
+			THEN change->>'sandbox_adapter' ELSE sandbox_adapter END,
+		sandbox_key = CASE WHEN change ? 'sandbox_key'
+			THEN change->>'sandbox_key' ELSE sandbox_key END,
 		sandbox_host = CASE WHEN change ? 'sandbox_host'
 			THEN change->>'sandbox_host' ELSE sandbox_host END,
 		sandbox_max_running = CASE WHEN change ? 'sandbox_max_running'
 			THEN (change->>'sandbox_max_running')::integer ELSE sandbox_max_running END,
 		sandbox_stop_waiting = CASE WHEN change ? 'sandbox_stop_waiting'
-			THEN (change->>'sandbox_stop_waiting')::boolean ELSE sandbox_stop_waiting END;
+			THEN (change->>'sandbox_stop_waiting')::boolean ELSE sandbox_stop_waiting END,
+		sandbox_host_checked = CASE
+			WHEN change ? 'sandbox_key'
+				OR (change ? 'sandbox_adapter'
+					AND change->>'sandbox_adapter' <> sandbox_adapter)
+			THEN NULL ELSE sandbox_host_checked END;
 END
 $$;
 REVOKE ALL ON FUNCTION update_instance_settings(jsonb) FROM PUBLIC;

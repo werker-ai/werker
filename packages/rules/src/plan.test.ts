@@ -202,6 +202,21 @@ test('readiness says what each need is missing', () => {
 			},
 		)[0]?.missing,
 	).toBe('network');
+
+	// Daytona: the network reaches the allowed sites, but no gateway
+	// holds keys for the sandbox.
+	expect(
+		plan_readiness(
+			[
+				need({ ability: 'web', hosts: ['example.com'] }),
+				need({ ability: 'provider_api' }),
+			],
+			{
+				...online,
+				sandbox: { ...online.sandbox, key_references: false },
+			},
+		).map((state) => state.missing ?? 'ready'),
+	).toEqual(['ready', 'keys']);
 });
 
 test('a run waiting for setup says what is not set up', () => {

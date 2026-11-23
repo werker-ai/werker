@@ -1,9 +1,17 @@
 import {
+	sandbox_key_context,
+	seal_secret_for_master_key,
+} from '@werkerai/connections';
+import {
 	read_instance_settings,
 	update_instance_settings as db_update_instance_settings,
 	type Db,
 } from '@werkerai/db';
-import type { InstanceSettings } from '@werkerai/domain';
+import {
+	daytona_api_url,
+	sandbox_adapter_names,
+	type InstanceSettings,
+} from '@werkerai/domain';
 
 /** Docker hosts a worker can reach: over SSH, TCP or a local socket. */
 const host_pattern = /^(ssh|tcp|unix):\/\/\S+$/;
@@ -46,13 +54,27 @@ export function check_instance_settings(
 	)
 		throw new TypeError('sandbox_cpus must be above 0.');
 
+	if (
+		change.sandbox_adapter !== undefined &&
+		!sandbox_adapter_names.includes(change.sandbox_adapter)
+	)
+		throw new TypeError('Unknown sandbox adapter.');
+
 	if (change.sandbox_host !== undefined) {
 		const host = change.sandbox_host?.trim() || null;
 
-		if (host && !host_pattern.test(host))
+		// Daytona runs at one address; a Docker host is the operator's.
+		if (change.sandbox_adapter === 'daytona') {
+			if (host && host !== daytona_api_url)
+				throw new TypeError(
+					`Daytona sandboxes run at ${daytona_api_url}.`,
+				);
+		} else if (host && !host_pattern.test(host)) {
 			throw new TypeError(
 				'The sandbox host must look like ssh://user@host, tcp://host:port or unix:///path.',
 			);
+		}
+
 		clean.sandbox_host = host;
 	}
 
@@ -103,4 +125,27 @@ export function update_instance_settings(
 		db,
 		check_instance_settings(change),
 	);
+}
+
+/**
+ * Stores the sandbox provider's API key (Daytona), sealed so that only
+ * a worker can open it; null or an empty key removes it. The caller
+ * has checked that the user is an instance admin.
+ */
+export function set_sandbox_key(
+	db: Db,
+	key: string | null,
+	seal_key: Buffer,
+) {
+	const trimmed = key?.trim();
+
+	return db_update_instance_settings(db, {
+		sandbox_key: trimmed
+			? seal_secret_for_master_key(
+					seal_key,
+					trimmed,
+					sandbox_key_context(),
+				)
+			: null,
+	});
 }

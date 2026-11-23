@@ -4,6 +4,10 @@ import {
 	require_permission,
 } from '#lib/server/access.js';
 import { auth, db } from '#lib/server/db.js';
+import {
+	WERKER_SEAL_PUBLIC_KEY,
+	WERKER_SECRET_KEY,
+} from '$app/env/private';
 import { command, getRequestEvent, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
@@ -16,6 +20,8 @@ import {
 	set_allowed_models as core_set_allowed_models,
 	set_role_permission as core_set_role_permission,
 	get_instance_settings,
+	read_seal_key,
+	set_sandbox_key,
 	get_usage_overview,
 	grantable_roles,
 	has_permission,
@@ -25,6 +31,7 @@ import {
 	list_tenant_models,
 	update_instance_settings,
 } from '@werkerai/core';
+import { sandbox_adapter_names } from '@werkerai/domain';
 import * as v from 'valibot';
 
 const admin_membership = () =>
@@ -244,6 +251,7 @@ export const save_instance = command(
 			v.minValue(1),
 		),
 		default_tenant_run_limit: count,
+		sandbox_adapter: v.picklist(sandbox_adapter_names),
 		sandbox_host: v.nullable(v.string()),
 		sandbox_image: v.string(),
 		sandbox_memory_mb: count,
@@ -257,6 +265,24 @@ export const save_instance = command(
 	async (change) => {
 		instance_admin();
 		await checked(() => update_instance_settings(db, change));
+		void get_instance().refresh();
+	},
+);
+
+/**
+ * Stores the sandbox provider's API key (Daytona), or removes it with
+ * null. It is sealed here and only a worker can open it.
+ */
+export const save_sandbox_key = command(
+	v.nullable(v.pipe(v.string(), v.maxLength(512))),
+	async (key) => {
+		instance_admin();
+		await set_sandbox_key(
+			db,
+			key,
+			// Seals only: the web app cannot open a stored credential.
+			read_seal_key(WERKER_SEAL_PUBLIC_KEY, WERKER_SECRET_KEY),
+		);
 		void get_instance().refresh();
 	},
 );

@@ -105,6 +105,7 @@ export {
 	load_run_workflow,
 	pause_run,
 	read_instance_settings,
+	read_sandbox_key,
 	read_run_events,
 	record_sandbox_host_check,
 	renew_run_lease,

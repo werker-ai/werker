@@ -136,6 +136,7 @@ be met.
 - `mcp` (service): gives a run connections_list, mcp_list_tools,
   mcp_call_tool
 - `docker-gvisor` (sandbox)
+- `daytona` (sandbox)
 
 ## Services
 

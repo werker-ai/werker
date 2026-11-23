@@ -36,3 +36,28 @@ test('refuses values that cannot work', () => {
 		}),
 	).toThrow(/not a host name/);
 });
+
+test('Daytona runs at its own address, never an operator’s host', () => {
+	expect(
+		check_instance_settings({
+			sandbox_adapter: 'daytona',
+			sandbox_host: ' https://app.daytona.io/api ',
+		}),
+	).toEqual({
+		sandbox_adapter: 'daytona',
+		sandbox_host: 'https://app.daytona.io/api',
+	});
+	expect(() =>
+		check_instance_settings({
+			sandbox_adapter: 'daytona',
+			sandbox_host: 'ssh://me@box',
+		}),
+	).toThrow(/app\.daytona\.io/);
+	// A Docker host is still never an https address.
+	expect(() =>
+		check_instance_settings({
+			sandbox_adapter: 'docker-gvisor',
+			sandbox_host: 'https://app.daytona.io/api',
+		}),
+	).toThrow(/ssh:\/\//);
+});

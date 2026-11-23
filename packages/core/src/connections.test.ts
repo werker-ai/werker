@@ -7,8 +7,7 @@ import {
 } from '@werkerai/db';
 import type {
 	ConnectionSummary,
-	InstanceSettings,
-	SandboxHostCheck,
+	InstanceSettingsView,
 } from '@werkerai/domain';
 import { expect, test, vi } from 'vitest';
 import {
@@ -39,27 +38,28 @@ const summary = (
 	capabilities,
 });
 
-const instance: InstanceSettings & { host_check: SandboxHostCheck } =
-	{
-		host_check: {
-			host: null,
-			cpus: null,
-			memory_mb: null,
-			checked_at: null,
-			error: null,
-		},
-		worker_concurrency: 1,
-		default_tenant_run_limit: null,
-		sandbox_host: null,
-		sandbox_image: 'node:22-alpine',
-		sandbox_memory_mb: null,
-		sandbox_cpus: null,
-		sandbox_pids_limit: null,
-		sandbox_max_running: null,
-		sandbox_stop_waiting: true,
-		sandbox_network: 'none',
-		sandbox_allowed_hosts: [],
-	};
+const instance: InstanceSettingsView = {
+	sandbox_adapter: 'docker-gvisor',
+	sandbox_key_set: false,
+	host_check: {
+		host: null,
+		cpus: null,
+		memory_mb: null,
+		checked_at: null,
+		error: null,
+	},
+	worker_concurrency: 1,
+	default_tenant_run_limit: null,
+	sandbox_host: null,
+	sandbox_image: 'node:22-alpine',
+	sandbox_memory_mb: null,
+	sandbox_cpus: null,
+	sandbox_pids_limit: null,
+	sandbox_max_running: null,
+	sandbox_stop_waiting: true,
+	sandbox_network: 'none',
+	sandbox_allowed_hosts: [],
+};
 
 // SAFETY: insert_connection is mocked and never accesses the placeholder.
 const db = {} as Db;

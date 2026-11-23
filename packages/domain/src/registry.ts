@@ -404,6 +404,8 @@ export const things = {
 				'sandbox_network',
 				'sandbox_allowed_hosts',
 				'sandbox_host',
+				'sandbox_adapter',
+				'sandbox_key',
 				'sandbox_max_running',
 				'sandbox_stop_waiting',
 				'sandbox_host_checked',
@@ -662,6 +664,7 @@ export const adapters = {
 		tools: ['connections_list', 'mcp_list_tools', 'mcp_call_tool'],
 	},
 	'docker-gvisor': { kind: 'sandbox' },
+	daytona: { kind: 'sandbox' },
 } as const satisfies Record<string, AdapterEntry>;
 
 export type AdapterName = keyof typeof adapters;

@@ -17,9 +17,12 @@ import {
 	models_for,
 	open_secret,
 	sandbox_adapters,
+	sandbox_key_context,
 	secret_context,
 	type Sandbox,
+	type SandboxAdapter,
 	type SandboxGrant,
+	type SandboxHost,
 } from '@werkerai/connections';
 import {
 	claim_next_run,
@@ -37,6 +40,7 @@ import {
 	load_step_report,
 	pause_run,
 	read_instance_settings,
+	read_sandbox_key,
 	record_sandbox_host_check,
 	renew_run_lease,
 	request_factory_ask,
@@ -58,6 +62,7 @@ import {
 	factory_conversation_prompt,
 	tools as registry_tools,
 	service_adapters,
+	type InstanceSettingsView,
 	type PlanNeed,
 	type RunEventData,
 	type RunPause,
@@ -198,10 +203,13 @@ function step_abilities(
 	if (sandbox) {
 		let network = 'no network';
 
-		if (sandbox.sandbox_network === 'gateway')
-			network = sandbox.sandbox_allowed_hosts.length
-				? `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`
-				: 'no network except provider API calls by reference';
+		if (sandbox.sandbox_network === 'gateway') {
+			if (sandbox.sandbox_allowed_hosts.length)
+				network = `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`;
+			else if (sandbox_keys(sandbox))
+				network = 'no network except provider API calls by reference';
+		}
+
 		lines.push(
 			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (image ${sandbox.sandbox_image}; ${network}). Files under /work persist for the whole run and are shared by all steps.`,
 		);
@@ -593,12 +601,24 @@ async function execute(
 		const sandbox_settings: InstanceSettings | null =
 			settings.sandbox_host && permits('shell') ? settings : null;
 
+		// Whether the sandbox reaches the gateway, which holds its keys.
+		let gateway_keys = false;
+
 		if (settings.sandbox_host && permits('shell')) {
 			const network = settings.sandbox_network;
 
+			const { adapter: sandbox_adapter, host } = await sandbox_target(
+				db,
+				settings,
+				options.master_key,
+			);
+
+			gateway_keys =
+				network === 'gateway' && sandbox_adapter.key_references;
+
 			const open_options: Parameters<typeof sandbox_adapter.open>[0] =
 				{
-					base_url: settings.sandbox_host,
+					host,
 					run_id,
 					tenant_id,
 					settings: {
@@ -609,47 +629,45 @@ async function execute(
 						network,
 						allowed_hosts: settings.sandbox_allowed_hosts,
 					},
-					grant:
-						network === 'gateway'
-							? sandbox_grant(
-									options.master_key,
-									tenant_id,
-									run_id,
-									[
-										{
-											id: run.connection_id,
-											adapter: run.adapter,
-											base_url: run.base_url,
-											key,
-										},
-										...bindings.flatMap((binding) =>
-											binding.secret_id && binding.sealed
-												? [
-														{
-															id: binding.connection_id,
-															adapter: binding.adapter,
-															base_url: binding.base_url,
-															key: open_secret(
-																options.master_key,
-																binding.sealed,
-																secret_context(
-																	tenant_id,
-																	binding.secret_id,
-																),
+					grant: gateway_keys
+						? sandbox_grant(
+								options.master_key,
+								tenant_id,
+								run_id,
+								[
+									{
+										id: run.connection_id,
+										adapter: run.adapter,
+										base_url: run.base_url,
+										key,
+									},
+									...bindings.flatMap((binding) =>
+										binding.secret_id && binding.sealed
+											? [
+													{
+														id: binding.connection_id,
+														adapter: binding.adapter,
+														base_url: binding.base_url,
+														key: open_secret(
+															options.master_key,
+															binding.sealed,
+															secret_context(
+																tenant_id,
+																binding.secret_id,
 															),
-														},
-													]
-												: [],
-										),
-									],
-									permits('github_git')
-										? services.filter(
-												(connection) =>
-													connection.adapter === 'github',
-											)
-										: [],
-								)
-							: null,
+														),
+													},
+												]
+											: [],
+									),
+								],
+								permits('github_git')
+									? services.filter(
+											(connection) => connection.adapter === 'github',
+										)
+									: [],
+							)
+						: null,
 				};
 
 			sandbox = sandbox_adapter.open(open_options);
@@ -732,7 +750,7 @@ async function execute(
 		const service_bound = service_tools(
 			services,
 			permits,
-			!!sandbox && settings.sandbox_network === 'gateway',
+			!!sandbox && gateway_keys,
 			load_services,
 		);
 
@@ -808,6 +826,7 @@ async function execute(
 				sandbox: sandbox_settings
 					? {
 							network: sandbox_settings.sandbox_network,
+							key_references: sandbox_keys(sandbox_settings),
 							allowed_hosts: sandbox_settings.sandbox_allowed_hosts,
 						}
 					: null,
@@ -1218,26 +1237,57 @@ async function execute(
 	}
 }
 
-/** Every run's sandbox runs on the instance's host with this adapter. */
-const sandbox_adapter = sandbox_adapters['docker-gvisor'];
+/** Whether sandboxes of the instance's adapter can be given keys. */
+const sandbox_keys = (settings: InstanceSettings) =>
+	sandbox_adapters[settings.sandbox_adapter].key_references;
+
+/**
+ * The adapter every run's sandbox uses and where its sandboxes run,
+ * with the provider's API key opened when one is stored.
+ */
+async function sandbox_target(
+	db: Db,
+	settings: InstanceSettingsView,
+	master_key: Buffer,
+): Promise<{ adapter: SandboxAdapter; host: SandboxHost }> {
+	const sealed = settings.sandbox_key_set
+		? await read_sandbox_key(db)
+		: null;
+
+	return {
+		adapter: sandbox_adapters[settings.sandbox_adapter],
+		host: {
+			base_url: settings.sandbox_host,
+			key: sealed
+				? open_secret(master_key, sealed, sandbox_key_context())
+				: null,
+		},
+	};
+}
 
 /**
  * Removes sandboxes (and their grants) whose run is finished or gone:
  * ones a failed delete or a lost worker left behind. Runs that are
  * queued, running or waiting for input keep theirs.
  */
-async function sweep_sandboxes(db: Db) {
-	const host = (await read_instance_settings(db)).sandbox_host;
-
-	if (!host) return;
-
+async function sweep_sandboxes(db: Db, master_key: Buffer) {
 	try {
-		const { sandboxes } = await sandbox_adapter.list(host);
+		const settings = await read_instance_settings(db);
+
+		if (!settings.sandbox_host) return;
+
+		const { adapter, host } = await sandbox_target(
+			db,
+			settings,
+			master_key,
+		);
+
+		const { sandboxes } = await adapter.list(host);
 
 		for (const left of sandboxes) {
 			if (await run_is_live(db, left.tenant_id, left.run_id))
 				continue;
-			await sandbox_adapter.remove(host, left.run_id);
+			await adapter.remove(host, left.run_id);
 			log(left.run_id, 'swept a leftover sandbox');
 		}
 	} catch (error) {
@@ -1252,11 +1302,12 @@ const host_check_ms = 30_000;
 const host_check_max_age_ms = 10 * 60_000;
 
 /**
- * Records the sandbox host's CPUs and memory, for Admin → Sandboxes to
- * size how many sandboxes fit: when the host setting changed since the
- * last check, or that check is old.
+ * Records that the sandbox host answers and, for a Docker host, its
+ * CPUs and memory, for Admin → Sandboxes to size how many sandboxes
+ * fit: when the host, adapter or key changed since the last check, or
+ * that check is old.
  */
-async function check_sandbox_host(db: Db) {
+async function check_sandbox_host(db: Db, master_key: Buffer) {
 	const settings = await read_instance_settings(db);
 	const host = settings.sandbox_host;
 	const last = settings.host_check;
@@ -1270,7 +1321,9 @@ async function check_sandbox_host(db: Db) {
 	if (last.host === host && age < host_check_max_age_ms) return;
 
 	try {
-		const info = await sandbox_adapter.info(host);
+		const target = await sandbox_target(db, settings, master_key);
+		const info = await target.adapter.info(target.host);
+
 		await record_sandbox_host_check(db, {
 			host,
 			...info,
@@ -1357,7 +1410,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	const unlisten_cancelled = await db.listen(
 		runs_cancelled_channel,
 		() => {
-			void sweep_sandboxes(db);
+			void sweep_sandboxes(db, options.master_key);
 		},
 	);
 
@@ -1365,14 +1418,20 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		`worker listening on ${runs_queued_channel} (${options.concurrency ?? 'instance setting'} at once)`,
 	);
 	const poll = setInterval(() => void drain(), fallback_poll_ms);
-	const sweep = setInterval(() => void sweep_sandboxes(db), sweep_ms);
-	void sweep_sandboxes(db);
+
+	const sweep = setInterval(
+		() => void sweep_sandboxes(db, options.master_key),
+		sweep_ms,
+	);
+
+	void sweep_sandboxes(db, options.master_key);
 
 	const host_check = () =>
-		void check_sandbox_host(db).catch((cause: unknown) =>
-			console.error(
-				`sandbox host check failed: ${cause instanceof Error ? cause.message : String(cause)}`,
-			),
+		void check_sandbox_host(db, options.master_key).catch(
+			(cause: unknown) =>
+				console.error(
+					`sandbox host check failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+				),
 		);
 
 	const host_checks = setInterval(host_check, host_check_ms);

@@ -43,9 +43,9 @@ Source entrypoints are under each package's `src/index.ts`.
 Each workspace may depend only on the workspaces its policy lists in
 `tools/checks/policy.ts`, and third-party packages with an owner are
 used only by that owner: `pg` by db, `better-auth` by auth,
-`@earendil-works/pi-ai` by connections, other `@earendil-works/*`
-packages by runtime. SQL lives only in `packages/db`. See
-[Executable boundary checks](guardrails.md).
+`@earendil-works/pi-ai` and `@daytona/sdk` by connections, other
+`@earendil-works/*` packages by runtime. SQL lives only in
+`packages/db`. See [Executable boundary checks](guardrails.md).
 
 ## Packages
 

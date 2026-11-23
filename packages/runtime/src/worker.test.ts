@@ -17,6 +17,7 @@ import {
 } from './workflow.ts';
 
 const adapter = vi.hoisted(() => ({
+	key_references: true,
 	open: vi.fn<SandboxAdapter['open']>(),
 	list: vi.fn<SandboxAdapter['list']>(),
 	remove: vi.fn<SandboxAdapter['remove']>(),
@@ -382,6 +383,8 @@ beforeEach(() => {
 	vi.mocked(db_api.read_instance_settings).mockResolvedValue({
 		worker_concurrency: 1,
 		default_tenant_run_limit: null,
+		sandbox_adapter: 'docker-gvisor',
+		sandbox_key_set: false,
 		sandbox_host: 'ssh://fixture',
 		sandbox_image: 'fixture',
 		sandbox_memory_mb: null,
@@ -822,7 +825,7 @@ test('a waiting run keeps its sandbox, but a later stop wakes the cleanup sweep'
 	notify_stop();
 	await vi.waitFor(() =>
 		expect(adapter.remove).toHaveBeenCalledWith(
-			'ssh://fixture',
+			{ base_url: 'ssh://fixture', key: null },
 			run_id,
 		),
 	);

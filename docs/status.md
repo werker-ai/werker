@@ -92,6 +92,12 @@ validate this first-use experience.
   through an allowlisting gateway; keys passed by reference; retried
   deletes and a sweep for leftovers
   ([sandboxes](sandboxes.md#whats-built-docker-with-gvisor)).
+- **Daytona sandboxes:** an instance admin can run sandboxes on
+  Daytona instead of a Docker host, with a sealed API key. No key
+  references or Git from those sandboxes. Run on Daytona once
+  (2026-11-23, generation evals, no network); the allowed-sites
+  network and limits have not been
+  ([sandboxes](sandboxes.md#whats-built-daytona-hosted)).
 - **Web app shell:** dashboard, runs, settings and admin, on SvelteKit
   remote functions.
 - **Step results:** steps report done (markdown summary and files

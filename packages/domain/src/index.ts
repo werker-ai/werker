@@ -72,8 +72,15 @@ export type {
 	TriggerId,
 } from './registry.ts';
 
+export {
+	daytona_api_url,
+	sandbox_adapter_names,
+} from './instance.ts';
+
 export type {
 	InstanceSettings,
+	InstanceSettingsView,
+	SandboxAdapterName,
 	SandboxHostCheck,
 } from './instance.ts';
 

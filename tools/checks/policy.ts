@@ -94,6 +94,12 @@ export const external_owners: readonly {
 			'model providers are reached through @werkerai/connections',
 	},
 	{
+		package: '@daytona/sdk',
+		owners: ['@werkerai/connections'],
+		reason:
+			'sandbox providers are reached through @werkerai/connections',
+	},
+	{
 		package: /^@earendil-works\//,
 		owners: ['@werkerai/runtime'],
 		reason: 'the Pi harness is contained in @werkerai/runtime',
@@ -133,4 +139,11 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'createdAt',
 	// shadcn-svelte registry items (tools/shadcn/add.ts)
 	'registryDependencies',
+	// The Daytona SDK (packages/connections/src/sandbox-daytona.ts)
+	'executeCommand',
+	'exitCode',
+	'envVars',
+	'autoStopInterval',
+	'networkBlockAll',
+	'domainAllowList',
 ]);

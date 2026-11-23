@@ -10,6 +10,7 @@
 		"check": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@daytona/sdk": "catalog:",
 		"@earendil-works/pi-ai": "catalog:",
 		"@werkerai/domain": "workspace:*",
 		"@werkerai/rules": "workspace:*",

@@ -51,6 +51,13 @@ test('git needs the sandbox gateway as well as a GitHub connection', () => {
 	expect(
 		configured_tools({ ...github, sandbox: { network: 'gateway' } }),
 	).toContain('github_git');
+	// Daytona sandboxes cannot reach the gateway that carries Git.
+	expect(
+		configured_tools({
+			...github,
+			sandbox: { network: 'gateway', key_references: false },
+		}),
+	).not.toContain('github_git');
 });
 
 test('an unknown or model adapter gives a run no tools', () => {

@@ -15,7 +15,14 @@ export type ToolFacts = {
 	/** Adapters of the tenant's connections. */
 	readonly adapters: readonly string[];
 	/** The instance's sandbox; null when it has no sandbox host. */
-	readonly sandbox: { readonly network: 'none' | 'gateway' } | null;
+	readonly sandbox: {
+		readonly network: 'none' | 'gateway';
+		/**
+		 * False when the sandbox adapter has no gateway to hold keys
+		 * (Daytona): no provider calls or Git from the sandbox.
+		 */
+		readonly key_references?: boolean;
+	} | null;
 };
 
 const known_adapters = new Map(Object.entries(adapters));
@@ -53,7 +60,9 @@ export function configured_tools(facts: ToolFacts): ToolName[] {
 		facts.adapters.flatMap(adapter_tools),
 	);
 
-	const gateway = facts.sandbox?.network === 'gateway';
+	const gateway =
+		facts.sandbox?.network === 'gateway' &&
+		facts.sandbox.key_references !== false;
 
 	const given = (name: ToolName) => {
 		if (name === 'shell') return facts.sandbox !== null;
@@ -112,7 +121,8 @@ const ready = {
 	web: (has, gateway, offered) =>
 		(has('shell') && gateway) ||
 		(has('connection_request') && offered('web')),
-	provider_api: (has, gateway) => has('shell') && gateway,
+	provider_api: (has, gateway, _offered, keys) =>
+		has('shell') && gateway && keys,
 	http_service: (has) => has('connection_request'),
 	mcp_service: (has) => has('mcp_call_tool'),
 	github_git: (has) => has('github_git'),
@@ -129,6 +139,7 @@ const ready = {
 		has: (name: ToolName) => boolean,
 		gateway: boolean,
 		offered: (ability: AbilityId) => boolean,
+		keys: boolean,
 	) => boolean
 >;
 
@@ -162,5 +173,9 @@ export function ready_abilities(
 				?.offers.some((offer) => offer.ability === ability),
 		);
 
-	return ability_ids.filter((id) => ready[id](has, gateway, offered));
+	const keys = sandbox?.key_references !== false;
+
+	return ability_ids.filter((id) =>
+		ready[id](has, gateway, offered, keys),
+	);
 }

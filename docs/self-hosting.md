@@ -14,7 +14,10 @@ is not a hardened public deployment.
 - A copy of this repository.
 - gVisor (`runsc`) registered as a Docker runtime for code execution.
   On Debian or Ubuntu the install script adds it (using `sudo`); on
-  other distributions install it first.
+  other distributions install it first. The install script requires it
+  even if sandboxes will run on
+  [Daytona](sandboxes.md#whats-built-daytona-hosted) instead (chosen
+  later in Admin → Sandboxes).
 - An AI provider account and API key, added in the web app after
   setup.
 

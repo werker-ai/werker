@@ -87,6 +87,7 @@ export type {
 export {
 	check_instance_settings,
 	get_instance_settings,
+	set_sandbox_key,
 	update_instance_settings,
 } from './instance.ts';
 

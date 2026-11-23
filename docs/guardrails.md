@@ -16,7 +16,7 @@ The policy is `tools/checks/policy.ts`.
   policy lists (see the table in [Architecture](architecture.md)).
 - Third-party packages with an owner may only be declared or imported
   by that owner: `pg` by `@werkerai/db`, `better-auth` by
-  `@werkerai/auth`, `@earendil-works/pi-ai` by
+  `@werkerai/auth`, `@earendil-works/pi-ai` and `@daytona/sdk` by
   `@werkerai/connections`, other `@earendil-works/*` packages by
   `@werkerai/runtime`.
 - `.sql` files may only live under `packages/db/`.

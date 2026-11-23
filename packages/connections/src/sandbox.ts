@@ -1,7 +1,14 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gateway_script } from './gateway-script.ts';
+import { daytona } from './sandbox-daytona.ts';
+import {
+	max_output_bytes,
+	read_file_result,
+	read_file_script,
+} from './sandbox-files.ts';
 import { sandbox_scope } from './sandbox-scope.ts';
+import { secret_context } from './secrets.ts';
 
 /** Operator-set image, limits and network for every sandbox. */
 export type SandboxSettings = {
@@ -63,10 +70,22 @@ export type Sandbox = {
 	destroy(): Promise<void>;
 };
 
+/** Where an adapter's sandboxes run, and the key that reaches it. */
+export type SandboxHost = {
+	/** A Docker host (`ssh://user@box`) or a provider's API URL. */
+	base_url: string | null;
+	/** The provider's API key; null for hosts that need none. */
+	key: string | null;
+};
+
 export type SandboxAdapter = {
+	/**
+	 * Whether sandboxes reach the gateway, which adds connection keys by
+	 * reference and carries Git. Without it a sandbox has no keys at all.
+	 */
+	readonly key_references: boolean;
 	open(input: {
-		/** The connection's base URL: where the sandboxes run. */
-		base_url: string | null;
+		host: SandboxHost;
 		run_id: string;
 		tenant_id: string;
 		settings: SandboxSettings;
@@ -74,19 +93,20 @@ export type SandboxAdapter = {
 		grant: SandboxGrant | null;
 	}): Sandbox;
 	/** Sandboxes and grants on a host, for the sweep. */
-	list(base_url: string | null): Promise<{
+	list(host: SandboxHost): Promise<{
 		sandboxes: { run_id: string; tenant_id: string }[];
 		grants: string[];
 	}>;
 	/** Removes a run's sandbox and grant (sweep). */
-	remove(base_url: string | null, run_id: string): Promise<void>;
-	/** The host's CPUs and memory, for sizing how many sandboxes fit. */
+	remove(host: SandboxHost, run_id: string): Promise<void>;
+	/**
+	 * Checks the host answers. Its CPUs and memory, for sizing how many
+	 * sandboxes fit; null where the provider has no fixed size.
+	 */
 	info(
-		base_url: string | null,
-	): Promise<{ cpus: number; memory_mb: number }>;
+		host: SandboxHost,
+	): Promise<{ cpus: number | null; memory_mb: number | null }>;
 };
-
-const max_output_bytes = 16 * 1024 * 1024;
 
 const { prefix, run_label } = sandbox_scope(
 	process.env.WERKER_SANDBOX_NAMESPACE,
@@ -101,28 +121,6 @@ const gateway_name = `${prefix}-gateway`;
 const gateway_image = 'node:22-alpine';
 const gateway_url = `http://${gateway_name}:8080`;
 const delete_attempts = 3;
-
-/**
- * Prints a file's resolved path and its bytes as base64, after checking
- * it is a regular file under /work and not over the limit. The path
- * and limit are arguments, never part of the script, so a file name
- * cannot inject commands. Exit codes say what was wrong.
- */
-const read_file_script = `case "$1" in /*) q="$1" ;; *) q="/work/$1" ;; esac
-[ -e "$q" ] || exit 3
-p=$(readlink -f -- "$q") || exit 3
-case "$p" in /work/*) ;; *) exit 4 ;; esac
-[ -f "$p" ] || exit 5
-s=$(stat -c %s -- "$p") || exit 3
-[ "$s" -le "$2" ] || { echo "$s"; exit 6; }
-printf '%s\n' "$p"
-base64 "$p" | tr -d '\n'`;
-
-const read_file_problems = new Map([
-	[3, 'does not exist'],
-	[4, 'is outside /work'],
-	[5, 'is not a file'],
-]);
 
 /**
  * Runs the Docker CLI against `host` (for example `ssh://user@box`).
@@ -401,7 +399,10 @@ function gateway_env(run_id: string, grant: SandboxGrant | null) {
  * gateway, which forwards to allowed hosts and adds keys by reference.
  */
 export const docker_gvisor: SandboxAdapter = {
-	open({ base_url, run_id, tenant_id, settings, grant }) {
+	key_references: true,
+
+	open({ host, run_id, tenant_id, settings, grant }) {
+		const base_url = host.base_url;
 		const name = `${prefix}-run-${run_id}`;
 		const gateway = settings.network === 'gateway';
 		let ready: Promise<void> | undefined;
@@ -532,29 +533,7 @@ export const docker_gvisor: SandboxAdapter = {
 					String(max_bytes),
 				]);
 
-				if (result.exit_code === 6) {
-					throw new Error(
-						`${path} is ${result.stdout.trim()} bytes; files can be at most ${max_bytes} bytes.`,
-					);
-				}
-
-				if (result.exit_code !== 0) {
-					const problem =
-						read_file_problems.get(result.exit_code) ??
-						`could not be read (${result.stderr.trim() || `exit ${result.exit_code}`})`;
-
-					throw new Error(`${path} ${problem}.`);
-				}
-
-				const split = result.stdout.indexOf('\n');
-
-				return {
-					path: result.stdout.slice(0, split),
-					content: Buffer.from(
-						result.stdout.slice(split + 1),
-						'base64',
-					),
-				};
+				return read_file_result(path, max_bytes, result);
 			},
 			async stop() {
 				// A sandbox never created has nothing to stop.
@@ -570,7 +549,7 @@ export const docker_gvisor: SandboxAdapter = {
 		};
 	},
 
-	async list(base_url) {
+	async list({ base_url }) {
 		const containers = await must(
 			base_url,
 			[
@@ -611,9 +590,9 @@ export const docker_gvisor: SandboxAdapter = {
 		return { sandboxes, grants };
 	},
 
-	remove: remove_run,
+	remove: (host, run_id) => remove_run(host.base_url, run_id),
 
-	async info(base_url) {
+	async info({ base_url }) {
 		const result = await must(
 			base_url,
 			['info', '--format', '{{.NCPU}} {{.MemTotal}}'],
@@ -632,7 +611,15 @@ export const docker_gvisor: SandboxAdapter = {
 	},
 };
 
+/**
+ * What the instance's sandbox provider key is sealed under: it belongs
+ * to the install, not to a tenant.
+ */
+export const sandbox_key_context = () =>
+	secret_context('instance', 'sandbox-key');
+
 /** Sandbox adapters by connection adapter name. */
 export const sandbox_adapters = {
 	'docker-gvisor': docker_gvisor,
+	daytona,
 } satisfies Record<string, SandboxAdapter>;

@@ -276,7 +276,11 @@ export async function list_tenant_tools(
 		),
 		adapters: connections.map((connection) => connection.adapter),
 		sandbox: settings.sandbox_host
-			? { network: settings.sandbox_network }
+			? {
+					network: settings.sandbox_network,
+					key_references:
+						sandbox_adapters[settings.sandbox_adapter].key_references,
+				}
 			: null,
 	};
 

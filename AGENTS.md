@@ -25,8 +25,9 @@ already works.
   the new dependency direction is intended.
 - Apps stay thin: `apps/web` calls `packages/core`; `apps/worker`
   starts `packages/runtime`.
-- Postgres (`pg`) and SQL only in `packages/db`; pi-ai only in
-  `packages/connections`; Pi Durable only in `packages/runtime`.
+- Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
+  SDK only in `packages/connections`; Pi Durable only in
+  `packages/runtime`.
 - Follow the existing Svelte 5 and TypeScript patterns.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
