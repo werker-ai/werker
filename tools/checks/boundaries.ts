@@ -18,6 +18,12 @@ import {
 	type WorkspacePolicy,
 } from './policy.ts';
 import {
+	define_tool_lines,
+	define_tool_message,
+	tool_definer,
+	tool_scope,
+} from './registry.ts';
+import {
 	effect_lines,
 	no_effect_message,
 	runes_scope,
@@ -299,6 +305,15 @@ export function inspect_boundaries(root: string) {
 			if (relative(root, file).startsWith(runes_scope)) {
 				for (const line of effect_lines(file, text)) {
 					report(line, no_effect_message);
+				}
+			}
+
+			if (
+				relative(root, file).startsWith(tool_scope) &&
+				relative(root, file) !== tool_definer
+			) {
+				for (const line of define_tool_lines(file, text)) {
+					report(line, define_tool_message);
 				}
 			}
 

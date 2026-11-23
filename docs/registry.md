@@ -1,0 +1,146 @@
+---
+title: Registry
+aliases: [offered, built not offered, planned]
+---
+
+# Registry
+
+Every part the platform has, by whether the generator can use it.
+Generated from `packages/domain/src/registry.ts` by
+`pnpm docs:registry`; do not edit. See
+[Creation schema (proposal)](creation-schema.md).
+
+## Offered to the generator
+
+Built, and the generator can use it when it turns a description into a
+plan.
+
+- thing `agent`: One agent doing one job: a name, a role and a task.
+- thing `workflow`: Ordered steps, each a task done by one agent.
+- trigger `now`: The work runs once, when it is described.
+- ability `code`: Reason, and run JavaScript with no files or network.
+- ability `ask_user`: Stop and ask the person who asked for the work.
+- ability `classify`: Label or score data against questions.
+- ability `shell`: Run commands in the run’s own Linux sandbox.
+- ability `files`: Write files in the sandbox and keep them with the
+  run.
+- ability `web`: Reach the hosts the sandbox network allows.
+- ability `provider_api`: Call a connected model provider from the
+  sandbox, the key held by the gateway.
+- ability `http_service`: Call a connected HTTP API or GitHub.
+- ability `mcp_service`: Call the tools of a connected MCP server.
+- ability `github_git`: Clone, fetch and push a GitHub repository.
+
+## Built, not offered to the generator
+
+A person or the platform can use these; the generator cannot. Each
+says why.
+
+- thing `schedule`: Runs a saved agent or workflow every hour, day or
+  week at a time in a time zone. Why: The plan the generator fills in
+  has no trigger yet.
+- thing `equipment`: The procedure an agent worked out, given to its
+  later runs. Why: An agent works it out on a run; it is not planned
+  ahead.
+- thing `run`: One execution, with its step results and kept files.
+  Why: A run is the work being done, not a part of a plan.
+- thing `factory`: A saved team: a lead and members that work in
+  rooms. Why: Creating a factory from a description is not designed
+  (docs/ui.md).
+- thing `factory_member`: An agent in a factory, with a role, a model
+  and allowed tools. Why: Creating a factory from a description is not
+  designed (docs/ui.md).
+- thing `factory_preset`: A tenant’s starting values for a lead or a
+  member. Why: Creating a factory from a description is not designed
+  (docs/ui.md).
+- thing `room`: A conversation in a factory, with its participants.
+  Why: Creating a factory from a description is not designed
+  (docs/ui.md).
+- thing `factory_message`: A message in a room, and a member’s ask of
+  other members. Why: Creating a factory from a description is not
+  designed (docs/ui.md).
+- thing `connection`: Where an external service is reached, and its
+  key. Why: It holds credentials; a person connects a service.
+- thing `capability_binding`: Which connection and model serve a
+  capability. Why: An operator setting.
+- thing `model_allow_list`: The models a tenant may use; none listed
+  means all. Why: An admin setting.
+- thing `tenant`: A tenant and the people in it. Why: Access, not
+  work.
+- thing `role_override`: A tenant’s change to what a role may do. Why:
+  Access, not work.
+- thing `instance_settings`: Worker concurrency and the sandbox: host,
+  image, network and limits. Why: An operator setting.
+- thing `tenant_limit`: How many runs a tenant may have running at
+  once. Why: An operator setting.
+- trigger `schedule`: Every hour, day or week at a time in a time
+  zone. Why: The plan the generator fills in has no trigger yet.
+- ability `team`: Ask other members of a factory, or open a room. Why:
+  Only a factory turn has other members to ask.
+
+## Planned
+
+Not built. The generator can name one as the reason a request cannot
+be met.
+
+- trigger `event`: Incoming work, such as a new issue. Why: Not built.
+- ability `standing_input`: A value the person gives once, kept for
+  later runs. Why: An answer is kept only for the run that asked.
+- ability `memory`: Data kept from one run to the next. Why: Only an
+  agent’s procedure text carries between runs.
+- ability `file_input`: A file the person supplies. Why: There is no
+  upload.
+- ability `delivery`: Send the result somewhere, or notify someone.
+  Why: Notifications are not built.
+- ability `web_search`: Search the web without a named site. Why:
+  There is no search tool.
+
+## Tools
+
+- `codemode`: provides code
+- `finish_step`: provides ask_user, files
+- `define_workflow`: only in a generation
+- `ask_members`: provides team; only in a factory turn
+- `open_room`: provides team; only in a factory turn
+- `classify`: provides classify; a factory member can be allowed it
+- `shell`: provides shell, files, web, provider_api; a factory member
+  can be allowed it
+- `connections_list`: provides http_service, mcp_service
+- `connection_request`: provides http_service
+- `mcp_list_tools`: provides mcp_service
+- `mcp_call_tool`: provides mcp_service
+- `github_git`: provides github_git
+
+## Capabilities
+
+- `classify@1`: the `classify` tool
+- `shell@1`: the `shell` tool
+
+## Connection adapters
+
+- `openai` (model)
+- `anthropic` (model)
+- `google` (model)
+- `openrouter` (model)
+- `mistral` (model)
+- `groq` (model)
+- `xai` (model)
+- `fireworks` (model)
+- `typesafe` (model)
+- `github` (service): gives a run connections_list,
+  connection_request, github_git
+- `http` (service): gives a run connections_list, connection_request
+- `mcp` (service): gives a run connections_list, mcp_list_tools,
+  mcp_call_tool
+- `docker-gvisor` (sandbox)
+
+## Tables that are records, not things
+
+- `run_events`: What a run did, written by the worker.
+- `run_usage`: Tokens and cost of a run, written by the worker.
+- `connection_models`: Models a connection was found to offer, by a
+  check.
+- `auth.session`: Sign-in state.
+- `auth.account`: Sign-in state.
+- `auth.verification`: Sign-in state.
+- `auth.invitation`: Invitations are switched off.

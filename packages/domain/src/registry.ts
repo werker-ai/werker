@@ -1,0 +1,666 @@
+/**
+ * Every part the platform has: the records that can be created, what
+ * starts work, what an agent can be given, and the tools, capabilities
+ * and connection adapters behind them. Anything that describes the
+ * platform to a model or a person reads this, and tests fail when a
+ * table, column, tool, capability or adapter is not listed here.
+ * See docs/creation-schema.md.
+ */
+
+/**
+ * `offered`: built, and the generator can use it. `built`: built, not
+ * offered to the generator; `reason` says why. `planned`: not built.
+ */
+export type RegistryStatus = 'offered' | 'built' | 'planned';
+
+/** Who creates a thing today. */
+export type Creator =
+	| 'user'
+	| 'generator'
+	| 'agent'
+	| 'scheduler'
+	| 'operator'
+	| 'system';
+
+/** A table's columns, or `external` when another library owns them. */
+export type TableColumns = readonly string[] | 'external';
+
+type Entry = {
+	readonly status: RegistryStatus;
+	/** Why it is not offered; required unless `offered`. */
+	readonly reason?: string;
+	readonly summary: string;
+};
+
+type ThingEntry = Entry & {
+	readonly created_by: readonly Creator[];
+	readonly tables: Readonly<Record<string, TableColumns>>;
+};
+
+const not_designed =
+	'Creating a factory from a description is not designed (docs/ui.md).';
+
+/** Every kind of record that can be created, with the tables it owns. */
+export const things = {
+	agent: {
+		status: 'offered',
+		summary: 'One agent doing one job: a name, a role and a task.',
+		created_by: ['user', 'generator', 'system'],
+		tables: {
+			agents: [
+				'id',
+				'tenant_id',
+				'name',
+				'instructions',
+				'task',
+				'source_run_id',
+				'created_at',
+				'updated_at',
+			],
+		},
+	},
+	workflow: {
+		status: 'offered',
+		summary: 'Ordered steps, each a task done by one agent.',
+		created_by: ['user', 'generator'],
+		tables: {
+			workflows: [
+				'id',
+				'tenant_id',
+				'name',
+				'description',
+				'source_run_id',
+				'created_at',
+				'updated_at',
+			],
+			workflow_steps: [
+				'workflow_id',
+				'position',
+				'tenant_id',
+				'name',
+				'agent_id',
+				'instructions',
+			],
+		},
+	},
+	schedule: {
+		status: 'built',
+		reason: 'The plan the generator fills in has no trigger yet.',
+		summary:
+			'Runs a saved agent or workflow every hour, day or week at a time in a time zone.',
+		created_by: ['user'],
+		tables: {
+			schedules: [
+				'id',
+				'tenant_id',
+				'workflow_id',
+				'agent_id',
+				'model_id',
+				'every',
+				'minute',
+				'hour',
+				'weekday',
+				'time_zone',
+				'enabled',
+				'next_run_at',
+				'last_run_at',
+				'last_run_id',
+				'last_error',
+				'created_at',
+				'updated_at',
+			],
+		},
+	},
+	equipment: {
+		status: 'built',
+		reason:
+			'An agent works it out on a run; it is not planned ahead.',
+		summary:
+			'The procedure an agent worked out, given to its later runs.',
+		created_by: ['agent', 'system'],
+		tables: {
+			agent_equipment: [
+				'id',
+				'agent_id',
+				'tenant_id',
+				'procedure',
+				'source_run_id',
+				'status',
+				'stale_reason',
+				'created_at',
+			],
+		},
+	},
+	run: {
+		status: 'built',
+		reason: 'A run is the work being done, not a part of a plan.',
+		summary: 'One execution, with its step results and kept files.',
+		created_by: ['user', 'scheduler', 'operator', 'system'],
+		tables: {
+			runs: [
+				'id',
+				'tenant_id',
+				'connection_id',
+				'model_id',
+				'instructions',
+				'workflow',
+				'generate',
+				'status',
+				'result',
+				'error',
+				'attempts',
+				'lease_until',
+				'queued_at',
+				'started_at',
+				'finished_at',
+				'workflow_id',
+				'agent_id',
+				'pause',
+				'resumes',
+			],
+			run_steps: [
+				'run_id',
+				'resume',
+				'position',
+				'tenant_id',
+				'name',
+				'status',
+				'summary',
+				'reason',
+				'reported_at',
+			],
+			run_files: [
+				'id',
+				'run_id',
+				'tenant_id',
+				'resume',
+				'position',
+				'path',
+				'name',
+				'media_type',
+				'size',
+				'content',
+				'created_at',
+			],
+			factory_turns: [
+				'run_id',
+				'tenant_id',
+				'factory_id',
+				'thread_id',
+				'agent_id',
+				'message_id',
+				'parent_run_id',
+				'continues_run_id',
+				'wave_id',
+				'listening',
+			],
+		},
+	},
+	factory: {
+		status: 'built',
+		reason: not_designed,
+		summary: 'A saved team: a lead and members that work in rooms.',
+		created_by: ['user'],
+		tables: {
+			factories: [
+				'id',
+				'tenant_id',
+				'name',
+				'description',
+				'conversation_prompt',
+				'turn_limit',
+				'listen',
+				'created_at',
+			],
+		},
+	},
+	factory_member: {
+		status: 'built',
+		reason: not_designed,
+		summary:
+			'An agent in a factory, with a role, a model and allowed tools.',
+		created_by: ['user'],
+		tables: {
+			factory_members: [
+				'id',
+				'tenant_id',
+				'factory_id',
+				'agent_id',
+				'role',
+				'responsibilities',
+				'model_id',
+				'allowed_tools',
+			],
+		},
+	},
+	factory_preset: {
+		status: 'built',
+		reason: not_designed,
+		summary: 'A tenant’s starting values for a lead or a member.',
+		created_by: ['user'],
+		tables: {
+			factory_presets: [
+				'tenant_id',
+				'role',
+				'name',
+				'instructions',
+				'responsibilities',
+				'model_id',
+				'allowed_tools',
+				'updated_at',
+			],
+		},
+	},
+	room: {
+		status: 'built',
+		reason: not_designed,
+		summary: 'A conversation in a factory, with its participants.',
+		created_by: ['user', 'agent'],
+		tables: {
+			factory_threads: [
+				'id',
+				'tenant_id',
+				'factory_id',
+				'subject',
+				'status',
+				'created_at',
+			],
+			factory_thread_participants: [
+				'tenant_id',
+				'factory_id',
+				'thread_id',
+				'agent_id',
+			],
+		},
+	},
+	factory_message: {
+		status: 'built',
+		reason: not_designed,
+		summary:
+			'A message in a room, and a member’s ask of other members.',
+		created_by: ['user', 'agent', 'system'],
+		tables: {
+			factory_messages: [
+				'id',
+				'tenant_id',
+				'factory_id',
+				'thread_id',
+				'author',
+				'author_agent_id',
+				'recipients',
+				'content',
+				'run_id',
+				'idempotency_key',
+				'created_at',
+			],
+			factory_asks: [
+				'run_id',
+				'tenant_id',
+				'attempt',
+				'pause_committed',
+				'content',
+				'room_subject',
+				'targets',
+				'listeners',
+				'message_id',
+				'followup_run_id',
+			],
+		},
+	},
+	connection: {
+		status: 'built',
+		reason: 'It holds credentials; a person connects a service.',
+		summary: 'Where an external service is reached, and its key.',
+		created_by: ['user', 'operator'],
+		tables: {
+			connections: [
+				'id',
+				'tenant_id',
+				'adapter',
+				'name',
+				'base_url',
+				'config',
+				'checked_at',
+				'check_error',
+				'deleted_at',
+				'revision',
+				'secret_id',
+				'created_at',
+				'models_checked_at',
+				'models_check_error',
+			],
+			secrets: ['id', 'tenant_id', 'sealed', 'created_at'],
+		},
+	},
+	capability_binding: {
+		status: 'built',
+		reason: 'An operator setting.',
+		summary: 'Which connection and model serve a capability.',
+		created_by: ['operator', 'system'],
+		tables: {
+			capability_bindings: [
+				'tenant_id',
+				'name',
+				'version',
+				'connection_id',
+				'model_id',
+				'created_at',
+			],
+		},
+	},
+	model_allow_list: {
+		status: 'built',
+		reason: 'An admin setting.',
+		summary: 'The models a tenant may use; none listed means all.',
+		created_by: ['user'],
+		tables: {
+			tenant_models: ['tenant_id', 'model_id', 'created_at'],
+		},
+	},
+	tenant: {
+		status: 'built',
+		reason: 'Access, not work.',
+		summary: 'A tenant and the people in it.',
+		created_by: ['user', 'operator'],
+		tables: {
+			'auth.organization': 'external',
+			'auth.member': 'external',
+			'auth.user': 'external',
+		},
+	},
+	role_override: {
+		status: 'built',
+		reason: 'Access, not work.',
+		summary: 'A tenant’s change to what a role may do.',
+		created_by: ['user'],
+		tables: {
+			role_permission_overrides: [
+				'tenant_id',
+				'role',
+				'permission',
+				'allowed',
+				'updated_at',
+			],
+		},
+	},
+	instance_settings: {
+		status: 'built',
+		reason: 'An operator setting.',
+		summary:
+			'Worker concurrency and the sandbox: host, image, network and limits.',
+		created_by: ['operator'],
+		tables: {
+			instance_settings: [
+				'id',
+				'worker_concurrency',
+				'default_tenant_run_limit',
+				'sandbox_image',
+				'sandbox_memory_mb',
+				'sandbox_cpus',
+				'sandbox_pids_limit',
+				'sandbox_network',
+				'sandbox_allowed_hosts',
+				'sandbox_host',
+				'sandbox_max_running',
+				'sandbox_stop_waiting',
+				'sandbox_host_checked',
+				'sandbox_host_cpus',
+				'sandbox_host_memory_mb',
+				'sandbox_host_checked_at',
+				'sandbox_host_error',
+			],
+		},
+	},
+	tenant_limit: {
+		status: 'built',
+		reason: 'An operator setting.',
+		summary: 'How many runs a tenant may have running at once.',
+		created_by: ['operator'],
+		tables: { tenant_limits: ['tenant_id', 'max_running_runs'] },
+	},
+} as const satisfies Record<string, ThingEntry>;
+
+export type ThingId = keyof typeof things;
+
+/** Tables that record what happened; nothing creates them as a part. */
+export const record_tables = {
+	run_events: {
+		reason: 'What a run did, written by the worker.',
+		columns: [
+			'id',
+			'run_id',
+			'tenant_id',
+			'at',
+			'kind',
+			'text',
+			'data',
+		],
+	},
+	run_usage: {
+		reason: 'Tokens and cost of a run, written by the worker.',
+		columns: [
+			'run_id',
+			'model',
+			'tenant_id',
+			'input_tokens',
+			'output_tokens',
+			'cache_read_tokens',
+			'cache_write_tokens',
+			'cost',
+			'updated_at',
+		],
+	},
+	connection_models: {
+		reason: 'Models a connection was found to offer, by a check.',
+		columns: ['connection_id', 'tenant_id', 'model_id'],
+	},
+	'auth.session': { reason: 'Sign-in state.', columns: 'external' },
+	'auth.account': { reason: 'Sign-in state.', columns: 'external' },
+	'auth.verification': {
+		reason: 'Sign-in state.',
+		columns: 'external',
+	},
+	'auth.invitation': {
+		reason: 'Invitations are switched off.',
+		columns: 'external',
+	},
+} as const satisfies Record<
+	string,
+	{ readonly reason: string; readonly columns: TableColumns }
+>;
+
+/** What starts work. */
+export const triggers = {
+	now: {
+		status: 'offered',
+		summary: 'The work runs once, when it is described.',
+	},
+	schedule: {
+		status: 'built',
+		reason: 'The plan the generator fills in has no trigger yet.',
+		summary: 'Every hour, day or week at a time in a time zone.',
+	},
+	event: {
+		status: 'planned',
+		reason: 'Not built.',
+		summary: 'Incoming work, such as a new issue.',
+	},
+} as const satisfies Record<string, Entry>;
+
+export type TriggerId = keyof typeof triggers;
+
+/** What an agent can be given, or a piece of work can need. */
+export const abilities = {
+	code: {
+		status: 'offered',
+		summary: 'Reason, and run JavaScript with no files or network.',
+	},
+	ask_user: {
+		status: 'offered',
+		summary: 'Stop and ask the person who asked for the work.',
+	},
+	classify: {
+		status: 'offered',
+		summary: 'Label or score data against questions.',
+	},
+	shell: {
+		status: 'offered',
+		summary: 'Run commands in the run’s own Linux sandbox.',
+	},
+	files: {
+		status: 'offered',
+		summary: 'Write files in the sandbox and keep them with the run.',
+	},
+	web: {
+		status: 'offered',
+		summary: 'Reach the hosts the sandbox network allows.',
+	},
+	provider_api: {
+		status: 'offered',
+		summary:
+			'Call a connected model provider from the sandbox, the key held by the gateway.',
+	},
+	http_service: {
+		status: 'offered',
+		summary: 'Call a connected HTTP API or GitHub.',
+	},
+	mcp_service: {
+		status: 'offered',
+		summary: 'Call the tools of a connected MCP server.',
+	},
+	github_git: {
+		status: 'offered',
+		summary: 'Clone, fetch and push a GitHub repository.',
+	},
+	team: {
+		status: 'built',
+		reason: 'Only a factory turn has other members to ask.',
+		summary: 'Ask other members of a factory, or open a room.',
+	},
+	standing_input: {
+		status: 'planned',
+		reason: 'An answer is kept only for the run that asked.',
+		summary: 'A value the person gives once, kept for later runs.',
+	},
+	memory: {
+		status: 'planned',
+		reason: 'Only an agent’s procedure text carries between runs.',
+		summary: 'Data kept from one run to the next.',
+	},
+	file_input: {
+		status: 'planned',
+		reason: 'There is no upload.',
+		summary: 'A file the person supplies.',
+	},
+	delivery: {
+		status: 'planned',
+		reason: 'Notifications are not built.',
+		summary: 'Send the result somewhere, or notify someone.',
+	},
+	web_search: {
+		status: 'planned',
+		reason: 'There is no search tool.',
+		summary: 'Search the web without a named site.',
+	},
+} as const satisfies Record<string, Entry>;
+
+export type AbilityId = keyof typeof abilities;
+
+type ToolEntry = {
+	/** Abilities this tool is the way to use. */
+	readonly provides: readonly AbilityId[];
+	/** A factory member’s allowed tools may name it. */
+	readonly member_selectable?: boolean;
+	/** Where it is installed, when not in every step. */
+	readonly only?: 'generation' | 'factory_turn';
+};
+
+/** Every tool a conversation can be given, by its name. */
+export const tools = {
+	codemode: { provides: ['code'] },
+	finish_step: { provides: ['ask_user', 'files'] },
+	define_workflow: { provides: [], only: 'generation' },
+	ask_members: { provides: ['team'], only: 'factory_turn' },
+	open_room: { provides: ['team'], only: 'factory_turn' },
+	classify: { provides: ['classify'], member_selectable: true },
+	shell: {
+		provides: ['shell', 'files', 'web', 'provider_api'],
+		member_selectable: true,
+	},
+	connections_list: { provides: ['http_service', 'mcp_service'] },
+	connection_request: { provides: ['http_service'] },
+	mcp_list_tools: { provides: ['mcp_service'] },
+	mcp_call_tool: { provides: ['mcp_service'] },
+	github_git: { provides: ['github_git'] },
+} as const satisfies Record<string, ToolEntry>;
+
+export type ToolName = keyof typeof tools;
+
+/** Capabilities that can be bound to a connection, by name. */
+export const capabilities = {
+	classify: { version: '1', tool: 'classify' },
+	shell: { version: '1', tool: 'shell' },
+} as const satisfies Record<
+	string,
+	{ readonly version: string; readonly tool: ToolName }
+>;
+
+export type CapabilityName = keyof typeof capabilities;
+
+/** A capability as `name@version`, the form a binding is named by. */
+export type CapabilityKey = {
+	[
+		Name in CapabilityName
+	]: `${Name}@${(typeof capabilities)[Name]['version']}`;
+}[CapabilityName];
+
+type AdapterEntry =
+	| { readonly kind: 'model' | 'sandbox' }
+	| {
+			readonly kind: 'service';
+			/** Tools a connection with this adapter gives a run. */
+			readonly tools: readonly ToolName[];
+	  };
+
+/** Every connection adapter the code implements. */
+export const adapters = {
+	openai: { kind: 'model' },
+	anthropic: { kind: 'model' },
+	google: { kind: 'model' },
+	openrouter: { kind: 'model' },
+	mistral: { kind: 'model' },
+	groq: { kind: 'model' },
+	xai: { kind: 'model' },
+	fireworks: { kind: 'model' },
+	typesafe: { kind: 'model' },
+	github: {
+		kind: 'service',
+		tools: ['connections_list', 'connection_request', 'github_git'],
+	},
+	http: {
+		kind: 'service',
+		tools: ['connections_list', 'connection_request'],
+	},
+	mcp: {
+		kind: 'service',
+		tools: ['connections_list', 'mcp_list_tools', 'mcp_call_tool'],
+	},
+	'docker-gvisor': { kind: 'sandbox' },
+} as const satisfies Record<string, AdapterEntry>;
+
+export type AdapterName = keyof typeof adapters;
+
+type ServiceAdapter = {
+	[Name in AdapterName]: (typeof adapters)[Name] extends {
+		readonly kind: 'service';
+	}
+		? Name
+		: never;
+}[AdapterName];
+
+/** Adapters whose connections an agent acts through. */
+export const service_adapters = [
+	'github',
+	'http',
+	'mcp',
+] as const satisfies readonly ServiceAdapter[];

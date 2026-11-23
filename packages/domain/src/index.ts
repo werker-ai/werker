@@ -41,6 +41,30 @@ export {
 
 export type { JsonValue } from './json.ts';
 
+export {
+	abilities,
+	adapters,
+	capabilities,
+	record_tables,
+	service_adapters,
+	things,
+	tools,
+	triggers,
+} from './registry.ts';
+
+export type {
+	AbilityId,
+	AdapterName,
+	CapabilityKey,
+	CapabilityName,
+	Creator,
+	RegistryStatus,
+	TableColumns,
+	ThingId,
+	ToolName,
+	TriggerId,
+} from './registry.ts';
+
 export type {
 	InstanceSettings,
 	SandboxHostCheck,

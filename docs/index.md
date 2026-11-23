@@ -22,6 +22,7 @@ runs them. It works end to end at spike quality;
 - [Sandboxes](sandboxes.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)
 - [Creation schema (proposal)](creation-schema.md)
+- [Registry](registry.md)
 - [Factory rooms](factory-rooms.md)
 - [Factory teams implementation plan](factory-teams-plan.md)
 - [Run traces, audit log and telemetry](observability.md)

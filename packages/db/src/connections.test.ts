@@ -255,7 +255,10 @@ test('runtime service listing is tenant-scoped, sealed and limited to service ad
 		list_service_connections(db, 'tenant'),
 	).resolves.toEqual([]);
 	const sql = query.mock.calls[0]![0];
-	expect(sql).toContain("IN ('github', 'http', 'mcp')");
+	expect(sql).toContain('c.adapter = ANY($1)');
+	expect(query.mock.calls[0]![1]).toEqual([
+		['github', 'http', 'mcp'],
+	]);
 	expect(sql).toContain('s.sealed');
 	expect(sql).toContain('deleted_at IS NULL');
 	expect(with_tenant.mock.calls[0]![0]).toBe('tenant');

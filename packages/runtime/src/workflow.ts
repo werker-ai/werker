@@ -3,7 +3,6 @@ import {
 	configure,
 	defineExtension,
 	defineTask,
-	defineTool,
 	type ConversationId,
 	type EntryRecord,
 	type Harness,
@@ -22,6 +21,7 @@ import {
 	workflow_step_problems,
 } from '@werkerai/rules';
 import * as v from 'valibot';
+import { define_tool } from './tool.ts';
 
 /**
  * Either the steps to run, or a description to generate them from.
@@ -289,7 +289,7 @@ export function workflow_extension({
 		agent_id?: string;
 	} | null = null;
 
-	const finish_step = defineTool({
+	const finish_step = define_tool({
 		name: 'finish_step',
 		description:
 			'End this step and report how it went: done with a markdown summary and any files under /work to keep; needs_input with the question only the person who asked can answer; or failed with why.',
@@ -366,7 +366,7 @@ export function workflow_extension({
 		],
 	};
 
-	const ask_members = defineTool({
+	const ask_members = define_tool({
 		name: 'ask_members',
 		description:
 			'Post one message in this room addressed to other team members, by agent_id. Each of them replies in the room. You may ask once per turn; finish this step after asking.',
@@ -380,7 +380,7 @@ export function workflow_extension({
 		},
 	});
 
-	const open_room = defineTool({
+	const open_room = define_tool({
 		name: 'open_room',
 		description:
 			'Open a new room with the named team members and post one message to them there, instead of asking in this room. Use it for work that only concerns them. You may ask once per turn; finish this step after asking.',
@@ -408,7 +408,7 @@ export function workflow_extension({
 			: [finish_step],
 	});
 
-	const define_workflow = defineTool({
+	const define_workflow = define_tool({
 		name: 'define_workflow',
 		description:
 			'Save an agent or workflow and start its work. Choose kind agent for one coherent job (one agent and one task); workflow for useful staged coordination. Supply its name, agents with standing instructions, and tasks as ordered steps.',

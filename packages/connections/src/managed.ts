@@ -1,6 +1,7 @@
-import type {
-	ConnectionCheck,
-	ManagedConnectionInput,
+import {
+	service_adapters,
+	type ConnectionCheck,
+	type ManagedConnectionInput,
 } from '@werkerai/domain';
 import * as v from 'valibot';
 import { mcp_list_tools } from './mcp.ts';
@@ -13,6 +14,12 @@ const repositories = v.array(
 		),
 	),
 );
+
+/** Adapters whose connections an agent acts through. */
+const services: readonly string[] = service_adapters;
+
+const is_service_adapter = (adapter: string) =>
+	services.includes(adapter);
 
 const refused = v.object({
 	body: v.object({ ok: v.literal(false) }),
@@ -39,11 +46,7 @@ import {
 export function validate_connection_setup(
 	input: ManagedConnectionInput,
 ): void {
-	if (
-		![...model_adapters(), 'github', 'http', 'mcp'].includes(
-			input.adapter,
-		)
-	)
+	if (![...model_adapters(), ...services].includes(input.adapter))
 		throw new TypeError('Choose a supported connection adapter.');
 
 	if (!input.name?.trim())
@@ -118,7 +121,7 @@ export function validate_connection_setup(
 		key: input.key ?? 'validation-placeholder',
 	});
 
-	if (['github', 'http', 'mcp'].includes(input.adapter))
+	if (is_service_adapter(input.adapter))
 		connection_endpoint({ ...input, config });
 	else if (input.base_url) endpoint(input.base_url);
 }

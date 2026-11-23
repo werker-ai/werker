@@ -1,8 +1,9 @@
-import type {
-	CapabilityBinding,
-	ConnectionCheck,
-	ConnectionConfig,
-	ConnectionSummary,
+import {
+	service_adapters,
+	type CapabilityBinding,
+	type ConnectionCheck,
+	type ConnectionConfig,
+	type ConnectionSummary,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
 
@@ -90,8 +91,9 @@ export function list_service_connections(db: Db, tenant_id: string) {
 			`SELECT c.id, c.adapter, coalesce(c.name, c.adapter) AS name,
 			        c.base_url, c.config, c.secret_id, s.sealed
 			 FROM connections c LEFT JOIN secrets s ON s.id = c.secret_id
-			 WHERE c.adapter IN ('github', 'http', 'mcp') AND c.deleted_at IS NULL
+			 WHERE c.adapter = ANY($1) AND c.deleted_at IS NULL
 			 ORDER BY c.created_at`,
+			[[...service_adapters]],
 		);
 
 		return rows;

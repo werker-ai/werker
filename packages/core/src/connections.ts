@@ -23,6 +23,7 @@ import {
 	upsert_capability_binding,
 } from '@werkerai/db';
 import type {
+	CapabilityKey,
 	RunModel,
 	TenantModel,
 	TenantModels,
@@ -124,10 +125,16 @@ const bindable = new Map<
 	string,
 	| { model_type: 'classifier'; adapters?: undefined }
 	| { model_type?: undefined; adapters: readonly string[] }
->([
-	['classify@1', { model_type: 'classifier' }],
-	['shell@1', { adapters: Object.keys(sandbox_adapters) }],
-]);
+>(
+	Object.entries({
+		'classify@1': { model_type: 'classifier' },
+		'shell@1': { adapters: Object.keys(sandbox_adapters) },
+		// Every capability the registry lists, and no other.
+	} satisfies Record<
+		CapabilityKey,
+		{ model_type: 'classifier' } | { adapters: readonly string[] }
+	>),
+);
 
 /**
  * Serves a capability (for example `classify@1` or `shell@1`) for a

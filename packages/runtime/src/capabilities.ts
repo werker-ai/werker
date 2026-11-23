@@ -1,8 +1,5 @@
 import { copyJson } from '@earendil-works/chord';
-import {
-	defineExtension,
-	defineTool,
-} from '@earendil-works/pi-durable';
+import { defineExtension } from '@earendil-works/pi-durable';
 import {
 	map,
 	num,
@@ -12,11 +9,13 @@ import {
 } from '@earendil-works/pi-schema';
 import type { Sandbox, Tool } from '@werkerai/connections';
 import type { service_tools } from './service-tools.ts';
+import { define_tool } from './tool.ts';
 
 /** Argument and result shapes of each capability Werker can bind. */
 const shape_for = new Map(
 	Object.entries({
 		classify: {
+			name: 'classify' as const,
 			parameters: obj({
 				state: map(unknown()),
 				questions: map(unknown()),
@@ -46,8 +45,8 @@ export function capability_extension(
 			);
 		}
 
-		return defineTool({
-			name: tool.name,
+		return define_tool({
+			name: shape.name,
 			description: `${tool.name}@${tool.version}: ${tool.description}`,
 			parameters: shape.parameters,
 			structuredOutputSchema: shape.result,
@@ -83,7 +82,7 @@ export function capability_extension(
  * gets an interrupted result instead of the command running twice.
  */
 function shell_tool(sandbox: Sandbox) {
-	return defineTool({
+	return define_tool({
 		name: 'shell',
 		description:
 			"shell@1: run a shell command (sh -c) in this run's own sandbox, a Linux container with operator-configured network access. Files persist between calls for the whole run; the working directory is /work. Not every command exists in every image: check with `command -v` before relying on one, and for HTTP fall back to node's fetch or wget when curl is missing. Resolves to { stdout, stderr, exit_code }; a non-zero exit_code is a result, not an error.",

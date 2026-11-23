@@ -45,6 +45,10 @@ The policy is `tools/checks/policy.ts`.
   directly in another ternary's condition or branch, in scripts or
   Svelte template expressions. Use if/return, `$derived.by`, `{#if}`
   blocks or a lookup object (`tools/checks/ternaries.ts`).
+- Tools are defined with `define_tool`
+  (`packages/runtime/src/tool.ts`), which limits a tool's name to
+  those in the registry; nothing else in `packages/runtime/src/` may
+  name pi-durable's `defineTool` (`tools/checks/registry.ts`).
 
 These checks establish package responsibility and import direction.
 They do not impose workflow semantics, runtime limits, or provider
@@ -80,3 +84,30 @@ allowed and rejected dependencies, private package imports,
 cross-workspace relative imports, and Svelte import handling.
 
 The root `tsconfig.json` also type-checks the checker itself.
+
+## The registry
+
+`packages/domain/src/registry.ts` lists every part the platform has:
+the kinds of record that can be created, what starts work, what an
+agent can be given, and the tools, capabilities and connection
+adapters behind them. [Registry](registry.md) is that list as a page.
+Package tests fail when the code has a part the registry lacks:
+
+- a table or a column in `packages/db/sql/`
+  (`packages/db/src/registry.test.ts`);
+- a tool (`define_tool`, above), and the tools a service connection
+  gives a run (`packages/runtime/src/registry.test.ts`);
+- a model or sandbox adapter
+  (`packages/connections/src/registry.test.ts`);
+- a bindable capability (a type in
+  `packages/core/src/connections.ts`);
+- `docs/registry.md` differing from the registry
+  (`packages/domain/src/registry-page.test.ts`; `pnpm docs:registry`
+  writes it).
+
+These tests establish that a part is listed, with a reason when the
+generator is not offered it. They do not establish that the generator
+can use it; `docs/registry.md` is where that difference is read. They
+cannot see a new global from a library upgrade, an environment
+variable, or a change in behaviour that adds no table, column, tool,
+adapter or capability.

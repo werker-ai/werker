@@ -1,4 +1,3 @@
-import { defineTool } from '@earendil-works/pi-durable';
 import {
 	map,
 	obj,
@@ -13,6 +12,7 @@ import {
 	type ServiceTransport,
 } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
+import { define_tool } from './tool.ts';
 
 export type RuntimeConnection = ServiceTransport & {
 	id: string;
@@ -54,7 +54,7 @@ export function service_tools(
 			adapters.includes(connection.adapter),
 		);
 
-	const list = defineTool({
+	const list = define_tool({
 		name: 'connections_list',
 		description:
 			'List this tenant’s service connections and repository selection. Returns IDs and metadata only, never credentials. Use connection_request for GitHub/HTTP and mcp_list_tools/mcp_call_tool for MCP.',
@@ -80,7 +80,7 @@ export function service_tools(
 			),
 	});
 
-	const request = defineTool({
+	const request = define_tool({
 		name: 'connection_request',
 		description:
 			'Call a saved GitHub or HTTP API by connection_id, method and path relative to its configured endpoint. Optional body is JSON. Returns {status, body}. Restricted GitHub connections only allow /repos/owner/repo/... in selected repositories. No redirects or automatic mutation retries.',
@@ -102,7 +102,7 @@ export function service_tools(
 			),
 	});
 
-	const list_mcp = defineTool({
+	const list_mcp = define_tool({
 		name: 'mcp_list_tools',
 		description:
 			'Discover tool names, descriptions and input schemas from a saved remote MCP connection.',
@@ -119,7 +119,7 @@ export function service_tools(
 			),
 	});
 
-	const call_mcp = defineTool({
+	const call_mcp = define_tool({
 		name: 'mcp_call_tool',
 		description:
 			'Call a discovered remote MCP tool by connection_id and name, passing its arguments. Can mutate external state. Interrupted calls are not automatically retried.',
@@ -141,7 +141,7 @@ export function service_tools(
 			),
 	});
 
-	const git = defineTool({
+	const git = define_tool({
 		name: 'github_git',
 		description:
 			'Get a Git smart HTTP gateway URL and shell commands for cloning, fetching and pushing a selected GitHub repository. Run the commands with tools.shell. Only the short-lived run grant is in the sandbox; the GitHub token remains in the gateway. Use the authenticated Git command prefix for every fetch/push too.',
