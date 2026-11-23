@@ -22,6 +22,13 @@ Status, 2026-11-23:
   `packages/runtime/src/workflow.ts`). `define_workflow` is callable
   by the model only. With no service connection, generation is
   unchanged.
+- Built, tried in the browser on 2026-11-23: creation asks before it
+  saves. The generator's `request_details` tool stops creation for
+  details only the person can give, and `/new/<run id>` shows creation
+  as it happens and the fields to fill in
+  ([Agents, workflows and factories](agents-workflows-factories.md)).
+  Work that needs something not set up is saved but not run: its run
+  waits (`runs.pause.setup`) and checks again when continued.
 - Not built: services (what a connection can do), the snapshots of
   what a model is shown, the rule on which files may queue a run,
   recording the tools a run called, and every `planned` registry

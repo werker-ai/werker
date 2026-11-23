@@ -3,6 +3,7 @@ import {
 	offered_abilities,
 	plan_problems,
 	plan_readiness,
+	setup_text,
 	schedule_problems,
 	unsupported_parts,
 } from '@werkerai/rules';
@@ -198,4 +199,36 @@ test('readiness says what each need is missing', () => {
 			},
 		)[0]?.missing,
 	).toBe('network');
+});
+
+test('a run waiting for setup says what is not set up', () => {
+	const text = setup_text([
+		{
+			ability: 'web',
+			hosts: ['example.com'],
+			connection: null,
+			service: null,
+			ready: false,
+			missing: 'sandbox',
+		},
+		{
+			ability: 'http_service',
+			hosts: [],
+			connection: null,
+			service: 'Slack',
+			ready: false,
+			missing: 'connection',
+		},
+		{
+			ability: 'classify',
+			hosts: [],
+			connection: null,
+			service: null,
+			ready: true,
+		},
+	]);
+
+	expect(text).toContain('Saved, but not run yet.');
+	expect(text).toContain('Slack');
+	expect(text).not.toContain('classif');
 });

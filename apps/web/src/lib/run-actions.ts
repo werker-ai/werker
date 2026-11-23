@@ -42,7 +42,10 @@ export function run_edit_href(
 	return undefined;
 }
 
-/** What a run executes: still being planned, a workflow, or an agent. */
+/**
+ * What a run executes: a request whose work is not saved (still being
+ * created, or it never was), a workflow, or an agent.
+ */
 export function run_kind_label(
 	run: Pick<RunSummary, 'is_generating' | 'is_workflow'>,
 ) {

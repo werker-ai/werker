@@ -76,6 +76,7 @@ export type {
 } from './instance.ts';
 
 export type {
+	CreationQuestion,
 	ModelCheckStatus,
 	RunDetail,
 	RunEvent,

@@ -58,6 +58,7 @@ import {
 	factory_conversation_prompt,
 	tools as registry_tools,
 	service_adapters,
+	type PlanNeed,
 	type RunEventData,
 	type RunPause,
 	type ToolName,
@@ -66,6 +67,7 @@ import {
 	adapter_tools,
 	generation_tools,
 	plan_readiness,
+	setup_text,
 	run_tools,
 } from '@werkerai/rules';
 import { createHmac } from 'node:crypto';
@@ -215,7 +217,9 @@ function step_abilities(
 
 /**
  * What a workflow task starts from: the description to generate from,
- * the steps, or (after the user answered) the step that asked.
+ * the steps, or (after the user answered) the step that asked. When
+ * creation asked, before the work was saved, it is the description
+ * again with the answers.
  */
 export function task_input(
 	run: RunForExecution,
@@ -229,9 +233,28 @@ export function task_input(
 
 	const pause = run.pause;
 
-	if (!run.workflow || !pause || pause.answer === undefined) {
+	if (!pause || pause.answer === undefined) {
 		throw new Error('The run was resumed without an answer');
 	}
+
+	if (run.generate && !run.workflow) {
+		return {
+			description: run.instructions,
+			asked: {
+				needs: pause.needs,
+				answer: pause.answer,
+				history: pause.history,
+			},
+			segment,
+		};
+	}
+
+	if (!run.workflow) {
+		throw new Error('The run was resumed without its steps');
+	}
+
+	// It waited for setup before its first step: it starts from there.
+	if (pause.setup) return { steps: run.workflow.steps, segment };
 
 	return {
 		steps: run.workflow.steps,
@@ -348,10 +371,13 @@ function recorder(db: Db, tenant_id: string, run_id: string) {
 		text: string,
 		data: RunEventData | null = null,
 	) => {
-		log(
-			run_id,
-			kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
-		);
+		// A creation line still being written is stored for the page
+		// that follows it, and logged once, when it is done.
+		if (data?.type !== 'creation' || data.done)
+			log(
+				run_id,
+				kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
+			);
 		chain = chain
 			.then(() =>
 				insert_run_event(db, tenant_id, run_id, kind, text, data),
@@ -758,6 +784,52 @@ async function execute(
 
 		const room = await factory_turn_room(db, tenant_id, run_id);
 
+		// Each need of a plan with whether this run's setup meets it.
+		const readiness = (needs: readonly PlanNeed[]) =>
+			plan_readiness(needs, {
+				// Every step also has Code Mode and finish_step, and the
+				// shell when the run has a sandbox.
+				tools: [
+					...run_tools({
+						bound: [],
+						adapters: [],
+						sandbox: null,
+					}),
+					...given_tools.filter(is_tool_name),
+					...(sandbox_settings ? (['shell'] as const) : []),
+				],
+				sandbox: sandbox_settings
+					? {
+							network: sandbox_settings.sandbox_network,
+							allowed_hosts: sandbox_settings.sandbox_allowed_hosts,
+						}
+					: null,
+				connections: services,
+			});
+
+		// The run waited for setup and was continued: when what it needs
+		// is still not set up, it waits again without starting a step.
+		if (run.pause?.setup && run.pause.answer !== undefined) {
+			const lacking = readiness(run.pause.setup).filter(
+				(need) => !need.ready,
+			);
+
+			if (lacking.length) {
+				const needs = setup_text(lacking);
+				events.record('status', `needs input: ${needs}`);
+				await events.flushed();
+				await pause_run(
+					db,
+					tenant_id,
+					run_id,
+					{ index: 0, needs, outputs: [], setup: lacking },
+					run_attempts,
+				);
+
+				return;
+			}
+		}
+
 		const workflow = workflow_extension({
 			room: room
 				? {
@@ -914,28 +986,7 @@ async function execute(
 			planning: {
 				time_zone: run.time_zone,
 				connections: services,
-				readiness: (needs) =>
-					plan_readiness(needs, {
-						// Every step also has Code Mode and finish_step, and the
-						// shell when the run has a sandbox.
-						tools: [
-							...run_tools({
-								bound: [],
-								adapters: [],
-								sandbox: null,
-							}),
-							...given_tools.filter(is_tool_name),
-							...(sandbox_settings ? (['shell'] as const) : []),
-						],
-						sandbox: sandbox_settings
-							? {
-									network: sandbox_settings.sandbox_network,
-									allowed_hosts:
-										sandbox_settings.sandbox_allowed_hosts,
-								}
-							: null,
-						connections: services,
-					}),
+				readiness,
 			},
 		});
 
@@ -1051,20 +1102,31 @@ async function execute(
 				if (outcome.status === 'completed' && outcome.result.paused) {
 					// Waits for the user. The sandbox stays: its files are
 					// the run's work so far.
-					const { index, needs } = outcome.result.paused;
+					const { index, needs, questions, setup } =
+						outcome.result.paused;
+
 					events.record('status', `needs input: ${needs}`);
 					await events.flushed();
 					await save_usage();
+
+					const pause = next_pause(
+						run.pause,
+						index,
+						needs,
+						outcome.result.outputs,
+					);
+
 					await pause_run(
 						db,
 						tenant_id,
 						run_id,
-						next_pause(
-							run.pause,
-							index,
-							needs,
-							outcome.result.outputs,
-						),
+						// Creation asked: its questions, one per field. Or the
+						// saved work waits for what is not set up.
+						{
+							...pause,
+							...(questions && { questions }),
+							...(setup && { setup }),
+						},
 						run_attempts,
 					);
 

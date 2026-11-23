@@ -5,6 +5,7 @@ import { while_permitted } from '#lib/server/live.js';
 import { command, form, getRequestEvent, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import {
+	answer_creation as core_answer_creation,
 	answer_run as core_answer_run,
 	cancel_run as core_cancel_run,
 	get_run as core_get_run,
@@ -188,7 +189,8 @@ export const queue_run = form(
 			throw failure;
 		}
 
-		redirect(303, `/runs/${run_id}`);
+		// Creation is followed on its own page until the work is saved.
+		redirect(303, `/new/${run_id}`);
 	},
 );
 
@@ -293,6 +295,50 @@ export const answer_run = form(
 				membership.tenant_id,
 				run_id,
 				answer,
+				resumes,
+			);
+		} catch (failure) {
+			if (failure instanceof TypeError) invalid(failure.message);
+			throw failure;
+		}
+
+		if (!answered) invalid(runs_copy.stale_answer);
+		void get_run(run_id).refresh();
+	},
+);
+
+/**
+ * Gives creation the details it stopped to ask for, one answer per
+ * question in the order asked; creation then carries on.
+ */
+export const answer_creation = form(
+	v.object({
+		run_id: v.pipe(v.string(), v.minLength(1)),
+		answers: v.array(v.pipe(v.string(), v.trim(), v.minLength(1))),
+		resumes: v.pipe(
+			v.string(),
+			v.regex(/^\d+$/),
+			v.transform(Number),
+			v.integer(),
+			v.minValue(0),
+			v.maxValue(2147483647),
+		),
+	}),
+	async ({ run_id, answers, resumes }) => {
+		const membership = require_permission(
+			getRequestEvent(),
+			'run:workflow',
+			{ redirect_to_sign_in: false },
+		);
+
+		let answered: boolean;
+
+		try {
+			answered = await core_answer_creation(
+				db,
+				membership.tenant_id,
+				run_id,
+				answers,
 				resumes,
 			);
 		} catch (failure) {

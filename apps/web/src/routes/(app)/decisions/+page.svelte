@@ -1,8 +1,10 @@
 <script lang="ts">
+	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
+	import { run_kind_label } from '#lib/run-actions.js';
 	import { watch_decisions } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 	import InboxIcon from '@lucide/svelte/icons/inbox';
@@ -35,9 +37,7 @@
 			<p id={`decision-${decision.id}-name`} class="font-medium">
 				{decision.agent_name ??
 					decision.workflow_name ??
-					(decision.is_workflow
-						? runs_copy.workflow
-						: runs_copy.agent)}
+					run_kind_label(decision)}
 			</p>
 			<p class="whitespace-pre-wrap">
 				{decision.request ?? decision.instructions}
@@ -59,11 +59,20 @@
 				</a>
 			{/if}
 			{#if decision.needs && decision.resumes !== undefined}
-				{#if page.data.run_permissions.run_workflow}
+				{#if page.data.run_permissions.run_workflow && decision.questions?.length}
+					<!-- Creation asked, before any work is saved: its own fields. -->
+					<CreationQuestions
+						run_id={decision.id}
+						questions={decision.questions}
+						resumes={decision.resumes}
+						onanswered={() => {}}
+					/>
+				{:else if page.data.run_permissions.run_workflow}
 					<NeedsInput
 						run_id={decision.id}
 						needs={decision.needs}
 						resumes={decision.resumes}
+						setup={decision.setup}
 						onanswered={() => {}}
 					/>
 				{:else}

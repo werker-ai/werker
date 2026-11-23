@@ -320,7 +320,7 @@ export const runs_copy = {
 	stop_description:
 		'Stop this execution? Its results and saved agent or workflow will be kept.',
 	inactive: 'This run is no longer active.',
-	planning: 'Planning your work…',
+	planning: 'New request',
 	saved_agent: 'Saved agent',
 	edit_note: 'Edits apply to future runs, not this execution.',
 	copy: 'Copy',
@@ -365,6 +365,11 @@ export const runs_copy = {
 	decisions_loading: 'Loading decisions…',
 	open_run: 'Open run',
 	open_thread: 'Open factory thread',
+	setup_title: 'Saved, not run yet',
+	setup_description:
+		'This needs something that is not set up, so running it now would fail. Set it up, then continue.',
+	setup_continue: 'Check again and run',
+	setup_answer: 'Set up. Check again.',
 	needs_title: 'Waiting for you',
 	needs_description:
 		'A step needs something only you can give. Answer and the run continues from that step.',
@@ -1253,6 +1258,43 @@ export const new_copy = {
 		'Check a website for broken links and report each one with its page.',
 		'Turn a meeting transcript into action items with owners and dates.',
 	],
+} as const;
+
+/** The creation page (/new/[id]): a request becoming saved work. */
+export const creation_copy = {
+	title: 'Creating',
+	heading: {
+		queued: 'Getting started',
+		working: 'Creating your work',
+		asking: 'A few details needed',
+		saved: 'Saved',
+		failed: 'Can’t create this yet',
+		stopped: 'Stopped',
+	},
+	request: 'You asked for',
+	progress: 'Progress',
+	waiting: 'Waiting for a worker',
+	read: 'Read your request',
+	working: 'Working out the plan',
+	thinking: 'Thinking',
+	looking: 'Looking at what is connected',
+	/** One thing creation read; null is the list of connections. */
+	looked: (connection: string | null) =>
+		connection
+			? `Looked at what ${connection} offers`
+			: 'Looked at your connections',
+	asked: 'Asked you for details',
+	saved: (steps: number) =>
+		`Saved, with ${steps} ${steps === 1 ? 'step' : 'steps'}. Starting its first run.`,
+	questions_title: 'Before this can be created',
+	questions_description:
+		'Nothing is saved or run until these are filled in.',
+	continue: 'Continue',
+	continuing: 'Continuing…',
+	failed_description:
+		'Nothing was saved or run. Change the request and try again.',
+	stopped_description: 'You stopped this. Nothing was saved or run.',
+	edit: 'Edit the request',
 } as const;
 
 /** Shared by every data table (components/data-table). */

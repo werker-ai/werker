@@ -587,6 +587,7 @@ export const tools = {
 	codemode: { provides: ['code'] },
 	finish_step: { provides: ['ask_user', 'files'] },
 	define_workflow: { provides: [], only: 'generation' },
+	request_details: { provides: ['ask_user'], only: 'generation' },
 	ask_members: { provides: ['team'], only: 'factory_turn' },
 	open_room: { provides: ['team'], only: 'factory_turn' },
 	classify: { provides: ['classify'], member_selectable: true },

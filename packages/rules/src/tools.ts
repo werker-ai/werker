@@ -83,9 +83,10 @@ export function run_tools(facts: ToolFacts): ToolName[] {
 
 /**
  * The tools the generation conversation has, given the tools the run
- * was given. With a tool the registry lets the generator read with,
- * it gets Code Mode and those tools, to look at what is connected;
- * otherwise only define_workflow.
+ * was given: define_workflow to save the work and request_details to
+ * ask for what only the person can give. With a tool the registry
+ * lets the generator read with, it also gets Code Mode and those
+ * tools, to look at what is connected.
  */
 export function generation_tools(
 	given: readonly ToolName[],
@@ -95,9 +96,9 @@ export function generation_tools(
 			'generator_reads' in tools[name] && given.includes(name),
 	);
 
-	return reads.length
-		? ['codemode', ...reads, 'define_workflow']
-		: ['define_workflow'];
+	const own: ToolName[] = ['define_workflow', 'request_details'];
+
+	return reads.length ? ['codemode', ...reads, ...own] : own;
 }
 
 /** Whether each ability is ready, given the tools a run has. */

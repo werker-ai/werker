@@ -91,6 +91,7 @@ export {
 } from './instance.ts';
 
 export {
+	answer_creation,
 	answer_run,
 	cancel_run,
 	connect_database,

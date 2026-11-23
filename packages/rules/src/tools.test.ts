@@ -100,10 +100,14 @@ test('abilities follow from the tools and the sandbox network', () => {
 	]);
 });
 
-test('the generator has only define_workflow when nothing is connected', () => {
-	expect(generation_tools([])).toEqual(['define_workflow']);
+test('the generator saves or asks, and nothing else, when nothing is connected', () => {
+	expect(generation_tools([])).toEqual([
+		'define_workflow',
+		'request_details',
+	]);
 	expect(generation_tools(['classify', 'shell'])).toEqual([
 		'define_workflow',
+		'request_details',
 	]);
 });
 
@@ -121,5 +125,6 @@ test('the generator reads what is connected, and is given no tool that acts', ()
 		'connections_list',
 		'mcp_list_tools',
 		'define_workflow',
+		'request_details',
 	]);
 });

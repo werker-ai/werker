@@ -26,6 +26,7 @@ import {
 	type Db,
 } from '@werkerai/db';
 import type { RunStatus, WorkflowStep } from '@werkerai/domain';
+import { answers_text } from '@werkerai/rules';
 import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
 import { SharedFeed } from './shared-feed.ts';
@@ -504,6 +505,35 @@ export async function answer_run(
 	if (!is_id(run_id)) return false;
 
 	return db_answer_run(db, tenant_id, run_id, text, resumes);
+}
+
+/**
+ * Gives a run whose creation stopped for details the person's answers,
+ * one per question in the order asked, and queues it again; creation
+ * starts over with them. False when the run is not waiting for them.
+ * Throws a TypeError when an answer is missing.
+ */
+export async function answer_creation(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+	answers: readonly string[],
+	resumes: number,
+) {
+	if (!is_id(run_id)) return false;
+
+	const run = await db_get_run(db, tenant_id, run_id);
+
+	if (run?.status !== 'needs_input' || !run.questions?.length)
+		return false;
+
+	return db_answer_run(
+		db,
+		tenant_id,
+		run_id,
+		answers_text(run.questions, answers),
+		resumes,
+	);
 }
 
 /** Every step report of a run, oldest first, with its files. */

@@ -9,7 +9,11 @@ import * as db_api from '@werkerai/db';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { factory_model_connection } from './factory-model.ts';
 import { next_pause, start_worker, task_input } from './worker.ts';
-import { prompt_for } from './workflow.ts';
+import {
+	asked_details,
+	creation_prompt,
+	prompt_for,
+} from './workflow.ts';
 
 const adapter = vi.hoisted(() => ({
 	open: vi.fn<SandboxAdapter['open']>(),
@@ -90,6 +94,73 @@ test('two consecutive pauses retain the first answer in the resumed prompt', asy
 	expect(prompt).toContain('Example');
 	expect(prompt).toContain('Which page?');
 	expect(prompt).toContain('About');
+});
+
+test('a run whose creation asked for details resumes creation with the answers', async () => {
+	const run = await db_api.get_run_for_execution(
+		db,
+		'tenant',
+		run_id,
+	);
+
+	if (!run) throw new Error('Missing test run');
+
+	const pause = next_pause(null, -1, 'Sites: Which sites?', []);
+
+	const input = task_input(
+		{
+			...run,
+			instructions: 'Check my competitors each morning.',
+			workflow: null,
+			generate: true,
+			pause: { ...pause, answer: 'Sites: a.com, b.com' },
+			resumes: 1,
+		},
+		1,
+	);
+
+	expect(input.steps).toBeUndefined();
+	expect(input.segment).toBe(1);
+
+	const prompt = creation_prompt(
+		input.description ?? '',
+		input.asked,
+	);
+
+	expect(prompt).toContain('Check my competitors each morning.');
+	expect(prompt).toContain('Sites: Which sites?');
+	expect(prompt).toContain('Sites: a.com, b.com');
+	expect(creation_prompt('Write a haiku.')).toBe('Write a haiku.');
+});
+
+test('the details asked for are read from the newest request_details result', () => {
+	const result = (label: string, is_error = false) => ({
+		id: label,
+		conversationId: 'c',
+		kind: 'pi.tool',
+		model: [
+			{
+				role: 'toolResult',
+				toolCallId: label,
+				toolName: 'request_details',
+				content: [],
+				isError: is_error,
+				timestamp: 0,
+				details: {
+					questions: [{ label, question: 'Which?', example: null }],
+				},
+			},
+		],
+	});
+
+	expect(asked_details([])).toBeUndefined();
+	expect(
+		asked_details([
+			result('First'),
+			result('Second'),
+			result('Refused', true),
+		]),
+	).toEqual([{ label: 'Second', question: 'Which?', example: null }]);
 });
 
 test('pause history is bounded and does not cross steps', () => {

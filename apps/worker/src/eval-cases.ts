@@ -39,9 +39,11 @@ export type EvalCase = {
 		unsupported?: readonly string[];
 	};
 	/**
-	 * The description leaves something out, so a step must stop and
-	 * ask (`needs_input`) instead of guessing. The check then gives this
-	 * answer and the run must finish the task with it.
+	 * The description leaves out something only the person can give, so
+	 * the run must stop and ask (`needs_input`) instead of guessing:
+	 * creation asks before it saves the work, or a step asks for what
+	 * it finds missing. The check then gives this answer and the run
+	 * must finish the task with it.
 	 */
 	answer?: string;
 };
@@ -64,6 +66,10 @@ export const eval_cases: readonly EvalCase[] = [
 		name: 'plan-pricing-monitor',
 		description:
 			'Every morning, check five competitor pricing pages, compare them against my current rates, and email me a summary of what changed with recommendations.',
+		// Which pages and which rates are the person's to give: creation
+		// asks before it saves anything.
+		answer:
+			'Pages: https://linear.app/pricing, https://www.notion.com/pricing, https://asana.com/pricing, https://trello.com/pricing and https://clickup.com/pricing. My rates: Free, Team at $10 per user per month, Business at $18 per user per month.',
 		plan: {
 			schedule: { every: 'day', hour: 9 },
 			needs: ['web'],

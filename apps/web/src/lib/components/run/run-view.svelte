@@ -57,6 +57,11 @@
 	let definition_seen: string | null = null;
 	const plan = $derived(run_plan(events, current.status));
 
+	// Creation's own lines belong to the creation page (/new/[id]).
+	const activity = $derived(
+		events.filter((event) => event.data?.type !== 'creation'),
+	);
+
 	// What the generated plan asked of the platform, once it is saved.
 	const report = $derived(plan_report(events));
 
@@ -203,6 +208,7 @@
 					run_id={run.id}
 					needs={current.needs}
 					resumes={current.resumes}
+					setup={current.setup}
 					onanswered={() => {
 						events = [];
 						live = undefined;
@@ -218,7 +224,7 @@
 				<h2 id="activity" class="text-sm font-medium">
 					{runs_copy.activity}
 				</h2>
-				{#if events.length === 0}
+				{#if activity.length === 0}
 					<Empty.Root class="border border-dashed">
 						<Empty.Header>
 							<Empty.Description>
@@ -230,7 +236,7 @@
 					</Empty.Root>
 				{:else}
 					<ol class="flex min-w-0 flex-col gap-3">
-						{#each events as event (event.id)}
+						{#each activity as event (event.id)}
 							<li class="flex flex-col">
 								<RunEventItem {event} />
 							</li>

@@ -10,10 +10,18 @@ export {
 	plan_readiness,
 	schedule_problems,
 	service_adapters_for,
+	setup_text,
 	unsupported_parts,
 	type PlanConnection,
 	type ReadinessFacts,
 } from './plan.ts';
+
+export {
+	answers_text,
+	most_questions,
+	question_problems,
+	questions_text,
+} from './creation.ts';
 
 export {
 	adapter_tools,

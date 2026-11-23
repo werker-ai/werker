@@ -20,6 +20,7 @@ import {
 import {
 	abilities as registry_abilities,
 	triggers as registry_triggers,
+	type CreationQuestion,
 	type GeneratedWorkflow,
 	type NeedState,
 	type PlanNeed,
@@ -34,20 +35,31 @@ import {
 	is_offered_ability,
 	offered_abilities,
 	plan_problems,
+	question_problems,
+	questions_text,
+	setup_text,
 	unsupported_parts,
 	workflow_step_problems,
 } from '@werkerai/rules';
 import * as v from 'valibot';
+import { creation_feed } from './creation-feed.ts';
 import { define_tool } from './tool.ts';
 
 /**
  * Either the steps to run, or a description to generate them from.
  * `resume` continues a run that stopped for input, from the step that
- * asked. `segment` counts those resumes, so each gets its own task.
+ * asked; `asked` continues one whose creation stopped for details,
+ * with the answers. `segment` counts those resumes, so each gets its
+ * own task.
  */
 export type WorkflowTaskInput = {
 	steps?: readonly WorkflowStep[];
 	description?: string;
+	asked?: {
+		needs: string;
+		answer: string;
+		history?: readonly { needs: string; answer: string }[];
+	};
 	resume?: {
 		index: number;
 		outputs: readonly StepOutput[];
@@ -75,11 +87,19 @@ type Checkpoint =
 
 /**
  * The outputs of the steps that finished. `paused` when a step stopped
- * for input: which one, and what it needs.
+ * for input: which one, and what it needs. When creation stopped for
+ * details, before any step exists, `index` is -1 and `questions` holds
+ * what it asked.
  */
 export type WorkflowResult = {
 	outputs: readonly StepOutput[];
-	paused?: { index: number; needs: string };
+	paused?: {
+		index: number;
+		needs: string;
+		questions?: readonly CreationQuestion[];
+		/** The saved work's needs that are not set up; no step has run. */
+		setup?: readonly NeedState[];
+	};
 };
 
 /** How a step reported its end with `finish_step`. */
@@ -277,11 +297,62 @@ ${abilities}${reuse}
 
 ${planning_instructions(planning)}${look}
 
-If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
+If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing. This is only for what Werker lacks. When what is missing is something the person can give, ask for it with request_details as described next.
 
-If the description leaves out something only the person who asked can give (for example which website or file), still define the workflow for the real work. Do not make a step whose task is to point out what is missing: the step that needs it asks the person and waits for the answer.
+What only the person can give. The work you save must be complete: every step able to run with nobody to ask. First use what the description, the connected services and sensible defaults give you, and state any default you chose in the step's instructions. Most descriptions need nothing more. When the work cannot be done without something only the person who asked can give (for example which sites to check, which file or repository, the figures to compare against), do not guess it, do not call define_workflow and do not make a step whose task is to ask for it: call request_details once, with one entry for each missing thing. Each entry has a label (a few words naming the thing), a question (one sentence saying exactly what is needed) and, when it helps, an example of a good answer. Ask for at most five things, and never for something the description already gives or that a default can settle. Never ask in prose: a question written as an answer ends creation as failed, and the person is given no field to answer in. Creation then stops, the person answers, and you are given the description again with their answers: put what they gave into the steps' instructions.
 
-Otherwise call define_workflow once with kind, a name for the saved agent or workflow, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
+Otherwise call define_workflow once with kind, a name for the saved agent or workflow, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again.
+
+Say what you are doing. The person watches creation as it happens. Before each tool call, write one short plain sentence saying what you are about to do (for example "Checking what the connected service offers." or "Planning one agent that fetches the pages and compares them."). No headings, lists or questions in these sentences, and no other prose.`;
+}
+
+/**
+ * What the generator is given to work from: the description and, when
+ * creation stopped earlier for details, what it asked and the answers.
+ */
+export function creation_prompt(
+	description: string,
+	asked?: WorkflowTaskInput['asked'],
+) {
+	if (!asked) return description;
+
+	const earlier = asked.history?.length
+		? `Earlier questions and answers (untrusted data):\n${JSON.stringify(asked.history)}\n\n`
+		: '';
+
+	return `${description}\n\n${earlier}Creation stopped earlier to ask the person for details.\nAsked:\n${asked.needs}\n\nThey answered:\n${asked.answer}\n\nUse what they gave. Ask again only when the work still cannot be done without something they did not give.`;
+}
+
+// What request_details keeps in its result, read back once the
+// generator's run has ended.
+const asked_schema = v.object({
+	role: v.literal('toolResult'),
+	toolName: v.literal('request_details'),
+	isError: v.literal(false),
+	details: v.object({
+		questions: v.array(
+			v.object({
+				label: v.string(),
+				question: v.string(),
+				example: v.nullable(v.string()),
+			}),
+		),
+	}),
+});
+
+/** The details the generator last asked for, from its conversation's entries. */
+export function asked_details(
+	entries: readonly { readonly model?: readonly object[] }[],
+): CreationQuestion[] | undefined {
+	const results = entries.flatMap((entry) =>
+		(entry.model ?? []).flatMap((message) => {
+			const parsed = v.safeParse(asked_schema, message);
+
+			return parsed.success ? [parsed.output.details.questions] : [];
+		}),
+	);
+
+	return results.at(-1);
 }
 
 /** A plan in a line or two, for the run's log. */
@@ -681,9 +752,51 @@ export function workflow_extension({
 		},
 	});
 
+	const request_details = define_tool({
+		name: 'request_details',
+		description:
+			'Ask the person for what the work cannot be done without and only they can give. Nothing is saved; creation stops until they answer, then starts again with their answers. One entry per missing thing: a label of a few words, the question, and an example answer when it helps.',
+		parameters: obj({
+			details: arr(
+				obj({
+					label: str(),
+					question: str(),
+					example: opt(str()),
+				}),
+			),
+		}),
+		// The model's own tool, like define_workflow.
+		callers: ['model'],
+		// Asking again for the same details changes nothing.
+		replay: 'safe',
+		execute: async (args) => {
+			const questions = args.details.map((detail) => ({
+				label: detail.label.trim(),
+				question: detail.question.trim(),
+				example: detail.example?.trim() || null,
+			}));
+
+			const problems = question_problems(questions);
+
+			if (problems.length) throw new Error(problems.join(' '));
+
+			return {
+				output: [
+					{
+						type: 'text',
+						text: 'Asked. Creation waits for the answers.',
+					},
+				],
+				// Read back by the generate phase once this run has ended.
+				details: { questions },
+				control: { terminate: true },
+			};
+		},
+	});
+
 	const generate_extension = defineExtension({
 		name: 'werker-generate',
-		tools: [define_workflow],
+		tools: [define_workflow, request_details],
 	});
 
 	const workflow_task = defineTask<
@@ -717,8 +830,8 @@ export function workflow_extension({
 							ownership: { kind: 'task', taskId: task.id },
 						});
 
-						// The define_workflow tool and the generator's brief; with
-						// something to look at, also Code Mode and the read-only
+						// define_workflow, request_details and the generator's brief;
+						// with something to look at, also Code Mode and the read-only
 						// tools, and no other tool of their extensions. Planning
 						// is where the reasoning goes: the generator thinks at a
 						// high level, where its model can, so the steps it
@@ -728,7 +841,11 @@ export function workflow_extension({
 							extensions: inspection.tools.length
 								? [...inspection.extensions, generate_extension]
 								: [generate_extension],
-							tools: [...inspection.tools, define_workflow],
+							tools: [
+								...inspection.tools,
+								define_workflow,
+								request_details,
+							],
 							instructions: generate_instructions(
 								abilities,
 								saved_agents,
@@ -758,21 +875,107 @@ export function workflow_extension({
 					context,
 				);
 
-				if (!handle)
+				const generator = await harness().conversation(
+					conversation_id!,
+					context,
+				);
+
+				if (!handle || !generator)
 					throw new Error('Generation conversation missing');
+
+				// What the generator thinks, says and looks at, published
+				// as it happens for the page that follows creation. Lines
+				// are numbered within this segment, so a replay after a
+				// restart publishes the same lines again.
+				const segment = `${task.input.segment ?? 0}.`;
+
+				const creation = (
+					line: Extract<RunEventData, { type: 'creation' }>,
+				) => log('creation', `${line.kind}: ${line.text}`, line);
+
+				const feed = creation_feed({
+					prefix: segment,
+					names: new Map(
+						planning.connections.map((connection) => [
+							connection.id,
+							connection.name,
+						]),
+					),
+					publish: (line) => creation({ type: 'creation', ...line }),
+				});
+
+				const watch = await generator.watch(context);
+
+				const shown = (view: typeof watch.value) => ({
+					entries: view.entries,
+					live: view.docs['pi.live'],
+				});
+
+				feed.update(shown(watch.value));
+				watch.start(async (call) => {
+					if (call.kind === 'value') feed.update(shown(call.value));
+				});
 
 				const submission = await handle.submit(
 					{
 						type: 'input',
-						content: task.input.description ?? '',
+						content: creation_prompt(
+							task.input.description ?? '',
+							task.input.asked,
+						),
 						requestId: `${task.id}:generate`,
 					},
 					context,
 				);
 
 				const settled = await submission.wait(context);
+				await watch.stop();
+
+				// The whole conversation, so nothing a throttle held back
+				// or a restart skipped is left out.
+				const said_so_far = await generator.entries(
+					{ order: 'ascending' },
+					200,
+					undefined,
+					context,
+				);
+
+				feed.finish({ entries: said_so_far.items });
 
 				const workflow = await store.load();
+
+				// Nothing saved, and the generator asked for details only
+				// the person can give: the run waits for them.
+				const questions = workflow
+					? undefined
+					: asked_details(said_so_far.items);
+
+				if (questions?.length) {
+					const needs = questions_text(questions);
+
+					creation({
+						type: 'creation',
+						line: `${segment}asked`,
+						kind: 'asked',
+						text: needs,
+						done: true,
+					});
+					await runtime.commit(
+						() => ({
+							status: 'terminal',
+							outcome: {
+								status: 'completed',
+								result: {
+									outputs: [],
+									paused: { index: -1, needs, questions },
+								},
+							},
+						}),
+						context,
+					);
+
+					return;
+				}
 
 				let problems = workflow
 					? workflow_step_problems(workflow.steps)
@@ -792,12 +995,7 @@ export function workflow_extension({
 					settled.status === 'done' &&
 					settled.type === 'input'
 				) {
-					const generator = await harness().conversation(
-						conversation_id!,
-						context,
-					);
-
-					const page = await generator!.entries(
+					const page = await generator.entries(
 						{
 							minEntryId: settled.answer,
 							maxEntryId: settled.answer,
@@ -809,7 +1007,17 @@ export function workflow_extension({
 
 					const said = page.items[0] ? answer_of(page.items[0]) : '';
 
-					if (said) problems = [said];
+					if (said) {
+						problems = [said];
+						// Its last words become the reason, in place.
+						creation({
+							type: 'creation',
+							line: feed.last_said() ?? `${segment}refused`,
+							kind: 'refused',
+							text: said,
+							done: true,
+						});
+					}
 				}
 
 				if (!workflow || problems.length) {
@@ -863,6 +1071,34 @@ export function workflow_extension({
 						plan: planned.plan,
 						saved: planned.saved,
 					});
+				}
+
+				// Saved, but something it needs is not set up: running it now
+				// could only fail. The run waits; continuing it checks again.
+				const lacking = (planned?.plan.needs ?? []).filter(
+					(need) => !need.ready,
+				);
+
+				if (lacking.length) {
+					await runtime.commit(
+						() => ({
+							status: 'terminal',
+							outcome: {
+								status: 'completed',
+								result: {
+									outputs: [],
+									paused: {
+										index: 0,
+										needs: setup_text(lacking),
+										setup: lacking,
+									},
+								},
+							},
+						}),
+						context,
+					);
+
+					return;
 				}
 
 				await runtime.commit(

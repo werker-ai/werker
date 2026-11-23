@@ -19,8 +19,13 @@
 		for (const { kind, run } of run_notices(before, after)) {
 			const href = `/runs/${run.id}`;
 
-			// The run's own page already shows what happened.
-			if (page.url.pathname === href) continue;
+			// The run's own page, or its creation page, already shows what
+			// happened.
+			if (
+				page.url.pathname === href ||
+				page.url.pathname === `/new/${run.id}`
+			)
+				continue;
 
 			const options = {
 				id: `run-${run.id}`,

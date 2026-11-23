@@ -377,7 +377,9 @@ export function list_decisions(db: Db, tenant_id: string) {
 			}
 		>(
 			`SELECT ${run_summary_columns}, r.model_id, r.result, r.error,
-			        r.pause->>'needs' AS needs, r.resumes,
+			        r.pause->>'needs' AS needs,
+			        r.pause->'questions' AS questions,
+			        r.pause->'setup' AS setup, r.resumes,
 			        t.factory_id, t.thread_id, asked.content AS request
 			 FROM runs r
 			 LEFT JOIN factory_turns t ON t.run_id = r.id
@@ -395,7 +397,9 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunDetail>(
 			`SELECT ${run_summary_columns}, r.model_id,
-			        r.result, r.error, r.pause->>'needs' AS needs, r.resumes
+			        r.result, r.error, r.pause->>'needs' AS needs,
+			        r.pause->'questions' AS questions,
+			        r.pause->'setup' AS setup, r.resumes
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
 			 WHERE r.id = $1`,
@@ -421,7 +425,9 @@ export function read_run_events(
 		);
 
 		const run = await client.query<RunOutcome>(
-			`SELECT status, result, error, pause->>'needs' AS needs, resumes,
+			`SELECT status, result, error, pause->>'needs' AS needs,
+			        pause->'questions' AS questions,
+			        pause->'setup' AS setup, resumes,
 			        started_at::text, finished_at::text
 			 FROM runs WHERE id = $1`,
 			[run_id],

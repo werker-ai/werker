@@ -50,10 +50,25 @@ can serve several steps (`workflows` and `workflow_steps` tables).
 Steps run in order and share their outputs. Steps are durable: an
 interrupted workflow continues from its last completed step.
 
-- **Generation:** `/new` takes a description and immediately opens its
-  run. The generator chooses an agent for one coherent job, or a
-  workflow when explicit stages, handoffs or verification help. Many
-  tool calls do not by themselves need a workflow. Its
+- **Creation:** `/new` takes a description and opens `/new/<run id>`,
+  which follows creation until the work is saved, then opens the run
+  (`apps/web/src/lib/components/creation/creation-view.svelte`). It
+  shows what the generator thinks, says and looks at as `creation` run
+  events (`packages/runtime/src/creation-feed.ts`). When the work
+  cannot be done without something only the person can give, the
+  generator calls `request_details`: nothing is saved, the run waits
+  as `needs_input` with one field per question
+  (`runs.pause.questions`), and the answers (`answer_creation`) start
+  creation again with them. A request that cannot be created fails
+  with the generator's reason and nothing saved. `/runs/<id>`
+  redirects to `/new/<id>` until the work is saved.
+- **Not ready:** saved work with a need that is not ready (no sandbox,
+  a service not connected) is not run. The run waits as `needs_input`
+  with those needs in `runs.pause.setup`; continuing it checks them
+  again before the first step.
+- **Generation:** The generator chooses an agent for one coherent job,
+  or a workflow when explicit stages, handoffs or verification help.
+  Many tool calls do not by themselves need a workflow. Its
   `define_workflow` tool saves the chosen kind, name, agents and tasks
   (`packages/runtime/src/workflow.ts`). The worker saves an agent
   linked through `runs.agent_id`, or agents and a workflow linked

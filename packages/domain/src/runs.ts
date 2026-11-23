@@ -1,4 +1,4 @@
-import type { PlanReport } from './agents.ts';
+import type { NeedState, PlanReport } from './agents.ts';
 
 /**
  * `needs_input`: a step is blocked on something only the user can
@@ -141,6 +141,19 @@ export type UsageOverview = {
 	}[];
 };
 
+/**
+ * Something creation needs from the person before it can save the
+ * work: a missing detail only they can give, shown as one field.
+ */
+export type CreationQuestion = {
+	/** A few words naming the missing thing, for the field's label. */
+	readonly label: string;
+	/** What is needed, as one question. */
+	readonly question: string;
+	/** An example of a good answer, for the field's placeholder. */
+	readonly example: string | null;
+};
+
 export type RunDetail = RunSummary & {
 	readonly resumes?: number;
 	readonly model_id: string;
@@ -148,6 +161,16 @@ export type RunDetail = RunSummary & {
 	readonly error: string | null;
 	/** What the run is waiting for, while it is `needs_input`. */
 	readonly needs: string | null;
+	/**
+	 * What creation asked, one per field, while a described run waits
+	 * before its work is saved; null when a step asked, or nothing is.
+	 */
+	readonly questions?: readonly CreationQuestion[] | null;
+	/**
+	 * What the saved work needs that is not set up, while its run waits
+	 * for that before its first step; null otherwise.
+	 */
+	readonly setup?: readonly NeedState[] | null;
 };
 
 export type RunOutcome = {
@@ -159,6 +182,10 @@ export type RunOutcome = {
 	readonly error: string | null;
 	/** What the run is waiting for, while it is `needs_input`. */
 	readonly needs: string | null;
+	/** What creation asked, one per field; null when a step asked. */
+	readonly questions?: readonly CreationQuestion[] | null;
+	/** Needs that are not set up, while the run waits for them. */
+	readonly setup?: readonly NeedState[] | null;
 	readonly started_at: string | null;
 	readonly finished_at: string | null;
 };
@@ -205,10 +232,17 @@ export type StepOutput = {
 /**
  * Where a run stopped for input (`runs.pause`): the step that asked,
  * what it asked, the outputs before it, and the user's answer once
- * given.
+ * given. When creation asked, before any step exists, `index` is -1
+ * and `questions` holds what it asked, one per field.
  */
 export type RunPause = {
 	readonly index: number;
+	readonly questions?: readonly CreationQuestion[];
+	/**
+	 * The work is saved but needs these, which are not set up: the run
+	 * waits before its first step and checks them again when continued.
+	 */
+	readonly setup?: readonly NeedState[];
 	readonly needs: string;
 	readonly outputs: readonly StepOutput[];
 	readonly answer?: string;
@@ -238,6 +272,41 @@ export type StepResult = {
  */
 export type RunEventData =
 	| { readonly type: 'generating' }
+	| {
+			/**
+			 * One line of what creation is doing while it turns a
+			 * description into saved work, for the page that follows it.
+			 * Events with the same `line` are one line as it grows: the
+			 * latest replaces the earlier ones.
+			 */
+			readonly type: 'creation';
+			readonly line: string;
+			/**
+			 * `thinking`: the generator's reasoning, as its model reports
+			 * it. `saying`: what the generator says it is doing. `looking`:
+			 * it is reading what is connected (`looked`). `asked`: it
+			 * stopped for details only the person can give; `text` is what
+			 * it asked. `refused`: the work cannot be created; `text` says
+			 * why.
+			 */
+			readonly kind:
+				| 'thinking'
+				| 'saying'
+				| 'looking'
+				| 'asked'
+				| 'refused';
+			/** Plain text; empty for `looking`. */
+			readonly text: string;
+			/** False while the line is still being written or done. */
+			readonly done: boolean;
+			/**
+			 * For `looking`: each thing read so far. `connection` is the
+			 * saved connection's name, or null for the list of connections.
+			 */
+			readonly looked?: readonly {
+				readonly connection: string | null;
+			}[];
+	  }
 	| {
 			readonly type: 'generated';
 			readonly steps: readonly {

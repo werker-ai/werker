@@ -99,6 +99,7 @@ be met.
 - `codemode`: provides code
 - `finish_step`: provides ask_user, files
 - `define_workflow`: only in a generation
+- `request_details`: provides ask_user; only in a generation
 - `ask_members`: provides team; only in a factory turn
 - `open_room`: provides team; only in a factory turn
 - `classify`: provides classify; a factory member can be allowed it
