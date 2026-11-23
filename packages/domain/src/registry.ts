@@ -515,7 +515,8 @@ export const abilities = {
 	},
 	web: {
 		status: 'offered',
-		summary: 'Reach the hosts the sandbox network allows.',
+		summary:
+			'Read web pages: the hosts the sandbox network allows, or any page through a connected service that fetches pages.',
 	},
 	provider_api: {
 		status: 'offered',
@@ -560,9 +561,8 @@ export const abilities = {
 		summary: 'Send the result somewhere, or notify someone.',
 	},
 	web_search: {
-		status: 'planned',
-		reason: 'There is no search tool.',
-		summary: 'Search the web without a named site.',
+		status: 'offered',
+		summary: 'Search the web through a connected search service.',
 	},
 } as const satisfies Record<string, Entry>;
 
@@ -599,7 +599,9 @@ export const tools = {
 		provides: ['http_service', 'mcp_service'],
 		generator_reads: true,
 	},
-	connection_request: { provides: ['http_service'] },
+	connection_request: {
+		provides: ['http_service', 'web', 'web_search'],
+	},
 	mcp_list_tools: {
 		provides: ['mcp_service'],
 		generator_reads: true,
@@ -663,6 +665,139 @@ export const adapters = {
 } as const satisfies Record<string, AdapterEntry>;
 
 export type AdapterName = keyof typeof adapters;
+
+type ServiceEntry = {
+	/** The adapter a connection to it is saved through. */
+	readonly adapter: 'http';
+	/** Its endpoint and how it takes the credential. */
+	readonly base_url: string;
+	readonly auth: 'bearer' | 'header';
+	readonly header_name?: string;
+	/** A GET path that answers only a valid credential. */
+	readonly check_path?: string;
+	/**
+	 * The request that answers only a valid credential, for a service
+	 * with no GET that does: the smallest search it accepts.
+	 */
+	readonly check_request?: {
+		readonly method: 'POST';
+		readonly path: string;
+		readonly body: Readonly<Record<string, string | number>>;
+	};
+	/**
+	 * What a connection to it lets a step do, by ability, and how: the
+	 * request to make with connection_request, relative to `base_url`.
+	 */
+	readonly offers: readonly {
+		readonly ability: AbilityId;
+		readonly how: string;
+	}[];
+};
+
+/**
+ * Services the platform knows by name: a connection made from one
+ * keeps its id (`connections.config.service`), so a plan can tell
+ * what the connection can do. Endpoints and requests were taken from
+ * each provider's API on 2026-11-23.
+ */
+export const services = {
+	tavily: {
+		adapter: 'http',
+		base_url: 'https://api.tavily.com',
+		auth: 'bearer',
+		check_path: '/usage',
+		offers: [
+			{
+				ability: 'web_search',
+				how: 'POST /search with {"query": "..."}',
+			},
+			{
+				ability: 'web',
+				how: 'POST /extract with {"urls": ["https://..."]}',
+			},
+		],
+	},
+	brave: {
+		adapter: 'http',
+		base_url: 'https://api.search.brave.com/res/v1',
+		auth: 'header',
+		header_name: 'X-Subscription-Token',
+		check_path: '/web/search?q=werker&count=1',
+		offers: [
+			{
+				ability: 'web_search',
+				how: 'GET /web/search?q=... (URL-encode the query)',
+			},
+		],
+	},
+	kagi: {
+		adapter: 'http',
+		base_url: 'https://kagi.com/api/v1',
+		auth: 'bearer',
+		check_request: {
+			method: 'POST',
+			path: '/search',
+			body: { query: 'werker', limit: 1 },
+		},
+		offers: [
+			{
+				ability: 'web_search',
+				how: 'POST /search with {"query": "..."}',
+			},
+		],
+	},
+	firecrawl: {
+		adapter: 'http',
+		base_url: 'https://api.firecrawl.dev/v2',
+		auth: 'bearer',
+		check_path: '/team/credit-usage',
+		offers: [
+			{
+				ability: 'web',
+				how: 'POST /scrape with {"url": "https://...", "formats": ["markdown"]}',
+			},
+			{
+				ability: 'web_search',
+				how: 'POST /search with {"query": "..."}',
+			},
+		],
+	},
+	exa: {
+		adapter: 'http',
+		base_url: 'https://api.exa.ai',
+		auth: 'header',
+		header_name: 'x-api-key',
+		check_request: {
+			method: 'POST',
+			path: '/search',
+			body: { query: 'werker', numResults: 1 },
+		},
+		offers: [
+			{
+				ability: 'web_search',
+				how: 'POST /search with {"query": "..."}',
+			},
+			{
+				ability: 'web',
+				how: 'POST /contents with {"urls": ["https://..."], "text": true}',
+			},
+		],
+	},
+	linkup: {
+		adapter: 'http',
+		base_url: 'https://api.linkup.so',
+		auth: 'bearer',
+		check_path: '/v1/credits/balance',
+		offers: [
+			{
+				ability: 'web_search',
+				how: 'POST /v1/search with {"q": "...", "depth": "standard", "outputType": "searchResults"}',
+			},
+		],
+	},
+} as const satisfies Record<string, ServiceEntry>;
+
+export type ServiceId = keyof typeof services;
 
 type ServiceAdapter = {
 	[Name in AdapterName]: (typeof adapters)[Name] extends {

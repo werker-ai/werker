@@ -1,6 +1,7 @@
 import {
 	abilities,
 	adapters,
+	services,
 	triggers,
 	type AbilityId,
 	type GeneratedWorkflow,
@@ -38,6 +39,7 @@ export const unsupported_parts = [
 
 /** The tools that use a connection, by the ability a need names. */
 const connection_tool = new Map<string, ToolName>([
+	['web_search', 'connection_request'],
 	['http_service', 'connection_request'],
 	['mcp_service', 'mcp_call_tool'],
 	['github_git', 'github_git'],
@@ -77,7 +79,36 @@ export function schedule_problems(schedule: PlanSchedule) {
 export type PlanConnection = {
 	readonly id: string;
 	readonly adapter: string;
+	/** The registry service it was made from, when it was made from one. */
+	readonly service?: string | null | undefined;
 };
+
+const known_services = new Map<
+	string,
+	{
+		readonly offers: readonly {
+			readonly ability: AbilityId;
+			readonly how: string;
+		}[];
+	}
+>(Object.entries(services));
+
+/**
+ * What a connection's service lets a step do, by ability, with the
+ * request to make; empty for a connection not made from a registry
+ * service.
+ */
+export function service_offers(connection: PlanConnection) {
+	return known_services.get(connection.service ?? '')?.offers ?? [];
+}
+
+/** Abilities that only a connection whose service offers them gives. */
+const service_abilities: readonly string[] = ['web', 'web_search'];
+
+const offers = (connection: PlanConnection, ability: string) =>
+	service_offers(connection).some(
+		(offer) => offer.ability === ability,
+	);
 
 /**
  * Problems with a generated plan, as sentences the generator can act
@@ -112,7 +143,11 @@ export function plan_problems(
 				);
 		}
 
-		const tool = connection_tool.get(need.ability);
+		// Web pages come through the sandbox unless a connection is named.
+		const tool =
+			need.ability === 'web' && need.connection
+				? 'connection_request'
+				: connection_tool.get(need.ability);
 
 		if (!tool) continue;
 
@@ -137,6 +172,14 @@ export function plan_problems(
 		) {
 			problems.push(
 				`${label} names connection "${need.connection}", a ${connection.adapter} connection that does not give ${tool}.`,
+			);
+		} else if (
+			connection &&
+			service_abilities.includes(need.ability) &&
+			!offers(connection, need.ability)
+		) {
+			problems.push(
+				`${label} names connection "${need.connection}", which is not a service that offers ${need.ability}; name one listed with ${need.ability}, or the service to connect in service.`,
 			);
 		}
 	}
@@ -184,6 +227,17 @@ function missing_for(
 	ready: readonly AbilityId[],
 	facts: ReadinessFacts,
 ): NeedState['missing'] {
+	// A page read through a connected service needs no sandbox.
+	if (need.ability === 'web' && need.connection) {
+		return facts.connections.some(
+			(connection) =>
+				connection.id === need.connection &&
+				offers(connection, 'web'),
+		)
+			? undefined
+			: 'connection';
+	}
+
 	const sandboxed = ['shell', 'files', 'web', 'provider_api'];
 
 	if (sandboxed.includes(need.ability) && !facts.sandbox)
@@ -234,7 +288,11 @@ export function plan_readiness(
 	needs: readonly PlanNeed[],
 	facts: ReadinessFacts,
 ): NeedState[] {
-	const ready = ready_abilities(facts.tools, facts.sandbox);
+	const ready = ready_abilities(
+		facts.tools,
+		facts.sandbox,
+		facts.connections.map((connection) => connection.service),
+	);
 
 	return needs.map((need) => {
 		const missing = missing_for(need, ready, facts);

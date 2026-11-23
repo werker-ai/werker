@@ -128,3 +128,18 @@ test('the generator reads what is connected, and is given no tool that acts', ()
 		'request_details',
 	]);
 });
+
+test('web search and page reading are ready when a connected service offers them', () => {
+	const given = run_tools({ ...nothing, adapters: ['http'] });
+
+	expect(ready_abilities(given, null)).not.toContain('web_search');
+	expect(ready_abilities(given, null, ['brave'])).toContain(
+		'web_search',
+	);
+	expect(ready_abilities(given, null, ['brave'])).not.toContain(
+		'web',
+	);
+	expect(ready_abilities(given, null, ['firecrawl'])).toContain(
+		'web',
+	);
+});

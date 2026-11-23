@@ -590,6 +590,7 @@ export const connection_copy = {
 		messaging: 'Messaging',
 		cloud: 'Cloud',
 		business: 'Business',
+		web: 'Web',
 		docs: 'Docs',
 		custom: 'Custom',
 	},
@@ -806,6 +807,36 @@ export const service_copy = {
 		description:
 			'Read projects and deployments through the Vercel API.',
 		key: 'Access token',
+	},
+	tavily: {
+		name: 'Tavily',
+		description: 'Search the web and read pages.',
+		key: 'API key',
+	},
+	brave: {
+		name: 'Brave Search',
+		description: 'Search the web.',
+		key: 'API key',
+	},
+	kagi: {
+		name: 'Kagi',
+		description: 'Search the web.',
+		key: 'API key',
+	},
+	firecrawl: {
+		name: 'Firecrawl',
+		description: 'Read web pages as text, and search the web.',
+		key: 'API key',
+	},
+	exa: {
+		name: 'Exa',
+		description: 'Search the web and read pages.',
+		key: 'API key',
+	},
+	linkup: {
+		name: 'Linkup',
+		description: 'Search the web.',
+		key: 'API key',
 	},
 	context7: {
 		name: 'Context7',

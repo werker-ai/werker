@@ -10,6 +10,7 @@ export {
 	plan_readiness,
 	schedule_problems,
 	service_adapters_for,
+	service_offers,
 	setup_text,
 	unsupported_parts,
 	type PlanConnection,

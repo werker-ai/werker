@@ -3,6 +3,7 @@ import {
 	adapters,
 	capabilities,
 	record_tables,
+	services,
 	things,
 	tools,
 	triggers,
@@ -103,6 +104,11 @@ export function registry_page() {
 			`- \`${name}@${capability.version}\`: the \`${capability.tool}\` tool`,
 	);
 
+	const service_lines = Object.entries(services).map(
+		([name, service]) =>
+			`- \`${name}\` (${service.adapter}, ${new URL(service.base_url).host}): ${service.offers.map((offer) => offer.ability).join(', ')}`,
+	);
+
 	const record_lines = Object.entries(record_tables).map(
 		([table, entry]) => `- \`${table}\`: ${entry.reason}`,
 	);
@@ -130,6 +136,9 @@ export function registry_page() {
 			capability_lines.join('\n'),
 			'## Connection adapters',
 			adapter_lines.join('\n'),
+			'## Services',
+			'A connection made from one of these keeps its name, so a plan knows what the connection can do.',
+			service_lines.join('\n'),
 			'## Tables that are records, not things',
 			record_lines.join('\n'),
 		].join('\n\n'),

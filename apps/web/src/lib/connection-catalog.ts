@@ -4,7 +4,11 @@ import {
 	type ServiceText,
 } from '#lib/messaging.js';
 import type { ServiceLogoName } from '#lib/service-logos.js';
-import type { ConnectionSummary } from '@werkerai/domain';
+import {
+	services as registry_services,
+	type ConnectionSummary,
+	type ServiceId,
+} from '@werkerai/domain';
 
 export type ServiceCategory = keyof typeof connection_copy.categories;
 
@@ -36,7 +40,41 @@ export type ServiceEntry = {
 	readonly preset?: ServicePreset;
 	/** Where the service issues the credential. */
 	readonly key_url?: string;
+	/**
+	 * The registry service a connection made from this entry is saved
+	 * as, which says what the connection can do.
+	 */
+	readonly service?: ServiceId;
 };
+
+/** Where each web service issues its key. */
+const web_key_urls = {
+	tavily: 'https://app.tavily.com/home',
+	brave: 'https://api-dashboard.search.brave.com/app/keys',
+	kagi: 'https://kagi.com/settings/api',
+	firecrawl: 'https://www.firecrawl.dev/app/api-keys',
+	exa: 'https://dashboard.exa.ai/api-keys',
+	linkup: 'https://app.linkup.so/api-keys',
+} satisfies Record<ServiceId, string>;
+
+/**
+ * Web search and page-fetching services, from the registry: their
+ * endpoints and authentication are the registry's, so a plan can rely
+ * on what a connection made from one can do.
+ */
+const web_services: readonly ServiceEntry[] = Object.keys(
+	registry_services,
+)
+	.filter((id): id is ServiceId => id in registry_services)
+	.map((id) => ({
+		id,
+		adapter: registry_services[id].adapter,
+		category: 'web',
+		access: ['api'],
+		preset: registry_services[id],
+		key_url: web_key_urls[id],
+		service: id,
+	}));
 
 /**
  * Presets were checked on 2026-11-17: the no-credential MCP servers
@@ -191,6 +229,7 @@ const services: readonly ServiceEntry[] = [
 			auth: 'none',
 		},
 	},
+	...web_services,
 	{
 		id: 'http',
 		adapter: 'http',
@@ -213,6 +252,7 @@ export const service_categories: readonly ServiceCategory[] = [
 	'messaging',
 	'business',
 	'cloud',
+	'web',
 	'docs',
 	'custom',
 ];

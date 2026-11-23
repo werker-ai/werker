@@ -28,12 +28,15 @@ plan.
 - ability `shell`: Run commands in the run’s own Linux sandbox.
 - ability `files`: Write files in the sandbox and keep them with the
   run.
-- ability `web`: Reach the hosts the sandbox network allows.
+- ability `web`: Read web pages: the hosts the sandbox network allows,
+  or any page through a connected service that fetches pages.
 - ability `provider_api`: Call a connected model provider from the
   sandbox, the key held by the gateway.
 - ability `http_service`: Call a connected HTTP API or GitHub.
 - ability `mcp_service`: Call the tools of a connected MCP server.
 - ability `github_git`: Clone, fetch and push a GitHub repository.
+- ability `web_search`: Search the web through a connected search
+  service.
 
 ## Built, not offered to the generator
 
@@ -91,8 +94,6 @@ be met.
   upload.
 - ability `delivery`: Send the result somewhere, or notify someone.
   Why: Notifications are not built.
-- ability `web_search`: Search the web without a named site. Why:
-  There is no search tool.
 
 ## Tools
 
@@ -107,7 +108,7 @@ be met.
   can be allowed it
 - `connections_list`: provides http_service, mcp_service; the
   generator can call it to look at what is connected
-- `connection_request`: provides http_service
+- `connection_request`: provides http_service, web, web_search
 - `mcp_list_tools`: provides mcp_service; the generator can call it to
   look at what is connected
 - `mcp_call_tool`: provides mcp_service
@@ -135,6 +136,18 @@ be met.
 - `mcp` (service): gives a run connections_list, mcp_list_tools,
   mcp_call_tool
 - `docker-gvisor` (sandbox)
+
+## Services
+
+A connection made from one of these keeps its name, so a plan knows
+what the connection can do.
+
+- `tavily` (http, api.tavily.com): web_search, web
+- `brave` (http, api.search.brave.com): web_search
+- `kagi` (http, kagi.com): web_search
+- `firecrawl` (http, api.firecrawl.dev): web, web_search
+- `exa` (http, api.exa.ai): web_search, web
+- `linkup` (http, api.linkup.so): web_search
 
 ## Tables that are records, not things
 

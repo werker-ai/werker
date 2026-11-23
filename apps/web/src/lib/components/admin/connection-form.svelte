@@ -102,6 +102,7 @@
 >
 	<input {...fields.id.as('hidden', connection?.id ?? '')} />
 	<input {...fields.adapter.as('hidden', entry.adapter)} />
+	<input {...fields.service.as('hidden', entry.service ?? '')} />
 	{#if preset}
 		<input {...fields.base_url.as('hidden', preset.base_url)} />
 		<input {...fields.auth.as('hidden', preset.auth)} />

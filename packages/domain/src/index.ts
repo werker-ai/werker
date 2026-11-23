@@ -55,6 +55,7 @@ export {
 	things,
 	tools,
 	triggers,
+	services,
 } from './registry.ts';
 
 export type {
@@ -64,6 +65,7 @@ export type {
 	CapabilityName,
 	Creator,
 	RegistryStatus,
+	ServiceId,
 	TableColumns,
 	ThingId,
 	ToolName,

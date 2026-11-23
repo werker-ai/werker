@@ -26,6 +26,8 @@ export const connection_schema = v.pipe(
 			'bearer',
 		),
 		header_name: optional_text(256),
+		// The registry service a catalogue entry saves the connection as.
+		service: optional_text(64),
 		repositories: optional_text(8192),
 	}),
 	v.forward(
@@ -118,6 +120,10 @@ export function managed_connection_input(
 
 	if (input.adapter === 'http' && input.check_path) {
 		config = { ...config, check_path: input.check_path };
+	}
+
+	if (input.adapter === 'http' && input.service) {
+		config = { ...config, service: input.service };
 	}
 
 	let result: ManagedConnectionInput = {

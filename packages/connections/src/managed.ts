@@ -1,5 +1,6 @@
 import {
 	service_adapters,
+	services as registry_services,
 	type ConnectionCheck,
 	type ManagedConnectionInput,
 } from '@werkerai/domain';
@@ -17,6 +18,21 @@ const repositories = v.array(
 
 /** Adapters whose connections an agent acts through. */
 const services: readonly string[] = service_adapters;
+
+const known_services = new Map<
+	string,
+	{
+		readonly adapter: string;
+		readonly base_url: string;
+		readonly auth: string;
+		readonly header_name?: string;
+		readonly check_request?: {
+			readonly method: string;
+			readonly path: string;
+			readonly body: Readonly<Record<string, string | number>>;
+		};
+	}
+>(Object.entries(registry_services));
 
 const is_service_adapter = (adapter: string) =>
 	services.includes(adapter);
@@ -69,6 +85,7 @@ export function validate_connection_setup(
 					'header_name',
 					'repositories',
 					'check_path',
+					'service',
 				].includes(key),
 		)
 	)
@@ -100,6 +117,23 @@ export function validate_connection_setup(
 			config.header_name
 		)
 			throw new TypeError('This adapter uses bearer authentication.');
+	}
+
+	// A connection that says which registry service it is must be that
+	// service: its endpoint and how it takes the credential.
+	if (config.service !== undefined) {
+		const service = known_services.get(config.service);
+
+		if (
+			!service ||
+			service.adapter !== input.adapter ||
+			service.base_url !== input.base_url ||
+			service.auth !== (config.auth ?? 'bearer') ||
+			service.header_name !== config.header_name
+		)
+			throw new TypeError(
+				'This connection does not match the service it names.',
+			);
 	}
 
 	if (config.check_path !== undefined) {
@@ -217,9 +251,15 @@ export async function check_connection(
 				);
 			}
 		} else if (connection.adapter === 'http') {
+			// A registry service with no GET that tests a credential
+			// names the request that does.
 			const response = await service_request(
 				connection,
-				{ method: 'GET', path: connection.config.check_path ?? '' },
+				known_services.get(connection.config.service ?? '')
+					?.check_request ?? {
+					method: 'GET',
+					path: connection.config.check_path ?? '',
+				},
 				signal,
 			);
 

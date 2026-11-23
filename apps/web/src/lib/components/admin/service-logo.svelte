@@ -9,6 +9,7 @@
 	import CodeIcon from '@lucide/svelte/icons/code';
 	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
+	import SearchIcon from '@lucide/svelte/icons/search';
 
 	/** A service's brand mark in a tile, or its category's icon. */
 	let {
@@ -22,6 +23,7 @@
 		messaging: MessageSquareIcon,
 		business: BriefcaseIcon,
 		cloud: CloudIcon,
+		web: SearchIcon,
 		docs: BookOpenIcon,
 		custom: GlobeIcon,
 	};

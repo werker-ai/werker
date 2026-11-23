@@ -286,7 +286,11 @@ export async function list_tenant_tools(
 		tools,
 		/** Each tool as `name@version`, for display. */
 		labels: tools.map(tool_label),
-		abilities: ready_abilities(run_tools(facts), facts.sandbox),
+		abilities: ready_abilities(
+			run_tools(facts),
+			facts.sandbox,
+			connections.map((connection) => connection.config.service),
+		),
 	};
 }
 

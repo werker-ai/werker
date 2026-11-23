@@ -37,6 +37,11 @@ export type ConnectionConfig = {
 	readonly check_path?: string;
 	/** Empty means every repository accessible to the GitHub token. */
 	readonly repositories?: readonly string[];
+	/**
+	 * The registry service the connection was made from (`services` in
+	 * registry.ts), which says what the connection can do.
+	 */
+	readonly service?: string;
 };
 
 export type ManagedConnectionInput = {

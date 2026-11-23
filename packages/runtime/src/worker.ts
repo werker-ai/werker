@@ -784,6 +784,16 @@ async function execute(
 
 		const room = await factory_turn_room(db, tenant_id, run_id);
 
+		// The tenant's service connections as a plan names them, each
+		// with the registry service it was made from.
+		const plan_connections = services.map((connection) => ({
+			id: connection.id,
+			adapter: connection.adapter,
+			name: connection.name,
+			base_url: connection.base_url,
+			service: connection.config.service,
+		}));
+
 		// Each need of a plan with whether this run's setup meets it.
 		const readiness = (needs: readonly PlanNeed[]) =>
 			plan_readiness(needs, {
@@ -804,7 +814,7 @@ async function execute(
 							allowed_hosts: sandbox_settings.sandbox_allowed_hosts,
 						}
 					: null,
-				connections: services,
+				connections: plan_connections,
 			});
 
 		// The run waited for setup and was continued: when what it needs
@@ -985,7 +995,7 @@ async function execute(
 			},
 			planning: {
 				time_zone: run.time_zone,
-				connections: services,
+				connections: plan_connections,
 				readiness,
 			},
 		});

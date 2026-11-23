@@ -1,4 +1,8 @@
-import type { GeneratedWorkflow, PlanNeed } from '@werkerai/domain';
+import type {
+	GeneratedWorkflow,
+	PlanNeed,
+	ToolName,
+} from '@werkerai/domain';
 import {
 	offered_abilities,
 	plan_problems,
@@ -56,7 +60,6 @@ test('planned parts can be named as unsupported, not as needs', () => {
 		'memory',
 		'file_input',
 		'delivery',
-		'web_search',
 		'other',
 	]);
 });
@@ -231,4 +234,74 @@ test('a run waiting for setup says what is not set up', () => {
 	expect(text).toContain('Saved, but not run yet.');
 	expect(text).toContain('Slack');
 	expect(text).not.toContain('classif');
+});
+
+const tavily = { id: 'c-tavily', adapter: 'http', service: 'tavily' };
+const brave = { id: 'c-brave', adapter: 'http', service: 'brave' };
+const plain = { id: 'c-plain', adapter: 'http' };
+
+const web_need = (
+	ability: PlanNeed['ability'],
+	connection: string | null,
+	hosts: string[] = [],
+): PlanNeed => ({ ability, hosts, connection, service: null });
+
+const no_sandbox = (
+	connections: Parameters<typeof plan_readiness>[1]['connections'],
+) => ({
+	tools: [
+		'codemode',
+		'finish_step',
+		'connection_request',
+	] satisfies ToolName[],
+	sandbox: null,
+	connections,
+});
+
+test('web search needs a connection whose service offers it', () => {
+	const searching = (connection: string | null) => ({
+		...plan,
+		needs: [web_need('web_search', connection)],
+	});
+
+	expect(plan_problems(searching('c-tavily'), [tavily])).toEqual([]);
+	expect(plan_problems(searching('c-plain'), [plain])).toHaveLength(
+		1,
+	);
+	expect(plan_problems(searching(null), [tavily])).toHaveLength(1);
+	expect(
+		plan_readiness(
+			[web_need('web_search', 'c-tavily')],
+			no_sandbox([tavily]),
+		),
+	).toMatchObject([{ ready: true }]);
+	expect(
+		plan_readiness(
+			[web_need('web_search', 'c-gone')],
+			no_sandbox([]),
+		),
+	).toMatchObject([{ ready: false, missing: 'connection' }]);
+});
+
+test('pages can be read through a connected service, without a sandbox', () => {
+	const reading = (connection: string | null) => ({
+		...plan,
+		needs: [web_need('web', connection, ['example.com'])],
+	});
+
+	expect(plan_problems(reading('c-tavily'), [tavily])).toEqual([]);
+	// Brave searches; it does not fetch pages.
+	expect(plan_problems(reading('c-brave'), [brave])).toHaveLength(1);
+	expect(
+		plan_readiness(
+			[web_need('web', 'c-tavily', ['example.com'])],
+			no_sandbox([tavily]),
+		),
+	).toMatchObject([{ ready: true }]);
+	expect(
+		plan_readiness(
+			[web_need('web', null, ['example.com'])],
+			no_sandbox([tavily]),
+		),
+	).toMatchObject([{ ready: false, missing: 'sandbox' }]);
 });

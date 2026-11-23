@@ -2,6 +2,7 @@ import {
 	abilities,
 	adapters,
 	capabilities,
+	services,
 	tools,
 	type AbilityId,
 	type ToolName,
@@ -108,7 +109,9 @@ const ready = {
 	classify: (has) => has('classify'),
 	shell: (has) => has('shell'),
 	files: (has) => has('shell') && has('finish_step'),
-	web: (has, gateway) => has('shell') && gateway,
+	web: (has, gateway, offered) =>
+		(has('shell') && gateway) ||
+		(has('connection_request') && offered('web')),
 	provider_api: (has, gateway) => has('shell') && gateway,
 	http_service: (has) => has('connection_request'),
 	mcp_service: (has) => has('mcp_call_tool'),
@@ -118,27 +121,46 @@ const ready = {
 	memory: () => false,
 	file_input: () => false,
 	delivery: () => false,
-	web_search: () => false,
+	web_search: (has, _gateway, offered) =>
+		has('connection_request') && offered('web_search'),
 } satisfies Record<
 	AbilityId,
-	(has: (name: ToolName) => boolean, gateway: boolean) => boolean
+	(
+		has: (name: ToolName) => boolean,
+		gateway: boolean,
+		offered: (ability: AbilityId) => boolean,
+	) => boolean
 >;
 
 const ability_ids = Object.keys(abilities).filter(
 	(id): id is AbilityId => id in abilities,
 );
 
+const known_services = new Map<
+	string,
+	{ readonly offers: readonly { readonly ability: AbilityId }[] }
+>(Object.entries(services));
+
 /**
- * The abilities a run has, from the tools it was given and its
- * sandbox. `web` means the sandbox has a network; which hosts it
- * reaches is the instance's allowed hosts.
+ * The abilities a run has, from the tools it was given, its sandbox
+ * and the registry services its connections were made from. `web`
+ * means the sandbox has a network (which hosts it reaches is the
+ * instance's allowed hosts) or a connected service fetches pages.
  */
 export function ready_abilities(
 	given: readonly ToolName[],
 	sandbox: ToolFacts['sandbox'],
+	connected: readonly (string | null | undefined)[] = [],
 ): AbilityId[] {
 	const has = (name: ToolName) => given.includes(name);
 	const gateway = sandbox?.network === 'gateway';
 
-	return ability_ids.filter((id) => ready[id](has, gateway));
+	const offered = (ability: AbilityId) =>
+		connected.some((service) =>
+			known_services
+				.get(service ?? '')
+				?.offers.some((offer) => offer.ability === ability),
+		);
+
+	return ability_ids.filter((id) => ready[id](has, gateway, offered));
 }

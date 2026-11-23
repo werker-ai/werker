@@ -37,6 +37,7 @@ import {
 	plan_problems,
 	question_problems,
 	questions_text,
+	service_offers,
 	setup_text,
 	unsupported_parts,
 	workflow_step_problems,
@@ -175,6 +176,8 @@ export type Planning = {
 		adapter: string;
 		name: string;
 		base_url?: string | null | undefined;
+		/** The registry service it was made from, when it was made from one. */
+		service?: string | null | undefined;
 	}[];
 	/** Each need with whether this run's setup meets it. */
 	readiness(needs: readonly PlanNeed[]): NeedState[];
@@ -224,7 +227,12 @@ function planning_instructions(planning: Planning) {
 				.map((connection) => {
 					const host = host_of(connection.base_url);
 
-					return `- ${connection.id}: ${connection.name} (${connection.adapter}${host ? `, ${host}` : ''})`;
+					// What its service lets a step do, and the request for it.
+					const can = service_offers(connection)
+						.map((offer) => ` ${offer.ability}: ${offer.how}.`)
+						.join('');
+
+					return `- ${connection.id}: ${connection.name} (${connection.adapter}${host ? `, ${host}` : ''}).${can}`;
 				})
 				.join('\n')
 		: 'None.';
@@ -247,7 +255,7 @@ function planning_instructions(planning: Planning) {
 
 What the work depends on. List in needs each of these the work uses, even one that is not set up: the person is then told what to set up.
 ${needs}
-For web, give in hosts the sites the description names, as host names (example.com); never make one up, and leave hosts empty when it names none. For http_service, mcp_service and github_git, give the id of a connected service in connection; when the service the work needs is not connected, give its name in service instead (for example "Slack").
+For web, give in hosts the sites the description names, as host names (example.com); never make one up, and leave hosts empty when it names none. Pages are read from the sandbox when it has a network. When it has none, or does not allow the site, and a connected service below is listed with web, give that service's id in connection: the step then reads pages through it. For web_search, give the id of a connected service listed with web_search in connection; when none is connected, give "a web search service" in service. For http_service, mcp_service and github_git, give the id of a connected service in connection; when the service the work needs is not connected, give its name in service instead (for example "Slack"). When a step uses a connected service listed with web or web_search, write in its instructions the connection id and the request shown for it below, made with tools.connection_request({connection_id, method, path, body}) from a codemode script.
 
 Connected services, by id:
 ${connections}

@@ -23,6 +23,7 @@ vi.mock('#lib/connections.remote.js', () => {
 			'_key',
 			'auth',
 			'header_name',
+			'service',
 			'repositories',
 		].map((name) => [
 			name,

@@ -29,10 +29,19 @@ Status, 2026-11-23:
   ([Agents, workflows and factories](agents-workflows-factories.md)).
   Work that needs something not set up is saved but not run: its run
   waits (`runs.pause.setup`) and checks again when continued.
-- Not built: services (what a connection can do), the snapshots of
-  what a model is shown, the rule on which files may queue a run,
-  recording the tools a run called, and every `planned` registry
-  entry.
+- Built, not yet tried with a real key: web services. The registry
+  lists Tavily, Brave Search, Kagi, Firecrawl, Exa and Linkup
+  (`services` in `packages/domain/src/registry.ts`) with what each
+  offers (`web_search`, `web`) and the request for it. Admin offers
+  them under Web; a connection made from one keeps its id in
+  `connections.config.service`. A plan's `web_search` need, or a `web`
+  need that names such a connection, is ready without a sandbox
+  (`packages/rules/src/plan.ts`), and the generator is told the
+  request to write into the step.
+- Not built: the rest of the service catalogue in the registry, the
+  snapshots of what a model is shown, the rule on which files may
+  queue a run, recording the tools a run called, and every `planned`
+  registry entry.
 - The plan differs from this proposal in two places: it has
   `schedule`, not `trigger`, and it is saved on the run and on the
   item it created, not only on the workflow.
