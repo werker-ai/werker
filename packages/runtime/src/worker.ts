@@ -32,6 +32,7 @@ import {
 	list_capability_bindings,
 	list_service_connections,
 	load_agent_equipment,
+	load_run_plan,
 	load_run_workflow,
 	load_step_report,
 	pause_run,
@@ -56,10 +57,16 @@ import {
 import {
 	factory_conversation_prompt,
 	service_adapters,
+	tools as registry_tools,
 	type RunEventData,
+	type ToolName,
 	type RunPause,
 } from '@werkerai/domain';
-import { adapter_tools } from '@werkerai/rules';
+import {
+	adapter_tools,
+	plan_readiness,
+	run_tools,
+} from '@werkerai/rules';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -151,6 +158,10 @@ function sandbox_grant(
 			.digest('hex'),
 		connections: granted,
 	};
+}
+
+function is_tool_name(name: string): name is ToolName {
+	return name in registry_tools;
 }
 
 /** The tools a service connection can give a run, from the registry. */
@@ -707,6 +718,11 @@ async function execute(
 			service_bound,
 		);
 
+		// The capability and service tools this run was actually given.
+		const given_tools = [...capability_tools, ...service_bound].map(
+			(tool) => tool.name,
+		);
+
 		const registry = createRegistry();
 
 		const codemode = createCodemodeExtension({
@@ -806,17 +822,20 @@ async function execute(
 			answer_of,
 			log: (kind, text, data) => events.record(kind, text, data),
 			store: {
-				save: async (generated) => {
+				save: async (generated, plan) => {
 					definition_kind = generated.kind ?? 'workflow';
-					// Saves the agents and workflow, and the run's snapshot.
+					// Saves the agents and workflow, the run's snapshot, and
+					// the plan with its schedule.
 					await save_generated_workflow(
 						db,
 						tenant_id,
 						run_id,
 						generated,
+						plan,
 					);
 				},
 				load: () => load_run_workflow(db, tenant_id, run_id),
+				plan: () => load_run_plan(db, tenant_id, run_id),
 				agents: () => list_agent_roles(db, tenant_id),
 			},
 			equipment: {
@@ -870,12 +889,33 @@ async function execute(
 						: undefined;
 				},
 			},
-			abilities: step_abilities(
-				[...capability_tools, ...service_bound].map(
-					(tool) => tool.name,
-				),
-				sandbox_settings,
-			),
+			abilities: step_abilities(given_tools, sandbox_settings),
+			planning: {
+				time_zone: run.time_zone,
+				connections: services,
+				readiness: (needs) =>
+					plan_readiness(needs, {
+						// Every step also has Code Mode and finish_step, and the
+						// shell when the run has a sandbox.
+						tools: [
+							...run_tools({
+								bound: [],
+								adapters: [],
+								sandbox: null,
+							}),
+							...given_tools.filter(is_tool_name),
+							...(sandbox_settings ? (['shell'] as const) : []),
+						],
+						sandbox: sandbox_settings
+							? {
+									network: sandbox_settings.sandbox_network,
+									allowed_hosts:
+										sandbox_settings.sandbox_allowed_hosts,
+								}
+							: null,
+						connections: services,
+					}),
+			},
 		});
 
 		registry.install(workflow.extension);

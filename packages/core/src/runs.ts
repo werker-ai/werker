@@ -13,6 +13,7 @@ import {
 	insert_run,
 	list_connections,
 	list_tenant_files,
+	load_run_plan,
 	load_run_workflow,
 	local_app_url,
 	read_instance_settings,
@@ -63,6 +64,11 @@ export async function queue_run(
 		workflow_id?: string;
 		/** Run this saved agent with its current task and instructions. */
 		agent_id?: string;
+		/**
+		 * The viewer's IANA time zone, kept with a described run so work
+		 * that repeats gets a schedule in their own time.
+		 */
+		time_zone?: string;
 	},
 ) {
 	if (input.workflow_id && input.agent_id)
@@ -93,9 +99,13 @@ export async function queue_run(
 		run.model_id,
 	);
 
+	// Only a zone both the browser and Postgres know is kept.
+	const zone = input.time_zone?.trim();
+
 	return insert_run(db, tenant_id, {
 		...run,
 		connection_id,
+		time_zone: zone && known_time_zone(zone) === zone ? zone : null,
 	});
 }
 
@@ -522,6 +532,19 @@ export async function get_run_file(
 	if (!is_id(run_id) || !is_id(file_id)) return undefined;
 
 	return db_get_run_file(db, tenant_id, run_id, file_id);
+}
+
+/**
+ * What a generated run's plan asked of the platform (its schedule,
+ * needs and unsupported parts) and the saved item it belongs to; null
+ * when the run was not generated or has not been yet.
+ */
+export function get_run_plan(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	return load_run_plan(db, tenant_id, run_id);
 }
 
 /** A run's workflow steps (generated or given), or null. */

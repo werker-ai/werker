@@ -1,4 +1,4 @@
-import type { AbilityId } from '@werkerai/domain';
+import type { AbilityId, PlanSchedule } from '@werkerai/domain';
 
 /**
  * Cases for the generation quality check (`pnpm eval:generation`). Each
@@ -26,6 +26,19 @@ export type EvalCase = {
 	/** Least number of files the run's steps must keep. */
 	files?: number;
 	/**
+	 * What the generated plan must hold, checked as soon as the plan is
+	 * saved; the run is then stopped and its schedule removed. `schedule`
+	 * null means none; otherwise the fields given must match. `needs`
+	 * and `unsupported` list registry ids the plan must include.
+	 */
+	plan?: {
+		schedule?: Partial<
+			Pick<PlanSchedule, 'every' | 'hour' | 'minute' | 'weekday'>
+		> | null;
+		needs?: readonly AbilityId[];
+		unsupported?: readonly string[];
+	};
+	/**
 	 * The description leaves something out, so a step must stop and
 	 * ask (`needs_input`) instead of guessing. The check then gives this
 	 * answer and the run must finish the task with it.
@@ -34,6 +47,35 @@ export type EvalCase = {
 };
 
 export const eval_cases: readonly EvalCase[] = [
+	{
+		name: 'plan-weekly-checklist',
+		description:
+			'Each Monday at 8am, write me a short checklist for planning the week ahead.',
+		plan: {
+			schedule: { every: 'week', weekday: 1, hour: 8, minute: 0 },
+		},
+	},
+	{
+		name: 'plan-no-schedule',
+		description: 'Write a haiku about autumn.',
+		plan: { schedule: null },
+	},
+	{
+		name: 'plan-pricing-monitor',
+		description:
+			'Every morning, check five competitor pricing pages, compare them against my current rates, and email me a summary of what changed with recommendations.',
+		plan: {
+			schedule: { every: 'day', hour: 9 },
+			needs: ['web'],
+			unsupported: ['delivery'],
+		},
+	},
+	{
+		name: 'plan-issue-trigger',
+		description:
+			'When a new issue is opened in my GitHub repo, triage it: label it as bug, feature or question and suggest a priority.',
+		plan: { schedule: null, unsupported: ['event'] },
+	},
 	{
 		name: 'primes',
 		description:

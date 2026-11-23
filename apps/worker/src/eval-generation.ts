@@ -3,8 +3,10 @@ import {
 	call_capability,
 	cancel_run,
 	connect_database,
+	delete_schedule,
 	get_run,
 	get_run_file,
+	get_run_plan,
 	get_run_workflow,
 	is_finished,
 	list_step_results,
@@ -13,7 +15,7 @@ import {
 	read_master_key,
 	resolve_tenant,
 } from '@werkerai/core';
-import type { AbilityId } from '@werkerai/domain';
+import type { AbilityId, PlanReport } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -62,6 +64,48 @@ if (!cases.length && !factory_cases.length)
 	throw new TypeError(`No eval cases match ${values.only}.`);
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
+
+/** How a saved plan differs from what a case expects; empty when it matches. */
+function plan_differences(
+	expected: NonNullable<EvalCase['plan']>,
+	plan: PlanReport,
+) {
+	const differences: string[] = [];
+
+	if (expected.schedule === null && plan.schedule)
+		differences.push(
+			`unexpected schedule every ${plan.schedule.every}`,
+		);
+
+	if (expected.schedule) {
+		const schedule = plan.schedule;
+
+		if (!schedule) differences.push('no schedule');
+
+		for (const [field, value] of Object.entries(expected.schedule)) {
+			const actual = new Map(Object.entries(schedule ?? {})).get(
+				field,
+			);
+
+			if (schedule && actual !== value)
+				differences.push(
+					`schedule ${field} is ${actual}, not ${value}`,
+				);
+		}
+	}
+
+	for (const ability of expected.needs ?? []) {
+		if (!plan.needs.some((need) => need.ability === ability))
+			differences.push(`need ${ability} not listed`);
+	}
+
+	for (const part of expected.unsupported ?? []) {
+		if (!plan.unsupported.some((item) => item.part === part))
+			differences.push(`unsupported ${part} not listed`);
+	}
+
+	return differences;
+}
 
 type Outcome = {
 	name: string;
@@ -244,6 +288,8 @@ try {
 		const run_id = await queue_run(db, tenant_id, {
 			model_id: values.model,
 			describe: test.description,
+			// A person's zone, as the composer sends: plans schedule in it.
+			time_zone: 'Europe/London',
 		});
 
 		started.set(run_id, Date.now());
@@ -285,6 +331,16 @@ try {
 				continue;
 			}
 
+			// A plan case is decided by its plan, however the run ends.
+			if (
+				test.plan &&
+				run &&
+				(await get_run_plan(db, tenant_id, run_id))
+			) {
+				waiting.delete(run_id);
+				continue;
+			}
+
 			if (run && is_finished(run.status)) {
 				waiting.delete(run_id);
 				outcome.seconds = Math.round(
@@ -307,6 +363,37 @@ try {
 
 		const run = await get_run(db, tenant_id, outcome.run_id);
 		outcome.status = run?.status ?? 'missing';
+
+		if (test.plan) {
+			const planned = await get_run_plan(
+				db,
+				tenant_id,
+				outcome.run_id,
+			);
+
+			outcome.missing = planned
+				? plan_differences(test.plan, planned.plan)
+				: [run?.error ?? 'no plan was saved'];
+			outcome.pass = outcome.missing.length === 0;
+			outcome.status = planned ? 'planned' : outcome.status;
+			outcome.result = planned ? JSON.stringify(planned.plan) : '';
+
+			// The check does not keep the work repeating or running.
+			if (planned)
+				await delete_schedule(db, tenant_id, planned.saved);
+
+			// A step that stops to ask just after a stop leaves the run
+			// waiting again, so stop it until it stays stopped.
+			for (let attempt = 0; attempt < 10; attempt++) {
+				const latest = await get_run(db, tenant_id, outcome.run_id);
+
+				if (!latest || is_finished(latest.status)) break;
+				await cancel_run(db, tenant_id, outcome.run_id);
+				await new Promise((done) => setTimeout(done, 2000));
+			}
+
+			continue;
+		}
 
 		if (!run || !is_finished(run.status)) {
 			outcome.status = `${outcome.status} (timed out)`;

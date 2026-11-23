@@ -165,8 +165,10 @@ export const queue_run = form(
 	v.object({
 		description: v.pipe(v.string(), v.trim(), v.minLength(1)),
 		model_id: v.pipe(v.string(), v.minLength(1)),
+		// The browser's zone, so "every morning" is the viewer's morning.
+		time_zone: v.optional(v.pipe(v.string(), v.maxLength(64))),
 	}),
-	async ({ description, model_id }) => {
+	async ({ description, model_id, time_zone }) => {
 		const membership = require_permission(
 			getRequestEvent(),
 			'run:workflow',
@@ -179,6 +181,7 @@ export const queue_run = form(
 			run_id = await core_queue_run(db, membership.tenant_id, {
 				model_id,
 				describe: description,
+				time_zone: time_zone ?? '',
 			});
 		} catch (failure) {
 			if (failure instanceof TypeError) invalid(failure.message);

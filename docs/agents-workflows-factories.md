@@ -59,11 +59,31 @@ interrupted workflow continues from its last completed step.
   linked through `runs.agent_id`, or agents and a workflow linked
   through `runs.workflow_id`, then executes the work without a review
   gate.
+- **Plan:** `define_workflow` also takes what the description asks of
+  the platform (`PlanReport` in `packages/domain/src/agents.ts`):
+  - `schedule`: work that repeats ("every morning") is saved as the
+    schedule of the new agent or workflow, in the viewer's time zone
+    (`runs.time_zone`, sent by `/new`), and is left out of the
+    instructions. The work still runs once now.
+  - `needs`: the [registry](registry.md) abilities the work depends
+    on. `plan_readiness` (`packages/rules/src/plan.ts`) marks each
+    ready or not, with what is missing.
+  - `unsupported`: parts of the request that are planned registry
+    entries, or `other`. The rest of the work is still defined.
+  - The plan is saved on the run and on the workflow or agent it
+    created (`plan` columns), and the run page shows it. A schedule is
+    saved switched off while a need is not ready. Nothing stops the
+    run.
+  - Work that repeats and reuses a saved agent is saved as a one-step
+    workflow: a schedule runs a saved agent's own task, which a reused
+    agent keeps.
+  - The generator thinks at a high reasoning level where its model
+    can; steps run at the model's default.
 - **Reusing agents:** the generator is shown the tenant's saved agents
   (name and the start of each role) and told to reuse one whose role
-  fits. An agent it names that already exists is used as saved, not
-  saved again, so repeated similar work runs under one agent and
-  builds on its equipment.
+  fits. A factory's members are not offered. An agent it names that
+  already exists is used as saved, not saved again, so repeated
+  similar work runs under one agent and builds on its equipment.
 - **Running:** each step runs in a child conversation whose
   instructions are its agent's. A run keeps a snapshot of the steps
   and agents in `runs.workflow`, so editing an agent changes later

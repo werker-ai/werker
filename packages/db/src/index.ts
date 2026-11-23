@@ -101,6 +101,7 @@ export {
 	insert_run_event,
 	list_decisions,
 	list_runs,
+	load_run_plan,
 	load_run_workflow,
 	pause_run,
 	read_instance_settings,

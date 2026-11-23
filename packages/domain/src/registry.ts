@@ -56,6 +56,7 @@ export const things = {
 				'source_run_id',
 				'created_at',
 				'updated_at',
+				'plan',
 			],
 		},
 	},
@@ -72,6 +73,7 @@ export const things = {
 				'source_run_id',
 				'created_at',
 				'updated_at',
+				'plan',
 			],
 			workflow_steps: [
 				'workflow_id',
@@ -84,11 +86,10 @@ export const things = {
 		},
 	},
 	schedule: {
-		status: 'built',
-		reason: 'The plan the generator fills in has no trigger yet.',
+		status: 'offered',
 		summary:
 			'Runs a saved agent or workflow every hour, day or week at a time in a time zone.',
-		created_by: ['user'],
+		created_by: ['user', 'generator'],
 		tables: {
 			schedules: [
 				'id',
@@ -157,6 +158,8 @@ export const things = {
 				'agent_id',
 				'pause',
 				'resumes',
+				'time_zone',
+				'plan',
 			],
 			run_steps: [
 				'run_id',
@@ -476,8 +479,7 @@ export const triggers = {
 		summary: 'The work runs once, when it is described.',
 	},
 	schedule: {
-		status: 'built',
-		reason: 'The plan the generator fills in has no trigger yet.',
+		status: 'offered',
 		summary: 'Every hour, day or week at a time in a time zone.',
 	},
 	event: {

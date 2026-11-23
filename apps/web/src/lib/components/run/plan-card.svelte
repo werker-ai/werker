@@ -1,0 +1,110 @@
+<script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { plan_copy } from '#lib/messaging.js';
+	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import CircleSlashIcon from '@lucide/svelte/icons/circle-slash';
+	import type { PlanReport } from '@werkerai/domain';
+
+	let {
+		plan,
+		saved,
+	}: {
+		/** What the generated plan asked of the platform, and how it stands. */
+		plan: PlanReport;
+		/** The workflow or agent the plan belongs to, for its Schedule card. */
+		saved: { workflow_id: string } | { agent_id: string };
+	} = $props();
+
+	const href = $derived(
+		'workflow_id' in saved
+			? `/workflows/${saved.workflow_id}`
+			: `/agents/${saved.agent_id}`,
+	);
+</script>
+
+<Card.Root class="gap-3 py-4">
+	<Card.Header class="px-4">
+		<Card.Title class="text-sm">{plan_copy.title}</Card.Title>
+	</Card.Header>
+	<Card.Content class="grid gap-4 px-4 text-sm">
+		{#if plan.schedule}
+			<div class="flex items-start gap-2">
+				<CalendarClockIcon
+					class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+				/>
+				<div class="grid gap-1">
+					<p>{plan_copy.schedule(plan.schedule)}</p>
+					<p class="text-xs text-muted-foreground">
+						{plan.schedule.enabled
+							? plan_copy.schedule_on
+							: plan_copy.schedule_off}
+						<a
+							{href}
+							class="font-medium underline-offset-4 hover:underline"
+						>
+							{plan_copy.schedule_link}
+						</a>
+					</p>
+				</div>
+			</div>
+		{/if}
+
+		{#if plan.needs.length > 0}
+			<div class="grid gap-2">
+				<h3 class="text-xs font-medium text-muted-foreground">
+					{plan_copy.needs}
+				</h3>
+				<ul class="grid gap-2">
+					{#each plan.needs as need, index (index)}
+						<li class="flex items-start gap-2">
+							{#if need.ready}
+								<CircleCheckIcon
+									class="mt-0.5 size-4 shrink-0 text-success"
+								/>
+							{:else}
+								<CircleAlertIcon
+									class="mt-0.5 size-4 shrink-0 text-warning"
+								/>
+							{/if}
+							<div class="grid min-w-0 gap-0.5">
+								<p class="wrap-anywhere">{plan_copy.need(need)}</p>
+								{#if need.missing}
+									<p class="text-xs text-muted-foreground">
+										{plan_copy.missing[need.missing](need)}
+									</p>
+								{/if}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+
+		{#if plan.unsupported.length > 0}
+			<div class="grid gap-2">
+				<h3 class="text-xs font-medium text-muted-foreground">
+					{plan_copy.unsupported}
+				</h3>
+				<ul class="grid gap-2">
+					{#each plan.unsupported as part, index (index)}
+						<li class="flex items-start gap-2">
+							<CircleSlashIcon
+								class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+							/>
+							<div class="grid min-w-0 gap-0.5">
+								<p>{plan_copy.part(part.part)}</p>
+								<p
+									class="text-xs wrap-anywhere text-muted-foreground"
+								>
+									{part.what}
+								</p>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</Card.Content>
+</Card.Root>

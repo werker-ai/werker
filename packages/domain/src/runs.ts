@@ -1,3 +1,5 @@
+import type { PlanReport } from './agents.ts';
+
 /**
  * `needs_input`: a step is blocked on something only the user can
  * give; the run waits, and the user's answer queues it again.
@@ -242,6 +244,15 @@ export type RunEventData =
 				readonly name: string;
 				readonly instructions: string;
 			}[];
+	  }
+	| {
+			/** What the plan asked of the platform, and how that stands. */
+			readonly type: 'plan';
+			readonly plan: PlanReport;
+			/** The saved item the plan belongs to, for its links. */
+			readonly saved:
+				| { readonly workflow_id: string }
+				| { readonly agent_id: string };
 	  }
 	| {
 			readonly type: 'step';

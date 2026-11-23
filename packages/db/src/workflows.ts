@@ -3,6 +3,7 @@ import type {
 	AgentEquipment,
 	AgentSummary,
 	GeneratedWorkflow,
+	PlanReport,
 	RunSummary,
 	SavedWorkflowStep,
 	Workflow,
@@ -24,14 +25,21 @@ export function save_generated_workflow(
 	tenant_id: string,
 	run_id: string,
 	generated: GeneratedWorkflow,
+	/**
+	 * What the plan asked of the platform and how that stands. Its
+	 * schedule is saved on the workflow or agent the plan creates, with
+	 * the run's model, unless that item already has one.
+	 */
+	plan: PlanReport | null = null,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows: runs } = await client.query<{
 			instructions: string;
 			workflow: WorkflowInput | null;
 			status: string;
+			model_id: string;
 		}>(
-			'SELECT instructions, workflow, status FROM runs WHERE id = $1 FOR UPDATE',
+			'SELECT instructions, workflow, status, model_id FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
 		);
 
@@ -66,9 +74,12 @@ export function save_generated_workflow(
 			name: string;
 			instructions: string;
 		}>(
-			`SELECT DISTINCT ON (lower(name)) id, name, instructions
-			 FROM agents WHERE lower(name) = ANY($1::text[])
-			 ORDER BY lower(name), created_at`,
+			`SELECT DISTINCT ON (lower(a.name)) a.id, a.name, a.instructions
+			 FROM agents a WHERE lower(a.name) = ANY($1::text[])
+			 AND NOT EXISTS (
+			   SELECT 1 FROM factory_members m WHERE m.agent_id = a.id
+			 )
+			 ORDER BY lower(a.name), a.created_at`,
 			[generated.agents.map((agent) => agent.name.toLowerCase())],
 		);
 
@@ -76,6 +87,36 @@ export function save_generated_workflow(
 			string,
 			{ id: string; name: string; instructions: string }
 		>(existing.map((agent) => [agent.name.toLowerCase(), agent]));
+
+		const reused = new Set(agents.keys());
+
+		const schedule_for = async (
+			target: { workflow_id: string } | { agent_id: string },
+		) => {
+			if (!plan?.schedule) return;
+
+			// One schedule per saved item: an existing one is the user's
+			// and is kept.
+			await client.query(
+				`INSERT INTO schedules
+				   (tenant_id, workflow_id, agent_id, model_id, every,
+				    minute, hour, weekday, time_zone, enabled)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+				 ON CONFLICT DO NOTHING`,
+				[
+					tenant_id,
+					'workflow_id' in target ? target.workflow_id : null,
+					'agent_id' in target ? target.agent_id : null,
+					run.model_id,
+					plan.schedule.every,
+					plan.schedule.minute,
+					plan.schedule.hour,
+					plan.schedule.weekday,
+					plan.schedule.time_zone,
+					plan.schedule.enabled,
+				],
+			);
+		};
 
 		for (const agent of generated.agents) {
 			const key = agent.name.toLowerCase();
@@ -118,19 +159,38 @@ export function save_generated_workflow(
 			}),
 		};
 
-		if (generated.kind === 'agent') {
+		const first = snapshot.steps[0]!.agent!;
+		const agent = { id: first.id!, name: first.name };
+
+		// A schedule runs a saved agent's own task. A reused agent keeps
+		// the task it was saved with, so repeating work that reuses one
+		// is saved as a one-step workflow, which carries this task.
+		const as_agent =
+			generated.kind === 'agent' &&
+			!(plan?.schedule && reused.has(agent.name.toLowerCase()));
+
+		if (as_agent) {
 			await client.query(
-				'UPDATE runs SET workflow = $2, agent_id = $3, workflow_id = NULL WHERE id = $1',
-				[run_id, snapshot, snapshot.steps[0]!.agent!.id],
+				'UPDATE runs SET workflow = $2, agent_id = $3, workflow_id = NULL, plan = $4 WHERE id = $1',
+				[run_id, snapshot, agent.id, plan],
 			);
+
+			// The plan belongs to the agent it created, not one it reused.
+			if (!reused.has(agent.name.toLowerCase())) {
+				await client.query(
+					'UPDATE agents SET plan = $2 WHERE id = $1',
+					[agent.id, plan],
+				);
+				await schedule_for({ agent_id: agent.id });
+			}
 
 			return snapshot;
 		}
 
 		const { rows: created } = await client.query<{ id: string }>(
-			`INSERT INTO workflows (tenant_id, name, description, source_run_id)
-			 VALUES ($1, $2, $3, $4) RETURNING id`,
-			[tenant_id, generated.name, run.instructions, run_id],
+			`INSERT INTO workflows (tenant_id, name, description, source_run_id, plan)
+			 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+			[tenant_id, generated.name, run.instructions, run_id, plan],
 		);
 
 		const workflow_id = created[0]!.id;
@@ -152,9 +212,10 @@ export function save_generated_workflow(
 		}
 
 		await client.query(
-			'UPDATE runs SET workflow = $2, workflow_id = $3 WHERE id = $1',
-			[run_id, snapshot, workflow_id],
+			'UPDATE runs SET workflow = $2, workflow_id = $3, plan = $4 WHERE id = $1',
+			[run_id, snapshot, workflow_id, plan],
 		);
+		await schedule_for({ workflow_id });
 
 		return snapshot;
 	});
@@ -358,16 +419,24 @@ export function discard_agent_equipment(
 	});
 }
 
-/** Saved agents by name with the start of their role, for the generator. */
+/**
+ * Saved agents by name with the start of their role, for the
+ * generator. A factory's members are its own: they cannot be run or
+ * scheduled outside it.
+ */
 export function list_agent_roles(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{
 			name: string;
 			instructions: string;
 		}>(
-			`SELECT DISTINCT ON (lower(name)) name,
-			        left(instructions, 240) AS instructions
-			 FROM agents ORDER BY lower(name), created_at LIMIT 40`,
+			`SELECT DISTINCT ON (lower(a.name)) a.name,
+			        left(a.instructions, 240) AS instructions
+			 FROM agents a
+			 WHERE NOT EXISTS (
+			   SELECT 1 FROM factory_members m WHERE m.agent_id = a.id
+			 )
+			 ORDER BY lower(a.name), a.created_at LIMIT 40`,
 		);
 
 		return rows;

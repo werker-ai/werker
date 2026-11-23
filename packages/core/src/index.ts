@@ -100,6 +100,7 @@ export {
 	get_run_file,
 	get_run_overview,
 	get_run_usage,
+	get_run_plan,
 	get_run_workflow,
 	get_usage_overview,
 	instance_settings,

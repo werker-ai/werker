@@ -4,6 +4,18 @@ export {
 } from './capabilities.ts';
 
 export {
+	is_offered_ability,
+	offered_abilities,
+	plan_problems,
+	plan_readiness,
+	schedule_problems,
+	service_adapters_for,
+	unsupported_parts,
+	type PlanConnection,
+	type ReadinessFacts,
+} from './plan.ts';
+
+export {
 	adapter_tools,
 	configured_tools,
 	ready_abilities,

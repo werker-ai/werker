@@ -2,6 +2,7 @@
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
+	import PlanCard from '#lib/components/run/plan-card.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
@@ -17,7 +18,7 @@
 		run_kind_label,
 		type RunPermissions,
 	} from '#lib/run-actions.js';
-	import { run_plan } from '#lib/run-steps.js';
+	import { plan_report, run_plan } from '#lib/run-steps.js';
 	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
 	import type {
 		RunDetail,
@@ -55,6 +56,9 @@
 	// Refresh a generated definition once, including after reconnects.
 	let definition_seen: string | null = null;
 	const plan = $derived(run_plan(events, current.status));
+
+	// What the generated plan asked of the platform, once it is saved.
+	const report = $derived(plan_report(events));
 
 	// The run's steps with their agents, and how far each got.
 	const canvas_steps = $derived(
@@ -255,6 +259,10 @@
 						<RunSteps {plan} />
 					</Card.Content>
 				</Card.Root>
+			{/if}
+
+			{#if report && (report.plan.schedule || report.plan.needs.length > 0 || report.plan.unsupported.length > 0)}
+				<PlanCard plan={report.plan} saved={report.saved} />
 			{/if}
 
 			<Card.Root class="gap-3 py-4">

@@ -8,6 +8,7 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { RunModel } from '@werkerai/domain';
+	import { onMount } from 'svelte';
 
 	let {
 		form,
@@ -22,6 +23,14 @@
 	} = $props();
 
 	let textarea = $state<HTMLTextAreaElement | null>(null);
+
+	// The viewer's time zone, so work that repeats is scheduled in their
+	// own time. The server does not know it; it is read once mounted.
+	let time_zone = $state('');
+
+	onMount(() => {
+		time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	});
 
 	const fields = $derived(form.fields);
 
@@ -76,6 +85,7 @@
 		</p>
 	{/each}
 	<input {...fields.model_id.as('hidden', model_id)} />
+	<input {...fields.time_zone.as('hidden', time_zone)} />
 
 	<div class="flex items-center gap-1 px-2 pb-2">
 		<ModelPicker

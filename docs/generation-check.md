@@ -28,6 +28,13 @@ that.
   worker must be running. A case names the abilities it needs by their
   [registry](registry.md) id (`shell`, `classify`, `web` for the
   sandbox's network); it is skipped when the tenant's runs lack one.
+- **Plan cases:** a case with `plan` (`plan-*`) is decided by the plan
+  the generator saved: the schedule's fields, and the
+  [registry](registry.md) ids it must list under needs and
+  unsupported. The check then stops the run and removes the schedule.
+  Four cases: weekly work, one-off work, the pricing monitor (daily,
+  web, no delivery) and an event trigger (not built). 4 of 4 passed
+  once on 2026-11-23 with `gpt-5.6-luna`.
 - **Scoring:**
   - **Fixed checks:** strings the result must contain, where the
     answer is known (25 primes, largest 97; left-pad 1.3.0). When a

@@ -8,11 +8,16 @@ import {
 	type ScheduleTarget,
 } from '@werkerai/db';
 import type { Schedule } from '@werkerai/domain';
+import { schedule_problems } from '@werkerai/rules';
 import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
 import { queue_run } from './runs.ts';
 
 export type { ScheduleTarget };
+
+// The rules decide what a schedule may be; the generator's plan uses
+// them too.
+export { schedule_problems };
 
 /** The schedule's workflow or agent, if its ID is well-formed. */
 function valid_target(target: ScheduleTarget) {
@@ -40,34 +45,6 @@ export type ScheduleInput = Pick<
 	| 'time_zone'
 	| 'enabled'
 >;
-
-/** What is wrong with a schedule, as sentences; empty when it is fine. */
-export function schedule_problems(schedule: ScheduleInput) {
-	const problems: string[] = [];
-
-	const whole = (value: number, most: number) =>
-		Number.isInteger(value) && value >= 0 && value <= most;
-
-	if (!['hour', 'day', 'week'].includes(schedule.every))
-		problems.push('Choose every hour, day or week.');
-
-	if (!whole(schedule.minute, 59))
-		problems.push('The minute must be from 0 to 59.');
-
-	if (!whole(schedule.hour, 23))
-		problems.push('The hour must be from 0 to 23.');
-
-	if (!whole(schedule.weekday, 6))
-		problems.push('Choose a day of the week.');
-
-	try {
-		new Intl.DateTimeFormat('en', { timeZone: schedule.time_zone });
-	} catch {
-		problems.push(`Unknown time zone ${schedule.time_zone}.`);
-	}
-
-	return problems;
-}
 
 /**
  * Sets when a saved workflow or agent runs by itself, replacing the

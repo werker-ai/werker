@@ -1,0 +1,201 @@
+import type { GeneratedWorkflow, PlanNeed } from '@werkerai/domain';
+import {
+	offered_abilities,
+	plan_problems,
+	plan_readiness,
+	schedule_problems,
+	unsupported_parts,
+} from '@werkerai/rules';
+import { expect, test } from 'vitest';
+
+const plan: GeneratedWorkflow = {
+	kind: 'agent',
+	name: 'Price watch',
+	agents: [{ name: 'Watcher', instructions: 'Watch prices.' }],
+	steps: [
+		{
+			name: 'Check',
+			agent: 'Watcher',
+			instructions: 'Check prices.',
+		},
+	],
+};
+
+const need = (change: Partial<PlanNeed>): PlanNeed => ({
+	ability: 'shell',
+	hosts: [],
+	connection: null,
+	service: null,
+	...change,
+});
+
+const daily = {
+	every: 'day',
+	minute: 0,
+	hour: 9,
+	weekday: 1,
+	time_zone: 'Europe/London',
+} as const;
+
+const connections = [
+	{ id: 'slack', adapter: 'http' },
+	{ id: 'linear', adapter: 'mcp' },
+];
+
+test('a plan with no schedule, needs or unsupported parts has no problems', () => {
+	expect(plan_problems(plan, [])).toEqual([]);
+});
+
+test('planned parts can be named as unsupported, not as needs', () => {
+	expect(offered_abilities).toContain('web');
+	expect(offered_abilities).not.toContain('memory');
+	expect(unsupported_parts).toEqual([
+		'event',
+		'standing_input',
+		'memory',
+		'file_input',
+		'delivery',
+		'web_search',
+		'other',
+	]);
+});
+
+test('a schedule must be one the database can keep', () => {
+	expect(schedule_problems(daily)).toEqual([]);
+	expect(
+		plan_problems(
+			{
+				...plan,
+				schedule: { ...daily, hour: 24, time_zone: 'Nowhere' },
+			},
+			[],
+		),
+	).toEqual([
+		'The hour must be from 0 to 23.',
+		'Unknown time zone Nowhere.',
+	]);
+});
+
+test('web lists host names, or none when the description names no site', () => {
+	expect(
+		plan_problems({ ...plan, needs: [need({ ability: 'web' })] }, []),
+	).toEqual([]);
+	expect(
+		plan_problems(
+			{
+				...plan,
+				needs: [
+					need({ ability: 'web', hosts: ['https://example.com/x'] }),
+				],
+			},
+			[],
+		)[0],
+	).toContain('not a host name');
+	expect(
+		plan_problems(
+			{
+				...plan,
+				needs: [need({ ability: 'web', hosts: ['example.com'] })],
+			},
+			[],
+		),
+	).toEqual([]);
+});
+
+test('a service need names a saved connection of the right kind, or the service', () => {
+	const problems = (change: Partial<PlanNeed>) =>
+		plan_problems({ ...plan, needs: [need(change)] }, connections);
+
+	expect(problems({ ability: 'http_service' })[0]).toContain(
+		'must name a saved connection',
+	);
+	expect(
+		problems({ ability: 'http_service', connection: 'slack' }),
+	).toEqual([]);
+	expect(
+		problems({ ability: 'http_service', service: 'Email' }),
+	).toEqual([]);
+	expect(
+		problems({ ability: 'http_service', connection: 'gone' })[0],
+	).toContain('not saved here');
+	expect(
+		problems({ ability: 'mcp_service', connection: 'slack' })[0],
+	).toContain('does not give mcp_call_tool');
+});
+
+test('an unsupported part is a planned one and says what it affects', () => {
+	expect(
+		plan_problems(
+			{
+				...plan,
+				unsupported: [
+					{ part: 'memory', what: 'Compare with yesterday.' },
+					{ part: 'teleport', what: '' },
+				],
+			},
+			[],
+		),
+	).toHaveLength(2);
+});
+
+test('readiness says what each need is missing', () => {
+	const bare = {
+		tools: ['codemode', 'finish_step'] as const,
+		sandbox: null,
+		connections: [],
+	};
+
+	expect(
+		plan_readiness(
+			[
+				need({ ability: 'shell' }),
+				need({ ability: 'web', hosts: ['example.com'] }),
+				need({ ability: 'classify' }),
+				need({ ability: 'http_service', service: 'Email' }),
+			],
+			bare,
+		).map((state) => state.missing),
+	).toEqual(['sandbox', 'sandbox', 'classifier', 'connection']);
+
+	const online = {
+		tools: [
+			'codemode',
+			'finish_step',
+			'classify',
+			'shell',
+			'connections_list',
+			'connection_request',
+		] as const,
+		sandbox: {
+			network: 'gateway' as const,
+			allowed_hosts: ['.example.com', 'api.other.test'],
+		},
+		connections,
+	};
+
+	expect(
+		plan_readiness(
+			[
+				need({ ability: 'shell' }),
+				need({
+					ability: 'web',
+					hosts: ['example.com', 'shop.example.com'],
+				}),
+				need({ ability: 'web', hosts: ['elsewhere.test'] }),
+				need({ ability: 'classify' }),
+				need({ ability: 'http_service', connection: 'slack' }),
+			],
+			online,
+		).map((state) => state.missing ?? 'ready'),
+	).toEqual(['ready', 'ready', 'hosts', 'ready', 'ready']);
+
+	expect(
+		plan_readiness(
+			[need({ ability: 'web', hosts: ['example.com'] })],
+			{
+				...online,
+				sandbox: { network: 'none', allowed_hosts: [] },
+			},
+		)[0]?.missing,
+	).toBe('network');
+});

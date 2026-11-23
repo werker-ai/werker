@@ -5,6 +5,7 @@ import type {
 	RunEventData,
 	RunOutcome,
 	RunPause,
+	PlanReport,
 	RunSummary,
 	SandboxHostCheck,
 	WorkflowInput,
@@ -60,6 +61,8 @@ export type RunForExecution = {
 	pause: RunPause | null;
 	/** How many times it has been resumed after input. */
 	resumes: number;
+	/** The viewer's time zone when the work was described, if known. */
+	time_zone: string | null;
 	adapter: string;
 	base_url: string | null;
 	secret_id: string | null;
@@ -92,7 +95,7 @@ export function get_run_for_execution(
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
-			        r.pause, r.resumes,
+			        r.pause, r.resumes, r.time_zone,
 			        EXISTS (SELECT 1 FROM factory_turns t WHERE t.run_id = r.id) AS factory_run,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r
@@ -289,6 +292,8 @@ export function insert_run(
 		/** The saved workflow `workflow` is a snapshot of. */
 		workflow_id?: string | null;
 		agent_id?: string | null;
+		/** The viewer's IANA time zone, for generated schedules. */
+		time_zone?: string | null;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
@@ -327,8 +332,9 @@ export function insert_run(
 
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO runs (tenant_id, connection_id, model_id,
-			                   instructions, workflow, generate, workflow_id, agent_id)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+			                   instructions, workflow, generate, workflow_id, agent_id,
+			                   time_zone)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
 			[
 				tenant_id,
 				run.connection_id,
@@ -338,6 +344,7 @@ export function insert_run(
 				run.generate ?? false,
 				run.workflow_id ?? null,
 				run.agent_id ?? null,
+				run.time_zone ?? null,
 			],
 		);
 
@@ -435,6 +442,38 @@ export function load_run_workflow(
 		}>('SELECT workflow FROM runs WHERE id = $1', [run_id]);
 
 		return rows[0]?.workflow ?? null;
+	});
+}
+
+/** A generated run's plan and the saved item it belongs to. */
+export function load_run_plan(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{
+			plan: PlanReport | null;
+			workflow_id: string | null;
+			agent_id: string | null;
+		}>('SELECT plan, workflow_id, agent_id FROM runs WHERE id = $1', [
+			run_id,
+		]);
+
+		const run = rows[0];
+
+		if (!run?.plan) return null;
+
+		if (run.workflow_id)
+			return {
+				plan: run.plan,
+				saved: { workflow_id: run.workflow_id },
+			};
+
+		if (run.agent_id)
+			return { plan: run.plan, saved: { agent_id: run.agent_id } };
+
+		return null;
 	});
 }
 

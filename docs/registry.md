@@ -17,7 +17,11 @@ plan.
 
 - thing `agent`: One agent doing one job: a name, a role and a task.
 - thing `workflow`: Ordered steps, each a task done by one agent.
+- thing `schedule`: Runs a saved agent or workflow every hour, day or
+  week at a time in a time zone.
 - trigger `now`: The work runs once, when it is described.
+- trigger `schedule`: Every hour, day or week at a time in a time
+  zone.
 - ability `code`: Reason, and run JavaScript with no files or network.
 - ability `ask_user`: Stop and ask the person who asked for the work.
 - ability `classify`: Label or score data against questions.
@@ -36,9 +40,6 @@ plan.
 A person or the platform can use these; the generator cannot. Each
 says why.
 
-- thing `schedule`: Runs a saved agent or workflow every hour, day or
-  week at a time in a time zone. Why: The plan the generator fills in
-  has no trigger yet.
 - thing `equipment`: The procedure an agent worked out, given to its
   later runs. Why: An agent works it out on a run; it is not planned
   ahead.
@@ -73,8 +74,6 @@ says why.
   image, network and limits. Why: An operator setting.
 - thing `tenant_limit`: How many runs a tenant may have running at
   once. Why: An operator setting.
-- trigger `schedule`: Every hour, day or week at a time in a time
-  zone. Why: The plan the generator fills in has no trigger yet.
 - ability `team`: Ask other members of a factory, or open a room. Why:
   Only a factory turn has other members to ask.
 

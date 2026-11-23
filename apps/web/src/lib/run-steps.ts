@@ -86,7 +86,7 @@ export function run_plan(
 			if (data.change === 'failed' || data.change === 'needs_input')
 				found.error = data.reason ?? null;
 			else if (data.change === 'started') found.error = null;
-		} else {
+		} else if (data.type === 'step_output') {
 			step(data.index, data.name).output = data.summary;
 		}
 	}
@@ -117,4 +117,17 @@ export function run_plan(
 			// Shown numbered from 1.
 			.map(([index, found]) => ({ index: index + 1, ...found })),
 	};
+}
+
+/**
+ * What the run's generated plan asked of the platform (its schedule,
+ * needs and unsupported parts) and the saved item it belongs to, from
+ * the latest plan event; null when the run has none.
+ */
+export function plan_report(events: readonly RunEvent[]) {
+	for (const { data } of events.toReversed()) {
+		if (data?.type === 'plan') return data;
+	}
+
+	return null;
 }

@@ -7,17 +7,32 @@ import {
 	type EntryRecord,
 	type Harness,
 } from '@earendil-works/pi-durable';
-import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
-import type {
-	GeneratedWorkflow,
-	RunEventData,
-	StepOutput,
-	StepStatus,
-	WorkflowInput,
-	WorkflowStep,
+import {
+	arr,
+	int,
+	obj,
+	oneOf,
+	opt,
+	str,
+} from '@earendil-works/pi-schema';
+import {
+	abilities as registry_abilities,
+	triggers as registry_triggers,
+	type GeneratedWorkflow,
+	type NeedState,
+	type PlanNeed,
+	type RunEventData,
+	type PlanReport,
+	type StepOutput,
+	type StepStatus,
+	type WorkflowInput,
+	type WorkflowStep,
 } from '@werkerai/domain';
 import {
-	generated_workflow_problems,
+	is_offered_ability,
+	offered_abilities,
+	plan_problems,
+	unsupported_parts,
 	workflow_step_problems,
 } from '@werkerai/rules';
 import * as v from 'valibot';
@@ -105,8 +120,14 @@ export const workflow_task_kind = 'werker.workflow';
  * `load` returns the steps to run, each with its agent.
  */
 export type GeneratedWorkflowStore = {
-	save(workflow: GeneratedWorkflow): Promise<void>;
+	/** `plan`: what it asked of the platform, and how that stands. */
+	save(workflow: GeneratedWorkflow, plan: PlanReport): Promise<void>;
 	load(): Promise<WorkflowInput | null>;
+	/** The saved plan and the item it belongs to, once generated. */
+	plan(): Promise<{
+		plan: PlanReport;
+		saved: { workflow_id: string } | { agent_id: string };
+	} | null>;
 	/**
 	 * Agents the tenant has saved, by name with the start of their
 	 * role, so the generator reuses one instead of defining it again.
@@ -122,6 +143,85 @@ export type EquipmentStore = {
 	load(agent_id: string): Promise<string | null>;
 };
 
+/** What the generator plans against, beside what step agents can do. */
+export type Planning = {
+	/** The viewer's IANA time zone; null when not known. */
+	time_zone: string | null;
+	/** The tenant's service connections, to name in a need. */
+	connections: readonly {
+		id: string;
+		adapter: string;
+		name: string;
+		base_url?: string | null | undefined;
+	}[];
+	/** Each need with whether this run's setup meets it. */
+	readiness(needs: readonly PlanNeed[]): NeedState[];
+};
+
+/** The hour a schedule gets when the description names none. */
+const default_hour = 9;
+
+const host_of = (url: string | null | undefined) => {
+	try {
+		return url ? new URL(url).host : '';
+	} catch {
+		return '';
+	}
+};
+
+/**
+ * The part of the brief that comes from the registry: repeating work,
+ * what the work depends on, the services connected, and what the
+ * platform cannot do.
+ */
+function planning_instructions(planning: Planning) {
+	const needs = Object.entries(registry_abilities)
+		.filter(
+			([id, ability]) =>
+				ability.status === 'offered' &&
+				id !== 'code' &&
+				id !== 'ask_user',
+		)
+		.map(([id, ability]) => `- ${id}: ${ability.summary}`)
+		.join('\n');
+
+	const connections = planning.connections.length
+		? planning.connections
+				.map((connection) => {
+					const host = host_of(connection.base_url);
+
+					return `- ${connection.id}: ${connection.name} (${connection.adapter}${host ? `, ${host}` : ''})`;
+				})
+				.join('\n')
+		: 'None.';
+
+	const planned = new Map(
+		Object.entries({ ...registry_triggers, ...registry_abilities }),
+	);
+
+	const unsupported = unsupported_parts
+		.map((id) => {
+			const summary =
+				planned.get(id)?.summary ??
+				'Anything else that cannot be done.';
+
+			return `- ${id}: ${summary}`;
+		})
+		.join('\n');
+
+	return `Repeating work. Werker can run the saved agent or workflow by itself every hour, every day at a time, or every week on a day at a time. When the description asks for work that repeats (for example "every morning", "hourly", "each Monday"), set schedule in define_workflow and leave the timing out of the agents' and steps' instructions: each run does the work once, and the work also runs once now. The person's time zone is ${planning.time_zone ?? 'not known; use UTC'}: use it unless they name another. When they give no time, morning is 09:00, afternoon 14:00 and evening 18:00. weekday is 0 for Sunday to 6 for Saturday. When the schedule cannot express what they asked (weekdays only, monthly, every few minutes), set the nearest schedule and list the difference under unsupported as "other". A run started by a schedule has nobody to ask: put everything it needs in the step's instructions.
+
+What the work depends on. List in needs each of these the work uses, even one that is not set up: the person is then told what to set up.
+${needs}
+For web, give in hosts the sites the description names, as host names (example.com); never make one up, and leave hosts empty when it names none. For http_service, mcp_service and github_git, give the id of a connected service in connection; when the service the work needs is not connected, give its name in service instead (for example "Slack").
+
+Connected services, by id:
+${connections}
+
+What Werker cannot do yet. When the description asks for one of these, still define the rest of the work, and list it under unsupported with its part and, in what, the part of the request it affects. When a result cannot be sent where they asked (delivery), have the step report it in its summary and files instead.
+${unsupported}`;
+}
+
 /**
  * The generator's brief. `abilities` says what step agents can do in
  * this run, from the tools it actually has, so generated steps plan
@@ -130,6 +230,7 @@ export type EquipmentStore = {
 function generate_instructions(
 	abilities: string,
 	saved: readonly { name: string; instructions: string }[],
+	planning: Planning,
 ) {
 	const reuse = saved.length
 		? `
@@ -149,11 +250,35 @@ Represent an agent as exactly one agent and one step containing its task. A work
 What step agents can do:
 ${abilities}${reuse}
 
-If the work cannot be done with what step agents can do (for example it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
+${planning_instructions(planning)}
+
+If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
 
 If the description leaves out something only the person who asked can give (for example which website or file), still define the workflow for the real work. Do not make a step whose task is to point out what is missing: the step that needs it asks the person and waits for the answer.
 
 Otherwise call define_workflow once with kind, a name for the saved agent or workflow, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again. Do not otherwise answer in prose.`;
+}
+
+/** A plan in a line or two, for the run's log. */
+function plan_text(plan: PlanReport) {
+	const waiting = plan.needs.filter((need) => !need.ready);
+
+	return [
+		plan.schedule
+			? `schedule: every ${plan.schedule.every} (${plan.schedule.enabled ? 'on' : 'off until its needs are ready'})`
+			: '',
+		plan.needs.length
+			? `needs: ${plan.needs.map((need) => need.ability).join(', ')}`
+			: '',
+		waiting.length
+			? `not ready: ${waiting.map((need) => `${need.ability} (${need.missing})`).join(', ')}`
+			: '',
+		plan.unsupported.length
+			? `not supported: ${plan.unsupported.map((part) => part.part).join(', ')}`
+			: '',
+	]
+		.filter(Boolean)
+		.join('; ');
 }
 
 /**
@@ -256,6 +381,7 @@ export function workflow_extension({
 	reports,
 	equipment,
 	abilities,
+	planning,
 	room,
 }: {
 	harness: () => Harness;
@@ -268,6 +394,8 @@ export function workflow_extension({
 	equipment: EquipmentStore;
 	/** What step agents can do in this run, for the generator. */
 	abilities: string;
+	/** What the generator plans against: time zone, services, readiness. */
+	planning: Planning;
 	/** A factory turn's room: what to tell the member and how it asks others. */
 	room?:
 		| {
@@ -420,10 +548,48 @@ export function workflow_extension({
 			steps: arr(
 				obj({ name: str(), agent: str(), instructions: str() }),
 			),
+			// Optional, like kind: a generation in flight replays without them.
+			schedule: opt(
+				obj({
+					every: oneOf(['hour', 'day', 'week']),
+					minute: opt(int({ minimum: 0, maximum: 59 })),
+					hour: opt(int({ minimum: 0, maximum: 23 })),
+					weekday: opt(int({ minimum: 0, maximum: 6 })),
+					time_zone: opt(str()),
+				}),
+			),
+			needs: opt(
+				arr(
+					obj({
+						ability: oneOf(offered_abilities),
+						hosts: opt(arr(str())),
+						connection: opt(str()),
+						service: opt(str()),
+					}),
+				),
+			),
+			unsupported: opt(
+				arr(obj({ part: oneOf(unsupported_parts), what: str() })),
+			),
 		}),
 		// Saving the same steps again is harmless.
 		replay: 'safe',
 		execute: async (args) => {
+			const needs = (args.needs ?? []).flatMap((need) =>
+				is_offered_ability(need.ability)
+					? [
+							{
+								ability: need.ability,
+								hosts: (need.hosts ?? []).map((host) =>
+									host.trim().toLowerCase(),
+								),
+								connection: need.connection?.trim() || null,
+								service: need.service?.trim() || null,
+							},
+						]
+					: [],
+			);
+
 			const workflow: GeneratedWorkflow = {
 				kind: args.kind ?? 'workflow',
 				name: args.name.trim(),
@@ -436,12 +602,42 @@ export function workflow_extension({
 					agent: step.agent.trim(),
 					instructions: step.instructions.trim(),
 				})),
+				schedule: args.schedule
+					? {
+							every: args.schedule.every,
+							minute: args.schedule.minute ?? 0,
+							hour: args.schedule.hour ?? default_hour,
+							weekday: args.schedule.weekday ?? 1,
+							time_zone:
+								args.schedule.time_zone?.trim() ||
+								planning.time_zone ||
+								'UTC',
+						}
+					: null,
+				needs,
+				unsupported: (args.unsupported ?? []).map((part) => ({
+					part: part.part,
+					what: part.what.trim(),
+				})),
 			};
 
-			const problems = generated_workflow_problems(workflow);
+			const problems = plan_problems(workflow, planning.connections);
 
 			if (problems.length) throw new Error(problems.join(' '));
-			await store.save(workflow);
+
+			const states = planning.readiness(needs);
+
+			await store.save(workflow, {
+				// Repeats by itself only once everything it needs is ready.
+				schedule: workflow.schedule
+					? {
+							...workflow.schedule,
+							enabled: states.every((need) => need.ready),
+						}
+					: null,
+				needs: states,
+				unsupported: workflow.unsupported ?? [],
+			});
 
 			return {
 				output: [
@@ -492,11 +688,16 @@ export function workflow_extension({
 						});
 
 						// Only the define_workflow tool, and the generator's brief.
+						// Planning is where the reasoning goes: the generator
+						// thinks at a high level, where its model can, so the
+						// steps it defines can run without it.
 						await configure(tx, created.id, {
+							thinkingLevel: 'high',
 							extensions: [generate_extension],
 							instructions: generate_instructions(
 								abilities,
 								saved_agents,
+								planning,
 							),
 						});
 						conversation_id = created.id;
@@ -618,6 +819,16 @@ export function workflow_extension({
 						})),
 					},
 				);
+				const planned = await store.plan();
+
+				if (planned) {
+					log('plan', plan_text(planned.plan), {
+						type: 'plan',
+						plan: planned.plan,
+						saved: planned.saved,
+					});
+				}
+
 				await runtime.commit(
 					() => ({
 						status: 'running',

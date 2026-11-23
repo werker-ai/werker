@@ -231,6 +231,7 @@ beforeEach(() => {
 		factory_run: false,
 		pause: null,
 		resumes: 0,
+		time_zone: null,
 		adapter: 'openai',
 		base_url: null,
 		secret_id: 'secret',

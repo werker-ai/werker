@@ -1,15 +1,25 @@
 ---
 title: Creation schema (proposal)
-aliases: [registry, plan schema, readiness]
+aliases: [plan schema, readiness]
 ---
 
 # Creation schema (proposal)
 
-Status: proposal, 2026-11-23. Nothing here is built. It was drafted
-from a read of the code and then revised after three independent
-reviews of the first draft;
-[what the reviews changed](#what-the-reviews-changed) lists the
-corrections.
+Status, 2026-11-23:
+
+- Built: the registry and its completeness tests
+  ([Executable boundary checks](guardrails.md)); one rule for the
+  tools and abilities a run has (`packages/rules/src/tools.ts`); the
+  plan (`schedule`, `needs`, `unsupported`), its readiness and the
+  Plan card on the run page
+  ([Agents, workflows and factories](agents-workflows-factories.md)).
+- Not built: services (what a connection can do), the snapshots of
+  what a model is shown, the rule on which files may queue a run,
+  recording the tools a run called, and every `planned` registry
+  entry.
+- The plan differs from this proposal in two places: it has
+  `schedule`, not `trigger`, and it is saved on the run and on the
+  item it created, not only on the workflow.
 
 ## Why
 
