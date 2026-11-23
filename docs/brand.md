@@ -14,8 +14,10 @@ result and is the only one that takes the accent colour.
   (32,36) and (42,12); node radius 5.5; line width 4.5 with round
   joins and caps. Source: `apps/web/src/lib/components/logo.svelte`.
 - Wordmark: "werker", lowercase, weight 600, -5% tracking. The logo
-  sheet specifies Space Grotesk; the app does not load it, so the
-  wordmark is set in the app's own sans font.
+  sheet specifies Space Grotesk. Only the public page at `/`
+  (`apps/web/src/routes/+page.svelte`) loads it, as the `font-display`
+  token, for its wordmark and headings; everywhere else the wordmark
+  is set in the app's own sans font.
 - On a light ground the mark is one ink with no accent node (the logo
   sheet's rule), unless it sits on a graphite tile.
 
@@ -37,6 +39,9 @@ so buttons, links and badges keep the theme tokens below.
 - Sidebar header (`tenant-switcher.svelte`): the tile, then the
   wordmark and the tenant's name. Collapsed, the tile alone.
 - Sign-in page: tile and wordmark above the card.
+- Public page at `/`: tile and wordmark in the header. The example run
+  in its hero repeats the mark's rule: nodes joined by handoffs, and
+  only the result node takes the accent.
 - Favicon: `apps/web/static/favicon.svg`, the graphite tile.
 
 ## Placement variants

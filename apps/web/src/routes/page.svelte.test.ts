@@ -12,8 +12,36 @@ test('introduces Werker and says how early it is', async () => {
 		)
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('region', { name: 'A fresh start' }))
-		.toHaveTextContent(
-			'A fresh start Early and not hardened: describe some work and Werker builds and runs it.',
-		);
+		.element(
+			page
+				.getByRole('region', { name: 'Where it stands' })
+				.getByText(/not hardened for public deployment/),
+		)
+		.toBeVisible();
+});
+
+test('marks the hosted offerings as planned', async () => {
+	await render(Page);
+
+	const offerings = page.getByRole('region', {
+		name: 'Three ways to run it',
+	});
+
+	for (const name of ['Hosted white-label', 'Cloud']) {
+		const offering = offerings.getByRole('listitem').filter({
+			has: page.getByRole('heading', { name, exact: true }),
+		});
+
+		await expect
+			.element(offering.getByText('Planned', { exact: true }))
+			.toBeVisible();
+	}
+});
+
+test('links to sign-in', async () => {
+	await render(Page);
+
+	await expect
+		.element(page.getByRole('link', { name: 'Sign in' }))
+		.toHaveAttribute('href', '/sign-in');
 });

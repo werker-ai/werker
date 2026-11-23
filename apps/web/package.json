@@ -21,6 +21,7 @@
 		"valibot": "catalog:"
 	},
 	"devDependencies": {
+		"@fontsource-variable/space-grotesk": "catalog:",
 		"@internationalized/date": "catalog:",
 		"@lucide/svelte": "catalog:",
 		"@sveltejs/adapter-node": "catalog:",
