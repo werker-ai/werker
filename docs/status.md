@@ -42,8 +42,9 @@ validate this first-use experience.
   ([agents, workflows and factories](agents-workflows-factories.md)).
   Build small: make workflows finish reliably first, then triggers,
   then improvement from real run histories.
-- Self-hosting ships first, then hosted white-label, then cloud with
-  credits ([hosting plan](hosting-plan.md)).
+- Self-hosting ships first, then a hosted instance the operator uses
+  to learn what runs cost, then hosted for customers
+  ([hosting plan](hosting-plan.md)).
 
 ## Built
 

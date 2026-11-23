@@ -11,6 +11,11 @@ need them.
 
 ## Tenants
 
+A tenant is a private workspace: a company with several users, or one
+person on their own. On a self-hosted install there is usually one. On
+a hosted instance each customer gets their own, and no tenant can see
+that another exists.
+
 - A tenant owns everything in it: connections, agents, workflows,
   runs, the audit log, usage and credits.
 - Users join tenants through memberships. One user can belong to
@@ -101,6 +106,16 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   form.
 - **Active tenant:** the session's active organization (Better Auth's
   `organization/set-active`), or the user's first.
+- **The tenant list** at the top of the sidebar shows only the tenants
+  the signed-in user is a member of (`current_user` in
+  `packages/auth/src/session.ts`). Being an instance admin adds none.
+  Someone in one tenant sees one name there.
+- **What an instance shares today:** sandboxes only. Admin → Sandboxes
+  (instance admins) sets where every tenant's sandboxes run, including
+  the Daytona key. Model and service keys belong to one tenant each; a
+  key every tenant can use is not built.
+- **A new tenant** is created only from the command line
+  (`pnpm add-user`); the web app has no screen for it.
 - **Roles:** owner, admin, member and viewer, defined with Better
   Auth's access control in `packages/auth/src/access.ts`. Each role
   lists Better Auth's own organization permissions (members,
@@ -132,7 +147,9 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   production; `WERKER_AUTH_DATABASE_URL` and `ORIGIN` (Better Auth's
   base URL) are optional locally.
 
-Not built yet: managing instance admins from the app, inviting members
-by email, a member changing their own password, the boundary check
-against comparing role names, audit events, and a parent tenant field
-for nested white-label tenants.
+Not built yet: instance connections for model and service keys,
+creating a tenant from the web app, public sign-up, managing instance
+admins from the app, inviting members by email, a member changing
+their own password, the boundary check against comparing role names,
+audit events, and a parent tenant field for nested white-label
+tenants.

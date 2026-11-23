@@ -172,22 +172,20 @@ value of at least 1024 on this 4-CPU host.
 
 Added 2026-11-23 and run on Daytona the same day with
 `pnpm eval:generation` (results file
-`generation-2026-11-23T18-56-17-746Z.json`, model `gpt-5.6-luna`),
-image `node:22-alpine`, network `none`:
+`generation-2026-11-23T19-25-24-672Z.json`, model `gpt-5.6-luna`),
+image `node:22-alpine`, network `none`, several runs at once:
 
-- 8 cases needed a shell. 5 passed: `poem-word-count`,
-  `tested-function`, `prime-squares-chart`, `sales-bar-chart` and
-  `access-log-report`.
-- 11 files were copied out of sandboxes across 7 runs.
+- 8 cases needed a shell. 6 passed: `poem-word-count`,
+  `team-salaries`, `tested-function`, `prime-squares-chart`,
+  `sales-bar-chart` and `cli-three-files`.
+- `word-frequency-pipeline` failed because the image has no Python.
+- `access-log-report` wrote its log in the sandbox but its step did
+  not list the file to keep. No file read failed.
 - Afterwards the Daytona account held no sandboxes: every one was
   deleted.
-- `word-frequency-pipeline` failed because the image has no `python3`.
-- `team-salaries` failed ("the shell tool was interrupted twice") and
-  `cli-three-files` finished but kept no files. Both runs were claimed
-  again mid-step. The worker was running under `node --watch` and its
-  source files were saved between 18:57:41 and 18:58:48, which
-  restarts it. That is the likely cause; the adapter was not shown to
-  be at fault, and it was not ruled out.
+- An earlier run that day had two cases interrupted. The worker was
+  running under `node --watch` while its source files were being
+  saved, which restarts it; both cases passed in this run.
 
 Not run on Daytona yet: the allowed-sites network (every case that
 needs `web` was skipped), CPU and memory limits, and stopping and

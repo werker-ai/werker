@@ -1,28 +1,79 @@
 ---
 title: Hosting and pricing plan
-aliases: [self-hosting, cloud, white-label, credits]
+aliases: [self-hosting, cloud, hosted, white-label, credits]
 ---
 
 # Hosting and pricing plan
 
-How Werker is planned to be offered. None of this is built yet, and
-the plan will change.
+How Werker is planned to be offered. The plan will change.
+Self-hosting works today ([self-hosting](self-hosting.md)); the hosted
+offerings are not open to anyone yet.
 
 ## Offerings
 
-1. **Self-hosted.** Free and open source (MIT). The operator brings
-   their own AI provider and sandbox accounts and adds them as
-   [connections](capabilities.md). Installed with a script, in the way
-   [Coolify](https://coolify.io/docs/get-started/installation) is. The
-   MIT licence already allows anyone to rebrand it.
-2. **Hosted white-label.** Werker runs the instance; the customer (for
-   example an agency) brings its own AI provider and sandbox accounts,
-   sets its own branding and domain, and charges its own clients. Flat
-   fee, no credits. This follows
-   [Coolify Cloud](https://coolify.io/cloud), which runs the Coolify
-   dashboard while customers bring their own servers.
-3. **Cloud with AI and sandboxes included.** For people who do not
-   want to set up provider accounts. Paid with prepaid credits.
+| Offering                    | Who runs the server | Whose keys     | What the customer does           |
+| --------------------------- | ------------------- | -------------- | -------------------------------- |
+| Self-hosted                 | The customer        | The customer's | Everything                       |
+| Hosted, their keys          | Werker's operator   | The customer's | Adds keys and their users        |
+| Hosted, everything included | Werker's operator   | The operator's | Signs up, pays, adds their users |
+
+1. **Self-hosted.** Free and open source (MIT). Someone installs
+   Werker on their own server, adds their own AI provider keys, runs
+   sandboxes on their own Docker host with gVisor or on their own
+   Daytona account, and adds their own users, who share those keys.
+   The MIT licence already allows anyone to rebrand it.
+2. **Hosted, their keys.** The operator runs the server, the install,
+   the domain, upgrades and backups. The customer gets a tenant (a
+   private workspace), adds their own provider keys and their own
+   users. Flat fee, no credits. Branding and a custom domain for an
+   agency (white-label) could be added to this later; not decided.
+3. **Hosted, everything included.** For people who do not want
+   provider accounts. They sign up, pay, and use the operator's keys
+   and sandboxes. Paid with prepaid credits, because the operator
+   carries the model, sandbox and search costs.
+
+A company and a single person are the same thing to Werker: a tenant
+with several users, or a tenant with one
+([tenancy and access](tenancy-and-access.md)). Both fit either hosted
+offering.
+
+## The first hosted instance
+
+Planned: one instance on the operator's VPS at `werker.cloud`, with
+sandboxes on Daytona so the small server only runs the web app, the
+worker and Postgres
+([Daytona](sandboxes.md#whats-built-daytona-hosted)).
+
+- **First user is the operator.** Using it for real work, on a
+  database that is not reset, builds a history of what runs cost:
+  model calls, sandbox time and search calls.
+- **Prices come from that history:** provider cost times a markup,
+  once there is enough of it to trust.
+- **Database changes there are added as new migration files**, so the
+  history survives upgrades. Local development keeps folding changes
+  into `001_schema.sql` while the design moves quickly.
+- Not installed yet. The earlier test install on that server was
+  removed on 2026-11-17.
+
+## What each hosted offering still needs
+
+| Needed                                    | Their keys | Everything included |
+| ----------------------------------------- | ---------- | ------------------- |
+| A tenant created without the command line | Yes        | Yes                 |
+| Sandbox cost recorded per run             | Yes        | Yes                 |
+| Model keys shared with every tenant       | No         | Yes                 |
+| Search and other service costs recorded   | No         | Yes                 |
+| Sign-up, with email                       | No         | Yes                 |
+| Credits and payment                       | No         | Yes                 |
+
+- Today the operator creates a tenant with `pnpm add-user`.
+- Sandboxes are already shared by every tenant on an instance, so on a
+  hosted instance their cost lands on the operator's Daytona account,
+  whichever offering the tenant is on.
+- Model keys belong to one tenant each. A key every tenant can use (an
+  instance connection) is not built.
+- What is recorded today, and what is planned, is in
+  [run traces, audit log and telemetry](observability.md).
 
 ## Credits
 
@@ -32,18 +83,20 @@ the plan will change.
 
 ## From the start
 
-- Record usage per run (model tokens, sandbox time) whoever pays for
-  it. Self-hosted and white-label users see their own usage; credits
-  are built on the same records.
+- Record usage per run (model tokens, sandbox time, service calls)
+  whoever pays for it. Self-hosted and hosted customers see their own
+  usage; credits are built on the same records.
 - A connection can belong to the operator or to a customer, so the
-  same code serves all three offerings.
+  same code serves every offering.
 
 ## Order
 
-Self-hosted first. The cloud with included AI waits until credits
-work. When the hosted white-label tier ships is not decided.
+Self-hosted first. Then the operator's own hosted instance, used by
+the operator. Then "hosted, their keys" for a few customers added by
+hand. "Everything included" waits until credits work.
 
 ## Not built
 
-Install script, usage metering, credits, branding and custom domains,
-and customers managing their own clients.
+Recording sandbox and service costs, instance model connections,
+sign-up, email, credits and payment, branding and custom domains, and
+customers managing their own clients.
