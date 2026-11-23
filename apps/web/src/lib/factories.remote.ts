@@ -1,4 +1,5 @@
 import { require_permission } from '#lib/server/access.js';
+import { audit, short } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import { while_permitted } from '#lib/server/live.js';
 import { command, getRequestEvent, query } from '$app/server';
@@ -151,6 +152,20 @@ export const create_factory = command(
 			core_create_factory(db, membership.tenant_id, input),
 		);
 
+		await audit(membership.tenant_id, {
+			action: 'factory.saved',
+			message: `Created factory ${input.name.trim()}.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: input.name.trim(),
+					role: 'primary',
+				},
+			],
+			data: { created: true, members: input.members.length },
+		});
+
 		return factory_id;
 	},
 );
@@ -179,6 +194,17 @@ export const save_factory_preset = command(
 		await checked(() =>
 			core_save_factory_preset(db, membership.tenant_id, role, input),
 		);
+		await audit(membership.tenant_id, {
+			action: 'factory.preset_saved',
+			message: `Changed the ${role} preset for new factory members.`,
+			entities: [],
+			data: {
+				role,
+				name: input.name,
+				model_id: input.model_id,
+				allowed_tools: input.allowed_tools.join(', '),
+			},
+		});
 		await get_factory_presets().refresh();
 	},
 );
@@ -186,6 +212,12 @@ export const save_factory_preset = command(
 export const reset_factory_preset = command(role, async (role) => {
 	const membership = membership_for('update:agent');
 	await core_reset_factory_preset(db, membership.tenant_id, role);
+	await audit(membership.tenant_id, {
+		action: 'factory.preset_reset',
+		message: `Put back the built-in ${role} preset for new factory members.`,
+		entities: [],
+		data: { role },
+	});
 	await get_factory_presets().refresh();
 });
 
@@ -213,6 +245,23 @@ export const update_factory_member = command(
 			))
 		)
 			error(404, 'Not found');
+		await audit(membership.tenant_id, {
+			action: 'factory.member_changed',
+			message: `Changed factory member ${input.agent.name}.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: short(factory_id),
+					role: 'primary',
+				},
+			],
+			data: {
+				member_id,
+				model_id: input.model_id,
+				allowed_tools: input.allowed_tools.join(', '),
+			},
+		});
 	},
 );
 
@@ -249,6 +298,24 @@ export const set_factory_settings = command(
 		);
 
 		if (!saved) error(404, 'Not found');
+		await audit(membership.tenant_id, {
+			action: 'factory.saved',
+			message: `Changed how the rooms of factory ${short(factory_id)} run.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: short(factory_id),
+					role: 'primary',
+				},
+			],
+			data: {
+				created: false,
+				custom_prompt: settings.conversation_prompt.trim() !== '',
+				turn_limit: settings.turn_limit,
+				listen: settings.listen,
+			},
+		});
 		await get_factory(factory_id).refresh();
 	},
 );

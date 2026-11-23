@@ -7,6 +7,7 @@ import {
 	get_factory_thread,
 	get_run,
 	list_decisions,
+	record_script_run,
 	run_model_connection,
 	send_factory_message,
 	set_factory_settings,
@@ -156,9 +157,41 @@ export async function run_factory_evals(
 					get_factory_thread(db, tenant_id, factory_id, thread_id),
 				run: (id) => get_run(db, tenant_id, id),
 				decisions: () => list_decisions(db, tenant_id),
-				answer: (id, answer, resumes) =>
-					answer_run(db, tenant_id, id, answer, resumes),
-				cancel: (id) => cancel_run(db, tenant_id, id),
+				// What this script does to runs is in the audit log.
+				answer: async (id, answer, resumes) => {
+					const answered = await answer_run(
+						db,
+						tenant_id,
+						id,
+						answer,
+						resumes,
+					);
+
+					if (answered)
+						await record_script_run(
+							db,
+							tenant_id,
+							'eval:factory',
+							'run.answered',
+							id,
+						);
+
+					return answered;
+				},
+				cancel: async (id) => {
+					const cancelled = await cancel_run(db, tenant_id, id);
+
+					if (cancelled)
+						await record_script_run(
+							db,
+							tenant_id,
+							'eval:factory',
+							'run.cancelled',
+							id,
+						);
+
+					return cancelled;
+				},
 			};
 			console.log(
 				`running ${test.name}: factory ${factory_id}, thread ${thread_id}`,

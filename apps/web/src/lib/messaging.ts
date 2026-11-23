@@ -1128,6 +1128,12 @@ export const audit_copy = {
 		shell: 'Shell command',
 		service: 'Service call',
 		mcp: 'MCP call',
+		agent: 'Agent',
+		workflow: 'Workflow',
+		schedule: 'Schedule',
+		factory: 'Factory',
+		models: 'Allowed models',
+		session: 'Sign-in',
 	},
 	when: 'When',
 	who: 'Who',
@@ -1148,6 +1154,18 @@ export const audit_copy = {
 	search_noun: 'events',
 	table_label: 'Audit events in this tenant',
 	instance_table_label: 'Audit events of the instance',
+	show_older: 'Show older',
+	loading_older: 'Loading older events…',
+	loaded: (count: number) =>
+		`${count.toLocaleString()} events loaded. Search, sorting and filters cover these.`,
+	run_title: 'Audit log',
+	run_description:
+		'Who started and stopped this run, its sandbox, the shell commands it ran and the services it called.',
+	run_show: 'Show audit log',
+	run_hide: 'Hide audit log',
+	run_refresh: 'Refresh',
+	run_table_label: 'Audit events of this run',
+	run_empty: 'Nothing recorded for this run yet.',
 } as const;
 
 export const usage_copy = {

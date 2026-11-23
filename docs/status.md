@@ -147,12 +147,14 @@ validate this first-use experience.
    run's lease expires and a worker on another machine claims it, that
    worker does not have the run's history. It is also not held to its
    tenant the way Postgres rows are by row-level security.
-4. **Audit log, first part (2026-11-23); no telemetry.** People's
-   changes, sandbox lifecycle, shell commands and service calls are
-   recorded and shown in Admin → Audit, and sandbox time per run comes
-   from it. Not yet: prices for sandbox time and service calls, cost
-   per step, idempotency keys for external actions, the Pi version per
-   run, and visitor analytics
+4. **Audit log (2026-11-23); no telemetry.** People's changes and
+   sign-ins, runs from schedules and scripts, operator scripts,
+   sandbox lifecycle, shell commands and service calls are recorded
+   and shown in Admin → Audit (with paging) and on a run's page, and
+   sandbox time per run comes from it. Not yet: factory conversations,
+   prices for sandbox time and service calls, cost per step,
+   idempotency keys for external actions, the Pi version per run, and
+   visitor analytics
    ([audit log, costs, run traces and analytics](observability.md)).
 5. **Done 2026-11-09: starting runs from the web app.** The `/new`
    page describes the work and calls `queue_run` in

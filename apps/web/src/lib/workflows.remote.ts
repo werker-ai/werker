@@ -1,4 +1,4 @@
-import { audit_run } from '#lib/server/audit.js';
+import { audit, audit_run, short } from '#lib/server/audit.js';
 import { workflows_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
@@ -19,7 +19,7 @@ import {
 	list_workflows,
 	queue_run,
 } from '@werkerai/core';
-import type { Permission } from '@werkerai/domain';
+import type { AuditEntity, Permission } from '@werkerai/domain';
 import * as v from 'valibot';
 
 const membership_for = (permission: Permission) =>
@@ -149,6 +149,14 @@ export const update_agent = form(
 		}
 
 		if (!updated) error(404, 'Not found');
+		await audit(membership.tenant_id, {
+			action: 'agent.saved',
+			message: `Changed agent ${name}.`,
+			entities: [
+				{ type: 'agent', id: agent_id, label: name, role: 'primary' },
+			],
+			data: { created: false },
+		});
 		void get_agent(agent_id).refresh();
 	},
 );
@@ -167,6 +175,18 @@ export const discard_equipment = command(
 			))
 		)
 			error(404, 'Not found');
+		await audit(membership.tenant_id, {
+			action: 'agent.equipment_discarded',
+			message: `Set aside the equipment of agent ${short(agent_id)}.`,
+			entities: [
+				{
+					type: 'agent',
+					id: agent_id,
+					label: short(agent_id),
+					role: 'primary',
+				},
+			],
+		});
 		await get_agent(agent_id).refresh();
 	},
 );
@@ -193,6 +213,26 @@ const schedule_membership = (
 			? `${action}:workflow`
 			: `${action}:agent`,
 	);
+
+/** A schedule as an audit entity, when it had one. */
+const schedule_entities = (id: string | undefined): AuditEntity[] =>
+	id
+		? [{ type: 'schedule', id, label: short(id), role: 'primary' }]
+		: [];
+
+/** The workflow or agent a schedule belongs to, as an audit entity. */
+const schedule_owner = (target: ScheduleTargetInput): AuditEntity =>
+	is_workflow_target(target)
+		? {
+				type: 'workflow',
+				id: target.workflow_id,
+				label: short(target.workflow_id),
+			}
+		: {
+				type: 'agent',
+				id: target.agent_id,
+				label: short(target.agent_id),
+			};
 
 /** When a saved workflow or agent runs by itself; null when it does not. */
 export const get_schedule = query(schedule_target, (target) => {
@@ -221,6 +261,30 @@ export const save_schedule = command(
 		);
 
 		if (!saved) error(404, 'Not found');
+		const owner = schedule_owner(target);
+
+		await audit(membership.tenant_id, {
+			action: 'schedule.saved',
+			message: `${schedule.enabled ? 'Set' : 'Paused'} the schedule of ${owner.type} ${owner.label}.`,
+			entities: [
+				{
+					type: 'schedule',
+					id: saved.id,
+					label: short(saved.id),
+					role: 'primary',
+				},
+				owner,
+			],
+			data: {
+				every: schedule.every,
+				minute: schedule.minute,
+				hour: schedule.hour,
+				weekday: schedule.weekday,
+				time_zone: schedule.time_zone,
+				enabled: schedule.enabled,
+				model_id: schedule.model_id,
+			},
+		});
 		get_schedule(target).set(saved);
 	},
 );
@@ -230,7 +294,25 @@ export const delete_schedule = command(
 	schedule_target,
 	async (target) => {
 		const membership = schedule_membership(target, 'update');
-		await core_delete_schedule(db, membership.tenant_id, target);
+
+		const existing = await core_get_schedule(
+			db,
+			membership.tenant_id,
+			target,
+		);
+
+		if (
+			await core_delete_schedule(db, membership.tenant_id, target)
+		) {
+			const owner = schedule_owner(target);
+
+			await audit(membership.tenant_id, {
+				action: 'schedule.deleted',
+				message: `Removed the schedule of ${owner.type} ${owner.label}.`,
+				entities: [...schedule_entities(existing?.id), owner],
+			});
+		}
+
 		get_schedule(target).set(null);
 	},
 );
@@ -251,11 +333,18 @@ export const create_workflow = form(
 	async ({ name }) => {
 		const membership = membership_for('create:workflow');
 
+		const label = name.trim() || workflows_copy.untitled;
+
 		const id = await checked(() =>
-			core_create_workflow(db, membership.tenant_id, {
-				name: name.trim() || workflows_copy.untitled,
-			}),
+			core_create_workflow(db, membership.tenant_id, { name: label }),
 		);
+
+		await audit(membership.tenant_id, {
+			action: 'workflow.saved',
+			message: `Created workflow ${label}.`,
+			entities: [{ type: 'workflow', id, label, role: 'primary' }],
+			data: { created: true },
+		});
 
 		redirect(303, `/workflows/${id}`);
 	},
@@ -288,6 +377,19 @@ export const save_workflow = command(
 		);
 
 		if (!saved) error(404, 'Not found');
+		await audit(membership.tenant_id, {
+			action: 'workflow.saved',
+			message: `Changed workflow ${workflow.name.trim()}.`,
+			entities: [
+				{
+					type: 'workflow',
+					id: workflow_id,
+					label: workflow.name.trim(),
+					role: 'primary',
+				},
+			],
+			data: { created: false, steps: workflow.steps.length },
+		});
 		void get_workflow(workflow_id).refresh();
 		void get_workflows().refresh();
 	},
@@ -303,6 +405,19 @@ export const create_agent = command(
 			core_create_agent(db, membership.tenant_id, agent),
 		);
 
+		await audit(membership.tenant_id, {
+			action: 'agent.saved',
+			message: `Created agent ${created.name}.`,
+			entities: [
+				{
+					type: 'agent',
+					id: created.id,
+					label: created.name,
+					role: 'primary',
+				},
+			],
+			data: { created: true },
+		});
 		void get_agents().refresh();
 
 		return created;

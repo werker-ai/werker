@@ -9,6 +9,7 @@ import {
 import {
 	audit_entity_types,
 	audit_groups,
+	type AuditData,
 	type AuditEntityType,
 	type AuditEventInput,
 } from '@werkerai/domain';
@@ -41,6 +42,53 @@ export function record_action(
 		source: 'user',
 		actor_user_id: actor.user_id,
 		actor_label: actor.email,
+	});
+}
+
+/**
+ * Records what Werker itself did (a schedule, an operator script), in
+ * a tenant's audit log. It never throws: see `record_audit_event`.
+ */
+export function record_system_action(
+	db: Db,
+	tenant_id: string,
+	action: UserAction,
+) {
+	return record_audit_event(db, tenant_id, {
+		...action,
+		source: 'system',
+	});
+}
+
+const run_messages = {
+	'run.queued': 'Started run',
+	'run.cancelled': 'Stopped run',
+	'run.answered': 'Answered run',
+} as const;
+
+/** What a command-line script can do to a run. */
+export type ScriptRunAction = keyof typeof run_messages;
+
+/**
+ * Records that a command-line script (`enqueue`, an eval) started,
+ * stopped or answered a run. The script's name goes in `data.script`.
+ * The web app records its own runs; this is only for scripts.
+ */
+export function record_script_run(
+	db: Db,
+	tenant_id: string,
+	script: string,
+	action: ScriptRunAction,
+	run_id: string,
+	data: AuditData = {},
+) {
+	const label = run_id.slice(0, 8);
+
+	return record_system_action(db, tenant_id, {
+		action,
+		message: `${run_messages[action]} ${label} from ${script}.`,
+		entities: [{ type: 'run', id: run_id, label, role: 'primary' }],
+		data: { ...data, script },
 	});
 }
 

@@ -26,6 +26,7 @@ export {
 	set_active_tenant,
 	set_tenant_member_role,
 	sign_in_email,
+	sign_in_tenant,
 	sign_out,
 	type CookieToSet,
 } from './session.ts';

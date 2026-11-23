@@ -3,6 +3,7 @@ import {
 	delete_schedule as db_delete_schedule,
 	get_schedule as db_get_schedule,
 	save_schedule as db_save_schedule,
+	record_audit_event,
 	record_schedule_run,
 	type Db,
 	type ScheduleTarget,
@@ -105,6 +106,40 @@ export async function run_due_schedules(db: Db) {
 
 			await record_schedule_run(db, tenant_id, due.schedule_id, {
 				run_id,
+			});
+			await record_audit_event(db, tenant_id, {
+				action: 'run.queued',
+				source: 'system',
+				message: `A schedule started run ${run_id.slice(0, 8)}.`,
+				entities: [
+					{
+						type: 'run',
+						id: run_id,
+						label: run_id.slice(0, 8),
+						role: 'primary',
+					},
+					{
+						type: 'schedule',
+						id: due.schedule_id,
+						label: due.schedule_id.slice(0, 8),
+					},
+					due.schedule_workflow_id
+						? {
+								type: 'workflow',
+								id: due.schedule_workflow_id,
+								label: due.schedule_workflow_id.slice(0, 8),
+							}
+						: {
+								type: 'agent',
+								id: due.schedule_agent_id ?? '',
+								label: (due.schedule_agent_id ?? '').slice(0, 8),
+							},
+				],
+				data: {
+					from: 'schedule',
+					schedule_id: due.schedule_id,
+					model_id: due.schedule_model_id,
+				},
 			});
 			queued++;
 		} catch (error) {

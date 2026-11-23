@@ -3,6 +3,7 @@ import {
 	bind_capability,
 	connect_database,
 	read_master_key,
+	record_system_action,
 	resolve_tenant,
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
@@ -45,6 +46,25 @@ try {
 		key,
 		base_url: values['base-url'],
 		master_key: read_master_key(process.env.WERKER_SECRET_KEY),
+	});
+
+	// Which adapter and where: never the key.
+	await record_system_action(db, tenant_id, {
+		action: 'connection.saved',
+		message: `Connected ${values.adapter}.`,
+		entities: [
+			{
+				type: 'connection',
+				id: connection_id,
+				label: values.adapter,
+				role: 'primary',
+			},
+		],
+		data: {
+			adapter: values.adapter,
+			changed: false,
+			script: 'connect',
+		},
 	});
 
 	console.log(

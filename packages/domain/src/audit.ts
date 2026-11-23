@@ -27,6 +27,19 @@ export const audit_actions = [
 	'shell.ran',
 	'service.called',
 	'mcp.called',
+	'agent.saved',
+	'agent.equipment_discarded',
+	'workflow.saved',
+	'schedule.saved',
+	'schedule.deleted',
+	'factory.saved',
+	'factory.member_changed',
+	'factory.preset_saved',
+	'factory.preset_reset',
+	'models.allowed_changed',
+	'session.signed_in',
+	'session.signed_out',
+	'session.sign_in_failed',
 ] as const;
 
 export type AuditAction = (typeof audit_actions)[number];
@@ -39,6 +52,10 @@ export const audit_entity_types = [
 	'member',
 	'role',
 	'instance',
+	'agent',
+	'workflow',
+	'schedule',
+	'factory',
 ] as const;
 
 export type AuditEntityType = (typeof audit_entity_types)[number];

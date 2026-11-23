@@ -306,7 +306,7 @@ export async function add_user_to_tenant(
 	);
 
 	if (!organization) {
-		await auth.api.createOrganization({
+		const created = await auth.api.createOrganization({
 			body: {
 				name: input.tenant_slug,
 				slug: input.tenant_slug,
@@ -315,9 +315,12 @@ export async function add_user_to_tenant(
 		});
 
 		return {
+			user_id: user.id,
+			tenant_id: created?.id ?? null,
 			user_created,
 			instance_admin,
 			tenant_created: true,
+			member_added: true,
 			role: 'owner',
 		};
 	}
@@ -329,9 +332,12 @@ export async function add_user_to_tenant(
 
 	if (existing) {
 		return {
+			user_id: user.id,
+			tenant_id: organization.id,
 			user_created,
 			instance_admin,
 			tenant_created: false,
+			member_added: false,
 			role: existing.role,
 		};
 	}
@@ -345,11 +351,42 @@ export async function add_user_to_tenant(
 	});
 
 	return {
+		user_id: user.id,
+		tenant_id: organization.id,
 		user_created,
 		instance_admin,
 		tenant_created: false,
+		member_added: true,
 		role: input.role,
 	};
+}
+
+/**
+ * The tenant a sign-in with this email would land in (the user's
+ * oldest membership), for recording a failed sign-in. Null when no
+ * user has the email or they belong to no tenant.
+ */
+export async function sign_in_tenant(auth: Auth, email: string) {
+	const context = await auth.$context;
+
+	const user = (
+		await context.internalAdapter.findUserByEmail(
+			email.trim().toLowerCase(),
+		)
+	)?.user;
+
+	if (!user) return null;
+
+	const members = await context.adapter.findMany<MemberRow>({
+		model: 'member',
+		where: [{ field: 'userId', value: user.id }],
+		sortBy: { field: 'createdAt', direction: 'asc' },
+		limit: 1,
+	});
+
+	const tenant_id = members[0]?.organizationId;
+
+	return tenant_id ? { tenant_id, user_id: user.id } : null;
 }
 
 type UserRow = { id: string; email: string };

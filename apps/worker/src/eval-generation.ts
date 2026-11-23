@@ -13,6 +13,7 @@ import {
 	list_tenant_tools,
 	queue_run,
 	read_master_key,
+	record_script_run,
 	resolve_tenant,
 } from '@werkerai/core';
 import type { AbilityId, PlanReport } from '@werkerai/domain';
@@ -64,6 +65,21 @@ if (!cases.length && !factory_cases.length)
 	throw new TypeError(`No eval cases match ${values.only}.`);
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
+
+// Runs this script starts, stops and answers are in the audit log.
+const script = 'eval:generation';
+
+/** Stops a run, and records it when it was running. */
+async function stop_run(tenant_id: string, run_id: string) {
+	if (await cancel_run(db, tenant_id, run_id))
+		await record_script_run(
+			db,
+			tenant_id,
+			script,
+			'run.cancelled',
+			run_id,
+		);
+}
 
 /** How a saved plan differs from what a case expects; empty when it matches. */
 function plan_differences(
@@ -292,6 +308,16 @@ try {
 			time_zone: 'Europe/London',
 		});
 
+		await record_script_run(
+			db,
+			tenant_id,
+			script,
+			'run.queued',
+			run_id,
+			{
+				model_id: values.model,
+			},
+		);
 		started.set(run_id, Date.now());
 		outcomes.push({ name: test.name, run_id, pass: false });
 		console.log(`queued ${test.name}: ${run_id}`);
@@ -320,13 +346,23 @@ try {
 				!outcome.asked
 			) {
 				outcome.asked = true;
-				await answer_run(
-					db,
-					tenant_id,
-					run_id,
-					test.answer,
-					run.resumes,
-				);
+
+				if (
+					await answer_run(
+						db,
+						tenant_id,
+						run_id,
+						test.answer,
+						run.resumes,
+					)
+				)
+					await record_script_run(
+						db,
+						tenant_id,
+						script,
+						'run.answered',
+						run_id,
+					);
 				console.log(`answered ${outcome.name}: ${run.needs}`);
 				continue;
 			}
@@ -397,7 +433,7 @@ try {
 
 			// The check does not leave a run waiting for someone.
 			if (run?.status === 'needs_input')
-				await cancel_run(db, tenant_id, outcome.run_id);
+				await stop_run(tenant_id, outcome.run_id);
 
 			continue;
 		}
@@ -426,7 +462,7 @@ try {
 				const latest = await get_run(db, tenant_id, outcome.run_id);
 
 				if (!latest || is_finished(latest.status)) break;
-				await cancel_run(db, tenant_id, outcome.run_id);
+				await stop_run(tenant_id, outcome.run_id);
 				await new Promise((done) => setTimeout(done, 2000));
 			}
 
@@ -503,7 +539,7 @@ try {
 		) {
 			outcome.asked = true;
 			outcome.result = run.needs ?? '';
-			await cancel_run(db, tenant_id, outcome.run_id);
+			await stop_run(tenant_id, outcome.run_id);
 			outcome.status = 'asked, then stopped';
 			outcome.pass = true;
 			continue;

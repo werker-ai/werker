@@ -1,7 +1,9 @@
 import {
 	add_user_to_tenant,
 	connect_auth,
+	connect_database,
 	is_role,
+	record_system_action,
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
 
@@ -40,6 +42,34 @@ try {
 		tenant_slug: values.tenant,
 		role: values.role,
 	});
+
+	// Only a membership this added: never the password.
+	if (result.member_added && result.tenant_id) {
+		const db = connect_database(process.env.WERKER_DATABASE_URL);
+
+		try {
+			await record_system_action(db, result.tenant_id, {
+				action: 'member.added',
+				message: `Added ${values.email} as ${result.role}.`,
+				entities: [
+					{
+						type: 'member',
+						id: values.email,
+						label: values.email,
+						role: 'primary',
+					},
+				],
+				data: {
+					role: result.role,
+					user_created: result.user_created,
+					tenant_created: result.tenant_created,
+					script: 'add-user',
+				},
+			});
+		} finally {
+			await db.close();
+		}
+	}
 
 	console.log(
 		[

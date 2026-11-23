@@ -26,6 +26,8 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 			has_permission(membership, 'configure:settings') ||
 			locals.user.instance_admin,
 		instance_admin: locals.user.instance_admin,
+		// A run's page shows its audit events to those who may read the log.
+		can_view_audit: has_permission(membership, 'view:audit'),
 		run_permissions: {
 			stop: has_permission(membership, 'update:run'),
 			run_agent: has_permission(membership, 'run:agent'),

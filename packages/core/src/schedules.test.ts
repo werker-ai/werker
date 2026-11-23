@@ -12,6 +12,7 @@ import {
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	claim_due_schedule: vi.fn(),
+	record_audit_event: vi.fn(),
 	record_schedule_run: vi.fn(),
 	save_schedule: vi.fn(),
 }));
@@ -111,6 +112,43 @@ test('queues a run for each due schedule, then stops', async () => {
 	);
 });
 
+test('a run a schedule queues is in the audit log, from Werker', async () => {
+	vi.mocked(db_api.claim_due_schedule)
+		.mockResolvedValueOnce(
+			due('schedule-one', { schedule_workflow_id: workflow_id }),
+		)
+		.mockResolvedValueOnce(null);
+	vi.mocked(runs.queue_run).mockResolvedValueOnce('run-one-id');
+	await run_due_schedules(db);
+	expect(db_api.record_audit_event).toHaveBeenCalledWith(
+		db,
+		tenant_id,
+		expect.objectContaining({
+			action: 'run.queued',
+			source: 'system',
+			entities: [
+				expect.objectContaining({
+					type: 'run',
+					id: 'run-one-id',
+					role: 'primary',
+				}),
+				expect.objectContaining({
+					type: 'schedule',
+					id: 'schedule-one',
+				}),
+				expect.objectContaining({
+					type: 'workflow',
+					id: workflow_id,
+				}),
+			],
+			data: expect.objectContaining({
+				from: 'schedule',
+				schedule_id: 'schedule-one',
+			}),
+		}),
+	);
+});
+
 test('a run that cannot be queued is recorded and the rest still run', async () => {
 	vi.mocked(db_api.claim_due_schedule)
 		.mockResolvedValueOnce(
@@ -132,4 +170,6 @@ test('a run that cannot be queued is recorded and the rest still run', async () 
 		'one',
 		{ error: 'The workflow has no steps.' },
 	);
+	// Only the run that was queued is in the audit log.
+	expect(db_api.record_audit_event).toHaveBeenCalledTimes(1);
 });

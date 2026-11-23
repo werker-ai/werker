@@ -1,6 +1,7 @@
 import {
 	connect_database,
 	queue_run,
+	record_script_run,
 	resolve_tenant,
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
@@ -43,6 +44,16 @@ try {
 		describe: values.describe,
 	});
 
+	await record_script_run(
+		db,
+		tenant_id,
+		'enqueue',
+		'run.queued',
+		run_id,
+		{
+			model_id: values.model,
+		},
+	);
 	console.log(`queued run ${run_id}`);
 } finally {
 	await db.close();

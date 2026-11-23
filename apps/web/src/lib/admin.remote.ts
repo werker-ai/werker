@@ -272,6 +272,16 @@ export const set_allowed_models = command(
 		await checked(() =>
 			core_set_allowed_models(db, membership.tenant_id, model_ids),
 		);
+		await audit(membership.tenant_id, {
+			action: 'models.allowed_changed',
+			message: `Allowed only ${model_ids.length} ${model_ids.length === 1 ? 'model' : 'models'}.`,
+			entities: [],
+			// Model names only, cut short: a list, not a request body.
+			data: {
+				count: model_ids.length,
+				models: model_ids.join(', ').slice(0, 500),
+			},
+		});
 		void get_models().refresh();
 		void get_run_models().refresh();
 	},
@@ -281,6 +291,12 @@ export const set_allowed_models = command(
 export const allow_all_models = command(async () => {
 	const membership = model_admin();
 	await core_allow_all_models(db, membership.tenant_id);
+	await audit(membership.tenant_id, {
+		action: 'models.allowed_changed',
+		message: 'Allowed every available model.',
+		entities: [],
+		data: { count: null, models: 'all' },
+	});
 	void get_models().refresh();
 	void get_run_models().refresh();
 });
@@ -389,14 +405,17 @@ export const save_sandbox_key = command(
 
 /**
  * The tenant's audit events, newest first: optionally one group
- * (`sandbox`, `connection`, …) or the events touching one thing. An
- * instance admin also gets the instance's own events.
+ * (`sandbox`, `connection`, …) or the events touching one thing, and
+ * with `before` the page after that event. An instance admin also gets
+ * the instance's own events with the first page.
  */
 export const get_audit = query(
 	v.object({
 		group: v.optional(v.pipe(v.string(), v.maxLength(32))),
 		entity_type: v.optional(v.pipe(v.string(), v.maxLength(32))),
 		entity_id: v.optional(v.pipe(v.string(), v.maxLength(128))),
+		/** An event's ID: only events older than it, for the next page. */
+		before: v.optional(v.pipe(v.string(), v.maxLength(64))),
 		limit: v.pipe(
 			v.number(),
 			v.integer(),
@@ -413,7 +432,9 @@ export const get_audit = query(
 
 		const [events, instance_events] = await Promise.all([
 			list_audit(db, membership.tenant_id, filter),
-			event.locals.user?.instance_admin && !filter.entity_id
+			event.locals.user?.instance_admin &&
+			!filter.entity_id &&
+			!filter.before
 				? list_instance_audit(db, 20)
 				: [],
 		]);

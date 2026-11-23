@@ -16,6 +16,7 @@ import {
 	set_active_tenant,
 	set_tenant_member_role,
 	sign_in_email,
+	sign_in_tenant,
 	sign_out,
 	type Auth,
 	type CookieToSet,
@@ -42,6 +43,7 @@ export {
 	is_role,
 	set_active_tenant,
 	sign_in_email,
+	sign_in_tenant,
 	sign_out,
 };
 

@@ -16,6 +16,7 @@ export {
 	set_active_tenant,
 	set_role_permission,
 	sign_in_email,
+	sign_in_tenant,
 	sign_out,
 	type Auth,
 	type CookieToSet,
@@ -148,6 +149,9 @@ export {
 	list_audit,
 	list_instance_audit,
 	record_action,
+	record_script_run,
+	record_system_action,
 	type AuditActor,
+	type ScriptRunAction,
 	type UserAction,
 } from './audit.ts';

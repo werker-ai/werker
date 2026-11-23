@@ -20,7 +20,7 @@ Each record answers a different question.
 
 | Record            | Question it answers                          | Store                   | State             |
 | ----------------- | -------------------------------------------- | ----------------------- | ----------------- |
-| Audit log         | Who or what did something, to what, when?    | Postgres, append-only   | Built, first part |
+| Audit log         | Who or what did something, to what, when?    | Postgres, append-only   | Built             |
 | Usage             | What did this run spend on models?           | Postgres                | Built             |
 | Run trace         | What did this run actually do, turn by turn? | Per-run durable storage | Stored, not shown |
 | Visitor analytics | Who visits the site, and from where?         | Postgres                | Planned           |
@@ -59,17 +59,28 @@ The lists of actions and entity types are in
 
 ### What is recorded
 
-| Action                                                                     | Source | Recorded from |
-| -------------------------------------------------------------------------- | ------ | ------------- |
-| `connection.saved`, `connection.removed`                                   | user   | Web app       |
-| `member.added`, `member.role_changed`, `member.removed`                    | user   | Web app       |
-| `role.permission_changed`, `role.permissions_reset`                        | user   | Web app       |
-| `instance.settings_changed`                                                | user   | Web app       |
-| `instance.sandbox_key_saved`, `instance.sandbox_key_removed`               | user   | Web app       |
-| `run.queued`, `run.cancelled`, `run.answered`                              | user   | Web app       |
-| `sandbox.created`, `sandbox.started`, `sandbox.stopped`, `sandbox.deleted` | system | Worker        |
-| `shell.ran`                                                                | agent  | Worker        |
-| `service.called`, `mcp.called`                                             | agent  | Worker        |
+| Action                                                                     | Source | Recorded from                    |
+| -------------------------------------------------------------------------- | ------ | -------------------------------- |
+| `connection.saved`, `connection.removed`                                   | user   | Web app                          |
+| `connection.saved`                                                         | system | `pnpm connect`                   |
+| `member.added`, `member.role_changed`, `member.removed`                    | user   | Web app                          |
+| `member.added`                                                             | system | `pnpm add-user`                  |
+| `role.permission_changed`, `role.permissions_reset`                        | user   | Web app                          |
+| `instance.settings_changed`                                                | user   | Web app                          |
+| `instance.sandbox_key_saved`, `instance.sandbox_key_removed`               | user   | Web app                          |
+| `run.queued`, `run.cancelled`, `run.answered`                              | user   | Web app                          |
+| `run.queued`                                                               | system | Worker, for a schedule           |
+| `run.queued`, `run.cancelled`, `run.answered`                              | system | `pnpm enqueue`, the eval scripts |
+| `agent.saved`, `agent.equipment_discarded`                                 | user   | Web app                          |
+| `workflow.saved`                                                           | user   | Web app                          |
+| `schedule.saved`, `schedule.deleted`                                       | user   | Web app                          |
+| `factory.saved`, `factory.member_changed`                                  | user   | Web app                          |
+| `factory.preset_saved`, `factory.preset_reset`                             | user   | Web app                          |
+| `models.allowed_changed`                                                   | user   | Web app                          |
+| `session.signed_in`, `session.signed_out`, `session.sign_in_failed`        | user   | Web app                          |
+| `sandbox.created`, `sandbox.started`, `sandbox.stopped`, `sandbox.deleted` | system | Worker                           |
+| `shell.ran`                                                                | agent  | Worker                           |
+| `service.called`, `mcp.called`                                             | agent  | Worker                           |
 
 - **Sandbox events** carry the adapter, image, CPUs, memory and
   network, and link the sandbox and its run. Both adapters report them
@@ -82,8 +93,46 @@ The lists of actions and entity types are in
   (such as `tavily`), the method and path without its query string,
   the HTTP status and how long it took. **`mcp.called`** carries the
   tool's name.
+- **A run a schedule queued** (`run_due_schedules` in
+  `packages/core/src/schedules.ts`) has `data.from` = `schedule` and
+  the schedule's ID, and links the run, the schedule and its workflow
+  or agent. A schedule that could not queue a run is not recorded
+  here; the schedule keeps the error as before.
+- **Scripts** record through `record_script_run` and
+  `record_system_action` (`packages/core/src/audit.ts`), with the
+  script's name in `data.script` (`enqueue`, `eval:generation`,
+  `eval:factory`, `add-user`, `connect`). `queue_run`, `cancel_run`
+  and `answer_run` do not record anything themselves, so a run the web
+  app starts is recorded once, by the web app. A stop or answer is
+  recorded only when it changed the run.
+- **`pnpm add-user`** records only a membership it added: adding
+  someone who is already a member records nothing. The password is
+  never recorded. **`pnpm connect`** records the adapter, never the
+  key.
+- **Edits in the web app** carry the name the person typed where the
+  remote function has one (agent, workflow and factory names); where
+  it has only an ID (a schedule, discarding equipment, a factory's
+  room settings) the label is the ID's first 8 characters. A
+  schedule's event records when it runs and whether it is on; the
+  factory room settings event records whether a custom prompt is set,
+  never the prompt. Agents, workflows and factories cannot be deleted
+  in the web app yet, so there is no `deleted` action for them.
+- **Sign-ins** are recorded in the tenant that becomes active
+  (`audit_sign_in` in `apps/web/src/lib/server/audit.ts`). A failed
+  sign-in is a `warning` in the oldest tenant of the user with that
+  email; an email no user has is not recorded, as there is no tenant
+  to record it in. The password is never recorded. The automatic
+  development sign-in is not recorded. Sign-out is recorded before the
+  session ends.
 - **A log that cannot be written is reported on the console**, not
   turned into a failed action or a failed run (`record_audit_event`).
+
+Tested: unit tests for the schedule, script, web app and sign-in
+events (with the database calls mocked). Against a throwaway Postgres
+on 2026-11-23: `pnpm add-user` (twice for the same person, recorded
+once), `pnpm connect`, `pnpm enqueue`, a due schedule queuing an
+agent's run, and the lookup that finds a failed sign-in's tenant. Not
+tested end to end: signing in and editing through a browser.
 
 ### Reading it
 
@@ -93,6 +142,19 @@ The lists of actions and entity types are in
   names (from the whole log), and copies an event's details. Needs the
   `view:audit` permission. Instance admins also see the instance's
   events there. Seen working with real runs on 2026-11-23.
+- **Show older** below the table loads the next 200 (`before`, an
+  event ID, in `list_audit_events`) and adds them to the table, also
+  when it shows only the events touching one thing. Search, sorting
+  and filters cover every event loaded so far, not the whole log. The
+  button is hidden once a page comes back short.
+- **A run's page** has an Audit log section for people with
+  `view:audit`: who started, stopped or answered the run, its sandbox
+  events, its shell commands with exit code and duration, and its
+  service calls. It loads only when opened, and has Refresh for a run
+  still going. Same table and paging (`audit-pages.svelte` in
+  `apps/web/src/lib/components/audit/`).
+- Tested with browser component tests (paging, the run's table without
+  the run column). Not looked at in a browser against a real database.
 - **Sandbox time per run** comes from the sandbox events
   (`read_sandbox_time`): each stretch from created or started to the
   next stopped or deleted. Checked against a real Postgres: 60 seconds
@@ -100,16 +162,12 @@ The lists of actions and entity types are in
 
 ### Not recorded yet
 
-- Runs queued by a schedule or by the command line, and the operator
-  scripts (`pnpm add-user`, `pnpm connect`).
-- Edits to agents, workflows, factories, schedules and allowed models.
-- Sign-ins.
-- A run's page does not link to its audit events.
 - External actions with an idempotency key, so a step run again after
   a restart does not repeat them. That was the original reason for the
   audit log and is still planned.
-- Events older than the newest 200 are reachable only through a row's
-  "only events touching" filter.
+- Factory conversations: rooms opened, messages sent and the runs they
+  start.
+- The role and permission used on each event.
 
 ## Usage
 

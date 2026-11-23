@@ -4,6 +4,7 @@
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import PlanCard from '#lib/components/run/plan-card.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
+	import RunAudit from '#lib/components/run/run-audit.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunResults from '#lib/components/run/run-results.svelte';
@@ -31,10 +32,13 @@
 		run,
 		snapshot,
 		permissions,
+		can_view_audit = false,
 	}: {
 		run: RunDetail;
 		snapshot: WorkflowInput | null;
 		permissions: RunPermissions;
+		/** Shows the run's audit events (the `view:audit` permission). */
+		can_view_audit?: boolean;
 	} = $props();
 
 	let events = $state<RunEvent[]>([]);
@@ -244,6 +248,9 @@
 					</ol>
 				{/if}
 			</section>
+			{#if can_view_audit}
+				<RunAudit run_id={run.id} />
+			{/if}
 		</div>
 
 		<aside class="grid gap-4 lg:sticky lg:top-20">

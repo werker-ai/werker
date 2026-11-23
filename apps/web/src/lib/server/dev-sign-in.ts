@@ -1,4 +1,5 @@
 import { auth, db } from '#lib/server/db.js';
+import { with_session } from '#lib/server/session.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import {
 	current_user,
@@ -27,16 +28,9 @@ export async function dev_sign_in(event: RequestEvent) {
 		event.cookies.set(cookie.name, cookie.value, cookie.options);
 	}
 
-	const headers = new Headers(event.request.headers);
-	headers.set(
-		'cookie',
-		session_cookies
-			.map(
-				(cookie) =>
-					`${cookie.name}=${encodeURIComponent(cookie.value)}`,
-			)
-			.join('; '),
+	return current_user(
+		auth(),
+		db,
+		with_session(event.request.headers, session_cookies),
 	);
-
-	return current_user(auth(), db, headers);
 }
