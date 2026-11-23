@@ -104,9 +104,11 @@ be met.
 - `classify`: provides classify; a factory member can be allowed it
 - `shell`: provides shell, files, web, provider_api; a factory member
   can be allowed it
-- `connections_list`: provides http_service, mcp_service
+- `connections_list`: provides http_service, mcp_service; the
+  generator can call it to look at what is connected
 - `connection_request`: provides http_service
-- `mcp_list_tools`: provides mcp_service
+- `mcp_list_tools`: provides mcp_service; the generator can call it to
+  look at what is connected
 - `mcp_call_tool`: provides mcp_service
 - `github_git`: provides github_git
 

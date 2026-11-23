@@ -13,6 +13,15 @@ Status, 2026-11-23:
   plan (`schedule`, `needs`, `unsupported`), its readiness and the
   Plan card on the run page
   ([Agents, workflows and factories](agents-workflows-factories.md)).
+- Built, not yet run against a real connection: the generator can look
+  at what is connected. When the run has a service connection, the
+  generation conversation gets Code Mode, and its scripts can call the
+  tools the registry flags `generator_reads` (`connections_list`,
+  `mcp_list_tools`) and no other (`generation_tools` in
+  `packages/rules/src/tools.ts`; the `configure` call in
+  `packages/runtime/src/workflow.ts`). `define_workflow` is callable
+  by the model only. With no service connection, generation is
+  unchanged.
 - Not built: services (what a connection can do), the snapshots of
   what a model is shown, the rule on which files may queue a run,
   recording the tools a run called, and every `planned` registry

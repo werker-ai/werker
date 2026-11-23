@@ -18,6 +18,7 @@ export {
 export {
 	adapter_tools,
 	configured_tools,
+	generation_tools,
 	ready_abilities,
 	run_tools,
 	tool_label,

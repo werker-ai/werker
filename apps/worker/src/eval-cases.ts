@@ -77,6 +77,15 @@ export const eval_cases: readonly EvalCase[] = [
 		plan: { schedule: null, unsupported: ['event'] },
 	},
 	{
+		// The generator can look at a connected MCP server's tools before
+		// it plans; skipped when the tenant has no MCP connection.
+		name: 'plan-mcp-service',
+		description:
+			'Use the Svelte service I connected to look up how the $derived rune works, and write me a five line summary with one code example.',
+		needs: ['mcp_service'],
+		plan: { schedule: null, needs: ['mcp_service'] },
+	},
+	{
 		name: 'primes',
 		description:
 			'Find all prime numbers below 100 and report how many there are and the largest one.',

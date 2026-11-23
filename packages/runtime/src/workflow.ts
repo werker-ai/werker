@@ -5,7 +5,9 @@ import {
 	defineTask,
 	type ConversationId,
 	type EntryRecord,
+	type Extension,
 	type Harness,
+	type ToolRegistration,
 } from '@earendil-works/pi-durable';
 import {
 	arr,
@@ -21,8 +23,8 @@ import {
 	type GeneratedWorkflow,
 	type NeedState,
 	type PlanNeed,
-	type RunEventData,
 	type PlanReport,
+	type RunEventData,
 	type StepOutput,
 	type StepStatus,
 	type WorkflowInput,
@@ -158,6 +160,18 @@ export type Planning = {
 	readiness(needs: readonly PlanNeed[]): NeedState[];
 };
 
+/**
+ * What the generator can look at before it plans: Code Mode and the
+ * read-only tools of the run's connections. `tools` is empty when the
+ * run has nothing to look at; generation then has define_workflow only.
+ */
+export type Inspection = {
+	/** The extensions that hold `tools`. */
+	extensions: readonly Extension[];
+	/** Code Mode first, then the tools its scripts may call. */
+	tools: readonly ToolRegistration[];
+};
+
 /** The hour a schedule gets when the description names none. */
 const default_hour = 9;
 
@@ -231,7 +245,18 @@ function generate_instructions(
 	abilities: string,
 	saved: readonly { name: string; instructions: string }[],
 	planning: Planning,
+	inspection: Inspection,
 ) {
+	const reads = inspection.tools
+		.map((tool) => tool.name)
+		.filter((name) => name !== 'codemode');
+
+	const look = reads.length
+		? `
+
+Look before you plan. You have the codemode tool, and its scripts can call ${reads.map((name) => `tools.${name}`).join(' and ')}. They only read: nothing is changed and no credential is returned. When the work may use a connected service, run a script first to see what that service really offers${reads.includes('mcp_list_tools') ? ' (for an MCP connection, its tool names, descriptions and input schemas)' : ''}, then write the steps against what you found: name the connection id and the exact tools or paths in the step's instructions instead of guessing. When a connected service turns out not to offer what the work needs, treat that part as not connected: give the service's name in service, not the connection. Do not use codemode for anything else.`
+		: '';
+
 	const reuse = saved.length
 		? `
 
@@ -250,7 +275,7 @@ Represent an agent as exactly one agent and one step containing its task. A work
 What step agents can do:
 ${abilities}${reuse}
 
-${planning_instructions(planning)}
+${planning_instructions(planning)}${look}
 
 If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing.
 
@@ -382,6 +407,7 @@ export function workflow_extension({
 	equipment,
 	abilities,
 	planning,
+	inspection,
 	room,
 }: {
 	harness: () => Harness;
@@ -396,6 +422,8 @@ export function workflow_extension({
 	abilities: string;
 	/** What the generator plans against: time zone, services, readiness. */
 	planning: Planning;
+	/** What the generator can look at before it plans. */
+	inspection: Inspection;
 	/** A factory turn's room: what to tell the member and how it asks others. */
 	room?:
 		| {
@@ -572,6 +600,8 @@ export function workflow_extension({
 				arr(obj({ part: oneOf(unsupported_parts), what: str() })),
 			),
 		}),
+		// The model's own tool: a generator script cannot save a plan.
+		callers: ['model'],
 		// Saving the same steps again is harmless.
 		replay: 'safe',
 		execute: async (args) => {
@@ -687,17 +717,23 @@ export function workflow_extension({
 							ownership: { kind: 'task', taskId: task.id },
 						});
 
-						// Only the define_workflow tool, and the generator's brief.
-						// Planning is where the reasoning goes: the generator
-						// thinks at a high level, where its model can, so the
-						// steps it defines can run without it.
+						// The define_workflow tool and the generator's brief; with
+						// something to look at, also Code Mode and the read-only
+						// tools, and no other tool of their extensions. Planning
+						// is where the reasoning goes: the generator thinks at a
+						// high level, where its model can, so the steps it
+						// defines can run without it.
 						await configure(tx, created.id, {
 							thinkingLevel: 'high',
-							extensions: [generate_extension],
+							extensions: inspection.tools.length
+								? [...inspection.extensions, generate_extension]
+								: [generate_extension],
+							tools: [...inspection.tools, define_workflow],
 							instructions: generate_instructions(
 								abilities,
 								saved_agents,
 								planning,
+								inspection,
 							),
 						});
 						conversation_id = created.id;

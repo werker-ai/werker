@@ -56,14 +56,15 @@ import {
 } from '@werkerai/db';
 import {
 	factory_conversation_prompt,
-	service_adapters,
 	tools as registry_tools,
+	service_adapters,
 	type RunEventData,
-	type ToolName,
 	type RunPause,
+	type ToolName,
 } from '@werkerai/domain';
 import {
 	adapter_tools,
+	generation_tools,
 	plan_readiness,
 	run_tools,
 } from '@werkerai/rules';
@@ -736,6 +737,22 @@ async function execute(
 
 		registry.install(codemode);
 		registry.install(capabilities);
+
+		// What the generator may use to look at what is connected: Code
+		// Mode and the read-only service tools, when the run has any.
+		const generator_tools = generation_tools(
+			given_tools.filter(is_tool_name),
+		);
+
+		const inspection_tools = [
+			...(codemode.tools ?? []),
+			...(capabilities.tools ?? []),
+		].filter(
+			(tool) =>
+				tool.name !== 'define_workflow' &&
+				generator_tools.some((name) => name === tool.name),
+		);
+
 		let harness_ref: Harness | undefined;
 		const run_sandbox: Sandbox | null = sandbox;
 
@@ -890,6 +907,10 @@ async function execute(
 				},
 			},
 			abilities: step_abilities(given_tools, sandbox_settings),
+			inspection: {
+				extensions: [codemode, capabilities],
+				tools: inspection_tools,
+			},
 			planning: {
 				time_zone: run.time_zone,
 				connections: services,

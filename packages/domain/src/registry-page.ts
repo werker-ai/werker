@@ -79,6 +79,9 @@ export function registry_page() {
 			'member_selectable' in tool
 				? 'a factory member can be allowed it'
 				: '',
+			'generator_reads' in tool
+				? 'the generator can call it to look at what is connected'
+				: '',
 		].filter(Boolean);
 
 		return `- \`${name}\`: ${notes.join('; ')}`;

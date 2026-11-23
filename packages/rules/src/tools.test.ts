@@ -1,6 +1,7 @@
 import {
 	adapter_tools,
 	configured_tools,
+	generation_tools,
 	ready_abilities,
 	run_tools,
 	tool_label,
@@ -96,5 +97,29 @@ test('abilities follow from the tools and the sandbox network', () => {
 		'http_service',
 		'mcp_service',
 		'github_git',
+	]);
+});
+
+test('the generator has only define_workflow when nothing is connected', () => {
+	expect(generation_tools([])).toEqual(['define_workflow']);
+	expect(generation_tools(['classify', 'shell'])).toEqual([
+		'define_workflow',
+	]);
+});
+
+test('the generator reads what is connected, and is given no tool that acts', () => {
+	expect(
+		generation_tools(
+			configured_tools({
+				bound: ['classify'],
+				adapters: ['github', 'http', 'mcp'],
+				sandbox: { network: 'gateway' },
+			}),
+		),
+	).toEqual([
+		'codemode',
+		'connections_list',
+		'mcp_list_tools',
+		'define_workflow',
 	]);
 });

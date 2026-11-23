@@ -575,6 +575,11 @@ type ToolEntry = {
 	readonly member_selectable?: boolean;
 	/** Where it is installed, when not in every step. */
 	readonly only?: 'generation' | 'factory_turn';
+	/**
+	 * The generator may call it from a script, to look at what is
+	 * connected before it plans. Only for tools that change nothing.
+	 */
+	readonly generator_reads?: boolean;
 };
 
 /** Every tool a conversation can be given, by its name. */
@@ -589,9 +594,15 @@ export const tools = {
 		provides: ['shell', 'files', 'web', 'provider_api'],
 		member_selectable: true,
 	},
-	connections_list: { provides: ['http_service', 'mcp_service'] },
+	connections_list: {
+		provides: ['http_service', 'mcp_service'],
+		generator_reads: true,
+	},
 	connection_request: { provides: ['http_service'] },
-	mcp_list_tools: { provides: ['mcp_service'] },
+	mcp_list_tools: {
+		provides: ['mcp_service'],
+		generator_reads: true,
+	},
 	mcp_call_tool: { provides: ['mcp_service'] },
 	github_git: { provides: ['github_git'] },
 } as const satisfies Record<string, ToolEntry>;
