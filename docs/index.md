@@ -21,6 +21,7 @@ runs them. It works end to end at spike quality;
 - [Database, queue and live updates](database-and-events.md)
 - [Sandboxes](sandboxes.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)
+- [Creation schema (proposal)](creation-schema.md)
 - [Factory rooms](factory-rooms.md)
 - [Factory teams implementation plan](factory-teams-plan.md)
 - [Run traces, audit log and telemetry](observability.md)
