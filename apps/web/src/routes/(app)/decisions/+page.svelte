@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/components/page-header.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
@@ -12,8 +13,8 @@
 
 <svelte:head><title>{runs_copy.decisions}</title></svelte:head>
 
-<div class="mx-auto grid w-full max-w-4xl gap-6 p-6">
-	<h1 class="text-2xl font-semibold">{runs_copy.decisions}</h1>
+<div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+	<PageHeader title={runs_copy.decisions} />
 	<p aria-live="polite">
 		{feed.current
 			? runs_copy.waiting_count(decisions.length)
