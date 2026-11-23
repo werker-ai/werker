@@ -15,11 +15,10 @@ import {
 	rerun_run as core_rerun_run,
 	follow_decisions,
 	follow_runs,
-	get_instance_settings,
 	list_files,
 	list_run_models,
 	list_step_results,
-	list_tenant_connections,
+	list_tenant_tools,
 } from '@werkerai/core';
 import * as v from 'valibot';
 
@@ -139,7 +138,11 @@ export const get_run_models = query(() => {
 	return list_run_models(db, membership.tenant_id);
 });
 
-/** Capabilities bound for the active tenant, as `name@version`. */
+/**
+ * The tools the active tenant's setup gives a run, as `name@version`:
+ * a bound classifier, the sandbox's shell and each connected
+ * service's tools.
+ */
 export const get_capabilities = query(async () => {
 	const membership = require_permission(
 		getRequestEvent(),
@@ -149,18 +152,12 @@ export const get_capabilities = query(async () => {
 		},
 	);
 
-	const [connections, settings] = await Promise.all([
-		list_tenant_connections(db, membership.tenant_id),
-		get_instance_settings(db),
-	]);
+	const { labels } = await list_tenant_tools(
+		db,
+		membership.tenant_id,
+	);
 
-	// The shell comes with the instance's sandbox host.
-	return [
-		...new Set([
-			...connections.flatMap((connection) => connection.capabilities),
-			...(settings.sandbox_host ? ['shell@1'] : []),
-		]),
-	].sort();
+	return labels.toSorted();
 });
 
 /** Describes the work; generation chooses and saves an agent or workflow, then runs it. */

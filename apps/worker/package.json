@@ -15,6 +15,7 @@
 	},
 	"dependencies": {
 		"@werkerai/core": "workspace:*",
+		"@werkerai/domain": "workspace:*",
 		"@werkerai/runtime": "workspace:*",
 		"valibot": "catalog:"
 	},

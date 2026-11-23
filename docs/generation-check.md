@@ -25,8 +25,9 @@ that.
 - **Running:** each case is queued as a workflow generated from its
   description, for the tenant and model given (`--tenant`, `--model`,
   default `tenant-a` and `gpt-5.6-luna`; `--only` filters by name). A
-  worker must be running. Cases needing a tool the tenant has not
-  bound (shell, classify, network) are skipped.
+  worker must be running. A case names the abilities it needs by their
+  [registry](registry.md) id (`shell`, `classify`, `web` for the
+  sandbox's network); it is skipped when the tenant's runs lack one.
 - **Scoring:**
   - **Fixed checks:** strings the result must contain, where the
     answer is known (25 primes, largest 97; left-pad 1.3.0). When a

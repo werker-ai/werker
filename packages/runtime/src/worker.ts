@@ -55,9 +55,11 @@ import {
 } from '@werkerai/db';
 import {
 	factory_conversation_prompt,
+	service_adapters,
 	type RunEventData,
 	type RunPause,
 } from '@werkerai/domain';
+import { adapter_tools } from '@werkerai/rules';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -151,6 +153,11 @@ function sandbox_grant(
 	};
 }
 
+/** The tools a service connection can give a run, from the registry. */
+const service_tool_names = new Set<string>(
+	service_adapters.flatMap(adapter_tools),
+);
+
 /** What step agents can do, from the run's tools, for the generator. */
 function step_abilities(
 	tools: readonly string[],
@@ -167,13 +174,7 @@ function step_abilities(
 	}
 
 	const services = tools.filter((name) =>
-		[
-			'connections_list',
-			'connection_request',
-			'mcp_list_tools',
-			'mcp_call_tool',
-			'github_git',
-		].includes(name),
+		service_tool_names.has(name),
 	);
 
 	if (services.length)

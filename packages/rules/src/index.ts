@@ -3,6 +3,15 @@ export {
 	type CapabilityMismatch,
 } from './capabilities.ts';
 
+export {
+	adapter_tools,
+	configured_tools,
+	ready_abilities,
+	run_tools,
+	tool_label,
+	type ToolFacts,
+} from './tools.ts';
+
 export { has_workflow_instructions } from './workflow-request.ts';
 
 export {

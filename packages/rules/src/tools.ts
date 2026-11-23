@@ -1,0 +1,124 @@
+import {
+	abilities,
+	adapters,
+	capabilities,
+	tools,
+	type AbilityId,
+	type ToolName,
+} from '@werkerai/domain';
+
+/** What decides the tools a run in a tenant is given. */
+export type ToolFacts = {
+	/** Names of the capabilities bound for the tenant. */
+	readonly bound: readonly string[];
+	/** Adapters of the tenant's connections. */
+	readonly adapters: readonly string[];
+	/** The instance's sandbox; null when it has no sandbox host. */
+	readonly sandbox: { readonly network: 'none' | 'gateway' } | null;
+};
+
+const known_adapters = new Map(Object.entries(adapters));
+const versions = new Map(Object.entries(capabilities));
+const tool_names = Object.keys(tools).filter(is_tool_name);
+
+function is_tool_name(name: string): name is ToolName {
+	return name in tools;
+}
+
+/** The tools a connection with this adapter gives a run. */
+export function adapter_tools(adapter: string): readonly ToolName[] {
+	const entry = known_adapters.get(adapter);
+
+	return entry?.kind === 'service' ? entry.tools : [];
+}
+
+const service_tool_names = new Set<ToolName>(
+	Object.keys(adapters).flatMap(adapter_tools),
+);
+
+/** A tool as `name@version`, the form capabilities are shown in. */
+export function tool_label(name: ToolName) {
+	return `${name}@${versions.get(name)?.version ?? '1'}`;
+}
+
+/**
+ * The tools a tenant's setup adds to a run outside a factory, in the
+ * registry's order: a bound classifier, the sandbox's shell, and the
+ * tools of each connected service. Git needs the sandbox and its
+ * gateway as well as a GitHub connection.
+ */
+export function configured_tools(facts: ToolFacts): ToolName[] {
+	const from_services = new Set(
+		facts.adapters.flatMap(adapter_tools),
+	);
+
+	const gateway = facts.sandbox?.network === 'gateway';
+
+	const given = (name: ToolName) => {
+		if (name === 'shell') return facts.sandbox !== null;
+
+		if (name === 'github_git')
+			return gateway && from_services.has(name);
+
+		if (versions.has(name)) return facts.bound.includes(name);
+
+		return from_services.has(name);
+	};
+
+	return tool_names.filter(given);
+}
+
+/** Every tool a step of a run outside a factory is given. */
+export function run_tools(facts: ToolFacts): ToolName[] {
+	const configured = new Set(configured_tools(facts));
+
+	return tool_names.filter(
+		(name) =>
+			configured.has(name) ||
+			(!('only' in tools[name]) &&
+				!versions.has(name) &&
+				!service_tool_names.has(name)),
+	);
+}
+
+/** Whether each ability is ready, given the tools a run has. */
+const ready = {
+	code: (has) => has('codemode'),
+	ask_user: (has) => has('finish_step'),
+	classify: (has) => has('classify'),
+	shell: (has) => has('shell'),
+	files: (has) => has('shell') && has('finish_step'),
+	web: (has, gateway) => has('shell') && gateway,
+	provider_api: (has, gateway) => has('shell') && gateway,
+	http_service: (has) => has('connection_request'),
+	mcp_service: (has) => has('mcp_call_tool'),
+	github_git: (has) => has('github_git'),
+	team: (has) => has('ask_members'),
+	standing_input: () => false,
+	memory: () => false,
+	file_input: () => false,
+	delivery: () => false,
+	web_search: () => false,
+} satisfies Record<
+	AbilityId,
+	(has: (name: ToolName) => boolean, gateway: boolean) => boolean
+>;
+
+const ability_ids = Object.keys(abilities).filter(
+	(id): id is AbilityId => id in abilities,
+);
+
+/**
+ * The abilities a run has, from the tools it was given and its
+ * sandbox. `web` means the sandbox has a network; which hosts it
+ * reaches is the instance's allowed hosts.
+ */
+export function ready_abilities(
+	given: readonly ToolName[],
+	sandbox: ToolFacts['sandbox'],
+): AbilityId[] {
+	const has = (name: ToolName) => given.includes(name);
+	const gateway = sandbox?.network === 'gateway';
+
+	return ability_ids.filter((id) => ready[id](has, gateway));
+}

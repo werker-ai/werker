@@ -12,6 +12,7 @@ import {
 	type ServiceTransport,
 } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
+import { adapter_tools } from '@werkerai/rules';
 import { define_tool } from './tool.ts';
 
 export type RuntimeConnection = ServiceTransport & {
@@ -48,11 +49,6 @@ export function service_tools(
 			structuredOutput: value,
 		};
 	};
-
-	const has = (adapters: readonly string[]) =>
-		connections.some((connection) =>
-			adapters.includes(connection.adapter),
-		);
 
 	const list = define_tool({
 		name: 'connections_list',
@@ -184,10 +180,18 @@ export function service_tools(
 		},
 	});
 
-	return [
-		...(connections.length ? [list] : []),
-		...(has(['http', 'github']) ? [request] : []),
-		...(has(['mcp']) ? [list_mcp, call_mcp] : []),
-		...(git_available && has(['github']) ? [git] : []),
-	].filter((tool) => permits(tool.name));
+	// Which of them a run gets is the registry's answer for its
+	// connections' adapters; Git also needs the sandbox's gateway.
+	const given = new Set<string>(
+		connections.flatMap((connection) =>
+			adapter_tools(connection.adapter),
+		),
+	);
+
+	return [list, request, list_mcp, call_mcp, git].filter(
+		(tool) =>
+			given.has(tool.name) &&
+			(tool.name !== 'github_git' || git_available) &&
+			permits(tool.name),
+	);
 }

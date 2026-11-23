@@ -6,14 +6,14 @@ import {
 	get_run,
 	get_run_file,
 	get_run_workflow,
-	instance_settings,
 	is_finished,
 	list_step_results,
-	list_tenant_connections,
+	list_tenant_tools,
 	queue_run,
 	read_master_key,
 	resolve_tenant,
 } from '@werkerai/core';
+import type { AbilityId } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -167,30 +167,21 @@ try {
 
 	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
 
-	const bound = new Set(
-		(await list_tenant_connections(db, tenant_id)).flatMap((c) =>
-			c.capabilities.map((capability) => capability.split('@')[0]),
-		),
+	// One answer for what a run in this tenant can do, shared with the
+	// composer: the sandbox's shell, a bound classifier, and `web` when
+	// the sandbox has its gateway.
+	const { tools, abilities: ready } = await list_tenant_tools(
+		db,
+		tenant_id,
 	);
 
-	if (cases.length && !bound.has('classify')) {
+	if (cases.length && !tools.includes('classify')) {
 		throw new Error(
 			'The judge needs classify@1 bound for this tenant',
 		);
 	}
 
-	const settings = await instance_settings(db);
-
-	// The shell comes with the instance's sandbox host; network with
-	// its gateway.
-	const available = new Set<string>([
-		...bound,
-		...(settings.sandbox_host ? ['shell'] : []),
-		...(settings.sandbox_host &&
-		settings.sandbox_network === 'gateway'
-			? ['network']
-			: []),
-	]);
+	const available = new Set<AbilityId>(ready);
 
 	// The judge must get the controls right before its verdicts count.
 	let controls_right = 0;

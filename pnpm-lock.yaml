@@ -525,6 +525,9 @@ importers:
       '@werkerai/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@werkerai/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@werkerai/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime

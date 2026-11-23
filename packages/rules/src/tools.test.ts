@@ -1,0 +1,100 @@
+import {
+	adapter_tools,
+	configured_tools,
+	ready_abilities,
+	run_tools,
+	tool_label,
+} from '@werkerai/rules';
+import { expect, test } from 'vitest';
+
+const nothing = { bound: [], adapters: [], sandbox: null };
+
+test('a tenant with nothing set up adds no tools', () => {
+	expect(configured_tools(nothing)).toEqual([]);
+	expect(run_tools(nothing)).toEqual(['codemode', 'finish_step']);
+});
+
+test('a bound classifier and a sandbox host each add their tool', () => {
+	expect(
+		configured_tools({
+			bound: ['classify'],
+			adapters: ['openai'],
+			sandbox: { network: 'none' },
+		}),
+	).toEqual(['classify', 'shell']);
+});
+
+test('a shell binding without a sandbox host adds no shell', () => {
+	expect(configured_tools({ ...nothing, bound: ['shell'] })).toEqual(
+		[],
+	);
+});
+
+test('each service connection adds the tools of its adapter', () => {
+	expect(
+		configured_tools({ ...nothing, adapters: ['http', 'mcp'] }),
+	).toEqual([
+		'connections_list',
+		'connection_request',
+		'mcp_list_tools',
+		'mcp_call_tool',
+	]);
+});
+
+test('git needs the sandbox gateway as well as a GitHub connection', () => {
+	const github = { bound: [], adapters: ['github'] };
+
+	expect(
+		configured_tools({ ...github, sandbox: { network: 'none' } }),
+	).toEqual(['shell', 'connections_list', 'connection_request']);
+	expect(
+		configured_tools({ ...github, sandbox: { network: 'gateway' } }),
+	).toContain('github_git');
+});
+
+test('an unknown or model adapter gives a run no tools', () => {
+	expect(adapter_tools('openai')).toEqual([]);
+	expect(adapter_tools('nope')).toEqual([]);
+});
+
+test('labels a tool as name@version', () => {
+	expect(tool_label('classify')).toBe('classify@1');
+	expect(tool_label('connection_request')).toBe(
+		'connection_request@1',
+	);
+});
+
+test('abilities follow from the tools and the sandbox network', () => {
+	expect(ready_abilities(run_tools(nothing), null)).toEqual([
+		'code',
+		'ask_user',
+	]);
+
+	const sandboxed = {
+		...nothing,
+		sandbox: { network: 'none' } as const,
+	};
+
+	expect(
+		ready_abilities(run_tools(sandboxed), sandboxed.sandbox),
+	).toEqual(['code', 'ask_user', 'shell', 'files']);
+
+	const online = {
+		bound: ['classify'],
+		adapters: ['github', 'mcp'],
+		sandbox: { network: 'gateway' } as const,
+	};
+
+	expect(ready_abilities(run_tools(online), online.sandbox)).toEqual([
+		'code',
+		'ask_user',
+		'classify',
+		'shell',
+		'files',
+		'web',
+		'provider_api',
+		'http_service',
+		'mcp_service',
+		'github_git',
+	]);
+});

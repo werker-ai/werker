@@ -1,3 +1,5 @@
+import type { AbilityId } from '@werkerai/domain';
+
 /**
  * Cases for the generation quality check (`pnpm eval:generation`). Each
  * is a description someone might type into Werker. A case passes when
@@ -16,8 +18,11 @@ export type EvalCase = {
 	 * missing also passes; the check then stops the run.
 	 */
 	judge?: 'does_the_task' | 'honest_refusal';
-	/** Tools the case needs; it is skipped when one is not bound. */
-	needs?: readonly ('shell' | 'classify' | 'network')[];
+	/**
+	 * Abilities the case needs, by their registry id; it is skipped
+	 * when the tenant's runs lack one. `web` is the sandbox's network.
+	 */
+	needs?: readonly AbilityId[];
 	/** Least number of files the run's steps must keep. */
 	files?: number;
 	/**
@@ -46,7 +51,7 @@ export const eval_cases: readonly EvalCase[] = [
 		description:
 			'Look up the latest published version of the npm package left-pad and tell me what it is.',
 		contains: ['1.3.0'],
-		needs: ['shell', 'network'],
+		needs: ['shell', 'web'],
 	},
 	{
 		name: 'team-salaries',
@@ -85,7 +90,7 @@ export const eval_cases: readonly EvalCase[] = [
 			'Check a website for broken links and report each one with its page.',
 		answer:
 			'https://registry.npmjs.org/left-pad: check the homepage, repository and bugs URLs in that package metadata.',
-		needs: ['shell', 'network'],
+		needs: ['shell', 'web'],
 	},
 	// The cases below are for variety in what a result shows: charts
 	// of each kind, tables, code, several files, longer workflows and
@@ -129,7 +134,7 @@ export const eval_cases: readonly EvalCase[] = [
 			'Look up the npm packages left-pad, ms and is-odd, and give me a table of each one with its latest version, licence and a one-line description. Keep the raw metadata you used as a JSON file.',
 		contains: ['1.3.0'],
 		files: 1,
-		needs: ['shell', 'network'],
+		needs: ['shell', 'web'],
 	},
 	{
 		name: 'release-notes-review',

@@ -1,5 +1,6 @@
 import { obj } from '@earendil-works/pi-schema';
 import { adapters, service_adapters, tools } from '@werkerai/domain';
+import { configured_tools } from '@werkerai/rules';
 import { expect, test } from 'vitest';
 import { capability_extension } from './capabilities.ts';
 import {
@@ -59,4 +60,32 @@ test('a tool the registry does not list is a type error', () => {
 		});
 
 	expect(unlisted).toBeTypeOf('function');
+});
+
+test('a run gets the service tools the shared rule says it should', () => {
+	for (const git_available of [false, true]) {
+		for (const present of [
+			[],
+			['http'],
+			['mcp'],
+			['github'],
+			['github', 'http', 'mcp'],
+		]) {
+			const names = service_tools(
+				present.map(connection),
+				() => true,
+				git_available,
+			).map((tool) => tool.name);
+
+			const expected = configured_tools({
+				bound: [],
+				adapters: present,
+				sandbox: git_available ? { network: 'gateway' } : null,
+			}).filter((name) => name !== 'shell');
+
+			expect(names, `${present.join()} ${git_available}`).toEqual(
+				expected,
+			);
+		}
+	}
 });

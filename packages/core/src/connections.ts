@@ -18,6 +18,7 @@ import {
 	list_connection_models,
 	list_connection_summaries,
 	list_connections,
+	read_instance_settings,
 	replace_allowed_models,
 	request_models_check,
 	upsert_capability_binding,
@@ -28,6 +29,13 @@ import type {
 	TenantModel,
 	TenantModels,
 } from '@werkerai/domain';
+import {
+	adapter_tools,
+	configured_tools,
+	ready_abilities,
+	run_tools,
+	tool_label,
+} from '@werkerai/rules';
 import { randomUUID } from 'node:crypto';
 import type { Database } from './runs.ts';
 
@@ -230,11 +238,56 @@ export async function bind_default_classifier(
  * The tenant's connections for display: adapter, base URL, when added,
  * and the capabilities each serves. Never keys.
  */
-export function list_tenant_connections(
+export async function list_tenant_connections(
 	db: Database,
 	tenant_id: string,
 ) {
-	return list_connection_summaries(db, tenant_id);
+	const connections = await list_connection_summaries(db, tenant_id);
+
+	return connections.map((connection) => ({
+		...connection,
+		capabilities: [
+			...connection.capabilities,
+			...adapter_tools(connection.adapter).map(tool_label),
+		],
+	}));
+}
+
+/**
+ * The tools the tenant's setup adds to a run outside a factory, and
+ * the abilities such a run has: one answer for the composer, the
+ * factory forms and the generation check.
+ */
+export async function list_tenant_tools(
+	db: Database,
+	tenant_id: string,
+) {
+	const [connections, settings] = await Promise.all([
+		list_connection_summaries(db, tenant_id),
+		read_instance_settings(db),
+	]);
+
+	const facts = {
+		// A summary names its bindings as `name@version`.
+		bound: connections.flatMap((connection) =>
+			connection.capabilities.map(
+				(capability) => capability.split('@')[0] ?? '',
+			),
+		),
+		adapters: connections.map((connection) => connection.adapter),
+		sandbox: settings.sandbox_host
+			? { network: settings.sandbox_network }
+			: null,
+	};
+
+	const tools = configured_tools(facts);
+
+	return {
+		tools,
+		/** Each tool as `name@version`, for display. */
+		labels: tools.map(tool_label),
+		abilities: ready_abilities(run_tools(facts), facts.sandbox),
+	};
 }
 
 /**

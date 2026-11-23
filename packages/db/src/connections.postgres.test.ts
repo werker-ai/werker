@@ -114,7 +114,7 @@ integration(
 				(await list_connection_summaries(db, tenant)).find(
 					(row) => row.id === connection,
 				)?.capabilities,
-			).toEqual(['connections_list@1', 'connection_request@1']);
+			).toEqual([]);
 			await save_connection_check(db, tenant, connection, 0, {
 				ok: false,
 				message: 'Unavailable.',

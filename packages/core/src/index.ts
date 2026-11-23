@@ -33,6 +33,7 @@ export {
 	list_run_models,
 	list_tenant_connections,
 	list_tenant_models,
+	list_tenant_tools,
 	master_key_seal_public_key,
 	model_adapters,
 	read_master_key,

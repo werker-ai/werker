@@ -373,7 +373,10 @@ export function list_capability_bindings(db: Db, tenant_id: string) {
 	});
 }
 
-/** The tenant's connections for display, with what each serves. */
+/**
+ * The tenant's connections for display, each with the capabilities
+ * bound to it. Core adds the tools its adapter gives a run.
+ */
 export function list_connection_summaries(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<ConnectionSummary>(
@@ -382,11 +385,7 @@ export function list_connection_summaries(db: Db, tenant_id: string) {
 			        c.checked_at::text, c.check_error,
 			        coalesce(array_agg(b.name || '@' || b.version
 			                 ORDER BY b.name) FILTER (WHERE b.name IS NOT NULL),
-			                 '{}') || CASE c.adapter
-			          WHEN 'github' THEN ARRAY['connections_list@1', 'connection_request@1', 'github_git@1']
-			          WHEN 'http' THEN ARRAY['connections_list@1', 'connection_request@1']
-			          WHEN 'mcp' THEN ARRAY['connections_list@1', 'mcp_list_tools@1', 'mcp_call_tool@1']
-			          ELSE ARRAY[]::text[] END AS capabilities
+			                 '{}') AS capabilities
 			 FROM connections c
 			 LEFT JOIN capability_bindings b ON b.connection_id = c.id
 			 WHERE c.deleted_at IS NULL
