@@ -1,8 +1,10 @@
 <script lang="ts">
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
+	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { watch_decisions } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
+	import InboxIcon from '@lucide/svelte/icons/inbox';
 
 	const feed = watch_decisions();
 	const decisions = $derived(feed.current ?? []);
@@ -18,7 +20,14 @@
 			: runs_copy.decisions_loading}
 	</p>
 	{#if feed.current && decisions.length === 0}
-		<p class="text-muted-foreground">{runs_copy.decisions_empty}</p>
+		<Empty.Root class="border border-dashed">
+			<Empty.Header>
+				<Empty.Media variant="icon"><InboxIcon /></Empty.Media>
+				<Empty.Description>
+					{runs_copy.decisions_empty}
+				</Empty.Description>
+			</Empty.Header>
+		</Empty.Root>
 	{/if}
 	{#each decisions as decision (decision.id)}
 		<section class="grid gap-2">
