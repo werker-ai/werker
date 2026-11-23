@@ -62,10 +62,12 @@ interrupted workflow continues from its last completed step.
   creation again with them. A request that cannot be created fails
   with the generator's reason and nothing saved. `/runs/<id>`
   redirects to `/new/<id>` until the work is saved.
-- **Not ready:** saved work with a need that is not ready (no sandbox,
-  a service not connected) is not run. The run waits as `needs_input`
-  with those needs in `runs.pause.setup`; continuing it checks them
-  again before the first step.
+- **Not ready:** when the work needs something that is not set up (no
+  sandbox, a service not connected), `define_workflow` saves nothing.
+  The run waits as `needs_input` with those needs in
+  `runs.pause.setup`, and `/new/<run id>` lists them with a way to set
+  each up (connect a service there, or a link to Admin). Continuing
+  starts creation again, so the plan uses what is connected by then.
 - **Generation:** The generator chooses an agent for one coherent job,
   or a workflow when explicit stages, handoffs or verification help.
   Many tool calls do not by themselves need a workflow. Its

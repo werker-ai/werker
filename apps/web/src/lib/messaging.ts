@@ -365,10 +365,10 @@ export const runs_copy = {
 	decisions_loading: 'Loading decisions…',
 	open_run: 'Open run',
 	open_thread: 'Open factory thread',
-	setup_title: 'Saved, not run yet',
+	setup_title: 'Not set up yet',
 	setup_description:
-		'This needs something that is not set up, so running it now would fail. Set it up, then continue.',
-	setup_continue: 'Check again and run',
+		'This needs something that is not set up, so nothing was saved or run. Set it up, then continue.',
+	setup_continue: 'Check again and continue',
 	setup_answer: 'Set up. Check again.',
 	needs_title: 'Waiting for you',
 	needs_description:
@@ -1317,6 +1317,17 @@ export const creation_copy = {
 	asked: 'Asked you for details',
 	saved: (steps: number) =>
 		`Saved, with ${steps} ${steps === 1 ? 'step' : 'steps'}. Starting its first run.`,
+	setup_heading: 'Not set up yet',
+	setup_stopped: 'Stopped: something is not set up',
+	setup_title: 'This needs something that is not set up',
+	setup_description:
+		'Nothing is saved or run yet. Set it up here, then continue.',
+	setup_continue: 'Check again and continue',
+	connect: (service: string) => `Connect ${service}`,
+	open_connections: 'Connect it in Admin',
+	open_sandboxes: 'Set up the sandbox in Admin',
+	or_sandbox: 'Or set up the sandbox in Admin',
+	ask_admin: 'An admin needs to set this up.',
 	questions_title: 'Before this can be created',
 	questions_description:
 		'Nothing is saved or run until these are filled in.',

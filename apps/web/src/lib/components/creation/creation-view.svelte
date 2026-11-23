@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
+	import CreationSetup from '#lib/components/creation/creation-setup.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -22,10 +23,16 @@
 	let {
 		run,
 		permissions,
+		can_admin = false,
+		instance_admin = false,
 	}: {
 		/** A described run whose work is not saved yet. */
 		run: RunDetail;
 		permissions: RunPermissions;
+		/** May see the tenant's connections, and so be offered one to add. */
+		can_admin?: boolean;
+		/** May change the instance's sandbox settings. */
+		instance_admin?: boolean;
 	} = $props();
 
 	// How long the saved line shows before the run's own page opens.
@@ -39,6 +46,18 @@
 	const questions = $derived(
 		current.status === 'needs_input' ? (current.questions ?? []) : [],
 	);
+
+	// What the work needs that is not set up, while creation waits for it.
+	const setup = $derived(
+		current.status === 'needs_input' ? (current.setup ?? []) : [],
+	);
+
+	const answered = () => {
+		events = [];
+		live = undefined;
+		void get_run(run.id).refresh();
+		stream++;
+	};
 
 	// Bumped after an answer, to follow creation again from the start.
 	let stream = $state(0);
@@ -113,7 +132,9 @@
 	<div class="flex w-full max-w-2xl flex-col gap-8">
 		<header class="flex flex-wrap items-start justify-between gap-4">
 			<h1 class="text-2xl font-semibold tracking-tight">
-				{creation_copy.heading[view.stage]}
+				{setup.length > 0
+					? creation_copy.setup_heading
+					: creation_copy.heading[view.stage]}
 			</h1>
 			{#if view.stage !== 'saved'}
 				<RunActions
@@ -177,10 +198,14 @@
 									<span>{creation_copy.looking}</span>
 								{/each}
 							</div>
-						{:else if line.kind === 'asked'}
+						{:else if line.kind === 'asked' || line.kind === 'setup'}
 							{@render marker('ask')}
 							<div class="grid min-w-0 gap-0.5">
-								<span>{creation_copy.asked}</span>
+								<span>
+									{line.kind === 'setup'
+										? creation_copy.setup_stopped
+										: creation_copy.asked}
+								</span>
 								<!-- While it waits, the fields below say what was asked. -->
 								<span
 									hidden={view.stage === 'asking'}
@@ -241,14 +266,19 @@
 					run_id={run.id}
 					{questions}
 					resumes={current.resumes}
-					onanswered={() => {
-						events = [];
-						live = undefined;
-						void get_run(run.id).refresh();
-						stream++;
-					}}
+					onanswered={answered}
 				/>
 			{/if}
+		{:else if view.stage === 'asking' && setup.length > 0 && current.resumes !== undefined}
+			<CreationSetup
+				run_id={run.id}
+				{setup}
+				resumes={current.resumes}
+				{can_admin}
+				{instance_admin}
+				can_continue={permissions.run_workflow}
+				onanswered={answered}
+			/>
 		{:else if view.stage === 'failed' || view.stage === 'stopped'}
 			<Alert.Root
 				variant={view.stage === 'failed' ? 'destructive' : 'default'}

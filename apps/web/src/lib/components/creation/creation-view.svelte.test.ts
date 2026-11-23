@@ -21,6 +21,42 @@ vi.mock('#lib/runs.remote.js', () => ({
 	get_run: vi.fn(() => ({ refresh: mocks.refresh_run })),
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),
+	answer_run: {
+		for: (key: string) => ({
+			fields: {
+				run_id: { as: () => ({ name: 'run_id' }) },
+				resumes: { as: () => ({ name: 'resumes' }) },
+				answer: {
+					as: (_type: string, value: string) => ({
+						name: 'answer',
+						value,
+					}),
+				},
+				allIssues: () => [],
+			},
+			pending: 0,
+			enhance: (
+				callback: (options: {
+					submit: () => Promise<void>;
+				}) => Promise<void>,
+			) => ({
+				onsubmit: (event: SubmitEvent) => {
+					event.preventDefault();
+					const form = event.currentTarget;
+
+					if (!(form instanceof HTMLFormElement)) return;
+					void callback({
+						submit: async () => {
+							mocks.submitted(
+								key,
+								Object.fromEntries(new FormData(form)),
+							);
+						},
+					});
+				},
+			}),
+		}),
+	},
 	answer_creation: {
 		for: (key: string) => ({
 			fields: {
@@ -64,6 +100,32 @@ vi.mock('#lib/runs.remote.js', () => ({
 			}),
 		}),
 	},
+}));
+
+vi.mock('#lib/admin.remote.js', () => ({
+	get_connections: vi.fn(async () => [
+		{
+			id: 'c-tavily',
+			adapter: 'http',
+			base_url: 'https://api.tavily.com',
+			created_at: '2026-11-23T00:00:00Z',
+			name: 'Tavily',
+			config: { service: 'tavily' },
+			checked_at: null,
+			check_error: null,
+			capabilities: [],
+		},
+	]),
+}));
+
+vi.mock('#lib/connections.remote.js', () => ({
+	get_connection_adapters: vi.fn(async () => ({
+		adapters: ['openai'],
+		can_create: true,
+		can_update: true,
+		can_delete: true,
+	})),
+	create_connection: {},
 }));
 
 const sources: TestEventSource[] = [];
@@ -299,4 +361,76 @@ test('saved work opens its run page after a moment', async () => {
 			}),
 		{ timeout: 4000 },
 	);
+});
+
+const waiting_for_web: RunDetail = {
+	...run,
+	status: 'needs_input',
+	needs: 'Not set up: web access.',
+	setup: [
+		{
+			ability: 'web',
+			hosts: ['linear.app'],
+			connection: null,
+			service: null,
+			ready: false,
+			missing: 'sandbox',
+		},
+	],
+	resumes: 2,
+};
+
+test('what is not set up is named, with the services that would meet it', async () => {
+	await render(Fixture, { run: waiting_for_web, can_admin: true });
+	await expect
+		.element(page.getByRole('heading', { name: 'Not set up yet' }))
+		.toBeVisible();
+	await expect
+		.element(page.getByText('Web access: linear.app'))
+		.toBeVisible();
+	// Services that read pages, without the one already connected.
+	await expect
+		.element(page.getByRole('button', { name: 'Connect Firecrawl' }))
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('button', { name: 'Connect Exa' }))
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('button', { name: 'Connect Tavily' }))
+		.not.toBeInTheDocument();
+	// Brave searches; it does not read pages.
+	await expect
+		.element(
+			page.getByRole('button', { name: 'Connect Brave Search' }),
+		)
+		.not.toBeInTheDocument();
+	await expect
+		.element(
+			page.getByRole('link', {
+				name: 'Or set up the sandbox in Admin',
+			}),
+		)
+		.toHaveAttribute('href', '/admin?tab=sandboxes');
+
+	await page
+		.getByRole('button', { name: 'Check again and continue' })
+		.click();
+	expect(mocks.submitted).toHaveBeenCalledWith(
+		'creating-2',
+		expect.objectContaining({ answer: 'Set up. Check again.' }),
+	);
+	await vi.waitFor(() => expect(sources).toHaveLength(2));
+});
+
+test('someone who cannot set it up is told an admin must', async () => {
+	await render(Fixture, { run: waiting_for_web });
+	await expect
+		.element(page.getByText('An admin needs to set this up.'))
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('button', { name: /^Connect / }))
+		.not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('link', { name: /sandbox/ }))
+		.not.toBeInTheDocument();
 });

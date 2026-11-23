@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ConnectionForm from '#lib/components/admin/connection-form.svelte';
+	import ConnectionDialog from '#lib/components/admin/connection-dialog.svelte';
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
 	import ConfirmAction from '#lib/components/data-table/confirm-action.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
@@ -7,7 +7,6 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -521,53 +520,4 @@
 
 <ConfirmAction bind:confirming />
 
-<Dialog.Root
-	open={dialog !== null}
-	onOpenChange={(open) => {
-		if (!open) dialog = null;
-	}}
->
-	<Dialog.Content class="max-h-[90dvh] overflow-y-auto">
-		{#if dialog}
-			{@const text = service_text(dialog.entry)}
-			<Dialog.Header>
-				<div class="flex items-center gap-3 text-start">
-					<ServiceLogo entry={dialog.entry} />
-					<div class="grid gap-1">
-						<Dialog.Title>
-							{dialog.connection
-								? connection_copy.manage_service(text.name)
-								: connection_copy.connect_service(text.name)}
-						</Dialog.Title>
-						<Dialog.Description>
-							{dialog.connection
-								? connection_copy.edit_description
-								: text.description}
-						</Dialog.Description>
-					</div>
-				</div>
-			</Dialog.Header>
-			<ul class="grid gap-1.5 rounded-lg bg-muted/50 p-3 text-sm">
-				{#each dialog.entry.access as kind (kind)}
-					<li class="flex gap-2">
-						<CheckIcon
-							class="mt-0.5 size-4 shrink-0 text-muted-foreground"
-							aria-hidden="true"
-						/>
-						{connection_copy.access_detail[kind]}
-					</li>
-				{/each}
-			</ul>
-			{#key `${dialog.entry.id}:${dialog.connection?.id ?? ''}`}
-				<ConnectionForm
-					entry={dialog.entry}
-					connection={dialog.connection}
-					onsaved={() => {
-						dialog = null;
-						toast.success(connection_copy.saved);
-					}}
-				/>
-			{/key}
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
+<ConnectionDialog bind:target={dialog} />

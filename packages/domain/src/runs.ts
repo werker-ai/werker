@@ -167,8 +167,8 @@ export type RunDetail = RunSummary & {
 	 */
 	readonly questions?: readonly CreationQuestion[] | null;
 	/**
-	 * What the saved work needs that is not set up, while its run waits
-	 * for that before its first step; null otherwise.
+	 * What the work being created needs that is not set up, while its
+	 * run waits for that before anything is saved; null otherwise.
 	 */
 	readonly setup?: readonly NeedState[] | null;
 };
@@ -239,8 +239,8 @@ export type RunPause = {
 	readonly index: number;
 	readonly questions?: readonly CreationQuestion[];
 	/**
-	 * The work is saved but needs these, which are not set up: the run
-	 * waits before its first step and checks them again when continued.
+	 * The work being created needs these, which are not set up: nothing
+	 * is saved, and creation plans again when the run is continued.
 	 */
 	readonly setup?: readonly NeedState[];
 	readonly needs: string;
@@ -286,7 +286,8 @@ export type RunEventData =
 			 * it. `saying`: what the generator says it is doing. `looking`:
 			 * it is reading what is connected (`looked`). `asked`: it
 			 * stopped for details only the person can give; `text` is what
-			 * it asked. `refused`: the work cannot be created; `text` says
+			 * it asked. `setup`: it stopped because the work needs something
+			 * that is not set up; `text` says what. `refused`: the work cannot be created; `text` says
 			 * why.
 			 */
 			readonly kind:
@@ -294,6 +295,7 @@ export type RunEventData =
 				| 'saying'
 				| 'looking'
 				| 'asked'
+				| 'setup'
 				| 'refused';
 			/** Plain text; empty for `looking`. */
 			readonly text: string;

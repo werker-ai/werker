@@ -331,6 +331,13 @@ try {
 				continue;
 			}
 
+			// Creation stopped because something is not set up: nothing was
+			// saved and nobody here can set it up, so the wait ends.
+			if (run?.status === 'needs_input' && run.setup?.length) {
+				waiting.delete(run_id);
+				continue;
+			}
+
 			// A plan case is decided by its plan, however the run ends.
 			if (
 				test.plan &&

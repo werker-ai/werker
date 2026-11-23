@@ -231,7 +231,7 @@ test('a run waiting for setup says what is not set up', () => {
 		},
 	]);
 
-	expect(text).toContain('Saved, but not run yet.');
+	expect(text).toContain('Not created yet.');
 	expect(text).toContain('Slack');
 	expect(text).not.toContain('classif');
 });

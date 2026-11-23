@@ -27,10 +27,11 @@ Status, 2026-11-23:
   details only the person can give, and `/new/<run id>` shows creation
   as it happens and the fields to fill in
   ([Agents, workflows and factories](agents-workflows-factories.md)).
-  Work that needs something not set up is saved but not run: its run
-  waits (`runs.pause.setup`) and checks again when continued.
-- Built, not yet tried with a real key: web services. The registry
-  lists Tavily, Brave Search, Kagi, Firecrawl, Exa and Linkup
+  Work that needs something not set up is not saved: creation stops,
+  says what is missing (`runs.pause.setup`) and plans again when
+  continued.
+- Built, tried with Firecrawl on 2026-11-23: web services. The
+  registry lists Tavily, Brave Search, Kagi, Firecrawl, Exa and Linkup
   (`services` in `packages/domain/src/registry.ts`) with what each
   offers (`web_search`, `web`) and the request for it. Admin offers
   them under Web; a connection made from one keeps its id in

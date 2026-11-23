@@ -12,6 +12,7 @@ import { next_pause, start_worker, task_input } from './worker.ts';
 import {
 	asked_details,
 	creation_prompt,
+	needed_setup,
 	prompt_for,
 } from './workflow.ts';
 
@@ -161,6 +162,73 @@ test('the details asked for are read from the newest request_details result', ()
 			result('Refused', true),
 		]),
 	).toEqual([{ label: 'Second', question: 'Which?', example: null }]);
+});
+
+test('a run whose creation stopped for setup plans again when continued', async () => {
+	const run = await db_api.get_run_for_execution(
+		db,
+		'tenant',
+		run_id,
+	);
+
+	if (!run) throw new Error('Missing test run');
+
+	const lacking = {
+		ability: 'web' as const,
+		hosts: ['example.com'],
+		connection: null,
+		service: null,
+		ready: false,
+		missing: 'sandbox' as const,
+	};
+
+	const input = task_input(
+		{
+			...run,
+			instructions: 'Read example.com.',
+			workflow: null,
+			generate: true,
+			pause: {
+				index: -1,
+				needs: 'Not created yet.',
+				outputs: [],
+				setup: [lacking],
+				answer: 'Set up. Check again.',
+			},
+			resumes: 1,
+		},
+		1,
+	);
+
+	expect(input.asked?.setup).toBe(true);
+
+	const prompt = creation_prompt(
+		input.description ?? '',
+		input.asked,
+	);
+
+	expect(prompt).toContain('Read example.com.');
+	expect(prompt).toContain('was not set up');
+	expect(prompt).not.toContain('They answered');
+
+	const result = (setup: object[]) => ({
+		model: [
+			{
+				role: 'toolResult',
+				toolCallId: 'call',
+				toolName: 'define_workflow',
+				content: [],
+				isError: false,
+				timestamp: 0,
+				details: { setup },
+			},
+		],
+	});
+
+	expect(needed_setup([])).toBeUndefined();
+	expect(
+		needed_setup([result([{ ...lacking, missing: 'sandbox' }])]),
+	).toEqual([lacking]);
 });
 
 test('pause history is bounded and does not cross steps', () => {

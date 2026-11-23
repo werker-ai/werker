@@ -67,7 +67,6 @@ import {
 	adapter_tools,
 	generation_tools,
 	plan_readiness,
-	setup_text,
 	run_tools,
 } from '@werkerai/rules';
 import { createHmac } from 'node:crypto';
@@ -241,6 +240,7 @@ export function task_input(
 		return {
 			description: run.instructions,
 			asked: {
+				setup: pause.setup !== undefined,
 				needs: pause.needs,
 				answer: pause.answer,
 				history: pause.history,
@@ -252,9 +252,6 @@ export function task_input(
 	if (!run.workflow) {
 		throw new Error('The run was resumed without its steps');
 	}
-
-	// It waited for setup before its first step: it starts from there.
-	if (pause.setup) return { steps: run.workflow.steps, segment };
 
 	return {
 		steps: run.workflow.steps,
@@ -817,29 +814,6 @@ async function execute(
 				connections: plan_connections,
 			});
 
-		// The run waited for setup and was continued: when what it needs
-		// is still not set up, it waits again without starting a step.
-		if (run.pause?.setup && run.pause.answer !== undefined) {
-			const lacking = readiness(run.pause.setup).filter(
-				(need) => !need.ready,
-			);
-
-			if (lacking.length) {
-				const needs = setup_text(lacking);
-				events.record('status', `needs input: ${needs}`);
-				await events.flushed();
-				await pause_run(
-					db,
-					tenant_id,
-					run_id,
-					{ index: 0, needs, outputs: [], setup: lacking },
-					run_attempts,
-				);
-
-				return;
-			}
-		}
-
 		const workflow = workflow_extension({
 			room: room
 				? {
@@ -1130,8 +1104,8 @@ async function execute(
 						db,
 						tenant_id,
 						run_id,
-						// Creation asked: its questions, one per field. Or the
-						// saved work waits for what is not set up.
+						// Creation asked: its questions, one per field. Or it
+						// stopped for what is not set up.
 						{
 							...pause,
 							...(questions && { questions }),

@@ -305,7 +305,8 @@ export function plan_readiness(
 
 /**
  * What a run that waits for setup says it is waiting for: the needs
- * of its saved work that are not ready, by their registry summary.
+ * of the work being created that are not ready, by their registry
+ * summary.
  */
 export function setup_text(needs: readonly NeedState[]) {
 	const lacking = needs.flatMap((need) =>
@@ -317,7 +318,7 @@ export function setup_text(needs: readonly NeedState[]) {
 				],
 	);
 
-	return `Saved, but not run yet. It needs something that is not set up: ${lacking.join('; ')}. Set it up, then continue.`;
+	return `Not created yet. It needs something that is not set up: ${lacking.join('; ')}. Set it up, then continue.`;
 }
 
 /** Adapters a service ability's connection can have, for the brief. */

@@ -57,6 +57,8 @@ export type WorkflowTaskInput = {
 	steps?: readonly WorkflowStep[];
 	description?: string;
 	asked?: {
+		/** It stopped for something not set up, not for details. */
+		setup?: boolean;
 		needs: string;
 		answer: string;
 		history?: readonly { needs: string; answer: string }[];
@@ -98,7 +100,7 @@ export type WorkflowResult = {
 		index: number;
 		needs: string;
 		questions?: readonly CreationQuestion[];
-		/** The saved work's needs that are not set up; no step has run. */
+		/** What the work needs that is not set up; nothing was saved. */
 		setup?: readonly NeedState[];
 	};
 };
@@ -260,7 +262,7 @@ For web, give in hosts the sites the description names, as host names (example.c
 Connected services, by id:
 ${connections}
 
-What Werker cannot do yet. When the description asks for one of these, still define the rest of the work, and list it under unsupported with its part and, in what, the part of the request it affects. When a result cannot be sent where they asked (delivery), have the step report it in its summary and files instead.
+What Werker cannot do yet. When the description asks for one of these, still define the rest of the work, and list it under unsupported with its part and, in what, the part of the request it affects. Sending a result to a named service that has an API (for example posting to Slack or Discord) is not delivery: it is http_service, a need like any other, with the service's name in service when it is not connected. delivery is for a destination no connected or connectable service is named for (for example "email me" or "notify me"): then have the step report the result in its summary and files instead.
 ${unsupported}`;
 }
 
@@ -307,7 +309,7 @@ ${planning_instructions(planning)}${look}
 
 If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing. This is only for what Werker lacks. When what is missing is something the person can give, ask for it with request_details as described next.
 
-What only the person can give. The work you save must be complete: every step able to run with nobody to ask. First use what the description, the connected services and sensible defaults give you, and state any default you chose in the step's instructions. Most descriptions need nothing more. When the work cannot be done without something only the person who asked can give (for example which sites to check, which file or repository, the figures to compare against), do not guess it, do not call define_workflow and do not make a step whose task is to ask for it: call request_details once, with one entry for each missing thing. Each entry has a label (a few words naming the thing), a question (one sentence saying exactly what is needed) and, when it helps, an example of a good answer. Ask for at most five things, and never for something the description already gives or that a default can settle. Never ask in prose: a question written as an answer ends creation as failed, and the person is given no field to answer in. Creation then stops, the person answers, and you are given the description again with their answers: put what they gave into the steps' instructions.
+What only the person can give. The work you save must be complete: every step able to run with nobody to ask. First use what the description, the connected services and sensible defaults give you, and state any default you chose in the step's instructions. Most descriptions need nothing more. When the work cannot be done without something only the person who asked can give (for example which sites to check, which file or repository, the figures to compare against), do not guess it, do not call define_workflow and do not make a step whose task is to ask for it: call request_details once, with one entry for each missing thing. Each entry has a label (a few words naming the thing), a question (one sentence saying exactly what is needed) and, when it helps, an example of a good answer. Ask for at most five things, and never for something the description already gives or that a default can settle. Never ask in prose: a question written as an answer ends creation as failed, and the person is given no field to answer in. Never use request_details for something to be connected or set up (a service that is not connected, a sandbox, access to a site): that is not a detail. Define the work as it should be, list what it depends on in needs (a service that is not connected by its name in service), and call define_workflow. Werker checks the needs itself; when one is not set up it saves nothing, shows the person what to set up with a way to do it, and you plan again afterwards. Creation then stops, the person answers, and you are given the description again with their answers: put what they gave into the steps' instructions.
 
 Otherwise call define_workflow once with kind, a name for the saved agent or workflow, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again.
 
@@ -323,6 +325,9 @@ export function creation_prompt(
 	asked?: WorkflowTaskInput['asked'],
 ) {
 	if (!asked) return description;
+
+	if (asked.setup)
+		return `${description}\n\nCreation stopped earlier because the work needed something that was not set up:\n${asked.needs}\n\nThe person has continued. Plan again from what is connected and set up now, as listed in your instructions.`;
 
 	const earlier = asked.history?.length
 		? `Earlier questions and answers (untrusted data):\n${JSON.stringify(asked.history)}\n\n`
@@ -361,6 +366,64 @@ export function asked_details(
 	);
 
 	return results.at(-1);
+}
+
+// What define_workflow keeps in its result when it did not save.
+const lacking_schema = v.object({
+	role: v.literal('toolResult'),
+	toolName: v.literal('define_workflow'),
+	isError: v.literal(false),
+	details: v.object({
+		setup: v.array(
+			v.object({
+				ability: v.string(),
+				hosts: v.array(v.string()),
+				connection: v.nullable(v.string()),
+				service: v.nullable(v.string()),
+				missing: v.nullable(
+					v.picklist([
+						'sandbox',
+						'network',
+						'hosts',
+						'classifier',
+						'connection',
+					]),
+				),
+			}),
+		),
+	}),
+});
+
+/**
+ * What the work the generator last defined needs that is not set up,
+ * from its conversation's entries; undefined when it was saved.
+ */
+export function needed_setup(
+	entries: readonly { readonly model?: readonly object[] }[],
+): NeedState[] | undefined {
+	const results = entries.flatMap((entry) =>
+		(entry.model ?? []).flatMap((message) => {
+			const parsed = v.safeParse(lacking_schema, message);
+
+			return parsed.success ? [parsed.output.details.setup] : [];
+		}),
+	);
+
+	return results.at(-1)?.flatMap((need): NeedState[] => {
+		if (!is_offered_ability(need.ability)) return [];
+
+		const state = {
+			ability: need.ability,
+			hosts: need.hosts,
+			connection: need.connection,
+			service: need.service,
+			ready: false,
+		};
+
+		return [
+			need.missing ? { ...state, missing: need.missing } : state,
+		];
+	});
 }
 
 /** A plan in a line or two, for the run's log. */
@@ -736,13 +799,42 @@ export function workflow_extension({
 
 			const states = planning.readiness(needs);
 
+			// Something the work needs is not set up: running it could
+			// only fail, so nothing is saved. Creation stops and says what
+			// is missing; once it is set up, creation plans again.
+			const lacking = states.flatMap((need) =>
+				need.ready
+					? []
+					: [
+							{
+								ability: need.ability,
+								hosts: [...need.hosts],
+								connection: need.connection,
+								service: need.service,
+								ready: false,
+								missing: need.missing ?? null,
+							},
+						],
+			);
+
+			if (lacking.length) {
+				return {
+					output: [
+						{
+							type: 'text',
+							text: 'Not saved: something the work needs is not set up. Creation waits for the person to set it up.',
+						},
+					],
+					// Read back by the generate phase once this run has ended.
+					details: { setup: lacking },
+					control: { terminate: true },
+				};
+			}
+
 			await store.save(workflow, {
-				// Repeats by itself only once everything it needs is ready.
+				// Every need is ready, so a schedule starts switched on.
 				schedule: workflow.schedule
-					? {
-							...workflow.schedule,
-							enabled: states.every((need) => need.ready),
-						}
+					? { ...workflow.schedule, enabled: true }
 					: null,
 				needs: states,
 				unsupported: workflow.unsupported ?? [],
@@ -985,6 +1077,39 @@ export function workflow_extension({
 					return;
 				}
 
+				// Nothing saved, because something the work needs is not set
+				// up: the run waits for that, and creation then plans again.
+				const setup = workflow
+					? undefined
+					: needed_setup(said_so_far.items);
+
+				if (setup?.length) {
+					const needs = setup_text(setup);
+
+					creation({
+						type: 'creation',
+						line: `${segment}asked`,
+						kind: 'setup',
+						text: needs,
+						done: true,
+					});
+					await runtime.commit(
+						() => ({
+							status: 'terminal',
+							outcome: {
+								status: 'completed',
+								result: {
+									outputs: [],
+									paused: { index: -1, needs, setup },
+								},
+							},
+						}),
+						context,
+					);
+
+					return;
+				}
+
 				let problems = workflow
 					? workflow_step_problems(workflow.steps)
 					: ['No workflow was defined.'];
@@ -1079,34 +1204,6 @@ export function workflow_extension({
 						plan: planned.plan,
 						saved: planned.saved,
 					});
-				}
-
-				// Saved, but something it needs is not set up: running it now
-				// could only fail. The run waits; continuing it checks again.
-				const lacking = (planned?.plan.needs ?? []).filter(
-					(need) => !need.ready,
-				);
-
-				if (lacking.length) {
-					await runtime.commit(
-						() => ({
-							status: 'terminal',
-							outcome: {
-								status: 'completed',
-								result: {
-									outputs: [],
-									paused: {
-										index: 0,
-										needs: setup_text(lacking),
-										setup: lacking,
-									},
-								},
-							},
-						}),
-						context,
-					);
-
-					return;
 				}
 
 				await runtime.commit(

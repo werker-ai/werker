@@ -3,7 +3,12 @@ import type { RunEvent, RunStatus } from '@werkerai/domain';
 /** One line of what creation said or did, as it stands now. */
 export type CreationLine = {
 	readonly line: string;
-	readonly kind: 'thinking' | 'saying' | 'looking' | 'asked';
+	readonly kind:
+		| 'thinking'
+		| 'saying'
+		| 'looking'
+		| 'asked'
+		| 'setup';
 	readonly text: string;
 	/** Still being written: only the newest line of a working creation. */
 	readonly live: boolean;

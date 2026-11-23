@@ -8,5 +8,10 @@
 
 <!-- Each creation owns its stream and state, as each run's page does. -->
 {#key run.id}
-	<CreationView {run} permissions={page.data.run_permissions} />
+	<CreationView
+		{run}
+		permissions={page.data.run_permissions}
+		can_admin={page.data.can_admin}
+		instance_admin={page.data.instance_admin}
+	/>
 {/key}

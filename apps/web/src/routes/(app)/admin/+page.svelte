@@ -33,6 +33,7 @@
 		usage_copy,
 	} from '#lib/messaging.js';
 	import { get_capabilities } from '#lib/runs.remote.js';
+	import { page } from '$app/state';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import PlugIcon from '@lucide/svelte/icons/plug';
 	import ShieldIcon from '@lucide/svelte/icons/shield';
@@ -62,7 +63,18 @@
 		]),
 	);
 
-	let tab = $state('members');
+	// A link can open a tab: /admin?tab=connections or ?tab=sandboxes.
+	const tabs = [
+		'members',
+		'connections',
+		'models',
+		'roles',
+		'usage',
+		'sandboxes',
+	];
+
+	const asked_tab = page.url.searchParams.get('tab') ?? '';
+	let tab = $state(tabs.includes(asked_tab) ? asked_tab : 'members');
 
 	const stats = $derived([
 		{
