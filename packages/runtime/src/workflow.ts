@@ -255,7 +255,7 @@ function planning_instructions(planning: Planning) {
 
 	return `Repeating work. Werker can run the saved agent or workflow by itself every hour, every day at a time, or every week on a day at a time. When the description asks for work that repeats (for example "every morning", "hourly", "each Monday"), set schedule in define_workflow and leave the timing out of the agents' and steps' instructions: each run does the work once, and the work also runs once now. The person's time zone is ${planning.time_zone ?? 'not known; use UTC'}: use it unless they name another. When they give no time, morning is 09:00, afternoon 14:00 and evening 18:00. weekday is 0 for Sunday to 6 for Saturday. When the schedule cannot express what they asked (weekdays only, monthly, every few minutes), set the nearest schedule and list the difference under unsupported as "other". A run started by a schedule has nobody to ask: put everything it needs in the step's instructions.
 
-What the work depends on. List in needs each of these the work uses, even one that is not set up: the person is then told what to set up.
+What the work depends on. List in needs each of these the work uses. When the work cannot be done without one that is not set up, list it all the same: the person is then told what to set up. But do not plan around something that is not set up when the work can be done as well with what is: with no sandbox, a report, list or table is the step's summary in markdown, not a file, and files is not a need.
 ${needs}
 For web, give in hosts the sites the description names, as host names (example.com); never make one up, and leave hosts empty when it names none. Pages are read from the sandbox when it has a network. When it has none, or does not allow the site, and a connected service below is listed with web, give that service's id in connection: the step then reads pages through it. For web_search, give the id of a connected service listed with web_search in connection; when none is connected, give "a web search service" in service. For http_service, mcp_service and github_git, give the id of a connected service in connection; when the service the work needs is not connected, give its name in service instead (for example "Slack"). When a step uses a connected service listed with web or web_search, write in its instructions the connection id and the request shown for it below, made with tools.connection_request({connection_id, method, path, body}) from a codemode script.
 
@@ -327,7 +327,7 @@ export function creation_prompt(
 	if (!asked) return description;
 
 	if (asked.setup)
-		return `${description}\n\nCreation stopped earlier because the work needed something that was not set up:\n${asked.needs}\n\nThe person has continued. Plan again from what is connected and set up now, as listed in your instructions.`;
+		return `${description}\n\nCreation stopped earlier because the work needed something that was not set up:\n${asked.needs}\n\nThe person has continued. Plan again from what is connected and set up now, as listed in your instructions. When something is still not set up, do not stop for it a second time if the work can be done as well another way (for example the result as the step's summary instead of a file).`;
 
 	const earlier = asked.history?.length
 		? `Earlier questions and answers (untrusted data):\n${JSON.stringify(asked.history)}\n\n`
@@ -798,6 +798,19 @@ export function workflow_extension({
 			if (problems.length) throw new Error(problems.join(' '));
 
 			const states = planning.readiness(needs);
+
+			// Keeping files is never a reason to stop by itself: without a
+			// sandbox the result is the step's summary. Only work that
+			// must run commands waits for a sandbox.
+			if (
+				states.some(
+					(need) => need.ability === 'files' && !need.ready,
+				) &&
+				!needs.some((need) => need.ability === 'shell')
+			)
+				throw new Error(
+					'No sandbox is set up, so a step cannot keep files. The result can be the step’s summary in markdown, with csv and chart blocks for tables and charts: take files out of needs and have the step put the result in its summary. List shell only when the work cannot be done without running commands.',
+				);
 
 			// Something the work needs is not set up: running it could
 			// only fail, so nothing is saved. Creation stops and says what

@@ -35,6 +35,15 @@ that.
   Four cases: weekly work, one-off work, the pricing monitor (daily,
   web, no delivery) and an event trigger (not built). 4 of 4 passed
   once on 2026-11-23 with `gpt-5.6-luna`.
+- **Setup cases:** a case with `setup` (`setup-slack`) is decided by
+  creation stopping before it saves anything, with each listed ability
+  not ready (`runs.pause.setup`). The check then stops the run. Passed
+  once on 2026-11-23 with `gpt-5.6-luna`, in a tenant with no Slack
+  connection.
+- **Web cases:** `web-page-title` reads a page and
+  `web-search-homepage` searches, through a connected web service or
+  the sandbox's network; each is skipped when the tenant has neither.
+  Both passed once on 2026-11-23 through connected services.
 - **Scoring:**
   - **Fixed checks:** strings the result must contain, where the
     answer is known (25 primes, largest 97; left-pad 1.3.0). When a

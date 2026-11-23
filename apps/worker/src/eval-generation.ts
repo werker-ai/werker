@@ -371,6 +371,37 @@ try {
 		const run = await get_run(db, tenant_id, outcome.run_id);
 		outcome.status = run?.status ?? 'missing';
 
+		// Creation must have stopped for setup, with nothing saved.
+		if (test.setup) {
+			const lacking = new Set(
+				(run?.status === 'needs_input' ? (run.setup ?? []) : []).map(
+					(need) => need.ability,
+				),
+			);
+
+			outcome.missing = test.setup.flatMap((ability) =>
+				lacking.has(ability)
+					? []
+					: [
+							`did not stop for ${ability} (${run?.status ?? 'missing'})`,
+						],
+			);
+
+			if (run && !run.is_generating)
+				outcome.missing.push('the work was saved');
+			outcome.pass = outcome.missing.length === 0;
+			outcome.status = outcome.pass
+				? 'stopped for setup'
+				: outcome.status;
+			outcome.result = run?.needs ?? '';
+
+			// The check does not leave a run waiting for someone.
+			if (run?.status === 'needs_input')
+				await cancel_run(db, tenant_id, outcome.run_id);
+
+			continue;
+		}
+
 		if (test.plan) {
 			const planned = await get_run_plan(
 				db,

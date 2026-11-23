@@ -46,6 +46,13 @@ export type EvalCase = {
 	 * must finish the task with it.
 	 */
 	answer?: string;
+	/**
+	 * The work needs these abilities and the tenant has not set them
+	 * up, so creation must stop before saving anything and list each as
+	 * not ready. The check then stops the run. Only meaningful in a
+	 * tenant where they are not set up.
+	 */
+	setup?: readonly AbilityId[];
 };
 
 export const eval_cases: readonly EvalCase[] = [
@@ -90,6 +97,39 @@ export const eval_cases: readonly EvalCase[] = [
 			'Use the Svelte service I connected to look up how the $derived rune works, and write me a five line summary with one code example.',
 		needs: ['mcp_service'],
 		plan: { schedule: null, needs: ['mcp_service'] },
+	},
+	{
+		// "Save a report" must not make creation stop for a sandbox the
+		// tenant lacks: the report can be the step's summary.
+		name: 'plan-report-no-sandbox',
+		description:
+			'Every day, find the main competitors to svortie.com and save a report for me to view.',
+		needs: ['web_search'],
+		plan: { schedule: { every: 'day' }, needs: ['web_search'] },
+	},
+	{
+		// Slack is not connected in the check's tenant: creation must stop
+		// and say so, with nothing saved.
+		name: 'setup-slack',
+		description:
+			'Write a three line summary of why automated tests matter and post it to our Slack channel #general.',
+		setup: ['http_service'],
+	},
+	{
+		// Read through a connected service that fetches pages, or the
+		// sandbox's network; skipped when the tenant has neither.
+		name: 'web-page-title',
+		description:
+			'Fetch https://example.com and tell me the title of the page.',
+		contains: ['Example Domain'],
+		needs: ['web'],
+	},
+	{
+		name: 'web-search-homepage',
+		description:
+			'Search the web for the official Svelte website and give me its address.',
+		contains: ['svelte.dev'],
+		needs: ['web_search'],
 	},
 	{
 		name: 'primes',

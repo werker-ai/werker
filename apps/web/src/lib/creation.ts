@@ -72,8 +72,14 @@ export function creation_view(
 	for (const { data } of events) {
 		if (!data) continue;
 
-		if (data.type === 'generating') started = true;
-		else if (data.type === 'generated') {
+		// Each attempt starts here: after an answer or a setup stop,
+		// creation plans again, and only that attempt's lines are shown.
+		if (data.type === 'generating') {
+			started = true;
+			lines.clear();
+			unfinished.clear();
+			refused = null;
+		} else if (data.type === 'generated') {
 			started = true;
 			saved_steps = data.steps.length;
 		} else if (data.type === 'creation') {
