@@ -26,6 +26,7 @@ import {
 } from '@werkerai/connections';
 import {
 	claim_next_run,
+	delete_old_page_views,
 	factory_run_allowed_tools,
 	factory_turn_room,
 	finish_run,
@@ -106,6 +107,22 @@ const fallback_poll_ms = 30_000;
 
 /** How often a worker looks for sandboxes left behind. */
 const sweep_ms = 10 * 60_000;
+
+/** How often a worker deletes page views past their retention. */
+const prune_page_views_ms = 6 * 60 * 60_000;
+
+/** Page views (visitor analytics) are kept this many days. */
+const page_view_retention_days = 400;
+
+/** Deletes old page views; a failure is logged and tried next time. */
+function prune_page_views(db: Db) {
+	void delete_old_page_views(db, page_view_retention_days).catch(
+		(cause: unknown) =>
+			console.error(
+				`page view cleanup failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+			),
+	);
+}
 
 export type WorkerOptions = {
 	/** Directory for each run's durable storage file. */
@@ -1546,6 +1563,13 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	const host_checks = setInterval(host_check, host_check_ms);
 	host_check();
 
+	const page_view_prunes = setInterval(
+		() => prune_page_views(db),
+		prune_page_views_ms,
+	);
+
+	prune_page_views(db);
+
 	const stop_model_checks = await start_model_checks(
 		db,
 		options.master_key,
@@ -1565,6 +1589,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			clearInterval(poll);
 			clearInterval(sweep);
 			clearInterval(host_checks);
+			clearInterval(page_view_prunes);
 			stop_model_checks();
 			stop_connection_checks();
 		},

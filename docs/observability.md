@@ -23,7 +23,7 @@ Each record answers a different question.
 | Audit log         | Who or what did something, to what, when?    | Postgres, append-only   | Built             |
 | Usage             | What did this run spend on models?           | Postgres                | Built             |
 | Run trace         | What did this run actually do, turn by turn? | Per-run durable storage | Stored, not shown |
-| Visitor analytics | Who visits the site, and from where?         | Postgres                | Planned           |
+| Visitor analytics | Who visits the site, and from where?         | Postgres                | Built             |
 | Telemetry         | Is the system healthy?                       | OpenTelemetry           | Planned           |
 
 ## Audit log
@@ -234,20 +234,107 @@ that needs the run's history, not only its result.
 
 ## Visitor analytics
 
-Planned, not built. How people use the site: visits, pages and where
-they came from.
+Built 2026-11-23, not yet seen on a hosted instance. How people use
+the site (the landing page and the signed-in app): page views, pages,
+referring sites, devices and browsers. Shown to instance admins in
+Admin → Analytics.
 
-- **Where:** `apps/web/src/hooks.server.ts` sees every request and
-  today only works out the signed-in user.
-- **One row per page view:** time, path, the referrer's site, whether
-  the visitor was signed in, and a coarse device class.
-- **Left out:** requests under `/api` and remote function calls, and
-  known bots.
-- **Privacy:** no IP address and no cookie for visitors, so no consent
-  banner is needed. Counting unique visitors without either is not
-  decided.
-- **Shown:** a page for instance admins with visits per day, top pages
-  and top referrers.
+### What is recorded
+
+The server hook (`apps/web/src/hooks.server.ts`) calls `record_visit`
+in `apps/web/src/lib/server/page-views.ts` after the response is made,
+without awaiting it; a failure is only logged
+(`page view was not recorded: …`). A request is recorded only when all
+of these hold (`should_record`, `classify_user_agent`):
+
+- `GET`, answered 2xx or 404 with `text/html`.
+- Loaded as a document: `Sec-Fetch-Dest` is `document` (or absent) and
+  `Sec-Fetch-Mode` is `navigate` (or absent).
+- Not `/api/…`, `/_app/…` (SvelteKit files and remote functions),
+  `…/__data.json`, `/.well-known/…`, or a file such as `/favicon.ico`.
+- Not a prefetch or prerender (`Sec-Purpose`, `Purpose`, `X-Purpose`,
+  `X-Moz`).
+- No `DNT: 1` or `Sec-GPC: 1` header.
+- The user agent starts with `Mozilla/` and does not match the bot
+  pattern (crawlers, link previews, uptime checks, headless browsers,
+  `curl` and other scripts).
+
+Navigation inside the app after the first page load happens in the
+browser and fetches data, not a document, so it is **not** a page
+view. Page views count full page loads only.
+
+### What is stored
+
+One row in `page_views` per page view
+(`packages/db/sql/001_schema.sql`):
+
+| Column          | What                                                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| `at`            | When.                                                                                                       |
+| `path`          | The route with groups removed (`/runs/[id]`, so no IDs); the pathname for a 404. Never a query string.      |
+| `referrer_host` | The referring site's host without `www.`; null for none or the same site. Never the full URL.               |
+| `signed_in`     | Whether the visitor was signed in.                                                                          |
+| `tenant_id`     | The signed-in visitor's active tenant; null when signed out.                                                |
+| `device`        | `desktop`, `mobile`, `tablet` or `other`, from the user agent.                                              |
+| `browser`       | Browser family (`Chrome`, `Edge`, `Firefox`, `Safari`, `Opera`, `Samsung Internet`, `Other`).               |
+| `country`       | Two-letter code from the header named by `WERKER_COUNTRY_HEADER` (such as `cf-ipcountry`); null when unset. |
+| `visitor_day`   | sha256 of the day's salt, the IP address and the user agent.                                                |
+
+Not stored: the IP address, the raw user agent, query strings, full
+referrer URLs, or any cookie. No cookie is set for analytics.
+
+**Unique visitors.** `page_view_salt` holds one row: a random salt and
+its UTC day. The first call of `page_view_salt()` on a new UTC day
+overwrites it, so every web process uses the same salt that day and
+the previous day's salt is gone. The web app hashes salt + IP + user
+agent (`visitor_hash`). The same visitor counts once a day; the next
+day's hash differs and cannot be linked to it, and the hash cannot be
+turned back into an IP without the salt. Visitor counts over 30 days
+are therefore visitor-days, and a visitor whose day in the viewer's
+time zone spans two UTC days counts twice.
+
+**Country.** Taken only from the header `WERKER_COUNTRY_HEADER` names
+(`apps/web/src/env.ts`). Set it only when a trusted proxy (such as
+Cloudflare, `cf-ipcountry`) sets that header and strips it from
+clients; otherwise anyone could send it. `XX` and `T1` are dropped.
+
+**Access.** `page_views` and `page_view_salt` belong to the instance,
+not a tenant. The app role has no grant on either table; it writes and
+reads only through `record_page_view`, `page_view_salt`,
+`page_view_overview` and `delete_old_page_views` (SECURITY DEFINER).
+`page_view_overview` returns totals only, and the web app calls it
+only for instance admins (`get_analytics` in
+`apps/web/src/lib/admin.remote.ts`, `require_instance_admin`).
+
+**Retention.** Every worker deletes page views older than 400 days
+every 6 hours (`prune_page_views` in
+`packages/runtime/src/worker.ts`).
+
+### What is shown
+
+Admin → Analytics
+(`apps/web/src/lib/components/admin/analytics-panel.svelte`), instance
+admins only, last 30 days with days in the viewer's time zone: page
+views, average visitors a day, signed-in share and share from other
+sites; page views and visitors per day; and tables of top pages,
+referrers, devices, browsers, signed in or not, and countries (top 100
+of each).
+
+### Tested
+
+- `apps/web/src/lib/server/page-views.test.ts`: user agent
+  classification and bots, which requests are recorded (methods,
+  statuses, paths, fetch metadata, prefetch, DNT and GPC), referrer
+  host, route path, visitor hash, country header.
+- `packages/db/src/page-views.postgres.test.ts` (against a disposable
+  Postgres, `WERKER_CONNECTIONS_PG_TEST=1`, port from
+  `WERKER_PG_TEST_PORT`): salt rotation, the app role cannot read or
+  delete rows, the overview's counts, the 30-day window and the
+  retention delete.
+- By hand on 2026-11-23 under `vite dev` against a throwaway database:
+  curl page loads were recorded with route, referrer host, device,
+  browser and country; a bot, a `DNT` request, a prefetch and an asset
+  were not. Admin → Analytics showed the chart and tables.
 
 ## Telemetry
 
@@ -264,5 +351,5 @@ Planned.
 
 ## Not decided
 
-Trace retention, where telemetry is sent, which signals the
-improvement loop uses first, and how unique visitors are counted.
+Trace retention, where telemetry is sent, and which signals the
+improvement loop uses first.

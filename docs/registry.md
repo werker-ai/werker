@@ -154,6 +154,10 @@ what the connection can do.
 
 - `audit_events`: What people, the system and agents did, written as
   it happens.
+- `page_views`: Visitor analytics: one row per page view, written by
+  the web app; no IP address or cookie.
+- `page_view_salt`: Today's random salt for visitor hashes, replaced
+  each UTC day.
 - `audit_event_entities`: The things each audit event touched.
 - `run_events`: What a run did, written by the worker.
 - `run_usage`: Tokens and cost of a run, written by the worker.

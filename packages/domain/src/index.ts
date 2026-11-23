@@ -141,3 +141,12 @@ export type {
 	AuditLevel,
 	AuditSource,
 } from './audit.ts';
+
+export { page_view_devices } from './analytics.ts';
+
+export type {
+	PageViewCount,
+	PageViewDevice,
+	PageViewInput,
+	VisitorAnalytics,
+} from './analytics.ts';

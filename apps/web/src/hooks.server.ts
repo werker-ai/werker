@@ -1,10 +1,17 @@
 import { auth, db } from '#lib/server/db.js';
 import { dev_sign_in } from '#lib/server/dev-sign-in.js';
+import { record_visit } from '#lib/server/page-views.js';
 import { dev } from '$app/env';
-import type { Handle } from '@sveltejs/kit/hooks';
+import { WERKER_COUNTRY_HEADER } from '$app/env/private';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { current_user } from '@werkerai/core';
 
-export const handle: Handle = async ({ event, resolve }) => {
+const page_view_options = {
+	country_header: WERKER_COUNTRY_HEADER ?? null,
+};
+
+/** Works out the signed-in user for everything after it. */
+const handle_user: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 
 	if (path.startsWith('/api/auth/')) {
@@ -33,3 +40,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	return resolve(event);
 };
+
+/**
+ * Visitor analytics, after the response and not awaited: it never
+ * slows down or fails a request.
+ */
+const handle_page_views: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+
+	record_visit(db, event, response, page_view_options);
+
+	return response;
+};
+
+// In order: the user first, since a page view records whether the
+// visitor was signed in.
+export const handle = sequence(handle_user, handle_page_views);

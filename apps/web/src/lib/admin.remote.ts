@@ -26,6 +26,7 @@ import {
 	read_seal_key,
 	set_sandbox_key,
 	get_usage_overview,
+	get_visitor_analytics,
 	grantable_roles,
 	has_permission,
 	list_members,
@@ -331,6 +332,19 @@ export const get_instance = query(() => {
 
 const count = v.nullable(
 	v.pipe(v.number(), v.integer(), v.minValue(1)),
+);
+
+/**
+ * Visitor analytics for the whole site over the last 30 days, with
+ * days in the viewer's `time_zone`. Instance admins only.
+ */
+export const get_analytics = query(
+	v.pipe(v.string(), v.maxLength(64)),
+	(time_zone) => {
+		instance_admin();
+
+		return get_visitor_analytics(db, time_zone);
+	},
 );
 
 /** Saves the instance's run and sandbox settings. */

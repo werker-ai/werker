@@ -427,7 +427,7 @@ export function follow_runs(
 }
 
 /** A time zone Postgres and the browser both know, else UTC. */
-function known_time_zone(time_zone: string) {
+export function known_time_zone(time_zone: string) {
 	try {
 		return new Intl.DateTimeFormat('en', {
 			timeZone: time_zone,

@@ -9,6 +9,7 @@
 		get_permission_matrix,
 		set_allowed_models,
 	} from '#lib/admin.remote.js';
+	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
@@ -29,6 +30,7 @@
 	import { failure_message } from '#lib/failure-message.js';
 	import {
 		admin_copy,
+		analytics_copy,
 		audit_copy,
 		product,
 		sandboxes_copy,
@@ -74,6 +76,7 @@
 		'usage',
 		'audit',
 		'sandboxes',
+		'analytics',
 	];
 
 	const asked_tab = page.url.searchParams.get('tab') ?? '';
@@ -293,9 +296,11 @@
 	</div>
 
 	<Tabs.Root bind:value={tab} class="gap-4">
-		<Tabs.List>
-			<Tabs.Trigger value="members">{admin_copy.members}</Tabs.Trigger
-			>
+		<!-- Scrolls sideways on a phone rather than widening the page. -->
+		<Tabs.List class="max-w-full justify-start overflow-x-auto">
+			<Tabs.Trigger value="members">
+				{admin_copy.members}
+			</Tabs.Trigger>
 			<Tabs.Trigger value="connections">
 				{admin_copy.connections}
 			</Tabs.Trigger>
@@ -304,9 +309,12 @@
 			<Tabs.Trigger value="usage">{usage_copy.tab}</Tabs.Trigger>
 			<Tabs.Trigger value="audit">{audit_copy.tab}</Tabs.Trigger>
 			{#if instance}
-				<Tabs.Trigger value="sandboxes"
-					>{sandboxes_copy.tab}</Tabs.Trigger
-				>
+				<Tabs.Trigger value="sandboxes">
+					{sandboxes_copy.tab}
+				</Tabs.Trigger>
+				<Tabs.Trigger value="analytics">
+					{analytics_copy.tab}
+				</Tabs.Trigger>
 			{/if}
 		</Tabs.List>
 
@@ -499,6 +507,12 @@
 		{#if instance}
 			<Tabs.Content value="sandboxes">
 				<SandboxSettings settings={instance} />
+			</Tabs.Content>
+
+			<Tabs.Content value="analytics">
+				{#if tab === 'analytics'}
+					<AnalyticsPanel />
+				{/if}
 			</Tabs.Content>
 		{/if}
 	</Tabs.Root>

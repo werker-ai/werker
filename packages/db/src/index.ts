@@ -171,3 +171,10 @@ export {
 	type AuditFilter,
 	type SandboxTime,
 } from './audit.ts';
+
+export {
+	delete_old_page_views,
+	insert_page_view,
+	read_page_view_salt,
+	read_visitor_analytics,
+} from './page-views.ts';

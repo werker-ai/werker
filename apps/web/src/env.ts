@@ -37,6 +37,11 @@ export const variables = defineEnvVars({
 		description:
 			'Install-generated code for creating the first administrator.',
 	},
+	WERKER_COUNTRY_HEADER: {
+		schema: (input) => input?.trim().toLowerCase() || undefined,
+		description:
+			"Visitor analytics: the header a trusted proxy in front of the app sets to the visitor's country, such as cf-ipcountry behind Cloudflare. Unset: no country is recorded.",
+	},
 	POSTGRES_PORT: {
 		schema: (input) => input || '54329',
 		description:

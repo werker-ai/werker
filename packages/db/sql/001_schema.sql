@@ -1151,3 +1151,148 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 REVOKE ALL ON FUNCTION list_instance_audit_events(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION list_instance_audit_events(integer) TO werker_app;
+
+-- Visitor analytics: one row per page view of the web app, written by
+-- its server hook (apps/web/src/lib/server/page-views.ts). Never an IP
+-- address, a query string, a full referrer URL or the raw user agent.
+-- Rows belong to the instance, not a tenant: the app role writes and
+-- reads them only through the functions below (instance admins only,
+-- checked by the web app), and cannot select them directly.
+CREATE TABLE page_views (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  -- The route (`/runs/[id]`), or the pathname of a page not found.
+  path text NOT NULL CHECK (path LIKE '/%' AND length(path) <= 300),
+  -- The referring site's host only; null for none or the same site.
+  referrer_host text CHECK (btrim(referrer_host) <> '' AND length(referrer_host) <= 253),
+  signed_in boolean NOT NULL,
+  -- The signed-in visitor's tenant; null when signed out.
+  tenant_id uuid REFERENCES auth.organization(id) ON DELETE SET NULL,
+  device text NOT NULL CHECK (device IN ('desktop', 'mobile', 'tablet', 'other')),
+  -- Browser family from the user agent, such as `Firefox`.
+  browser text NOT NULL CHECK (btrim(browser) <> '' AND length(browser) <= 32),
+  -- Two-letter code from a trusted proxy's header; null without one.
+  country text CHECK (country ~ '^[A-Z]{2}$'),
+  -- sha256 (hex) of the day's salt, the IP address and the user agent:
+  -- one visitor counts once a day and cannot be followed across days.
+  visitor_day text NOT NULL CHECK (visitor_day ~ '^[0-9a-f]{64}$')
+);
+CREATE INDEX page_views_at ON page_views(at);
+ALTER TABLE page_views ENABLE ROW LEVEL SECURITY;
+
+-- The salt for today's visitor hashes: one row, replaced with a new
+-- random value on the first page view of each UTC day, so yesterday's
+-- hashes cannot be recomputed. The app role cannot read it directly.
+CREATE TABLE page_view_salt (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  day date NOT NULL,
+  salt text NOT NULL
+);
+ALTER TABLE page_view_salt ENABLE ROW LEVEL SECURITY;
+
+-- Today's salt (UTC), made on first use each day. Concurrent callers
+-- on a new day all get the one that was written first.
+CREATE FUNCTION page_view_salt()
+RETURNS TABLE (day date, salt text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+#variable_conflict use_column
+DECLARE
+  today date := (now() AT TIME ZONE 'UTC')::date;
+BEGIN
+  INSERT INTO page_view_salt AS s (day, salt)
+  VALUES (today, encode(sha256(convert_to(
+    gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8')), 'hex'))
+  ON CONFLICT (id) DO UPDATE SET day = EXCLUDED.day, salt = EXCLUDED.salt
+    WHERE s.day <> EXCLUDED.day;
+
+  RETURN QUERY SELECT s.day, s.salt FROM page_view_salt s;
+END
+$$;
+REVOKE ALL ON FUNCTION page_view_salt() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION page_view_salt() TO werker_app;
+
+CREATE FUNCTION record_page_view(page jsonb)
+RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  INSERT INTO page_views
+    (path, referrer_host, signed_in, tenant_id, device, browser, country,
+     visitor_day)
+  VALUES (
+    page->>'path', page->>'referrer_host', (page->>'signed_in')::boolean,
+    (page->>'tenant_id')::uuid, page->>'device', page->>'browser',
+    page->>'country', page->>'visitor_day');
+$$;
+REVOKE ALL ON FUNCTION record_page_view(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION record_page_view(jsonb) TO werker_app;
+
+-- Totals for the last 30 days in `time_zone`: views and visitors per
+-- day, and the top values of each column. A visitor is counted once
+-- per (UTC) day, so `visitors` over 30 days adds up visitor-days.
+CREATE FUNCTION page_view_overview(time_zone text)
+RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH first_day AS (
+    SELECT (now() AT TIME ZONE time_zone)::date - 29 AS day
+  ), recent AS (
+    SELECT p.* FROM page_views p, first_day f
+    WHERE p.at >= f.day::timestamp AT TIME ZONE time_zone
+  ), days AS (
+    SELECT d.day::date AS day
+    FROM first_day f,
+         generate_series(f.day, f.day + 29, interval '1 day') AS d(day)
+  ), per_day AS (
+    SELECT d.day, count(r.id)::int AS views,
+           count(DISTINCT r.visitor_day)::int AS visitors
+    FROM days d
+    LEFT JOIN recent r ON (r.at AT TIME ZONE time_zone)::date = d.day
+    GROUP BY d.day
+  ), dims AS (
+    SELECT 'pages' AS dim, path AS name, visitor_day FROM recent
+    UNION ALL SELECT 'referrers', referrer_host, visitor_day
+      FROM recent WHERE referrer_host IS NOT NULL
+    UNION ALL SELECT 'devices', device, visitor_day FROM recent
+    UNION ALL SELECT 'browsers', browser, visitor_day FROM recent
+    UNION ALL SELECT 'countries', country, visitor_day
+      FROM recent WHERE country IS NOT NULL
+    UNION ALL SELECT 'signed_in',
+      CASE WHEN signed_in THEN 'signed_in' ELSE 'anonymous' END,
+      visitor_day FROM recent
+  ), counted AS (
+    SELECT dim, name, count(*)::int AS views,
+           count(DISTINCT visitor_day)::int AS visitors,
+           row_number() OVER (
+             PARTITION BY dim ORDER BY count(*) DESC, name) AS rank
+    FROM dims GROUP BY dim, name
+  ), lists AS (
+    SELECT dim, jsonb_agg(jsonb_build_object(
+             'name', name, 'views', views, 'visitors', visitors)
+             ORDER BY rank) AS list
+    FROM counted WHERE rank <= 100 GROUP BY dim
+  )
+  SELECT jsonb_build_object(
+    'pages', '[]'::jsonb, 'referrers', '[]'::jsonb, 'devices', '[]'::jsonb,
+    'browsers', '[]'::jsonb, 'countries', '[]'::jsonb, 'signed_in', '[]'::jsonb)
+    || coalesce((SELECT jsonb_object_agg(dim, list) FROM lists), '{}'::jsonb)
+    || jsonb_build_object('days', (
+      SELECT jsonb_agg(jsonb_build_object(
+               'date', to_char(day, 'YYYY-MM-DD'),
+               'views', views, 'visitors', visitors) ORDER BY day)
+      FROM per_day));
+$$;
+REVOKE ALL ON FUNCTION page_view_overview(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION page_view_overview(text) TO werker_app;
+
+-- Deletes page views older than `keep_days` days; returns how many.
+-- The worker calls it (packages/runtime/src/worker.ts).
+CREATE FUNCTION delete_old_page_views(keep_days integer)
+RETURNS integer
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  WITH gone AS (
+    DELETE FROM page_views
+    WHERE at < now() - make_interval(days => greatest(keep_days, 1))
+    RETURNING 1
+  )
+  SELECT count(*)::int FROM gone;
+$$;
+REVOKE ALL ON FUNCTION delete_old_page_views(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION delete_old_page_views(integer) TO werker_app;

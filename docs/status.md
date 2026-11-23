@@ -127,6 +127,9 @@ validate this first-use experience.
   ([audit log](observability.md#audit-log)). Seen recording real runs
   on Daytona on 2026-11-23.
 - **Files page:** every file runs kept, across runs (`/files`).
+- **Visitor analytics:** page views without IP addresses or cookies,
+  shown to instance admins in Admin → Analytics
+  ([visitor analytics](observability.md#visitor-analytics)).
 - **Structured workflow events:** the run page follows steps from
   `run_events.data`, not from event text
   ([what is live](database-and-events.md#what-is-live-in-the-web-app)).

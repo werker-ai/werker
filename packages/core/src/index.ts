@@ -155,3 +155,9 @@ export {
 	type ScriptRunAction,
 	type UserAction,
 } from './audit.ts';
+
+export {
+	get_visitor_analytics,
+	page_view_salt,
+	record_page_view,
+} from './analytics.ts';

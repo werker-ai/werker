@@ -445,6 +445,27 @@ export const record_tables = {
 			'data',
 		],
 	},
+	page_views: {
+		reason:
+			'Visitor analytics: one row per page view, written by the web app; no IP address or cookie.',
+		columns: [
+			'id',
+			'at',
+			'path',
+			'referrer_host',
+			'signed_in',
+			'tenant_id',
+			'device',
+			'browser',
+			'country',
+			'visitor_day',
+		],
+	},
+	page_view_salt: {
+		reason:
+			"Today's random salt for visitor hashes, replaced each UTC day.",
+		columns: ['id', 'day', 'salt'],
+	},
 	audit_event_entities: {
 		reason: 'The things each audit event touched.',
 		columns: [
