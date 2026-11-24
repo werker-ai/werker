@@ -1,4 +1,5 @@
 import { Daytona } from '@daytona/sdk';
+import { until_aborted } from './sandbox-abort.ts';
 import {
 	max_output_bytes,
 	read_file_result,
@@ -11,7 +12,7 @@ import type {
 	SandboxHost,
 	SandboxSettings,
 	ShellResult,
-} from './sandbox.ts';
+} from './sandbox-types.ts';
 
 /** What the adapter uses of one Daytona sandbox. */
 type RemoteSandbox = {
@@ -142,27 +143,6 @@ function unwrap(reply: {
 			(cut ? `\n[output cut at ${max_output_bytes} bytes]` : ''),
 		exit_code: Number(code),
 	};
-}
-
-/**
- * Rejects when `signal` aborts. Daytona has no cancel for a command, so
- * the command itself runs on in the sandbox until that is deleted.
- */
-function until_aborted<Value>(
-	work: Promise<Value>,
-	signal: AbortSignal | undefined,
-) {
-	if (!signal) return work;
-	signal.throwIfAborted();
-
-	return new Promise<Value>((resolve, reject) => {
-		const stop = () => reject(signal.reason);
-
-		signal.addEventListener('abort', stop, { once: true });
-		work
-			.then(resolve, reject)
-			.finally(() => signal.removeEventListener('abort', stop));
-	});
 }
 
 /**

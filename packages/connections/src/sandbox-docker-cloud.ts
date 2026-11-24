@@ -1,5 +1,6 @@
 import { docker_cloud_size, type JsonValue } from '@werkerai/domain';
 import * as v from 'valibot';
+import { until_aborted } from './sandbox-abort.ts';
 import {
 	check_file_result,
 	check_file_script,
@@ -11,7 +12,7 @@ import type {
 	SandboxHost,
 	SandboxSettings,
 	ShellResult,
-} from './sandbox.ts';
+} from './sandbox-types.ts';
 
 /** Where a Docker access token is exchanged for an API token. */
 const token_url = 'https://hub.docker.com/v2/auth/token';
@@ -263,24 +264,6 @@ const wrapper = [
 ].join('\n');
 
 const decode = (value: string) => Buffer.from(value, 'base64');
-
-/** Rejects when `signal` aborts; the work itself goes on. */
-function until_aborted<Value>(
-	work: Promise<Value>,
-	signal: AbortSignal | undefined,
-) {
-	if (!signal) return work;
-	signal.throwIfAborted();
-
-	return new Promise<Value>((resolve, reject) => {
-		const stop = () => reject(signal.reason);
-
-		signal.addEventListener('abort', stop, { once: true });
-		work
-			.then(resolve, reject)
-			.finally(() => signal.removeEventListener('abort', stop));
-	});
-}
 
 /** Headers for a call with this token, and a JSON body when there is one. */
 function headers_for(

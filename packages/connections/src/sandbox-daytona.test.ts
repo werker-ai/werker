@@ -4,7 +4,7 @@ import {
 	daytona_adapter,
 	type DaytonaClient,
 } from './sandbox-daytona.ts';
-import type { SandboxSettings } from './sandbox.ts';
+import type { SandboxSettings } from './sandbox-types.ts';
 
 type Remote = Awaited<ReturnType<DaytonaClient['get']>>;
 

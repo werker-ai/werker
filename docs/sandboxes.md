@@ -144,10 +144,11 @@ value of at least 1024 on this 4-CPU host.
 
 ## What's built: Docker with gVisor
 
-- **Adapter** `docker-gvisor` (`packages/connections/src/sandbox.ts`):
-  drives the Docker CLI against the connection's base URL
-  (`ssh://user@host`, or a forwarded `unix://` socket). The child
-  process gets only `PATH`, `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
+- **Adapter** `docker-gvisor`
+  (`packages/connections/src/sandbox-docker-gvisor.ts`): drives the
+  Docker CLI against the connection's base URL (`ssh://user@host`, or
+  a forwarded `unix://` socket). The child process gets only `PATH`,
+  `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
 - **One sandbox per run:** a container named `werker-run-<run id>`,
   `--runtime=runsc`, working directory `/work`, created on the run's
   first command. A restarted worker finds it by name and reuses it.
