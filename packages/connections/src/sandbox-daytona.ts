@@ -229,6 +229,171 @@ async function remove_run(client: DaytonaClient, run_id: string) {
 	);
 }
 
+type OpenInput = Parameters<SandboxAdapter['open']>[0];
+
+/**
+ * Creates the run's sandbox. When another claim of the run created it
+ * first, that one is the run's sandbox.
+ */
+function create_remote(
+	client: DaytonaClient,
+	{ run_id, tenant_id, settings }: OpenInput,
+) {
+	return client
+		.create(
+			{
+				name: sandbox_name(run_id),
+				image: settings.image,
+				labels: {
+					[scope_label]: prefix,
+					[run_label]: run_id,
+					[tenant_label]: tenant_id,
+				},
+				envVars: { WERKER_RUN_ID: run_id },
+				autoStopInterval: 0,
+				...resources(settings),
+				...network(settings),
+			},
+			{ timeout: create_timeout_seconds },
+		)
+		.catch(async (cause: unknown) => {
+			const existing =
+				failure_status(cause) === 409
+					? await find(client, run_id)
+					: null;
+
+			if (!existing) throw cause;
+
+			return existing;
+		});
+}
+
+/**
+ * The run's sandbox, running and with /work: the one found, started
+ * if it was stopped, or a new one.
+ */
+async function ensure_running(
+	client: DaytonaClient,
+	input: OpenInput,
+) {
+	const { run_id, on_change } = input;
+	const found = await find(client, run_id);
+
+	if (found && found.state !== 'started') {
+		await found.start(start_timeout_seconds);
+		on_change?.('started');
+	}
+
+	const remote = found ?? (await create_remote(client, input));
+
+	if (!found) on_change?.('created');
+
+	const made = await remote.process.executeCommand('mkdir -p /work');
+
+	if (made.exitCode !== 0) {
+		throw new Error(
+			`sandbox create failed: /work: ${made.result.trim()}`,
+		);
+	}
+
+	return remote;
+}
+
+/** One run's sandbox, made or started by its first command. */
+function open_sandbox(
+	client_for: (host: SandboxHost) => DaytonaClient,
+	input: OpenInput,
+): Sandbox {
+	const { host, run_id, on_change } = input;
+	let ready: Promise<RemoteSandbox> | undefined;
+
+	const ensure = async () => ensure_running(client_for(host), input);
+
+	const run = async (command: string, signal?: AbortSignal) => {
+		ready ??= ensure().catch((cause: unknown) => {
+			ready = undefined;
+			throw cause;
+		});
+
+		const remote = await until_aborted(ready, signal);
+
+		return unwrap(
+			await until_aborted(
+				remote.process.executeCommand(
+					wrap(command),
+					'/work',
+					undefined,
+					0,
+				),
+				signal,
+			),
+		);
+	};
+
+	return {
+		name: sandbox_name(run_id),
+		// No gateway holds grants for a Daytona sandbox.
+		async refresh_grant() {},
+		shell: run,
+		async read_file(path, max_bytes) {
+			return read_file_result(
+				path,
+				max_bytes,
+				await run(
+					`sh -c ${quote(read_file_script)} sh ${quote(path)} ${max_bytes}`,
+				),
+			);
+		},
+		async stop() {
+			// A sandbox never created has nothing to stop.
+			if (!ready) return;
+
+			const remote = await ready;
+
+			ready = undefined;
+			await remote.stop();
+			on_change?.('stopped');
+		},
+		async destroy() {
+			await ready?.catch(() => {});
+
+			if (await remove_run(client_for(host), run_id))
+				on_change?.('deleted');
+		},
+	};
+}
+
+/** This install's sandboxes on Daytona, by run and tenant. */
+async function listed_runs(client: DaytonaClient) {
+	const sandboxes: {
+		run_id: string;
+		tenant_id: string;
+		name: string;
+	}[] = [];
+
+	for await (const remote of client.list({
+		labels: { [scope_label]: prefix },
+	})) {
+		const run_id = remote.labels[run_label];
+		const tenant_id = remote.labels[tenant_label];
+
+		if (run_id && tenant_id && !is_gone(remote))
+			sandboxes.push({ run_id, tenant_id, name: remote.name });
+	}
+
+	return sandboxes;
+}
+
+/** Asks Daytona for the first sandbox it lists, which needs a working key. */
+async function check_key(client: DaytonaClient) {
+	const listed = client
+		.list({ labels: { [scope_label]: prefix } })
+		[Symbol.asyncIterator]();
+
+	await listed.next();
+	await listed.return?.();
+}
+
 /**
  * Daytona (hosted): each run gets its own Daytona sandbox, named after
  * the run so a restarted worker finds it again. It never stops on its
@@ -262,138 +427,13 @@ export function daytona_adapter(
 	return {
 		key_references: false,
 
-		open({ host, run_id, tenant_id, settings, on_change }) {
-			const name = sandbox_name(run_id);
-			let ready: Promise<RemoteSandbox> | undefined;
-
-			const ensure = async () => {
-				const client = client_for(host);
-				let remote = await find(client, run_id);
-
-				if (remote && remote.state !== 'started') {
-					await remote.start(start_timeout_seconds);
-					on_change?.('started');
-				}
-
-				const found = remote !== null;
-
-				remote ??= await client
-					.create(
-						{
-							name,
-							image: settings.image,
-							labels: {
-								[scope_label]: prefix,
-								[run_label]: run_id,
-								[tenant_label]: tenant_id,
-							},
-							envVars: { WERKER_RUN_ID: run_id },
-							autoStopInterval: 0,
-							...resources(settings),
-							...network(settings),
-						},
-						{ timeout: create_timeout_seconds },
-					)
-					.catch(async (cause: unknown) => {
-						// Another claim of this run created it first.
-						const existing =
-							failure_status(cause) === 409
-								? await find(client, run_id)
-								: null;
-
-						if (!existing) throw cause;
-
-						return existing;
-					});
-
-				if (!found) on_change?.('created');
-
-				const made =
-					await remote.process.executeCommand('mkdir -p /work');
-
-				if (made.exitCode !== 0) {
-					throw new Error(
-						`sandbox create failed: /work: ${made.result.trim()}`,
-					);
-				}
-
-				return remote;
-			};
-
-			const run = async (command: string, signal?: AbortSignal) => {
-				ready ??= ensure().catch((cause: unknown) => {
-					ready = undefined;
-					throw cause;
-				});
-
-				const remote = await until_aborted(ready, signal);
-
-				return unwrap(
-					await until_aborted(
-						remote.process.executeCommand(
-							wrap(command),
-							'/work',
-							undefined,
-							0,
-						),
-						signal,
-					),
-				);
-			};
-
-			const sandbox: Sandbox = {
-				name,
-				// No gateway holds grants for a Daytona sandbox.
-				async refresh_grant() {},
-				shell: run,
-				async read_file(path, max_bytes) {
-					return read_file_result(
-						path,
-						max_bytes,
-						await run(
-							`sh -c ${quote(read_file_script)} sh ${quote(path)} ${max_bytes}`,
-						),
-					);
-				},
-				async stop() {
-					// A sandbox never created has nothing to stop.
-					if (!ready) return;
-
-					const remote = await ready;
-
-					ready = undefined;
-					await remote.stop();
-					on_change?.('stopped');
-				},
-				async destroy() {
-					await ready?.catch(() => {});
-
-					if (await remove_run(client_for(host), run_id))
-						on_change?.('deleted');
-				},
-			};
-
-			return sandbox;
-		},
+		open: (input) => open_sandbox(client_for, input),
 
 		async list(host) {
-			const sandboxes: {
-				run_id: string;
-				tenant_id: string;
-				name: string;
-			}[] = [];
-
-			for await (const remote of client_for(host).list({
-				labels: { [scope_label]: prefix },
-			})) {
-				const run_id = remote.labels[run_label];
-				const tenant_id = remote.labels[tenant_label];
-
-				if (run_id && tenant_id && !is_gone(remote))
-					sandboxes.push({ run_id, tenant_id, name: remote.name });
-			}
-
-			return { sandboxes, grants: [] };
+			return {
+				sandboxes: await listed_runs(client_for(host)),
+				grants: [],
+			};
 		},
 
 		async remove(host, run_id) {
@@ -402,12 +442,7 @@ export function daytona_adapter(
 
 		/** Daytona has no host to size: this only checks the key works. */
 		async info(host) {
-			const listed = client_for(host)
-				.list({ labels: { [scope_label]: prefix } })
-				[Symbol.asyncIterator]();
-
-			await listed.next();
-			await listed.return?.();
+			await check_key(client_for(host));
 
 			return { cpus: null, memory_mb: null };
 		},

@@ -303,3 +303,284 @@ test('a sandbox Daytona is still deleting is neither listed for the sweep nor us
 	await adapter.remove(host, 'run-1');
 	expect(remotes.size).toBe(1);
 });
+
+const conflict = () =>
+	Object.assign(new Error('exists'), { statusCode: 409 });
+
+/** Opens a run's sandbox and records what it says changed. */
+function open_recording(client: DaytonaClient, run_id = 'run-1') {
+	const changes: string[] = [];
+
+	const sandbox = daytona_adapter(() => client).open({
+		host,
+		run_id,
+		tenant_id: 'tenant',
+		settings,
+		grant: null,
+		on_change: (change) => changes.push(change),
+	});
+
+	return { sandbox, changes };
+}
+
+test('the sandbox is named after the run and takes no key references', () => {
+	const { client } = fake_daytona();
+	const adapter = daytona_adapter(() => client);
+
+	expect(adapter.key_references).toBe(false);
+	expect(open(client, 'run-1').name).toBe('werker-run-run-1');
+	// Nothing is asked of Daytona until the first command.
+	expect(client.get).not.toHaveBeenCalled();
+});
+
+test('the create request is exactly the run’s name, image, labels, limits and timeout', async () => {
+	const { client } = fake_daytona();
+
+	await open(client, 'run-1').shell('true');
+
+	expect(client.create.mock.calls).toEqual([
+		[
+			{
+				name: 'werker-run-run-1',
+				image: 'node:22-alpine',
+				labels: {
+					'werker.scope': 'werker',
+					'werker.run': 'run-1',
+					'werker.tenant': 'tenant',
+				},
+				envVars: { WERKER_RUN_ID: 'run-1' },
+				autoStopInterval: 0,
+				networkBlockAll: true,
+			},
+			{ timeout: 600 },
+		],
+	]);
+});
+
+test('commands run in /work with no time limit, after /work is made with no directory', async () => {
+	const { client, remotes } = fake_daytona();
+	const calls: unknown[][] = [];
+	const create = client.create.getMockImplementation();
+
+	client.create.mockImplementationOnce(async (params, options) => {
+		const remote = await create!(params, options);
+		const { process } = remote;
+
+		remote.process = {
+			async executeCommand(...args) {
+				calls.push(args);
+
+				return process.executeCommand(...args);
+			},
+		};
+
+		return remote;
+	});
+
+	const sandbox = open(client, 'run-1');
+
+	await sandbox.shell('true');
+
+	expect(remotes.size).toBe(1);
+	expect(calls).toEqual([
+		['mkdir -p /work'],
+		[
+			expect.stringMatching(/^sh -c 'echo \S+ \| base64 -d \| sh'$/),
+			'/work',
+			undefined,
+			0,
+		],
+	]);
+});
+
+test('a stopped sandbox is started with a two-minute limit', async () => {
+	const { client, remotes } = fake_daytona();
+
+	await open(client, 'run-1').shell('true');
+
+	const remote = remotes.get('werker-run-run-1')!;
+	const start = vi.spyOn(remote, 'start');
+
+	await remote.stop();
+	await open(client, 'run-1').shell('true');
+
+	expect(start.mock.calls).toEqual([[120]]);
+});
+
+test('a sandbox another claim of the run created first is used, and reported created', async () => {
+	const { client } = fake_daytona();
+	const create = client.create.getMockImplementation();
+
+	client.create.mockImplementationOnce(async (params, options) => {
+		await create!(params, options);
+		throw conflict();
+	});
+
+	const { sandbox, changes } = open_recording(client);
+
+	expect(await sandbox.shell('echo hi')).toEqual({
+		stdout: 'hi\n',
+		stderr: '',
+		exit_code: 0,
+	});
+	expect(client.create).toHaveBeenCalledOnce();
+	expect(changes).toEqual(['created']);
+});
+
+test('a failed create is thrown as it is, reports nothing, and the next command tries again', async () => {
+	const { client, commands } = fake_daytona();
+	const refused = new Error('quota');
+
+	client.create
+		.mockRejectedValueOnce(refused)
+		// A conflict with no sandbox to find is a failure too.
+		.mockRejectedValueOnce(conflict());
+
+	const { sandbox, changes } = open_recording(client);
+
+	await expect(sandbox.shell('true')).rejects.toBe(refused);
+	await expect(sandbox.shell('true')).rejects.toThrow('exists');
+	expect(changes).toEqual([]);
+	expect(commands).toEqual([]);
+
+	expect((await sandbox.shell('true')).exit_code).toBe(0);
+	expect(client.create).toHaveBeenCalledTimes(3);
+	expect(changes).toEqual(['created']);
+});
+
+test('a sandbox whose /work cannot be made fails after it is reported created', async () => {
+	const { client } = fake_daytona();
+	const create = client.create.getMockImplementation();
+
+	client.create.mockImplementationOnce(async (params, options) => {
+		const remote = await create!(params, options);
+
+		remote.process.executeCommand = async () => ({
+			exitCode: 1,
+			result: ' read-only file system\n',
+		});
+
+		return remote;
+	});
+
+	const { sandbox, changes } = open_recording(client);
+
+	await expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox create failed: /work: read-only file system',
+	);
+	expect(changes).toEqual(['created']);
+
+	// The sandbox is found the next time, so it is not created again.
+	await expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox create failed',
+	);
+	expect(client.create).toHaveBeenCalledOnce();
+	expect(changes).toEqual(['created']);
+});
+
+test('reading a file runs the read script with the path as an argument and reports a refusal', async () => {
+	const { client, commands } = fake_daytona();
+	const sandbox = open(client, 'run-1');
+
+	await expect(
+		sandbox.read_file("no such 'file'.txt", 10),
+	).rejects.toThrow("no such 'file'.txt does not exist.");
+	expect(commands).toHaveLength(2);
+	expect(commands[1]).not.toContain('no such');
+});
+
+test('a reply the wrapper never finished is returned as the error', async () => {
+	const { client } = fake_daytona();
+	const create = client.create.getMockImplementation();
+
+	client.create.mockImplementationOnce(async (params, options) => {
+		const remote = await create!(params, options);
+
+		remote.process.executeCommand = async (_command, cwd) =>
+			cwd
+				? { exitCode: 0, result: 'killed' }
+				: { exitCode: 0, result: '' };
+
+		return remote;
+	});
+
+	expect(await open(client, 'run-1').shell('true')).toEqual({
+		stdout: '',
+		stderr: 'killed',
+		exit_code: 1,
+	});
+});
+
+test('one client is built per key and kept while the key is the same', async () => {
+	const { client } = fake_daytona();
+	const connect = vi.fn(() => client);
+	const adapter = daytona_adapter(connect);
+
+	await adapter.info(host);
+	await adapter.list(host);
+	await adapter.remove(host, 'run-1');
+	expect(connect.mock.calls).toEqual([['key']]);
+
+	await adapter.info({ ...host, key: 'other' });
+	expect(connect.mock.calls).toEqual([['key'], ['other']]);
+});
+
+test('without a key a command fails with the reason and can be retried', async () => {
+	const { client } = fake_daytona();
+
+	const sandbox = daytona_adapter(() => client).open({
+		host: { base_url: host.base_url, key: null },
+		run_id: 'run-1',
+		tenant_id: 'tenant',
+		settings,
+		grant: null,
+	});
+
+	await expect(sandbox.shell('true')).rejects.toThrow(
+		'Daytona needs an API key: add one in Admin → Sandboxes.',
+	);
+	await expect(sandbox.destroy()).rejects.toThrow(/API key/);
+});
+
+test('the sweep asks for this install’s sandboxes and skips ones without a run or tenant', async () => {
+	const { client, remotes } = fake_daytona();
+	const list = vi.spyOn(client, 'list');
+
+	await open(client, 'run-1').shell('true');
+
+	const remote = remotes.get('werker-run-run-1')!;
+
+	remotes.set('stray', { ...remote, name: 'stray', labels: {} });
+	remotes.set('no-tenant', {
+		...remote,
+		name: 'no-tenant',
+		labels: { 'werker.run': 'run-9' },
+	});
+
+	const adapter = daytona_adapter(() => client);
+
+	expect((await adapter.list(host)).sandboxes).toEqual([
+		{
+			run_id: 'run-1',
+			tenant_id: 'tenant',
+			name: 'werker-run-run-1',
+		},
+	]);
+	await adapter.info(host);
+	expect(list.mock.calls).toEqual([
+		[{ labels: { 'werker.scope': 'werker' } }],
+		[{ labels: { 'werker.scope': 'werker' } }],
+	]);
+});
+
+test('destroy waits for a create in progress, then deletes what it made', async () => {
+	const { client, remotes } = fake_daytona();
+	const { sandbox, changes } = open_recording(client);
+	const running = sandbox.shell('true');
+
+	await sandbox.destroy();
+	await running;
+
+	expect(remotes.size).toBe(0);
+	expect(changes).toEqual(['created', 'deleted']);
+});

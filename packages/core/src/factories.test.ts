@@ -1,8 +1,12 @@
 import {
+	archive_factory_thread,
 	create_factory,
 	create_factory_thread,
 	get_factory,
+	get_factory_thread,
+	list_factory_threads,
 	send_factory_message,
+	set_factory_settings,
 	update_factory_member,
 } from '@werkerai/core';
 import type { Db } from '@werkerai/db';
@@ -95,4 +99,68 @@ test('rejects malformed identifiers and empty messages', async () => {
 			idempotency_key: 'key',
 		}),
 	).rejects.toThrow('message needs');
+});
+
+test('thread reads and changes with malformed identifiers return nothing before database access', async () => {
+	await expect(
+		list_factory_threads(db, 'tenant', 'bad'),
+	).resolves.toEqual([]);
+	await expect(
+		get_factory_thread(db, 'tenant', agent_id, 'bad'),
+	).resolves.toBeUndefined();
+	await expect(
+		archive_factory_thread(db, 'tenant', 'bad', agent_id),
+	).resolves.toBe(false);
+	expect(() =>
+		create_factory_thread(db, 'tenant', agent_id, { subject: '  ' }),
+	).toThrow('A thread needs a subject.');
+});
+
+test('a message needs valid recipients and a short idempotency key', async () => {
+	const input = {
+		recipient_agent_ids: [agent_id],
+		content: 'Hello',
+		idempotency_key: 'key',
+	};
+
+	for (const change of [
+		{ recipient_agent_ids: [] },
+		{ recipient_agent_ids: [agent_id, 'bad'] },
+		{ content: '  ' },
+		{ idempotency_key: ' ' },
+		{ idempotency_key: 'k'.repeat(201) },
+	]) {
+		await expect(
+			send_factory_message(db, 'tenant', agent_id, agent_id, {
+				...input,
+				...change,
+			}),
+		).rejects.toThrow(
+			'A message needs a thread, at least one recipient, content and an idempotency key.',
+		);
+	}
+});
+
+test('factory settings are checked before database access', async () => {
+	const settings = {
+		conversation_prompt: '',
+		turn_limit: null,
+		listen: false,
+	};
+
+	expect(() =>
+		set_factory_settings(db, 'tenant', agent_id, {
+			...settings,
+			turn_limit: 0,
+		}),
+	).toThrow('The turn limit must be a whole number above 0.');
+	expect(() =>
+		set_factory_settings(db, 'tenant', agent_id, {
+			...settings,
+			conversation_prompt: 'x'.repeat(20001),
+		}),
+	).toThrow('The conversation prompt is too long.');
+	await expect(
+		set_factory_settings(db, 'tenant', 'bad', settings),
+	).resolves.toBe(false);
 });

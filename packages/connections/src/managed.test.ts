@@ -313,3 +313,260 @@ test('model checks use listing or a small classifier request and mask failures',
 	expect(failure.ok).toBe(false);
 	expect(JSON.stringify(failure)).not.toContain(key);
 });
+
+const failed_check = {
+	ok: false,
+	message:
+		'Connection check failed. Check the endpoint, credentials and access permissions.',
+};
+
+test('a model connection with no credential is refused without a request', async () => {
+	const fetch_mock = vi.fn();
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	for (const adapter of ['openai', 'anthropic', 'typesafe']) {
+		expect(await check_connection({ adapter, config: {} })).toEqual({
+			ok: false,
+			message: 'A credential is required.',
+		});
+	}
+
+	expect(fetch_mock).not.toHaveBeenCalled();
+});
+
+test('a connection whose settings are invalid fails the check without a request', async () => {
+	const fetch_mock = vi.fn();
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	expect(
+		await check_connection({ adapter: 'unknown', key, config: {} }),
+	).toEqual(failed_check);
+	expect(
+		await check_connection({ ...http, base_url: 'file:///tmp' }),
+	).toEqual(failed_check);
+	// An HTTP connection needs its credential unless it says it has none.
+	expect(
+		await check_connection({
+			adapter: 'http',
+			base_url: http.base_url,
+			config: {},
+		}),
+	).toEqual(failed_check);
+	expect(fetch_mock).not.toHaveBeenCalled();
+});
+
+test('a model adapter with a key check asks the provider once whether it takes the key', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockResolvedValueOnce(json({ data: [] }))
+		.mockResolvedValueOnce(new Response(key, { status: 401 }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	const anthropic = { adapter: 'anthropic', key, config: {} };
+
+	expect(await check_connection(anthropic)).toEqual({
+		ok: true,
+		message: 'Connection check succeeded.',
+	});
+	expect(String(fetch_mock.mock.calls[0]?.[0])).toBe(
+		'https://api.anthropic.com/v1/models?limit=1',
+	);
+	expect(await check_connection(anthropic)).toEqual(failed_check);
+	expect(fetch_mock).toHaveBeenCalledTimes(2);
+});
+
+test('a model listing that fails, fails the check', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValue(new Response(key, { status: 401 })),
+	);
+
+	expect(
+		await check_connection({ adapter: 'openai', key, config: {} }),
+	).toEqual(failed_check);
+});
+
+test('a classifier check that does not finish reports the model check failed', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockResolvedValue(new Response(key, { status: 401 }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	const checked = await check_connection({
+		adapter: 'typesafe',
+		key,
+		config: {},
+	});
+
+	expect(checked).toEqual({
+		ok: false,
+		message:
+			'The model connection check failed. Check the endpoint and credentials.',
+	});
+	expect(fetch_mock).toHaveBeenCalledOnce();
+});
+
+test('the caller’s signal reaches model, GitHub and HTTP check requests', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockImplementation(async () => json({ data: [] }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	const stopped = new AbortController();
+
+	stopped.abort();
+
+	for (const connection of [
+		{ adapter: 'openai', key, config: {} },
+		{ adapter: 'anthropic', key, config: {} },
+		github,
+		http,
+	]) {
+		await check_connection(connection, stopped.signal);
+		await check_connection(connection);
+	}
+
+	expect(
+		fetch_mock.mock.calls.map((call) => call[1].signal.aborted),
+	).toEqual([
+		true,
+		false,
+		true,
+		false,
+		// GitHub: the user, then the selected repository.
+		true,
+		true,
+		false,
+		false,
+		true,
+		false,
+	]);
+});
+
+test('a GitHub check stops at the first request that fails', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockResolvedValue(new Response(null, { status: 404 }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	expect(await check_connection(github)).toEqual(failed_check);
+	expect(fetch_mock).toHaveBeenCalledOnce();
+
+	fetch_mock
+		.mockReset()
+		.mockImplementation(async () => json({ login: 'someone' }));
+
+	expect(
+		await check_connection({
+			...github,
+			config: { repositories: ['owner/one', 'owner/two'] },
+		}),
+	).toEqual({ ok: true, message: 'Connection check succeeded.' });
+	expect(
+		fetch_mock.mock.calls.map((call) => [
+			call[1].method,
+			String(call[0]),
+		]),
+	).toEqual([
+		['GET', 'https://api.github.com/user'],
+		['GET', 'https://api.github.com/repos/owner/one'],
+		['GET', 'https://api.github.com/repos/owner/two'],
+	]);
+
+	fetch_mock.mockClear();
+	await check_connection({ ...github, config: {} });
+	expect(fetch_mock).toHaveBeenCalledOnce();
+});
+
+test('a registry service with no GET check is checked with the request it names', async () => {
+	const fetch_mock = vi.fn().mockResolvedValue(json({ data: [] }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	expect(
+		await check_connection({
+			adapter: 'http',
+			base_url: 'https://kagi.com/api/v1',
+			key,
+			// The service's request wins over a check path.
+			config: { service: 'kagi', check_path: '/ignored' },
+		}),
+	).toEqual({
+		ok: true,
+		message:
+			'HTTP endpoint responded successfully. Application-specific permissions are not verified.',
+	});
+	expect(String(fetch_mock.mock.calls[0]?.[0])).toBe(
+		'https://kagi.com/api/v1/search',
+	);
+	expect(fetch_mock.mock.calls[0]?.[1]).toMatchObject({
+		method: 'POST',
+		body: '{"query":"werker","limit":1}',
+	});
+});
+
+test('an HTTP check that fails or is refused says so without upstream text', async () => {
+	const fetch_mock = vi
+		.fn()
+		.mockResolvedValueOnce(new Response(key, { status: 500 }))
+		.mockResolvedValueOnce(json({ ok: false, error: key }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	expect(await check_connection(http)).toEqual(failed_check);
+	expect(await check_connection(http)).toEqual({
+		ok: false,
+		message:
+			'The service rejected this request. Check the credential and its permissions.',
+	});
+});
+
+test('an MCP check lists the server’s tools', async () => {
+	const rpc = (id: number, result: JsonValue, session?: string) => {
+		const headers = new Headers({
+			'content-type': 'application/json',
+		});
+
+		if (session) headers.set('mcp-session-id', session);
+
+		return new Response(
+			JSON.stringify({ jsonrpc: '2.0', id, result }),
+			{ headers },
+		);
+	};
+
+	const fetch_mock = vi
+		.fn()
+		.mockResolvedValueOnce(
+			rpc(
+				1,
+				{
+					protocolVersion: '2025-06-18',
+					capabilities: { tools: {} },
+					serverInfo: { name: 'fixture', version: '1' },
+				},
+				'session-fixture',
+			),
+		)
+		.mockResolvedValueOnce(new Response(null, { status: 202 }))
+		.mockResolvedValueOnce(rpc(3, { tools: [{ name: 'first' }] }))
+		.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+	vi.stubGlobal('fetch', fetch_mock);
+
+	expect(
+		await check_connection({
+			adapter: 'mcp',
+			base_url: 'https://mcp.example/tools',
+			key,
+			config: {},
+		}),
+	).toEqual({ ok: true, message: 'Connection check succeeded.' });
+	expect(fetch_mock).toHaveBeenCalledTimes(4);
+});

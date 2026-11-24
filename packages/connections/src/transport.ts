@@ -240,9 +240,115 @@ export async function response_text(
 	}
 }
 
+type ServiceRequest = {
+	method: string;
+	path: string;
+	body?: unknown;
+};
+
+const http_methods = [
+	'GET',
+	'HEAD',
+	'POST',
+	'PUT',
+	'PATCH',
+	'DELETE',
+	'OPTIONS',
+];
+
+/** The connection's endpoint with the path joined on by one slash. */
+function request_url(base: URL, path: string) {
+	return path
+		? new URL(
+				base.href.replace(/\/$/, '') + '/' + path.replace(/^\//, ''),
+			)
+		: base;
+}
+
+/**
+ * Throws unless the request is within the repositories a GitHub
+ * connection was given, and is not one that renames, transfers or
+ * deletes a repository.
+ */
+function check_selected_repositories(
+	repositories: readonly string[],
+	method: string,
+	url: URL,
+) {
+	const match = /^\/repos\/([^/]+\/[^/]+)(?:\/|$)/.exec(
+		decodeURIComponent(url.pathname),
+	);
+
+	if (
+		!match ||
+		!repositories.some(
+			(repo) => repo.toLowerCase() === match[1]!.toLowerCase(),
+		)
+	) {
+		throw new TypeError(
+			'This GitHub request is outside the selected repositories.',
+		);
+	}
+
+	// Renaming/transferring a repository changes the identity behind the grant.
+	if (
+		method !== 'GET' &&
+		method !== 'HEAD' &&
+		(/^\/repos\/[^/]+\/[^/]+\/?$/.test(url.pathname) ||
+			/\/transfer\/?$/.test(url.pathname))
+	) {
+		throw new TypeError(
+			'Repository administration is unavailable with selected repositories.',
+		);
+	}
+}
+
+/** The credential and headers, and a JSON body when the method takes one. */
+function request_options(
+	connection: ServiceTransport,
+	method: string,
+	request: ServiceRequest,
+	signal: AbortSignal | undefined,
+) {
+	const headers = auth_headers(connection);
+	headers.set('accept', 'application/json');
+	headers.set('user-agent', 'werker');
+
+	const options: RequestInit = { method, headers };
+
+	if (
+		request.body !== undefined &&
+		method !== 'GET' &&
+		method !== 'HEAD'
+	) {
+		headers.set('content-type', 'application/json');
+		options.body = JSON.stringify(request.body);
+	}
+
+	if (signal) options.signal = signal;
+
+	return options;
+}
+
+/** A reply's text as JSON; as it is when it is not JSON; null when empty. */
+function response_body(content: string): JsonValue {
+	try {
+		return content ? v.parse(json_value, JSON.parse(content)) : null;
+	} catch {
+		/* Text APIs are supported too. */
+		return content || null;
+	}
+}
+
+/** Whether a failure's message is one of ours, safe to pass on. */
+const is_safe_failure = (error: Error) =>
+	/^Connection request failed \(HTTP \d{3}\)\.$/.test(
+		error.message,
+	) || error.message === 'Connection response is too large.';
+
 export async function service_request(
 	connection: ServiceTransport,
-	request: { method: string; path: string; body?: unknown },
+	request: ServiceRequest,
 	signal?: AbortSignal,
 ): Promise<JsonValue> {
 	if (!['github', 'http'].includes(connection.adapter))
@@ -250,104 +356,35 @@ export async function service_request(
 			'This connection does not support HTTP API requests.',
 		);
 	relative_path(request.path);
-	const base = connection_endpoint(connection);
 
-	const url = request.path
-		? new URL(
-				base.href.replace(/\/$/, '') +
-					'/' +
-					request.path.replace(/^\//, ''),
-			)
-		: base;
+	const url = request_url(
+		connection_endpoint(connection),
+		request.path,
+	);
 
 	const method = request.method.toUpperCase();
 
-	if (
-		![
-			'GET',
-			'HEAD',
-			'POST',
-			'PUT',
-			'PATCH',
-			'DELETE',
-			'OPTIONS',
-		].includes(method)
-	)
+	if (!http_methods.includes(method))
 		throw new TypeError('Unsupported HTTP method.');
 	const repositories = connection.config.repositories;
 
-	if (connection.adapter === 'github' && repositories?.length) {
-		const match = /^\/repos\/([^/]+\/[^/]+)(?:\/|$)/.exec(
-			decodeURIComponent(url.pathname),
-		);
-
-		if (
-			!match ||
-			!repositories.some(
-				(repo) => repo.toLowerCase() === match[1]!.toLowerCase(),
-			)
-		) {
-			throw new TypeError(
-				'This GitHub request is outside the selected repositories.',
-			);
-		}
-
-		// Renaming/transferring a repository changes the identity behind the grant.
-		if (
-			method !== 'GET' &&
-			method !== 'HEAD' &&
-			(/^\/repos\/[^/]+\/[^/]+\/?$/.test(url.pathname) ||
-				/\/transfer\/?$/.test(url.pathname))
-		) {
-			throw new TypeError(
-				'Repository administration is unavailable with selected repositories.',
-			);
-		}
-	}
+	if (connection.adapter === 'github' && repositories?.length)
+		check_selected_repositories(repositories, method, url);
 
 	try {
-		const headers = auth_headers(connection);
-		headers.set('accept', 'application/json');
-		headers.set('user-agent', 'werker');
-
-		const options: RequestInit = { method, headers };
-
-		if (
-			request.body !== undefined &&
-			method !== 'GET' &&
-			method !== 'HEAD'
-		) {
-			headers.set('content-type', 'application/json');
-			options.body = JSON.stringify(request.body);
-		}
-
-		if (signal) options.signal = signal;
-		const response = await guarded_fetch(url, options);
+		const response = await guarded_fetch(
+			url,
+			request_options(connection, method, request, signal),
+		);
 
 		const content = await response_text(response);
-		let body: JsonValue = content || null;
-
-		try {
-			body = content
-				? v.parse(json_value, JSON.parse(content))
-				: null;
-		} catch {
-			/* Text APIs are supported too. */
-		}
 
 		return {
 			status: response.status,
-			body: redact(body, connection.key),
+			body: redact(response_body(content), connection.key),
 		};
 	} catch (error) {
-		if (
-			error instanceof Error &&
-			(/^Connection request failed \(HTTP \d{3}\)\.$/.test(
-				error.message,
-			) ||
-				error.message === 'Connection response is too large.')
-		)
-			throw error;
+		if (error instanceof Error && is_safe_failure(error)) throw error;
 		throw new Error('Connection request failed.');
 	}
 }

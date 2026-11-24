@@ -57,23 +57,26 @@ export {
 } from '@werkerai/domain';
 
 export {
-	archive_factory_thread,
 	create_factory,
-	create_factory_thread,
 	follow_factories,
-	follow_factory_thread,
-	follow_factory_threads,
 	get_factory,
 	get_factory_presets,
-	get_factory_thread,
 	list_factories,
-	list_factory_threads,
 	reset_factory_preset,
 	save_factory_preset,
-	send_factory_message,
 	set_factory_settings,
 	update_factory_member,
 } from './factories.ts';
+
+export {
+	archive_factory_thread,
+	create_factory_thread,
+	follow_factory_thread,
+	follow_factory_threads,
+	get_factory_thread,
+	list_factory_threads,
+	send_factory_message,
+} from './factory-threads.ts';
 
 export type {
 	Factory,

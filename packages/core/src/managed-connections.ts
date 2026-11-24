@@ -14,6 +14,7 @@ import {
 } from '@werkerai/db';
 import type {
 	ConnectionCheck,
+	ConnectionConfig,
 	ManagedConnectionInput,
 } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +36,98 @@ async function require_connection(
 	if (!connection) throw new TypeError('Unknown connection.');
 
 	return connection;
+}
+
+/** What a save writes of a connection's settings, besides its credential. */
+type Settings = {
+	name: string;
+	base_url: string | null;
+	config: ConnectionConfig;
+};
+
+/**
+ * Saves an edit that keeps the stored credential, then has a worker
+ * check it. Throws when the check fails; the edit stays saved.
+ */
+async function save_keeping_credential(
+	db: Database,
+	tenant_id: string,
+	existing: { id: string; revision: number },
+	settings: Settings,
+	wait: CheckWait | undefined,
+) {
+	await update_connection(
+		db,
+		tenant_id,
+		existing.id,
+		existing.revision,
+		{ ...settings, secret: undefined },
+	);
+
+	const result = await await_worker_check(
+		db,
+		tenant_id,
+		existing.id,
+		wait,
+	);
+
+	if (!result.ok)
+		throw new TypeError(
+			`Saved, but its check failed. ${result.message}`,
+		);
+
+	return existing.id;
+}
+
+/** The credential sealed for the worker under a new ID; null for none. */
+function sealed_secret(
+	seal_key: Buffer,
+	tenant_id: string,
+	key: string | undefined,
+) {
+	const secret_id = randomUUID();
+
+	return key
+		? {
+				id: secret_id,
+				sealed: seal_secret_for_master_key(
+					seal_key,
+					key,
+					secret_context(tenant_id, secret_id),
+				),
+			}
+		: null;
+}
+
+/**
+ * Stores a new, checked connection and binds it as the tenant's
+ * classifier when the tenant has none.
+ */
+async function insert_checked(
+	db: Database,
+	tenant_id: string,
+	adapter: string,
+	settings: Settings,
+	secret: ReturnType<typeof sealed_secret>,
+) {
+	const id = await insert_connection(db, tenant_id, {
+		adapter,
+		...settings,
+		checked: true,
+		secret,
+	});
+
+	// The connection is saved either way; a classifier can be bound later.
+	await bind_default_classifier(db, tenant_id, {
+		id,
+		adapter,
+	}).catch((cause: unknown) =>
+		console.error(
+			`default classifier not bound: ${cause instanceof Error ? cause.message : String(cause)}`,
+		),
+	);
+
+	return id;
 }
 
 /**
@@ -82,86 +175,42 @@ export async function save_tenant_connection(
 
 	validate_connection_setup(setup);
 
-	if (keeps_credential) {
-		await update_connection(
-			db,
-			tenant_id,
-			existing.id,
-			existing.revision,
-			{
-				name: setup.name,
-				base_url: setup.base_url ?? null,
-				config,
-				secret: undefined,
-			},
-		);
+	const settings = {
+		name: setup.name,
+		base_url: setup.base_url ?? null,
+		config,
+	};
 
-		const result = await await_worker_check(
+	if (keeps_credential)
+		return save_keeping_credential(
 			db,
 			tenant_id,
-			existing.id,
+			existing,
+			settings,
 			wait,
 		);
-
-		if (!result.ok)
-			throw new TypeError(
-				`Saved, but its check failed. ${result.message}`,
-			);
-
-		return existing.id;
-	}
 
 	const result = await safe_check(setup);
 
 	if (!result.ok) throw new TypeError(result.message);
 
-	const secret_id = randomUUID();
+	const secret = sealed_secret(seal_key, tenant_id, key);
 
-	const secret = key
-		? {
-				id: secret_id,
-				sealed: seal_secret_for_master_key(
-					seal_key,
-					key,
-					secret_context(tenant_id, secret_id),
-				),
-			}
-		: null;
-
-	if (!existing) {
-		const id = await insert_connection(db, tenant_id, {
-			adapter: setup.adapter,
-			name: setup.name,
-			base_url: setup.base_url ?? null,
-			config,
-			checked: true,
+	if (!existing)
+		return insert_checked(
+			db,
+			tenant_id,
+			setup.adapter,
+			settings,
 			secret,
-		});
-
-		// The connection is saved either way; a classifier can be bound later.
-		await bind_default_classifier(db, tenant_id, {
-			id,
-			adapter: setup.adapter,
-		}).catch((cause: unknown) =>
-			console.error(
-				`default classifier not bound: ${cause instanceof Error ? cause.message : String(cause)}`,
-			),
 		);
-
-		return id;
-	}
 
 	return update_connection(
 		db,
 		tenant_id,
 		existing.id,
 		existing.revision,
-		{
-			name: setup.name,
-			base_url: setup.base_url ?? null,
-			config,
-			secret,
-		},
+		{ ...settings, secret },
 	);
 }
 

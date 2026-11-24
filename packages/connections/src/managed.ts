@@ -160,6 +160,143 @@ export function validate_connection_setup(
 	else if (input.base_url) endpoint(input.base_url);
 }
 
+type KeyedTransport = ServiceTransport & { key: string };
+
+/**
+ * TypeSafe has no model listing endpoint. One small classification
+ * checks access.
+ */
+async function check_classifier(
+	connection: KeyedTransport,
+	signal: AbortSignal | undefined,
+): Promise<ConnectionCheck> {
+	const models = models_for(connection);
+
+	const model = models.getModelOfType(
+		'classifier',
+		'typesafe',
+		'jev-latest',
+	);
+
+	if (!model)
+		return {
+			ok: false,
+			message: 'The classifier model is unavailable.',
+		};
+
+	const result = await models.classify(
+		model,
+		{
+			state: { text: 'Connection check' },
+			questions: {
+				check: {
+					type: 'bool',
+					instructions: 'Is there text?',
+					criteria: { true: 'Text is present', false: 'No text' },
+				},
+			},
+		},
+		{ signal: signal ?? AbortSignal.timeout(15_000) },
+	);
+
+	if (result.stopReason !== 'stop')
+		return {
+			ok: false,
+			message:
+				'The model connection check failed. Check the endpoint and credentials.',
+		};
+
+	return { ok: true, message: 'Connection check succeeded.' };
+}
+
+/**
+ * Checks a model connection the way its adapter allows: by listing its
+ * models, by asking whether the key is accepted, or by classifying.
+ */
+async function check_model(
+	connection: ServiceTransport,
+	signal: AbortSignal | undefined,
+): Promise<ConnectionCheck> {
+	if (!connection.key)
+		return { ok: false, message: 'A credential is required.' };
+
+	const keyed = { ...connection, key: connection.key };
+
+	if (adapter_lists_models(connection.adapter)) {
+		const models = await fetch_available_models(
+			keyed,
+			signal ? { signal } : {},
+		);
+
+		return {
+			ok: true,
+			message: `Connected. ${models.length} models available.`,
+		};
+	}
+
+	if (adapter_checks_key(connection.adapter)) {
+		await check_model_key(keyed, signal ? { signal } : {});
+
+		return { ok: true, message: 'Connection check succeeded.' };
+	}
+
+	return check_classifier(keyed, signal);
+}
+
+/** Reads the user, then every selected repository. Throws on a failure. */
+async function check_github(
+	connection: ServiceTransport,
+	signal: AbortSignal | undefined,
+) {
+	await service_request(
+		{ ...connection, config: {} },
+		{ method: 'GET', path: '/user' },
+		signal,
+	);
+
+	for (const repository of connection.config.repositories ?? []) {
+		await service_request(
+			connection,
+			{ method: 'GET', path: `/repos/${repository}` },
+			signal,
+		);
+	}
+}
+
+/** Sends the HTTP connection's check request. Throws on a failure. */
+async function check_http(
+	connection: ServiceTransport,
+	signal: AbortSignal | undefined,
+): Promise<ConnectionCheck> {
+	// A registry service with no GET that tests a credential
+	// names the request that does.
+	const response = await service_request(
+		connection,
+		known_services.get(connection.config.service ?? '')
+			?.check_request ?? {
+			method: 'GET',
+			path: connection.config.check_path ?? '',
+		},
+		signal,
+	);
+
+	// Slack and similar APIs answer HTTP 200 with `ok: false` for a
+	// rejected credential, so the status alone would pass it.
+	if (v.is(refused, response)) {
+		return {
+			ok: false,
+			message:
+				'The service rejected this request. Check the credential and its permissions.',
+		};
+	}
+
+	return {
+		ok: true,
+		message:
+			'HTTP endpoint responded successfully. Application-specific permissions are not verified.',
+	};
+}
+
 /** Checks expose only our own messages, never upstream text or credentials. */
 export async function check_connection(
 	connection: ServiceTransport,
@@ -172,117 +309,18 @@ export async function check_connection(
 			base_url ? { ...setup, base_url } : setup,
 		);
 
-		if (model_adapters().includes(connection.adapter)) {
-			if (!connection.key)
-				return { ok: false, message: 'A credential is required.' };
+		if (model_adapters().includes(connection.adapter))
+			return await check_model(connection, signal);
 
-			if (adapter_lists_models(connection.adapter)) {
-				const models = await fetch_available_models(
-					{ ...connection, key: connection.key },
-					signal ? { signal } : {},
-				);
+		if (connection.adapter === 'http')
+			return await check_http(connection, signal);
 
-				return {
-					ok: true,
-					message: `Connected. ${models.length} models available.`,
-				};
-			}
-
-			if (adapter_checks_key(connection.adapter)) {
-				await check_model_key(
-					{ ...connection, key: connection.key },
-					signal ? { signal } : {},
-				);
-
-				return { ok: true, message: 'Connection check succeeded.' };
-			}
-
-			// TypeSafe has no model listing endpoint. One small classification checks access.
-			const models = models_for({
-				...connection,
-				key: connection.key,
-			});
-
-			const model = models.getModelOfType(
-				'classifier',
-				'typesafe',
-				'jev-latest',
-			);
-
-			if (!model)
-				return {
-					ok: false,
-					message: 'The classifier model is unavailable.',
-				};
-
-			const result = await models.classify(
-				model,
-				{
-					state: { text: 'Connection check' },
-					questions: {
-						check: {
-							type: 'bool',
-							instructions: 'Is there text?',
-							criteria: { true: 'Text is present', false: 'No text' },
-						},
-					},
-				},
-				{ signal: signal ?? AbortSignal.timeout(15_000) },
-			);
-
-			if (result.stopReason !== 'stop')
-				return {
-					ok: false,
-					message:
-						'The model connection check failed. Check the endpoint and credentials.',
-				};
-		} else if (connection.adapter === 'github') {
-			await service_request(
-				{ ...connection, config: {} },
-				{ method: 'GET', path: '/user' },
-				signal,
-			);
-
-			for (const repository of connection.config.repositories ?? []) {
-				await service_request(
-					connection,
-					{ method: 'GET', path: `/repos/${repository}` },
-					signal,
-				);
-			}
-		} else if (connection.adapter === 'http') {
-			// A registry service with no GET that tests a credential
-			// names the request that does.
-			const response = await service_request(
-				connection,
-				known_services.get(connection.config.service ?? '')
-					?.check_request ?? {
-					method: 'GET',
-					path: connection.config.check_path ?? '',
-				},
-				signal,
-			);
-
-			// Slack and similar APIs answer HTTP 200 with `ok: false` for a
-			// rejected credential, so the status alone would pass it.
-			if (v.is(refused, response)) {
-				return {
-					ok: false,
-					message:
-						'The service rejected this request. Check the credential and its permissions.',
-				};
-			}
-		} else if (connection.adapter === 'mcp') {
+		if (connection.adapter === 'github')
+			await check_github(connection, signal);
+		else if (connection.adapter === 'mcp')
 			await mcp_list_tools(connection, signal);
-		}
 
-		return {
-			ok: true,
-			message:
-				connection.adapter === 'http'
-					? 'HTTP endpoint responded successfully. Application-specific permissions are not verified.'
-					: 'Connection check succeeded.',
-		};
+		return { ok: true, message: 'Connection check succeeded.' };
 	} catch {
 		return {
 			ok: false,

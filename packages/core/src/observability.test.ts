@@ -217,3 +217,89 @@ test('prices must be numbers of 0 or more, one per service', async () => {
 		services: [{ service: 'tavily', per_call: 0.01 }],
 	});
 });
+
+test('rollups skip rows with no agent, workflow or factory, name the unnamed by ID, and sort by cost then turns', async () => {
+	vi.mocked(db_api.read_spend).mockResolvedValue({
+		runs: [
+			// A run with nothing to group it by still counts in the total.
+			row({
+				run_id: 'r0',
+				agent_id: null,
+				agent_name: null,
+				workflow_id: null,
+				workflow_name: null,
+				model_cost: 1,
+			}),
+			row({
+				run_id: 'r1',
+				agent_id: 'agent-with-a-long-id',
+				agent_name: null,
+				workflow_id: 'cheap',
+				workflow_name: 'Cheap',
+				model_cost: 0.1,
+				turns: 9,
+			}),
+			row({
+				run_id: 'r2',
+				agent_id: 'a2',
+				workflow_id: 'costly',
+				workflow_name: 'Costly',
+				model_cost: 0.5,
+				turns: 1,
+			}),
+			row({
+				run_id: 'r3',
+				agent_id: 'a3',
+				workflow_id: 'cheap-too',
+				workflow_name: 'Cheap too',
+				model_cost: 0.1,
+				turns: 12,
+			}),
+			// The same run again, as a second step of the same agent.
+			row({
+				run_id: 'r3',
+				agent_id: 'a3',
+				workflow_id: 'cheap-too',
+				workflow_name: 'Renamed later',
+				model_cost: 0,
+				turns: 0,
+			}),
+		],
+		sandboxes: [],
+		services: [{ run_id: 'r0', service: 'tavily', calls: 1 }],
+	});
+
+	const rollups = await get_cost_rollups(db, 'tenant', '7d');
+
+	expect(
+		rollups.workflows.map((workflow) => [
+			workflow.id,
+			workflow.name,
+			workflow.runs,
+			workflow.turns,
+		]),
+	).toEqual([
+		['costly', 'Costly', 1, 1],
+		['cheap-too', 'Cheap too', 1, 12],
+		['cheap', 'Cheap', 1, 9],
+	]);
+	expect(
+		rollups.agents.map((agent) => [agent.id, agent.name]),
+	).toEqual([
+		['a2', 'Writer'],
+		['a3', 'Writer'],
+		['agent-with-a-long-id', 'agent-wi'],
+	]);
+	expect(rollups.factories).toEqual([]);
+	expect(rollups.total).toMatchObject({
+		// Summed in the order of the rows.
+		model_cost: 0 + 1 + 0.1 + 0.5 + 0.1 + 0,
+		service_calls: 1,
+	});
+	expect(rollups.total.total).toBeCloseTo(1.71, 10);
+	expect(db_api.read_spend).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		expect.any(Date),
+	);
+});
