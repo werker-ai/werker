@@ -1,11 +1,8 @@
 import * as db_api from '@werkerai/db';
 import type { RunSummary } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import {
-	follow_decisions,
-	follow_runs,
-	type Database,
-} from './runs.ts';
+import type { Database } from './database.ts';
+import { follow_decisions, follow_runs } from './run-feeds.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),

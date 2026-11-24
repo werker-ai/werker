@@ -6,7 +6,7 @@ import {
 } from '@werkerai/connections';
 import { list_capability_bindings } from '@werkerai/db';
 import type { JsonValue } from '@werkerai/domain';
-import type { Database } from './runs.ts';
+import type { Database } from './database.ts';
 
 /**
  * Calls a capability bound for a tenant (for example `classify`) outside

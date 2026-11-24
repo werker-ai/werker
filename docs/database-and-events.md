@@ -107,13 +107,13 @@ a query under the tenant's row-level security returned:
   triggers in `packages/db/sql/001_schema.sql` notify `tenant_runs`
   with the tenant ID when a run is queued, changes status, gets its
   agent or workflow, or reports a step; lease renewals do not notify.
-  `follow_runs` in `packages/core/src/runs.ts` re-reads the latest 50
-  runs and sends the list only when it differs. The sidebar's count,
-  the header's list of runs in progress and waiting, and the notices
-  for finished, failed and waiting runs all read this one stream, so a
-  browser tab holds one connection for it. The runs page shows one
-  page of every run (`get_runs_page`) and reads that page again when
-  the stream reports a change.
+  `follow_runs` in `packages/core/src/run-feeds.ts` re-reads the
+  latest 50 runs and sends the list only when it differs. The
+  sidebar's count, the header's list of runs in progress and waiting,
+  and the notices for finished, failed and waiting runs all read this
+  one stream, so a browser tab holds one connection for it. The runs
+  page shows one page of every run (`get_runs_page`) and reads that
+  page again when the stream reports a change.
 - **One run's events** (`/runs/[id]/events`, server-sent events), open
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.

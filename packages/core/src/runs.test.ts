@@ -1,10 +1,10 @@
 import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { Database } from './runs.ts';
+import type { Database } from './database.ts';
+import { is_finished } from './run-reads.ts';
 import {
 	archive_runs,
 	cancel_run,
-	is_finished,
 	queue_run,
 	rerun_run,
 	restore_run,

@@ -93,13 +93,29 @@ export {
 } from './instance.ts';
 
 export {
+	connect_database,
+	resolve_tenant,
+	type Database,
+} from './database.ts';
+
+export {
 	answer_creation,
 	answer_run,
 	archive_runs,
 	cancel_run,
-	connect_database,
+	queue_run,
+	rerun_run,
+	restore_run,
+} from './runs.ts';
+
+export {
 	follow_decisions,
 	follow_runs,
+	watch_run,
+	watch_run_trace,
+} from './run-feeds.ts';
+
+export {
 	get_run,
 	get_run_file,
 	get_run_overview,
@@ -114,15 +130,8 @@ export {
 	list_runs,
 	list_runs_page,
 	list_step_results,
-	queue_run,
 	read_run_events,
-	rerun_run,
-	resolve_tenant,
-	restore_run,
-	watch_run,
-	watch_run_trace,
-	type Database,
-} from './runs.ts';
+} from './run-reads.ts';
 
 export {
 	delete_schedule,

@@ -1,6 +1,6 @@
 import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { Database } from './runs.ts';
+import type { Database } from './database.ts';
 import * as runs from './runs.ts';
 import {
 	run_due_schedules,

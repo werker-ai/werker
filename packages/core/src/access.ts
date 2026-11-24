@@ -36,7 +36,7 @@ import type {
 	RolePermissions,
 } from '@werkerai/domain';
 import { installation_setup } from './installation.ts';
-import type { Database } from './runs.ts';
+import type { Database } from './database.ts';
 
 export {
 	add_user_to_tenant,

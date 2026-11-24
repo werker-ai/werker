@@ -153,19 +153,23 @@ export {
 export {
 	discard_agent_equipment,
 	get_agent,
-	get_workflow,
 	insert_agent,
-	insert_workflow,
 	list_agent_roles,
 	list_agents,
 	list_agents_page,
+	load_agent_equipment,
+	save_agent_equipment,
+	update_agent,
+} from './agents.ts';
+
+export { save_generated_workflow } from './generated-workflow.ts';
+
+export {
+	get_workflow,
+	insert_workflow,
 	list_workflows,
 	list_workflows_page,
-	load_agent_equipment,
 	replace_workflow,
-	save_agent_equipment,
-	save_generated_workflow,
-	update_agent,
 	workflow_snapshot,
 } from './workflows.ts';
 

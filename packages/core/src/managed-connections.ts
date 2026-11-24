@@ -19,7 +19,7 @@ import type {
 import { randomUUID } from 'node:crypto';
 import { bind_default_classifier } from './connections.ts';
 import { is_id } from './ids.ts';
-import type { Database } from './runs.ts';
+import type { Database } from './database.ts';
 
 /** How long to wait for a worker to check, and how often to look. */
 export type CheckWait = { timeout_ms?: number; poll_ms?: number };

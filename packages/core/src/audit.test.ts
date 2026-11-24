@@ -1,7 +1,7 @@
 import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { record_script_run, record_system_action } from './audit.ts';
-import type { Database } from './runs.ts';
+import type { Database } from './database.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),

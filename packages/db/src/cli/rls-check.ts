@@ -12,6 +12,7 @@ import {
 	list_factory_messages,
 } from '../factories.ts';
 import { enqueue_factory_message } from '../factory-rooms.ts';
+import { get_agent, save_generated_workflow } from '../index.ts';
 import {
 	answer_run,
 	cancel_run,
@@ -22,7 +23,6 @@ import {
 	pause_run,
 	renew_run_lease,
 } from '../runs.ts';
-import { get_agent, save_generated_workflow } from '../workflows.ts';
 
 // Checks that the app role only sees its tenant's rows.
 const port = process.env.POSTGRES_PORT;

@@ -192,13 +192,13 @@ already in flight can still replay (`workflow/define-workflow.ts:35`).
   `generated_workflow_problems` does today
   (`packages/rules/src/workflow-steps.ts:45`).
 - Saving is one transaction behind the existing replay guard
-  (`packages/db/src/workflows.ts:28-46`): agents, workflow, schedule
-  (`INSERT ... ON CONFLICT DO NOTHING`, model taken from the run) and
-  the plan's needs.
+  (`packages/db/src/generated-workflow.ts:37-40`): agents, workflow,
+  schedule (`INSERT ... ON CONFLICT DO NOTHING`, model taken from the
+  run) and the plan's needs.
 - Needs and the schedule belong to the workflow. When a plan with a
   schedule reuses a saved agent, it is saved as a one-step workflow.
   Otherwise the schedule would run the agent's old task
-  (`packages/core/src/runs.ts:118-120`) and replace a schedule the
+  (`packages/core/src/runs.ts:102-104`) and replace a schedule the
   user already set (`packages/db/src/schedules.ts:72-85`).
 - Factory member agents are removed from the reuse list. A schedule on
   one fails every time it fires (`packages/db/src/runs.ts:304`).
