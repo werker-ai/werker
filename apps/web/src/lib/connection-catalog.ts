@@ -57,6 +57,16 @@ const web_key_urls = {
 	linkup: 'https://app.linkup.so/api-keys',
 } satisfies Record<ServiceId, string>;
 
+/** Each web service's logo. */
+const web_logos = {
+	tavily: 'tavily',
+	brave: 'brave',
+	kagi: 'kagi',
+	firecrawl: 'firecrawl',
+	exa: 'exa',
+	linkup: 'linkup',
+} satisfies Record<ServiceId, ServiceLogoName>;
+
 /**
  * Web search and page-fetching services, from the registry: their
  * endpoints and authentication are the registry's, so a plan can rely
@@ -71,6 +81,7 @@ const web_services: readonly ServiceEntry[] = Object.keys(
 		adapter: registry_services[id].adapter,
 		category: 'web',
 		access: ['api'],
+		logo: web_logos[id],
 		preset: registry_services[id],
 		key_url: web_key_urls[id],
 		service: id,
@@ -195,6 +206,7 @@ const services: readonly ServiceEntry[] = [
 		adapter: 'mcp',
 		category: 'docs',
 		access: ['mcp'],
+		logo: 'context7',
 		preset: {
 			base_url: 'https://mcp.context7.com/mcp',
 			auth: 'none',
@@ -205,6 +217,7 @@ const services: readonly ServiceEntry[] = [
 		adapter: 'mcp',
 		category: 'docs',
 		access: ['mcp'],
+		logo: 'deepwiki',
 		preset: {
 			base_url: 'https://mcp.deepwiki.com/mcp',
 			auth: 'none',
@@ -287,12 +300,18 @@ const model_details: readonly Pick<
 		logo: 'mistralai',
 		key_url: 'https://console.mistral.ai/api-keys',
 	},
-	{ id: 'groq', key_url: 'https://console.groq.com/keys' },
+	{
+		id: 'groq',
+		logo: 'groq',
+		key_url: 'https://console.groq.com/keys',
+	},
 	{ id: 'xai', logo: 'x', key_url: 'https://console.x.ai' },
 	{
 		id: 'fireworks',
+		logo: 'fireworks',
 		key_url: 'https://app.fireworks.ai/settings/users/api-keys',
 	},
+	{ id: 'typesafe', logo: 'typesafe' },
 ];
 
 function model_entry(adapter: string): ServiceEntry {
