@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import {
+	all_nodes,
 	code_fence,
 	directive,
 	emphasis,
-	node_children,
 	node_kind,
 	parse_markdown,
 	safe_href,
@@ -11,16 +11,11 @@ import {
 	source_parts,
 } from './markdown.ts';
 
-/** The first node of each kind, in document order. */
+/** The first node of a kind, in document order. */
 function find(doc: ReturnType<typeof parse_markdown>, kind: string) {
-	const visit = (node: number): number | undefined =>
-		node_kind(doc, node) === kind
-			? node
-			: node_children(doc, node)
-					.map(visit)
-					.find((found) => found !== undefined);
-
-	const found = visit(0);
+	const found = all_nodes(doc).find(
+		(node) => node_kind(doc, node) === kind,
+	);
 
 	if (found === undefined) throw new Error(`No ${kind} node`);
 

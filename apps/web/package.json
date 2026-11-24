@@ -13,7 +13,8 @@
 		"preview": "vp preview",
 		"prepare": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-		"test:unit": "vp test run"
+		"test:unit": "vp test run --project=client --project=server",
+		"eval:rendering": "vp test run --project=eval"
 	},
 	"dependencies": {
 		"@werkerai/core": "workspace:*",

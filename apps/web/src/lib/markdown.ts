@@ -229,6 +229,33 @@ export function safe_href(href: string) {
 	}
 }
 
+/** A node and every node inside it, in document order. */
+export const all_nodes = (doc: MarkdownDoc, node = 0): number[] => [
+	node,
+	...node_children(doc, node).flatMap((child) =>
+		all_nodes(doc, child),
+	),
+];
+
+/**
+ * The path a node shows a file by, as written: a ```file block or a
+ * `::file` directive. Empty for any other node.
+ */
+export function shown_file_path(doc: MarkdownDoc, node: number) {
+	const kind = node_kind(doc, node);
+
+	if (kind === 'code_fence') {
+		const fence = code_fence(doc, node);
+
+		return fence.language === 'file' ? fence.text.trim() : '';
+	}
+
+	if (kind !== 'directive_leaf') return '';
+	const found = directive(doc, node);
+
+	return found?.name === 'file' ? directive_file_path(found) : '';
+}
+
 /**
  * Paths and names the markdown shows with ```file blocks or `::file`
  * directives, as written and as paths under /work.
@@ -237,31 +264,15 @@ export function shown_files(text: string) {
 	const doc = parse_markdown(text);
 	const shown = new Set<string>();
 
-	const visit = (node: number) => {
-		const kind = node_kind(doc, node);
-		let path = '';
+	for (const node of all_nodes(doc)) {
+		const path = shown_file_path(doc, node);
 
-		if (kind === 'code_fence') {
-			const fence = code_fence(doc, node);
+		if (!path) continue;
+		shown.add(path);
 
-			if (fence.language === 'file') path = fence.text.trim();
-		} else if (kind === 'directive_leaf') {
-			const found = directive(doc, node);
-
-			if (found?.name === 'file') path = directive_file_path(found);
-		}
-
-		if (path) {
-			shown.add(path);
-
-			if (!path.startsWith('/'))
-				shown.add(`/work/${path.replace(/^\.\//, '')}`);
-		}
-
-		for (const child of node_children(doc, node)) visit(child);
-	};
-
-	visit(0);
+		if (!path.startsWith('/'))
+			shown.add(`/work/${path.replace(/^\.\//, '')}`);
+	}
 
 	return shown;
 }

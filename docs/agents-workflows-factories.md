@@ -160,12 +160,15 @@ one of the run's files. A leaf directive on its own line places a
 registered component
 (`apps/web/src/lib/components/markdown/markdown-directives.ts`); the
 only one so far is `::file[report.csv]`, the same as a ` ```file `
-block. Agent prompts do not mention directives yet, and markdown is
-parsed whole, not as it streams. Links only open web and mail
-addresses, and images are shown as links, so model output cannot load
-URLs by itself. Files are served from `/runs/<id>/files/<file_id>` as
-untrusted: HTML as plain text, no type sniffing, and a sandboxing
-content security policy.
+block. The step prompt (`finishing` in
+`packages/runtime/src/workflow.ts`) tells agents to show a kept file
+with `::file[<path>]`; `pnpm eval:rendering` checks what they wrote
+([generation check](generation-check.md)). Markdown is parsed whole,
+not as it streams. Links only open web and mail addresses, and images
+are shown as links, so model output cannot load URLs by itself. Files
+are served from `/runs/<id>/files/<file_id>` as untrusted: HTML as
+plain text, no type sniffing, and a sandboxing content security
+policy.
 
 ## Harness
 

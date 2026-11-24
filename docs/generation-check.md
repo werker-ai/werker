@@ -69,6 +69,26 @@ that.
   Files the runs kept, such as a chart or a CSV, are saved beside the
   report in `data/evals/generation-<time>/<case>/`.
 
+## Rendering check
+
+`pnpm eval:rendering` renders each finished run's result from the
+newest report in `data/evals/` with the run page's markdown component,
+in a browser (Vitest browser mode,
+`apps/web/src/lib/components/markdown/markdown.svelte.eval.ts`). It
+calls no model and needs no worker. Per run it checks:
+
+- every directive in the result is a registered one (others show as
+  source text);
+- every file shown with `::file[<path>]` or a ` ```file ` block is a
+  file the run kept;
+- every ` ```chart ` block can be drawn.
+
+Across the report it checks that at least one run that kept files
+shows one with a `::file` directive, which is what the step prompt
+asks for. Reports saved before 2026-11-24 have no file list
+(`run_files`), so that check fails on them: run `pnpm eval:generation`
+again first. It is not part of `pnpm test` or CI.
+
 ## Factory coverage
 
 The same `pnpm eval:generation` command also runs five model-only

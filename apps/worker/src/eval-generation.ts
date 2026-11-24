@@ -16,7 +16,11 @@ import {
 	record_script_run,
 	resolve_tenant,
 } from '@werkerai/core';
-import type { AbilityId, PlanReport } from '@werkerai/domain';
+import type {
+	AbilityId,
+	PlanReport,
+	RunFile,
+} from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -135,6 +139,8 @@ type Outcome = {
 	files?: number;
 	/** Where they were saved, beside this report. */
 	saved_files?: string[];
+	/** The kept files as the run page lists them, for the rendering eval. */
+	run_files?: RunFile[];
 	seconds?: number;
 	contains_ok?: boolean;
 	missing?: string[];
@@ -499,10 +505,8 @@ try {
 			outcome.run_id,
 		);
 
-		outcome.files = steps.reduce(
-			(count, step) => count + step.files.length,
-			0,
-		);
+		outcome.run_files = steps.flatMap((step) => step.files);
+		outcome.files = outcome.run_files.length;
 
 		// Kept files are saved beside the report, one folder per case,
 		// so they can be opened (a chart, a CSV) without the run page.

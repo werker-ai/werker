@@ -5,6 +5,14 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
 
+// A new object per project: Vitest names the instance after the
+// project it belongs to.
+const browser = () => ({
+	enabled: true,
+	provider: playwright(),
+	instances: [{ browser: 'chromium' as const, headless: true }],
+});
+
 export default defineConfig(({ mode }) => ({
 	// A fixed port so Werker can run alongside other local projects.
 	server: {
@@ -39,12 +47,19 @@ export default defineConfig(({ mode }) => ({
 				extends: './vite.config.ts',
 				test: {
 					name: 'client',
-					browser: {
-						enabled: true,
-						provider: playwright(),
-						instances: [{ browser: 'chromium', headless: true }],
-					},
+					browser: browser(),
 					include: ['src/**/*.svelte.test.ts'],
+				},
+			},
+			// Checks on saved model output (`pnpm eval:rendering`). They need
+			// a report from `pnpm eval:generation`, so `pnpm test` names the
+			// client and server projects and leaves this one out.
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'eval',
+					browser: browser(),
+					include: ['src/**/*.svelte.eval.ts'],
 				},
 			},
 			{
