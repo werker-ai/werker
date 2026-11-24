@@ -14,6 +14,7 @@
 		get_factory_presets,
 		watch_factories,
 	} from '#lib/factories.remote.js';
+	import { get_factory_starters } from '#lib/factory-starters.remote.js';
 	import { factories_copy, product } from '#lib/messaging.js';
 	import {
 		get_capabilities,
@@ -28,15 +29,17 @@
 	import type { Factory } from '@werkerai/domain';
 
 	// One await for all, so the dialog opens without a second wait.
-	const [data, presets, agents, models, capabilities] = $derived(
-		await Promise.all([
-			watch_factories(),
-			get_factory_presets(),
-			get_agents(),
-			get_run_models(),
-			get_capabilities(),
-		]),
-	);
+	const [data, presets, starters, agents, models, capabilities] =
+		$derived(
+			await Promise.all([
+				watch_factories(),
+				get_factory_presets(),
+				get_factory_starters(),
+				get_agents(),
+				get_run_models(),
+				get_capabilities(),
+			]),
+		);
 
 	// Capabilities are `name@version`; members allow tools by name.
 	const tools = $derived(
@@ -153,6 +156,7 @@
 			{models}
 			{tools}
 			{presets}
+			{starters}
 			create={async (input) => {
 				const id = await create_factory(input);
 				await goto(`/factories/${id}`);

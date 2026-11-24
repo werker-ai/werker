@@ -111,6 +111,7 @@ Every registry entry has a `status`:
 | factory            | factories                                    | user                              | built: creation from a description is not designed (`docs/ui.md:113-118`) |
 | factory_member     | factory_members                              | user, with the factory            | built: same                                                               |
 | factory_preset     | factory_presets                              | user                              | built: same                                                               |
+| factory_starter    | factory_starters                             | user                              | built: same                                                               |
 | room               | factory_threads, factory_thread_participants | user, member agent                | built: same                                                               |
 | factory_message    | factory_messages, factory_asks               | user, member agent, finished turn | built: same                                                               |
 | connection         | connections, secrets                         | user, CLI                         | built: holds credentials                                                  |

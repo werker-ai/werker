@@ -1,5 +1,7 @@
 <script lang="ts">
 	import EditMember from '#lib/components/factory/edit-member.svelte';
+	import StarterList from '#lib/components/factory/starter-list.svelte';
+	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -9,7 +11,16 @@
 		reset_factory_preset,
 		save_factory_preset,
 	} from '#lib/factories.remote.js';
-	import { factories_copy, product } from '#lib/messaging.js';
+	import {
+		delete_factory_starter,
+		get_factory_starters,
+		rename_factory_starter,
+	} from '#lib/factory-starters.remote.js';
+	import {
+		factories_copy,
+		factory_starters_copy,
+		product,
+	} from '#lib/messaging.js';
 	import {
 		get_capabilities,
 		get_run_models,
@@ -18,9 +29,10 @@
 	import type { FactoryPreset } from '@werkerai/domain';
 	import { toast } from 'svelte-sonner';
 
-	const [presets, models, capabilities] = $derived(
+	const [presets, starters, models, capabilities] = $derived(
 		await Promise.all([
 			get_factory_presets(),
+			get_factory_starters(),
 			get_run_models(),
 			get_capabilities(),
 		]),
@@ -96,8 +108,8 @@
 								: factories_copy.preset_builtin}
 						</Badge>
 					</Card.Title>
-					{#if preset.customised && page.data.edit_permissions.agent}
-						<Card.Action>
+					<Card.Action class="flex items-center gap-1">
+						{#if preset.customised && page.data.edit_permissions.agent}
 							<Button
 								variant="ghost"
 								size="sm"
@@ -107,8 +119,13 @@
 							>
 								{factories_copy.reset_preset}
 							</Button>
-						</Card.Action>
-					{/if}
+						{/if}
+						<HistorySheet
+							type="factory_preset"
+							id={preset.role}
+							can_restore={page.data.edit_permissions.agent}
+						/>
+					</Card.Action>
 				</Card.Header>
 				<Card.Content>
 					{#if page.data.edit_permissions.agent}
@@ -160,4 +177,33 @@
 			</Card.Root>
 		{/each}
 	</div>
+
+	<section class="grid gap-3">
+		<div class="grid gap-1">
+			<h2 class="text-sm font-medium">
+				{factory_starters_copy.title}
+			</h2>
+			<p class="max-w-prose text-sm text-muted-foreground">
+				{factory_starters_copy.description}
+			</p>
+		</div>
+		<StarterList
+			{starters}
+			editable={page.data.edit_permissions.agent}
+			rename={async (input) => {
+				await rename_factory_starter(input);
+				toast.success(factory_starters_copy.renamed);
+			}}
+			remove={async (starter_id) => {
+				try {
+					await delete_factory_starter(starter_id);
+					toast.success(factory_starters_copy.removed);
+				} catch (error) {
+					toast.error(
+						error instanceof Error ? error.message : String(error),
+					);
+				}
+			}}
+		/>
+	</section>
 </div>

@@ -178,3 +178,80 @@ test('needs a name, and keeps what was typed when creating fails', async () => {
 		.element(page.getByRole('textbox', { name: 'Factory name' }))
 		.toHaveValue('Team');
 });
+
+const starters = [
+	{
+		id: 'starter',
+		name: 'Briefing team',
+		members: [
+			{ role: 'lead' },
+			{ role: 'member' },
+			{ role: 'member' },
+		],
+	},
+];
+
+test('offers no starter choice until the tenant has saved one', async () => {
+	await render(CreateFactory, {
+		agents: [],
+		models,
+		presets,
+		create: vi.fn(),
+	});
+	await expect
+		.element(page.getByRole('combobox', { name: 'Start from' }))
+		.not.toBeInTheDocument();
+});
+
+test('a starter supplies the team from a name alone, keeping its own models', async () => {
+	const create = vi.fn().mockResolvedValue(undefined);
+	await render(CreateFactory, {
+		agents: [],
+		models,
+		presets,
+		starters,
+		create,
+	});
+	await page
+		.getByRole('textbox', { name: 'Factory name' })
+		.fill('Research');
+	await page.getByRole('combobox', { name: 'Start from' }).click();
+	await page.getByRole('option', { name: 'Briefing team' }).click();
+	await expect
+		.element(page.getByText('Lead + 2 specialists'))
+		.toBeVisible();
+	await page.getByRole('button', { name: 'Create factory' }).click();
+	// The server resolves the starter's members; no model is forced on them.
+	expect(create).toHaveBeenCalledWith({
+		name: 'Research',
+		description: '',
+		members: [],
+		starter_id: 'starter',
+	});
+});
+
+test('a model picked with a starter is sent for the whole team', async () => {
+	const create = vi.fn().mockResolvedValue(undefined);
+	await render(CreateFactory, {
+		agents: [],
+		models,
+		presets,
+		starters,
+		create,
+	});
+	await page
+		.getByRole('textbox', { name: 'Factory name' })
+		.fill('Research');
+	await page.getByRole('combobox', { name: 'Start from' }).click();
+	await page.getByRole('option', { name: 'Briefing team' }).click();
+	await page.getByRole('button', { name: 'Model' }).click();
+	await page.getByRole('option', { name: 'Other' }).click();
+	await page.getByRole('button', { name: 'Create factory' }).click();
+	expect(create).toHaveBeenCalledWith(
+		expect.objectContaining({
+			members: [],
+			starter_id: 'starter',
+			model_id: 'other',
+		}),
+	);
+});

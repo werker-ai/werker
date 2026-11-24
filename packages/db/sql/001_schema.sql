@@ -1035,6 +1035,39 @@ CREATE POLICY tenant_isolation ON factory_presets
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON factory_presets TO werker_app;
 
+-- Factory starters: a saved description of a whole team that new
+-- factories are created from. `members` is a JSON array of
+-- { role, name, instructions, responsibilities, model_id,
+-- allowed_tools }; the room settings mean what they mean on
+-- `factories`. A starter holds no conversations, runs or equipment.
+-- Models and tools are resolved against what the tenant offers when a
+-- factory is created, so a starter can outlive either.
+-- `factories.starter_id` is the starter a factory was created from, or
+-- first saved as; deleting the starter clears it.
+CREATE TABLE factory_starters (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  name text NOT NULL CHECK (btrim(name) <> ''),
+  description text NOT NULL DEFAULT '',
+  members jsonb NOT NULL CHECK (jsonb_typeof(members) = 'array'),
+  conversation_prompt text,
+  turn_limit integer CHECK (turn_limit > 0),
+  listen boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id)
+);
+ALTER TABLE factory_starters ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_starters
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON factory_starters TO werker_app;
+
+ALTER TABLE factories ADD COLUMN starter_id uuid;
+ALTER TABLE factories ADD CONSTRAINT factories_starter
+  FOREIGN KEY (tenant_id, starter_id) REFERENCES factory_starters(tenant_id, id)
+  ON DELETE SET NULL (starter_id);
+-- End of factory starters.
 -- A tenant's change to what one of its roles may do. No row means the
 -- role's built-in permission in packages/auth/src/access.ts. The owner
 -- role has no rows: it keeps its built-in permissions.

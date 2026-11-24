@@ -23,6 +23,7 @@ const factories: Factory[] = [
 		conversation_prompt: null,
 		turn_limit: null,
 		listen: true,
+		starter: null,
 		members: [],
 	},
 	{
@@ -32,6 +33,7 @@ const factories: Factory[] = [
 		conversation_prompt: null,
 		turn_limit: null,
 		listen: true,
+		starter: null,
 		members: [],
 	},
 ];
