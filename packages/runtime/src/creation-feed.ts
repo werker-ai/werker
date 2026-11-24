@@ -67,6 +67,10 @@ const live_schema = v.object({
 
 type FeedMessage = v.InferOutput<typeof message_schema>;
 
+type Part = v.InferOutput<typeof part_schema>;
+
+type LiveState = v.InferOutput<typeof live_schema>;
+
 /** The tool whose calls are the generator looking at what is connected. */
 const looking_tool = 'codemode';
 
@@ -80,6 +84,176 @@ const clipped = (text: string) => {
 		? `…${trimmed.slice(-text_limit)}`
 		: trimmed;
 };
+
+/** The messages of the conversation that the feed can read. */
+function read_messages(view: CreationView): FeedMessage[] {
+	return view.entries.flatMap((entry) =>
+		(entry.model ?? []).flatMap((message) => {
+			const parsed = v.safeParse(message_schema, message);
+
+			return parsed.success ? [parsed.output] : [];
+		}),
+	);
+}
+
+/** What a call looked at: every connection, or one by its name. */
+function looked_at(
+	names: ReadonlyMap<string, string>,
+	name: string,
+	connection_id?: string,
+): Looked[] {
+	if (name === 'connections_list') return [{ connection: null }];
+
+	const connection = connection_id
+		? names.get(connection_id)
+		: undefined;
+
+	return name === 'mcp_list_tools' && connection
+		? [{ connection }]
+		: [];
+}
+
+/** A finished look lists its calls in its result. */
+function finished_looks(
+	messages: readonly FeedMessage[],
+	names: ReadonlyMap<string, string>,
+) {
+	const finished = new Map<string, Looked[]>();
+
+	for (const message of messages) {
+		if (
+			message.role !== 'toolResult' ||
+			message.toolName !== looking_tool ||
+			!message.toolCallId
+		)
+			continue;
+
+		finished.set(
+			message.toolCallId,
+			(message.details?.calls ?? []).flatMap((call) =>
+				looked_at(
+					names,
+					call.name,
+					/"connection_id":"([^"]+)"/.exec(call.args ?? '')?.[1],
+				),
+			),
+		);
+	}
+
+	return finished;
+}
+
+/**
+ * Adds to `memory` what the running looks have read: their calls are
+ * in the live document until they end.
+ */
+function remember_running(
+	nested: NonNullable<LiveState['nestedTools']>,
+	names: ReadonlyMap<string, string>,
+	memory: Map<string, Looked[]>,
+) {
+	for (const call of nested) {
+		const seen = memory.get(call.parentCallId) ?? [];
+
+		const next = looked_at(
+			names,
+			call.name,
+			call.arguments?.connection_id,
+		);
+
+		memory.set(call.parentCallId, [
+			...seen,
+			...next.filter(
+				(item) =>
+					!seen.some((other) => other.connection === item.connection),
+			),
+		]);
+	}
+}
+
+type Answer = { message: FeedMessage; done: boolean };
+
+/** The model's answers in order: the finished ones, then a partial one. */
+function answers_of(
+	messages: readonly FeedMessage[],
+	partial: FeedMessage | undefined,
+): Answer[] {
+	const answers: Answer[] = messages.flatMap((message) =>
+		message.role === 'assistant' ? [{ message, done: true }] : [],
+	);
+
+	// The partial answer is dropped in the commit that adds its entry;
+	// one that is already an entry is not a new answer.
+	if (
+		partial &&
+		!answers.some(
+			(answer) =>
+				partial.timestamp !== undefined &&
+				answer.message.timestamp === partial.timestamp,
+		)
+	)
+		answers.push({ message: partial, done: false });
+
+	return answers;
+}
+
+const unique = (items: readonly Looked[]) =>
+	items.filter(
+		(item, index) =>
+			items.findIndex(
+				(other) => other.connection === item.connection,
+			) === index,
+	);
+
+/** What the looks have read: the finished ones, and the running ones. */
+type Looks = {
+	readonly finished: ReadonlyMap<string, Looked[]>;
+	readonly memory: ReadonlyMap<string, Looked[]>;
+};
+
+/** The line one part of an answer gives, if it gives one. */
+function part_lines(
+	part: Part,
+	line: string,
+	complete: boolean,
+	looks: Looks,
+): CreationLine[] {
+	if (part.type === 'thinking' && !part.redacted) {
+		const text = clipped(part.thinking ?? '');
+
+		return text
+			? [{ line, kind: 'thinking', text, done: complete }]
+			: [];
+	}
+
+	if (part.type === 'text') {
+		const text = clipped(part.text ?? '');
+
+		return text
+			? [{ line, kind: 'saying', text, done: complete }]
+			: [];
+	}
+
+	if (
+		part.type === 'toolCall' &&
+		part.name === looking_tool &&
+		part.id
+	) {
+		const result = looks.finished.get(part.id);
+
+		return [
+			{
+				line,
+				kind: 'looking',
+				text: '',
+				done: result !== undefined,
+				looked: unique(result ?? looks.memory.get(part.id) ?? []),
+			},
+		];
+	}
+
+	return [];
+}
 
 /**
  * The lines of a generation conversation: what its model thought and
@@ -98,142 +272,30 @@ export function creation_lines(
 	prefix: string,
 	memory: Map<string, Looked[]> = new Map(),
 ): CreationLine[] {
-	const messages = view.entries.flatMap((entry) =>
-		(entry.model ?? []).flatMap((message) => {
-			const parsed = v.safeParse(message_schema, message);
-
-			return parsed.success ? [parsed.output] : [];
-		}),
-	);
-
+	const messages = read_messages(view);
 	const live = v.safeParse(live_schema, view.live ?? {});
-	const state = live.success ? live.output : {};
+	const state: LiveState = live.success ? live.output : {};
+	const finished = finished_looks(messages, names);
 
-	const looked_at = (
-		name: string,
-		connection_id?: string,
-	): Looked[] => {
-		if (name === 'connections_list') return [{ connection: null }];
+	remember_running(state.nestedTools ?? [], names, memory);
 
-		const connection = connection_id
-			? names.get(connection_id)
-			: undefined;
+	return answers_of(messages, state.generation?.message).flatMap(
+		({ message, done }, turn) => {
+			const parts = Array.isArray(message.content)
+				? message.content
+				: [];
 
-		return name === 'mcp_list_tools' && connection
-			? [{ connection }]
-			: [];
-	};
-
-	// A finished look lists its calls in its result.
-	const finished = new Map<string, Looked[]>();
-
-	for (const message of messages) {
-		if (
-			message.role !== 'toolResult' ||
-			message.toolName !== looking_tool ||
-			!message.toolCallId
-		)
-			continue;
-
-		finished.set(
-			message.toolCallId,
-			(message.details?.calls ?? []).flatMap((call) =>
-				looked_at(
-					call.name,
-					/"connection_id":"([^"]+)"/.exec(call.args ?? '')?.[1],
+			return parts.flatMap((part, index) =>
+				part_lines(
+					part,
+					`${prefix}${turn}.${index}`,
+					// A part is complete once the answer is, or a later part began.
+					done || index < parts.length - 1,
+					{ finished, memory },
 				),
-			),
-		);
-	}
-
-	// A running look's calls are in the live document until it ends.
-	for (const call of state.nestedTools ?? []) {
-		const seen = memory.get(call.parentCallId) ?? [];
-		const next = looked_at(call.name, call.arguments?.connection_id);
-
-		memory.set(call.parentCallId, [
-			...seen,
-			...next.filter(
-				(item) =>
-					!seen.some((other) => other.connection === item.connection),
-			),
-		]);
-	}
-
-	const answers: { message: FeedMessage; done: boolean }[] =
-		messages.flatMap((message) =>
-			message.role === 'assistant' ? [{ message, done: true }] : [],
-		);
-
-	const partial = state.generation?.message;
-
-	// The partial answer is dropped in the commit that adds its entry;
-	// one that is already an entry is not a new answer.
-	if (
-		partial &&
-		!answers.some(
-			(answer) =>
-				partial.timestamp !== undefined &&
-				answer.message.timestamp === partial.timestamp,
-		)
-	)
-		answers.push({ message: partial, done: false });
-
-	const unique = (items: readonly Looked[]) =>
-		items.filter(
-			(item, index) =>
-				items.findIndex(
-					(other) => other.connection === item.connection,
-				) === index,
-		);
-
-	return answers.flatMap(({ message, done }, turn) => {
-		const parts = Array.isArray(message.content)
-			? message.content
-			: [];
-
-		return parts.flatMap((part, index): CreationLine[] => {
-			const line = `${prefix}${turn}.${index}`;
-			// A part is complete once the answer is, or a later part began.
-			const complete = done || index < parts.length - 1;
-
-			if (part.type === 'thinking' && !part.redacted) {
-				const text = clipped(part.thinking ?? '');
-
-				return text
-					? [{ line, kind: 'thinking', text, done: complete }]
-					: [];
-			}
-
-			if (part.type === 'text') {
-				const text = clipped(part.text ?? '');
-
-				return text
-					? [{ line, kind: 'saying', text, done: complete }]
-					: [];
-			}
-
-			if (
-				part.type === 'toolCall' &&
-				part.name === looking_tool &&
-				part.id
-			) {
-				const result = finished.get(part.id);
-
-				return [
-					{
-						line,
-						kind: 'looking',
-						text: '',
-						done: result !== undefined,
-						looked: unique(result ?? memory.get(part.id) ?? []),
-					},
-				];
-			}
-
-			return [];
-		});
-	});
+			);
+		},
+	);
 }
 
 /**

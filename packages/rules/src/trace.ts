@@ -63,6 +63,140 @@ function conversations(spans: readonly RunSpan[]) {
 		.sort((a, b) => Math.min(...a.map(at)) - Math.min(...b.map(at)));
 }
 
+/** A model call or a tool call, timed from the trace's first span. */
+function leaf(span: RunSpan, origin: number): Mutable {
+	const offset = (ms: number) => Math.max(0, ms - origin);
+	const start = at(span);
+	const open = span.duration_ms === null;
+	const model = span.kind === 'turn';
+	const failed = model ? span.stop_reason === 'error' : span.is_error;
+
+	const shown =
+		model && span.response_model
+			? `${span.model} → ${span.response_model}`
+			: (span.model ?? 'Model call');
+
+	const base: Mutable = {
+		id: trace_span_id(span),
+		kind: model ? 'model' : 'tool',
+		name: model ? shown : (span.tool_name ?? 'tool'),
+		detail: model ? span.stop_reason : preview(span.input_summary),
+		start_ts: span.started_at,
+		start_ms: offset(start),
+		end_ms: offset(start + (span.duration_ms ?? 0)),
+		duration_ms: span.duration_ms ?? 0,
+		open,
+		error: failed,
+		error_text: span.error_text,
+		exit_code: span.exit_code,
+		lane: 0,
+		input_tokens: model ? span.input_tokens : null,
+		output_tokens: model ? span.output_tokens : null,
+		cache_read_tokens: model ? span.cache_read_tokens : null,
+		cost_usd: model ? span.cost_usd : null,
+		children: [],
+	};
+
+	if (model) {
+		base.requested_model = span.model ?? undefined;
+		base.response_model = span.response_model ?? undefined;
+		base.response_text = span.output_summary ?? '';
+		base.response_text_truncated =
+			(span.output_summary?.length ?? 0) > response_chars;
+	} else {
+		base.input_text = span.input_summary;
+		base.output_text = span.output_summary;
+	}
+
+	return base;
+}
+
+/**
+ * A conversation's turns, in order: each holds its model call and its
+ * tool calls, with nested calls under the call that made them.
+ */
+function turns_of(group: readonly RunSpan[], origin: number) {
+	const tools = new Map<string, Mutable>();
+	const turns: Mutable[] = [];
+
+	for (const span of group) {
+		if (span.kind === 'turn') {
+			const model = leaf(span, origin);
+
+			turns.push({
+				...model,
+				id: `${span.conversation_id}/${span.span_key}`,
+				kind: 'turn',
+				name: `Turn ${turns.length + 1}`,
+				detail: null,
+				error: false,
+				error_text: null,
+				interrupted: span.stop_reason === 'aborted',
+				input_tokens: null,
+				output_tokens: null,
+				cache_read_tokens: null,
+				cost_usd: null,
+				children: [model],
+			});
+			continue;
+		}
+
+		const tool = leaf(span, origin);
+		tools.set(span.tool_call_id ?? span.span_key, tool);
+
+		const parent = span.parent_tool_call_id
+			? tools.get(span.parent_tool_call_id)
+			: turns.find(
+					(turn) =>
+						turn.id === `${span.conversation_id}/${span.turn_key}`,
+				);
+
+		parent?.children.push(tool);
+	}
+
+	for (const turn of turns) close_to_children(turn);
+
+	return turns;
+}
+
+/** One conversation's run, over its turns. */
+function run_of(
+	group: readonly RunSpan[],
+	origin: number,
+	name: (span: RunSpan) => string,
+) {
+	const turns = turns_of(group, origin);
+	const first = group[0]!;
+	const start_ms = Math.min(...turns.map((turn) => turn.start_ms));
+	const end_ms = Math.max(...turns.map((turn) => turn.end_ms));
+
+	const run: Mutable = {
+		id: `run:${first.conversation_id}`,
+		kind: 'run',
+		name: name(first),
+		detail: null,
+		start_ts: new Date(origin + start_ms).toISOString(),
+		start_ms,
+		end_ms,
+		duration_ms: Math.max(0, end_ms - start_ms),
+		open: false,
+		interrupted: turns.some((turn) => turn.interrupted),
+		error: false,
+		error_text: null,
+		exit_code: null,
+		lane: 0,
+		input_tokens: null,
+		output_tokens: null,
+		cache_read_tokens: null,
+		cost_usd: null,
+		children: turns,
+	};
+
+	assign_lanes(run);
+
+	return run;
+}
+
 /**
  * The nested trace: one run per conversation, named by `name`; under
  * it turns; under each turn the model call and its tool calls, with
@@ -76,128 +210,10 @@ export function build_timeline(
 		return { start_ts: null, end_ms: 0, runs: [] };
 
 	const origin = Math.min(...spans.map(at));
-	const offset = (ms: number) => Math.max(0, ms - origin);
 
-	const leaf = (span: RunSpan): Mutable => {
-		const start = at(span);
-		const open = span.duration_ms === null;
-		const model = span.kind === 'turn';
-
-		const failed = model
-			? span.stop_reason === 'error'
-			: span.is_error;
-
-		const shown =
-			model && span.response_model
-				? `${span.model} → ${span.response_model}`
-				: (span.model ?? 'Model call');
-
-		const base: Mutable = {
-			id: trace_span_id(span),
-			kind: model ? 'model' : 'tool',
-			name: model ? shown : (span.tool_name ?? 'tool'),
-			detail: model ? span.stop_reason : preview(span.input_summary),
-			start_ts: span.started_at,
-			start_ms: offset(start),
-			end_ms: offset(start + (span.duration_ms ?? 0)),
-			duration_ms: span.duration_ms ?? 0,
-			open,
-			error: failed,
-			error_text: span.error_text,
-			exit_code: span.exit_code,
-			lane: 0,
-			input_tokens: model ? span.input_tokens : null,
-			output_tokens: model ? span.output_tokens : null,
-			cache_read_tokens: model ? span.cache_read_tokens : null,
-			cost_usd: model ? span.cost_usd : null,
-			children: [],
-		};
-
-		if (model) {
-			base.requested_model = span.model ?? undefined;
-			base.response_model = span.response_model ?? undefined;
-			base.response_text = span.output_summary ?? '';
-			base.response_text_truncated =
-				(span.output_summary?.length ?? 0) > response_chars;
-		} else {
-			base.input_text = span.input_summary;
-			base.output_text = span.output_summary;
-		}
-
-		return base;
-	};
-
-	const runs = conversations(spans).map((group) => {
-		const tools = new Map<string, Mutable>();
-		const turns: Mutable[] = [];
-
-		for (const span of group) {
-			if (span.kind === 'turn') {
-				const model = leaf(span);
-
-				turns.push({
-					...model,
-					id: `${span.conversation_id}/${span.span_key}`,
-					kind: 'turn',
-					name: `Turn ${turns.length + 1}`,
-					detail: null,
-					error: false,
-					error_text: null,
-					interrupted: span.stop_reason === 'aborted',
-					input_tokens: null,
-					output_tokens: null,
-					cache_read_tokens: null,
-					cost_usd: null,
-					children: [model],
-				});
-				continue;
-			}
-
-			const tool = leaf(span);
-			tools.set(span.tool_call_id ?? span.span_key, tool);
-
-			const parent = span.parent_tool_call_id
-				? tools.get(span.parent_tool_call_id)
-				: turns.find(
-						(turn) =>
-							turn.id === `${span.conversation_id}/${span.turn_key}`,
-					);
-
-			parent?.children.push(tool);
-		}
-
-		for (const turn of turns) close_to_children(turn);
-
-		const first = group[0]!;
-		const start_ms = Math.min(...turns.map((turn) => turn.start_ms));
-		const end_ms = Math.max(...turns.map((turn) => turn.end_ms));
-
-		const run: Mutable = {
-			id: `run:${first.conversation_id}`,
-			kind: 'run',
-			name: name(first),
-			detail: null,
-			start_ts: new Date(origin + start_ms).toISOString(),
-			start_ms,
-			end_ms,
-			duration_ms: Math.max(0, end_ms - start_ms),
-			open: false,
-			interrupted: turns.some((turn) => turn.interrupted),
-			error: false,
-			error_text: null,
-			exit_code: null,
-			lane: 0,
-			input_tokens: null,
-			output_tokens: null,
-			cache_read_tokens: null,
-			cost_usd: null,
-			children: turns,
-		};
-
-		assign_lanes(run);
-
-		return run;
-	});
+	const runs = conversations(spans).map((group) =>
+		run_of(group, origin, name),
+	);
 
 	return {
 		start_ts: new Date(origin).toISOString(),

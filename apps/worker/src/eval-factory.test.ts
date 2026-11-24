@@ -444,3 +444,378 @@ test('cleanup stops follow-ups that stopping a member queues', async () => {
 	);
 	expect(cancel.mock.calls).toEqual([['a1'], ['l2']]);
 });
+
+test('a room or a run that disappears fails the phase', async () => {
+	const no_room = await evaluate_factory_phase(
+		runtime(asked_room(), asked_runs(), {
+			thread: async () => undefined,
+		}),
+		asking,
+		input(['l1']),
+	);
+
+	expect(no_room).toMatchObject({
+		pass: false,
+		error: 'Factory room disappeared.',
+		messages: [],
+		checks: {},
+	});
+
+	const no_run = await evaluate_factory_phase(
+		runtime(
+			asked_room(),
+			asked_runs().filter((item) => item.id !== 'b1'),
+		),
+		asking,
+		input(['l1']),
+	);
+
+	expect(no_run.error).toBe('Run b1 disappeared.');
+	expect(no_run.pass).toBe(false);
+});
+
+test('a cancelled turn fails the phase, saying no error was reported', async () => {
+	const runs = asked_runs();
+
+	runs[2] = run('b1', 'bo', null, { status: 'cancelled' });
+
+	const evidence = await evaluate_factory_phase(
+		runtime(asked_room(), runs),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.error).toBe('Run b1 cancelled: no error reported');
+	expect(evidence.runs).toHaveLength(4);
+});
+
+test('messages from before the phase, and turns it did not set off, are left out', async () => {
+	const room = asked_room();
+
+	room.messages.unshift(
+		message('m0', 'lead', ['ada'], 'Earlier', 'l0'),
+	);
+	room.turns.unshift(
+		turn('l0', 'lead', 'm-older'),
+		turn('a0', 'ada', 'm0', 'l0', 'failed'),
+	);
+
+	const evidence = await evaluate_factory_phase(
+		runtime(room, asked_runs()),
+		asking,
+		{ ...input(['l1']), prior_message_ids: ['m0'] },
+	);
+
+	expect(evidence.error).toBeUndefined();
+	expect(evidence.pass).toBe(true);
+	expect(evidence.messages.map((item) => item.id)).toEqual([
+		'm1',
+		'm2',
+		'm3',
+		'm4',
+		'm5',
+		'm6',
+	]);
+	expect(evidence.turns.map((item) => item.run_id)).toEqual([
+		'l1',
+		'a1',
+		'b1',
+		'l2',
+	]);
+	expect(evidence.runs.map((item) => item.id)).toEqual([
+		'l1',
+		'a1',
+		'b1',
+		'l2',
+	]);
+});
+
+test('a lead that asks twice, or a member that asks when it should reply, fails the phase', async () => {
+	const room = asked_room();
+
+	room.messages.push(message('m7', 'lead', ['ada'], 'Again?', 'l2'));
+	room.turns.push(turn('a2', 'ada', 'm7', 'l2'));
+
+	const twice = await evaluate_factory_phase(
+		runtime(room, [...asked_runs(), run('a2', 'ada', 'WORD=a')]),
+		asking,
+		input(['l1']),
+	);
+
+	expect(twice.error).toBe('The lead asked more than once.');
+
+	const member = await evaluate_factory_phase(
+		runtime(asked_room(), asked_runs()),
+		{ ...asking, asks: [] },
+		input(['l1']),
+	);
+
+	expect(member.error).toBe(
+		'A member asked others when it should reply itself.',
+	);
+});
+
+const paused_room = () => ({
+	messages: [
+		message('m1', null, ['lead'], 'Ask', null),
+		message('m3', 'lead', ['ada'], 'Get the code', 'l1'),
+	],
+	turns: [
+		turn('l1', 'lead', 'm1'),
+		turn('a1', 'ada', 'm3', 'l1', 'needs_input'),
+	],
+});
+
+const paused_runs = (extra: Partial<Run> = {}) => [
+	run('l1', 'lead', 'Asking.'),
+	run('a1', 'ada', null, {
+		status: 'needs_input',
+		needs: 'What is the Project Code?',
+		resumes: 2,
+		...extra,
+	}),
+];
+
+const one_question: FactoryEvalPhase = {
+	...asking,
+	asks: ['first'],
+	replies: { first: 'WORD=a' },
+	answers: [{ question: 'project code', answer: 'cedar' }],
+};
+
+const decision = (change = {}) => ({
+	id: 'a1',
+	factory_id: 'factory',
+	thread_id: 'thread',
+	resumes: 2,
+	...change,
+});
+
+test.each([
+	['is not in the inbox', []],
+	['is another run’s', [decision({ id: 'b1' })]],
+	['is in another factory', [decision({ factory_id: 'other' })]],
+	['is in another room', [decision({ thread_id: 'other' })]],
+	['is of another pause', [decision({ resumes: 1 })]],
+])(
+	'a pause whose decision %s is not answered',
+	async (_label, found) => {
+		const answer = vi.fn(async () => true);
+
+		const evidence = await evaluate_factory_phase(
+			runtime(paused_room(), paused_runs(), {
+				answer,
+				decisions: async () => found,
+			}),
+			one_question,
+			input(['l1']),
+		);
+
+		expect(evidence.error).toBe(
+			'Paused run is missing or incorrect in the decision inbox.',
+		);
+		expect(answer).not.toHaveBeenCalled();
+		expect(evidence.answers).toEqual([]);
+	},
+);
+
+test('a rejected answer, a pause without a generation and a question nobody was asked for fail the phase', async () => {
+	const rejected = await evaluate_factory_phase(
+		runtime(paused_room(), paused_runs(), {
+			answer: async () => false,
+			decisions: async () => [decision()],
+		}),
+		one_question,
+		input(['l1']),
+	);
+
+	expect(rejected.error).toBe(
+		'Answer was rejected for the observed pause generation.',
+	);
+	expect(rejected.answers).toEqual([]);
+
+	const no_generation = await evaluate_factory_phase(
+		runtime(paused_room(), paused_runs({ resumes: undefined })),
+		one_question,
+		input(['l1']),
+	);
+
+	expect(no_generation.error).toBe(
+		'Question has no pause generation.',
+	);
+
+	const none_expected = await evaluate_factory_phase(
+		runtime(paused_room(), paused_runs({ needs: null })),
+		{ ...one_question, answers: [] },
+		input(['l1']),
+	);
+
+	expect(none_expected.error).toBe('Unexpected question: (empty)');
+
+	// A member the lead did not ask may not pause the room.
+	const room = paused_room();
+
+	room.turns.unshift(turn('b1', 'bo', 'm1', null, 'needs_input'));
+
+	const unasked = await evaluate_factory_phase(
+		runtime(room, [
+			...paused_runs(),
+			run('b1', 'bo', null, { status: 'needs_input', needs: 'Why?' }),
+		]),
+		one_question,
+		input(['l1', 'b1']),
+	);
+
+	expect(unasked.error).toBe(
+		'The specialist must ask the questions, not the lead.',
+	);
+});
+
+test('answers the pause it sees, then passes when the room finishes', async () => {
+	const answered: [string, string, number][] = [];
+	const done = () => answered.length > 0;
+
+	const finished = {
+		messages: [
+			...paused_room().messages,
+			message('m4', 'ada', ['lead'], ' WORD=a\n', 'a1'),
+			message('m6', 'lead', [], 'RESULT=a|b', 'l2'),
+		],
+		turns: [
+			turn('l1', 'lead', 'm1'),
+			turn('a1', 'ada', 'm3', 'l1'),
+			turn('l2', 'lead', 'm3'),
+		],
+	};
+
+	const evidence = await evaluate_factory_phase(
+		{
+			thread: async () => (done() ? finished : paused_room()),
+			run: async (id) =>
+				(done()
+					? [
+							run('l1', 'lead', 'Asking.'),
+							run('a1', 'ada', 'WORD=a ', { resumes: 3 }),
+							run('l2', 'lead', 'RESULT=a|b'),
+						]
+					: paused_runs()
+				).find((item) => item.id === id),
+			decisions: async () => [decision()],
+			answer: async (id, answer, resumes) => {
+				answered.push([id, answer, resumes]);
+
+				return true;
+			},
+			cancel: async () => true,
+		},
+		one_question,
+		input(['l1']),
+	);
+
+	expect(answered).toEqual([['a1', 'cedar', 2]]);
+	expect(evidence).toMatchObject({
+		name: 'ask',
+		pass: true,
+		expected: 'RESULT=a|b',
+		answers: [
+			{
+				run_id: 'a1',
+				resumes: 2,
+				question: 'What is the Project Code?',
+				answer: 'cedar',
+			},
+		],
+		checks: {
+			asked: true,
+			lead_followup: true,
+			questions_answered: true,
+			listeners_quiet: true,
+			all_runs_done: true,
+			specialist_replies: true,
+			final_replies: true,
+		},
+	});
+	expect(evidence.error).toBeUndefined();
+	expect(evidence.seconds).toBe(0);
+	expect(Object.keys(evidence.checks)).toEqual([
+		'asked',
+		'lead_followup',
+		'questions_answered',
+		'listeners_quiet',
+		'all_runs_done',
+		'specialist_replies',
+		'final_replies',
+	]);
+});
+
+test('a finished room names every check that failed, in order', async () => {
+	const room = asked_room();
+
+	// The lead's last line goes to a member, and ada's reply is not in the room.
+	room.messages[5] = message(
+		'm6',
+		'lead',
+		['ada'],
+		'RESULT=a|b',
+		'l2',
+	);
+	room.messages = room.messages.filter((item) => item.id !== 'm4');
+
+	const evidence = await evaluate_factory_phase(
+		runtime(room, asked_runs()),
+		{
+			...asking,
+			answers: [{ question: 'project code', answer: 'cedar' }],
+		},
+		// The follow-up must be a new turn, not one the user's message queued.
+		input(['l1', 'l2']),
+	);
+
+	expect(evidence.pass).toBe(false);
+	expect(evidence.error).toBe(
+		'Failed checks: lead_followup, questions_answered, specialist_replies, final_replies',
+	);
+	expect(evidence.checks).toEqual({
+		asked: true,
+		lead_followup: false,
+		questions_answered: false,
+		listeners_quiet: true,
+		all_runs_done: true,
+		specialist_replies: false,
+		final_replies: false,
+	});
+});
+
+test('the lead’s final line must be its result and its message to the room', async () => {
+	const runs = asked_runs();
+
+	runs[3] = run('l2', 'lead', 'RESULT=a|c');
+
+	const evidence = await evaluate_factory_phase(
+		runtime(asked_room(), runs),
+		asking,
+		input(['l1']),
+	);
+
+	expect(evidence.error).toBe('Failed checks: final_replies');
+});
+
+test('a member that replies with another member’s line does not pass', async () => {
+	const evidence = await evaluate_factory_phase(
+		runtime(
+			{
+				messages: [
+					message('m1', null, ['ada', 'bo'], 'Words?', null),
+					message('m2', 'ada', [], 'WORD=b', 'a1'),
+					message('m3', 'bo', [], 'WORD=b', 'b1'),
+				],
+				turns: [turn('a1', 'ada', 'm1'), turn('b1', 'bo', 'm1')],
+			},
+			[run('a1', 'ada', 'WORD=b'), run('b1', 'bo', 'WORD=b')],
+		),
+		{ ...asking, recipients: ['first', 'second'], asks: [] },
+		input(['a1', 'b1']),
+	);
+
+	expect(evidence.error).toBe('Failed checks: final_replies');
+});

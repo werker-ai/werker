@@ -203,3 +203,258 @@ test('no spans, no trace', () => {
 		runs: [],
 	});
 });
+
+test('a turn and its model call carry every field', () => {
+	const timeline = build_timeline([spans[1]!], names);
+
+	const model = {
+		id: '7/model:turn:1:0',
+		kind: 'model',
+		name: 'openai/gpt',
+		detail: 'toolUse',
+		start_ts: '2026-11-23T10:00:00.000Z',
+		start_ms: 0,
+		end_ms: 1000,
+		duration_ms: 1000,
+		open: false,
+		error: false,
+		error_text: null,
+		exit_code: null,
+		lane: 0,
+		input_tokens: 100,
+		output_tokens: 10,
+		cache_read_tokens: 5,
+		cost_usd: 0.01,
+		children: [],
+		requested_model: 'openai/gpt',
+		response_model: undefined,
+		response_text: 'Looking.',
+		response_text_truncated: false,
+	};
+
+	expect(timeline).toEqual({
+		start_ts: '2026-11-23T10:00:00.000Z',
+		end_ms: 1000,
+		runs: [
+			{
+				id: 'run:7',
+				kind: 'run',
+				name: 'Step 1',
+				detail: null,
+				start_ts: '2026-11-23T10:00:00.000Z',
+				start_ms: 0,
+				end_ms: 1000,
+				duration_ms: 1000,
+				open: false,
+				interrupted: false,
+				error: false,
+				error_text: null,
+				exit_code: null,
+				lane: 0,
+				input_tokens: null,
+				output_tokens: null,
+				cache_read_tokens: null,
+				cost_usd: null,
+				children: [
+					{
+						...model,
+						id: '7/turn:1:0',
+						kind: 'turn',
+						name: 'Turn 1',
+						detail: null,
+						interrupted: false,
+						input_tokens: null,
+						output_tokens: null,
+						cache_read_tokens: null,
+						cost_usd: null,
+						children: [model],
+					},
+				],
+			},
+		],
+	});
+});
+
+test('a tool call carries its input and output, and a nameless one is a tool', () => {
+	const timeline = build_timeline(
+		[
+			spans[1]!,
+			tool({
+				span_key: 'tool:a',
+				seq: 1,
+				tool_name: null,
+				started_at: '2026-11-23T10:00:01.000Z',
+				duration_ms: null,
+				is_error: true,
+				error_text: 'exit 2',
+				exit_code: 2,
+				input_summary: `  ls\n\t-la ${'x'.repeat(200)}`,
+				output_summary: null,
+			}),
+		],
+		names,
+	);
+
+	expect(timeline.runs[0]?.children[0]?.children[1]).toEqual({
+		// Without a call ID the span's key stands in.
+		id: '7/tool:a',
+		kind: 'tool',
+		name: 'tool',
+		detail: `ls -la ${'x'.repeat(153)}…`,
+		start_ts: '2026-11-23T10:00:01.000Z',
+		start_ms: 1000,
+		end_ms: 1000,
+		duration_ms: 0,
+		open: true,
+		error: true,
+		error_text: 'exit 2',
+		exit_code: 2,
+		lane: 0,
+		input_tokens: null,
+		output_tokens: null,
+		cache_read_tokens: null,
+		cost_usd: null,
+		children: [],
+		input_text: `  ls\n\t-la ${'x'.repeat(200)}`,
+		output_text: null,
+	});
+});
+
+test('a model call names the model that answered, fails on an error stop and says when its text was cut', () => {
+	const model_of = (change: Partial<RunSpan>) =>
+		build_timeline([span(change)], names).runs[0]?.children[0];
+
+	const answered = model_of({
+		response_model: 'gpt-2026',
+		stop_reason: 'error',
+		error_text: 'overloaded',
+		// A turn's is_error is not what marks its model call failed.
+		is_error: false,
+		output_summary: 'x'.repeat(16_001),
+	});
+
+	expect(answered?.children[0]).toMatchObject({
+		name: 'openai/gpt → gpt-2026',
+		requested_model: 'openai/gpt',
+		response_model: 'gpt-2026',
+		error: true,
+		error_text: 'overloaded',
+		response_text_truncated: true,
+	});
+	// The failure is the model call's, not the turn's.
+	expect(answered).toMatchObject({ error: false, error_text: null });
+
+	const unnamed = model_of({
+		model: null,
+		is_error: true,
+		output_summary: null,
+		duration_ms: null,
+	});
+
+	expect(unnamed?.children[0]).toMatchObject({
+		name: 'Model call',
+		requested_model: undefined,
+		error: false,
+		response_text: '',
+		response_text_truncated: false,
+		open: true,
+		duration_ms: 0,
+	});
+
+	const stopped = build_timeline(
+		[span({ stop_reason: 'aborted' })],
+		names,
+	).runs[0];
+
+	expect(stopped?.interrupted).toBe(true);
+	expect(stopped?.children[0]?.interrupted).toBe(true);
+	expect(
+		stopped?.children[0]?.children[0]?.interrupted,
+	).toBeUndefined();
+});
+
+test('overlapping tool calls of one turn go on separate rows, and a call of no known turn is left out', () => {
+	const call = (id: string, at_s: number, ms: number, change = {}) =>
+		tool({
+			span_key: `tool:${id}`,
+			seq: 1,
+			tool_call_id: id,
+			started_at: `2026-11-23T10:00:0${at_s}.000Z`,
+			duration_ms: ms,
+			...change,
+		});
+
+	const timeline = build_timeline(
+		[
+			spans[1]!,
+			call('b', 2, 2000),
+			call('a', 1, 2000),
+			call('c', 3, 500),
+			call('lost', 1, 9000, { turn_key: 'turn:9:0' }),
+			call('orphan', 1, 9000, { parent_tool_call_id: 'nobody' }),
+		],
+		names,
+	);
+
+	const [turn] = timeline.runs[0]!.children;
+
+	expect(
+		turn?.children.map((child) => [child.name, child.id, child.lane]),
+	).toEqual([
+		['openai/gpt', '7/model:turn:1:0', 0],
+		['code_mode', '7/tool:b', 1],
+		['code_mode', '7/tool:a', 0],
+		['code_mode', '7/tool:c', 0],
+	]);
+	// The turn lasts until its last call ends: b, at 4 s.
+	expect(turn).toMatchObject({ end_ms: 4000, duration_ms: 4000 });
+	expect(timeline.end_ms).toBe(4000);
+});
+
+test('runs are in the order they started, each timed from the first span of the trace', () => {
+	const timeline = build_timeline(
+		[
+			span({ conversation_id: '9', seq: 5 }),
+			span({
+				conversation_id: '9',
+				span_key: 'turn:0:0',
+				seq: 4,
+				started_at: '2026-11-23T09:59:58.000Z',
+			}),
+			spans[0]!,
+		],
+		(first) => `${first.conversation_id}:${first.span_key}`,
+	);
+
+	expect(
+		timeline.runs.map((run) => [
+			run.id,
+			run.name,
+			run.start_ts,
+			run.start_ms,
+			run.end_ms,
+			run.duration_ms,
+			run.children.map((turn) => turn.name),
+		]),
+	).toEqual([
+		[
+			'run:3',
+			'3:turn:1:0',
+			'2026-11-23T09:59:50.000Z',
+			0,
+			4000,
+			4000,
+			['Turn 1'],
+		],
+		[
+			'run:9',
+			'9:turn:0:0',
+			'2026-11-23T09:59:58.000Z',
+			8000,
+			11_000,
+			3000,
+			['Turn 1', 'Turn 2'],
+		],
+	]);
+	expect(timeline.end_ms).toBe(11_000);
+});

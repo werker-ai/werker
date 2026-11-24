@@ -129,6 +129,67 @@ type Base = Pick<
 	| 'step_position'
 >;
 
+/** Where a turn sits among its conversation's spans. */
+type TurnPlace = {
+	readonly turn_key: string;
+	readonly seq: number;
+	readonly turn_index: number;
+	/** The prompt, when this is the first turn after it. */
+	readonly prompt: string | null;
+};
+
+/** A model turn's span. */
+function turn_span(
+	base: Base,
+	message: Assistant,
+	turn: TurnPlace,
+): RunSpan {
+	const failed = message.stopReason === 'error';
+
+	const said = text_of(
+		message.content.filter((part) => part.type === 'text'),
+	);
+
+	return {
+		...base,
+		span_key: turn.turn_key,
+		seq: turn.seq,
+		turn_index: turn.turn_index,
+		kind: 'turn',
+		started_at: iso(message.timestamp),
+		duration_ms: millis(message.durationMs),
+		model: `${message.provider}/${message.model}`,
+		response_model:
+			message.responseModel && message.responseModel !== message.model
+				? message.responseModel
+				: null,
+		input_tokens: message.usage.input,
+		output_tokens: message.usage.output,
+		cache_read_tokens: message.usage.cacheRead,
+		cache_write_tokens: message.usage.cacheWrite,
+		cost_usd: message.usage.cost.total,
+		stop_reason: message.stopReason,
+		tool_name: null,
+		tool_call_id: null,
+		parent_tool_call_id: null,
+		turn_key: null,
+		is_error: failed,
+		error_text:
+			failed && message.errorMessage
+				? summarize_text(
+						redact_text(message.errorMessage),
+						response_limit,
+					)
+				: null,
+		exit_code: null,
+		input_summary: turn.prompt
+			? summarize_text(redact_text(turn.prompt), prompt_limit)
+			: null,
+		// Visible text only, never thinking or tool arguments.
+		output_summary: summarize_text(redact_text(said), response_limit),
+	};
+}
+
 /**
  * Spans of one conversation from its entries, oldest first. Entries a
  * fork inherited from another conversation are left out: they are that
@@ -174,55 +235,15 @@ export function spans_of(
 
 			const turn_key = `turn:${entry.id}:${index}`;
 			const duration = millis(message.durationMs);
-			const failed = message.stopReason === 'error';
-			const model = `${message.provider}/${message.model}`;
 
-			const said = text_of(
-				message.content.filter((part) => part.type === 'text'),
+			spans.push(
+				turn_span(base, message, {
+					turn_key,
+					seq: seq++,
+					turn_index,
+					prompt,
+				}),
 			);
-
-			spans.push({
-				...base,
-				span_key: turn_key,
-				seq: seq++,
-				turn_index,
-				kind: 'turn',
-				started_at: iso(message.timestamp),
-				duration_ms: duration,
-				model,
-				response_model:
-					message.responseModel &&
-					message.responseModel !== message.model
-						? message.responseModel
-						: null,
-				input_tokens: message.usage.input,
-				output_tokens: message.usage.output,
-				cache_read_tokens: message.usage.cacheRead,
-				cache_write_tokens: message.usage.cacheWrite,
-				cost_usd: message.usage.cost.total,
-				stop_reason: message.stopReason,
-				tool_name: null,
-				tool_call_id: null,
-				parent_tool_call_id: null,
-				turn_key: null,
-				is_error: failed,
-				error_text:
-					failed && message.errorMessage
-						? summarize_text(
-								redact_text(message.errorMessage),
-								response_limit,
-							)
-						: null,
-				exit_code: null,
-				input_summary: prompt
-					? summarize_text(redact_text(prompt), prompt_limit)
-					: null,
-				// Visible text only, never thinking or tool arguments.
-				output_summary: summarize_text(
-					redact_text(said),
-					response_limit,
-				),
-			});
 			// The prompt belongs to the first turn after it.
 			prompt = null;
 

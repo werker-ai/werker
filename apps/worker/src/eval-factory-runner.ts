@@ -1,25 +1,19 @@
 import type {
 	FactoryMessage,
 	FactoryTurn,
-	get_run,
 	list_decisions,
 } from '@werkerai/core';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type {
-	FactoryEvalMember,
-	FactoryEvalPhase,
-} from './eval-factory-cases.ts';
+import type { FactoryEvalPhase } from './eval-factory-cases.ts';
+import {
+	phase_checks,
+	type Asked,
+	type EvalRun,
+	type FactoryEvalEvidence,
+	type PhaseInput,
+} from './eval-factory-checks.ts';
 
-type EvalRun = Pick<
-	NonNullable<Awaited<ReturnType<typeof get_run>>>,
-	| 'id'
-	| 'agent_id'
-	| 'status'
-	| 'resumes'
-	| 'needs'
-	| 'result'
-	| 'error'
->;
+export type { FactoryEvalEvidence } from './eval-factory-checks.ts';
 
 type Decision = Pick<
 	Awaited<ReturnType<typeof list_decisions>>[number],
@@ -41,26 +35,203 @@ export type FactoryEvalRuntime = {
 	cancel(id: string): Promise<boolean>;
 };
 
-export type FactoryEvalEvidence = {
-	name: string;
-	pass: boolean;
-	error?: string;
-	seconds: number;
-	expected: string;
-	checks: Record<string, boolean>;
-	answers: {
-		run_id: string;
-		resumes: number;
-		question: string;
-		answer: string;
-	}[];
-	runs: EvalRun[];
-	messages: FactoryMessage[];
-	turns: FactoryTurn[];
-};
+/**
+ * Reads the room into the evidence: this phase's messages, the turns
+ * it set off and their runs. Throws when the room or a run is gone, or
+ * a run failed or was cancelled.
+ */
+async function observe(
+	runtime: FactoryEvalRuntime,
+	evidence: FactoryEvalEvidence,
+	prior: ReadonlySet<string>,
+	roots: ReadonlySet<string>,
+) {
+	const room = await runtime.thread();
 
-const same = (a: readonly string[], b: readonly string[]) =>
-	a.length === b.length && a.every((item) => b.includes(item));
+	if (!room) throw new Error('Factory room disappeared.');
+
+	evidence.messages = room.messages.filter(
+		(message) => !prior.has(message.id),
+	);
+
+	// Every turn this phase set off: the user's, those they asked,
+	// and the follow-ups, which answer a message from this phase.
+	const message_ids = new Set(
+		evidence.messages.map((message) => message.id),
+	);
+
+	evidence.turns = room.turns.filter(
+		(turn) =>
+			roots.has(turn.run_id) || message_ids.has(turn.message_id),
+	);
+	evidence.runs = await Promise.all(
+		evidence.turns.map(async (turn) => {
+			const run = await runtime.run(turn.run_id);
+
+			if (!run) throw new Error(`Run ${turn.run_id} disappeared.`);
+
+			return run;
+		}),
+	);
+
+	const failed = evidence.runs.find(
+		(run) => run.status === 'failed' || run.status === 'cancelled',
+	);
+
+	if (failed)
+		throw new Error(
+			`Run ${failed.id} ${failed.status}: ${failed.error ?? 'no error reported'}`,
+		);
+}
+
+/**
+ * The one ask the room shows, with its turns. Throws when there are
+ * more asks than the phase allows: one, or none.
+ */
+function lead_ask(
+	phase: FactoryEvalPhase,
+	evidence: FactoryEvalEvidence,
+	lead_id: string | undefined,
+): Asked {
+	const asks = evidence.messages.filter(
+		(message) =>
+			message.author === 'agent' &&
+			message.recipients.length > 0 &&
+			message.run_id !== null &&
+			evidence.turns.some(
+				(turn) =>
+					turn.message_id === message.id &&
+					turn.parent_run_id === message.run_id,
+			),
+	);
+
+	if (asks.length > (phase.asks.length ? 1 : 0))
+		throw new Error(
+			phase.asks.length
+				? 'The lead asked more than once.'
+				: 'A member asked others when it should reply itself.',
+		);
+
+	const ask = asks[0];
+
+	const asked_turns = ask
+		? evidence.turns.filter(
+				(turn) =>
+					turn.message_id === ask.id &&
+					turn.parent_run_id === ask.run_id,
+			)
+		: [];
+
+	const followup = ask
+		? evidence.turns.find(
+				(turn) =>
+					turn.message_id === ask.id &&
+					turn.agent_id === lead_id &&
+					turn.parent_run_id === null,
+			)
+		: undefined;
+
+	return { ask, asked_turns, followup };
+}
+
+/**
+ * The phase's answer to a paused run's question. Throws when the
+ * question is not the next one expected, or holds a later one too.
+ */
+function expected_answer(
+	phase: FactoryEvalPhase,
+	evidence: FactoryEvalEvidence,
+	run: EvalRun,
+) {
+	const expected = phase.answers[evidence.answers.length];
+
+	if (
+		!expected ||
+		!run.needs?.toLowerCase().includes(expected.question)
+	)
+		throw new Error(`Unexpected question: ${run.needs ?? '(empty)'}`);
+
+	if (
+		phase.answers
+			.slice(evidence.answers.length + 1)
+			.some((answer) =>
+				run.needs?.toLowerCase().includes(answer.question),
+			)
+	)
+		throw new Error(
+			'Questions were combined instead of separate pauses.',
+		);
+
+	return { question: run.needs, answer: expected.answer };
+}
+
+/**
+ * Answers each paused run once per pause, through the decision inbox,
+ * and records the answer. Only the runs in `members_asking` may pause,
+ * and never the lead.
+ */
+async function answer_questions(
+	runtime: FactoryEvalRuntime,
+	phase: FactoryEvalPhase,
+	input: PhaseInput,
+	evidence: FactoryEvalEvidence,
+	members_asking: readonly string[],
+) {
+	for (const run of evidence.runs.filter(
+		(item) => item.status === 'needs_input',
+	)) {
+		if (
+			!members_asking.includes(run.id) ||
+			run.agent_id === input.members.lead
+		)
+			throw new Error(
+				'The specialist must ask the questions, not the lead.',
+			);
+
+		if (run.resumes === undefined)
+			throw new Error('Question has no pause generation.');
+
+		if (
+			evidence.answers.some(
+				(answer) =>
+					answer.run_id === run.id && answer.resumes === run.resumes,
+			)
+		)
+			continue;
+
+		const { question, answer } = expected_answer(
+			phase,
+			evidence,
+			run,
+		);
+
+		const decision = (await runtime.decisions()).find(
+			(item) => item.id === run.id,
+		);
+
+		if (
+			!decision ||
+			decision.factory_id !== input.factory_id ||
+			decision.thread_id !== input.thread_id ||
+			decision.resumes !== run.resumes
+		)
+			throw new Error(
+				'Paused run is missing or incorrect in the decision inbox.',
+			);
+
+		if (!(await runtime.answer(run.id, answer, run.resumes)))
+			throw new Error(
+				'Answer was rejected for the observed pause generation.',
+			);
+
+		evidence.answers.push({
+			run_id: run.id,
+			resumes: run.resumes,
+			question,
+			answer,
+		});
+	}
+}
 
 /**
  * Observe real runs: the right members must take the turns. A lead that
@@ -70,28 +241,11 @@ const same = (a: readonly string[], b: readonly string[]) =>
 export async function evaluate_factory_phase(
 	runtime: FactoryEvalRuntime,
 	phase: FactoryEvalPhase,
-	input: {
-		factory_id: string;
-		thread_id: string;
-		/** The turns the user's message queued. */
-		root_run_ids: readonly string[];
-		/** Agent IDs by the names the cases use. */
-		members: Readonly<Partial<Record<FactoryEvalMember, string>>>;
-		prior_message_ids: readonly string[];
-		timeout_ms: number;
-		poll_ms?: number;
-	},
+	input: PhaseInput,
 ): Promise<FactoryEvalEvidence> {
 	const started = Date.now();
 	const prior = new Set(input.prior_message_ids);
 	const roots = new Set(input.root_run_ids);
-	const lead_id = input.members.lead;
-
-	const asked_ids = phase.asks.flatMap((key) => {
-		const id = input.members[key];
-
-		return id ? [id] : [];
-	});
 
 	const evidence: FactoryEvalEvidence = {
 		name: phase.name,
@@ -107,262 +261,42 @@ export async function evaluate_factory_phase(
 
 	try {
 		while (Date.now() - started < input.timeout_ms) {
-			const room = await runtime.thread();
+			await observe(runtime, evidence, prior, roots);
 
-			if (!room) throw new Error('Factory room disappeared.');
+			const asked = lead_ask(phase, evidence, input.members.lead);
 
-			evidence.messages = room.messages.filter(
-				(message) => !prior.has(message.id),
+			await answer_questions(
+				runtime,
+				phase,
+				input,
+				evidence,
+				phase.asks.length
+					? asked.asked_turns.map((turn) => turn.run_id)
+					: [...roots],
 			);
-
-			// Every turn this phase set off: the user's, those they asked,
-			// and the follow-ups, which answer a message from this phase.
-			const message_ids = new Set(
-				evidence.messages.map((message) => message.id),
-			);
-
-			evidence.turns = room.turns.filter(
-				(turn) =>
-					roots.has(turn.run_id) || message_ids.has(turn.message_id),
-			);
-			evidence.runs = await Promise.all(
-				evidence.turns.map(async (turn) => {
-					const run = await runtime.run(turn.run_id);
-
-					if (!run)
-						throw new Error(`Run ${turn.run_id} disappeared.`);
-
-					return run;
-				}),
-			);
-
-			const failed = evidence.runs.find(
-				(run) =>
-					run.status === 'failed' || run.status === 'cancelled',
-			);
-
-			if (failed)
-				throw new Error(
-					`Run ${failed.id} ${failed.status}: ${failed.error ?? 'no error reported'}`,
-				);
-
-			const run_of = (id: string | undefined) =>
-				evidence.runs.find((run) => run.id === id);
-
-			// What the lead asked of the room, and who answers it.
-			const asks = evidence.messages.filter(
-				(message) =>
-					message.author === 'agent' &&
-					message.recipients.length > 0 &&
-					message.run_id !== null &&
-					evidence.turns.some(
-						(turn) =>
-							turn.message_id === message.id &&
-							turn.parent_run_id === message.run_id,
-					),
-			);
-
-			if (asks.length > (phase.asks.length ? 1 : 0))
-				throw new Error(
-					phase.asks.length
-						? 'The lead asked more than once.'
-						: 'A member asked others when it should reply itself.',
-				);
-
-			const ask = asks[0];
-
-			const asked_turns = ask
-				? evidence.turns.filter(
-						(turn) =>
-							turn.message_id === ask.id &&
-							turn.parent_run_id === ask.run_id,
-					)
-				: [];
-
-			const followup = ask
-				? evidence.turns.find(
-						(turn) =>
-							turn.message_id === ask.id &&
-							turn.agent_id === lead_id &&
-							turn.parent_run_id === null,
-					)
-				: undefined;
-
-			const members_asking = phase.asks.length
-				? asked_turns.map((turn) => turn.run_id)
-				: [...roots];
-
-			for (const run of evidence.runs.filter(
-				(item) => item.status === 'needs_input',
-			)) {
-				if (
-					!members_asking.includes(run.id) ||
-					run.agent_id === lead_id
-				)
-					throw new Error(
-						'The specialist must ask the questions, not the lead.',
-					);
-
-				if (run.resumes === undefined)
-					throw new Error('Question has no pause generation.');
-
-				if (
-					evidence.answers.some(
-						(answer) =>
-							answer.run_id === run.id &&
-							answer.resumes === run.resumes,
-					)
-				)
-					continue;
-
-				const expected = phase.answers[evidence.answers.length];
-
-				if (
-					!expected ||
-					!run.needs?.toLowerCase().includes(expected.question)
-				)
-					throw new Error(
-						`Unexpected question: ${run.needs ?? '(empty)'}`,
-					);
-
-				if (
-					phase.answers
-						.slice(evidence.answers.length + 1)
-						.some((answer) =>
-							run.needs?.toLowerCase().includes(answer.question),
-						)
-				)
-					throw new Error(
-						'Questions were combined instead of separate pauses.',
-					);
-
-				const decision = (await runtime.decisions()).find(
-					(item) => item.id === run.id,
-				);
-
-				if (
-					!decision ||
-					decision.factory_id !== input.factory_id ||
-					decision.thread_id !== input.thread_id ||
-					decision.resumes !== run.resumes
-				)
-					throw new Error(
-						'Paused run is missing or incorrect in the decision inbox.',
-					);
-
-				if (
-					!(await runtime.answer(
-						run.id,
-						expected.answer,
-						run.resumes,
-					))
-				)
-					throw new Error(
-						'Answer was rejected for the observed pause generation.',
-					);
-
-				evidence.answers.push({
-					run_id: run.id,
-					resumes: run.resumes,
-					question: run.needs,
-					answer: expected.answer,
-				});
-			}
-
-			const reply_of = (member: FactoryEvalMember) =>
-				(member !== 'lead' ? phase.replies?.[member] : undefined) ??
-				phase.expected;
-
-			const key_of = (agent_id: string | null) =>
-				(['lead', 'first', 'second'] as const).find(
-					(key) => input.members[key] === agent_id,
-				);
-
-			// A turn's result must also be what the room shows from it.
-			const replied = (run_id: string) => {
-				const run = run_of(run_id);
-				const key = key_of(run?.agent_id ?? null);
-
-				return Boolean(
-					run &&
-					key &&
-					run.status === 'done' &&
-					run.result?.trim() === reply_of(key) &&
-					evidence.messages.some(
-						(message) =>
-							message.run_id === run_id &&
-							message.id !== ask?.id &&
-							message.content.trim() === reply_of(key),
-					),
-				);
-			};
 
 			// The lead's follow-up after asking, else the addressed turns.
-			const followup_ids = followup ? [followup.run_id] : [];
+			const followup_ids = asked.followup
+				? [asked.followup.run_id]
+				: [];
+
 			const final_ids = phase.asks.length ? followup_ids : [...roots];
 
 			const all_done = evidence.runs.every(
 				(run) => run.status === 'done',
 			);
 
-			if (phase.asks.length && !ask && all_done)
+			if (phase.asks.length && !asked.ask && all_done)
 				throw new Error('The lead replied without asking anyone.');
 
-			const finished = final_ids.length > 0 && all_done;
-
-			if (finished) {
-				evidence.checks = {
-					asked:
-						!phase.asks.length ||
-						Boolean(
-							ask &&
-							roots.has(ask.run_id ?? '') &&
-							same(ask.recipients, asked_ids) &&
-							same(
-								asked_turns.map((turn) => turn.agent_id),
-								asked_ids,
-							),
-						),
-					lead_followup:
-						!phase.asks.length ||
-						Boolean(followup && !roots.has(followup.run_id)),
-					questions_answered:
-						evidence.answers.length === phase.answers.length,
-					// Each must have been given the user's message to read, and
-					// posted nothing.
-					listeners_quiet: (phase.quiet ?? []).every((key) =>
-						evidence.turns.some(
-							(turn) =>
-								turn.listening &&
-								turn.agent_id === input.members[key] &&
-								run_of(turn.run_id)?.status === 'done' &&
-								!evidence.messages.some(
-									(message) => message.run_id === turn.run_id,
-								),
-						),
-					),
-					all_runs_done: evidence.runs.every(
-						(run) => run.status === 'done',
-					),
-					specialist_replies: asked_turns.every((turn) =>
-						replied(turn.run_id),
-					),
-					final_replies: final_ids.every((id) => {
-						const run = run_of(id);
-
-						if (!phase.asks.length) return replied(id);
-
-						return (
-							run?.result?.trim() === phase.expected &&
-							evidence.messages.some(
-								(message) =>
-									message.run_id === id &&
-									message.recipients.length === 0 &&
-									message.content.trim() === phase.expected,
-							)
-						);
-					}),
-				};
+			if (final_ids.length > 0 && all_done) {
+				evidence.checks = phase_checks(
+					phase,
+					input,
+					evidence,
+					asked,
+					final_ids,
+				);
 				evidence.pass = Object.values(evidence.checks).every(Boolean);
 
 				if (!evidence.pass)

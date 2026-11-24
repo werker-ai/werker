@@ -265,3 +265,173 @@ test('the whole run is read from storage, a page at a time', async () => {
 
 	expect(spans).toHaveLength(6);
 });
+
+test('a turn span carries every field, with nothing a tool span has', () => {
+	const [turn] = spans_of(conversation, entries, place);
+
+	expect(turn).toEqual({
+		conversation_id: '7',
+		conversation_kind: 'step',
+		step_resume: 0,
+		step_position: 1,
+		span_key: 'turn:2:0',
+		seq: 0,
+		turn_index: 0,
+		kind: 'turn',
+		started_at: '2026-11-23T10:00:00.100Z',
+		duration_ms: 900,
+		model: 'openai/gpt-test',
+		response_model: null,
+		input_tokens: 1000,
+		output_tokens: 50,
+		cache_read_tokens: 10,
+		cache_write_tokens: 0,
+		cost_usd: 0.002,
+		stop_reason: 'toolUse',
+		tool_name: null,
+		tool_call_id: null,
+		parent_tool_call_id: null,
+		turn_key: null,
+		is_error: false,
+		error_text: null,
+		exit_code: null,
+		input_summary: turn?.input_summary,
+		output_summary: 'Looking.',
+	});
+});
+
+test('the prompt belongs to the first turn after it, and turns are counted again after each prompt', () => {
+	const spans = spans_of(
+		conversation,
+		[
+			...entries,
+			entry(
+				6,
+				{ role: 'user', content: 'And now?', timestamp: t0 + 4000 },
+				assistant(4100, [{ type: 'text', text: 'Same.' }], {
+					stopReason: 'stop',
+				}),
+				assistant(4200, [{ type: 'text', text: 'Still.' }], {
+					stopReason: 'stop',
+				}),
+			),
+		],
+		place,
+	);
+
+	expect(
+		spans
+			.filter((span) => span.kind === 'turn')
+			.map((span) => [
+				span.span_key,
+				span.seq,
+				span.turn_index,
+				span.input_summary?.slice(0, 8) ?? null,
+			]),
+	).toEqual([
+		['turn:2:0', 0, 0, 'Count th'],
+		['turn:5:0', 3, 1, null],
+		['turn:6:1', 4, 0, 'And now?'],
+		['turn:6:2', 5, 1, null],
+	]);
+});
+
+test('a failed turn keeps its error, redacted, and a turn names the model that answered when it differs', () => {
+	const [failed, same, other] = spans_of(
+		conversation,
+		[
+			entry(
+				1,
+				assistant(0, [], {
+					stopReason: 'error',
+					errorMessage: 'Bad key sk-abcdefghijklmnopqrstuvwxyz12',
+					responseModel: 'gpt-test',
+				}),
+				assistant(10, [], { stopReason: 'error' }),
+				assistant(
+					20,
+					[
+						{ type: 'text', text: 'a' },
+						{ type: 'text', text: 'b' },
+					],
+					{
+						stopReason: 'stop',
+						errorMessage: 'ignored',
+						responseModel: 'gpt-test-2026',
+					},
+				),
+			),
+		],
+		place,
+	);
+
+	expect(failed).toMatchObject({
+		is_error: true,
+		stop_reason: 'error',
+		response_model: null,
+		input_summary: null,
+		output_summary: '',
+		duration_ms: null,
+	});
+	expect(failed?.error_text).toContain('Bad key');
+	expect(failed?.error_text).not.toContain('abcdefghijklmnop');
+	expect(same).toMatchObject({ is_error: true, error_text: null });
+	expect(other).toMatchObject({
+		is_error: false,
+		error_text: null,
+		response_model: 'gpt-test-2026',
+		output_summary: 'a\nb',
+	});
+});
+
+test('a call of a turn without a duration starts with its turn and has no duration of its own', () => {
+	const spans = spans_of(
+		conversation,
+		[
+			entry(
+				1,
+				assistant(100, [
+					{
+						type: 'toolCall',
+						id: 'call-a',
+						name: 'shell',
+						arguments: { command: 'ls' },
+					},
+				]),
+			),
+			entry(
+				2,
+				{
+					role: 'toolResult',
+					toolCallId: 'call-a',
+					toolName: 'shell',
+					content: [{ type: 'text', text: 'ok' }],
+					isError: false,
+					timestamp: t0 + 500,
+				},
+				// A result for a call this conversation never made.
+				{
+					role: 'toolResult',
+					toolCallId: 'call-z',
+					toolName: 'shell',
+					content: [{ type: 'text', text: 'lost' }],
+					isError: false,
+					timestamp: t0 + 600,
+				},
+			),
+		],
+		place,
+	);
+
+	expect(spans.map((span) => span.span_key)).toEqual([
+		'turn:1:0',
+		'tool:call-a',
+	]);
+	expect(spans[1]).toMatchObject({
+		seq: 1,
+		turn_key: 'turn:1:0',
+		started_at: '2026-11-23T10:00:00.100Z',
+		duration_ms: null,
+		output_summary: 'ok',
+	});
+});
