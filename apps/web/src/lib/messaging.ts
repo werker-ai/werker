@@ -31,3 +31,7 @@ export * from './messaging/creation.ts';
 export * from './messaging/table.ts';
 
 export * from './messaging/observability.ts';
+
+export * from './messaging/history.ts';
+
+export * from './messaging/scores.ts';

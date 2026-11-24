@@ -35,12 +35,39 @@ export {
 	type ToolFacts,
 } from './tools.ts';
 
+export {
+	resolve_starter_members,
+	starter_content,
+	starter_problems,
+	type StarterOffer,
+} from './factory-starters.ts';
+
+export {
+	is_default_team,
+	member_tools_offered,
+	resolved_team,
+	specialises_at_creation,
+	specialist_tools,
+	team_bounds,
+	team_limits,
+	team_problems,
+	team_setup_context,
+	team_summary,
+} from './factory-team.ts';
+
 export { has_workflow_instructions } from './workflow-request.ts';
 
 export {
 	generated_workflow_problems,
 	workflow_step_problems,
 } from './workflow-steps.ts';
+
+export { account_limits, step_account } from './account.ts';
+
+export {
+	intervention_count,
+	interventions_per_run,
+} from './interventions.ts';
 
 export { cost_parts, sandbox_cost, service_cost } from './costs.ts';
 
@@ -53,3 +80,18 @@ export {
 	trace_span_id,
 	turn_rows,
 } from './trace.ts';
+
+export {
+	score_pass_probability,
+	score_questions,
+	score_sampled,
+	score_verdict,
+} from './scores.ts';
+
+export {
+	score_evidence,
+	score_evidence_limits,
+	type ScoreEvidenceInput,
+} from './score-evidence.ts';
+
+export { diff_lines, diff_versions } from './version-diff.ts';

@@ -23,6 +23,7 @@ Each record answers a different question.
 | Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built   |
 | Usage             | What did this run spend on models?           | Postgres               | Built   |
 | Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built   |
+| Scores            | Did this run do what it should have?         | Postgres               | Built   |
 | Visitor analytics | Who visits the site, and from where?         | Postgres               | Built   |
 | Telemetry         | Is the system healthy?                       | OpenTelemetry          | Planned |
 
@@ -77,7 +78,10 @@ The lists of actions and entity types are in
 | `schedule.saved`, `schedule.deleted`                                          | user   | Web app                          |
 | `factory.saved`, `factory.member_changed`                                     | user   | Web app                          |
 | `factory.preset_saved`, `factory.preset_reset`                                | user   | Web app                          |
+| `factory.starter_created`, `factory.starter_updated`                          | user   | Web app                          |
+| `factory.starter_deleted`                                                     | user   | Web app                          |
 | `models.allowed_changed`                                                      | user   | Web app                          |
+| `score.saved`, `score.backfill_queued`                                        | user   | Web app                          |
 | `session.signed_in`, `session.signed_out`, `session.sign_in_failed`           | user   | Web app                          |
 | `sandbox.created`, `sandbox.started`, `sandbox.stopped`, `sandbox.deleted`    | system | Worker                           |
 | `shell.ran`                                                                   | agent  | Worker                           |
@@ -94,6 +98,12 @@ The lists of actions and entity types are in
   (such as `tavily`), the method and path without its query string,
   the HTTP status and how long it took. **`mcp.called`** carries the
   tool's name.
+- **Run again** in the web app (`audit_rerun` in
+  `apps/web/src/lib/server/audit.ts`) is a `run.queued` event about
+  the new run with `data.from` = `rerun`, the run it repeats in
+  `data.rerun_of` and that run's status then in `data.rerun_status`;
+  it also links the repeated run. Before 2026-11-24 Run again recorded
+  nothing.
 - **A run a schedule queued** (`run_due_schedules` in
   `packages/core/src/schedules.ts`) has `data.from` = `schedule` and
   the schedule's ID, and links the run, the schedule and its workflow
@@ -160,6 +170,9 @@ tested end to end: signing in and editing through a browser.
 
 ### Not recorded yet
 
+- What an edited agent, workflow or factory contained before and
+  after: the audit log says that it was saved. The content is kept as
+  [versions](definition-versions.md), which also restore it.
 - External actions with an idempotency key, so a step run again after
   a restart does not repeat them. That was the original reason for the
   audit log and is still planned.
@@ -230,6 +243,47 @@ one factory cost, in three parts:
 
 Not built: prices per tenant, prices that change over time (a new
 price list reprices past runs), and a default size for Docker hosts.
+
+## Interventions
+
+Built 2026-11-24. How many times a person had to step in on a run,
+counted from the audit log (`interventions` in
+`packages/db/src/interventions.ts`). Only events a signed-in person
+caused (`source = 'user'`) count:
+
+| Part      | Events counted                                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `answers` | `run.answered` about the run: one per question answered, including creation's `request_details` and continuing after a setup stop. |
+| `stops`   | `run.cancelled` about the run.                                                                                                     |
+| `reruns`  | `run.queued` for a new run with `data.rerun_of` = this run and `data.rerun_status` = `failed`. Counts for the run that failed.     |
+
+A run's interventions are the three added up.
+
+- **Not counted:** starting, archiving or restoring a run; Run again
+  on a run that did not fail; anything a script, an eval or a schedule
+  did (`source = 'system'`); editing the agent or workflow afterwards;
+  messages in a factory room.
+- **`runs.resumes` is not used:** it also counts answers given by
+  scripts, and says nothing of who answered.
+- **Limits:** the audit log exists since 2026-11-23 and reruns are
+  recorded since 2026-11-24, so earlier runs show none. An event that
+  could not be written (reported on the console) is not counted. A
+  failed run started again from an agent's or workflow's own page, or
+  described again in `/new`, is not linked to the run that failed.
+- **Where it shows:** the run page's Details card ("Stepped in", with
+  the parts) and Observability → Costs, as "Stepped in / run" per
+  agent, workflow and factory.
+- **Roll-ups:** interventions over the range, divided by runs
+  (`interventions_per_run`, one decimal place). They are per run, like
+  sandbox time: they count for the run's workflow and factory, and for
+  an agent only when the run had that one agent; an agent with no such
+  run shows a dash. Only runs that have spans in the range are in a
+  roll-up, so a run stopped before its first turn is not.
+- **Tested:** `packages/db/src/interventions.postgres.test.ts` (people
+  only, per tenant, reruns only after a failure, the range), the
+  roll-up maths in `packages/core/src/observability.test.ts`, and the
+  two views as browser component tests. Not seen in a browser against
+  a real database.
 
 ## Run traces
 
@@ -360,6 +414,16 @@ for the [improvement loop](agents-workflows-factories.md) (repeated
 calls, success after errors), exit codes of shell commands run inside
 Code Mode (they are on `shell.ran` audit events, not the nested span),
 and trace retention.
+
+## Scores
+
+Built 2026-11-24. A judge (`classify@1`) answers each of a tenant's
+questions about a sample of its finished runs, pass or fail with one
+of eight fixed reasons, and Observability → Scores shows each
+question's pass rate and failing runs; a run's page shows its
+verdicts. Judging cost is kept on the verdict, apart from the run's
+cost. [Scores](scores.md) has what the judge sees, the limits and what
+is not built (no automatic proposals, no replay).
 
 ## Visitor analytics
 

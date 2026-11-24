@@ -1,4 +1,5 @@
 import { audit, short } from '#lib/server/audit.js';
+import { author } from '#lib/server/author.js';
 import { db } from '#lib/server/db.js';
 import {
 	checked,
@@ -104,12 +105,22 @@ export const create_factory = command(
 				allowed_tools: tools,
 			}),
 		),
+		// Start from a saved team; `members` is then not used.
+		starter_id: v.optional(id),
+		// With a starter: one model for the whole team.
+		model_id: v.optional(id),
 	}),
 	async (input) => {
 		const membership = membership_for('create:agent');
 
 		const factory_id = await checked(() =>
-			core_create_factory(db, membership.tenant_id, input),
+			core_create_factory(
+				db,
+				membership.tenant_id,
+				// The default team is written from the brief afterwards.
+				{ ...input, specialise: true },
+				author(),
+			),
 		);
 
 		await audit(membership.tenant_id, {
@@ -123,7 +134,9 @@ export const create_factory = command(
 					role: 'primary',
 				},
 			],
-			data: { created: true, members: input.members.length },
+			data: input.starter_id
+				? { created: true, starter_id: input.starter_id }
+				: { created: true, members: input.members.length },
 		});
 
 		return factory_id;
@@ -149,7 +162,13 @@ export const save_factory_preset = command(
 	async ({ role, ...input }) => {
 		const membership = membership_for('update:agent');
 		await checked(() =>
-			core_save_factory_preset(db, membership.tenant_id, role, input),
+			core_save_factory_preset(
+				db,
+				membership.tenant_id,
+				role,
+				input,
+				author(),
+			),
 		);
 		await audit(membership.tenant_id, {
 			action: 'factory.preset_saved',
@@ -168,7 +187,12 @@ export const save_factory_preset = command(
 
 export const reset_factory_preset = command(role, async (role) => {
 	const membership = membership_for('update:agent');
-	await core_reset_factory_preset(db, membership.tenant_id, role);
+	await core_reset_factory_preset(
+		db,
+		membership.tenant_id,
+		role,
+		author(),
+	);
 	await audit(membership.tenant_id, {
 		action: 'factory.preset_reset',
 		message: `Put back the built-in ${role} preset for new factory members.`,
@@ -198,6 +222,7 @@ export const update_factory_member = command(
 					factory_id,
 					member_id,
 					input,
+					author(),
 				),
 			),
 		);
@@ -251,6 +276,7 @@ export const set_factory_settings = command(
 					membership.tenant_id,
 					factory_id,
 					settings,
+					author(),
 				),
 			),
 		);

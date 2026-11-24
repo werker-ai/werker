@@ -44,6 +44,13 @@ export const factory_default_turn_limit = 24;
  */
 export const factory_quiet_reply = '(quiet)';
 
+/**
+ * The most specialists a team written from a brief has. The fewest is
+ * one, or as many as the factory already has: a member is never
+ * removed, as it may have conversations.
+ */
+export const factory_max_specialists = 4;
+
 export function factory_preset(id: string) {
 	if (id === 'preset:lead') return factory_presets['preset:lead'];
 
@@ -91,7 +98,47 @@ export type Factory = {
 	turn_limit: number | null;
 	/** Whether members not addressed in a room read each message. */
 	listen: boolean;
+	/**
+	 * The starter this factory was created from, or first saved as:
+	 * the one "Update starter" writes back to. Null when it has none.
+	 */
+	starter: { id: string; name: string } | null;
 	members: FactoryMember[];
+};
+
+/** One member of a starter: everything a new member is created with. */
+export type FactoryStarterMember = {
+	role: 'lead' | 'member';
+	name: string;
+	instructions: string;
+	responsibilities: string;
+	/** As saved. It is resolved against the tenant's models at creation. */
+	model_id: string;
+	/** As saved. Tools the tenant lacks are dropped at creation. */
+	allowed_tools: string[];
+};
+
+/** How a factory's rooms run; null means the built-in. */
+export type FactoryRoomSettings = {
+	conversation_prompt: string | null;
+	turn_limit: number | null;
+	listen: boolean;
+};
+
+/**
+ * What a starter saves of a team: its members and room settings. No
+ * conversations, runs or equipment.
+ */
+export type FactoryStarterContent = FactoryRoomSettings & {
+	members: FactoryStarterMember[];
+};
+
+/** A saved team that new factories can be created from. */
+export type FactoryStarter = FactoryStarterContent & {
+	id: string;
+	name: string;
+	description: string;
+	updated_at: string;
 };
 
 export type FactoryThread = {
@@ -102,14 +149,80 @@ export type FactoryThread = {
 	created_at: string;
 };
 
+/** One member of a new factory, with every default already resolved. */
+export type FactoryMemberInput = {
+	/** A preset ID or a saved agent to copy the member's agent from. */
+	agent_id?: string;
+	/**
+	 * The member's agent written out in full, as a starter has it. It
+	 * takes the place of `agent_id`.
+	 */
+	agent?: { name: string; instructions: string };
+	role: 'lead' | 'member';
+	responsibilities: string;
+	model_id: string;
+	allowed_tools?: readonly string[];
+};
+
 export type FactoryInput = {
 	name: string;
 	description: string;
-	members: readonly {
-		agent_id: string;
-		role: 'lead' | 'member';
-		responsibilities: string;
-		model_id: string;
-		allowed_tools?: readonly string[];
-	}[];
+	members: readonly FactoryMemberInput[];
+	/** Room settings to start with; without them, the built-ins. */
+	settings?: FactoryRoomSettings;
+	/** The starter the team came from, recorded on the factory. */
+	starter_id?: string;
+};
+
+/** One member as the team generator wrote it from the brief. */
+export type TeamMemberDraft = {
+	name: string;
+	responsibilities: string;
+	/** Standing instructions, sent with every turn. */
+	instructions: string;
+	/** Tool names; never more than the member may have. */
+	tools: string[];
+};
+
+/** A team as the generator wrote it: the lead, then each specialist. */
+export type TeamDraft = {
+	lead: TeamMemberDraft;
+	specialists: TeamMemberDraft[];
+};
+
+/** What a member is now, and the tools it may be given. */
+export type TeamSeat = {
+	name: string;
+	responsibilities: string;
+	instructions: string;
+	/** The most this member may have; the generator can only narrow it. */
+	tools: string[];
+};
+
+/** What the team generator works from, and is checked against. */
+export type TeamSetupContext = {
+	factory_name: string;
+	/** What the team works on, as the person wrote it. */
+	brief: string;
+	lead: TeamSeat;
+	/** The specialists the factory has now, in a fixed order. */
+	specialists: TeamSeat[];
+	/** The tools a specialist added beyond those may have. */
+	added_tools: string[];
+	min_specialists: number;
+	max_specialists: number;
+};
+
+/**
+ * Where writing a factory's team from its brief stands. `working`:
+ * queued or running. `failed`: the team is as it was before; `error`
+ * says why.
+ */
+export type FactoryTeamSetup = {
+	id: string;
+	/** Null when the run could not be queued. */
+	run_id: string | null;
+	status: 'working' | 'done' | 'failed';
+	error: string | null;
+	created_at: string;
 };

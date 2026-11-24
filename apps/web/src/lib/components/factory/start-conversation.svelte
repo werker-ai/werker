@@ -17,6 +17,7 @@
 		create,
 		send,
 		open,
+		hold = '',
 	}: {
 		members: readonly { id: string; name: string; role?: string }[];
 		/** Agent IDs addressed until the user picks others: the lead. */
@@ -29,6 +30,11 @@
 			idempotency_key: string;
 		}) => Promise<void>;
 		open: (thread_id: string) => Promise<void>;
+		/**
+		 * Why a message cannot be sent yet (the team is being set up).
+		 * The message can still be written, and is kept until it can.
+		 */
+		hold?: string;
 	} = $props();
 
 	const id = $props.id();
@@ -61,7 +67,10 @@
 	} | null>(null);
 
 	const can_submit = $derived(
-		!pending && message.trim().length > 0 && recipients.length > 0,
+		!hold &&
+			!pending &&
+			message.trim().length > 0 &&
+			recipients.length > 0,
 	);
 
 	const action = $derived.by(() => {
@@ -157,6 +166,15 @@
 		onkeydown={on_keydown}
 		oninput={on_input}
 	/>
+	{#if hold}
+		<p
+			id={`${id}-hold`}
+			class="px-4 pb-2 text-sm text-muted-foreground"
+			role="status"
+		>
+			{hold}
+		</p>
+	{/if}
 	{#if failure}
 		<p
 			id={`${id}-error`}

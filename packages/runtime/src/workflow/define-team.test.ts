@@ -1,0 +1,154 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { TeamSetupContext } from '@werkerai/domain';
+import { expect, test, vi } from 'vitest';
+import { define_team_tool } from './define-team.ts';
+import type { TeamSetup } from './types.ts';
+
+type Execute = ReturnType<typeof define_team_tool>['execute'];
+
+// SAFETY: define_team does not read the harness API.
+const api = {} as Parameters<Execute>[1];
+
+const context: TeamSetupContext = {
+	factory_name: 'Briefings',
+	brief: 'Research competitors and write a weekly briefing.',
+	lead: {
+		name: 'Factory lead',
+		responsibilities: 'Coordinate.',
+		instructions: 'Coordinate the work.',
+		tools: [],
+	},
+	specialists: [
+		{
+			name: 'Unassigned specialist',
+			responsibilities: 'Do the work.',
+			instructions: 'Carry out the work.',
+			tools: ['shell'],
+		},
+	],
+	added_tools: ['shell', 'classify'],
+	min_specialists: 1,
+	max_specialists: 4,
+};
+
+const fake_team = () => ({
+	context: vi.fn<TeamSetup['context']>(async () => context),
+	save: vi.fn<TeamSetup['save']>(async () => {}),
+	saved: vi.fn<TeamSetup['saved']>(async () => null),
+	failed: vi.fn<TeamSetup['failed']>(),
+});
+
+const member = (name: string, tools?: string[]) => ({
+	name: ` ${name} `,
+	responsibilities: `${name} owns\n its part.`,
+	instructions: ` You are the ${name}. `,
+	...(tools && { tools }),
+});
+
+test('define_team is offered exactly as defined', () => {
+	const tool = define_team_tool(undefined);
+
+	expect({
+		name: tool.name,
+		description: tool.description,
+		parameters: JSON.stringify(tool.parameters),
+		callers: tool.callers,
+		replay: tool.replay,
+	}).toMatchInlineSnapshot(`
+		{
+		  "callers": [
+		    "model",
+		  ],
+		  "description": "Save the team for this work: the lead, then the specialists. Give each a short role name, its responsibilities in one or two sentences, standing instructions for its role, and the tools it needs from those it may have.",
+		  "name": "define_team",
+		  "parameters": "{"type":"object","properties":{"lead":{"type":"object","properties":{"name":{"type":"string"},"responsibilities":{"type":"string"},"instructions":{"type":"string"},"tools":{"type":"array","items":{"type":"string"}}},"required":["name","responsibilities","instructions"],"additionalProperties":false},"specialists":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"responsibilities":{"type":"string"},"instructions":{"type":"string"},"tools":{"type":"array","items":{"type":"string"}}},"required":["name","responsibilities","instructions"],"additionalProperties":false}}},"required":["lead","specialists"],"additionalProperties":false}",
+		  "replay": "safe",
+		}
+	`);
+});
+
+test('a team within the bounds is trimmed, narrowed and saved, which ends the run', async () => {
+	const team = fake_team();
+
+	const result = await define_team_tool(team).execute(
+		{
+			lead: member('Editor'),
+			specialists: [
+				member('Researcher', ['Shell']),
+				member('Writer', ['classify']),
+			],
+		},
+		api,
+		BACKGROUND_CONTEXT,
+	);
+
+	expect(team.save).toHaveBeenCalledExactlyOnceWith({
+		lead: {
+			name: 'Editor',
+			responsibilities: 'Editor owns its part.',
+			instructions: 'You are the Editor.',
+			tools: [],
+		},
+		specialists: [
+			{
+				name: 'Researcher',
+				responsibilities: 'Researcher owns its part.',
+				instructions: 'You are the Researcher.',
+				tools: ['shell'],
+			},
+			{
+				name: 'Writer',
+				responsibilities: 'Writer owns its part.',
+				instructions: 'You are the Writer.',
+				tools: ['classify'],
+			},
+		],
+	});
+	expect(result).toEqual({
+		output: [
+			{ type: 'text', text: 'Saved the lead and 2 specialists.' },
+		],
+		details: {
+			team: '- **Editor** (lead): Editor owns its part.\n- **Researcher**: Researcher owns its part.\n- **Writer**: Writer owns its part.',
+		},
+		control: { terminate: true },
+	});
+});
+
+test('a team outside the bounds, or with a tool a member may not have, is refused and nothing is saved', async () => {
+	const team = fake_team();
+	const tool = define_team_tool(team);
+
+	await expect(
+		tool.execute(
+			{ lead: member('Editor'), specialists: [] },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('Give between 1 and 4 specialists; you gave 0.');
+
+	// The first specialist has the shell only; the lead has no tools.
+	await expect(
+		tool.execute(
+			{
+				lead: member('Editor', ['shell']),
+				specialists: [member('Researcher', ['classify'])],
+			},
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow(
+		'The lead cannot have shell: this member has no tools to choose from, so give none. Specialist 1 cannot have classify: choose only from shell.',
+	);
+	expect(team.save).not.toHaveBeenCalled();
+});
+
+test('a run that sets up no team cannot write one', async () => {
+	await expect(
+		define_team_tool(undefined).execute(
+			{ lead: member('Editor'), specialists: [member('Writer')] },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('This run does not set up a team.');
+});

@@ -136,6 +136,12 @@ export async function rerun_run(
 
 	if (!run) throw new TypeError('No such run.');
 
+	// Run again would queue its prompt as plain work and write no team.
+	if (run.is_team_setup)
+		throw new TypeError(
+			'This run set up a team. Set the team up again from its page.',
+		);
+
 	if (run.agent_id)
 		return queue_run(db, tenant_id, {
 			model_id: run.model_id,

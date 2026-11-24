@@ -2,6 +2,7 @@ import {
 	defineExtension,
 	defineTask,
 } from '@earendil-works/pi-durable';
+import { define_team_tool } from './workflow/define-team.ts';
 import { define_workflow_tool } from './workflow/define-workflow.ts';
 import { generate_phase } from './workflow/generate-phase.ts';
 import { request_details } from './workflow/request-details.ts';
@@ -12,6 +13,7 @@ import {
 	initial_checkpoint,
 	type Checkpoint,
 } from './workflow/task.ts';
+import { team_phase } from './workflow/team-phase.ts';
 import type {
 	WorkflowDependencies,
 	WorkflowResult,
@@ -26,6 +28,7 @@ export type {
 	SpanHooks,
 	StepReport,
 	StepReports,
+	TeamSetup,
 	WorkflowResult,
 	WorkflowTaskInput,
 } from './workflow/types.ts';
@@ -36,7 +39,9 @@ export const workflow_task_kind = 'werker.workflow';
  * A workflow as one durable task. An optional first phase generates
  * the steps from a description; each step is then an agent in a child
  * conversation the task owns. The checkpoint holds the steps, the step
- * index and the outputs so far, so a restart resumes where it was.
+ * index and the outputs so far, so a restart resumes where it was. A
+ * run that sets up a factory's team has one phase instead, which
+ * writes the team from the brief.
  */
 export function workflow_extension(
 	dependencies: WorkflowDependencies,
@@ -44,9 +49,13 @@ export function workflow_extension(
 	const steps = step_tools(dependencies);
 	const define_workflow = define_workflow_tool(dependencies);
 
+	const define_team = define_team_tool(dependencies.team);
+
+	// Each generator conversation is configured with its own tools of
+	// these: creation never has define_team, nor a team setup the others.
 	const generate_extension = defineExtension({
 		name: 'werker-generate',
-		tools: [define_workflow, request_details],
+		tools: [define_workflow, request_details, define_team],
 	});
 
 	const workflow_task = defineTask<
@@ -63,6 +72,10 @@ export function workflow_extension(
 				generate_extension,
 			}),
 			step: step_phase(dependencies, steps),
+			team: team_phase(dependencies, {
+				define_team,
+				generate_extension,
+			}),
 		},
 		abort: (_task, runtime, context) =>
 			end_task({ runtime, context }, { status: 'aborted' }),

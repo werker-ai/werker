@@ -11,67 +11,143 @@ import {
 } from '@werkerai/db';
 import {
 	factory_preset,
+	type ChangeAuthor,
 	type FactoryInput,
 	type FactoryPreset,
 } from '@werkerai/domain';
+import { specialises_at_creation } from '@werkerai/rules';
 import * as v from 'valibot';
 import { run_model_connection } from './connections.ts';
+import { starter_team } from './factory-starters.ts';
+import { start_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
 import { wakes } from './wakes.ts';
+
+/** What the apps ask for when a factory is created. */
+export type FactoryRequest = {
+	name: string;
+	description: string;
+	/** The team spelled out. Unused when `starter_id` is given. */
+	members?: FactoryInput['members'];
+	/** Start from this starter's team and room settings instead. */
+	starter_id?: string | undefined;
+	/** With a starter: one model for the whole team, not each member's. */
+	model_id?: string | undefined;
+	/**
+	 * Write the team from the description once the factory is saved.
+	 * Only done for the default team with a description
+	 * (`specialises_at_creation`): a team the person set up, or a
+	 * starter's, is kept as it is.
+	 */
+	specialise?: boolean | undefined;
+};
+
+type Team = Pick<FactoryInput, 'members' | 'settings' | 'starter_id'>;
+
+/**
+ * The team a new factory is saved with. This is the one place the
+ * member list is decided before `insert_factory` writes it: from a
+ * starter, resolved against the tenant's models and tools, or as the
+ * caller spelled it out. The members' roles are written from the
+ * description afterwards, by a queued run (`start_team_setup`), so the
+ * factory is saved with this team first and keeps it if that fails.
+ */
+async function resolve_team(
+	db: Db,
+	tenant_id: string,
+	input: FactoryRequest,
+): Promise<Team> {
+	if (input.starter_id !== undefined)
+		return starter_team(
+			db,
+			tenant_id,
+			input.starter_id,
+			input.model_id,
+		);
+
+	return { members: input.members ?? [] };
+}
+
+/** Throws unless a resolved member can be saved and run. */
+async function check_member(
+	db: Db,
+	tenant_id: string,
+	member: FactoryInput['members'][number],
+) {
+	const preset = factory_preset(member.agent_id ?? '');
+
+	const has_agent = member.agent
+		? !!member.agent.name.trim() && !!member.agent.instructions.trim()
+		: is_id(member.agent_id ?? '') || !!preset;
+
+	if (
+		!has_agent ||
+		(!member.agent && preset && preset.role !== member.role) ||
+		!member.model_id.trim() ||
+		!member.responsibilities.trim() ||
+		!['lead', 'member'].includes(member.role)
+	)
+		throw new TypeError(
+			'Each member needs a template, role, model and responsibilities.',
+		);
+
+	if (
+		!v.safeParse(
+			v.optional(v.array(v.picklist(['shell', 'classify']))),
+			member.allowed_tools,
+		).success
+	)
+		throw new TypeError('Allowed tools must be tool names.');
+
+	await run_model_connection(db, tenant_id, member.model_id.trim());
+}
 
 export async function create_factory(
 	db: Db,
 	tenant_id: string,
-	input: FactoryInput,
+	input: FactoryRequest,
+	by?: ChangeAuthor,
 ) {
 	const name = input.name.trim();
 
 	if (!name) throw new TypeError('A factory needs a name.');
 
+	const team = await resolve_team(db, tenant_id, input);
+
 	if (
-		input.members.filter((member) => member.role === 'lead')
-			.length !== 1 ||
-		input.members.length < 2
+		team.members.filter((member) => member.role === 'lead').length !==
+			1 ||
+		team.members.length < 2
 	)
 		throw new TypeError(
 			'A factory needs one lead and at least one member.',
 		);
 
-	for (const member of input.members) {
-		const preset = factory_preset(member.agent_id);
+	for (const member of team.members)
+		await check_member(db, tenant_id, member);
 
-		if (
-			(!is_id(member.agent_id) && !preset) ||
-			(preset && preset.role !== member.role) ||
-			!member.model_id.trim() ||
-			!member.responsibilities.trim() ||
-			!['lead', 'member'].includes(member.role)
-		)
-			throw new TypeError(
-				'Each member needs a template, role, model and responsibilities.',
-			);
+	const factory_id = await insert_factory(
+		db,
+		tenant_id,
+		{
+			...team,
+			name,
+			description: input.description.trim(),
+			members: team.members.map((member) => ({
+				...member,
+				allowed_tools: [...new Set(member.allowed_tools ?? [])],
+				model_id: member.model_id.trim(),
+				responsibilities: member.responsibilities.trim(),
+			})),
+		},
+		by,
+	);
 
-		if (
-			!v.safeParse(
-				v.optional(v.array(v.picklist(['shell', 'classify']))),
-				member.allowed_tools,
-			).success
-		)
-			throw new TypeError('Allowed tools must be tool names.');
+	// The factory exists and opens whether or not this can be queued.
+	if (specialises_at_creation(input))
+		await start_team_setup(db, tenant_id, factory_id);
 
-		await run_model_connection(db, tenant_id, member.model_id.trim());
-	}
-
-	return insert_factory(db, tenant_id, {
-		name,
-		description: input.description.trim(),
-		members: input.members.map((member) => ({
-			...member,
-			allowed_tools: [...new Set(member.allowed_tools ?? [])],
-			model_id: member.model_id.trim(),
-			responsibilities: member.responsibilities.trim(),
-		})),
-	});
+	return factory_id;
 }
 
 export async function update_factory_member(
@@ -86,6 +162,7 @@ export async function update_factory_member(
 		/** The member agent's own name and instructions, when edited too. */
 		agent?: { name: string; instructions: string };
 	},
+	by?: ChangeAuthor,
 ) {
 	if (!is_id(factory_id) || !is_id(member_id))
 		throw new TypeError('Invalid factory or member.');
@@ -132,6 +209,7 @@ export async function update_factory_member(
 		factory_id,
 		member_id,
 		change,
+		by,
 	);
 }
 
@@ -152,6 +230,7 @@ export async function save_factory_preset(
 		model_id: string;
 		allowed_tools: readonly string[];
 	},
+	by?: ChangeAuthor,
 ) {
 	const preset = {
 		name: input.name.trim(),
@@ -182,7 +261,7 @@ export async function save_factory_preset(
 		);
 
 	await run_model_connection(db, tenant_id, preset.model_id);
-	await upsert_factory_preset(db, tenant_id, role, preset);
+	await upsert_factory_preset(db, tenant_id, role, preset, by);
 }
 
 /** Back to the built-in preset for a role. */
@@ -190,8 +269,9 @@ export function reset_factory_preset(
 	db: Db,
 	tenant_id: string,
 	role: FactoryPreset['role'],
+	by?: ChangeAuthor,
 ) {
-	return delete_factory_preset(db, tenant_id, role);
+	return delete_factory_preset(db, tenant_id, role, by);
 }
 
 export function list_factories(db: Db, tenant_id: string) {
@@ -247,6 +327,7 @@ export function set_factory_settings(
 		turn_limit: number | null;
 		listen: boolean;
 	},
+	by?: ChangeAuthor,
 ) {
 	const prompt = settings.conversation_prompt.trim();
 
@@ -264,10 +345,16 @@ export function set_factory_settings(
 		);
 
 	return is_id(factory_id)
-		? update_factory_settings(db, tenant_id, factory_id, {
-				conversation_prompt: prompt || null,
-				turn_limit: settings.turn_limit,
-				listen: settings.listen,
-			})
+		? update_factory_settings(
+				db,
+				tenant_id,
+				factory_id,
+				{
+					conversation_prompt: prompt || null,
+					turn_limit: settings.turn_limit,
+					listen: settings.listen,
+				},
+				by,
+			)
 		: Promise.resolve(false);
 }

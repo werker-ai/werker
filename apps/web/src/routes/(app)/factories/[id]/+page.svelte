@@ -3,6 +3,10 @@
 	import EditMemberPanel from '#lib/components/factory/edit-member-panel.svelte';
 	import RoomSettings from '#lib/components/factory/room-settings.svelte';
 	import StartConversation from '#lib/components/factory/start-conversation.svelte';
+	import StarterActions from '#lib/components/factory/starter-actions.svelte';
+	import TeamSetupAgain from '#lib/components/factory/team-setup-again.svelte';
+	import TeamSetupLive from '#lib/components/factory/team-setup-live.svelte';
+	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,8 +20,17 @@
 		watch_factory_threads,
 	} from '#lib/factories.remote.js';
 	import {
+		save_factory_as_starter,
+		update_factory_starter,
+	} from '#lib/factory-starters.remote.js';
+	import {
+		get_team_setup,
+		set_up_team,
+	} from '#lib/factory-team.remote.js';
+	import {
 		factories_copy,
 		factory_detail_copy,
+		factory_team_copy,
 		product,
 	} from '#lib/messaging.js';
 	import { get_run_models } from '#lib/runs.remote.js';
@@ -29,13 +42,26 @@
 
 	const factory_id = $derived(page.params.id ?? '');
 
-	const [factory, threads, models, builtin] = $derived(
+	const [factory, threads, models, builtin, team_setup] = $derived(
 		await Promise.all([
 			get_factory(factory_id),
 			watch_factory_threads(factory_id),
 			get_run_models(),
 			get_builtin_room_settings(),
+			get_team_setup(factory_id),
 		]),
+	);
+
+	// The setup's status as last seen live, for the factory it was seen
+	// in; until then, as the page was loaded with.
+	let seen = $state<{ factory_id: string; status: string | null }>();
+
+	// While the team is being written a message cannot be sent, and the
+	// team cannot be set up again.
+	const setting_up = $derived(
+		(seen?.factory_id === factory_id
+			? seen.status
+			: (team_setup.setup?.status ?? null)) === 'working',
 	);
 
 	const lead = $derived(
@@ -64,16 +90,23 @@
 			description={factory.description}
 		>
 			{#snippet actions()}
-				<Sheet.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="sm">
-							<UsersIcon />{factories_copy.team}
-							<span class="text-muted-foreground">
-								{factory.members.length}
-							</span>
-						</Button>
-					{/snippet}
-				</Sheet.Trigger>
+				<div class="flex flex-wrap items-center gap-2">
+					<HistorySheet
+						type="factory"
+						id={factory_id}
+						can_restore={page.data.edit_permissions.agent}
+					/>
+					<Sheet.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="sm">
+								<UsersIcon />{factories_copy.team}
+								<span class="text-muted-foreground">
+									{factory.members.length}
+								</span>
+							</Button>
+						{/snippet}
+					</Sheet.Trigger>
+				</div>
 			{/snippet}
 		</PageHeader>
 		<Sheet.Content class="w-full gap-0 sm:max-w-lg">
@@ -159,13 +192,39 @@
 							set_factory_settings({ factory_id, ...settings })}
 					/>
 				{/key}
+				{#if page.data.edit_permissions.agent}
+					{#key `${factory_id}:${factory.description}`}
+						<TeamSetupAgain
+							brief={factory.description}
+							working={setting_up}
+							run={(brief) => set_up_team({ factory_id, brief })}
+						/>
+					{/key}
+					<StarterActions
+						starter={factory.starter}
+						save_as={() => save_factory_as_starter(factory_id)}
+						update={() => update_factory_starter(factory_id)}
+					/>
+				{/if}
 			</div>
 		</Sheet.Content>
 	</Sheet.Root>
 
+	{#key factory_id}
+		<TeamSetupLive
+			{factory_id}
+			initial={team_setup}
+			members={factory.members}
+			show_team={threads.length === 0}
+			can_retry={page.data.edit_permissions.agent}
+			onstatus={(status) => (seen = { factory_id, status })}
+		/>
+	{/key}
+
 	{#if can_start && lead}
 		{#key factory_id}
 			<StartConversation
+				hold={setting_up ? factory_team_copy.hold : ''}
 				members={factory.members.map((member) => ({
 					id: member.agent_id,
 					name: member.name,

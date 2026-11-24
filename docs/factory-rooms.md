@@ -68,6 +68,9 @@ Each factory sets these under Team → Rooms
   with what it has. The built-in is 24 (`factory_default_turn_limit`).
 - **Everyone reads every message.** On by default; see Reading along.
 
+A [starter](ui.md#starters-2026-11-24) saves these three settings with
+the team, and a factory created from it starts with them.
+
 ## Fixed rules
 
 - **One ask per turn.** A turn can call `ask_members` or `open_room`
@@ -75,6 +78,10 @@ Each factory sets these under Team → Rooms
 - **No change to a member while its team is working.** Editing a
   member, its agent or its equipment is refused while any turn in its
   factory is queued, running or waiting for an answer.
+- **No turn while the team is being set up.** While a run is writing
+  the team [from the brief](ui.md#team-from-the-brief-2026-11-24), a
+  message to the factory is refused and no member can be edited; a
+  team with turns queued, running or waiting cannot be set up again.
 
 ## Failure and stopping
 
@@ -99,5 +106,13 @@ Each factory sets these under Team → Rooms
 - `packages/db/src/factory-rooms.postgres.test.ts`: the whole flow
   against a real database. It only runs with
   `WERKER_FACTORY_PG_TEST=1` and a disposable database on port 55439.
+- `packages/db/src/factory-starters.postgres.test.ts`: a starter saved
+  from a factory, updated, used for a new factory with its room
+  settings, and deleted, per tenant. It only runs with
+  `WERKER_CONNECTIONS_PG_TEST=1` and a disposable database on
+  `WERKER_PG_TEST_PORT`.
+- `packages/db/src/factory-team.postgres.test.ts`: a team written from
+  its brief once, by the run that holds it, with no turn queued
+  meanwhile. Same switches as the starters test.
 - `pnpm eval:generation --only factory`: five cases on real models,
   described in [the generation check](generation-check.md).

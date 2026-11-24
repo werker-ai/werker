@@ -57,6 +57,9 @@ says why.
 - thing `factory_preset`: A tenant’s starting values for a lead or a
   member. Why: Creating a factory from a description is not designed
   (docs/ui.md).
+- thing `factory_starter`: A saved team (members and room settings)
+  new factories start from. Why: Creating a factory from a description
+  is not designed (docs/ui.md).
 - thing `room`: A conversation in a factory, with its participants.
   Why: Creating a factory from a description is not designed
   (docs/ui.md).
@@ -79,6 +82,9 @@ says why.
   once. Why: An operator setting.
 - thing `instance_prices`: What sandbox time and service calls cost,
   for the cost of a run. Why: An operator setting.
+- thing `score`: A question a judge answers about a sample of finished
+  runs, pass or fail. Why: A tenant setting made on Observability →
+  Scores.
 - ability `team`: Ask other members of a factory, or open a room. Why:
   Only a factory turn has other members to ask.
 
@@ -103,6 +109,7 @@ be met.
 - `finish_step`: provides ask_user, files
 - `define_workflow`: only in a generation
 - `request_details`: provides ask_user; only in a generation
+- `define_team`: only in a team setup
 - `ask_members`: provides team; only in a factory turn
 - `open_room`: provides team; only in a factory turn
 - `classify`: provides classify; a factory member can be allowed it
@@ -155,6 +162,8 @@ what the connection can do.
 
 ## Tables that are records, not things
 
+- `factory_team_setups`: Each time a factory’s team was written from
+  its brief: the run that did it and whether it was applied.
 - `audit_events`: What people, the system and agents did, written as
   it happens.
 - `page_views`: Visitor analytics: one row per page view, written by
@@ -162,10 +171,14 @@ what the connection can do.
 - `page_view_salt`: Today's random salt for visitor hashes, replaced
   each UTC day.
 - `audit_event_entities`: The things each audit event touched.
+- `definition_versions`: A snapshot of an agent, workflow, factory or
+  role preset each time it changes, written with the change.
 - `run_events`: What a run did, written by the worker.
 - `run_usage`: Tokens and cost of a run, written by the worker.
 - `run_spans`: Each model turn and tool call of a run, written by the
   worker.
+- `run_scores`: A judge's verdict on a run for one score, written by
+  the worker.
 - `connection_models`: Models a connection was found to offer, by a
   check.
 - `auth.session`: Sign-in state.

@@ -70,6 +70,24 @@ export {
 } from './factory-presets.ts';
 
 export {
+	delete_factory_starter,
+	get_factory_starter,
+	insert_factory_starter,
+	list_factory_starters,
+	rename_factory_starter,
+	update_factory_starter_content,
+} from './factory-starters.ts';
+
+export {
+	apply_team_setup,
+	get_team_setup,
+	load_team_setup,
+	queue_team_setup,
+	record_team_setup_failure,
+	type TeamSetupSource,
+} from './factory-team.ts';
+
+export {
 	enqueue_factory_message,
 	factory_run_allowed_tools,
 	factory_turn_room,
@@ -210,6 +228,11 @@ export {
 } from './span-stats.ts';
 
 export {
+	read_run_interventions,
+	type RunInterventionRow,
+} from './interventions.ts';
+
+export {
 	read_prices,
 	read_run_meters,
 	read_run_usage_total,
@@ -217,3 +240,32 @@ export {
 	write_prices,
 	type RunSpend,
 } from './spend.ts';
+
+export {
+	get_definition_version,
+	list_definition_versions,
+} from './versions/reads.ts';
+
+export {
+	list_members_to_restore,
+	restore_agent,
+	restore_factory,
+	type Restored,
+} from './versions/restore.ts';
+
+export {
+	claim_next_run_score,
+	insert_run_scores,
+	list_applicable_scores,
+	list_run_scores,
+	list_score_definitions,
+	queue_score_backfill,
+	read_score_job,
+	read_score_overview,
+	run_scores_queued_channel,
+	save_run_score,
+	save_score_definition,
+	type ClaimedScore,
+	type ScoreCounts,
+	type ScoreJob,
+} from './scores.ts';

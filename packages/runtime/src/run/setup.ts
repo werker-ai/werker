@@ -15,7 +15,10 @@ import { sandbox_target } from '../sandbox/host.ts';
 import { no_sandbox, open_sandbox } from '../sandbox/open.ts';
 import { workflow_extension } from '../workflow.ts';
 import type { RunClaim } from './claim.ts';
-import { load_connections } from './connections.ts';
+import {
+	load_connections,
+	type RunConnections,
+} from './connections.ts';
 import { answer_of, log } from './events.ts';
 import { usage_saver, type RunHeld } from './finish.ts';
 import { load_run, type RunModel } from './load.ts';
@@ -27,6 +30,7 @@ import {
 	step_reports,
 	workflow_store,
 } from './stores.ts';
+import { run_team } from './team.ts';
 import { bind_tools, type RunTools } from './tools.ts';
 import { run_trace } from './trace.ts';
 
@@ -52,6 +56,19 @@ function harness_options(
 	};
 }
 
+/** Whether the run gets a sandbox: writing a team runs no commands. */
+const has_shell = (
+	run: RunModel['run'],
+	connections: Pick<RunConnections, 'permits'>,
+) => !run.team_setup && connections.permits('shell');
+
+/** What the finishing message calls the run before anything is generated. */
+function first_kind(run: RunModel['run']) {
+	if (run.team_setup) return 'team setup';
+
+	return run.agent_id ? 'agent' : 'workflow';
+}
+
 /**
  * Everything a claimed run needs before it takes a turn, in the order
  * it has to be made: the run and its connections, then its sandbox,
@@ -72,7 +89,7 @@ export async function set_up_run(
 
 	// The instance's settings when this run has a sandbox.
 	const sandbox_settings: InstanceSettings | null =
-		settings.sandbox_host && connections.permits('shell')
+		settings.sandbox_host && has_shell(run, connections)
 			? settings
 			: null;
 
@@ -92,11 +109,12 @@ export async function set_up_run(
 	// The harness and the workflow task need each other.
 	let harness_ref: Harness | undefined;
 	// What the finishing message calls the run; generation may change it.
-	let definition_kind = run.agent_id ? 'agent' : 'workflow';
+	let definition_kind = first_kind(run);
 
 	const workflow = workflow_extension({
 		spans: trace.hooks,
 		room: room ? run_room(scope, room) : undefined,
+		team: run_team(scope, run, tools.given, settings),
 		harness: () => harness_ref!,
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),

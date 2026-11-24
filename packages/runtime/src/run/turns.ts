@@ -60,8 +60,11 @@ export async function take_turns(
 		await root.abort(BACKGROUND_CONTEXT);
 	});
 
-	// A run without a workflow takes its turns in the root.
-	if (!run.workflow && !run.generate) setup.trace.runs_in(root.id);
+	// A workflow, a description to make one from, or a team to write:
+	// each runs as a task. Any other run takes its turns in the root.
+	const as_task = !!run.workflow || run.generate || run.team_setup;
+
+	if (!as_task) setup.trace.runs_in(root.id);
 
 	if (context.abortSignal?.aborted) {
 		claim.abort_if_stopped();
@@ -70,7 +73,7 @@ export async function take_turns(
 
 	const watch = await watch_entries(scope, root);
 
-	if (run.workflow || run.generate)
+	if (as_task)
 		await settle_workflow(scope, setup, ending, root, watch);
 	else await settle_plain(scope, setup, ending, root, watch);
 }

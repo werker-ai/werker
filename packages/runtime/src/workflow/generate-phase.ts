@@ -130,9 +130,9 @@ async function generation_conversation(
  * are numbered within the segment, so a replay after a restart
  * publishes the same lines again.
  */
-function creation_lines_of(
-	{ log, planning }: WorkflowDependencies,
-	task: Run['task'],
+export function creation_lines_of(
+	{ log, planning }: Pick<WorkflowDependencies, 'log' | 'planning'>,
+	task: Pick<Run['task'], 'input'>,
 ) {
 	const segment = `${task.input.segment ?? 0}.`;
 
@@ -157,7 +157,7 @@ function creation_lines_of(
 type Lines = ReturnType<typeof creation_lines_of>;
 
 /** Feeds the lines from the generator's conversation as it changes. */
-async function follow(
+export async function follow(
 	generator: Conversation,
 	feed: Lines['feed'],
 	context: Context,

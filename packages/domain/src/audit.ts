@@ -39,7 +39,15 @@ export const audit_actions = [
 	'factory.member_changed',
 	'factory.preset_saved',
 	'factory.preset_reset',
+	'factory.starter_created',
+	'factory.starter_updated',
+	'factory.starter_deleted',
+	'factory.team_setup_queued',
+	'factory.team_set_up',
+	'factory.team_setup_failed',
 	'models.allowed_changed',
+	'score.saved',
+	'score.backfill_queued',
 	'session.signed_in',
 	'session.signed_out',
 	'session.sign_in_failed',
@@ -59,6 +67,7 @@ export const audit_entity_types = [
 	'workflow',
 	'schedule',
 	'factory',
+	'score',
 ] as const;
 
 export type AuditEntityType = (typeof audit_entity_types)[number];

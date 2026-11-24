@@ -16,7 +16,11 @@ export {
 	type ResolveSecret,
 } from './capability-bindings.ts';
 
-export { classify_implementations } from './classify.ts';
+export {
+	classify_implementations,
+	metered_classifier,
+	type ClassifyUsage,
+} from './classify.ts';
 
 export {
 	adapter_chat_models,
@@ -49,6 +53,11 @@ export type {
 	SandboxSettings,
 	ShellResult,
 } from './sandbox/types.ts';
+
+export {
+	scripted_models,
+	type ScriptedAnswer,
+} from './scripted-models.ts';
 
 export {
 	open_secret,

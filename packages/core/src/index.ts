@@ -66,7 +66,23 @@ export {
 	save_factory_preset,
 	set_factory_settings,
 	update_factory_member,
+	type FactoryRequest,
 } from './factories.ts';
+
+export {
+	delete_factory_starter,
+	get_factory_starters,
+	rename_factory_starter,
+	save_factory_as_starter,
+	update_starter_from_factory,
+} from './factory-starters.ts';
+
+export {
+	follow_team_setup,
+	get_team_setup,
+	read_team_setup,
+	set_up_team,
+} from './factory-team.ts';
 
 export {
 	archive_factory_thread,
@@ -84,6 +100,7 @@ export type {
 	FactoryMember,
 	FactoryMessage,
 	FactoryPreset,
+	FactoryStarter,
 	FactoryThread,
 	FactoryTurn,
 } from '@werkerai/domain';
@@ -186,6 +203,19 @@ export {
 	get_failures,
 	get_observability_overview,
 	get_prices,
+	get_run_interventions,
 	get_run_trace,
 	set_prices,
 } from './observability.ts';
+
+export { list_history, restore_version } from './versions.ts';
+
+export {
+	get_run_scores,
+	get_score_summaries,
+	list_scores,
+	queue_score_backfill,
+	save_score,
+	score_problems,
+	score_text_limits,
+} from './scores.ts';

@@ -1068,6 +1068,62 @@ ALTER TABLE factories ADD CONSTRAINT factories_starter
   FOREIGN KEY (tenant_id, starter_id) REFERENCES factory_starters(tenant_id, id)
   ON DELETE SET NULL (starter_id);
 -- End of factory starters.
+
+-- Factory team setup: each time a factory's team is written from its
+-- brief (`factories.description`). `run_id` is the run whose generator
+-- writes the team; it is null when the run could not be queued, with
+-- why in `error`. `applied_at` is set in the transaction that writes
+-- the members, so a retried or re-claimed run writes them once. While
+-- a setup's run is queued or running and has not written the team,
+-- no turn is queued in the factory and no member is edited.
+CREATE TABLE factory_team_setups (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  run_id uuid UNIQUE,
+  error text,
+  applied_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  CHECK ((run_id IS NULL) = (error IS NOT NULL)),
+  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id)
+);
+CREATE INDEX factory_team_setups_factory ON factory_team_setups(factory_id, created_at);
+ALTER TABLE factory_team_setups ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_team_setups
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON factory_team_setups TO werker_app;
+
+-- Wake the pages that follow a factory when a setup starts or is applied.
+CREATE FUNCTION notify_factory_team_setup() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_notify('factories_changed', NEW.tenant_id::text);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER factory_team_setup_changed AFTER INSERT OR UPDATE ON factory_team_setups
+  FOR EACH ROW EXECUTE FUNCTION notify_factory_team_setup();
+
+-- A turn queued while the team is being written would run on the
+-- members as they were. Dispatch and setup both take the factory's row
+-- lock first, so this sees any setup that got there before it.
+CREATE FUNCTION refuse_turn_during_team_setup() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM factory_team_setups s JOIN runs r ON r.id = s.run_id
+    WHERE s.factory_id = NEW.factory_id AND s.applied_at IS NULL
+    AND r.status IN ('queued', 'running', 'needs_input')
+  ) THEN
+    RAISE EXCEPTION 'The team is being set up.' USING ERRCODE = '55006';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER factory_turns_wait_for_team_setup BEFORE INSERT ON factory_turns
+  FOR EACH ROW EXECUTE FUNCTION refuse_turn_during_team_setup();
+-- End of factory team setup.
+
 -- A tenant's change to what one of its roles may do. No row means the
 -- role's built-in permission in packages/auth/src/access.ts. The owner
 -- role has no rows: it keeps its built-in permissions.

@@ -16,7 +16,7 @@ export const factories_copy = {
 	column_team: 'Team',
 	open: 'Open',
 	create_description:
-		'Name the team and say what it works on. Adjust its members later under Team.',
+		'Name the team and say what it works on. Werker writes the lead and specialists for that work; adjust them later under Team.',
 	brief: 'What this team works on',
 	brief_placeholder:
 		'What will this team work on? For example: research competitors and write a weekly briefing.',
@@ -82,6 +82,69 @@ export const factories_copy = {
 	add_member: 'Add specialist',
 	remove_member: 'Remove specialist',
 	member_number: (number: number) => `Specialist ${number}`,
+} as const;
+
+export const factory_starters_copy = {
+	title: 'Starters',
+	description:
+		'Whole teams saved from a factory: its members and room settings, without conversations. Pick one in New factory. Changing a starter applies to factories created afterwards.',
+	empty:
+		'No starters yet. Open a factory you have shaped, then Team → Save as starter.',
+	pick: 'Start from',
+	builtin: 'Presets',
+	team_hint:
+		'Members and room settings come from the starter. A model or tool this tenant no longer has is replaced or left out.',
+	section: 'Starter',
+	save_hint:
+		'Save this team as a starter: its members and room settings, without conversations. New factories can then start from it.',
+	linked_hint: (name: string) =>
+		`New factories can start from ${name}. Update it to give them this team as it is now; factories that already exist are not changed.`,
+	save_as: 'Save as starter',
+	save_as_new: 'Save as new starter',
+	update: 'Update starter',
+	saved: (name: string) => `Saved starter ${name}.`,
+	updated: (name: string) => `Updated starter ${name}.`,
+	manage: 'Manage starters',
+	rename: 'Rename',
+	rename_title: 'Rename starter',
+	rename_description:
+		'The name and description shown when starting a new factory.',
+	name: 'Starter name',
+	about: 'Description',
+	save: 'Save',
+	cancel: 'Cancel',
+	renamed: 'Starter renamed.',
+	remove: 'Delete',
+	remove_title: (name: string) => `Delete starter ${name}?`,
+	remove_description:
+		'Factories created from it keep their teams. This cannot be undone.',
+	removed: 'Starter deleted.',
+	list_label: 'Starters in this tenant',
+} as const;
+
+export const factory_team_copy = {
+	working: 'Setting up the team from your brief…',
+	working_hint:
+		'Werker is writing who the lead and each specialist are for this work. You can leave this page.',
+	queued: 'Waiting for a worker…',
+	thinking: 'Thinking…',
+	done: 'The team for this work',
+	done_hint: 'Written from your brief. Adjust any member under Team.',
+	failed: 'The team was not set up from your brief',
+	failed_hint:
+		'It has the members it had before. You can try again, or write each member yourself under Team.',
+	retry: 'Try again',
+	retrying: 'Starting…',
+	hold: 'The team is nearly ready. Write your message now; you can send it as soon as the team is set up.',
+	section: 'Set up from the brief',
+	brief: 'What this team works on',
+	again_hint:
+		'Werker rewrites every member’s name, responsibilities and instructions for this work, and may add specialists. Members keep their models, and tools are only ever taken away. History restores the team as it was.',
+	again: 'Set up the team again from the brief',
+	again_working: 'Setting up the team…',
+	again_started:
+		'Started. The factory page shows the team when it is ready.',
+	brief_required: 'Say what the team works on first.',
 } as const;
 
 export const factory_detail_copy = {

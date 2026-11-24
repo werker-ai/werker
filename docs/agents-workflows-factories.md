@@ -113,6 +113,10 @@ interrupted workflow continues from its last completed step.
   at `/agents/<id>`; steps are added, reordered and edited in the
   builder at `/workflows/<id>/builder`. An agent a step uses cannot be
   deleted.
+- **History:** each saved change to an agent, workflow, factory or
+  role preset is kept as a version, with who made it. The History
+  button on its page shows what each version changed and restores an
+  earlier one ([versions](definition-versions.md)).
 
 ## Step results
 
@@ -135,6 +139,51 @@ statuses:
 A step that answers in prose without calling `finish_step` is taken as
 done, with its answer as the summary. Every report is kept in
 `run_steps`.
+
+### The agent's account
+
+Built 2026-11-24, not yet seen with a real model run. A done step can
+also give a short account of its own work, for the person who has to
+trust the result without reading the transcript. Three optional
+`finish_step` lists of one-line statements (`StepAccount` in
+`packages/domain/src/runs.ts`):
+
+- `checked`: what it verified and how (the evidence).
+- `assumed`: what it took as true without checking.
+- `worked_around`: what did not work and what it did instead: a failed
+  tool, missing access, a substitution.
+
+What is done with it:
+
+- **Asked for** by the step prompt (`finishing` in
+  `packages/runtime/src/workflow/step-brief.ts`), which says a
+  reported workaround does not make the step less done.
+- **Kept** only with `done`, as `run_steps.account` (jsonb; null when
+  the step gave none). `step_account`
+  (`packages/rules/src/account.ts`) trims lines, drops empty and
+  repeated ones, and keeps at most 8 lines of 400 characters per list.
+  The summary is unchanged, and the next step is not given the
+  account.
+- **Shown** on the run page under the result as "The agent's account"
+  (Checked, Assumed, Worked around; all steps' lines together), and
+  per step under Step results
+  (`apps/web/src/lib/components/run/run-account.svelte`).
+- **Workarounds stand out:** a run whose steps reported any has a "N
+  worked around" badge beside its status on the run page and in the
+  runs list. The count is read from `run_steps` with each run
+  (`run_summary_columns` in `packages/db/src/run-reads.ts`), not
+  stored on the run. The lists of runs on an agent's or workflow's own
+  page do not show it.
+- It is the agent's own report. Nothing checks it against the trace:
+  an agent that hides a workaround is not caught.
+- **Tested:** trimming and limits
+  (`packages/rules/src/account.test.ts`), the tool's definition and
+  report (`packages/runtime/src/workflow/step-tools.test.ts`), storage
+  and the run's count on a throwaway Postgres
+  (`packages/db/src/step-account.postgres.test.ts`), and the run
+  page's section as a browser component test
+  (`run-results.svelte.test.ts`). `pnpm eval:generation` was not run
+  with the new prompt.
 
 Generated and saved agent runs use the same durable step execution as
 workflows: they can keep files and ask for input. Older raw
@@ -242,6 +291,44 @@ specialist work. This is planned implementation, not built behaviour
 yet. It reuses the existing run engine rather than introducing a
 second one.
 
+### A factory's team from its brief
+
+Built 2026-11-24 at spike quality; what the person sees is in
+[UI direction](ui.md#team-from-the-brief-2026-11-24). It reuses
+creation rather than adding a second generator:
+
+- **Queue:** `set_up_team` (`packages/core/src/factory-team.ts`)
+  queues an ordinary run on the lead's model and records it in
+  `factory_team_setups`, in one transaction
+  (`packages/db/src/factory-team.ts`). `create_factory` calls it after
+  the factory is saved; a setup that cannot be queued is recorded with
+  its reason and the factory is still created.
+- **Run:** the worker starts the workflow task at its `team` phase
+  (`packages/runtime/src/workflow/team-phase.ts`) instead of
+  `generate` or `step`. A generator conversation is given the brief,
+  each member with the tools it may have, and one tool, `define_team`
+  (`define-team.ts`). It has no sandbox and no other tool.
+- **Check:** `team_problems` (`packages/rules/src/factory-team.ts`)
+  returns sentences the generator can fix: too few or too many
+  specialists, missing or overlong text, a repeated name, a tool the
+  member may not have. `resolved_team` narrows the tools again before
+  saving.
+- **Write:** `apply_team_setup` rewrites the members and adds
+  specialists in one transaction, once per setup, and only for the
+  attempt that holds the run's lease. It records one version of the
+  factory and of each member's agent, as `system`.
+- **Follow:** the generator's `creation` run events are the same as
+  `/new`'s; the factory page reads them through `watch_team_setup`
+  (`apps/web/src/lib/factory-team.remote.ts`).
+- **End:** the run finishes `done` with who is on the team as its
+  result, or `failed` with the members as they were.
+- **Tested:** the rules, the tool (pinned by a snapshot) and the brief
+  as unit tests; the phase on Pi Durable with a scripted model
+  (`team-phase.test.ts`, `scripted_models` in `packages/connections`);
+  the writes on a throwaway Postgres
+  (`factory-team.postgres.test.ts`); the page's parts as browser
+  component tests. Not run on a real model.
+
 ## Build order
 
 1. Workflows that run to completion.
@@ -254,8 +341,11 @@ produces little evidence to learn from, so the order matters.
 ## Things to handle
 
 - A successful run can hide a broken setup: an agent works around
-  stale instructions or failing tools and still reports success. The
-  improvement loop needs the run's history, not only its final result.
+  stale instructions or failing tools and still reports success. A
+  step can now say so itself
+  ([the agent's account](#the-agents-account)), which depends on the
+  agent saying it. The improvement loop needs the run's history, not
+  only its final result.
 - Durable recovery can repeat external actions, such as opening a pull
   request or sending a notification, after a restart. Those actions
   need deduplication.

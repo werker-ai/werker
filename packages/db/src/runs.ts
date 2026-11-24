@@ -4,6 +4,7 @@ import type {
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import { is_team_setup_run } from './factory-team.ts';
 import {
 	commit_factory_ask,
 	notify_factory_turn,
@@ -40,6 +41,8 @@ export type RunForExecution = {
 	workflow: WorkflowInput | null;
 	generate: boolean;
 	factory_run: boolean;
+	/** The run writes a factory's team from its brief. */
+	team_setup: boolean;
 	/** Where it stopped for input, with the answer once given. */
 	pause: RunPause | null;
 	/** How many times it has been resumed after input. */
@@ -80,6 +83,7 @@ export function get_run_for_execution(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
 			        r.pause, r.resumes, r.time_zone,
 			        EXISTS (SELECT 1 FROM factory_turns t WHERE t.run_id = r.id) AS factory_run,
+			        ${is_team_setup_run('r')} AS team_setup,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r
 			 JOIN connections c ON c.id = r.connection_id

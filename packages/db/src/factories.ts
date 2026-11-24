@@ -1,14 +1,22 @@
 import type {
+	ChangeAuthor,
 	Factory,
 	FactoryInput,
 	FactoryMember,
+	FactoryMemberInput,
 	FactoryMessage,
 	FactoryThread,
 	FactoryTurn,
 } from '@werkerai/domain';
 import { factory_preset } from '@werkerai/domain';
 import { guard_factory_member_work } from './agent-work-guard.ts';
-import type { Db } from './client.ts';
+import type { Db, Queryable } from './client.ts';
+import {
+	record_agent_versions,
+	record_baseline,
+	record_factory_versions,
+	record_version,
+} from './versions/record.ts';
 
 /** Update only an existing member of this tenant's factory. */
 export function update_factory_member(
@@ -23,6 +31,7 @@ export function update_factory_member(
 		/** The member agent's own name and instructions, when edited too. */
 		agent?: { name: string; instructions: string };
 	},
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const member = await client.query<{
@@ -38,6 +47,14 @@ export function update_factory_member(
 		if (!member.rows[0]) return false;
 
 		await guard_factory_member_work(client, member.rows[0].agent_id);
+		await record_baseline(client, tenant_id, {
+			type: 'factory',
+			id: factory_id,
+		});
+		await record_baseline(client, tenant_id, {
+			type: 'agent',
+			id: member.rows[0].agent_id,
+		});
 
 		if (input.agent) {
 			await client.query(
@@ -73,61 +90,105 @@ export function update_factory_member(
 			],
 		);
 
+		// The member's agent and, through it, the factory.
+		await record_agent_versions(
+			client,
+			tenant_id,
+			member.rows[0].agent_id,
+			by,
+		);
+
 		return result.rows.length > 0;
 	});
 }
 
-/** Copies each template and creates the team in one tenant transaction. */
+/**
+ * Creates one member's own agent and returns its ID: written out in
+ * full (a starter's member), from the role preset, or as a copy of a
+ * saved agent with its active equipment.
+ */
+async function insert_member_agent(
+	client: Queryable,
+	tenant_id: string,
+	member: FactoryMemberInput,
+) {
+	if (member.agent) {
+		const written = await client.query<{ id: string }>(
+			`INSERT INTO agents (tenant_id, name, instructions, task)
+			 VALUES ($1, $2, $3, '') RETURNING id`,
+			[tenant_id, member.agent.name, member.agent.instructions],
+		);
+
+		return written.rows[0]!.id;
+	}
+
+	const preset = factory_preset(member.agent_id ?? '');
+
+	if (preset && preset.role !== member.role)
+		throw new TypeError('Preset does not match member role.');
+
+	const copy = preset
+		? await client.query<{ id: string }>(
+				// The tenant's edited preset for this role, else the built-in.
+				`INSERT INTO agents (tenant_id, name, instructions, task)
+				 SELECT $1, coalesce(p.name, $2), coalesce(p.instructions, $3), ''
+				 FROM (SELECT 1) builtin
+				 LEFT JOIN factory_presets p ON p.tenant_id = $1 AND p.role = $4
+				 RETURNING id`,
+				[tenant_id, preset.name, preset.instructions, preset.role],
+			)
+		: await client.query<{ id: string }>(
+				`INSERT INTO agents (tenant_id, name, instructions, task)
+				 SELECT tenant_id, name, instructions, task FROM agents WHERE id = $1 AND tenant_id = $2 RETURNING id`,
+				[member.agent_id, tenant_id],
+			);
+
+	if (!copy.rows[0]) throw new TypeError('No such agent template.');
+
+	if (!preset)
+		await client.query(
+			`INSERT INTO agent_equipment (tenant_id, agent_id, procedure)
+			 SELECT tenant_id, $2, procedure FROM agent_equipment
+			 WHERE tenant_id = $1 AND agent_id = $3 AND status = 'active'`,
+			[tenant_id, copy.rows[0].id, member.agent_id],
+		);
+
+	return copy.rows[0].id;
+}
+
+/**
+ * Creates the team in one tenant transaction, each member with its own
+ * agent. The members arrive resolved: this saves them as given.
+ */
 export function insert_factory(
 	db: Db,
 	tenant_id: string,
 	input: FactoryInput,
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
-			'INSERT INTO factories (tenant_id, name, description) VALUES ($1, $2, $3) RETURNING id',
-			[tenant_id, input.name, input.description],
+			`INSERT INTO factories (tenant_id, name, description, starter_id, conversation_prompt, turn_limit, listen)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+			[
+				tenant_id,
+				input.name,
+				input.description,
+				input.starter_id ?? null,
+				input.settings?.conversation_prompt ?? null,
+				input.settings?.turn_limit ?? null,
+				input.settings?.listen ?? true,
+			],
 		);
 
 		const id = rows[0]!.id;
 
 		for (const member of input.members) {
-			const preset = factory_preset(member.agent_id);
-
-			if (preset && preset.role !== member.role)
-				throw new TypeError('Preset does not match member role.');
-
-			const copy = preset
-				? await client.query<{ id: string }>(
-						// The tenant's edited preset for this role, else the built-in.
-						`INSERT INTO agents (tenant_id, name, instructions, task)
-						 SELECT $1, coalesce(p.name, $2), coalesce(p.instructions, $3), ''
-						 FROM (SELECT 1) builtin
-						 LEFT JOIN factory_presets p ON p.tenant_id = $1 AND p.role = $4
-						 RETURNING id`,
-						[
-							tenant_id,
-							preset.name,
-							preset.instructions,
-							preset.role,
-						],
-					)
-				: await client.query<{ id: string }>(
-						`INSERT INTO agents (tenant_id, name, instructions, task)
-						 SELECT tenant_id, name, instructions, task FROM agents WHERE id = $1 AND tenant_id = $2 RETURNING id`,
-						[member.agent_id, tenant_id],
-					);
-
-			if (!copy.rows[0])
-				throw new TypeError('No such agent template.');
-
-			if (!preset)
-				await client.query(
-					`INSERT INTO agent_equipment (tenant_id, agent_id, procedure)
-				 SELECT tenant_id, $2, procedure FROM agent_equipment
-				 WHERE tenant_id = $1 AND agent_id = $3 AND status = 'active'`,
-					[tenant_id, copy.rows[0].id, member.agent_id],
-				);
+			const agent_id = await insert_member_agent(
+				client,
+				tenant_id,
+				member,
+			);
 
 			await client.query(
 				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools)
@@ -135,7 +196,7 @@ export function insert_factory(
 				[
 					tenant_id,
 					id,
-					copy.rows[0].id,
+					agent_id,
 					member.role,
 					member.responsibilities,
 					member.model_id,
@@ -143,6 +204,9 @@ export function insert_factory(
 				],
 			);
 		}
+
+		// Version 1 of the factory and of each member's agent.
+		await record_factory_versions(client, tenant_id, id, by);
 
 		return id;
 	});
@@ -160,8 +224,12 @@ export function list_factories(
 			conversation_prompt: string | null;
 			turn_limit: number | null;
 			listen: boolean;
+			starter: { id: string; name: string } | null;
 		}>(
-			'SELECT id, name, description, conversation_prompt, turn_limit, listen FROM factories ORDER BY created_at, id',
+			`SELECT f.id, f.name, f.description, f.conversation_prompt, f.turn_limit, f.listen,
+			        CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter
+			 FROM factories f LEFT JOIN factory_starters s ON s.id = f.starter_id
+			 ORDER BY f.created_at, f.id`,
 		);
 
 		const members = await client.query<
@@ -335,8 +403,13 @@ export function update_factory_settings(
 		turn_limit: number | null;
 		listen: boolean;
 	},
+	by?: ChangeAuthor,
 ) {
+	const entity = { type: 'factory', id: factory_id } as const;
+
 	return db.with_tenant(tenant_id, async (client) => {
+		await record_baseline(client, tenant_id, entity);
+
 		const result = await client.query(
 			`UPDATE factories SET conversation_prompt = $3, turn_limit = $4, listen = $5
 			 WHERE tenant_id = $1 AND id = $2`,
@@ -348,6 +421,8 @@ export function update_factory_settings(
 				settings.listen,
 			],
 		);
+
+		await record_version(client, tenant_id, entity, by);
 
 		return result.rowCount === 1;
 	});

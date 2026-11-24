@@ -6,6 +6,7 @@ import {
 	type ServiceCalls,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
+import { interventions } from './interventions.ts';
 
 /**
  * Sandbox running time from the audit log's sandbox events, one row
@@ -123,7 +124,7 @@ export type RunSpend = {
 /**
  * What the tenant's work since a time is made of, for roll-ups per
  * agent, workflow and factory: model spend per run and agent, and each
- * run's sandbox time and service calls.
+ * run's sandbox time, service calls and the times a person stepped in.
  */
 export function read_spend(db: Db, tenant_id: string, since: Date) {
 	return db.with_tenant(tenant_id, async (client) => {
@@ -143,14 +144,16 @@ export function read_spend(db: Db, tenant_id: string, since: Date) {
 			 SELECT p.run_id, p.agent_id, ag.name AS agent_name,
 			        coalesce(ft.agent_id::text, r.agent_id::text) AS run_agent_id,
 			        r.workflow_id::text AS workflow_id, w.name AS workflow_name,
-			        ft.factory_id::text AS factory_id, f.name AS factory_name,
+			        f.id::text AS factory_id, f.name AS factory_name,
 			        p.model_cost, p.turns
 			 FROM spent p
 			 JOIN runs r ON r.id = p.run_id
 			 LEFT JOIN factory_turns ft ON ft.run_id = r.id
+			 -- Writing a factory's team from its brief is its factory's spend.
+			 LEFT JOIN factory_team_setups ts ON ts.run_id = r.id
 			 LEFT JOIN agents ag ON ag.id::text = p.agent_id
 			 LEFT JOIN workflows w ON w.id = r.workflow_id
-			 LEFT JOIN factories f ON f.id = ft.factory_id`,
+			 LEFT JOIN factories f ON f.id = coalesce(ft.factory_id, ts.factory_id)`,
 			[since],
 		);
 
@@ -158,6 +161,7 @@ export function read_spend(db: Db, tenant_id: string, since: Date) {
 			runs: rows,
 			sandboxes: await sandbox_usage(client, { since }),
 			services: await service_calls(client, { since }),
+			interventions: await interventions(client, { since }),
 		};
 	});
 }

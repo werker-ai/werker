@@ -12,8 +12,11 @@ import type {
 	PlanNeed,
 	PlanReport,
 	RunEventData,
+	StepAccount,
 	StepOutput,
 	StepStatus,
+	TeamDraft,
+	TeamSetupContext,
 	WorkflowInput,
 	WorkflowStep,
 } from '@werkerai/domain';
@@ -43,6 +46,8 @@ export type WorkflowTaskInput = {
 		history?: readonly { needs: string; answer: string }[];
 	};
 	segment?: number;
+	/** Write a factory's team from its brief instead of running steps. */
+	team?: boolean;
 };
 
 /**
@@ -76,6 +81,11 @@ export type StepReport = {
 	 * run of its agent (equipment). Null when it has none to save.
 	 */
 	procedure: string | null;
+	/**
+	 * What it checked, assumed and worked around, for the person who
+	 * has to trust the result. Null when it gave none.
+	 */
+	account: StepAccount | null;
 };
 
 /** Durable storage for step reports, outside the transcript. */
@@ -178,6 +188,24 @@ export type Room = {
 	): Promise<void>;
 };
 
+/**
+ * A team setup run's factory: what the generator works from, and
+ * where the team it writes is saved.
+ */
+export type TeamSetup = {
+	/** The factory as it is now, with what each member may be given. */
+	context(): Promise<TeamSetupContext>;
+	/**
+	 * Writes the team to the factory. Written once: a second save for
+	 * the same setup changes nothing.
+	 */
+	save(team: TeamDraft): Promise<void>;
+	/** The team as written, in a few markdown lines; null until it is. */
+	saved(): Promise<string | null>;
+	/** Records that the setup ended with the team as it was, and why. */
+	failed(reason: string): void;
+};
+
 /** What the worker gives a run's workflow task to work with. */
 export type WorkflowDependencies = {
 	harness: () => Harness;
@@ -195,6 +223,8 @@ export type WorkflowDependencies = {
 	/** What the generator can look at before it plans. */
 	inspection: Inspection;
 	room?: Room | undefined;
+	/** The factory whose team this run writes, when it is a team setup. */
+	team?: TeamSetup | undefined;
 	/** Run traces: where each conversation sits, and when it ended. */
 	spans?: SpanHooks | undefined;
 };

@@ -203,3 +203,47 @@ test('does not create a second conversation while a submission is pending', asyn
 	finish('thread-1');
 	await expect.poll(() => props.open.mock.calls.length).toBe(1);
 });
+
+test('while the team is being set up a message can be written but not sent, and is kept', async () => {
+	const hold =
+		'The team is nearly ready. Write your message now; you can send it as soon as the team is set up.';
+
+	const props = callbacks();
+	const view = await render(StartConversation, { ...props, hold });
+
+	const start = page.getByRole('button', {
+		name: 'Start conversation',
+	});
+
+	await message_box().fill('Draft the first briefing');
+	await expect
+		.element(page.getByRole('status'))
+		.toHaveTextContent(hold);
+	await expect.element(start).toBeDisabled();
+	// Enter does not send it early either.
+	await message_box().click();
+	await userEvent.keyboard('{Enter}');
+	expect(props.create).not.toHaveBeenCalled();
+	expect(props.send).not.toHaveBeenCalled();
+
+	// The team is ready: what was written is still there, and is sent.
+	await view.rerender({ hold: '' });
+	await expect
+		.element(message_box())
+		.toHaveValue('Draft the first briefing');
+	await expect
+		.element(page.getByRole('status'))
+		.not.toBeInTheDocument();
+	await start.click();
+	expect(props.create).toHaveBeenCalledExactlyOnceWith(
+		'Draft the first briefing',
+	);
+	expect(props.send).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({
+			thread_id: 'thread-1',
+			recipient_agent_ids: ['lead'],
+			content: 'Draft the first briefing',
+		}),
+	);
+	expect(props.open).toHaveBeenCalledExactlyOnceWith('thread-1');
+});

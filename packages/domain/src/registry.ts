@@ -171,6 +171,7 @@ export const things = {
 				'status',
 				'summary',
 				'reason',
+				'account',
 				'reported_at',
 			],
 			run_files: [
@@ -215,6 +216,7 @@ export const things = {
 				'turn_limit',
 				'listen',
 				'created_at',
+				'starter_id',
 			],
 		},
 	},
@@ -251,6 +253,27 @@ export const things = {
 				'responsibilities',
 				'model_id',
 				'allowed_tools',
+				'updated_at',
+			],
+		},
+	},
+	factory_starter: {
+		status: 'built',
+		reason: not_designed,
+		summary:
+			'A saved team (members and room settings) new factories start from.',
+		created_by: ['user'],
+		tables: {
+			factory_starters: [
+				'id',
+				'tenant_id',
+				'name',
+				'description',
+				'members',
+				'conversation_prompt',
+				'turn_limit',
+				'listen',
+				'created_at',
 				'updated_at',
 			],
 		},
@@ -441,12 +464,47 @@ export const things = {
 			],
 		},
 	},
+	score: {
+		status: 'built',
+		reason: 'A tenant setting made on Observability → Scores.',
+		summary:
+			'A question a judge answers about a sample of finished runs, pass or fail.',
+		created_by: ['user', 'system'],
+		tables: {
+			score_definitions: [
+				'id',
+				'tenant_id',
+				'name',
+				'question',
+				'scope_kind',
+				'scope_id',
+				'sample_percent',
+				'enabled',
+				'builtin',
+				'created_at',
+				'updated_at',
+			],
+		},
+	},
 } as const satisfies Record<string, ThingEntry>;
 
 export type ThingId = keyof typeof things;
 
 /** Tables that record what happened; nothing creates them as a part. */
 export const record_tables = {
+	factory_team_setups: {
+		reason:
+			'Each time a factory’s team was written from its brief: the run that did it and whether it was applied.',
+		columns: [
+			'id',
+			'tenant_id',
+			'factory_id',
+			'run_id',
+			'error',
+			'applied_at',
+			'created_at',
+		],
+	},
 	audit_events: {
 		reason:
 			'What people, the system and agents did, written as it happens.',
@@ -493,6 +551,23 @@ export const record_tables = {
 			'entity_id',
 			'label',
 			'entity_role',
+		],
+	},
+	definition_versions: {
+		reason:
+			'A snapshot of an agent, workflow, factory or role preset each time it changes, written with the change.',
+		columns: [
+			'id',
+			'tenant_id',
+			'entity_type',
+			'entity_id',
+			'version',
+			'snapshot',
+			'source',
+			'actor_user_id',
+			'actor_label',
+			'reason',
+			'created_at',
 		],
 	},
 	run_events: {
@@ -555,6 +630,26 @@ export const record_tables = {
 			'input_summary',
 			'output_summary',
 			'updated_at',
+		],
+	},
+	run_scores: {
+		reason:
+			"A judge's verdict on a run for one score, written by the worker.",
+		columns: [
+			'run_id',
+			'definition_id',
+			'tenant_id',
+			'status',
+			'question',
+			'reason',
+			'judge',
+			'input_tokens',
+			'output_tokens',
+			'cost_usd',
+			'source',
+			'queued_at',
+			'lease_until',
+			'scored_at',
 		],
 	},
 	connection_models: {
@@ -678,7 +773,7 @@ type ToolEntry = {
 	/** A factory member’s allowed tools may name it. */
 	readonly member_selectable?: boolean;
 	/** Where it is installed, when not in every step. */
-	readonly only?: 'generation' | 'factory_turn';
+	readonly only?: 'generation' | 'factory_turn' | 'team_setup';
 	/**
 	 * The generator may call it from a script, to look at what is
 	 * connected before it plans. Only for tools that change nothing.
@@ -692,6 +787,7 @@ export const tools = {
 	finish_step: { provides: ['ask_user', 'files'] },
 	define_workflow: { provides: [], only: 'generation' },
 	request_details: { provides: ['ask_user'], only: 'generation' },
+	define_team: { provides: [], only: 'team_setup' },
 	ask_members: { provides: ['team'], only: 'factory_turn' },
 	open_room: { provides: ['team'], only: 'factory_turn' },
 	classify: { provides: ['classify'], member_selectable: true },

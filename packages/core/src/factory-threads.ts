@@ -11,6 +11,7 @@ import {
 	type Db,
 } from '@werkerai/db';
 import { run_model_connection } from './connections.ts';
+import { refuse_during_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
 import { wakes } from './wakes.ts';
 
@@ -138,6 +139,9 @@ export async function send_factory_message(
 		throw new TypeError(
 			'A message needs a thread, at least one recipient, content and an idempotency key.',
 		);
+
+	await refuse_during_team_setup(db, tenant_id, factory_id);
+
 	const factory = await db_get_factory(db, tenant_id, factory_id);
 	const recipients = [];
 

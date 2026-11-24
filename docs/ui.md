@@ -142,23 +142,23 @@ experience:
 - `packages/core/src/factories.ts` also requires a model and nonempty
   responsibilities for every member. This is a contract/defaults gap,
   not something solved solely by hiding the form fields.
-- There is no conversational initial-specialisation flow that turns a
-  factory brief into member roles/configuration. The lead's delegation
-  tool is not a team-configuration tool.
-- The factory description is stored as descriptive metadata; it is not
-  currently used as an initial team-building brief by
-  `create_factory`.
+- Closed 2026-11-24: a new factory's default team is written from its
+  brief ([below](#team-from-the-brief-2026-11-24)). It is one model
+  call that writes the members, not a conversation with the person.
+  The lead's delegation tool is still not a team-configuration tool.
+- Closed 2026-11-24: the description is the brief that call reads.
 
-Therefore the accurate status is **role presets exist; usable
-factory-template onboarding and conversational specialisation are
-missing**. Do not report templates as finished just because two
-options appear in a select menu.
+The first two points describe the dialog as imported; the
+[rework](#list-and-creation-rework-2026-11-17) and
+[role presets](#role-presets-2026-11-17) replaced them. The accurate
+status is **the default team is written from the brief at spike
+quality, not reviewed by the user and not run on a real model**. Do
+not report onboarding as accepted because the code path exists.
 
 ### Where the imported screens diverged
 
 The table records the imported UI reviewed on 2026-11-16, before the
-factory detail and thread polish below. The creation/onboarding gaps
-remain open.
+factory detail and thread polish below.
 
 | Imported implementation                                                                                                       | Mismatch                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -197,8 +197,11 @@ a New factory button that opens a dialog. The dialog
 (`apps/web/src/lib/components/factory/create-factory.svelte`) asks
 only for a name and what the team works on. It resolves the rest:
 
-- Members: the lead preset and one specialist preset. A Team control
-  adds specialists or copies a saved agent instead.
+- Members: the lead preset and one specialist preset, then
+  [written from the brief](#team-from-the-brief-2026-11-24). A Team
+  control adds specialists or copies a saved agent instead; that team
+  is kept as set up. A saved [starter](#starters-2026-11-24) can
+  supply the whole team instead.
 - Name, instructions, responsibilities, model and tools: from the
   role's preset (below). A model picked in the dialog overrides the
   presets' models for the whole team.
@@ -218,9 +221,134 @@ preset is edited, its model is the first the tenant offers, a lead has
 no tools and a specialist has every tool the tenant has. Editing a
 preset changes factories created afterwards only; members are
 independent copies. This replaces the earlier plan note that presets
-need no table or management UI. Still missing: specialising the team
-from the brief (the description is stored but no agent reads it), and
-any integration with `/new`.
+need no table or management UI. Still missing: any integration with
+`/new`.
+
+### Starters (2026-11-24)
+
+Built at spike quality; not reviewed by the user. A starter is a
+tenant's saved description of a whole team, so the next factory starts
+from a shape that worked instead of the bare presets. The idea is the
+template → factory → back-port loop in the video transcribed in the
+sibling `../transcripts/the-meta-software-factory/` (01:56,
+06:06–10:26, 13:35–14:23); its UI and its "meta factory agent" are not
+copied.
+
+- **What it holds:** a name and description, each member's role, name,
+  instructions, responsibilities, model and allowed tools, and the
+  room settings (conversation prompt, turn limit, reading along). No
+  conversations, runs or equipment. One row in `factory_starters`;
+  members are a JSON column.
+- **Save as starter:** Team → Starter on a factory page
+  (`apps/web/src/lib/components/factory/starter-actions.svelte`). One
+  click; the starter takes the factory's name and description.
+- **Update starter (the back-port):** offered on a factory that has a
+  starter. It replaces that starter's members and room settings with
+  the factory's as they are now. Factories that already exist are not
+  changed: members are independent copies, as with presets.
+- **Which starter a factory has:** `factories.starter_id` is the
+  starter it was created from. A factory created without one is linked
+  to the first starter saved from it. Deleting a starter clears the
+  link and leaves its factories alone.
+- **New factory:** once the tenant has a starter, the dialog shows a
+  "Start from" control beside the model picker; the default is still
+  the presets and still asks only for a name and what the team works
+  on. With a starter chosen the Team control becomes a count, and a
+  model is sent only when the person picks one (then it applies to the
+  whole team).
+- **Resolving at creation:** `resolve_starter_members`
+  (`packages/rules/src/factory-starters.ts`) checks each member
+  against what the tenant offers now. A model it no longer offers
+  becomes the first it does, as a preset's does; a tool it does not
+  have is dropped, never granted. `resolve_team` in
+  `packages/core/src/factories.ts` is the one place a new factory's
+  member list is decided before it is saved.
+- **Managing:** `/factories/presets` lists starters under the role
+  presets, with Rename and Delete.
+- **Permissions and audit:** reading needs `view:agent`; saving,
+  updating, renaming and deleting need `update:agent`, as presets do.
+  They record `factory.starter_created`, `factory.starter_updated` and
+  `factory.starter_deleted`.
+
+Not built:
+
+- Editing a starter's members directly: change a factory and update
+  the starter from it.
+- Telling the person which models were replaced or tools dropped when
+  a factory is created from a starter.
+- Sharing starters between tenants, built-in starters, and any
+  catalogue of them.
+- Version history for starters.
+- Writing a starter's team from the brief at creation: a starter is
+  copied as saved. Team → Set up from the brief does it afterwards.
+
+### Team from the brief (2026-11-24)
+
+Built at spike quality; not reviewed by the user, and not run on a
+real model (`pnpm eval:generation` has no case for it). The idea is
+the "owner" agent that takes a factory from empty to running by
+writing its members' missions from a one-line purpose, in the video
+transcribed in the sibling `../transcripts/the-meta-software-factory/`
+(19:16–23:17). Werker has no standing owner agent and no approval
+step: the write is one run, and [History](definition-versions.md) is
+the undo.
+
+- **When it runs:** a factory created in the dialog with a brief, no
+  starter, and the team left as the dialog first shows it (the lead
+  preset and one specialist preset). `specialises_at_creation` in
+  `packages/rules/src/factory-team.ts` is the rule.
+- **When it does not:** an empty brief, a starter, or any change in
+  the Team control (another specialist, a copied saved agent). Those
+  teams are kept as the person set them up. `create_factory` only does
+  it when the caller asks (`specialise`), which the web app does and
+  the evals do not.
+- **What is written:** for the lead and each specialist, a name,
+  responsibilities on one line and standing instructions. The
+  generator chooses 1 to 4 specialists (`factory_max_specialists`),
+  never fewer than the factory has: a member is not removed, as it may
+  have conversations.
+- **What is not its choice:** models. A member keeps its model, and an
+  added specialist gets the first specialist's. Tools are only ever
+  narrowed: a member may be given those it has now that the tenant
+  still has; an added specialist, the specialist preset's. A tool
+  outside that is refused by `define_team` and filtered again when the
+  team is saved.
+- **Where it runs:** a queued run in the worker on the lead's model
+  (`factory_team_setups` links it to the factory). It reuses creation:
+  the workflow task's `team` phase, a generator conversation with one
+  tool, `define_team`, and the same `creation` run events.
+- **The page:** the factory opens at once. While the run works, the
+  factory page shows "Setting up the team from your brief…" with what
+  the generator last said, live
+  (`apps/web/src/lib/components/factory/team-setup.svelte`). When it
+  is done the page lists who each member is in one line, until the
+  factory has a conversation.
+- **A message sent early:** the composer stays usable and keeps what
+  is typed, but Start conversation is off until the team is written,
+  and says so. The server refuses a message in that time too
+  (`send_factory_message`, and a trigger on `factory_turns`), so no
+  turn runs on the preset lead and none is lost.
+- **Failure:** no model for the lead, a model error, or a team that
+  never fits the bounds. The factory keeps the members it had, the
+  page says why, and Try again queues it again. Nothing is half
+  written: the members are written in one transaction, once
+  (`apply_team_setup`), also when the run is retried or re-claimed.
+- **Again:** Team → Set up from the brief (`team-setup-again.svelte`)
+  edits the brief and rewrites every member, whoever wrote it. Refused
+  while the team is working. It needs `update:agent`.
+- **Cost and audit:** the run's usage is recorded like any run and
+  counted as the factory's on `/observability`. Audit events:
+  `factory.team_setup_queued`, and from the worker as `system`,
+  `factory.team_set_up` and `factory.team_setup_failed`.
+
+Not built:
+
+- A conversation with the person about the team: the generator cannot
+  ask a question.
+- Reading the brief at `/new`, or from a starter at creation.
+- Removing or merging members when a team is set up again.
+- Showing what changed before it is written; History shows it after.
+- A model-backed eval case.
 
 ### Rooms (2026-11-17)
 
@@ -248,8 +376,8 @@ merely remove server validation.
 Specialising the initial team from the user's brief is distinct from
 ongoing autonomous self-reconfiguration. The latter was deferred in
 the original plan; that does not make mandatory per-member setup the
-right first-use experience. The initial specialisation capability is
-still missing and needs implementation design.
+right first-use experience. The initial specialisation is
+[built](#team-from-the-brief-2026-11-24), not yet reviewed.
 
 Questions still to settle when designing the correction:
 
@@ -257,8 +385,8 @@ Questions still to settle when designing the correction:
   palette flow, without introducing a competing creation experience.
 - How model/tool defaults are resolved and exposed as optional
   changes.
-- How the first brief specialises and persists the team, and where the
-  user can inspect or adjust that result.
+- Whether the team written from the brief is good enough to start
+  from: it has not been run on a real model or seen by the user.
 - How thread creation/title and team inspection fit around the main
   conversation without adding another form before the first message.
 

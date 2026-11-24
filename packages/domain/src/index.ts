@@ -39,6 +39,7 @@ export type {
 export {
 	factory_conversation_prompt,
 	factory_default_turn_limit,
+	factory_max_specialists,
 	factory_preset,
 	factory_presets,
 	factory_quiet_reply,
@@ -97,6 +98,7 @@ export type {
 	RunEvent,
 	RunEventData,
 	RunFile,
+	RunInterventions,
 	RunModel,
 	RunOutcome,
 	RunOverview,
@@ -104,6 +106,7 @@ export type {
 	RunStatus,
 	RunSummary,
 	RunUsage,
+	StepAccount,
 	StepAgent,
 	StepOutput,
 	StepResult,
@@ -134,8 +137,18 @@ export type {
 	Factory,
 	FactoryInput,
 	FactoryMember,
+	FactoryMemberInput,
 	FactoryPreset,
+	FactoryRoomSettings,
+	FactoryStarter,
+	FactoryStarterContent,
+	FactoryStarterMember,
+	FactoryTeamSetup,
 	FactoryThread,
+	TeamDraft,
+	TeamMemberDraft,
+	TeamSeat,
+	TeamSetupContext,
 } from './factories.ts';
 
 export type {
@@ -207,3 +220,46 @@ export type {
 	TraceMetrics,
 	TurnSpanRow,
 } from './observability.ts';
+
+export { versioned_types } from './versions.ts';
+
+export type {
+	AgentSnapshot,
+	ChangeAuthor,
+	DefinitionSnapshot,
+	DefinitionVersion,
+	DiffLine,
+	FactorySnapshot,
+	HistoryEntry,
+	MemberSettings,
+	PresetSnapshot,
+	SnapshotOf,
+	VersionChange,
+	VersionedEntity,
+	VersionedType,
+	VersionValue,
+	WorkflowSnapshot,
+} from './versions.ts';
+
+export {
+	builtin_score_sample_percent,
+	builtin_scores,
+	score_backfill_limit,
+	score_reasons,
+	score_scope_kinds,
+} from './scores.ts';
+
+export type {
+	EvidenceFailure,
+	RunScore,
+	RunScoreSource,
+	RunScoreStatus,
+	ScoreDefinition,
+	ScoreDefinitionInput,
+	ScoreEvidence,
+	ScoreFailure,
+	ScoreReason,
+	ScoreScopeKind,
+	ScoreSummary,
+	ScoreVerdict,
+} from './scores.ts';

@@ -16,6 +16,9 @@ export function task_input(
 	run: RunForExecution,
 	segment: number,
 ): WorkflowTaskInput {
+	// Writing a team never stops for input, so it has one segment.
+	if (run.team_setup) return { team: true, segment };
+
 	if (segment === 0) {
 		return run.generate
 			? { description: run.instructions, segment }

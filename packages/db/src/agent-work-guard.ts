@@ -1,9 +1,41 @@
 import type { Queryable } from './client.ts';
 
+const active = `('queued', 'running', 'needs_input')`;
+
+/** Whether the factory with this SQL ID is being set up from its brief. */
+const team_setup_under_way = (factory_id: string) =>
+	`EXISTS (SELECT 1 FROM factory_team_setups s JOIN runs r ON r.id = s.run_id
+	         WHERE s.factory_id = ${factory_id} AND s.applied_at IS NULL
+	         AND r.status IN ${active})`;
+
+function refuse(): never {
+	throw new TypeError(
+		'This team has work in progress. Try again when it has finished.',
+	);
+}
+
+/**
+ * Refuses a change to a factory while its team is being set up from
+ * its brief, so the setup is not written over the change. The caller
+ * holds the factory's row lock, as setup does before it is queued.
+ */
+export async function guard_factory_team_setup(
+	client: Queryable,
+	factory_id: string,
+) {
+	const { rows } = await client.query<{ under_way: boolean }>(
+		`SELECT ${team_setup_under_way('$1::uuid')} AS under_way`,
+		[factory_id],
+	);
+
+	if (rows[0]?.under_way) refuse();
+}
+
 /**
  * Refuses a change to a factory member while its team has turns queued,
- * running or waiting, so a turn never starts on a half-changed member.
- * Dispatch takes the same factory lock before queueing turns.
+ * running or waiting, or is being set up from its brief, so a turn
+ * never starts on a half-changed member and a setup is not written
+ * over an edit. Dispatch and setup take the same factory lock first.
  */
 export async function guard_factory_member_work(
 	client: Queryable,
@@ -15,16 +47,16 @@ export async function guard_factory_member_work(
 		[agent_id],
 	);
 
-	const active = await client.query(
+	const working = await client.query(
 		`SELECT 1 FROM factory_members m
-		 JOIN factory_turns t ON t.factory_id = m.factory_id
-		 JOIN runs r ON r.id = t.run_id
-		 WHERE m.agent_id = $1 AND r.status IN ('queued', 'running', 'needs_input') LIMIT 1`,
+		 WHERE m.agent_id = $1 AND (
+		   EXISTS (SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
+		           WHERE t.factory_id = m.factory_id
+		           AND r.status IN ${active})
+		   OR ${team_setup_under_way('m.factory_id')}
+		 ) LIMIT 1`,
 		[agent_id],
 	);
 
-	if (active.rowCount)
-		throw new TypeError(
-			'This team has work in progress. Try again when it has finished.',
-		);
+	if (working.rowCount) refuse();
 }
