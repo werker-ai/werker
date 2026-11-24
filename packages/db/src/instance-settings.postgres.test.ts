@@ -11,7 +11,7 @@ import {
 	read_instance_settings,
 	read_sandbox_key,
 	update_instance_settings,
-} from './runs.ts';
+} from './instance-settings.ts';
 
 // Opt in against a disposable Postgres server, never the normal development DB.
 // The case creates and drops its own database on this port.

@@ -106,10 +106,7 @@ export {
 	load_run_plan,
 	load_run_workflow,
 	pause_run,
-	read_instance_settings,
 	read_run_events,
-	read_sandbox_key,
-	record_sandbox_host_check,
 	renew_run_lease,
 	restore_run,
 	run_events_channel,
@@ -117,11 +114,17 @@ export {
 	runs_cancelled_channel,
 	runs_queued_channel,
 	tenant_runs_channel,
-	update_instance_settings,
 	type ClaimedRun,
-	type InstanceSettings,
 	type RunForExecution,
 } from './runs.ts';
+
+export {
+	read_instance_settings,
+	read_sandbox_key,
+	record_sandbox_host_check,
+	update_instance_settings,
+	type InstanceSettings,
+} from './instance-settings.ts';
 
 export {
 	claim_due_schedule,
