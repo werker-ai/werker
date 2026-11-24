@@ -13,6 +13,7 @@ export {
 	service_offers,
 	setup_text,
 	unsupported_parts,
+	web_readers,
 	type PlanConnection,
 	type ReadinessFacts,
 } from './plan.ts';

@@ -40,6 +40,7 @@ import {
 	service_offers,
 	setup_text,
 	unsupported_parts,
+	web_readers,
 	workflow_step_problems,
 } from '@werkerai/rules';
 import * as v from 'valibot';
@@ -828,6 +829,20 @@ export function workflow_extension({
 			)
 				throw new Error(
 					'No sandbox is set up, so a step cannot keep files. The result can be the step’s summary in markdown, with csv and chart blocks for tables and charts: take files out of needs and have the step put the result in its summary. List shell only when the work cannot be done without running commands.',
+				);
+
+			// Pages the sandbox cannot read can come through a connected
+			// service that reads pages. The plan must name it, so creation
+			// does not stop for web access that is already set up.
+			const readers = web_readers(states, planning.connections);
+
+			if (readers.length)
+				throw new Error(
+					`The sandbox cannot read the pages this needs, and a connected service can: ${readers
+						.map((reader) => `${reader.name} (${reader.id})`)
+						.join(
+							', ',
+						)}. Give one of those ids in connection on the web need, and write that id and its request in the instructions of each step that reads pages.`,
 				);
 
 			// Something the work needs is not set up: running it could

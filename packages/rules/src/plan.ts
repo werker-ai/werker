@@ -316,6 +316,25 @@ export function plan_readiness(
 }
 
 /**
+ * The connections a plan could read web pages through instead of the
+ * sandbox: those whose service offers `web`, when a `web` need is not
+ * ready and names no connection. Empty when no need is in that state.
+ */
+export function web_readers<Connection extends PlanConnection>(
+	needs: readonly NeedState[],
+	connections: readonly Connection[],
+) {
+	const unrouted = needs.some(
+		(need) =>
+			need.ability === 'web' && !need.ready && !need.connection,
+	);
+
+	return unrouted
+		? connections.filter((connection) => offers(connection, 'web'))
+		: [];
+}
+
+/**
  * What a run that waits for setup says it is waiting for: the needs
  * of the work being created that are not ready, by their registry
  * summary.

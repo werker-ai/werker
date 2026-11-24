@@ -7,9 +7,10 @@ import {
 	offered_abilities,
 	plan_problems,
 	plan_readiness,
-	setup_text,
 	schedule_problems,
+	setup_text,
 	unsupported_parts,
+	web_readers,
 } from '@werkerai/rules';
 import { expect, test } from 'vitest';
 
@@ -319,4 +320,28 @@ test('pages can be read through a connected service, without a sandbox', () => {
 			no_sandbox([tavily]),
 		),
 	).toMatchObject([{ ready: false, missing: 'sandbox' }]);
+});
+
+test('offers connected page readers for a web need the sandbox cannot meet', () => {
+	const connections = [
+		{ id: 'crawl', adapter: 'http', service: 'firecrawl' },
+		{ id: 'search', adapter: 'http', service: 'linkup' },
+		{ id: 'chat', adapter: 'http', service: null },
+	];
+
+	const facts = { tools: [], sandbox: null, connections };
+
+	const readers = (needs: PlanNeed[]) =>
+		web_readers(plan_readiness(needs, facts), connections).map(
+			(connection) => connection.id,
+		);
+
+	expect(
+		readers([need({ ability: 'web', hosts: ['example.com'] })]),
+	).toEqual(['crawl']);
+	// Already routed through a connection, or no web need: nothing to offer.
+	expect(
+		readers([need({ ability: 'web', connection: 'crawl' })]),
+	).toEqual([]);
+	expect(readers([need({ ability: 'shell' })])).toEqual([]);
 });
