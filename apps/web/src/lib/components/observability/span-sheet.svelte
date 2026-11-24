@@ -25,6 +25,20 @@
 	// Calls a tool made are recorded with their duration only.
 	const nested = $derived(span?.id.includes('/nested:') ?? false);
 
+	// A tool's input is its script or command, else its arguments as JSON
+	// (packages/runtime/src/spans.ts input_summary).
+	const input_language = $derived.by(() => {
+		if (span?.name === 'codemode') return 'javascript';
+
+		if (span?.name === 'shell') return 'bash';
+
+		return /^\s*[{[]/.test(span?.input_text ?? '') ? 'json' : 'text';
+	});
+
+	const output_language = $derived(
+		/^\s*[{[]/.test(span?.output_text ?? '') ? 'json' : 'text',
+	);
+
 	const facts = $derived.by(() => {
 		if (!span) return [];
 
@@ -70,9 +84,7 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content
-		class="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(56rem,70vw)]"
-	>
+	<Sheet.Content class="w-full gap-0 sm:max-w-[min(56rem,70vw)]">
 		{#if span}
 			<Sheet.Header class="border-b">
 				<Sheet.Description
@@ -101,7 +113,7 @@
 					{#if span.input_text && span.kind === 'tool'}
 						<CodeView
 							code={span.input_text}
-							language={span.name === 'shell' ? 'bash' : 'text'}
+							language={input_language}
 							label={copy.input}
 						/>
 					{/if}
@@ -109,7 +121,7 @@
 					{#if span.output_text && span.kind === 'tool'}
 						<CodeView
 							code={span.output_text}
-							language="text"
+							language={output_language}
 							label={copy.output}
 						/>
 					{/if}
