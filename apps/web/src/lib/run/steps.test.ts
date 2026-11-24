@@ -1,6 +1,6 @@
 import type { RunEvent, RunEventData } from '@werkerai/domain';
 import { describe, expect, it } from 'vitest';
-import { run_plan } from './run-steps.js';
+import { run_plan } from './steps.js';
 
 let next_id = 1;
 

@@ -5,7 +5,7 @@
 		codemode_parts,
 		output_parts,
 		type OutputParts,
-	} from '#lib/run-output.js';
+	} from '#lib/run/output.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleDotIcon from '@lucide/svelte/icons/circle-dot';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';

@@ -7,7 +7,7 @@
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 	import { get_overview } from '#lib/observability.remote.js';
-	import { run_title } from '#lib/run-feed.js';
+	import { run_title } from '#lib/run/feed.js';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import type {
 		ObservabilityRange,

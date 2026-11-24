@@ -12,7 +12,7 @@
 		relative_time,
 		short_id,
 	} from '#lib/observability-format.js';
-	import { run_title } from '#lib/run-feed.js';
+	import { run_title } from '#lib/run/feed.js';
 	import type { RunStats } from '@werkerai/domain';
 
 	let {

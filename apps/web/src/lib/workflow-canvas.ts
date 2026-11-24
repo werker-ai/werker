@@ -1,4 +1,4 @@
-import type { StepState } from './run-steps.ts';
+import type { StepState } from './run/steps.ts';
 
 /** One step as the canvas shows it. */
 export type CanvasStep = {

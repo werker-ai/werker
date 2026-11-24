@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { runs_copy } from '#lib/messaging.js';
-	import type { RunPlan, StepState } from '#lib/run-steps.js';
+	import type { RunPlan, StepState } from '#lib/run/steps.js';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleDashedIcon from '@lucide/svelte/icons/circle-dashed';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';

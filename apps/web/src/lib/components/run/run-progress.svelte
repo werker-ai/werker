@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { runs_copy } from '#lib/messaging.js';
-	import { run_progress } from '#lib/run-feed.js';
+	import { run_progress } from '#lib/run/feed.js';
 	import type { RunSummary } from '@werkerai/domain';
 
 	let {

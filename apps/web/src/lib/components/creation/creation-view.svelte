@@ -6,7 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { creation_view } from '#lib/creation.js';
 	import { creation_copy, product } from '#lib/messaging.js';
-	import type { RunPermissions } from '#lib/run-actions.js';
+	import type { RunPermissions } from '#lib/run/actions.js';
 	import { get_run } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import CheckIcon from '@lucide/svelte/icons/check';

@@ -10,7 +10,7 @@
 		can_stop_run,
 		run_edit_href,
 		type RunPermissions,
-	} from '#lib/run-actions.js';
+	} from '#lib/run/actions.js';
 	import {
 		archive_runs,
 		cancel_run,

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { runs_copy } from '#lib/messaging.js';
-	import { run_notices, run_title } from '#lib/run-feed.js';
+	import { run_notices, run_title } from '#lib/run/feed.js';
 	import { watch_runs } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';

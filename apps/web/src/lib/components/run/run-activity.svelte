@@ -5,7 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { runs_copy } from '#lib/messaging.js';
-	import { run_title } from '#lib/run-feed.js';
+	import { run_title } from '#lib/run/feed.js';
 	import { afterNavigate } from '$app/navigation';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import type { RunSummary } from '@werkerai/domain';

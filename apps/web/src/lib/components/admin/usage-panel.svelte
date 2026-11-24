@@ -17,7 +17,7 @@
 		compact_number,
 		format_cost,
 	} from '#lib/numbers.js';
-	import { run_title } from '#lib/run-feed.js';
+	import { run_title } from '#lib/run/feed.js';
 	import { BarChart } from 'layerchart';
 
 	// Days are the viewer's own.

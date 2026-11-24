@@ -4,7 +4,7 @@ import {
 	can_rerun_run,
 	can_stop_run,
 	run_edit_href,
-} from './run-actions.js';
+} from './actions.js';
 
 test('offers stop for queued, executing and waiting runs, not finished ones', () => {
 	for (const status of ['queued', 'running', 'needs_input'] as const)

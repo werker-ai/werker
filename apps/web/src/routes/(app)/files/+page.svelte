@@ -8,8 +8,8 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { parse_time } from '#lib/duration.js';
 	import { files_copy, product } from '#lib/messaging.js';
-	import { run_title } from '#lib/run-feed.js';
-	import { format_bytes } from '#lib/run-files.js';
+	import { run_title } from '#lib/run/feed.js';
+	import { format_bytes } from '#lib/run/files.js';
 	import { get_files_page } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';

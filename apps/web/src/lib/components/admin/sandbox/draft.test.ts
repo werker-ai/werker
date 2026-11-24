@@ -10,7 +10,7 @@ import {
 	save_payload,
 	switch_adapter,
 	with_size,
-} from './sandbox-draft.ts';
+} from './draft.ts';
 
 const docker_host: InstanceSettingsView = {
 	worker_concurrency: 2,

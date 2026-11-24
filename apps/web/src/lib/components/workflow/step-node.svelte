@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { workflows_copy } from '#lib/messaging.js';
-	import type { StepState } from '#lib/run-steps.js';
+	import type { StepState } from '#lib/run/steps.js';
 	import { agent_tone } from '#lib/workflow-canvas.js';
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import CheckIcon from '@lucide/svelte/icons/check';

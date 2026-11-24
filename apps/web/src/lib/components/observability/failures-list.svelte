@@ -7,7 +7,7 @@
 		relative_time,
 		tool_label,
 	} from '#lib/observability-format.js';
-	import { run_title } from '#lib/run-feed.js';
+	import { run_title } from '#lib/run/feed.js';
 	import type { FailureRow } from '@werkerai/domain';
 
 	let { failures }: { failures: readonly FailureRow[] } = $props();

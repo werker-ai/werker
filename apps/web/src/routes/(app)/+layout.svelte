@@ -18,7 +18,7 @@
 		watch_factory_thread,
 	} from '#lib/factories.remote.js';
 	import { app_copy, factories_copy } from '#lib/messaging.js';
-	import { run_attention } from '#lib/run-feed.js';
+	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
 	import { page } from '$app/state';

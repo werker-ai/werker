@@ -3,7 +3,7 @@ import {
 	codemode_parts,
 	instruction_parts,
 	output_parts,
-} from './run-output.js';
+} from './output.js';
 
 describe('output_parts', () => {
 	it('pretty-prints JSON after a lead-in', () => {

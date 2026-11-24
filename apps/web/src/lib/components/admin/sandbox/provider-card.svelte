@@ -4,7 +4,7 @@
 		key_to_save,
 		switch_adapter,
 		type SandboxDraft,
-	} from '#lib/components/admin/sandbox-draft.js';
+	} from '#lib/components/admin/sandbox/draft.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';

@@ -17,7 +17,7 @@
 	import ModelsPanel from '#lib/components/admin/models-panel.svelte';
 	import PriceSettings from '#lib/components/admin/price-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
-	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
+	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';

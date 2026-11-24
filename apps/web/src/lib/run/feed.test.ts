@@ -5,7 +5,7 @@ import {
 	run_notices,
 	run_progress,
 	run_title,
-} from './run-feed.ts';
+} from './feed.ts';
 
 const run = (change: Partial<RunSummary> = {}): RunSummary => ({
 	id: 'a',

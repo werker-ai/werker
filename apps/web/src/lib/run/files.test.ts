@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { file_kind, format_bytes } from './run-files.ts';
+import { file_kind, format_bytes } from './files.ts';
 
 const file = (name: string, media_type: string, size = 10) => ({
 	name,

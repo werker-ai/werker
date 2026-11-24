@@ -4,7 +4,7 @@
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { markdown_copy } from '#lib/messaging.js';
-	import { file_kind, format_bytes } from '#lib/run-files.js';
+	import { file_kind, format_bytes } from '#lib/run/files.js';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import FileIcon from '@lucide/svelte/icons/file';
 	import type { RunFile } from '@werkerai/domain';

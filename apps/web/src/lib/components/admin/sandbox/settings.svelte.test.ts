@@ -7,7 +7,7 @@ import type { InstanceSettingsView } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import SandboxSettings from './sandbox-settings.svelte';
+import SandboxSettings from './settings.svelte';
 
 vi.mock('#lib/admin.remote.js', () => ({
 	get_instance: vi.fn(),

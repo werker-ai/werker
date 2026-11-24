@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SandboxDraft } from '#lib/components/admin/sandbox-draft.js';
+	import type { SandboxDraft } from '#lib/components/admin/sandbox/draft.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';

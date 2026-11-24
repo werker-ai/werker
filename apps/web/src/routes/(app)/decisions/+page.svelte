@@ -4,7 +4,7 @@
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
-	import { run_kind_label } from '#lib/run-actions.js';
+	import { run_kind_label } from '#lib/run/actions.js';
 	import { watch_decisions } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 	import InboxIcon from '@lucide/svelte/icons/inbox';

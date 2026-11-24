@@ -4,15 +4,15 @@
 		save_instance,
 		save_sandbox_key,
 	} from '#lib/admin.remote.js';
-	import SandboxConcurrencyCard from '#lib/components/admin/sandbox-concurrency-card.svelte';
+	import SandboxConcurrencyCard from '#lib/components/admin/sandbox/concurrency-card.svelte';
 	import {
 		draft_changed,
 		draft_from_saved,
 		save_payload,
-	} from '#lib/components/admin/sandbox-draft.js';
-	import SandboxLimitsCard from '#lib/components/admin/sandbox-limits-card.svelte';
-	import SandboxNetworkCard from '#lib/components/admin/sandbox-network-card.svelte';
-	import SandboxProviderCard from '#lib/components/admin/sandbox-provider-card.svelte';
+	} from '#lib/components/admin/sandbox/draft.js';
+	import SandboxLimitsCard from '#lib/components/admin/sandbox/limits-card.svelte';
+	import SandboxNetworkCard from '#lib/components/admin/sandbox/network-card.svelte';
+	import SandboxProviderCard from '#lib/components/admin/sandbox/provider-card.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { failure_message } from '#lib/failure-message.js';

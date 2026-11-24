@@ -29,8 +29,8 @@
 	import {
 		run_kind_label,
 		type RunPermissions,
-	} from '#lib/run-actions.js';
-	import { plan_report, run_plan } from '#lib/run-steps.js';
+	} from '#lib/run/actions.js';
+	import { plan_report, run_plan } from '#lib/run/steps.js';
 	import type {
 		RunDetail,
 		RunOutcome,
