@@ -1,7 +1,7 @@
 import { docker_cloud_size, type JsonValue } from '@werkerai/domain';
 import { spawnSync } from 'node:child_process';
 import * as v from 'valibot';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import {
 	docker_cloud_adapter,
 	type DockerCloudRequest,
@@ -635,4 +635,1022 @@ test('the host check passes with a working token, has no size to report, and say
 			key: 'someone:wrong',
 		}),
 	).rejects.toThrow('Docker refused the Docker ID and access token.');
+});
+
+type Init = Parameters<DockerCloudRequest>[1];
+
+type Sent = { method: string; url: string } & Pick<
+	Init,
+	'headers' | 'body'
+>;
+
+/** `docker`, answering with `instead` wherever that gives a reply. */
+const replaced =
+	(
+		docker: ReturnType<typeof fake_docker>,
+		instead: (
+			url: URL,
+			init: Init,
+		) => Response | undefined | Promise<Response | undefined>,
+	): DockerCloudRequest =>
+	async (address, init) =>
+		(await instead(new URL(address), init)) ??
+		docker.request(address, init);
+
+const base64 = (text: string) => Buffer.from(text).toString('base64');
+const api_address = host.base_url;
+const sandbox_address = 'https://sbx_1.sbx.test';
+
+const is_output = (url: URL) => url.pathname.endsWith('/output');
+
+const is_sandbox_read = (url: URL, init: Init) =>
+	init.method === 'GET' && url.pathname.endsWith('/sandboxes/sbx_1');
+
+const credentials_asked = (docker: ReturnType<typeof fake_docker>) =>
+	docker.calls.filter((call) =>
+		call.url.endsWith('/endpoint-credentials'),
+	).length;
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+test('every request of a run keeps its order, address, headers and body', async () => {
+	const docker = fake_docker([]);
+	const sent: Sent[] = [];
+	const changes: string[] = [];
+
+	const request = replaced(docker, (url, init) => {
+		sent.push({ url: url.href, ...init });
+
+		return undefined;
+	});
+
+	const sandbox = open(
+		{ ...docker, request },
+		'run-1',
+		{ network: 'gateway', allowed_hosts: ['registry.npmjs.org'] },
+		(change) => changes.push(change),
+	);
+
+	docker.files.set('/work/a', Buffer.from('a'));
+	await sandbox.shell('true');
+	await sandbox.read_file('/work/a', 10);
+	await sandbox.stop();
+	await sandbox.shell('true');
+	await sandbox.destroy();
+
+	const api = { authorization: 'Bearer api-token' };
+	const api_json = { ...api, 'content-type': 'application/json' };
+	const own = { authorization: 'Bearer endpoint-token' };
+	const own_json = { ...own, 'content-type': 'application/json' };
+	const one = `${api_address}/v1/sandboxes/sbx_1`;
+
+	const found = {
+		method: 'GET',
+		url: `${api_address}/v1/sandboxes?pageSize=100&filter=display_name%3Dwerker-run-run-1`,
+		headers: api,
+	};
+
+	const policy = {
+		method: 'GET',
+		url: `${api_address}/v1/network-policies`,
+		headers: api,
+	};
+
+	const read = { method: 'GET', url: one, headers: api };
+
+	const credential = {
+		method: 'POST',
+		url: `${one}/endpoint-credentials`,
+		headers: api_json,
+		body: '{"permissions":["sandboxesExec","sandboxesFilesRead"],"ttl":"300s"}',
+	};
+
+	const work = {
+		method: 'POST',
+		url: `${sandbox_address}/v1/processes/exec`,
+		headers: own_json,
+		body: '{"cmd":["mkdir","-p","/work"]}',
+	};
+
+	const started = {
+		method: 'POST',
+		url: `${sandbox_address}/v1/processes`,
+		headers: own_json,
+		body: expect.stringMatching(
+			/^\{"cmd":\["sh","-c",".*","sh","true","3145728"\],"env":\{"WERKER_RUN_ID":"run-1"\},"workingDir":"\/work"\}$/,
+		),
+	};
+
+	const output = (process: string) => ({
+		method: 'GET',
+		url: `${sandbox_address}/v1/processes/${process}/output?resumeFrom=0`,
+		headers: own,
+	});
+
+	expect(sent).toEqual([
+		{
+			method: 'POST',
+			url: 'https://hub.docker.com/v2/auth/token',
+			headers: { 'content-type': 'application/json' },
+			body: '{"identifier":"someone","secret":"dckr_pat_secret"}',
+		},
+		policy,
+		found,
+		{
+			method: 'POST',
+			url: `${api_address}/v1/sandboxes`,
+			headers: api_json,
+			body: JSON.stringify({
+				displayName: 'werker-run-run-1',
+				imageRef: 'node:22-alpine',
+				resources: { cpus: 1, memoryMib: 2048 },
+				labels: {
+					'werker.scope': 'werker',
+					'werker.run': 'run-1',
+					'werker.tenant': 'tenant',
+				},
+				networkPolicies: [
+					{ mode: 'denyAll', allowNetworks: ['registry.npmjs.org'] },
+				],
+				features: {
+					timeouts: { timeout: '86400s', onTimeout: 'stop' },
+				},
+			}),
+		},
+		credential,
+		work,
+		started,
+		output('proc-2'),
+		{
+			method: 'POST',
+			url: `${sandbox_address}/v1/processes/exec`,
+			headers: own_json,
+			body: JSON.stringify({
+				cmd: ['sh', '-c', check_file_script, 'sh', '/work/a', '10'],
+			}),
+		},
+		{
+			method: 'GET',
+			url: `${sandbox_address}/v1/files/content?path=%2Fwork%2Fa`,
+			headers: own,
+		},
+		read,
+		{
+			method: 'POST',
+			url: `${one}/stop`,
+			headers: { ...api_json, 'if-match': '"v1"' },
+			body: '{}',
+		},
+		policy,
+		found,
+		read,
+		{
+			method: 'POST',
+			url: `${one}/start`,
+			headers: { ...api_json, 'if-match': '"v2"' },
+			body: '{}',
+		},
+		credential,
+		work,
+		started,
+		output('proc-3'),
+		found,
+		read,
+		{
+			method: 'DELETE',
+			url: `${one}?force=true`,
+			headers: { ...api, 'if-match': '"v3"' },
+		},
+	]);
+	expect(changes).toEqual([
+		'created',
+		'stopped',
+		'started',
+		'deleted',
+	]);
+});
+
+test('an API token Docker refuses is replaced once and the call sent again', async () => {
+	const docker = fake_docker();
+	let refusals = 1;
+
+	const request = replaced(docker, (url) =>
+		url.host === 'connect.docker.test' && refusals-- > 0
+			? json(401, { message: 'Unauthorized' })
+			: undefined,
+	);
+
+	const adapter = docker_cloud_adapter(request);
+
+	expect(await adapter.info(host)).toEqual({
+		cpus: null,
+		memory_mb: null,
+	});
+	expect(docker.sign_ins()).toBe(2);
+
+	refusals = Infinity;
+	await expect(adapter.info(host)).rejects.toThrow(
+		'Docker check failed: Unauthorized',
+	);
+	// The token it had, then one new one: no third try.
+	expect(docker.sign_ins()).toBe(3);
+});
+
+test('an API token is kept until a minute before it expires, and only for its own key', async () => {
+	vi.useFakeTimers();
+
+	const began = Date.now();
+	const docker = fake_docker();
+	const adapter = docker_cloud_adapter(docker.request);
+
+	// Not a token that says when it expires: five minutes.
+	await adapter.info(host);
+	vi.setSystemTime(began + 239_999);
+	await adapter.info(host);
+	expect(docker.sign_ins()).toBe(1);
+	vi.setSystemTime(began + 240_000);
+	await adapter.info(host);
+	expect(docker.sign_ins()).toBe(2);
+
+	await adapter.info({ ...host, key: 'other:dckr_pat_secret' });
+	expect(docker.sign_ins()).toBe(3);
+	await adapter.info(host);
+	expect(docker.sign_ins()).toBe(4);
+});
+
+test('an API token that says when it expires is kept until a minute before then', async () => {
+	vi.useFakeTimers();
+
+	const began = Date.now();
+	const docker = fake_docker();
+
+	const token = [
+		'header',
+		Buffer.from(
+			JSON.stringify({ exp: Math.floor(began / 1000) + 3600 }),
+		).toString('base64url'),
+		'signature',
+	].join('.');
+
+	let sign_ins = 0;
+
+	const request = replaced(docker, (url, init) => {
+		if (url.host === 'hub.docker.com') {
+			sign_ins++;
+
+			return json(200, { access_token: token });
+		}
+
+		return init.headers.authorization === `Bearer ${token}`
+			? docker.request(url.href, {
+					...init,
+					headers: { authorization: 'Bearer api-token' },
+				})
+			: undefined;
+	});
+
+	const adapter = docker_cloud_adapter(request);
+	const expires = (Math.floor(began / 1000) + 3600) * 1000;
+
+	await adapter.info(host);
+	vi.setSystemTime(expires - 60_001);
+	await adapter.info(host);
+	expect(sign_ins).toBe(1);
+	vi.setSystemTime(expires - 60_000);
+	await adapter.info(host);
+	expect(sign_ins).toBe(2);
+});
+
+test('a sign-in Docker fails for another reason says what Docker said', async () => {
+	const docker = fake_docker();
+
+	const request = replaced(docker, (url) =>
+		url.host === 'hub.docker.com'
+			? new Response('down', { status: 500 })
+			: undefined,
+	);
+
+	await expect(
+		docker_cloud_adapter(request).info(host),
+	).rejects.toThrow('Docker sign-in failed: HTTP 500');
+});
+
+test('a sandbox’s own token is kept until a minute before it expires, and asked for again after a stop', async () => {
+	vi.useFakeTimers();
+
+	const began = Date.now();
+	const docker = fake_docker();
+	const sandbox = open(docker, 'run-1');
+
+	await sandbox.shell('true');
+	vi.setSystemTime(began + 239_999);
+	await sandbox.shell('true');
+	expect(credentials_asked(docker)).toBe(1);
+	vi.setSystemTime(began + 240_000);
+	await sandbox.shell('true');
+	expect(credentials_asked(docker)).toBe(2);
+
+	await sandbox.stop();
+	await sandbox.shell('true');
+	expect(credentials_asked(docker)).toBe(3);
+});
+
+test('a sandbox’s own token with no expiry is kept four minutes', async () => {
+	vi.useFakeTimers();
+
+	const began = Date.now();
+	const docker = fake_docker();
+	let asked = 0;
+
+	const request = replaced(docker, (url) => {
+		if (!url.pathname.endsWith('/endpoint-credentials'))
+			return undefined;
+		asked++;
+
+		return json(200, { token: 'endpoint-token' });
+	});
+
+	const sandbox = open({ ...docker, request }, 'run-1');
+
+	await sandbox.shell('true');
+	vi.setSystemTime(began + 239_999);
+	await sandbox.shell('true');
+	expect(asked).toBe(1);
+	vi.setSystemTime(began + 240_000);
+	await sandbox.shell('true');
+	expect(asked).toBe(2);
+});
+
+test('a sandbox that refuses its token is given a new one once and the call sent again', async () => {
+	const docker = fake_docker();
+	let refusals = 1;
+
+	const request = replaced(docker, (url) =>
+		url.host.endsWith('.sbx.test') && refusals-- > 0
+			? json(401, { message: 'Unauthorized' })
+			: undefined,
+	);
+
+	const sandbox = open({ ...docker, request }, 'run-1');
+
+	expect((await sandbox.shell('echo hi')).stdout).toBe('hi\n');
+	expect(credentials_asked(docker)).toBe(2);
+	expect(docker.commands).toHaveLength(2);
+
+	refusals = Infinity;
+	await expect(sandbox.shell('echo hi')).rejects.toThrow(
+		'command failed: Unauthorized',
+	);
+	expect(credentials_asked(docker)).toBe(3);
+});
+
+test('a running command is read at once, then half as often each time, at most every two seconds', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const at: number[] = [];
+	const began = Date.now();
+
+	const request = replaced(docker, (url) => {
+		if (is_output(url)) at.push(Date.now() - began);
+
+		return undefined;
+	});
+
+	docker.state.hold = true;
+
+	const result = open({ ...docker, request }, 'run-1').shell(
+		'echo hi',
+	);
+
+	await vi.advanceTimersByTimeAsync(7100);
+	expect(at).toEqual([0, 100, 300, 700, 1500, 3100, 5100, 7100]);
+
+	docker.state.hold = false;
+	await vi.advanceTimersByTimeAsync(2000);
+	expect(await result).toEqual({
+		stdout: 'hi\n',
+		stderr: '',
+		exit_code: 0,
+	});
+	expect(at).toHaveLength(9);
+});
+
+test('a command’s output is joined across reads, each from where the last one ended', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const from: (string | null)[] = [];
+
+	const pages: JsonValue[] = [
+		{
+			chunks: [
+				{ stream: 'stdout', data: base64('a') },
+				{ stream: 'stderr', data: base64('x') },
+			],
+			nextResumeFrom: 5,
+		},
+		{ chunks: [{ data: base64('b') }] },
+		{
+			chunks: [{ stream: 'stderr', data: base64('y') }],
+			nextResumeFrom: '9',
+			exited: { exitCode: 7 },
+		},
+	];
+
+	const request = replaced(docker, (url) => {
+		if (!is_output(url)) return undefined;
+		from.push(url.searchParams.get('resumeFrom'));
+
+		return json(200, pages[from.length - 1] ?? {});
+	});
+
+	const result = open({ ...docker, request }, 'run-1').shell('true');
+
+	await vi.advanceTimersByTimeAsync(300);
+	expect(await result).toEqual({
+		stdout: 'ab',
+		stderr: 'xy',
+		exit_code: 7,
+	});
+	expect(from).toEqual(['0', '5', '5']);
+});
+
+/**
+ * A Docker whose reads of a command's output go as `script` says, a
+ * letter a read: `f` fails to get through, `p` has nothing new, and
+ * any other is the fake's own reply.
+ */
+const scripted_output = (
+	docker: ReturnType<typeof fake_docker>,
+	script: string,
+) => {
+	let read = 0;
+
+	return replaced(docker, (url) => {
+		if (!is_output(url)) return undefined;
+
+		const step = script[read++];
+
+		if (step === 'f') throw new Error('socket closed');
+
+		return step === 'p' ? json(200, { chunks: [] }) : undefined;
+	});
+};
+
+test('five reads of a running command may fail in a row; a sixth fails the command', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+
+	const survived = open(
+		{ ...docker, request: scripted_output(docker, 'fffffpfffff') },
+		'run-1',
+	).shell('echo hi');
+
+	await vi.advanceTimersByTimeAsync(30_000);
+	expect((await survived).stdout).toBe('hi\n');
+
+	const failed = expect(
+		open(
+			{ ...docker, request: scripted_output(docker, 'ffffff') },
+			'run-2',
+		).shell('echo hi'),
+	).rejects.toThrow('socket closed');
+
+	await vi.advanceTimersByTimeAsync(30_000);
+	await failed;
+});
+
+test('a command Docker cannot start, or whose output it refuses, fails with what Docker said', async () => {
+	const docker = fake_docker();
+
+	const no_output = replaced(docker, (url) =>
+		is_output(url) ? json(500, { message: 'gone' }) : undefined,
+	);
+
+	await expect(
+		open({ ...docker, request: no_output }, 'run-1').shell('true'),
+	).rejects.toThrow('command output failed: gone');
+
+	const no_start = replaced(docker, (url) =>
+		url.pathname === '/v1/processes'
+			? json(500, { message: 'no room' })
+			: undefined,
+	);
+
+	await expect(
+		open({ ...docker, request: no_start }, 'run-1').shell('true'),
+	).rejects.toThrow('command failed: no room');
+});
+
+/** A Docker whose new sandboxes are not running yet. */
+const slow_to_create = (
+	docker: ReturnType<typeof fake_docker>,
+	reads: number[],
+) => {
+	const began = Date.now();
+
+	return replaced(docker, async (url, init) => {
+		if (is_sandbox_read(url, init)) reads.push(Date.now() - began);
+
+		if (
+			init.method !== 'POST' ||
+			!url.pathname.endsWith('/sandboxes')
+		)
+			return undefined;
+		await docker.request(url.href, init);
+
+		const [made] = [...docker.stored.values()];
+
+		if (!made) return undefined;
+		made.core.status = 'creating';
+
+		return json(201, view(made));
+	});
+};
+
+const set_status = (
+	docker: ReturnType<typeof fake_docker>,
+	status: string,
+) => {
+	for (const one of docker.stored.values()) one.core.status = status;
+};
+
+test('a new sandbox is read every second until it runs, and only then reported created', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const reads: number[] = [];
+	const changes: string[] = [];
+
+	const result = open(
+		{ ...docker, request: slow_to_create(docker, reads) },
+		'run-1',
+		{},
+		(change) => changes.push(change),
+	).shell('echo hi');
+
+	await vi.advanceTimersByTimeAsync(3000);
+	expect(reads).toEqual([1000, 2000, 3000]);
+	expect(changes).toEqual([]);
+
+	set_status(docker, 'running');
+	await vi.advanceTimersByTimeAsync(1000);
+	expect((await result).stdout).toBe('hi\n');
+	expect(changes).toEqual(['created']);
+	expect(reads).toHaveLength(4);
+});
+
+test('a sandbox that fails or goes while awaited fails the command, and the next command tries again', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const changes: string[] = [];
+
+	const sandbox = open(
+		{ ...docker, request: slow_to_create(docker, []) },
+		'run-1',
+		{},
+		(change) => changes.push(change),
+	);
+
+	const failed = expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox failed: sandboxes/sbx_1',
+	);
+
+	await vi.advanceTimersByTimeAsync(0);
+	set_status(docker, 'failed');
+	await vi.advanceTimersByTimeAsync(1000);
+	await failed;
+
+	set_status(docker, 'stopping');
+
+	const gone = expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox gone: sandboxes/sbx_1',
+	);
+
+	await vi.advanceTimersByTimeAsync(0);
+	docker.stored.clear();
+	await vi.advanceTimersByTimeAsync(1000);
+	await gone;
+
+	const again = sandbox.shell('echo hi');
+
+	await vi.advanceTimersByTimeAsync(0);
+	set_status(docker, 'running');
+	await vi.advanceTimersByTimeAsync(1000);
+	expect((await again).stdout).toBe('hi\n');
+	expect(docker.creates()).toBe(2);
+	expect(changes).toEqual(['created']);
+});
+
+test('a new sandbox is awaited ten minutes, one found on its way three', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const reads: number[] = [];
+
+	const sandbox = open(
+		{ ...docker, request: slow_to_create(docker, reads) },
+		'run-1',
+	);
+
+	const created = expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox still creating after 600 s: sandboxes/sbx_1',
+	);
+
+	await vi.advanceTimersByTimeAsync(601_000);
+	await created;
+	expect(reads).toHaveLength(601);
+
+	const found = expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox still creating after 180 s: sandboxes/sbx_1',
+	);
+
+	await vi.advanceTimersByTimeAsync(181_000);
+	await found;
+	expect(reads).toHaveLength(782);
+});
+
+test('a start whose reply is not the sandbox is awaited as starting, and a refused start or stop says why', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const changes: string[] = [];
+	let refuse = false;
+
+	const request = replaced(docker, async (url, init) => {
+		const action = /\/(start|stop)$/.exec(url.pathname)?.[1];
+
+		if (!action) return undefined;
+
+		if (refuse) return json(500, { message: `no ${action}` });
+
+		if (action === 'stop') return undefined;
+		await docker.request(url.href, init);
+
+		return json(200, {});
+	});
+
+	const sandbox = open(
+		{ ...docker, request },
+		'run-1',
+		{},
+		(change) => changes.push(change),
+	);
+
+	await sandbox.shell('true');
+	await sandbox.stop();
+
+	const started = sandbox.shell('echo hi');
+
+	await vi.advanceTimersByTimeAsync(1000);
+	expect((await started).stdout).toBe('hi\n');
+	expect(changes).toEqual(['created', 'stopped', 'started']);
+
+	refuse = true;
+	await expect(sandbox.stop()).rejects.toThrow(
+		'sandbox stop failed: no stop',
+	);
+
+	set_status(docker, 'stopped');
+	await expect(sandbox.shell('true')).rejects.toThrow(
+		'sandbox start failed: no start',
+	);
+	expect(changes).toEqual(['created', 'stopped', 'started']);
+});
+
+test('a sandbox Docker already stopped is not stopped again', async () => {
+	const docker = fake_docker();
+	const changes: string[] = [];
+
+	const sandbox = open(docker, 'run-1', {}, (change) =>
+		changes.push(change),
+	);
+
+	await sandbox.shell('true');
+	set_status(docker, 'stopped');
+	await sandbox.stop();
+
+	expect(
+		docker.calls.some((call) => call.url.endsWith('/stop')),
+	).toBe(false);
+	expect(changes).toEqual(['created']);
+});
+
+/** A Docker that refuses the first `refusals` deletes. */
+const slow_to_delete = (
+	docker: ReturnType<typeof fake_docker>,
+	refusals: number,
+	tries: number[],
+) => {
+	const began = Date.now();
+
+	return replaced(docker, (_url, init) => {
+		if (init.method !== 'DELETE') return undefined;
+		tries.push(Date.now() - began);
+
+		return tries.length > refusals
+			? undefined
+			: json(500, { message: 'busy' });
+	});
+};
+
+test('a delete Docker refuses is tried three times, a second and then two apart', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const changes: string[] = [];
+	const tries: number[] = [];
+
+	const sandbox = open(
+		{ ...docker, request: slow_to_delete(docker, 2, tries) },
+		'run-1',
+		{},
+		(change) => changes.push(change),
+	);
+
+	await sandbox.shell('true');
+
+	const destroyed = sandbox.destroy();
+
+	await vi.advanceTimersByTimeAsync(3000);
+	await destroyed;
+	expect(tries).toEqual([0, 1000, 3000]);
+	expect(changes).toEqual(['created', 'deleted']);
+	expect(docker.stored.size).toBe(0);
+});
+
+test('a delete refused three times fails with what Docker said, and reports nothing deleted', async () => {
+	vi.useFakeTimers();
+
+	const docker = fake_docker();
+	const changes: string[] = [];
+	const tries: number[] = [];
+	const request = slow_to_delete(docker, Infinity, tries);
+
+	const sandbox = open(
+		{ ...docker, request },
+		'run-1',
+		{},
+		(change) => changes.push(change),
+	);
+
+	await sandbox.shell('true');
+
+	let settled = false;
+
+	const removed = expect(
+		docker_cloud_adapter(request)
+			.remove(host, 'run-1')
+			.finally(() => {
+				settled = true;
+			}),
+	).rejects.toThrow(
+		'sandbox delete failed after 3 tries: sandbox delete failed: busy',
+	);
+
+	await vi.advanceTimersByTimeAsync(5999);
+	expect(settled).toBe(false);
+	await vi.advanceTimersByTimeAsync(1);
+	await removed;
+	expect(tries).toHaveLength(3);
+
+	const destroyed = expect(sandbox.destroy()).rejects.toThrow(
+		'sandbox delete failed after 3 tries',
+	);
+
+	await vi.advanceTimersByTimeAsync(6000);
+	await destroyed;
+	expect(tries).toHaveLength(6);
+	expect(changes).toEqual(['created']);
+});
+
+test('a sandbox gone by the time it is deleted is not reported deleted', async () => {
+	const docker = fake_docker();
+	const changes: string[] = [];
+
+	const request = replaced(docker, (_url, init) =>
+		init.method === 'DELETE'
+			? json(404, { message: 'Sandbox not found' })
+			: undefined,
+	);
+
+	const sandbox = open(
+		{ ...docker, request },
+		'run-1',
+		{},
+		(change) => changes.push(change),
+	);
+
+	await sandbox.shell('true');
+	await sandbox.destroy();
+	expect(changes).toEqual(['created']);
+});
+
+test('a file that grew past the limit, or that Docker will not send, is refused', async () => {
+	const docker = fake_docker();
+
+	docker.files.set('/work/a', Buffer.alloc(10));
+
+	await expect(
+		open(docker, 'run-1').read_file('/work/a', 5),
+	).rejects.toThrow(
+		'/work/a is 10 bytes; files can be at most 5 bytes.',
+	);
+
+	const request = replaced(docker, (url) =>
+		url.pathname === '/v1/files/content'
+			? json(500, { message: 'disk' })
+			: undefined,
+	);
+
+	await expect(
+		open({ ...docker, request }, 'run-1').read_file('/work/a', 50),
+	).rejects.toThrow('reading /work/a failed: disk');
+});
+
+test('a sandbox whose /work cannot be made, or that takes no commands, fails its first command', async () => {
+	const docker = fake_docker();
+
+	let reply = json(200, {
+		exitCode: 1,
+		stderr: base64('read-only\n'),
+	});
+
+	const request = replaced(docker, (url) =>
+		url.pathname === '/v1/processes/exec' ? reply : undefined,
+	);
+
+	await expect(
+		open({ ...docker, request }, 'run-1').shell('true'),
+	).rejects.toThrow('sandbox create failed: /work: read-only');
+
+	reply = new Response('oops', { status: 500 });
+	await expect(
+		open({ ...docker, request }, 'run-1').shell('true'),
+	).rejects.toThrow('command failed: HTTP 500');
+});
+
+test('a sandbox with no address of its own takes no commands', async () => {
+	const docker = fake_docker();
+
+	const request = replaced(docker, (url) =>
+		url.searchParams.has('filter')
+			? json(200, {
+					sandboxes: [
+						{
+							name: 'sandboxes/bare',
+							displayName: 'werker-run-run-1',
+							core: { status: 'running' },
+						},
+					],
+				})
+			: undefined,
+	);
+
+	await expect(
+		open({ ...docker, request }, 'run-1').shell('true'),
+	).rejects.toThrow('sandbox has no endpoint: sandboxes/bare');
+	expect(docker.creates()).toBe(0);
+});
+
+test('a name Docker says is taken, with no sandbox of that name, fails the create', async () => {
+	const docker = fake_docker();
+
+	const request = replaced(docker, (url, init) =>
+		init.method === 'POST' && url.pathname.endsWith('/sandboxes')
+			? json(409, { message: 'taken' })
+			: undefined,
+	);
+
+	await expect(
+		open({ ...docker, request }, 'run-1').shell('true'),
+	).rejects.toThrow('sandbox create failed: taken');
+});
+
+test('commands sent together share one sandbox', async () => {
+	const docker = fake_docker();
+	const sandbox = open(docker, 'run-1');
+
+	const results = await Promise.all([
+		sandbox.shell('echo a'),
+		sandbox.shell('echo b'),
+	]);
+
+	expect(results.map((result) => result.stdout)).toEqual([
+		'a\n',
+		'b\n',
+	]);
+	expect(docker.creates()).toBe(1);
+	expect(
+		docker.commands.filter((cmd) => cmd[0] === 'mkdir'),
+	).toHaveLength(1);
+});
+
+test('without an API address nothing is sent, and each call rejects rather than throws', async () => {
+	const docker = fake_docker();
+	const adapter = docker_cloud_adapter(docker.request);
+	const nowhere = { base_url: null, key: null };
+	const message = 'Docker cloud sandboxes have no API address.';
+
+	const sandbox = adapter.open({
+		host: nowhere,
+		run_id: 'run-1',
+		tenant_id: 'tenant',
+		settings,
+		grant: null,
+	});
+
+	await expect(sandbox.shell('true')).rejects.toThrow(message);
+	await expect(sandbox.destroy()).rejects.toThrow(message);
+	await expect(adapter.info(nowhere)).rejects.toThrow(message);
+	await expect(adapter.list(nowhere)).rejects.toThrow(message);
+	await expect(adapter.remove(nowhere, 'run-1')).rejects.toThrow(
+		message,
+	);
+	expect(docker.calls).toEqual([]);
+});
+
+test('the sweep reads every page of sandboxes, and the check reads one sandbox', async () => {
+	const docker = fake_docker();
+	const queries: string[] = [];
+
+	const labels = {
+		'werker.scope': 'werker',
+		'werker.run': 'run-9',
+		'werker.tenant': 'tenant',
+	};
+
+	const request = replaced(docker, (url) => {
+		if (!url.pathname.endsWith('/v1/sandboxes')) return undefined;
+		queries.push(url.search);
+
+		if (url.searchParams.get('pageSize') === '1') return undefined;
+
+		return url.searchParams.has('pageToken')
+			? json(200, {
+					sandboxes: [{ name: 'sandboxes/b', core: { labels } }],
+				})
+			: json(200, {
+					sandboxes: [
+						{
+							name: 'sandboxes/a',
+							displayName: 'first',
+							core: { labels: { ...labels, 'werker.run': 'run-8' } },
+						},
+						{
+							name: 'sandboxes/c',
+							core: {
+								labels: { ...labels, 'werker.scope': 'other' },
+							},
+						},
+					],
+					nextPageToken: 'p2',
+				});
+	});
+
+	const adapter = docker_cloud_adapter(request);
+
+	expect(await adapter.list(host)).toEqual({
+		sandboxes: [
+			{ run_id: 'run-8', tenant_id: 'tenant', name: 'first' },
+			{ run_id: 'run-9', tenant_id: 'tenant', name: 'sandboxes/b' },
+		],
+		grants: [],
+	});
+
+	// An address saved with a closing slash is the same address.
+	await adapter.info({ ...host, base_url: `${host.base_url}/` });
+	expect(queries).toEqual([
+		'?pageSize=100',
+		'?pageSize=100&pageToken=p2',
+		'?pageSize=1',
+	]);
+	expect(docker.calls.at(-1)?.url).toBe(
+		`${api_address}/v1/sandboxes?pageSize=1`,
+	);
+});
+
+test('a list or policy Docker will not give fails with what Docker said', async () => {
+	const docker = fake_docker([]);
+
+	const request = replaced(docker, (url) =>
+		url.host === 'connect.docker.test'
+			? new Response('', { status: 503 })
+			: undefined,
+	);
+
+	await expect(
+		docker_cloud_adapter(request).list(host),
+	).rejects.toThrow('sandbox list failed: HTTP 503');
+	await expect(
+		open({ ...docker, request }, 'run-1', {
+			network: 'gateway',
+			allowed_hosts: ['example.com'],
+		}).shell('true'),
+	).rejects.toThrow('network policy read failed: HTTP 503');
 });

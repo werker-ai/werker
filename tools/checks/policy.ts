@@ -174,7 +174,8 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'autoStopInterval',
 	'networkBlockAll',
 	'domainAllowList',
-	// Docker's Sandboxes API (packages/connections/src/sandbox-docker-cloud.ts)
+	// Docker's Sandboxes API (packages/connections/src/sandbox-docker-cloud-wire.ts,
+	// sandbox-docker-cloud-sandboxes.ts)
 	'allowNetworks',
 	'denyNetworks',
 ]);
