@@ -1,0 +1,82 @@
+import type { EntryRecord } from '@earendil-works/pi-durable';
+import { insert_run_event, type Db } from '@werkerai/db';
+import type { RunEventData } from '@werkerai/domain';
+
+export function log(run_id: string, message: string) {
+	console.log(
+		`[${new Date().toISOString()}] run ${run_id.slice(0, 8)} ${message}`,
+	);
+}
+
+/**
+ * An answer's text, keeping its line breaks (it is markdown). Tool
+ * calls are left out: they are activity, not the answer.
+ */
+export function answer_of(entry: EntryRecord): string {
+	return (entry.model ?? [])
+		.flatMap((message) =>
+			Array.isArray(message.content)
+				? message.content.flatMap((part) =>
+						part.type === 'text' ? [part.text] : [],
+					)
+				: [message.content],
+		)
+		.join('\n\n')
+		.trim();
+}
+
+/** One line for the activity log: text and tool calls, whitespace folded. */
+export function text_of(entry: EntryRecord): string {
+	return (entry.model ?? [])
+		.flatMap((message) =>
+			Array.isArray(message.content)
+				? message.content.flatMap((part) => {
+						if (part.type === 'text') return [part.text];
+
+						if (part.type === 'toolCall')
+							return [
+								`tool ${part.name}(${JSON.stringify(part.arguments)})`,
+							];
+
+						return [];
+					})
+				: [message.content],
+		)
+		.join(' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+/**
+ * Logs a run event and stores it for live views. Writes are chained per
+ * run so events keep their order.
+ */
+export function recorder(db: Db, tenant_id: string, run_id: string) {
+	let chain = Promise.resolve();
+
+	const record = (
+		kind: string,
+		text: string,
+		data: RunEventData | null = null,
+	) => {
+		// A creation line still being written is stored for the page
+		// that follows it, and logged once, when it is done.
+		if (data?.type !== 'creation' || data.done)
+			log(
+				run_id,
+				kind === 'status' ? text : `${kind}: ${text.slice(0, 300)}`,
+			);
+		chain = chain
+			.then(() =>
+				insert_run_event(db, tenant_id, run_id, kind, text, data),
+			)
+			.then(
+				() => {},
+				(error) => log(run_id, `event write failed: ${error}`),
+			);
+	};
+
+	return { record, flushed: () => chain };
+}
+
+export type Recorder = ReturnType<typeof recorder>;

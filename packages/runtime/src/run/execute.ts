@@ -1,0 +1,78 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import {
+	runs_cancelled_channel,
+	type ClaimedRun,
+	type Db,
+} from '@werkerai/db';
+import { lease_renew_ms, run_claim } from './claim.ts';
+import { recorder } from './events.ts';
+import { end_after_error, run_ending } from './finish.ts';
+import type { RunScope } from './scope.ts';
+import { set_up_run } from './setup.ts';
+import { take_turns } from './turns.ts';
+
+/** Where a worker keeps runs' files, and the key that opens their secrets. */
+export type ExecuteOptions = {
+	/** Directory for each run's durable storage file. */
+	runs_dir: string;
+	/** The install's master key, to open connection secrets. */
+	master_key: Buffer;
+};
+
+/**
+ * Runs one claimed run until it finishes, pauses for input, is
+ * stopped, or this worker loses its claim. The lease is renewed
+ * throughout; a stop notification renews at once, which is how a
+ * stopped run is noticed.
+ */
+export async function execute(
+	db: Db,
+	options: ExecuteOptions,
+	claimed: ClaimedRun,
+) {
+	const { run_id, run_tenant_id: tenant_id, run_attempts } = claimed;
+	const claim = run_claim(db, claimed);
+
+	const scope: RunScope = {
+		db,
+		master_key: options.master_key,
+		runs_dir: options.runs_dir,
+		tenant_id,
+		run_id,
+		run_attempts,
+		context: claim.context,
+		events: recorder(db, tenant_id, run_id),
+	};
+
+	let unlisten = () => {};
+
+	scope.events.record('status', `claimed (attempt ${run_attempts})`);
+	const ending = run_ending(scope, claim);
+	const renew = setInterval(() => void claim.keep(), lease_renew_ms);
+
+	try {
+		unlisten = await db.listen(runs_cancelled_channel, (payload) => {
+			if (payload === undefined || payload === run_id)
+				void claim.keep();
+		});
+		await claim.keep();
+		scope.context.abortSignal?.throwIfAborted();
+		const setup = await set_up_run(scope, claim, ending.held);
+
+		try {
+			await take_turns(scope, claim, setup, ending);
+		} finally {
+			setup.trace.stop();
+			await claim.stopping();
+			// A stopped or interrupted run spent something too.
+			await ending.held.save_usage();
+			await setup.harness.close(BACKGROUND_CONTEXT);
+		}
+	} catch (error) {
+		await end_after_error(scope, ending, error);
+	} finally {
+		unlisten();
+		clearInterval(renew);
+		await scope.events.flushed();
+	}
+}

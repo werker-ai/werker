@@ -83,3 +83,33 @@ test('asking for nothing is refused with the problem', async () => {
 		request_details.execute({ details: [] }, api, BACKGROUND_CONTEXT),
 	).rejects.toThrow(/\S/);
 });
+
+test('the details asked for are read from the newest request_details result', () => {
+	const result = (label: string, is_error = false) => ({
+		id: label,
+		conversationId: 'c',
+		kind: 'pi.tool',
+		model: [
+			{
+				role: 'toolResult',
+				toolCallId: label,
+				toolName: 'request_details',
+				content: [],
+				isError: is_error,
+				timestamp: 0,
+				details: {
+					questions: [{ label, question: 'Which?', example: null }],
+				},
+			},
+		],
+	});
+
+	expect(asked_details([])).toBeUndefined();
+	expect(
+		asked_details([
+			result('First'),
+			result('Second'),
+			result('Refused', true),
+		]),
+	).toEqual([{ label: 'Second', question: 'Which?', example: null }]);
+});

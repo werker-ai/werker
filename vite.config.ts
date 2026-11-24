@@ -87,7 +87,6 @@ export default defineConfig({
 				// file from this list when its long function is split.
 				files: [
 					'apps/worker/src/eval-generation.ts',
-					'packages/runtime/src/worker.ts',
 					'tools/checks/boundaries.ts',
 					'tools/checks/naming.ts',
 				],

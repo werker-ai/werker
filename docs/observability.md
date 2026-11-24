@@ -247,7 +247,7 @@ conversations (`read_spans`, `spans_of` in
 
 - **When:** a conversation taking turns (generation, a step, or a run
   without a workflow) every 2 seconds while it runs, when its spans
-  changed (`follow_spans` in `packages/runtime/src/worker.ts`); a
+  changed (`run_trace` in `packages/runtime/src/run/trace.ts`); a
   step's conversation once its turns end (the `spans` hook in
   `packages/runtime/src/workflow/step-phase.ts`); and all the run's
   conversations whenever usage is saved: when it finishes, fails, is

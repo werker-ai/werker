@@ -94,7 +94,7 @@ responsibility: several short files can still be one tangle.
 
 Two oxlint rules in the root `vite.config.ts` sit beside it:
 `max-depth` (blocks nested at most 4 deep) and `max-params` (at most 6
-parameters). `max-depth` is off for four files whose long functions
+parameters). `max-depth` is off for three files whose long functions
 are in the baseline; the list is in `vite.config.ts`.
 
 ## Implementation

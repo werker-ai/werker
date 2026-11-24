@@ -156,10 +156,11 @@ validate this first-use experience.
    2026-11-09 and all 8 passed, once each. Next: several runs per case
    for a pass rate, and harder cases.
 2. **Done 2026-11-09: the generator's brief** is built per run from
-   its tools (`step_abilities` in `packages/runtime/src/worker.ts`):
-   Code Mode, `classify`, and the shell with its image and network.
-   Tested: a generated workflow fetched npm metadata through the
-   gateway, wrote a report file in the sandbox and returned it.
+   its tools (`step_abilities` in
+   `packages/runtime/src/run/planning.ts`): Code Mode, `classify`, and
+   the shell with its image and network. Tested: a generated workflow
+   fetched npm metadata through the gateway, wrote a report file in
+   the sandbox and returned it.
 3. **Runs cannot move between worker machines.** Durable run state is
    a SQLite file on the worker's disk (`data/runs/<id>.sqlite`). If a
    run's lease expires and a worker on another machine claims it, that

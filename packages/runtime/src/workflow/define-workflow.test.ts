@@ -218,3 +218,33 @@ test('a need that is not set up saves nothing and keeps what is lacking for need
 		{ ...lacking, ability: 'shell' },
 	]);
 });
+
+test('what is not set up is read from the newest define_workflow result', () => {
+	const lacking = {
+		ability: 'web' as const,
+		hosts: ['example.com'],
+		connection: null,
+		service: null,
+		ready: false,
+		missing: 'sandbox' as const,
+	};
+
+	const result = (setup: object[]) => ({
+		model: [
+			{
+				role: 'toolResult',
+				toolCallId: 'call',
+				toolName: 'define_workflow',
+				content: [],
+				isError: false,
+				timestamp: 0,
+				details: { setup },
+			},
+		],
+	});
+
+	expect(needed_setup([])).toBeUndefined();
+	expect(
+		needed_setup([result([{ ...lacking, missing: 'sandbox' }])]),
+	).toEqual([lacking]);
+});

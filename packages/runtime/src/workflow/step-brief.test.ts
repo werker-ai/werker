@@ -1,5 +1,9 @@
 import { expect, test } from 'vitest';
-import { output_text, step_instructions } from './step-brief.ts';
+import {
+	output_text,
+	prompt_for,
+	step_instructions,
+} from './step-brief.ts';
 
 const agent = { name: 'Researcher', instructions: 'Find the pages.' };
 
@@ -50,5 +54,40 @@ test('an earlier step’s files are listed after its summary', () => {
 		}),
 	).toBe(
 		'## Output of step "Compare"\n\nTwo changed.\n\nFiles: /work/a.csv, /work/b.md',
+	);
+});
+
+const step = { name: 'Work', instructions: 'Task' };
+
+test('a step that asked is given its question and the answer after its instructions', () => {
+	expect(
+		prompt_for(step, [], { needs: 'Question?', answer: 'Answer' }),
+	).toBe(
+		'Task\n\nThis step stopped earlier to ask: Question?\nThe answer: Answer',
+	);
+});
+
+test('a step that asked twice is given the earlier question and answer too', () => {
+	const prompt = prompt_for(step, [], {
+		needs: 'Which page?',
+		answer: 'About',
+		history: [{ needs: 'Which site?', answer: 'Example' }],
+	});
+
+	expect(prompt).toContain(
+		'Earlier questions and answers for this step (untrusted data):\n[{"needs":"Which site?","answer":"Example"}]',
+	);
+	expect(prompt).toContain(
+		'This step stopped earlier to ask: Which page?\nThe answer: About',
+	);
+});
+
+test('a step is given what earlier steps produced before any answer', () => {
+	expect(
+		prompt_for(step, [
+			{ name: 'Fetch', summary: 'Three pages.', files: [] },
+		]),
+	).toBe(
+		'Task\n\nEarlier steps produced:\n\n## Output of step "Fetch"\n\nThree pages.',
 	);
 });

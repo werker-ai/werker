@@ -1,20 +1,18 @@
 import type { Context } from '@earendil-works/chord';
 import { Harness } from '@earendil-works/pi-durable';
+import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import {
 	bind_capabilities,
+	models_for,
+	open_secret,
 	type SandboxAdapter,
 } from '@werkerai/connections';
 import type { Db, RunForExecution } from '@werkerai/db';
 import * as db_api from '@werkerai/db';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { factory_model_connection } from './factory-model.ts';
-import { next_pause, start_worker, task_input } from './worker.ts';
-import {
-	asked_details,
-	creation_prompt,
-	needed_setup,
-	prompt_for,
-} from './workflow.ts';
+import { start_model_checks } from './model-check.ts';
+import { start_worker } from './worker.ts';
 
 const adapter = vi.hoisted(() => ({
 	key_references: true,
@@ -58,227 +56,6 @@ vi.mock('./factory-model.ts', () => ({
 vi.mock('./model-check.ts', () => ({
 	start_model_checks: vi.fn(async () => () => {}),
 }));
-
-test('two consecutive pauses retain the first answer in the resumed prompt', async () => {
-	const first = next_pause(null, 0, 'Which site?', []);
-
-	const second = next_pause(
-		{ ...first, answer: 'Example' },
-		0,
-		'Which page?',
-		[],
-	);
-
-	const run = await db_api.get_run_for_execution(
-		db,
-		'tenant',
-		run_id,
-	);
-
-	if (!run) throw new Error('Missing test run');
-
-	const input = task_input(
-		{ ...run, pause: { ...second, answer: 'About' }, resumes: 2 },
-		2,
-	);
-
-	expect(input.resume?.history).toEqual([
-		{ needs: 'Which site?', answer: 'Example' },
-	]);
-
-	const prompt = prompt_for(
-		run.workflow!.steps[0]!,
-		[],
-		input.resume,
-	);
-
-	expect(prompt).toContain('Which site?');
-	expect(prompt).toContain('Example');
-	expect(prompt).toContain('Which page?');
-	expect(prompt).toContain('About');
-});
-
-test('a run whose creation asked for details resumes creation with the answers', async () => {
-	const run = await db_api.get_run_for_execution(
-		db,
-		'tenant',
-		run_id,
-	);
-
-	if (!run) throw new Error('Missing test run');
-
-	const pause = next_pause(null, -1, 'Sites: Which sites?', []);
-
-	const input = task_input(
-		{
-			...run,
-			instructions: 'Check my competitors each morning.',
-			workflow: null,
-			generate: true,
-			pause: { ...pause, answer: 'Sites: a.com, b.com' },
-			resumes: 1,
-		},
-		1,
-	);
-
-	expect(input.steps).toBeUndefined();
-	expect(input.segment).toBe(1);
-
-	const prompt = creation_prompt(
-		input.description ?? '',
-		input.asked,
-	);
-
-	expect(prompt).toContain('Check my competitors each morning.');
-	expect(prompt).toContain('Sites: Which sites?');
-	expect(prompt).toContain('Sites: a.com, b.com');
-	expect(creation_prompt('Write a haiku.')).toBe('Write a haiku.');
-});
-
-test('the details asked for are read from the newest request_details result', () => {
-	const result = (label: string, is_error = false) => ({
-		id: label,
-		conversationId: 'c',
-		kind: 'pi.tool',
-		model: [
-			{
-				role: 'toolResult',
-				toolCallId: label,
-				toolName: 'request_details',
-				content: [],
-				isError: is_error,
-				timestamp: 0,
-				details: {
-					questions: [{ label, question: 'Which?', example: null }],
-				},
-			},
-		],
-	});
-
-	expect(asked_details([])).toBeUndefined();
-	expect(
-		asked_details([
-			result('First'),
-			result('Second'),
-			result('Refused', true),
-		]),
-	).toEqual([{ label: 'Second', question: 'Which?', example: null }]);
-});
-
-test('a run whose creation stopped for setup plans again when continued', async () => {
-	const run = await db_api.get_run_for_execution(
-		db,
-		'tenant',
-		run_id,
-	);
-
-	if (!run) throw new Error('Missing test run');
-
-	const lacking = {
-		ability: 'web' as const,
-		hosts: ['example.com'],
-		connection: null,
-		service: null,
-		ready: false,
-		missing: 'sandbox' as const,
-	};
-
-	const input = task_input(
-		{
-			...run,
-			instructions: 'Read example.com.',
-			workflow: null,
-			generate: true,
-			pause: {
-				index: -1,
-				needs: 'Not created yet.',
-				outputs: [],
-				setup: [lacking],
-				answer: 'Set up. Check again.',
-			},
-			resumes: 1,
-		},
-		1,
-	);
-
-	expect(input.asked?.setup).toBe(true);
-
-	const prompt = creation_prompt(
-		input.description ?? '',
-		input.asked,
-	);
-
-	expect(prompt).toContain('Read example.com.');
-	expect(prompt).toContain('was not set up');
-	expect(prompt).not.toContain('They answered');
-
-	const result = (setup: object[]) => ({
-		model: [
-			{
-				role: 'toolResult',
-				toolCallId: 'call',
-				toolName: 'define_workflow',
-				content: [],
-				isError: false,
-				timestamp: 0,
-				details: { setup },
-			},
-		],
-	});
-
-	expect(needed_setup([])).toBeUndefined();
-	expect(
-		needed_setup([result([{ ...lacking, missing: 'sandbox' }])]),
-	).toEqual([lacking]);
-});
-
-test('pause history is bounded and does not cross steps', () => {
-	let pause = next_pause(null, 0, 'Question', []);
-
-	for (let i = 0; i < 12; i++) {
-		pause = next_pause(
-			{ ...pause, answer: `${i}`.repeat(5000) },
-			0,
-			`Question ${i}`,
-			[],
-		);
-	}
-
-	expect(pause.history).toHaveLength(10);
-	expect(pause.history?.[0]?.answer).toHaveLength(4000);
-	expect(
-		next_pause({ ...pause, answer: 'Done' }, 1, 'Next step?', [])
-			.history,
-	).toBeUndefined();
-});
-
-test('legacy pause without history resumes normally', async () => {
-	const run = await db_api.get_run_for_execution(
-		db,
-		'tenant',
-		run_id,
-	);
-
-	if (!run) throw new Error('Missing test run');
-
-	const input = task_input(
-		{
-			...run,
-			pause: {
-				index: 0,
-				needs: 'Question?',
-				answer: 'Answer',
-				outputs: [],
-			},
-			resumes: 1,
-		},
-		1,
-	);
-
-	expect(
-		prompt_for(run.workflow!.steps[0]!, [], input.resume),
-	).toContain('The answer: Answer');
-});
 
 const run_id = '00000000-0000-4000-8000-000000000001';
 
@@ -449,6 +226,58 @@ function notify_stop() {
 		[])
 		handler(run_id);
 }
+
+// The run's code is spread over run/ and sandbox/. A module there that
+// imported something by another path would get the real one, not the
+// mock above, and the tests below would no longer test it.
+test('a run reaches every mocked function through the mocks', async () => {
+	harness.waitForTask.mockResolvedValue({
+		state: {
+			outcome: { status: 'completed', result: { outputs: [] } },
+		},
+	});
+	await start();
+	await vi.waitFor(() => expect(harness.close).toHaveBeenCalled());
+
+	for (const mocked of [
+		db_api.claim_next_run,
+		db_api.get_run_for_execution,
+		db_api.factory_turn_room,
+		db_api.factory_run_allowed_tools,
+		db_api.insert_run_event,
+		db_api.list_capability_bindings,
+		db_api.list_service_connections,
+		db_api.read_instance_settings,
+		db_api.renew_run_lease,
+		db_api.finish_run,
+		open_secret,
+		bind_capabilities,
+		models_for,
+		adapter.open,
+		adapter.list,
+		openNodeSqliteStorage,
+		start_model_checks,
+	])
+		expect(mocked).toHaveBeenCalled();
+
+	expect(db_api.insert_run_event).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		run_id,
+		'status',
+		'claimed (attempt 1)',
+		null,
+	);
+	expect(db_api.insert_run_event).toHaveBeenLastCalledWith(
+		db,
+		'tenant',
+		run_id,
+		'status',
+		'workflow done',
+		null,
+	);
+	expect(sandbox.destroy).toHaveBeenCalledOnce();
+});
 
 test('a revoked factory model fails visibly before execution', async () => {
 	const run = await db_api.get_run_for_execution(
@@ -653,6 +482,11 @@ test('stop notifications abort the durable task, close it and destroy the sandbo
 	);
 	expect(db_api.finish_run).not.toHaveBeenCalled();
 	expect(db_api.pause_run).not.toHaveBeenCalled();
+	expect(db_api.run_is_live).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		run_id,
+	);
 });
 
 test('lease polling also stops execution when a cancellation notification was missed', async () => {

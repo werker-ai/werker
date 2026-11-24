@@ -59,16 +59,17 @@ only agents and steps.
   a need or an unsupported part can only be written as prose.
 - "What can a run do" is worked out separately in four places:
   `step_abilities` for the generator
-  (`packages/runtime/src/worker.ts:154-201`), `get_capabilities` for
-  the UI (`apps/web/src/lib/runs.remote.ts:143-163`), a SQL `CASE` per
-  adapter (`packages/db/src/connections.ts:380-387`) and `available`
-  for evals (`apps/worker/src/eval-generation.ts:171-193`). They
-  already disagree: a `classify@1` binding on an adapter with no
+  (`packages/runtime/src/run/planning.ts:27-72`), `get_capabilities`
+  for the UI (`apps/web/src/lib/runs.remote.ts:143-163`), a SQL `CASE`
+  per adapter (`packages/db/src/connections.ts:380-387`) and
+  `available` for evals
+  (`apps/worker/src/eval-generation.ts:171-193`). They already
+  disagree: a `classify@1` binding on an adapter with no
   implementation shows as a UI badge but gives the run no tool
-  (`worker.ts:545-551`).
+  (`packages/runtime/src/run/connections.ts:71-77`).
 - The factory member tool picklist `['shell', 'classify']` is typed in
   six files, while the runtime gate accepts any tool name
-  (`worker.ts:514`).
+  (`packages/runtime/src/run/connections.ts:40-41`).
 - `unmet_capabilities` (`packages/rules/src/capabilities.ts`) was
   meant to report what saved work needs that is not provided. No
   production code calls it, and nothing saved records what it needs.
@@ -134,24 +135,24 @@ listed with a reason: `run_events`, `run_usage`, `connection_models`,
 
 ### 3. Abilities: what an agent can be given
 
-| id             | ready when (the code's real condition)                                         | status                    |
-| -------------- | ------------------------------------------------------------------------------ | ------------------------- |
-| code           | always (`worker.ts:711-720`)                                                   | offered                   |
-| ask_user       | always in a step (`finish_step` status `needs_input`)                          | offered                   |
-| classify       | `classify@1` bound to an adapter that has an implementation                    | offered                   |
-| shell          | `instance_settings.sandbox_host` set                                           | offered                   |
-| files          | shell ready; 20 files a step, 10 MB each (`packages/runtime/src/files.ts:5-6`) | offered                   |
-| web            | shell ready, network `gateway`, host matches `sandbox_allowed_hosts`           | offered                   |
-| provider_api   | shell ready, network `gateway` (`worker.ts:576-608`)                           | offered                   |
-| http_service   | a saved `http` or `github` connection                                          | offered                   |
-| mcp_service    | a saved `mcp` connection                                                       | offered                   |
-| github_git     | a `github` connection, shell ready, network `gateway`                          | offered                   |
-| team           | the run is a factory turn                                                      | built: factory turns only |
-| standing_input | a value the person gives once, kept for every later run                        | planned                   |
-| memory         | data kept from one run to the next (only the procedure text is kept today)     | planned                   |
-| file_input     | a file the person supplies                                                     | planned                   |
-| delivery       | sending the result somewhere, or a notification                                | planned                   |
-| web_search     | search without a named site                                                    | planned                   |
+| id             | ready when (the code's real condition)                                          | status                    |
+| -------------- | ------------------------------------------------------------------------------- | ------------------------- |
+| code           | always (`packages/runtime/src/run/tools.ts:92-101`)                             | offered                   |
+| ask_user       | always in a step (`finish_step` status `needs_input`)                           | offered                   |
+| classify       | `classify@1` bound to an adapter that has an implementation                     | offered                   |
+| shell          | `instance_settings.sandbox_host` set                                            | offered                   |
+| files          | shell ready; 20 files a step, 10 MB each (`packages/runtime/src/files.ts:5-6`)  | offered                   |
+| web            | shell ready, network `gateway`, host matches `sandbox_allowed_hosts`            | offered                   |
+| provider_api   | shell ready, network `gateway` (`packages/runtime/src/sandbox/open.ts:150-163`) | offered                   |
+| http_service   | a saved `http` or `github` connection                                           | offered                   |
+| mcp_service    | a saved `mcp` connection                                                        | offered                   |
+| github_git     | a `github` connection, shell ready, network `gateway`                           | offered                   |
+| team           | the run is a factory turn                                                       | built: factory turns only |
+| standing_input | a value the person gives once, kept for every later run                         | planned                   |
+| memory         | data kept from one run to the next (only the procedure text is kept today)      | planned                   |
+| file_input     | a file the person supplies                                                      | planned                   |
+| delivery       | sending the result somewhere, or a notification                                 | planned                   |
+| web_search     | search without a named site                                                     | planned                   |
 
 A factory turn also applies the member's `allowed_tools` on top of
 these conditions.
@@ -252,7 +253,7 @@ rates and email me what changed."
   (the five pages and the rates, if not given). Without
   `standing_input` a scheduled run would ask the same question every
   morning: an answer is kept only in that run's `pause`
-  (`worker.ts:239-261`).
+  (`packages/runtime/src/run/resume.ts:64-86`).
 
 ## Phases
 

@@ -41,9 +41,6 @@
 	"packages/runtime/src/creation-feed.ts#creation_lines": 143,
 	"packages/runtime/src/service-tools.ts#service_tools": 224,
 	"packages/runtime/src/spans.ts#spans_of": 114,
-	"packages/runtime/src/worker.ts": 1693,
-	"packages/runtime/src/worker.ts#execute": 1016,
-	"packages/runtime/src/worker.ts#start_worker": 124,
 	"tools/checks/boundaries.ts#inspect_boundaries": 218,
 	"tools/checks/naming.ts#naming_issues": 179,
 	"tools/checks/naming.ts#naming_issues.visit": 143
