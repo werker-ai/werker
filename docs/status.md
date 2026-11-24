@@ -99,6 +99,12 @@ validate this first-use experience.
   (2026-11-23, generation evals, no network); the allowed-sites
   network and limits have not been
   ([sandboxes](sandboxes.md#whats-built-daytona-hosted)).
+- **Docker Cloud Sandboxes:** a third choice in Admin → Sandboxes,
+  with a sealed Docker ID and access token. No key references or Git.
+  The adapter was run against Docker by script (2026-11-24, no
+  network); not yet run through a worker, and the allowed-sites
+  network needs the Docker account to deny by default first
+  ([sandboxes](sandboxes.md#whats-built-docker-cloud-sandboxes-hosted)).
 - **Web app shell:** dashboard, runs, settings and admin, on SvelteKit
   remote functions.
 - **Step results:** steps report done (markdown summary and files

@@ -149,6 +149,17 @@ test('allowed sites and limits become Daytona’s own', async () => {
 	expect(created).not.toHaveProperty('networkBlockAll');
 });
 
+test('an open network leaves Daytona’s own default', async () => {
+	const { client } = fake_daytona();
+
+	await open(client, 'run-1', { network: 'open' }).shell('true');
+
+	const created = client.create.mock.calls[0]?.[0];
+
+	expect(created).not.toHaveProperty('networkBlockAll');
+	expect(created).not.toHaveProperty('domainAllowList');
+});
+
 test('a restarted worker finds the run’s sandbox and starts it if stopped', async () => {
 	const { client, remotes, started } = fake_daytona();
 

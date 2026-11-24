@@ -767,6 +767,7 @@ export const adapters = {
 	},
 	'docker-gvisor': { kind: 'sandbox' },
 	daytona: { kind: 'sandbox' },
+	'docker-cloud': { kind: 'sandbox' },
 } as const satisfies Record<string, AdapterEntry>;
 
 export type AdapterName = keyof typeof adapters;

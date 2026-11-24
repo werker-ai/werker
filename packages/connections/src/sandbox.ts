@@ -1,7 +1,9 @@
+import type { SandboxNetwork } from '@werkerai/domain';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gateway_script } from './gateway-script.ts';
 import { daytona } from './sandbox-daytona.ts';
+import { docker_cloud } from './sandbox-docker-cloud.ts';
 import {
 	max_output_bytes,
 	read_file_result,
@@ -16,8 +18,12 @@ export type SandboxSettings = {
 	memory_mb: number | null;
 	cpus: number | null;
 	pids_limit: number | null;
-	/** `none`: no network. `gateway`: only the sandbox gateway. */
-	network: 'none' | 'gateway';
+	/**
+	 * `none`: no network. `gateway`: only the sandbox gateway, or a
+	 * hosted provider's own allowlist. `open`: every site (hosted
+	 * providers only; a Docker host treats it as `none`).
+	 */
+	network: SandboxNetwork;
 	/** Hosts the gateway forwards to (`.example.com` for subdomains). */
 	allowed_hosts: readonly string[];
 };
@@ -648,4 +654,5 @@ export const sandbox_key_context = () =>
 export const sandbox_adapters = {
 	'docker-gvisor': docker_gvisor,
 	daytona,
+	'docker-cloud': docker_cloud,
 } satisfies Record<string, SandboxAdapter>;

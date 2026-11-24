@@ -3,13 +3,13 @@ import {
 	seal_secret_for_master_key,
 } from '@werkerai/connections';
 import {
-	read_instance_settings,
 	update_instance_settings as db_update_instance_settings,
+	read_instance_settings,
 	type Db,
 } from '@werkerai/db';
 import {
-	daytona_api_url,
 	sandbox_adapter_names,
+	sandbox_api_urls,
 	type InstanceSettings,
 } from '@werkerai/domain';
 
@@ -63,11 +63,16 @@ export function check_instance_settings(
 	if (change.sandbox_host !== undefined) {
 		const host = change.sandbox_host?.trim() || null;
 
-		// Daytona runs at one address; a Docker host is the operator's.
-		if (change.sandbox_adapter === 'daytona') {
-			if (host && host !== daytona_api_url)
+		// A hosted provider runs at one address; a Docker host is the
+		// operator's.
+		const api_url = change.sandbox_adapter
+			? sandbox_api_urls[change.sandbox_adapter]
+			: null;
+
+		if (api_url) {
+			if (host && host !== api_url)
 				throw new TypeError(
-					`Daytona sandboxes run at ${daytona_api_url}.`,
+					`${change.sandbox_adapter === 'daytona' ? 'Daytona' : 'Docker cloud'} sandboxes run at ${api_url}.`,
 				);
 		} else if (host && !host_pattern.test(host)) {
 			throw new TypeError(
@@ -77,6 +82,17 @@ export function check_instance_settings(
 
 		clean.sandbox_host = host;
 	}
+
+	if (
+		change.sandbox_network === 'open' &&
+		!(
+			change.sandbox_adapter &&
+			sandbox_api_urls[change.sandbox_adapter]
+		)
+	)
+		throw new TypeError(
+			'An open network is for hosted sandboxes only: on your own Docker host a sandbox could reach that host’s network.',
+		);
 
 	if (change.sandbox_image !== undefined) {
 		const image = change.sandbox_image.trim();
@@ -128,7 +144,8 @@ export function update_instance_settings(
 }
 
 /**
- * Stores the sandbox provider's API key (Daytona), sealed so that only
+ * Stores the sandbox provider's API key (Daytona's key, or for Docker
+ * cloud `<Docker ID>:<access token>`), sealed so that only
  * a worker can open it; null or an empty key removes it. The caller
  * has checked that the user is an instance admin.
  */

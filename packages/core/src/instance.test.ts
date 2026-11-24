@@ -61,3 +61,41 @@ test('Daytona runs at its own address, never an operator’s host', () => {
 		}),
 	).toThrow(/ssh:\/\//);
 });
+
+test('Docker cloud runs at its own address, not Daytona’s', () => {
+	expect(
+		check_instance_settings({
+			sandbox_adapter: 'docker-cloud',
+			sandbox_host: 'https://connect.docker.com/sandboxes',
+		}),
+	).toEqual({
+		sandbox_adapter: 'docker-cloud',
+		sandbox_host: 'https://connect.docker.com/sandboxes',
+	});
+	expect(() =>
+		check_instance_settings({
+			sandbox_adapter: 'docker-cloud',
+			sandbox_host: 'https://app.daytona.io/api',
+		}),
+	).toThrow(/connect\.docker\.com/);
+});
+
+test('an open network is for hosted sandboxes only', () => {
+	expect(
+		check_instance_settings({
+			sandbox_adapter: 'docker-cloud',
+			sandbox_network: 'open',
+		}),
+	).toMatchObject({ sandbox_network: 'open' });
+
+	expect(() =>
+		check_instance_settings({
+			sandbox_adapter: 'docker-gvisor',
+			sandbox_network: 'open',
+		}),
+	).toThrow(/hosted sandboxes only/);
+	// Without the provider named, it cannot be known to be hosted.
+	expect(() =>
+		check_instance_settings({ sandbox_network: 'open' }),
+	).toThrow(/hosted sandboxes only/);
+});

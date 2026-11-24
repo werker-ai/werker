@@ -171,6 +171,9 @@ function until_aborted<Value>(
  * and `*.example.com` there.
  */
 function network(settings: SandboxSettings) {
+	// Daytona's own default: its account tier decides what is reached.
+	if (settings.network === 'open') return {};
+
 	if (settings.network === 'none' || !settings.allowed_hosts.length)
 		return { networkBlockAll: true };
 

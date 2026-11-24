@@ -184,17 +184,19 @@ CREATE TABLE instance_settings (
 	sandbox_pids_limit integer CHECK (sandbox_pids_limit > 0),
 	-- `none`: sandboxes have no network. `gateway`: they reach only the
 	-- sandbox gateway, which forwards to sandbox_allowed_hosts and adds
-	-- connection keys by reference.
+	-- connection keys by reference. `open`: every site, on a hosted
+	-- provider only.
 	sandbox_network text NOT NULL DEFAULT 'none'
-		CHECK (sandbox_network IN ('none', 'gateway')),
+		CHECK (sandbox_network IN ('none', 'gateway', 'open')),
+	CHECK (sandbox_network <> 'open' OR sandbox_adapter <> 'docker-gvisor'),
 	sandbox_allowed_hosts text[] NOT NULL DEFAULT '{}',
-	-- What runs the sandboxes: a Docker host with gVisor, or Daytona
-	-- (hosted).
+	-- What runs the sandboxes: a Docker host with gVisor, or Daytona or
+	-- Docker Cloud Sandboxes (both hosted).
 	sandbox_adapter text NOT NULL DEFAULT 'docker-gvisor'
-		CHECK (sandbox_adapter IN ('docker-gvisor', 'daytona')),
+		CHECK (sandbox_adapter IN ('docker-gvisor', 'daytona', 'docker-cloud')),
 	-- Where every run's sandbox runs: a Docker host with gVisor, such as
-	-- ssh://user@box, or Daytona's API URL. Null: runs have no sandbox
-	-- (no shell or files).
+	-- ssh://user@box, or a hosted provider's API URL. Null: runs have no
+	-- sandbox (no shell or files).
 	sandbox_host text CHECK (btrim(sandbox_host) <> ''),
 	-- The sandbox provider's API key, sealed to the install's public
 	-- key by the web app: only a worker (the master key) can open it.
@@ -385,8 +387,13 @@ BEGIN
 			ELSE sandbox_allowed_hosts END,
 		sandbox_adapter = CASE WHEN change ? 'sandbox_adapter'
 			THEN change->>'sandbox_adapter' ELSE sandbox_adapter END,
-		sandbox_key = CASE WHEN change ? 'sandbox_key'
-			THEN change->>'sandbox_key' ELSE sandbox_key END,
+		-- A key belongs to one provider: changing the provider removes
+		-- it, so it is never sent to another provider.
+		sandbox_key = CASE
+			WHEN change ? 'sandbox_key' THEN change->>'sandbox_key'
+			WHEN change ? 'sandbox_adapter'
+				AND change->>'sandbox_adapter' <> sandbox_adapter
+			THEN NULL ELSE sandbox_key END,
 		sandbox_host = CASE WHEN change ? 'sandbox_host'
 			THEN change->>'sandbox_host' ELSE sandbox_host END,
 		sandbox_max_running = CASE WHEN change ? 'sandbox_max_running'

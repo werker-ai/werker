@@ -16,8 +16,9 @@ is not a hardened public deployment.
   On Debian or Ubuntu the install script adds it (using `sudo`); on
   other distributions install it first. The install script requires it
   even if sandboxes will run on
-  [Daytona](sandboxes.md#whats-built-daytona-hosted) instead (chosen
-  later in Admin → Sandboxes).
+  [Daytona](sandboxes.md#whats-built-daytona-hosted) or
+  [Docker Cloud Sandboxes](sandboxes.md#whats-built-docker-cloud-sandboxes-hosted)
+  instead (chosen later in Admin → Sandboxes).
 - An AI provider account and API key, added in the web app after
   setup.
 

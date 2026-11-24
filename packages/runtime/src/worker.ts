@@ -228,7 +228,9 @@ function step_abilities(
 	if (sandbox) {
 		let network = 'no network';
 
-		if (sandbox.sandbox_network === 'gateway') {
+		if (sandbox.sandbox_network === 'open') {
+			network = 'open network';
+		} else if (sandbox.sandbox_network === 'gateway') {
 			if (sandbox.sandbox_allowed_hosts.length)
 				network = `network only to: ${sandbox.sandbox_allowed_hosts.join(', ')}`;
 			else if (sandbox_keys(sandbox))

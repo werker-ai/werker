@@ -8,15 +8,19 @@ aliases:
     microvm,
     firecracker,
     microsandbox,
+    docker cloud sandboxes,
+    sbx,
   ]
 ---
 
 # Sandboxes
 
-Where agent code runs. Two adapters are built:
+Where agent code runs. Three adapters are built:
 [Docker with gVisor](#whats-built-docker-with-gvisor) on the
-operator's own host, and [Daytona](#whats-built-daytona-hosted), which
-hosts the sandboxes. The rest is planned design.
+operator's own host, and two that host the sandboxes:
+[Daytona](#whats-built-daytona-hosted) and
+[Docker Cloud Sandboxes](#whats-built-docker-cloud-sandboxes-hosted).
+The rest is planned design.
 
 ## Why sandbox
 
@@ -30,8 +34,8 @@ reach.
 
 A sandbox provider is a [connection](capabilities.md) with an adapter,
 like an AI provider. The operator chooses which adapters a server
-uses: hosted (Daytona, E2B) or local on the server (gVisor,
-microsandbox).
+uses: hosted (Daytona, Docker Cloud Sandboxes, E2B) or local on the
+server (gVisor, microsandbox).
 
 ## Every run gets its own sandbox
 
@@ -78,7 +82,7 @@ Postgres rows are by row-level security.
 | [microsandbox](https://microsandbox.dev)               | microVM with its own kernel (libkrun) | `/dev/kvm`; single host, rootless          |
 | Firecracker                                            | microVM with its own kernel           | `/dev/kvm`; images, networking built by us |
 | [E2B infrastructure](https://github.com/e2b-dev/infra) | Firecracker microVMs                  | Terraform, Nomad, Consul; cluster          |
-| Hosted (Daytona, E2B)                                  | Provider's                            | Account and usage charges                  |
+| Hosted (Daytona, Docker Cloud Sandboxes, E2B)          | Provider's                            | Account and usage charges                  |
 
 - gVisor is stronger than plain containers but weaker than a separate
   kernel, and slows syscall-heavy work.
@@ -87,6 +91,10 @@ Postgres rows are by row-level security.
 - Most VPS plans do not expose `/dev/kvm`, so gVisor is the option
   that works on them. Bare-metal and dedicated servers, and clouds
   with nested virtualisation, can run microVMs.
+- Docker's local sandboxes (`sbx`) also need `/dev/kvm`
+  ([install requirements](https://docs.docker.com/ai/sandboxes/install/)),
+  so they do not run on the cloud VM either. Only Docker's hosted
+  Cloud Sandboxes are built.
 
 ## Checking a host
 
@@ -239,6 +247,117 @@ restarting the sandbox of a run that waits for input.
 - **Image:** the wrapper needs `sh`, `base64`, `mktemp`, `head` and
   `tr`. The default `node:22-alpine` has them.
 
+## What's built: Docker Cloud Sandboxes (hosted)
+
+Added 2026-11-24 and run against Docker the same day: the adapter
+itself, driven by a script, on image `node:22-alpine` with network
+`none`. Not yet run through a worker or `pnpm eval:generation`.
+
+| Check                                            | Result                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| First command, which creates the sandbox         | 6.4 s                                                           |
+| A later command                                  | about 0.5 s                                                     |
+| Exit code, stdout and stderr                     | reported separately                                             |
+| Network `none`                                   | `https://example.com` blocked                                   |
+| A command that leaves a process running          | returned in 1 s                                                 |
+| A 400-second command                             | completed (polled 177 times)                                    |
+| Reading a 9 MB file                              | same SHA-256 as in the sandbox                                  |
+| Reading a link out of `/work`, or a missing file | refused with the usual messages                                 |
+| 5 MB of output                                   | cut at 3 MB, with a note on stderr                              |
+| Stopping a command                               | rejected in 2 s; a `sleep` it had started kept running          |
+| Stop, then a command from a new worker           | 46 s (Docker took about 35 s to stop); files and processes kept |
+| Delete                                           | sandbox gone, none left on the account                          |
+
+- **Adapter** `docker-cloud`
+  (`packages/connections/src/sandbox-docker-cloud.ts`): plain HTTPS
+  calls to Docker's
+  [Sandboxes API](https://docs.docker.com/reference/api/sandboxes/latest/)
+  at `https://connect.docker.com/sandboxes`, with no SDK. Docker's
+  sign-up page calls the platform experimental.
+- **Choosing it:** Admin → Sandboxes → Docker Cloud Sandboxes, save,
+  then enter a Docker ID and a personal access token made with "Allow
+  Cloud Sandboxes access". The two are sealed together as
+  `<Docker ID>:<token>` in `instance_settings.sandbox_key`.
+- **A key belongs to one provider:** changing the provider removes the
+  saved key (`update_instance_settings` in the schema), so one
+  provider's key is never sent to another.
+- **Signing in:** the worker exchanges the ID and token at
+  `https://hub.docker.com/v2/auth/token` for an API token that lasts
+  15 minutes, and renews it a minute before it ends. Each sandbox's
+  own endpoint takes a second token that lasts 5 minutes, renewed the
+  same way.
+- **One sandbox per run**, with display name `werker-run-<run id>`
+  (Docker refuses a second with the same name) and labels for the
+  install, run and tenant. A restarted worker finds it by that name.
+- **Sizes:** Docker accepts five sizes only: 1 CPU with 2 GB, 2 with
+  4, 4 with 8, 8 with 16 and 16 with 32. The CPU and memory limits
+  pick the smallest that covers both; no limits means the smallest.
+  The process limit is not applied. Admin offers the five sizes
+  instead of free numbers.
+- **The 24-hour limit:** Docker ends a sandbox's session 24 hours
+  after it starts; a longer timeout is refused. Sandboxes are created
+  to stop then, not be deleted. A stopped sandbox keeps its files and
+  memory, is not charged, and Docker starts it again on its next
+  command (2 s). A single command still running at the 24-hour mark is
+  not tested.
+- **Commands** are started as a process and their output polled until
+  they exit: after 0.1 s, then half as often each time, up to every 2
+  s. One request held open for the whole command failed on a
+  400-second command. Each command runs inside a wrapper that sends
+  its output to files and prints them at the end: with a process left
+  running in the background Docker otherwise reports
+  `process output subscriber was disconnected` after 30 s.
+- **Output:** at most 3 MB each of stdout and stderr per command.
+  Docker marked 12 MB of output incomplete.
+- **Stopping a command** kills its shell. A process that the command
+  started keeps running until the sandbox is deleted.
+- **Files** are checked in the sandbox (a regular file under `/work`,
+  within the size limit), then read through Docker's files API as
+  bytes.
+- **Network:** `none`, or `gateway` with no sites, denies `**`, which
+  blocked every request tried. `mode: denyAll` alone did not: a new
+  Docker account allows `**`, and deny rules are what beat it.
+- **Allowed sites are not usable on a new account.** With the account
+  allowing `**`, a sandbox that allowed only `example.com` still
+  reached `registry.npmjs.org` and `1.1.1.1`. So with sites set the
+  adapter reads the account's policy first and fails the command with
+  the fix when it allows `**`: run `sbx --cloud policy init deny-all`
+  for the account
+  ([network policy](https://docs.docker.com/ai/sandboxes/cloud/network-policy/)).
+  Not run with the account denying by default. `.example.com` is sent
+  as `example.com` and `**.example.com`; as deny rules those matched a
+  site and its subdomains.
+- **No gateway, so no key references:** as on Daytona, sandboxes get
+  no provider keys and no Git, and a plan that needs them waits with
+  the reason `keys`.
+- **Not built for Docker cloud:** private images, choosing a region,
+  Docker's volumes, snapshots and published ports, and Docker's local
+  `sbx` sandboxes.
+- **Account limits** (from Docker's
+  [limits page](https://docs.docker.com/ai/sandboxes-api/limits/), not
+  tested): 10 sandboxes running at once and 50 stored, stopped ones
+  included.
+
+## Network settings
+
+`instance_settings.sandbox_network`, set in Admin → Sandboxes:
+
+| Setting   | Docker with gVisor                     | Daytona                     | Docker cloud                                      |
+| --------- | -------------------------------------- | --------------------------- | ------------------------------------------------- |
+| `none`    | `--network none`                       | `networkBlockAll`           | deny `**`                                         |
+| `gateway` | only the gateway, to the allowed sites | Daytona's `domainAllowList` | allow rules; needs the account to deny by default |
+| `open`    | refused                                | Daytona's own default       | no policy: the account's applies                  |
+
+- `open` (added 2026-11-24) is what Admin picks when a hosted provider
+  is chosen: both providers allow every site by default, and their
+  sandboxes hold no keys and are not on the operator's network.
+- `open` is refused for a Docker host, by the settings check and a
+  table constraint: a container with an open network could reach that
+  host's network. The adapter treats it as `none`.
+- With `open`, a plan's `web` need is met for any site; `provider_api`
+  and Git still wait with the reason `keys`.
+- Not run against either provider with `open` yet.
+
 ## Network and key references: the gateway
 
 Docker with gVisor only.
@@ -282,10 +401,10 @@ token got 403, and no key was in the sandbox's environment.
 ## Sweep
 
 On start and every 10 minutes, a worker lists sandboxes on the
-instance's sandbox host or Daytona account and removes those whose run
-is finished or gone, with their grants. A run waiting for input
-(`needs_input`) keeps its sandbox: its files are the work so far.
-Tested by planting a sandbox labelled with a finished run.
+instance's sandbox host, Daytona account or Docker account and removes
+those whose run is finished or gone, with their grants. A run waiting
+for input (`needs_input`) keeps its sandbox: its files are the work so
+far. Tested by planting a sandbox labelled with a finished run.
 
 ## Files out of the sandbox
 
@@ -351,6 +470,6 @@ another tenant, and cleanup when review ends.
 
 ## Not built
 
-Other adapters (microsandbox, E2B), installing microsandbox,
-per-tenant allowlists, and recording gateway requests in the audit
-log.
+Other adapters (microsandbox, E2B, Docker's local `sbx`), installing
+microsandbox, per-tenant allowlists, and recording gateway requests in
+the audit log.

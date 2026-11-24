@@ -5,6 +5,7 @@ import {
 	services,
 	tools,
 	type AbilityId,
+	type SandboxNetwork,
 	type ToolName,
 } from '@werkerai/domain';
 
@@ -16,7 +17,7 @@ export type ToolFacts = {
 	readonly adapters: readonly string[];
 	/** The instance's sandbox; null when it has no sandbox host. */
 	readonly sandbox: {
-		readonly network: 'none' | 'gateway';
+		readonly network: SandboxNetwork;
 		/**
 		 * False when the sandbox adapter has no gateway to hold keys
 		 * (Daytona): no provider calls or Git from the sandbox.
@@ -164,7 +165,10 @@ export function ready_abilities(
 	connected: readonly (string | null | undefined)[] = [],
 ): AbilityId[] {
 	const has = (name: ToolName) => given.includes(name);
-	const gateway = sandbox?.network === 'gateway';
+
+	// A network of either kind: the gateway's sites, or every site.
+	const gateway =
+		sandbox?.network === 'gateway' || sandbox?.network === 'open';
 
 	const offered = (ability: AbilityId) =>
 		connected.some((service) =>

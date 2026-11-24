@@ -239,6 +239,8 @@ export const sandbox_default_size: Readonly<
 	'docker-gvisor': null,
 	// Daytona's documented default sandbox: 1 vCPU, 1 GiB.
 	daytona: { cpus: 1, memory_mb: 1024 },
+	// Docker's smallest size, used when no limits are set.
+	'docker-cloud': { cpus: 1, memory_mb: 2048 },
 };
 
 /** One sandbox's running time, with the size its events recorded. */

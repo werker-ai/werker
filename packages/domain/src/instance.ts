@@ -2,13 +2,72 @@
 export const sandbox_adapter_names = [
 	'docker-gvisor',
 	'daytona',
+	'docker-cloud',
 ] as const;
 
 /** Where Daytona sandboxes run: its one API address. */
 export const daytona_api_url = 'https://app.daytona.io/api';
 
+/** Where Docker Cloud Sandboxes are managed: its one API address. */
+export const docker_cloud_api_url =
+	'https://connect.docker.com/sandboxes';
+
 export type SandboxAdapterName =
 	(typeof sandbox_adapter_names)[number];
+
+/**
+ * What a sandbox can reach. `none`: nothing. `gateway`: only the
+ * allowed hosts. `open`: every site, as the hosted providers allow by
+ * default; not offered on the operator's own Docker host, where an
+ * open sandbox could reach that host's network.
+ */
+export const sandbox_networks = ['none', 'gateway', 'open'] as const;
+
+export type SandboxNetwork = (typeof sandbox_networks)[number];
+
+/**
+ * The sizes Docker Cloud Sandboxes sells: it accepts no other pair of
+ * CPUs and memory.
+ */
+export const docker_cloud_sizes = [
+	{ name: 'Micro', cpus: 1, memory_mb: 2048 },
+	{ name: 'Small', cpus: 2, memory_mb: 4096 },
+	{ name: 'Medium', cpus: 4, memory_mb: 8192 },
+	{ name: 'Large', cpus: 8, memory_mb: 16_384 },
+	{ name: 'XL', cpus: 16, memory_mb: 32_768 },
+] as const;
+
+export type DockerCloudSize = (typeof docker_cloud_sizes)[number];
+
+/**
+ * The smallest Docker cloud size that covers the CPU and memory
+ * limits: the smallest of all without limits, the largest when the
+ * limits are above every size.
+ */
+export function docker_cloud_size(limits: {
+	cpus: number | null;
+	memory_mb: number | null;
+}): DockerCloudSize {
+	return (
+		docker_cloud_sizes.find(
+			(size) =>
+				size.cpus >= (limits.cpus ?? 0) &&
+				size.memory_mb >= (limits.memory_mb ?? 0),
+		) ?? docker_cloud_sizes[4]
+	);
+}
+
+/**
+ * The one API address of each hosted sandbox provider; null for an
+ * adapter that runs on the operator's own host.
+ */
+export const sandbox_api_urls: Readonly<
+	Record<SandboxAdapterName, string | null>
+> = {
+	'docker-gvisor': null,
+	daytona: daytona_api_url,
+	'docker-cloud': docker_cloud_api_url,
+};
 
 /**
  * What the whole instance shares, set by an instance admin: how many
@@ -19,11 +78,14 @@ export type InstanceSettings = {
 	worker_concurrency: number;
 	/** Running-runs cap per tenant; null for none. */
 	default_tenant_run_limit: number | null;
-	/** What runs the sandboxes: a Docker host with gVisor, or Daytona. */
+	/**
+	 * What runs the sandboxes: a Docker host with gVisor, Daytona or
+	 * Docker Cloud Sandboxes.
+	 */
 	sandbox_adapter: SandboxAdapterName;
 	/**
 	 * Where they run; null: no sandboxes. A Docker host such as
-	 * ssh://user@box, or Daytona's API URL.
+	 * ssh://user@box, or a hosted provider's API URL.
 	 */
 	sandbox_host: string | null;
 	sandbox_image: string;
@@ -35,8 +97,7 @@ export type InstanceSettings = {
 	sandbox_max_running: number | null;
 	/** Stop a waiting run's sandbox (its files stay) until it resumes. */
 	sandbox_stop_waiting: boolean;
-	/** `none`: no network. `gateway`: only to the allowed hosts. */
-	sandbox_network: 'none' | 'gateway';
+	sandbox_network: SandboxNetwork;
 	sandbox_allowed_hosts: string[];
 };
 

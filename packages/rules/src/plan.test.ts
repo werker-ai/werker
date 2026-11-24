@@ -218,6 +218,25 @@ test('readiness says what each need is missing', () => {
 			},
 		).map((state) => state.missing ?? 'ready'),
 	).toEqual(['ready', 'keys']);
+
+	// A hosted sandbox with an open network reaches any site, listed
+	// or not, and still has no keys.
+	expect(
+		plan_readiness(
+			[
+				need({ ability: 'web', hosts: ['not-listed.example.org'] }),
+				need({ ability: 'provider_api' }),
+			],
+			{
+				...online,
+				sandbox: {
+					network: 'open',
+					allowed_hosts: [],
+					key_references: false,
+				},
+			},
+		).map((state) => state.missing ?? 'ready'),
+	).toEqual(['ready', 'keys']);
 });
 
 test('a run waiting for setup says what is not set up', () => {

@@ -36,7 +36,10 @@ import {
 	set_sandbox_key,
 	update_instance_settings,
 } from '@werkerai/core';
-import { sandbox_adapter_names } from '@werkerai/domain';
+import {
+	sandbox_adapter_names,
+	sandbox_networks,
+} from '@werkerai/domain';
 import * as v from 'valibot';
 
 const admin_membership = () =>
@@ -365,7 +368,7 @@ export const save_instance = command(
 		sandbox_pids_limit: count,
 		sandbox_max_running: count,
 		sandbox_stop_waiting: v.boolean(),
-		sandbox_network: v.picklist(['none', 'gateway']),
+		sandbox_network: v.picklist(sandbox_networks),
 		sandbox_allowed_hosts: v.array(v.string()),
 	}),
 	async (change) => {

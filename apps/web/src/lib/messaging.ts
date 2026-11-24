@@ -408,39 +408,98 @@ export const sandboxes_copy = {
 	host_placeholder: 'ssh://user@host',
 	where: 'Where sandboxes run',
 	where_description:
-		'Your own Docker host with gVisor, or Daytona, which hosts them for you. With neither set up, runs have no shell and keep no files.',
+		'Pick one provider. With none set up, runs have no shell and keep no files.',
 	adapter: 'Sandboxes run on',
-	adapter_docker: 'A Docker host with gVisor',
-	adapter_daytona: 'Daytona (hosted)',
-	daytona_on: 'Use Daytona for sandboxes',
-	daytona_on_hint:
-		'Off: runs have no shell and keep no files. Daytona charges your Daytona account for the sandboxes.',
-	daytona_key: 'Daytona API key',
-	daytona_key_saved: 'A key is saved. Paste a new one to replace it.',
-	daytona_key_missing: 'No key is saved yet: sandboxes cannot start.',
-	daytona_key_hint:
+	providers: {
+		'docker-gvisor': {
+			name: 'Your Docker host',
+			company: 'Docker',
+			place: 'Your server',
+			summary:
+				'Containers under gVisor on a host you run. The only choice where sandboxes can use saved keys and Git.',
+		},
+		daytona: {
+			name: 'Daytona',
+			company: 'Daytona',
+			place: 'Hosted',
+			summary:
+				'Sandboxes on Daytona’s cloud, charged to your Daytona account by the second.',
+		},
+		'docker-cloud': {
+			name: 'Docker Cloud Sandboxes',
+			company: 'Docker',
+			place: 'Hosted',
+			summary:
+				'MicroVMs on Docker’s cloud, charged to your Docker account by the second.',
+		},
+	},
+	hosted_on: (provider: string) => `Run sandboxes on ${provider}`,
+	hosted_on_hint: (company: string) =>
+		`Off: runs have no shell and keep no files. On: ${company} charges your ${company} account for the sandboxes.`,
+	key_hint:
 		'Stored encrypted. Only workers can read it; it is never shown again.',
-	daytona_key_save: 'Save key',
-	daytona_key_remove: 'Remove key',
-	daytona_ok: 'Daytona accepted the key',
-	daytona_limits:
-		'On Daytona, CPUs and memory round up to whole CPUs and whole GB, the process limit is not applied, and sandboxes cannot use saved keys or Git. The first sandbox from a new image takes longer while Daytona pulls it.',
-	daytona_network_description:
-		'Daytona enforces the allowed sites itself. On Daytona’s lower account tiers its own network limits apply instead.',
+	key_saved: 'A key is saved. Enter a new one to replace it.',
+	key_missing: 'No key is saved yet: sandboxes cannot start.',
+	key_save: 'Save key',
+	key_remove: 'Remove key',
+	key_after_provider:
+		'Save the change of provider before adding its key. Changing the provider removes the key saved for the last one.',
+	daytona_key: 'Daytona API key',
+	docker_id: 'Docker ID',
+	docker_id_placeholder: 'your-docker-id',
+	docker_token: 'Personal access token',
+	docker_token_hint:
+		'Create the token in your Docker account settings with “Allow Cloud Sandboxes access” ticked.',
+	status_off: 'Off',
+	status_checking: 'Checking…',
+	status_checking_hint: 'Workers check within 30 seconds.',
+	status_ok: 'Connected',
+	status_failed: 'Check failed',
+	notes: {
+		'docker-gvisor': [
+			'CPUs are a ceiling, not a reservation: sandboxes are idle while the model thinks, so they share CPUs well.',
+			'Memory is what limits how many sandboxes fit.',
+		],
+		daytona: [
+			'CPUs and memory round up to whole CPUs and whole GB.',
+			'The process limit is not applied.',
+			'Sandboxes cannot use saved keys or Git.',
+			'The first sandbox from a new image takes longer while Daytona pulls it.',
+		],
+		'docker-cloud': [
+			'Docker sells these five sizes only.',
+			'Docker stops a sandbox 24 hours after it starts. Its files stay, and it starts again on the next command.',
+			'Sandboxes cannot use saved keys or Git.',
+			'One command returns at most 3 MB each of output and errors.',
+		],
+	},
+	size: 'Size',
+	each_description_docker: 'The size every sandbox gets.',
+	size_label: (name: string, cpus: number, memory_gb: number) =>
+		`${name} · ${cpus} ${cpus === 1 ? 'CPU' : 'CPUs'} · ${memory_gb} GB`,
+	docker_at_once:
+		'A Docker account runs 10 sandboxes at once unless Docker has raised its limit.',
+	network_descriptions: {
+		'docker-gvisor':
+			'Sandboxes never get keys: the gateway adds them on the way out.',
+		daytona:
+			'Daytona enforces the allowed sites itself. On Daytona’s lower account tiers its own network limits apply instead.',
+		'docker-cloud':
+			'Docker enforces the allowed sites itself, on top of the Docker account’s own network policy.',
+	},
+	docker_allowlist_title:
+		'The Docker account must deny every other site',
+	docker_allowlist:
+		'A new Docker account allows sandboxes to reach every site, and an account rule beats a sandbox’s. Run this once for the account; until then, runs fail instead of reaching every site.',
+	docker_allowlist_command: 'sbx --cloud policy init deny-all',
 	host_size: (cpus: number, memory_gb: string) =>
 		`${cpus} CPUs · ${memory_gb} GB memory`,
-	host_checking:
-		'Checking the host… (workers check within 30 seconds)',
-	host_failed: 'The last check failed:',
 	checked: (when: string) => `checked ${when}`,
 	each: 'Each sandbox',
 	each_description:
 		'Limits for one sandbox. Empty means no limit: one sandbox can use the whole host.',
 	cpus: 'CPUs',
-	cpus_hint:
-		'A ceiling, not a reservation: sandboxes are idle while the model thinks, so they share CPUs well.',
 	memory: 'Memory (MB)',
-	memory_hint: 'Memory is what limits how many sandboxes fit.',
 	processes: 'Processes',
 	image: 'Image',
 	image_hint: 'The container image every sandbox starts from.',
@@ -460,8 +519,14 @@ export const sandboxes_copy = {
 	stop_waiting_hint:
 		'Frees their CPU and memory. Files stay, and the sandbox starts again when the run continues. Off: waiting sandboxes keep running and count towards the limit.',
 	network: 'Network',
-	network_description:
-		'Sandboxes never get keys: the gateway adds them on the way out.',
+	network_open: 'Open',
+	network_open_hints: {
+		'docker-gvisor': '',
+		daytona:
+			'Sandboxes reach every site. On Daytona’s lower account tiers its own network limits still apply.',
+		'docker-cloud':
+			'Sandboxes reach every site the Docker account’s network policy allows: all of them, unless you changed it.',
+	},
 	network_none: 'No network',
 	network_gateway: 'Only the allowed sites',
 	allowed: 'Allowed sites',
@@ -1096,7 +1161,7 @@ export const plan_copy = {
 		hosts: () =>
 			`The sandbox network does not allow all of these sites. ${sandbox_admin}`,
 		keys: () =>
-			`Sandboxes on Daytona cannot use saved keys or Git. That needs a Docker host. ${sandbox_admin}`,
+			`Hosted sandboxes (Daytona, Docker cloud) cannot use saved keys or Git. That needs your own Docker host. ${sandbox_admin}`,
 		classifier: () =>
 			'No classifier is connected. Connect OpenAI or TypeSafe in Admin, under Connections.',
 		connection: (need: NeedState) =>

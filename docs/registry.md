@@ -139,6 +139,7 @@ be met.
   mcp_call_tool
 - `docker-gvisor` (sandbox)
 - `daytona` (sandbox)
+- `docker-cloud` (sandbox)
 
 ## Services
 

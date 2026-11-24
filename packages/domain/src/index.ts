@@ -74,7 +74,12 @@ export type {
 
 export {
 	daytona_api_url,
+	docker_cloud_api_url,
+	docker_cloud_size,
+	docker_cloud_sizes,
 	sandbox_adapter_names,
+	sandbox_api_urls,
+	sandbox_networks,
 } from './instance.ts';
 
 export type {
@@ -82,6 +87,7 @@ export type {
 	InstanceSettingsView,
 	SandboxAdapterName,
 	SandboxHostCheck,
+	SandboxNetwork,
 } from './instance.ts';
 
 export type {

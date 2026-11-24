@@ -245,7 +245,7 @@ function missing_for(
 
 	if (
 		['web', 'provider_api'].includes(need.ability) &&
-		facts.sandbox?.network !== 'gateway'
+		(facts.sandbox?.network ?? 'none') === 'none'
 	)
 		return 'network';
 
@@ -257,6 +257,9 @@ function missing_for(
 
 	if (need.ability === 'web') {
 		const sandbox = facts.sandbox;
+
+		// An open network reaches every site.
+		if (sandbox?.network === 'open') return undefined;
 
 		const refused = need.hosts.filter(
 			(host) =>
@@ -280,7 +283,7 @@ function missing_for(
 		if (!ready.includes(need.ability)) {
 			if (!facts.sandbox) return 'sandbox';
 
-			return facts.sandbox.network === 'gateway' &&
+			return facts.sandbox.network !== 'none' &&
 				facts.sandbox.key_references === false
 				? 'keys'
 				: 'network';
