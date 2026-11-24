@@ -167,9 +167,11 @@ export function insert_factory(
 	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
+		// With a chosen ID, saving it a second time changes nothing.
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factories (tenant_id, name, description, starter_id, conversation_prompt, turn_limit, listen)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+			`INSERT INTO factories (id, tenant_id, name, description, starter_id, conversation_prompt, turn_limit, listen)
+			 VALUES (coalesce($8, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7)
+			 ON CONFLICT (id) DO NOTHING RETURNING id`,
 			[
 				tenant_id,
 				input.name,
@@ -178,10 +180,13 @@ export function insert_factory(
 				input.settings?.conversation_prompt ?? null,
 				input.settings?.turn_limit ?? null,
 				input.settings?.listen ?? true,
+				input.id ?? null,
 			],
 		);
 
-		const id = rows[0]!.id;
+		const id = rows[0]?.id;
+
+		if (!id) return input.id!;
 
 		for (const member of input.members) {
 			const agent_id = await insert_member_agent(

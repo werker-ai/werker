@@ -1,6 +1,6 @@
 import type { RunEvent, RunEventData } from '@werkerai/domain';
 import { expect, test } from 'vitest';
-import { creation_view } from './creation.js';
+import { creation_view, saved_page } from './creation.js';
 
 let next_id = 1;
 
@@ -26,6 +26,7 @@ test('a queued request has not started and shows nothing', () => {
 		lines: [],
 		saved_steps: null,
 		refused: null,
+		factory: null,
 	});
 });
 
@@ -92,6 +93,24 @@ test('looking lists what was read, and an empty finished line is dropped', () =>
 			looked: [null, 'Svelte'],
 		},
 	]);
+});
+
+test('a team made instead of an agent or workflow is saved, and its factory page takes over', () => {
+	const made = event({
+		type: 'factory',
+		factory_id: 'f-1',
+		name: 'Briefings',
+	});
+
+	const view = creation_view([made], 'running');
+
+	expect(view.stage).toBe('saved');
+	expect(view.factory).toEqual({ id: 'f-1', name: 'Briefings' });
+	expect(saved_page('r-1', made)).toBe('/factories/f-1');
+	expect(
+		saved_page('r-1', event({ type: 'generated', steps: [] })),
+	).toBe('/runs/r-1');
+	expect(saved_page('r-1', event({ type: 'generating' }))).toBeNull();
 });
 
 test('the stage follows the run: asking, saved, failed with why, stopped', () => {

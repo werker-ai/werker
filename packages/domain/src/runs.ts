@@ -361,6 +361,16 @@ export type RunEventData =
 			}[];
 	  }
 	| {
+			/**
+			 * Creation decided the work is a team's: it made this factory
+			 * instead of an agent or workflow. Its team is written next,
+			 * by a run of its own.
+			 */
+			readonly type: 'factory';
+			readonly factory_id: string;
+			readonly name: string;
+	  }
+	| {
 			/** What the plan asked of the platform, and how that stands. */
 			readonly type: 'plan';
 			readonly plan: PlanReport;

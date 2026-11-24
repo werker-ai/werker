@@ -2,6 +2,7 @@ import {
 	defineExtension,
 	defineTask,
 } from '@earendil-works/pi-durable';
+import { define_factory_tool } from './workflow/define-factory.ts';
 import { define_team_tool } from './workflow/define-team.ts';
 import { define_workflow_tool } from './workflow/define-workflow.ts';
 import { generate_phase } from './workflow/generate-phase.ts';
@@ -22,6 +23,7 @@ import type {
 
 export type {
 	EquipmentStore,
+	FactoryCreation,
 	GeneratedWorkflowStore,
 	Inspection,
 	Planning,
@@ -49,13 +51,19 @@ export function workflow_extension(
 	const steps = step_tools(dependencies);
 	const define_workflow = define_workflow_tool(dependencies);
 
+	const define_factory = define_factory_tool(dependencies.factories);
 	const define_team = define_team_tool(dependencies.team);
 
 	// Each generator conversation is configured with its own tools of
 	// these: creation never has define_team, nor a team setup the others.
 	const generate_extension = defineExtension({
 		name: 'werker-generate',
-		tools: [define_workflow, request_details, define_team],
+		tools: [
+			define_workflow,
+			define_factory,
+			request_details,
+			define_team,
+		],
 	});
 
 	const workflow_task = defineTask<
@@ -69,6 +77,7 @@ export function workflow_extension(
 		phases: {
 			generate: generate_phase(dependencies, {
 				define_workflow,
+				define_factory,
 				generate_extension,
 			}),
 			step: step_phase(dependencies, steps),

@@ -4,7 +4,7 @@
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { creation_view } from '#lib/creation.js';
+	import { creation_view, saved_page } from '#lib/creation.js';
 	import { creation_copy, product } from '#lib/messaging.js';
 	import { line_enter } from '#lib/motion.js';
 	import type { RunPermissions } from '#lib/run/actions.js';
@@ -83,10 +83,13 @@
 			events.push(event);
 
 			// The work is saved: its run has a page of its own from here.
-			if (event.data?.type === 'generated' && !leaving) {
+			// A team has its factory's page instead.
+			const next = saved_page(id, event);
+
+			if (next && !leaving) {
 				leaving = setTimeout(() => {
 					source.close();
-					void goto(`/runs/${id}`, { replaceState: true });
+					void goto(next, { replaceState: true });
 				}, saved_beat_ms);
 			}
 		});
@@ -269,7 +272,11 @@
 						class="flex items-start gap-3 font-medium"
 					>
 						{@render marker('done')}
-						<span>{creation_copy.saved(view.saved_steps ?? 0)}</span>
+						<span>
+							{view.factory
+								? creation_copy.team_created(view.factory.name)
+								: creation_copy.saved(view.saved_steps ?? 0)}
+						</span>
 					</li>
 				{/if}
 			</ol>

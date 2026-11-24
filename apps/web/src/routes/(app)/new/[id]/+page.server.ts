@@ -1,7 +1,7 @@
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
 import { error, redirect } from '@sveltejs/kit';
-import { get_run } from '@werkerai/core';
+import { get_run, get_run_factory } from '@werkerai/core';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -23,4 +23,13 @@ export const load: PageServerLoad = async (event) => {
 	if (!run) error(404, 'Not found');
 
 	if (!run.is_generating) redirect(307, `/runs/${run.id}`);
+
+	// Creation made a team: its factory's page is where the work is.
+	const factory = await get_run_factory(
+		db,
+		membership.tenant_id,
+		run.id,
+	);
+
+	if (factory) redirect(307, `/factories/${factory.id}`);
 };

@@ -61,6 +61,7 @@ export {
 	follow_factories,
 	get_factory,
 	get_factory_presets,
+	get_run_factory,
 	list_factories,
 	reset_factory_preset,
 	save_factory_preset,

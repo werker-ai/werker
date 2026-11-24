@@ -787,6 +787,7 @@ export const tools = {
 	finish_step: { provides: ['ask_user', 'files'] },
 	define_workflow: { provides: [], only: 'generation' },
 	request_details: { provides: ['ask_user'], only: 'generation' },
+	define_factory: { provides: [], only: 'generation' },
 	define_team: { provides: [], only: 'team_setup' },
 	ask_members: { provides: ['team'], only: 'factory_turn' },
 	open_room: { provides: ['team'], only: 'factory_turn' },

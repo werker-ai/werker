@@ -39,6 +39,11 @@ export type CreationView = {
 	readonly saved_steps: number | null;
 	/** Why the work cannot be created, when creation said so. */
 	readonly refused: string | null;
+	/** The team made instead of an agent or workflow, when one was. */
+	readonly factory: {
+		readonly id: string;
+		readonly name: string;
+	} | null;
 };
 
 function stage_of(status: RunStatus, saved: boolean): CreationStage {
@@ -68,6 +73,7 @@ export function creation_view(
 	let started = false;
 	let saved_steps: number | null = null;
 	let refused: string | null = null;
+	let factory: CreationView['factory'] = null;
 
 	for (const { data } of events) {
 		if (!data) continue;
@@ -82,6 +88,9 @@ export function creation_view(
 		} else if (data.type === 'generated') {
 			started = true;
 			saved_steps = data.steps.length;
+		} else if (data.type === 'factory') {
+			started = true;
+			factory = { id: data.factory_id, name: data.name };
 		} else if (data.type === 'creation') {
 			started = true;
 
@@ -111,7 +120,11 @@ export function creation_view(
 		}
 	}
 
-	const stage = stage_of(status, saved_steps !== null);
+	const stage = stage_of(
+		status,
+		saved_steps !== null || factory !== null,
+	);
+
 	const ordered = [...lines.values()];
 	const newest = ordered.at(-1)?.line;
 
@@ -120,6 +133,7 @@ export function creation_view(
 		started,
 		saved_steps,
 		refused,
+		factory,
 		lines: ordered.flatMap((line) => {
 			const live =
 				stage === 'working' &&
@@ -133,4 +147,21 @@ export function creation_view(
 			return [{ ...line, live }];
 		}),
 	};
+}
+
+/**
+ * The page that takes over once an event says the work is saved: the
+ * run's own page, or the factory's when a team was made. Null for any
+ * other event.
+ */
+export function saved_page(
+	run_id: string,
+	event: Pick<RunEvent, 'data'>,
+): string | null {
+	if (event.data?.type === 'generated') return `/runs/${run_id}`;
+
+	if (event.data?.type === 'factory')
+		return `/factories/${event.data.factory_id}`;
+
+	return null;
 }

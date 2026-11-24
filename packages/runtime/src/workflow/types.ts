@@ -206,6 +206,21 @@ export type TeamSetup = {
 	failed(reason: string): void;
 };
 
+/**
+ * Where creation makes a factory when it decides the work is a
+ * team's. The team itself is written afterwards, by a run of its own.
+ */
+export type FactoryCreation = {
+	/**
+	 * Saves the factory with the tenant's starting team and queues the
+	 * run that writes the team from `description`. Done once: a second
+	 * call for the same run changes nothing.
+	 */
+	create(input: { name: string; description: string }): Promise<void>;
+	/** The factory this run created; null when it made none. */
+	created(): Promise<{ id: string; name: string } | null>;
+};
+
 /** What the worker gives a run's workflow task to work with. */
 export type WorkflowDependencies = {
 	harness: () => Harness;
@@ -223,6 +238,8 @@ export type WorkflowDependencies = {
 	/** What the generator can look at before it plans. */
 	inspection: Inspection;
 	room?: Room | undefined;
+	/** Where creation makes a factory; without it, it cannot make one. */
+	factories?: FactoryCreation | undefined;
 	/** The factory whose team this run writes, when it is a team setup. */
 	team?: TeamSetup | undefined;
 	/** Run traces: where each conversation sits, and when it ended. */

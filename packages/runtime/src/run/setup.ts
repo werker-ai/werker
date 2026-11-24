@@ -20,6 +20,7 @@ import {
 	type RunConnections,
 } from './connections.ts';
 import { answer_of, log } from './events.ts';
+import { creation_parts } from './factory.ts';
 import { usage_saver, type RunHeld } from './finish.ts';
 import { load_run, type RunModel } from './load.ts';
 import { run_planning, step_abilities } from './planning.ts';
@@ -109,18 +110,23 @@ export async function set_up_run(
 	// The harness and the workflow task need each other.
 	let harness_ref: Harness | undefined;
 	// What the finishing message calls the run; generation may change it.
-	let definition_kind = first_kind(run);
+	const definition = { kind: first_kind(run) };
+
+	const saved_as = (kind: string) =>
+		Object.assign(definition, { kind });
 
 	const workflow = workflow_extension({
 		spans: trace.hooks,
 		room: room ? run_room(scope, room) : undefined,
 		team: run_team(scope, run, tools.given, settings),
+		...creation_parts(scope, run, tools.given, {
+			settings,
+			saved_as,
+		}),
 		harness: () => harness_ref!,
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),
-		store: workflow_store(scope, (kind) => {
-			definition_kind = kind;
-		}),
+		store: workflow_store(scope, saved_as),
 		equipment: equipment_store(scope),
 		reports: step_reports(scope, opened.sandbox, run.resumes),
 		abilities: step_abilities(tools.given, sandbox_settings),
@@ -161,7 +167,7 @@ export async function set_up_run(
 		trace,
 		workflow_task: workflow.workflow_task,
 		/** "agent" or "workflow", for the finishing message. */
-		definition_kind: () => definition_kind,
+		definition_kind: () => definition.kind,
 	};
 }
 

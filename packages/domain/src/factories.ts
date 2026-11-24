@@ -165,6 +165,12 @@ export type FactoryMemberInput = {
 };
 
 export type FactoryInput = {
+	/**
+	 * The factory's ID, when the caller chooses it: saving the same ID
+	 * again changes nothing, so a run that creates a factory can be
+	 * replayed. Without it the database makes one.
+	 */
+	id?: string;
 	name: string;
 	description: string;
 	members: readonly FactoryMemberInput[];

@@ -85,7 +85,15 @@ export function generate_instructions(
 	saved: readonly { name: string; instructions: string }[],
 	planning: Planning,
 	inspection: Inspection,
+	options: { teams?: boolean } = {},
 ) {
+	// Only where this run can make a factory.
+	const team = options.teams
+		? `
+
+A third outcome is a team. A team (a factory) is a lead and specialists the person keeps working with in conversations: they send it requests over time and the lead delegates each one. Choose a team only when the description asks for one: a standing team, or an ongoing collaboration the person will direct with many different requests (for example "a team that researches competitors and that I can ask for briefings", or "set up a content team for our blog"). Work that can be stated once and run is an agent or a workflow however large it is, and work that repeats on a timetable is a schedule, not a team. For a team, do not call define_workflow or request_details: call define_factory once, with a short name for the team and, in description, what the team works on, keeping every detail the person gave. Werker creates the team and writes its members from that description.`
+		: '';
+
 	const reads = inspection.tools
 		.map((tool) => tool.name)
 		.filter((name) => name !== 'codemode');
@@ -107,7 +115,7 @@ Reuse a saved agent when its role fits the work: list it in agents under exactly
 
 	return `You turn a description of work into a saved agent or workflow for Werker, which immediately runs.
 
-Choose the simplest useful approach. Set kind "agent" for one coherent job: one agent can reason, make many tool calls, write files, and check its own work. Several actions do not by themselves need a workflow. Set kind "workflow" when explicit stages, handoffs, distinct responsibilities or independent verification make the work better. The same agent may serve several workflow steps. Do not invent stages just to make a workflow.
+Choose the simplest useful approach. Set kind "agent" for one coherent job: one agent can reason, make many tool calls, write files, and check its own work. Several actions do not by themselves need a workflow. Set kind "workflow" when explicit stages, handoffs, distinct responsibilities or independent verification make the work better. The same agent may serve several workflow steps. Do not invent stages just to make a workflow.${team}
 
 Represent an agent as exactly one agent and one step containing its task. A workflow is a short name, the agents it needs, and an ordered list of steps. An agent is one job: a short name and standing instructions describing its role and how it works. Each step is a task done by one of the agents, in its own conversation; it receives the step's instructions and the outputs of every earlier step. Several steps can use the same agent.
 

@@ -64,6 +64,11 @@ export {
 } from './factories.ts';
 
 export {
+	get_run_factory,
+	run_factory_id,
+} from './created-factory.ts';
+
+export {
 	delete_factory_preset,
 	list_factory_presets,
 	upsert_factory_preset,

@@ -20,6 +20,10 @@ import {
 } from '@werkerai/rules';
 import { creation_feed } from '../creation-feed.ts';
 import {
+	ended_with_factory,
+	type define_factory_tool,
+} from './define-factory.ts';
+import {
 	needed_setup,
 	type define_workflow_tool,
 } from './define-workflow.ts';
@@ -37,6 +41,7 @@ type Run = TaskRun<'generate'>;
 /** The generator's own tool and the extension that holds its tools. */
 export type GenerateTools = {
 	define_workflow: ReturnType<typeof define_workflow_tool>;
+	define_factory: ReturnType<typeof define_factory_tool>;
 	generate_extension: Extension;
 };
 
@@ -73,8 +78,13 @@ async function generation_conversation(
 		inspection,
 		abilities,
 		planning,
+		factories,
 	}: WorkflowDependencies,
-	{ define_workflow, generate_extension }: GenerateTools,
+	{
+		define_workflow,
+		define_factory,
+		generate_extension,
+	}: GenerateTools,
 	{ task, runtime, context }: Run,
 ): Promise<ConversationId> {
 	let conversation_id = task.state.checkpoint.conversation;
@@ -93,7 +103,8 @@ async function generation_conversation(
 			ownership: { kind: 'task', taskId: task.id },
 		});
 
-		// define_workflow, request_details and the generator's brief;
+		// define_workflow, define_factory (where a factory can be
+		// made), request_details and the generator's brief;
 		// with something to look at, also Code Mode and the read-only
 		// tools, and no other tool of their extensions. Planning
 		// is where the reasoning goes: the generator thinks at a
@@ -104,12 +115,18 @@ async function generation_conversation(
 			extensions: inspection.tools.length
 				? [...inspection.extensions, generate_extension]
 				: [generate_extension],
-			tools: [...inspection.tools, define_workflow, request_details],
+			tools: [
+				...inspection.tools,
+				define_workflow,
+				...(factories ? [define_factory] : []),
+				request_details,
+			],
 			instructions: generate_instructions(
 				abilities,
 				saved_agents,
 				planning,
 				inspection,
+				{ teams: !!factories },
 			),
 		});
 		conversation_id = created.id;
@@ -439,6 +456,10 @@ export function generate_phase(
 		const workflow = await store.load();
 
 		if (!workflow) {
+			// The work is a team's: its factory is made, and its page
+			// takes over from here.
+			if (await ended_with_factory(dependencies, run)) return;
+
 			await nothing_defined(
 				dependencies,
 				{ run, lines, generator },

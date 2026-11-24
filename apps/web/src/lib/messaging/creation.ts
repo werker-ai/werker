@@ -22,7 +22,7 @@ export const new_copy = {
 	title: 'New',
 	heading: 'Describe the work.',
 	placeholder:
-		'What should Werker do? It decides whether you need an agent or a workflow, builds it, and runs it.',
+		'What should Werker do? It decides whether you need an agent, a workflow or a team, builds it, and runs it.',
 	submit: 'Start',
 	tools: (count: number) =>
 		`${count} ${count === 1 ? 'tool' : 'tools'}`,
@@ -66,6 +66,8 @@ export const creation_copy = {
 	asked: 'Asked you for details',
 	saved: (steps: number) =>
 		`Saved, with ${steps} ${steps === 1 ? 'step' : 'steps'}. Starting its first run.`,
+	team_created: (name: string) =>
+		`Created the team ${name}. Opening it while its members are written.`,
 	setup_heading: 'Not set up yet',
 	setup_stopped: 'Stopped: something is not set up',
 	setup_title: 'This needs something that is not set up',

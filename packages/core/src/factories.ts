@@ -1,5 +1,6 @@
 import {
 	get_factory as db_get_factory,
+	get_run_factory as db_get_run_factory,
 	list_factories as db_list_factories,
 	update_factory_member as db_update_factory_member,
 	delete_factory_preset,
@@ -357,4 +358,18 @@ export function set_factory_settings(
 				by,
 			)
 		: Promise.resolve(false);
+}
+
+/**
+ * The factory a described run created, when creation decided the work
+ * was a team's; null when it made an agent or workflow, or nothing.
+ */
+export function get_run_factory(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return is_id(run_id)
+		? db_get_run_factory(db, tenant_id, run_id)
+		: Promise.resolve(null);
 }
