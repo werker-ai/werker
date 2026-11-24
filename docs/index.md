@@ -25,6 +25,8 @@ runs them. It works end to end at spike quality;
 - [Registry](registry.md)
 - [Factory rooms](factory-rooms.md)
 - [Factory teams implementation plan](factory-teams-plan.md)
+- [Versions of agents, workflows and factories](definition-versions.md)
+- [Scores](scores.md)
 - [Audit log, costs, run traces and analytics](observability.md)
 - [Tenancy and access](tenancy-and-access.md)
 - [Executable boundary checks](guardrails.md)

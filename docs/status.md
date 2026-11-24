@@ -6,7 +6,7 @@ aliases: [roadmap, progress, gaps, next steps, todo]
 # Status and next steps
 
 Where Werker stands against its goals, and what to work on next.
-Updated 2026-11-10. Everything built so far is spike quality: tested
+Updated 2026-11-24. Everything built so far is spike quality: tested
 end to end by hand, not yet hardened.
 
 ## Active implementation
@@ -24,11 +24,14 @@ hardened or deployed.
 
 The factory UI is **not accepted**: it exposes per-member
 configuration before the work and does not provide the intended
-template-led start. Two role presets exist, but usable starter
-defaults and conversational initial specialisation are missing.
-[UI direction and factory UX gaps](ui.md) records the earlier design
-decisions and the corrective work still needed. Runtime evals do not
-validate this first-use experience.
+template-led start. On 2026-11-24 two things were added toward it:
+saved [starters](ui.md#starters-2026-11-24) and a team
+[written from the brief](ui.md#team-from-the-brief-2026-11-24). The
+team is one model call, not a conversation with the person; neither
+has been reviewed by the user, run on a real model or seen in a
+browser. [UI direction and factory UX gaps](ui.md) records the earlier
+design decisions and the corrective work still needed. Runtime evals
+do not validate this first-use experience.
 
 ## Goals
 
@@ -141,6 +144,35 @@ validate this first-use experience.
   ([cost of a unit of work](observability.md#the-cost-of-a-unit-of-work),
   [run traces](observability.md#run-traces)). Seen in a browser with
   fixture rows only, not with a real run.
+- **Versions, history and restore (2026-11-24):** each saved change to
+  an agent, workflow, factory or role preset is kept as a numbered
+  version with who made it; a History sheet shows what changed and
+  restores an earlier version as a new one
+  ([versions](definition-versions.md)). Tested by unit, component and
+  disposable-Postgres tests; not seen in a browser.
+- **Factory starters (2026-11-24):** save a factory's team and room
+  settings as a starter, start a new factory from one, update the
+  starter from a factory ([starters](ui.md#starters-2026-11-24),
+  [factory rooms](factory-rooms.md)). Tested by unit, component and
+  disposable-Postgres tests; not seen in a browser.
+- **A step's account and interventions (2026-11-24):** a done step can
+  list what it checked, assumed and worked around; runs with
+  workarounds are badged; interventions (answers, stops and reruns
+  after a failure) are counted per run and per agent, workflow and
+  factory from the audit log
+  ([the agent's account](agents-workflows-factories.md#the-agents-account),
+  [interventions](observability.md#interventions)). The step prompt
+  has not been run on a real model; not seen in a browser.
+- **Scores (2026-11-24):** a `classify@1` judge answers tenant-set
+  questions about a sample of finished runs, pass or fail; pass rates
+  and failing runs in Observability → Scores, verdicts on the run page
+  ([scores](scores.md)). No real judge call has been made; not seen in
+  a browser.
+- **A factory's team from its brief (2026-11-24):** a new factory's
+  members are written by one run from the description
+  ([team from the brief](ui.md#team-from-the-brief-2026-11-24),
+  [creation](agents-workflows-factories.md#a-factorys-team-from-its-brief)).
+  Run on a scripted model only, not a real one; not seen in a browser.
 - **Files page:** every file runs kept, across runs (`/files`).
 - **Visitor analytics:** page views without IP addresses or cookies,
   shown to instance admins in Admin → Analytics
@@ -183,7 +215,10 @@ validate this first-use experience.
 6. **Not started:**
    - replaying equipment as a program with no model in the loop (the
      first version only hands the procedure to the next run);
-   - triggers on incoming work, verification and the improvement loop;
+   - triggers on incoming work, verification, and the improvement loop
+     that proposes changes to a definition from low scores and
+     workarounds: scoring and versions (to review and undo a change)
+     now exist, but nothing proposes changes yet;
    - instance model connections shared with tenants (for the cloud
      offering), and tenants bringing their own sandbox host;
    - [live previews](sandboxes.md#live-previews-planned) of dev
