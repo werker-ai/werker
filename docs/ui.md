@@ -36,9 +36,9 @@ the intended hierarchy:
 The earlier discussion explicitly placed intelligence in the
 interface: Werker determines the agent/workflow needed and opens the
 running item. It did not establish an additional configuration or
-approval wizard. This principle also applies to factory entry; the
-exact integration with `/new` still needs design, not another invented
-route or mode.
+approval wizard. This principle also applies to factory entry: since
+2026-11-24 `/new` also [makes a team](#a-team-from-new-2026-11-24)
+when the description asks for one, with no route or mode of its own.
 
 Manual editing remains useful. The distinction is between an optional
 control for changing a decision and a mandatory form that makes the
@@ -221,8 +221,80 @@ preset is edited, its model is the first the tenant offers, a lead has
 no tools and a specialist has every tool the tenant has. Editing a
 preset changes factories created afterwards only; members are
 independent copies. This replaces the earlier plan note that presets
-need no table or management UI. Still missing: any integration with
-`/new`.
+need no table or management UI.
+
+### A team from `/new` (2026-11-24)
+
+Built at spike quality; run once on a real model, in a browser. The
+person describes the work on `/new` (or in the command palette, which
+carries the text there) and Werker decides between an agent, a
+workflow and a team.
+
+- **Who decides:** the generator. Its brief
+  (`packages/runtime/src/workflow/generate-brief.ts`) says a team is
+  for a standing team or an ongoing collaboration directed with many
+  requests; work stated once is an agent or workflow, and repeating
+  work is a schedule.
+- **How:** the generator calls `define_factory` with a name and what
+  the team works on
+  (`packages/runtime/src/workflow/define-factory.ts`). The worker
+  saves the factory with the lead and specialist presets on the model
+  picked on `/new`, and queues the run that
+  [writes the team from the brief](#team-from-the-brief-2026-11-24)
+  (`packages/runtime/src/run/factory.ts`).
+- **Once only:** the factory's ID is worked out from the run's ID
+  (`run_factory_id` in `packages/db/src/created-factory.ts`), so a
+  replayed run makes one factory, and no column links the two.
+- **Where the person lands:** the creation page opens the factory's
+  page, where the team setup is followed live. `/new/<run>` and
+  `/runs/<run>` of that run redirect there afterwards.
+
+Not built or not checked:
+
+- The run that made a team is listed with the runs as "planning": it
+  never gets a workflow of its own.
+- Whether the generator picks a team too often or too rarely:
+  `pnpm eval:generation` has no team case and was not rerun.
+- The `/new` composer offers no starter to begin a team from.
+
+### Planning model (2026-11-24)
+
+Built at spike quality; not yet run on a real model or seen in a
+browser.
+
+- **What it is:** a tenant setting in Admin → Models
+  (`apps/web/src/lib/components/admin/planning-model.svelte`,
+  `tenant_settings.planning_model_id`). The planning model reads the
+  description, decides between an agent, a workflow and a team, and
+  writes it. The model picked on `/new` then only does the work.
+- **Unset (the default):** the model picked on `/new` plans too, as
+  before.
+- **In a run:** the worker gives the generator's conversation the
+  planning model (`packages/runtime/src/run/planner.ts`,
+  `packages/runtime/src/workflow/generate-phase.ts`); steps keep the
+  run's model. A team made from `/new` is written by the planning
+  model; its members run on the picked model.
+- **When it cannot be used** (no longer offered or allowed, or its
+  connection has no key): the run's model plans, and the worker's log
+  says why. Nothing tells the person in the web app.
+
+Not built:
+
+- Using it for "Set up the team again from the brief" and the New
+  factory dialog: those still use the lead's model.
+- Two connections of one provider: the run's connection's key is used
+  for both models.
+- A check when a run is queued; it is resolved when the run starts.
+
+### The `/new` page (2026-11-24)
+
+- The composer becomes the "You asked for" box and the heading moves
+  to the top as one view transition between `/new` and `/new/<run>`
+  (`apps/web/src/routes/(app)/new/+layout.svelte`, the CSS at the end
+  of `apps/web/src/routes/layout.css`). Browsers without view
+  transitions, or with reduced motion, change page plainly.
+- Ideas are a menu in the composer beside the tools, not cards under
+  it. Both pages are `max-w-3xl`.
 
 ### Starters (2026-11-24)
 

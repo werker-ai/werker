@@ -24,14 +24,16 @@ hardened or deployed.
 
 The factory UI is **not accepted**: it exposes per-member
 configuration before the work and does not provide the intended
-template-led start. On 2026-11-24 two things were added toward it:
-saved [starters](ui.md#starters-2026-11-24) and a team
-[written from the brief](ui.md#team-from-the-brief-2026-11-24). The
-team is one model call, not a conversation with the person; neither
-has been reviewed by the user, run on a real model or seen in a
-browser. [UI direction and factory UX gaps](ui.md) records the earlier
-design decisions and the corrective work still needed. Runtime evals
-do not validate this first-use experience.
+template-led start. On 2026-11-24 three things were added toward it:
+saved [starters](ui.md#starters-2026-11-24), a team
+[written from the brief](ui.md#team-from-the-brief-2026-11-24), and
+`/new` [making a team](ui.md#a-team-from-new-2026-11-24) when the
+description asks for one. The team is one model call, not a
+conversation with the person. Each was run once on a real model in a
+browser on 2026-11-24; none has been reviewed by the user.
+[UI direction and factory UX gaps](ui.md) records the earlier design
+decisions and the corrective work still needed. Runtime evals do not
+validate this first-use experience.
 
 ## Goals
 
