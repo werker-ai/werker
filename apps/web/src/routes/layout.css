@@ -162,6 +162,28 @@
 		@apply border-border outline-ring/50;
 	}
 
+	/*
+	 * Smoother corners wherever a radius is set. Browsers without
+	 * corner-shape keep the plain round corner.
+	 */
+	*,
+	::before,
+	::after {
+		corner-shape: squircle;
+	}
+
+	/* Circles and pills stay round: a squircle would square them off. */
+	.rounded-full {
+		corner-shape: round;
+	}
+
+	/* In-page jumps scroll smoothly, unless the user asked for less motion. */
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+		}
+	}
+
 	body {
 		@apply min-w-80 bg-background font-sans text-foreground;
 	}
