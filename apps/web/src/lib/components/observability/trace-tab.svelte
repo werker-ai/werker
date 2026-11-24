@@ -49,8 +49,15 @@
 	// scrolls into view once, when it first renders.
 	const arrival_id = untrack(() => selected_id);
 
-	const runs = $derived(timeline.runs.toReversed());
+	// Steps read top to bottom in the order they ran.
+	const runs = $derived(timeline.runs);
+	const latest_first = $derived(timeline.runs.toReversed());
 	const failures = $derived(failed_spans(runs));
+
+	// Creating the work is listed with the steps but is not one of them.
+	const step_count = $derived(
+		runs.filter((run) => !run.generation).length,
+	);
 
 	const selected = $derived(
 		selected_id ? find_span(runs, selected_id) : null,
@@ -70,7 +77,7 @@
 		run_is_open(run, {
 			overrides: run_overrides,
 			all_open,
-			runs,
+			runs: latest_first,
 			selected_run_id,
 		});
 
@@ -134,8 +141,8 @@
 <div class="grid gap-3 px-4 pb-4">
 	<div class="flex flex-wrap items-center gap-2">
 		<p class="text-sm text-muted-foreground">
-			{runs.length}
-			{copy.prompts(runs.length)} ·
+			{step_count}
+			{copy.prompts(step_count)} ·
 			<span
 				class={failures.length > 0
 					? 'font-medium text-destructive'

@@ -119,6 +119,11 @@ test('one run per conversation, turns with their model and tool calls', () => {
 		'Generation',
 		'Step 1',
 	]);
+	// Creating the work is marked so it is not counted as a step.
+	expect(timeline.runs.map((run) => run.generation)).toEqual([
+		true,
+		false,
+	]);
 
 	const step = timeline.runs[1]!;
 	const [first, second] = step.children;
@@ -247,6 +252,7 @@ test('a turn and its model call carry every field', () => {
 				duration_ms: 1000,
 				open: false,
 				interrupted: false,
+				generation: false,
 				error: false,
 				error_text: null,
 				exit_code: null,

@@ -53,7 +53,9 @@
 	const cache_share = $derived(
 		percent(
 			totals.cache_read_tokens,
-			totals.cache_read_tokens + totals.input_tokens,
+			totals.cache_read_tokens +
+				totals.cache_write_tokens +
+				totals.input_tokens,
 		),
 	);
 </script>

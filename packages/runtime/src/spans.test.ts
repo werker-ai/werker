@@ -435,3 +435,34 @@ test('a call of a turn without a duration starts with its turn and has no durati
 		output_summary: 'ok',
 	});
 });
+
+test('tool calls in a response that failed or was stopped never ran and get no span', () => {
+	const call = (id: string) =>
+		({
+			type: 'toolCall',
+			id,
+			name: 'shell',
+			arguments: { command: 'ls' },
+		}) as const;
+
+	const spans = spans_of(
+		conversation,
+		[
+			entry(
+				1,
+				assistant(0, [call('timed-out')], { stopReason: 'error' }),
+				assistant(10, [call('stopped')], { stopReason: 'aborted' }),
+				assistant(20, [call('ran')]),
+			),
+		],
+		place,
+	);
+
+	expect(spans.map((span) => span.kind)).toEqual([
+		'turn',
+		'turn',
+		'turn',
+		'tool',
+	]);
+	expect(spans.at(-1)?.tool_call_id).toBe('ran');
+});

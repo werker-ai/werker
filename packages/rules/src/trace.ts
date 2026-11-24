@@ -181,6 +181,7 @@ function run_of(
 		duration_ms: Math.max(0, end_ms - start_ms),
 		open: false,
 		interrupted: turns.some((turn) => turn.interrupted),
+		generation: first.conversation_kind === 'generation',
 		error: false,
 		error_text: null,
 		exit_code: null,

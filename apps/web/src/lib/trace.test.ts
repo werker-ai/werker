@@ -154,7 +154,8 @@ test('expand all or collapse all wins over the default, and the reader’s own c
 });
 
 test('numbers read as in the ported views', () => {
-	expect(money(0.004)).toBe('<$0.01');
+	expect(money(0.004)).toBe('$0.0040');
+	expect(money(0.00001)).toBe('<$0.0001');
 	expect(money(1.5)).toBe('$1.50');
 	expect(duration(1500)).toBe('1.5s');
 	expect(duration(null)).toBe('—');

@@ -38,7 +38,10 @@ export const number_crunch = (num: number | string): string => {
 export function money(value: number | null | undefined): string {
 	if (!value) return '$0';
 
-	if (value < 0.01) return '<$0.01';
+	// Most steps cost under a cent; four decimals keeps them apart.
+	if (value < 0.0001) return '<$0.0001';
+
+	if (value < 0.01) return `$${value.toFixed(4)}`;
 
 	if (value < 100) return `$${value.toFixed(2)}`;
 

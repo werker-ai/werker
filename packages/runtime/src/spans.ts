@@ -247,7 +247,13 @@ export function spans_of(
 			// The prompt belongs to the first turn after it.
 			prompt = null;
 
-			for (const part of message.content) {
+			// A response that failed or was stopped part-way may hold tool
+			// calls the model had started to write; none of them ran.
+			const ran =
+				message.stopReason !== 'error' &&
+				message.stopReason !== 'aborted';
+
+			for (const part of ran ? message.content : []) {
 				if (part.type !== 'toolCall') continue;
 				calls.set(part.id, {
 					call: part,

@@ -137,6 +137,8 @@ export type TimelineSpan = {
 	/** No result recorded: still running, or the run stopped. */
 	readonly open: boolean;
 	readonly interrupted?: boolean;
+	/** Run: the conversation that created the work, not one of its steps. */
+	readonly generation?: boolean;
 	readonly error: boolean;
 	readonly error_text: string | null;
 	readonly exit_code: number | null;
