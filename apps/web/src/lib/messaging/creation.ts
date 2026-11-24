@@ -27,12 +27,16 @@ export const new_copy = {
 	tools: (count: number) =>
 		`${count} ${count === 1 ? 'tool' : 'tools'}`,
 	tools_description: 'Tools every run in this tenant can use.',
-	ideas: 'Or start from one of these.',
+	ideas: 'Ideas',
+	ideas_description: 'Start from one of these and change it.',
 	disclaimer: 'Werker uses AI. Check its results.',
 	idea_list: [
 		'Summarise yesterday’s support tickets and flag the urgent ones.',
 		'Check a website for broken links and report each one with its page.',
 		'Turn a meeting transcript into action items with owners and dates.',
+		'Compare three npm packages by downloads, last release and open issues, as a table.',
+		'Every Monday at 9, list the pull requests still waiting for a review.',
+		'Read a CSV of sales, chart revenue per month and name the best month.',
 	],
 } as const;
 

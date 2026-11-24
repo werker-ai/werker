@@ -2,10 +2,12 @@
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { new_copy } from '#lib/messaging.js';
 	import type { queue_run } from '#lib/runs.remote.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { RunModel } from '@werkerai/domain';
 	import { onMount } from 'svelte';
@@ -14,12 +16,15 @@
 		form,
 		models,
 		capabilities = [],
+		ideas = [],
 	}: {
 		/** The remote form; it holds the description and model. */
 		form: typeof queue_run;
 		models: readonly RunModel[];
 		/** Tools every run can use, as `name@version`. */
 		capabilities?: readonly string[];
+		/** Example descriptions, offered in a menu beside the tools. */
+		ideas?: readonly string[];
 	} = $props();
 
 	let textarea = $state<HTMLTextAreaElement | null>(null);
@@ -59,10 +64,9 @@
 		if (can_submit) textarea?.form?.requestSubmit();
 	}
 
-	/** Puts text in the box and focuses it, for starter ideas. */
-	export function fill(text: string) {
+	/** Puts an idea in the box, ready to edit or send. */
+	function fill(text: string) {
 		fields.description.set(text);
-		textarea?.focus();
 	}
 </script>
 
@@ -124,6 +128,44 @@
 					</div>
 				</Popover.Content>
 			</Popover.Root>
+		{/if}
+
+		{#if ideas.length > 0}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							variant="ghost"
+							size="sm"
+							class="text-muted-foreground"
+							{...props}
+						>
+							<LightbulbIcon />
+							{new_copy.ideas}
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content
+					align="start"
+					class="w-96 max-w-[calc(100vw-2rem)]"
+					onCloseAutoFocus={(event) => {
+						event.preventDefault();
+						textarea?.focus();
+					}}
+				>
+					<DropdownMenu.Label class="text-muted-foreground">
+						{new_copy.ideas_description}
+					</DropdownMenu.Label>
+					{#each ideas as idea (idea)}
+						<DropdownMenu.Item
+							class="items-start whitespace-normal"
+							onSelect={() => fill(idea)}
+						>
+							{idea}
+						</DropdownMenu.Item>
+					{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		{/if}
 
 		<Button

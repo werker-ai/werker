@@ -7,14 +7,11 @@
 		queue_run,
 	} from '#lib/runs.remote.js';
 	import { page } from '$app/state';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 
 	// One await for both, so neither waits for the other.
 	const [models, capabilities] = $derived(
 		await Promise.all([get_run_models(), get_capabilities()]),
 	);
-
-	let composer = $state<Composer>();
 
 	// The palette opens /new?q=… with the text already typed.
 	const typed = page.url.searchParams.get('q');
@@ -28,36 +25,22 @@
 
 <div class="flex flex-1 flex-col items-center px-4 py-10 md:py-20">
 	<div
-		class="flex w-full max-w-2xl flex-1 flex-col justify-center gap-8"
+		class="flex w-full max-w-3xl flex-1 flex-col justify-center gap-8"
 	>
-		<h1 class="text-center text-3xl font-semibold tracking-tight">
+		<h1
+			class="creation-heading self-center text-center text-3xl font-semibold tracking-tight"
+		>
 			{new_copy.heading}
 		</h1>
 
-		<Composer
-			bind:this={composer}
-			form={queue_run}
-			{models}
-			{capabilities}
-		/>
-
-		<section class="grid gap-3">
-			<p class="text-center text-sm text-muted-foreground">
-				{new_copy.ideas}
-			</p>
-			<div class="grid gap-3 sm:grid-cols-3">
-				{#each new_copy.idea_list as idea (idea)}
-					<button
-						type="button"
-						class="flex flex-col gap-3 rounded-xl border bg-card p-4 text-start text-sm transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-						onclick={() => composer?.fill(idea)}
-					>
-						<SparklesIcon class="size-4 text-muted-foreground" />
-						{idea}
-					</button>
-				{/each}
-			</div>
-		</section>
+		<div class="creation-request">
+			<Composer
+				form={queue_run}
+				{models}
+				{capabilities}
+				ideas={new_copy.idea_list}
+			/>
+		</div>
 	</div>
 	<p class="mt-10 text-xs text-muted-foreground">
 		{new_copy.disclaimer}

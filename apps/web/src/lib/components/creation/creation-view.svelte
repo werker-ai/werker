@@ -6,6 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { creation_view } from '#lib/creation.js';
 	import { creation_copy, product } from '#lib/messaging.js';
+	import { line_enter } from '#lib/motion.js';
 	import type { RunPermissions } from '#lib/run/actions.js';
 	import { get_run } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
@@ -129,9 +130,11 @@
 	class="flex flex-1 flex-col items-center px-4 py-10 md:py-16"
 	{@attach follow_creation}
 >
-	<div class="flex w-full max-w-2xl flex-col gap-8">
+	<div class="flex w-full max-w-3xl flex-col gap-8">
 		<header class="flex flex-wrap items-start justify-between gap-4">
-			<h1 class="text-2xl font-semibold tracking-tight">
+			<h1
+				class="creation-heading text-2xl font-semibold tracking-tight"
+			>
 				{setup.length > 0
 					? creation_copy.setup_heading
 					: creation_copy.heading[view.stage]}
@@ -159,13 +162,16 @@
 				{creation_copy.request}
 			</h2>
 			<p
-				class="rounded-xl border bg-card px-4 py-3 text-sm whitespace-pre-wrap"
+				class="creation-request rounded-xl border bg-card px-4 py-3 text-sm whitespace-pre-wrap"
 			>
 				{run.instructions}
 			</p>
 		</section>
 
-		<section class="grid gap-3" aria-labelledby="creation-progress">
+		<section
+			class="creation-rest grid gap-3"
+			aria-labelledby="creation-progress"
+		>
 			<h2
 				id="creation-progress"
 				class="text-xs font-medium text-muted-foreground"
@@ -175,20 +181,20 @@
 			<ol class="grid gap-3 text-sm" aria-live="polite">
 				{#if !view.started}
 					{#if view.stage === 'queued'}
-						<li class="flex items-start gap-3">
+						<li in:line_enter class="flex items-start gap-3">
 							{@render marker('live')}
 							<span>{creation_copy.waiting}</span>
 						</li>
 					{/if}
 				{:else}
-					<li class="flex items-start gap-3">
+					<li in:line_enter class="flex items-start gap-3">
 						{@render marker('done')}
 						<span>{creation_copy.read}</span>
 					</li>
 				{/if}
 
 				{#each view.lines as line (line.line)}
-					<li class="flex items-start gap-3">
+					<li in:line_enter class="flex items-start gap-3">
 						{#if line.kind === 'looking'}
 							{@render marker(line.live ? 'live' : 'look')}
 							<div class="grid min-w-0 gap-0.5">
@@ -242,17 +248,26 @@
 				{/each}
 
 				{#if view.stage === 'queued' && view.started}
-					<li class="flex items-start gap-3 text-muted-foreground">
+					<li
+						in:line_enter
+						class="flex items-start gap-3 text-muted-foreground"
+					>
 						{@render marker('live')}
 						<span>{creation_copy.waiting}</span>
 					</li>
 				{:else if view.stage === 'working' && !view.lines.some((line) => line.live)}
-					<li class="flex items-start gap-3 text-muted-foreground">
+					<li
+						in:line_enter
+						class="flex items-start gap-3 text-muted-foreground"
+					>
 						{@render marker('live')}
 						<span>{creation_copy.working}</span>
 					</li>
 				{:else if view.stage === 'saved'}
-					<li class="flex items-start gap-3 font-medium">
+					<li
+						in:line_enter
+						class="flex items-start gap-3 font-medium"
+					>
 						{@render marker('done')}
 						<span>{creation_copy.saved(view.saved_steps ?? 0)}</span>
 					</li>

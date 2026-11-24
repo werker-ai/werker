@@ -193,3 +193,68 @@
 		background: var(--primary);
 	}
 }
+
+/*
+ * New → creation (routes/(app)/new/+layout.svelte): the parts with the
+ * same name on both pages move and resize into each other; the rest of
+ * the page fades. Only named while one of those pages is shown.
+ */
+.creation-heading {
+	view-transition-name: creation-heading;
+}
+
+.creation-request {
+	view-transition-name: creation-request;
+}
+
+.creation-rest {
+	view-transition-name: creation-rest;
+}
+
+::view-transition-group(creation-heading),
+::view-transition-group(creation-request) {
+	animation-duration: 380ms;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The typed text and the request text differ in size: let each keep
+   its own shape while the box around them changes. */
+::view-transition-old(creation-heading),
+::view-transition-new(creation-heading),
+::view-transition-old(creation-request),
+::view-transition-new(creation-request) {
+	height: 100%;
+	object-fit: none;
+	object-position: left top;
+}
+
+::view-transition-old(creation-rest) {
+	animation: creation-out 140ms ease-in both;
+}
+
+::view-transition-new(creation-rest) {
+	animation: creation-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 160ms
+		both;
+}
+
+@keyframes creation-out {
+	to {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@keyframes creation-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
