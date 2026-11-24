@@ -9,27 +9,21 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import {
-		first_page,
-		list_page_sizes,
-		type ListOption,
-		type ListQuery,
-	} from '@werkerai/domain';
+	import { list_page_sizes } from '@werkerai/domain';
 	import type { Snippet } from 'svelte';
 	import ColumnFilter from './column-filter.svelte';
 	import ConfirmAction from './confirm-action.svelte';
 	import ContextItems from './context-items.svelte';
-	import {
-		filter_options,
-		filter_rows,
-		search_rows,
-	} from './filter.js';
+	import { filter_options } from './filter.js';
 	import { open_row } from './open-row.js';
 	import RowMenu from './row-menu.svelte';
 	import SelectionBar from './selection-bar.svelte';
 	import { RowSelection } from './selection.svelte.js';
-	import { sort_rows } from './sort.js';
 	import TablePages from './table-pages.svelte';
+	import {
+		TableQuery,
+		type RemoteList,
+	} from './table-query.svelte.js';
 	import type { Column, RowAction } from './types.js';
 
 	let {
@@ -78,102 +72,11 @@
 		 * table changes it. Without this the table does it all itself, on
 		 * the rows it was given.
 		 */
-		remote?: {
-			query: ListQuery;
-			/** The page `rows` is, which may be earlier than the one asked for. */
-			page: number;
-			/** Rows matching the search and filters, on every page. */
-			total: number;
-			/** Every row, whatever the search and filters. */
-			all: number;
-			/** Per filterable column key, the values to offer. */
-			options: Readonly<Record<string, readonly ListOption[]>>;
-			onquery: (query: ListQuery) => void;
-		};
+		remote?: RemoteList;
 	} = $props();
 
-	// Search, filters, order and page. Unsorted keeps the order rows
-	// arrive in: newest first, or best match.
-	let local = $state<ListQuery>(first_page);
-	const query = $derived(remote ? remote.query : local);
-
-	const change = (patch: Partial<ListQuery>) => {
-		const next = { ...query, ...patch };
-
-		if (remote) remote.onquery(next);
-		else local = next;
-	};
-
-	// What is typed. A list paged by the server is asked once typing
-	// pauses, not on every key.
-	let search = $state('');
-	let typing: ReturnType<typeof setTimeout> | undefined;
-
-	const type = (term: string) => {
-		search = term;
-		clearTimeout(typing);
-
-		if (remote)
-			typing = setTimeout(
-				() => change({ search: term.trim(), page: 0 }),
-				250,
-			);
-		else change({ search: term, page: 0 });
-	};
-
-	const filtered = $derived(
-		remote
-			? rows
-			: search_rows(
-					filter_rows(rows, columns, query.filters),
-					columns,
-					query.search,
-				),
-	);
-
-	const total = $derived(remote ? remote.total : filtered.length);
-	const all = $derived(remote ? remote.all : rows.length);
-
-	const filtering = $derived(
-		search.trim() !== '' ||
-			Object.values(query.filters).some((chosen) => chosen.length),
-	);
-
-	const last_page = $derived(
-		Math.max(Math.ceil(total / query.page_size) - 1, 0),
-	);
-
-	// Never past the end: rows can go while a later page is shown.
-	const page = $derived(
-		Math.min(remote ? remote.page : query.page, last_page),
-	);
-
-	const shown = $derived(
-		remote
-			? rows
-			: sort_rows(
-					filtered,
-					columns.find((column) => column.key === query.sort?.key),
-					query.sort?.direction ?? 'ascending',
-				).slice(page * query.page_size, (page + 1) * query.page_size),
-	);
-
-	// Ascending, then descending, then back to arrival order.
-	const toggle = (column: Column<Row>) => {
-		const sort = query.sort;
-
-		if (sort?.key !== column.key)
-			change({
-				page: 0,
-				sort: { key: column.key, direction: 'ascending' },
-			});
-		else if (sort.direction === 'ascending')
-			change({
-				page: 0,
-				sort: { key: column.key, direction: 'descending' },
-			});
-		else change({ page: 0, sort: null });
-	};
+	// Search, filters, order and page, and the rows they leave to show.
+	const list = new TableQuery(() => ({ rows, columns, remote }));
 
 	const selection = new RowSelection((row: Row) => key(row));
 
@@ -213,8 +116,8 @@
 			type="search"
 			aria-label={table_copy.search(noun)}
 			placeholder={table_copy.search(noun)}
-			value={search}
-			oninput={(event) => type(event.currentTarget.value)}
+			value={list.search}
+			oninput={(event) => list.type(event.currentTarget.value)}
 			class="h-8 pl-8"
 		/>
 	</div>
@@ -224,28 +127,24 @@
 			options={remote
 				? (remote.options[column.key] ?? [])
 				: filter_options(rows, column)}
-			chosen={query.filters[column.key] ?? []}
+			chosen={list.query.filters[column.key] ?? []}
 			text={column.filter_text}
 			onchange={(chosen) =>
-				change({
+				list.change({
 					page: 0,
-					filters: { ...query.filters, [column.key]: chosen },
+					filters: { ...list.query.filters, [column.key]: chosen },
 				})}
 		/>
 	{/each}
 	<span role="status" class="text-xs text-muted-foreground">
-		{table_copy.count(total, all, noun)}
+		{table_copy.count(list.total, list.all, noun)}
 	</span>
-	{#if filtering}
+	{#if list.filtering}
 		<Button
 			variant="ghost"
 			size="sm"
 			class="h-7"
-			onclick={() => {
-				search = '';
-				clearTimeout(typing);
-				change({ search: '', filters: {}, page: 0 });
-			}}
+			onclick={list.clear}
 		>
 			{table_copy.clear}
 		</Button>
@@ -269,17 +168,17 @@
 				<Table.Head class="w-8 pr-0">
 					<Checkbox
 						aria-label={table_copy.select_all(noun)}
-						checked={selection.all(shown)}
-						indeterminate={!selection.all(shown) &&
-							selection.some(shown)}
-						onCheckedChange={(on) => selection.set(shown, on)}
+						checked={selection.all(list.shown)}
+						indeterminate={!selection.all(list.shown) &&
+							selection.some(list.shown)}
+						onCheckedChange={(on) => selection.set(list.shown, on)}
 					/>
 				</Table.Head>
 			{/if}
 			{#each columns as column (column.key)}
 				{@const direction =
-					query.sort?.key === column.key
-						? query.sort.direction
+					list.query.sort?.key === column.key
+						? list.query.sort.direction
 						: undefined}
 				<Table.Head class={column.class} aria-sort={direction}>
 					{#if column.hide_label}
@@ -289,7 +188,7 @@
 							variant="ghost"
 							size="sm"
 							class="-mx-2 h-7 px-2 font-medium"
-							onclick={() => toggle(column)}
+							onclick={() => list.toggle(column)}
 						>
 							{column.label}
 							{#if direction === 'ascending'}
@@ -316,7 +215,7 @@
 		</Table.Row>
 	</Table.Header>
 	<Table.Body>
-		{#each shown as row (key(row))}
+		{#each list.shown as row (key(row))}
 			{#if row_actions}
 				{@const menu = row_actions(row)}
 				<ContextMenu.Root>
@@ -343,7 +242,7 @@
 						(bulk_actions ? 1 : 0)}
 					class="py-6 text-center text-muted-foreground"
 				>
-					{#if !all && empty}
+					{#if !list.all && empty}
 						{@render empty()}
 					{:else}
 						{table_copy.no_match(noun)}
@@ -353,15 +252,15 @@
 		{/each}
 	</Table.Body>
 </Table.Root>
-{#if all > list_page_sizes[0]}
+{#if list.all > list_page_sizes[0]}
 	<TablePages
-		{page}
-		pages={last_page + 1}
-		page_size={query.page_size}
-		{total}
+		page={list.page}
+		pages={list.last_page + 1}
+		page_size={list.query.page_size}
+		total={list.total}
 		{noun}
-		onpage={(next) => change({ page: next })}
-		onsize={(size) => change({ page_size: size, page: 0 })}
+		onpage={(next) => list.change({ page: next })}
+		onsize={(size) => list.change({ page_size: size, page: 0 })}
 	/>
 {/if}
 

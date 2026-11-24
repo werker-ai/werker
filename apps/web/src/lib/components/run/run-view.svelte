@@ -1,17 +1,19 @@
 <script lang="ts">
-	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunTrace from '#lib/components/observability/run-trace.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import PlanCard from '#lib/components/run/plan-card.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import RunAudit from '#lib/components/run/run-audit.svelte';
-	import RunDuration from '#lib/components/run/run-duration.svelte';
+	import RunDetailsCard from '#lib/components/run/run-details-card.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunInstructions from '#lib/components/run/run-instructions.svelte';
 	import RunResults from '#lib/components/run/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
-	import RunUsage from '#lib/components/run/run-usage.svelte';
+	import {
+		RunStream,
+		stopped,
+	} from '#lib/components/run/run-stream.svelte.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -29,10 +31,8 @@
 		type RunPermissions,
 	} from '#lib/run-actions.js';
 	import { plan_report, run_plan } from '#lib/run-steps.js';
-	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
 	import type {
 		RunDetail,
-		RunEvent,
 		RunOutcome,
 		WorkflowInput,
 	} from '@werkerai/domain';
@@ -72,33 +72,18 @@
 		if (view === 'trace') void get_run_trace(run.id).refresh();
 	};
 
-	let events = $state<RunEvent[]>([]);
-	let live = $state<RunOutcome | undefined>();
-	const current = $derived<RunOutcome>(live ?? run);
-
-	// Stopped: done, failed, or waiting for an answer.
-	const stopped = (status: RunOutcome['status']) =>
-		status === 'done' ||
-		status === 'failed' ||
-		status === 'cancelled' ||
-		status === 'needs_input';
-
+	const stream = new RunStream(() => run, refresh_trace);
+	const current = $derived<RunOutcome>(stream.live ?? run);
 	const finished = $derived(stopped(current.status));
-
-	// Bumped after an answer, to follow the run again from the start.
-	let stream = $state(0);
-
-	// Refresh a generated definition once, including after reconnects.
-	let definition_seen: string | null = null;
-	const plan = $derived(run_plan(events, current.status));
+	const plan = $derived(run_plan(stream.events, current.status));
 
 	// Creation's own lines belong to the creation page (/new/[id]).
 	const activity = $derived(
-		events.filter((event) => event.data?.type !== 'creation'),
+		stream.events.filter((event) => event.data?.type !== 'creation'),
 	);
 
 	// What the generated plan asked of the platform, once it is saved.
-	const report = $derived(plan_report(events));
+	const report = $derived(plan_report(stream.events));
 
 	// The run's steps with their agents, and how far each got.
 	const canvas_steps = $derived(
@@ -113,54 +98,6 @@
 					?.state ?? 'pending',
 		})),
 	);
-
-	// Follows the run's event stream while the page is mounted; the
-	// attachment reruns when the run changes and closes the stream on
-	// teardown.
-	const follow_run = (_node: HTMLElement) => {
-		void stream;
-		const id = run.id;
-		const source = new EventSource(`/runs/${id}/events`);
-		source.addEventListener('run-event', (message) => {
-			const event: RunEvent = JSON.parse(message.data);
-
-			if (events.some((e) => e.id === event.id)) return;
-			events.push(event);
-
-			// Generation has just saved the steps and their agents. Only
-			// while they are missing: a replayed event must not refetch.
-			if (
-				event.data?.type === 'generated' &&
-				run.is_generating &&
-				definition_seen !== id
-			) {
-				definition_seen = id;
-				void get_run_workflow(id).refresh();
-				void get_run(id).refresh();
-			}
-		});
-		source.addEventListener('run-trace', refresh_trace);
-		source.addEventListener('run-status', (message) => {
-			live = JSON.parse(message.data);
-
-			if (live && stopped(live.status)) refresh_trace();
-
-			if (
-				live &&
-				live.status !== 'needs_input' &&
-				stopped(live.status)
-			)
-				source.close();
-		});
-
-		return () => source.close();
-	};
-
-	const date_time = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 </script>
 
 <svelte:head>
@@ -169,7 +106,7 @@
 
 <div
 	class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6"
-	{@attach follow_run}
+	{@attach stream.follow}
 >
 	<header class="flex flex-wrap items-start justify-between gap-4">
 		<div class="grid max-w-3xl min-w-0 flex-1 basis-80 gap-2">
@@ -221,7 +158,7 @@
 			{permissions}
 			archived={run.archived_at !== null}
 			onstopped={() => {
-				live = {
+				stream.live = {
 					...current,
 					status: 'cancelled',
 					finished_at: new Date().toISOString(),
@@ -268,12 +205,7 @@
 							needs={current.needs}
 							resumes={current.resumes}
 							setup={current.setup}
-							onanswered={() => {
-								events = [];
-								live = undefined;
-								void get_run(run.id).refresh();
-								stream++;
-							}}
+							onanswered={() => stream.restart()}
 						/>
 					{/if}
 					{#if finished}
@@ -338,57 +270,7 @@
 						<PlanCard plan={report.plan} saved={report.saved} />
 					{/if}
 
-					<Card.Root class="gap-3 py-4">
-						<Card.Header class="px-4">
-							<Card.Title class="text-sm">
-								{runs_copy.details}
-							</Card.Title>
-						</Card.Header>
-						<Card.Content class="px-4">
-							<dl
-								class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm"
-							>
-								<dt class="text-muted-foreground">
-									{runs_copy.model}
-								</dt>
-								<dd class="truncate font-mono text-xs">
-									{run.model_id}
-								</dd>
-								<dt class="text-muted-foreground">
-									{runs_copy.attempts}
-								</dt>
-								<dd class="tabular-nums">{run.attempts}</dd>
-								<dt class="text-muted-foreground">
-									{runs_copy.queued}
-								</dt>
-								<dd>{date_time(run.queued_at)}</dd>
-								<dt class="text-muted-foreground">
-									{runs_copy.duration}
-								</dt>
-								<dd>
-									<RunDuration
-										run={current}
-										fallback={current.started_at
-											? '—'
-											: runs_copy.not_started}
-									/>
-								</dd>
-								{#if finished}
-									<RunUsage run_id={run.id} />
-								{/if}
-								<dt class="text-muted-foreground">{runs_copy.id}</dt>
-								<dd class="flex min-w-0 items-center gap-1">
-									<span class="truncate font-mono text-xs">
-										{run.id}
-									</span>
-									<CopyButton
-										value={run.id}
-										label={runs_copy.copy_id}
-									/>
-								</dd>
-							</dl>
-						</Card.Content>
-					</Card.Root>
+					<RunDetailsCard {run} {current} {finished} />
 				</aside>
 			</div>
 		</Tabs.Content>

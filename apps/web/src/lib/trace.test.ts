@@ -10,6 +10,7 @@ import {
 	bar_position,
 	failed_spans,
 	find_span,
+	is_open,
 	run_of,
 	trace_rows,
 } from './trace.ts';
@@ -81,6 +82,75 @@ test('a span is found, with its run, and placed on the run’s axis', () => {
 		left: 25,
 		width: 12.5,
 	});
+});
+
+test('a step left alone is open when it is worth reading first', () => {
+	const runs = ['latest', 'second', 'third', 'oldest'].map((id) =>
+		span(id, { kind: 'run' }),
+	);
+
+	const untouched = {
+		overrides: new Map<string, boolean>(),
+		all_open: null,
+		runs,
+		selected_run_id: null,
+	};
+
+	// The latest step, and no other.
+	expect(runs.map((item) => is_open(item, untouched))).toEqual([
+		true,
+		false,
+		false,
+		false,
+	]);
+	// The step holding the selected span.
+	expect(
+		is_open(runs[2]!, { ...untouched, selected_run_id: 'third' }),
+	).toBe(true);
+	// A step with a failure anywhere under it.
+	expect(is_open(run, { ...untouched, runs: [...runs, run] })).toBe(
+		true,
+	);
+	// Every step, when there are three or fewer.
+	expect(
+		runs
+			.slice(1)
+			.map((item) =>
+				is_open(item, { ...untouched, runs: runs.slice(1) }),
+			),
+	).toEqual([true, true, true]);
+});
+
+test('expand all or collapse all wins over the default, and the reader’s own choice wins over both', () => {
+	const runs = ['latest', 'second', 'third', 'oldest'].map((id) =>
+		span(id, { kind: 'run' }),
+	);
+
+	const state = {
+		overrides: new Map<string, boolean>(),
+		all_open: null,
+		runs,
+		selected_run_id: null,
+	};
+
+	expect(is_open(runs[0]!, { ...state, all_open: false })).toBe(
+		false,
+	);
+	expect(is_open(runs[3]!, { ...state, all_open: true })).toBe(true);
+	expect(
+		is_open(runs[3]!, {
+			...state,
+			all_open: true,
+			overrides: new Map([['oldest', false]]),
+		}),
+	).toBe(false);
+	expect(
+		is_open(runs[3]!, {
+			...state,
+			all_open: false,
+			overrides: new Map([['oldest', true]]),
+		}),
+	).toBe(true);
 });
 
 test('numbers read as in the ported views', () => {

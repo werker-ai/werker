@@ -1,31 +1,25 @@
 <!-- Ported from my-pi's pi-observability (views/session/trace-tab.svelte). A run there is one prompt; here it is one step's conversation. -->
 <script lang="ts">
 	import SpanSheet from '#lib/components/observability/span-sheet.svelte';
+	import TraceSpanRow from '#lib/components/observability/trace-span-row.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { slide_open, trace_enter } from '#lib/motion.js';
+	import { clock, duration } from '#lib/observability-format.js';
 	import {
-		clock,
-		duration,
-		tool_label,
-	} from '#lib/observability-format.js';
-	import {
-		bar_position,
 		contains_failure,
 		failed_spans,
 		find_span,
+		is_open as run_is_open,
 		run_of,
 		trace_rows,
 	} from '#lib/trace.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
-	import BotIcon from '@lucide/svelte/icons/bot';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import RepeatIcon from '@lucide/svelte/icons/repeat';
-	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { RunTimeline, TimelineSpan } from '@werkerai/domain';
 	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
@@ -72,16 +66,13 @@
 
 	// Open the steps worth reading first: all when there are few, else
 	// the latest, those with failures, and the selected span's step.
-	function is_open(run: TimelineSpan): boolean {
-		return (
-			run_overrides.get(run.id) ??
-			all_open ??
-			(runs.length <= 3 ||
-				run.id === runs[0]?.id ||
-				run.id === selected_run_id ||
-				contains_failure(run))
-		);
-	}
+	const is_open = (run: TimelineSpan) =>
+		run_is_open(run, {
+			overrides: run_overrides,
+			all_open,
+			runs,
+			selected_run_id,
+		});
 
 	const any_open = $derived(runs.some(is_open));
 
@@ -128,17 +119,6 @@
 	function failure_count(span: TimelineSpan): number {
 		return failed_spans([span]).length;
 	}
-
-	function label(span: TimelineSpan): string {
-		return span.kind === 'tool' ? tool_label(span.name) : span.name;
-	}
-
-	const bar_classes = {
-		run: 'bg-muted-foreground/25',
-		turn: 'bg-muted-foreground/20',
-		model: 'bg-chart-1',
-		tool: 'bg-chart-2',
-	} as const;
 
 	const ticks = [0, 25, 50, 75, 100];
 
@@ -280,118 +260,18 @@
 								</div>
 								<ul>
 									{#each trace_rows(run, failures_only) as { span, depth } (span.id)}
-										{@const position = bar_position(span, run)}
 										<li
 											id={row_dom_id(span.id)}
 											{@attach scroll_if_arrival(span.id)}
 											transition:slide_open
 										>
-											<button
-												type="button"
-												class={[
-													'grid w-full grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)] items-center text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
-													selected_id === span.id && 'bg-muted',
-												]}
-												aria-label={copy.span_label(
-													span.kind,
-													label(span),
-													duration(span.duration_ms),
-													span.error,
-												)}
-												onclick={() => on_select(span.id)}
-											>
-												<span
-													class="flex min-w-0 items-center gap-1.5 py-1 pr-2 text-xs"
-													style:padding-left="{0.75 + depth * 0.9}rem"
-												>
-													{#if span.error}
-														<CircleAlertIcon
-															class="size-3.5 shrink-0 text-destructive"
-														/>
-													{:else if span.kind === 'model'}
-														<BotIcon
-															class="size-3.5 shrink-0 text-muted-foreground"
-														/>
-													{:else if span.kind === 'tool'}
-														<WrenchIcon
-															class="size-3.5 shrink-0 text-muted-foreground"
-														/>
-													{:else}
-														<RepeatIcon
-															class="size-3.5 shrink-0 text-muted-foreground"
-														/>
-													{/if}
-													<span
-														class={[
-															span.detail && span.kind === 'tool'
-																? 'max-w-[60%] shrink-0 truncate'
-																: 'truncate',
-															span.kind === 'turn' && 'font-medium',
-															span.kind === 'tool' && 'font-mono',
-															span.error && 'text-destructive',
-														]}
-													>
-														{label(span)}
-													</span>
-													{#if span.interrupted}
-														<Badge
-															variant="secondary"
-															class="text-[10px]"
-														>
-															{copy.interrupted}
-														</Badge>
-													{/if}
-													{#if span.detail && span.kind === 'tool'}
-														<span
-															class="truncate font-mono text-muted-foreground"
-														>
-															{span.detail}
-														</span>
-													{/if}
-												</span>
-												<span class="relative h-7 border-l">
-													<span
-														class={[
-															'absolute top-1.5 h-4 min-w-0.5 rounded-sm',
-															bar_classes[span.kind],
-															span.error &&
-																'ring-2 ring-destructive ring-offset-1 ring-offset-background',
-															span.open && 'opacity-60',
-														]}
-														style:left="{position.left}%"
-														style:width="{position.width}%"
-													></span>
-													<!-- Duration sits after the bar; before it when the bar
-														ends near the right edge; inside it when the bar fills
-														the row. -->
-													{#if position.left + position.width > 88 && position.left <= 12}
-														<span
-															class="absolute top-1.5 rounded-sm bg-background/80 px-1 text-[11px] leading-4 text-foreground tabular-nums"
-															style:right="calc({100 -
-																position.left -
-																position.width}% + 0.25rem)"
-														>
-															{duration(span.duration_ms)}
-														</span>
-													{:else if position.left + position.width > 88}
-														<span
-															class="absolute top-1.5 text-[11px] leading-4 text-muted-foreground tabular-nums"
-															style:right="calc({100 - position.left}%
-															+ 0.375rem)"
-														>
-															{duration(span.duration_ms)}
-														</span>
-													{:else}
-														<span
-															class="absolute top-1.5 text-[11px] leading-4 text-muted-foreground tabular-nums"
-															style:left="calc({position.left +
-																position.width}% + 0.375rem)"
-														>
-															{duration(span.duration_ms)}
-														</span>
-													{/if}
-												</span>
-											</button>
+											<TraceSpanRow
+												{span}
+												{depth}
+												{run}
+												selected={selected_id === span.id}
+												onselect={() => on_select(span.id)}
+											/>
 										</li>
 									{/each}
 								</ul>

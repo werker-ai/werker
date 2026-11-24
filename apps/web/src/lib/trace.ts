@@ -47,6 +47,34 @@ export function trace_rows(
 	return rows;
 }
 
+/** What decides whether a step's rows are showing. */
+export type OpenRuns = {
+	/** Steps the reader opened or closed; these win. */
+	readonly overrides: ReadonlyMap<string, boolean>;
+	/** Expand all or collapse all, once chosen; null until then. */
+	readonly all_open: boolean | null;
+	/** Every step, latest first. */
+	readonly runs: readonly TimelineSpan[];
+	/** The step holding the selected span, if one is selected. */
+	readonly selected_run_id: string | null;
+};
+
+/**
+ * Whether a step is open. Left alone, the steps worth reading first
+ * are: all when there are few, else the latest, those with failures,
+ * and the selected span's step.
+ */
+export function is_open(run: TimelineSpan, state: OpenRuns): boolean {
+	return (
+		state.overrides.get(run.id) ??
+		state.all_open ??
+		(state.runs.length <= 3 ||
+			run.id === state.runs[0]?.id ||
+			run.id === state.selected_run_id ||
+			contains_failure(run))
+	);
+}
+
 /** The run that contains a span id, if any. */
 export function run_of(
 	runs: readonly TimelineSpan[],

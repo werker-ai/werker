@@ -1,8 +1,6 @@
 <script lang="ts">
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Command from '#lib/components/ui/command/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -10,18 +8,24 @@
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { agent_tone } from '#lib/workflow-canvas.js';
-	import {
-		create_agent,
-		save_workflow,
-	} from '#lib/workflows.remote.js';
+	import { save_workflow } from '#lib/workflows.remote.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import BotIcon from '@lucide/svelte/icons/bot';
-	import PlusIcon from '@lucide/svelte/icons/plus';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import type { AgentSummary, Workflow } from '@werkerai/domain';
 	import type { Snippet } from 'svelte';
+	import AgentPicker from './agent-picker.svelte';
+	import NewAgentDialog from './new-agent-dialog.svelte';
 	import WorkflowCanvas from './workflow-canvas.svelte';
+	import {
+		draft_changed,
+		draft_from_saved,
+		move_step,
+		remove_step,
+		save_payload,
+		step_for,
+	} from './workflow-draft.js';
 
 	type Props = {
 		workflow: Workflow;
@@ -34,55 +38,17 @@
 
 	let { workflow, agents, run, fill = false }: Props = $props();
 
-	type DraftStep = {
-		key: string;
-		name: string;
-		agent_id: string;
-		instructions: string;
-	};
-
-	const from_saved = (saved: Workflow) => ({
-		name: saved.name,
-		description: saved.description,
-		steps: saved.steps.map((step): DraftStep => ({
-			key: crypto.randomUUID(),
-			name: step.name,
-			agent_id: step.agent_id,
-			instructions: step.instructions,
-		})),
-	});
-
 	// The editor is keyed by workflow ID, so the draft starts from the
 	// saved workflow once and is replaced only by discarding.
 	// svelte-ignore state_referenced_locally
-	let draft = $state(from_saved(workflow));
+	let draft = $state(draft_from_saved(workflow));
 	let selected = $state<string | null>(null);
 	let picking = $state(false);
 	let creating = $state(false);
-	let new_agent = $state({ name: '', instructions: '' });
 	let problem = $state<string | null>(null);
 	let saving = $state(false);
 
-	const comparable = (value: {
-		name: string;
-		description: string;
-		steps: readonly {
-			name: string;
-			agent_id: string;
-			instructions: string;
-		}[];
-	}) =>
-		JSON.stringify([
-			value.name,
-			value.description,
-			value.steps.map((step) => [
-				step.name,
-				step.agent_id,
-				step.instructions,
-			]),
-		]);
-
-	const dirty = $derived(comparable(draft) !== comparable(workflow));
+	const dirty = $derived(draft_changed(draft, workflow));
 
 	const agent_names = $derived(
 		new Map([
@@ -109,12 +75,7 @@
 	const current = $derived(draft.steps[selected_index]);
 
 	function add_step(agent: { id: string; name: string }) {
-		const step: DraftStep = {
-			key: crypto.randomUUID(),
-			name: agent.name,
-			agent_id: agent.id,
-			instructions: '',
-		};
+		const step = step_for(agent);
 
 		draft.steps.push(step);
 		selected = step.key;
@@ -122,17 +83,16 @@
 	}
 
 	function move(offset: -1 | 1) {
-		const from = selected_index;
-		const to = from + offset;
-
-		if (from < 0 || to < 0 || to >= draft.steps.length) return;
-		const [step] = draft.steps.splice(from, 1);
-		draft.steps.splice(to, 0, step!);
+		draft.steps = move_step(
+			draft.steps,
+			selected_index,
+			selected_index + offset,
+		);
 	}
 
 	function remove() {
 		if (selected_index < 0) return;
-		draft.steps.splice(selected_index, 1);
+		draft.steps = remove_step(draft.steps, selected_index);
 		selected = null;
 	}
 
@@ -141,36 +101,11 @@
 		problem = null;
 
 		try {
-			await save_workflow({
-				workflow_id: workflow.id,
-				name: draft.name,
-				description: draft.description,
-				steps: draft.steps.map(
-					({ name, agent_id, instructions }) => ({
-						name,
-						agent_id,
-						instructions,
-					}),
-				),
-			});
+			await save_workflow(save_payload(workflow.id, draft));
 		} catch (failure) {
 			problem = failure_message(failure);
 		} finally {
 			saving = false;
-		}
-	}
-
-	async function create_and_add(event: SubmitEvent) {
-		event.preventDefault();
-		problem = null;
-
-		try {
-			const agent = await create_agent(new_agent);
-			new_agent = { name: '', instructions: '' };
-			creating = false;
-			add_step(agent);
-		} catch (failure) {
-			problem = failure_message(failure);
 		}
 	}
 </script>
@@ -205,7 +140,7 @@
 					variant="ghost"
 					size="sm"
 					onclick={() => {
-						draft = from_saved(workflow);
+						draft = draft_from_saved(workflow);
 						selected = null;
 						problem = null;
 					}}
@@ -241,8 +176,7 @@
 				onselect={(key) => (selected = key)}
 				onadd={() => (picking = true)}
 				onmove={(from, to) => {
-					const [step] = draft.steps.splice(from, 1);
-					draft.steps.splice(to, 0, step!);
+					draft.steps = move_step(draft.steps, from, to);
 				}}
 			/>
 		</div>
@@ -343,93 +277,15 @@
 	</div>
 </div>
 
-<Command.Dialog
+<AgentPicker
 	bind:open={picking}
-	title={workflows_copy.choose_agent}
-	description={workflows_copy.choose_agent_description}
->
-	<Command.Input placeholder={workflows_copy.search_agents} />
-	<Command.List>
-		<Command.Empty>{workflows_copy.no_agents}</Command.Empty>
-		<Command.Group heading={workflows_copy.my_agents}>
-			{#each agents as agent (agent.id)}
-				<Command.Item
-					value={`${agent.name} ${agent.id}`}
-					onSelect={() => add_step(agent)}
-				>
-					<span
-						class="flex size-6 shrink-0 items-center justify-center rounded-md {agent_tone(
-							agent.name,
-						)}"
-					>
-						<BotIcon class="size-3.5!" />
-					</span>
-					<span class="truncate">{agent.name}</span>
-				</Command.Item>
-			{/each}
-		</Command.Group>
-		<Command.Separator />
-		<Command.Group forceMount>
-			<Command.Item
-				forceMount
-				onSelect={() => {
-					picking = false;
-					creating = true;
-				}}
-			>
-				<PlusIcon />
-				{workflows_copy.new_agent}
-			</Command.Item>
-		</Command.Group>
-	</Command.List>
-</Command.Dialog>
+	{agents}
+	onpick={add_step}
+	oncreate={() => (creating = true)}
+/>
 
-<Dialog.Root bind:open={creating}>
-	<Dialog.Content>
-		<form class="grid gap-4" onsubmit={create_and_add}>
-			<Dialog.Header>
-				<Dialog.Title>{workflows_copy.new_agent}</Dialog.Title>
-				<Dialog.Description>
-					{workflows_copy.new_agent_description}
-				</Dialog.Description>
-			</Dialog.Header>
-			<Field.Group>
-				<Field.Field>
-					<Field.Label for="new-agent-name">
-						{workflows_copy.agent_name}
-					</Field.Label>
-					<Input id="new-agent-name" bind:value={new_agent.name} />
-				</Field.Field>
-				<Field.Field>
-					<Field.Label for="new-agent-instructions">
-						{workflows_copy.agent_instructions}
-					</Field.Label>
-					<Textarea
-						id="new-agent-instructions"
-						rows={5}
-						bind:value={new_agent.instructions}
-					/>
-				</Field.Field>
-			</Field.Group>
-			<Dialog.Footer>
-				<Button
-					type="button"
-					variant="ghost"
-					onclick={() => (creating = false)}
-				>
-					{workflows_copy.cancel}
-				</Button>
-				<Button
-					type="submit"
-					disabled={!new_agent.name.trim() ||
-						!new_agent.instructions.trim() ||
-						create_agent.pending > 0}
-				>
-					{create_agent.pending > 0
-						? workflows_copy.creating_agent
-						: workflows_copy.create_agent}
-				</Button>
-			</Dialog.Footer>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
+<NewAgentDialog
+	bind:open={creating}
+	bind:problem
+	oncreated={add_step}
+/>
