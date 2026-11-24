@@ -65,8 +65,9 @@
 
 	let view = $state(untrack(() => initial_view));
 
-	// The trace is written when a step ends and when the run stops: read
-	// it again then.
+	// The worker writes the trace as each turn and tool call ends, and
+	// the stream says so (`run-trace`): read it again then, and when the
+	// run stops.
 	const refresh_trace = () => {
 		if (view === 'trace') void get_run_trace(run.id).refresh();
 	};
@@ -138,8 +139,11 @@
 				void get_run(id).refresh();
 			}
 		});
+		source.addEventListener('run-trace', refresh_trace);
 		source.addEventListener('run-status', (message) => {
 			live = JSON.parse(message.data);
+
+			if (live && stopped(live.status)) refresh_trace();
 
 			if (
 				live &&

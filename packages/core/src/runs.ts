@@ -23,6 +23,7 @@ import {
 	read_run_overview,
 	read_usage_overview,
 	run_events_channel,
+	run_spans_channel,
 	tenant_id_by_name,
 	tenant_runs_channel,
 	workflow_snapshot,
@@ -391,6 +392,20 @@ export function watch_run(
 	wake: () => void,
 ) {
 	return db.listen(run_events_channel, (payload) => {
+		if (payload === undefined || payload === run_id) wake();
+	});
+}
+
+/**
+ * Calls `wake` when the run's trace is written again (as a step's
+ * turns end, and when the run stops), and after a reconnect.
+ */
+export function watch_run_trace(
+	db: Database,
+	run_id: string,
+	wake: () => void,
+) {
+	return db.listen(run_spans_channel, (payload) => {
 		if (payload === undefined || payload === run_id) wake();
 	});
 }

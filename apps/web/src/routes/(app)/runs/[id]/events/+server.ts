@@ -5,6 +5,7 @@ import {
 	is_finished,
 	read_run_events,
 	watch_run,
+	watch_run_trace,
 } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 
@@ -15,6 +16,8 @@ const heartbeat_ms = 15_000;
  * Server-sent events for one run: stored events after `?after=`, then
  * new ones as they are published. Notifications only wake the stream;
  * every send comes from a query under the tenant's row-level security.
+ * `run-trace` carries nothing: it says the run's trace was written
+ * again, and the page reads it through its own query.
  */
 export const GET: RequestHandler = async (event) => {
 	const { params, url, request } = event;
@@ -116,6 +119,12 @@ export const GET: RequestHandler = async (event) => {
 				() => void pump(),
 			);
 
+			const unsubscribe_trace = await watch_run_trace(
+				db,
+				params.id,
+				() => write('event: run-trace\ndata: {}\n\n'),
+			);
+
 			const poll = setInterval(() => void pump(), fallback_poll_ms);
 
 			const heartbeat = setInterval(
@@ -127,6 +136,7 @@ export const GET: RequestHandler = async (event) => {
 				if (closed) return;
 				closed = true;
 				unsubscribe();
+				unsubscribe_trace();
 				clearInterval(poll);
 				clearInterval(heartbeat);
 

@@ -196,6 +196,7 @@ export {
 	read_spend,
 	read_stats_totals,
 	read_tool_stats,
+	run_spans_channel,
 	save_run_spans,
 	write_prices,
 	type RunSpend,

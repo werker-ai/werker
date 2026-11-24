@@ -3,8 +3,15 @@
 	import type { RunDetail } from '@werkerai/domain';
 	import RunView from './run-view.svelte';
 
-	let { first, second }: { first: RunDetail; second: RunDetail } =
-		$props();
+	let {
+		first,
+		second,
+		view = 'activity',
+	}: {
+		first: RunDetail;
+		second: RunDetail;
+		view?: 'activity' | 'trace';
+	} = $props();
 
 	let next = $state(false);
 
@@ -23,6 +30,7 @@
 	<RunView
 		{run}
 		snapshot={null}
+		{view}
 		permissions={{
 			stop: false,
 			archive: false,

@@ -5,8 +5,8 @@ import {
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import {
 	createRegistry,
-	type ConversationId,
 	Harness,
+	type ConversationId,
 	type EntryRecord,
 } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
@@ -107,6 +107,9 @@ const with_segment = v.object({ segment: v.number() });
 const lease = '30 seconds';
 const lease_renew_ms = 10_000;
 const fallback_poll_ms = 30_000;
+
+/** How often a running conversation's spans are written. */
+const live_spans_ms = 2_000;
 
 /** How often a worker looks for sandboxes left behind. */
 const sweep_ms = 10 * 60_000;
@@ -961,20 +964,30 @@ async function execute(
 			only?: ConversationId,
 		) => Promise<void> = async () => {};
 
+		// Conversations taking turns now. Their spans are written while
+		// they run, so an open trace follows the run.
+		const running = new Set<ConversationId>();
+
 		// A factory member's turn runs as a workflow step in its room.
 		const step_kind = room ? 'factory_turn' : 'step';
 
 		const workflow = workflow_extension({
 			spans: {
-				conversation: (id, place) =>
+				conversation: (id, place) => {
 					places.set(id, {
 						kind:
 							place.kind === 'generation' ? 'generation' : step_kind,
 						step_resume: run.resumes,
 						step_position:
 							place.kind === 'step' ? place.position : null,
-					}),
-				ended: (id) => save_spans(id),
+					});
+					running.add(id);
+				},
+				ended: (id) => {
+					running.delete(id);
+
+					return save_spans(id);
+				},
 			},
 			room: room
 				? {
@@ -1162,18 +1175,44 @@ async function execute(
 		);
 
 		harness_ref = harness;
-		save_spans = async (only) => {
-			try {
-				await save_run_spans(
-					db,
-					tenant_id,
-					run_id,
-					await read_spans(storage, place_of, only),
-				);
-			} catch (error) {
-				log(run_id, `trace write failed: ${String(error)}`);
-			}
+		// One write at a time, so an older read never lands on a newer one.
+		let saving: Promise<void> = Promise.resolve();
+		// What each running conversation last wrote, to skip a write that
+		// would change nothing.
+		const written = new Map<ConversationId, string>();
+
+		save_spans = (only) => {
+			saving = saving.then(async () => {
+				try {
+					const spans = await read_spans(storage, place_of, only);
+
+					if (only !== undefined) {
+						const next = JSON.stringify(spans);
+
+						if (written.get(only) === next) return;
+						written.set(only, next);
+					}
+
+					await save_run_spans(db, tenant_id, run_id, spans);
+				} catch (error) {
+					log(run_id, `trace write failed: ${String(error)}`);
+				}
+			});
+
+			return saving;
 		};
+
+		let following = false;
+
+		const follow_spans = setInterval(() => {
+			if (following) return;
+			following = true;
+			void Promise.all(
+				[...running].map((id) => save_spans(id)),
+			).finally(() => {
+				following = false;
+			});
+		}, live_spans_ms);
 
 		save_usage = async () => {
 			// The whole run's spans too: whatever no step's end wrote.
@@ -1201,6 +1240,9 @@ async function execute(
 			abort_task = async () => {
 				await root.abort(BACKGROUND_CONTEXT);
 			};
+
+			// A run without a workflow takes its turns in the root.
+			if (!run.workflow && !run.generate) running.add(root.id);
 
 			if (context.abortSignal?.aborted) {
 				if (stopped_by_user) abort_durably();
@@ -1366,6 +1408,7 @@ async function execute(
 				await finish('failed', `failed: ${reason}`, null, reason);
 			}
 		} finally {
+			clearInterval(follow_spans);
 			await stopping;
 			// A stopped or interrupted run spent something too.
 			await save_usage();

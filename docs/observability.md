@@ -245,10 +245,18 @@ conversations (`read_spans`, `spans_of` in
 `packages/runtime/src/spans.ts`) and writes them (`save_run_spans` in
 `packages/db/src/spans.ts`).
 
-- **When:** a step's conversation once its turns end (the `spans` hook
-  in `packages/runtime/src/workflow.ts`), and all the run's
-  conversations whenever usage is saved: when it finishes, fails, is
-  stopped or waits for input.
+- **When:** a conversation taking turns (generation, a step, or a run
+  without a workflow) every 2 seconds while it runs, when its spans
+  changed (`follow_spans` in `packages/runtime/src/worker.ts`); a
+  step's conversation once its turns end (the `spans` hook in
+  `packages/runtime/src/workflow.ts`); and all the run's conversations
+  whenever usage is saved: when it finishes, fails, is stopped or
+  waits for input. A turn or tool call is written once it has ended,
+  not while it is in progress.
+- **Told to the page:** each write notifies the `run_spans` channel
+  with the run's ID; the run's event stream
+  (`apps/web/src/routes/(app)/runs/[id]/events/+server.ts`) passes it
+  on as an empty `run-trace` event.
 - **Written once:** keyed on run, conversation and span
   (`turn:<entry>:<message>`, `tool:<call id>`,
   `nested:<parent call id>:<call id>`), so writing again after a
@@ -290,8 +298,9 @@ built from stored rows by `packages/rules/src/trace.ts`.
   turn's time went, and the Trace, Turns, Tools and Context tabs, with
   "Failures only", "Next failure" and the span drawer. Each step is
   one collapsible run in the trace. `?tab=trace&span=<id>` opens a
-  span. The trace is read again when a step ends and when the run
-  stops.
+  span. While the Trace tab is open the trace is read again on each
+  `run-trace` event and when the run stops (`refresh_trace` in
+  `run-view.svelte`). Not yet looked at in a browser with a real run.
 - **Observability** (`/observability`, needs `view:run`): Overview
   (tiles with model latency p50 and p95, cost and turns per day,
   slowest tools, recent runs), Runs (search, workflow or agent

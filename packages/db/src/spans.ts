@@ -13,13 +13,17 @@ import {
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
 
+/** Channel notified with a run ID each time its spans are saved. */
+export const run_spans_channel = 'run_spans';
+
 /** Rows per insert, to keep one statement's parameters small. */
 const batch = 500;
 
 /**
  * Saves a run's spans. Keyed on the run, the conversation and the
  * span, so writing the same spans again (after a resume or a restart)
- * replaces them instead of adding to them.
+ * replaces them instead of adding to them. Tells whoever watches the
+ * run's trace, once the rows are committed.
  */
 export function save_run_spans(
 	db: Db,
@@ -95,6 +99,11 @@ export function save_run_spans(
 				],
 			);
 		}
+
+		await client.query('SELECT pg_notify($1, $2)', [
+			run_spans_channel,
+			run_id,
+		]);
 	});
 }
 

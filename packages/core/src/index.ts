@@ -120,6 +120,7 @@ export {
 	resolve_tenant,
 	restore_run,
 	watch_run,
+	watch_run_trace,
 	type Database,
 } from './runs.ts';
 

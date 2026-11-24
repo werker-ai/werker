@@ -7,6 +7,7 @@ import Fixture from './run-view.test-fixture.svelte';
 const mocks = vi.hoisted(() => ({
 	refresh_run: vi.fn(),
 	refresh_workflow: vi.fn(),
+	refresh_trace: vi.fn(),
 }));
 
 vi.mock('#lib/runs.remote.js', () => ({
@@ -22,8 +23,14 @@ vi.mock('#lib/runs.remote.js', () => ({
 }));
 
 vi.mock('#lib/observability.remote.js', () => ({
-	get_run_trace: vi.fn(() => ({ refresh: vi.fn() })),
+	get_run_trace: vi.fn(() => ({ refresh: mocks.refresh_trace })),
 }));
+
+// The trace itself is not under test here, only when it is read again.
+vi.mock(
+	'#lib/components/observability/run-trace.svelte',
+	() => import('./run-trace.test-fixture.svelte'),
+);
 
 const sources: TestEventSource[] = [];
 
@@ -37,7 +44,8 @@ class TestEventSource extends EventTarget {
 		kind: string,
 		data:
 			| RunEvent
-			| Pick<RunDetail, 'status' | 'result' | 'error' | 'needs'>,
+			| Pick<RunDetail, 'status' | 'result' | 'error' | 'needs'>
+			| Record<string, never>,
 	) {
 		this.dispatchEvent(
 			new MessageEvent(kind, { data: JSON.stringify(data) }),
@@ -189,4 +197,35 @@ test('generation refreshes its pending definition only once', async () => {
 		});
 	expect(mocks.refresh_run).toHaveBeenCalledOnce();
 	expect(mocks.refresh_workflow).toHaveBeenCalledOnce();
+});
+
+test('reads the trace again when the stream says it was written', async () => {
+	await render(Fixture, {
+		first: { ...second, id: 'first' },
+		second,
+		view: 'trace',
+	});
+	await vi.waitFor(() => expect(sources).toHaveLength(1));
+
+	sources[0].emit('run-trace', {});
+	expect(mocks.refresh_trace).toHaveBeenCalledOnce();
+
+	sources[0].emit('run-status', {
+		status: 'done',
+		result: 'Done',
+		error: null,
+		needs: null,
+	});
+	expect(mocks.refresh_trace).toHaveBeenCalledTimes(2);
+});
+
+test('leaves the trace alone while the Activity tab is open', async () => {
+	await render(Fixture, {
+		first: { ...second, id: 'first' },
+		second,
+	});
+	await vi.waitFor(() => expect(sources).toHaveLength(1));
+
+	sources[0].emit('run-trace', {});
+	expect(mocks.refresh_trace).not.toHaveBeenCalled();
 });
