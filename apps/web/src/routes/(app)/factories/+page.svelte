@@ -21,6 +21,7 @@
 	} from '#lib/runs.remote.js';
 	import { get_agents } from '#lib/workflows.remote.js';
 	import { goto } from '$app/navigation';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import FactoryIcon from '@lucide/svelte/icons/factory';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
@@ -76,6 +77,7 @@
 	const row_actions = (factory: Factory): RowAction[] => [
 		{
 			label: factories_copy.open,
+			icon: ArrowUpRightIcon,
 			run: () => goto(`/factories/${factory.id}`),
 		},
 	];

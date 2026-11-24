@@ -5,13 +5,21 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import {
+		can_archive_run,
 		can_rerun_run,
 		can_stop_run,
 		run_edit_href,
 		type RunPermissions,
 	} from '#lib/run-actions.js';
-	import { cancel_run, rerun_run } from '#lib/runs.remote.js';
+	import {
+		archive_runs,
+		cancel_run,
+		rerun_run,
+		restore_run,
+	} from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
+	import ArchiveIcon from '@lucide/svelte/icons/archive';
+	import ArchiveRestoreIcon from '@lucide/svelte/icons/archive-restore';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import SquareIcon from '@lucide/svelte/icons/square';
@@ -20,19 +28,24 @@
 	let {
 		run,
 		permissions,
+		archived = false,
 		onstopped,
 	}: {
 		run: RunSummary;
 		permissions: RunPermissions;
+		/** The run is archived: it offers Restore in place of Archive. */
+		archived?: boolean;
 		onstopped: () => void;
 	} = $props();
 
-	let pending = $state<'stop' | 'rerun' | null>(null);
+	type Action = 'stop' | 'rerun' | 'archive' | 'restore';
+
+	let pending = $state<Action | null>(null);
 	let failure = $state('');
 	let confirming = $state<RowAction | undefined>();
 	const edit_href = $derived(run_edit_href(run));
 
-	async function perform(action: 'stop' | 'rerun') {
+	async function perform(action: Action) {
 		pending = action;
 		failure = '';
 
@@ -40,6 +53,12 @@
 			if (action === 'stop') {
 				await cancel_run(run.id);
 				onstopped();
+			} else if (action === 'archive') {
+				await archive_runs([run.id]);
+				// An archived run is no longer in the list it was opened from.
+				await goto('/runs');
+			} else if (action === 'restore') {
+				await restore_run(run.id);
 			} else {
 				await goto(`/runs/${await rerun_run(run.id)}`);
 			}
@@ -61,6 +80,18 @@
 				action: runs_copy.stop,
 			},
 			run: () => perform('stop'),
+		};
+	}
+
+	function confirm_archive() {
+		confirming = {
+			label: runs_copy.archive,
+			confirm: {
+				title: runs_copy.archive,
+				description: runs_copy.archive_description,
+				action: runs_copy.archive,
+			},
+			run: () => perform('archive'),
 		};
 	}
 </script>
@@ -102,10 +133,33 @@
 				: runs_copy.stop}
 		</Button>
 	{/if}
-	{#if failure}
-		<Alert.Root variant="destructive" class="basis-full"
-			><Alert.Description>{failure}</Alert.Description></Alert.Root
+	{#if permissions.archive && archived}
+		<Button
+			variant="outline"
+			size="sm"
+			disabled={pending !== null}
+			onclick={() => perform('restore')}
 		>
+			<ArchiveRestoreIcon />{pending === 'restore'
+				? runs_copy.restoring
+				: runs_copy.restore}
+		</Button>
+	{:else if permissions.archive && can_archive_run(run.status)}
+		<Button
+			variant="outline"
+			size="sm"
+			disabled={pending !== null}
+			onclick={confirm_archive}
+		>
+			<ArchiveIcon />{pending === 'archive'
+				? runs_copy.archiving
+				: runs_copy.archive}
+		</Button>
+	{/if}
+	{#if failure}
+		<Alert.Root variant="destructive" class="basis-full">
+			<Alert.Description>{failure}</Alert.Description>
+		</Alert.Root>
 	{/if}
 </div>
 <ConfirmAction bind:confirming />

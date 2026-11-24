@@ -1,6 +1,7 @@
 import {
 	create_db,
 	answer_run as db_answer_run,
+	archive_runs as db_archive_runs,
 	cancel_run as db_cancel_run,
 	get_agent as db_get_agent,
 	get_run as db_get_run,
@@ -8,11 +9,13 @@ import {
 	list_decisions as db_list_decisions,
 	list_run_usage as db_list_run_usage,
 	list_runs as db_list_runs,
+	list_runs_page as db_list_runs_page,
 	list_step_results as db_list_step_results,
 	read_run_events as db_read_run_events,
+	restore_run as db_restore_run,
 	insert_run,
 	list_connections,
-	list_tenant_files,
+	list_tenant_files_page,
 	load_run_plan,
 	load_run_workflow,
 	local_app_url,
@@ -25,7 +28,11 @@ import {
 	workflow_snapshot,
 	type Db,
 } from '@werkerai/db';
-import type { RunStatus, WorkflowStep } from '@werkerai/domain';
+import type {
+	ListQuery,
+	RunStatus,
+	WorkflowStep,
+} from '@werkerai/domain';
 import { answers_text } from '@werkerai/rules';
 import { run_model_connection } from './connections.ts';
 import { is_id } from './ids.ts';
@@ -196,6 +203,33 @@ export function cancel_run(
 	if (!is_id(run_id)) return Promise.resolve(false);
 
 	return db_cancel_run(db, tenant_id, run_id);
+}
+
+/**
+ * Archives the finished runs among `run_ids`, so lists of runs leave
+ * them out; nothing is deleted. Returns the IDs it archived.
+ */
+export function archive_runs(
+	db: Database,
+	tenant_id: string,
+	run_ids: readonly string[],
+) {
+	const ids = [...new Set(run_ids.filter(is_id))];
+
+	if (!ids.length) return Promise.resolve([]);
+
+	return db_archive_runs(db, tenant_id, ids);
+}
+
+/** Puts an archived run back in lists of runs. */
+export function restore_run(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	if (!is_id(run_id)) return Promise.resolve(false);
+
+	return db_restore_run(db, tenant_id, run_id);
 }
 
 async function prepare_saved_run(
@@ -547,9 +581,22 @@ export async function list_step_results(
 	return db_list_step_results(db, tenant_id, run_id);
 }
 
-/** The tenant's latest files from every run, newest first. */
-export function list_files(db: Database, tenant_id: string) {
-	return list_tenant_files(db, tenant_id);
+/** One page of the tenant's files from every run, newest first unless sorted. */
+export function list_files_page(
+	db: Database,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return list_tenant_files_page(db, tenant_id, query);
+}
+
+/** One page of the tenant's runs that are not archived. */
+export function list_runs_page(
+	db: Database,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db_list_runs_page(db, tenant_id, query);
 }
 
 /** One of a run's files with its content; undefined if absent. */

@@ -4,6 +4,8 @@ import type { RunStatus, RunSummary } from '@werkerai/domain';
 /** What the signed-in member may do with runs, from the layout. */
 export type RunPermissions = {
 	readonly stop: boolean;
+	/** Archive a finished run, and restore an archived one. */
+	readonly archive: boolean;
 	readonly run_agent: boolean;
 	readonly run_workflow: boolean;
 };
@@ -29,6 +31,11 @@ export function can_stop_run(status: RunStatus) {
 		status === 'running' ||
 		status === 'needs_input'
 	);
+}
+
+/** Only a finished run can be archived; one still going is stopped first. */
+export function can_archive_run(status: RunStatus) {
+	return !can_stop_run(status);
 }
 
 /** Edits the reusable definition, never the execution snapshot. */

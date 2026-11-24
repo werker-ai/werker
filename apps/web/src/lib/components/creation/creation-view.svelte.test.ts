@@ -163,6 +163,7 @@ const run: RunDetail = {
 	result: null,
 	error: null,
 	needs: null,
+	archived_at: null,
 	questions: null,
 	resumes: 0,
 };

@@ -24,6 +24,9 @@
 					class="h-8"
 					disabled={action.disabled}
 				>
+					{#if action.icon}
+						<action.icon aria-hidden="true" />
+					{/if}
 					{action.label}
 					<ChevronDownIcon aria-hidden="true" />
 				</Button>
@@ -41,6 +44,9 @@
 		disabled={action.disabled}
 		onclick={() => onpick(action)}
 	>
+		{#if action.icon}
+			<action.icon aria-hidden="true" />
+		{/if}
 		{action.label}
 	</Button>
 {/if}

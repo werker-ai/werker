@@ -1,12 +1,13 @@
 import type {
 	InstanceSettings,
 	InstanceSettingsView,
+	ListQuery,
+	PlanReport,
 	RunDetail,
 	RunEvent,
 	RunEventData,
 	RunOutcome,
 	RunPause,
-	PlanReport,
 	RunSummary,
 	WorkflowInput,
 } from '@werkerai/domain';
@@ -16,6 +17,7 @@ import {
 	notify_factory_turn,
 	settle_factory_turn,
 } from './factory-rooms.ts';
+import { read_list_page } from './list-page.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
@@ -236,6 +238,46 @@ export function cancel_run(
 }
 
 /**
+ * Archives finished runs: lists of runs leave them out, and their
+ * results, spans and usage are kept. Returns the IDs it archived; a
+ * run still queued, running or waiting is left alone.
+ */
+export function archive_runs(
+	db: Db,
+	tenant_id: string,
+	run_ids: readonly string[],
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<{ id: string }>(
+			`UPDATE runs SET archived_at = now()
+			 WHERE id = ANY($1::uuid[]) AND archived_at IS NULL
+			 AND status IN ('done', 'failed', 'cancelled')
+			 RETURNING id`,
+			[run_ids],
+		);
+
+		return rows.map((row) => row.id);
+	});
+}
+
+/** Puts an archived run back in lists of runs. False when it is not archived. */
+export function restore_run(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const updated = await client.query(
+			`UPDATE runs SET archived_at = NULL
+			 WHERE id = $1 AND archived_at IS NOT NULL`,
+			[run_id],
+		);
+
+		return updated.rowCount === 1;
+	});
+}
+
+/**
  * Gives a waiting run the user's answer and queues it again. False
  * when the run is not waiting for input.
  */
@@ -358,11 +400,58 @@ export function list_runs(db: Db, tenant_id: string) {
 			`SELECT ${run_summary_columns}
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
+			 WHERE r.archived_at IS NULL
 			 ORDER BY r.queued_at DESC LIMIT 50`,
 		);
 
 		return rows;
 	});
+}
+
+// What a run executes, as the kinds a list of runs filters by.
+const run_kind = `CASE
+	WHEN r.generate AND r.workflow IS NULL THEN 'planning'
+	WHEN r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)
+	THEN 'workflow' ELSE 'agent' END`;
+
+/**
+ * One page of the tenant's runs that are not archived, newest first
+ * unless sorted. The search looks in a run's instructions, the name of
+ * its agent or workflow, its status and its ID.
+ */
+export function list_runs_page(
+	db: Db,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		read_list_page<RunSummary>(
+			client,
+			{
+				select: run_summary_columns,
+				from: `runs r LEFT JOIN workflows w ON w.id = r.workflow_id
+				       LEFT JOIN agents a ON a.id = r.agent_id`,
+				where: 'r.archived_at IS NULL',
+				search: [
+					'r.instructions',
+					'w.name',
+					'a.name',
+					'r.status',
+					'r.id::text',
+				],
+				filters: { kind: run_kind, status: 'r.status' },
+				sorts: {
+					kind: run_kind,
+					status: 'r.status',
+					duration: 'coalesce(r.finished_at, now()) - r.started_at',
+					attempts: 'r.attempts',
+					queued: 'r.queued_at',
+				},
+				order: 'r.queued_at DESC, r.id',
+			},
+			query,
+		),
+	);
 }
 
 /** All waiting runs, including those older than the recent-runs limit. */
@@ -377,7 +466,7 @@ export function list_decisions(db: Db, tenant_id: string) {
 			}
 		>(
 			`SELECT ${run_summary_columns}, r.model_id, r.result, r.error,
-			        r.pause->>'needs' AS needs,
+			        r.pause->>'needs' AS needs, r.archived_at::text,
 			        r.pause->'questions' AS questions,
 			        r.pause->'setup' AS setup, r.resumes,
 			        t.factory_id, t.thread_id, asked.content AS request
@@ -398,6 +487,7 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 		const { rows } = await client.query<RunDetail>(
 			`SELECT ${run_summary_columns}, r.model_id,
 			        r.result, r.error, r.pause->>'needs' AS needs,
+			        r.archived_at::text,
 			        r.pause->'questions' AS questions,
 			        r.pause->'setup' AS setup, r.resumes
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id

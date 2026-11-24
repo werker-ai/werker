@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+	can_archive_run,
 	can_rerun_run,
 	can_stop_run,
 	run_edit_href,
@@ -26,7 +27,13 @@ test('edits the saved definition rather than opening a new description', () => {
 });
 
 test('run again needs a definition and the permission for its kind', () => {
-	const all = { stop: true, run_agent: true, run_workflow: true };
+	const all = {
+		stop: true,
+		archive: true,
+		run_agent: true,
+		run_workflow: true,
+	};
+
 	const agent = { is_generating: false, is_workflow: false };
 	const workflow = { is_generating: false, is_workflow: true };
 	expect(can_rerun_run(agent, all)).toBe(true);
@@ -40,4 +47,15 @@ test('run again needs a definition and the permission for its kind', () => {
 	expect(
 		can_rerun_run(workflow, { ...all, run_workflow: false }),
 	).toBe(false);
+});
+
+test('only a finished run can be archived', () => {
+	expect(
+		(['done', 'failed', 'cancelled'] as const).map(can_archive_run),
+	).toEqual([true, true, true]);
+	expect(
+		(['queued', 'running', 'needs_input'] as const).map(
+			can_archive_run,
+		),
+	).toEqual([false, false, false]);
 });

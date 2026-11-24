@@ -7,11 +7,19 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { agents_copy, product } from '#lib/messaging.js';
-	import { get_agents } from '#lib/workflows.remote.js';
+	import { get_agents_page } from '#lib/workflows.remote.js';
 	import { goto } from '$app/navigation';
-	import type { AgentSummary } from '@werkerai/domain';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
+	import {
+		first_page,
+		type AgentSummary,
+		type ListQuery,
+	} from '@werkerai/domain';
 
-	const agents = $derived(await get_agents());
+	// One page at a time: the database searches and sorts, so a search
+	// finds an agent on any page.
+	let list = $state<ListQuery>(first_page);
+	const agents = $derived(await get_agents_page(list));
 
 	const columns: Column<AgentSummary>[] = [
 		{
@@ -41,6 +49,7 @@
 	const row_actions = (agent: AgentSummary): RowAction[] => [
 		{
 			label: agents_copy.open,
+			icon: ArrowUpRightIcon,
 			run: () => goto(`/agents/${agent.id}`),
 		},
 	];
@@ -58,8 +67,16 @@
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable
-			rows={[...agents]}
+			rows={[...agents.rows]}
 			{columns}
+			remote={{
+				query: list,
+				page: agents.page,
+				total: agents.total,
+				all: agents.all,
+				options: agents.options,
+				onquery: (next) => (list = next),
+			}}
 			key={(agent) => agent.id}
 			label={agents_copy.table_label}
 			noun={agents_copy.search_noun}

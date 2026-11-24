@@ -31,9 +31,13 @@
 		connection_copy,
 		table_copy,
 	} from '#lib/messaging.js';
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import PlugIcon from '@lucide/svelte/icons/plug';
+	import PlugZapIcon from '@lucide/svelte/icons/plug-zap';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import UnplugIcon from '@lucide/svelte/icons/unplug';
 	import type {
 		ConnectionCheck,
 		ConnectionSummary,
@@ -246,6 +250,7 @@
 						? [
 								{
 									label: connection_copy.test,
+									icon: PlugZapIcon,
 									disabled: busy !== null,
 									run: () => test(connection),
 								},
@@ -253,6 +258,7 @@
 						: []),
 					{
 						label: connection_copy.edit,
+						icon: PencilIcon,
 						disabled: busy !== null,
 						run: () => {
 							dialog = { entry, connection };
@@ -262,12 +268,14 @@
 			: []),
 		{
 			label: admin_copy.copy_id,
+			icon: CopyIcon,
 			run: () => navigator.clipboard.writeText(connection.id),
 		},
 		...(access.can_delete
 			? [
 					{
 						label: connection_copy.disconnect,
+						icon: UnplugIcon,
 						disabled: busy !== null,
 						destructive: true,
 						confirm: {

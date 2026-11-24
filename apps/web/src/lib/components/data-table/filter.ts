@@ -1,9 +1,10 @@
 import { table_copy } from '#lib/messaging.js';
+import type { ListQuery } from '@werkerai/domain';
 import * as v from 'valibot';
 import type { Column } from './types.js';
 
 /** Chosen values per column key; an empty or missing list filters nothing. */
-export type Filters = Record<string, string[]>;
+export type Filters = ListQuery['filters'];
 
 export const no_value = table_copy.not_stated;
 
@@ -26,7 +27,7 @@ export function filter_rows<Row>(
 
 	return rows.filter((row) =>
 		active.every((column) =>
-			filters[column.key].includes(value_of(column, row)),
+			filters[column.key]?.includes(value_of(column, row)),
 		),
 	);
 }

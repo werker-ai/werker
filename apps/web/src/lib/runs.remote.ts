@@ -1,6 +1,7 @@
-import { audit_run } from '#lib/server/audit.js';
+import { list_query_schema } from '#lib/list-query.js';
 import { runs_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
+import { audit_run } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import { while_permitted } from '#lib/server/live.js';
 import { command, form, getRequestEvent, query } from '$app/server';
@@ -8,6 +9,7 @@ import { error, invalid, redirect } from '@sveltejs/kit';
 import {
 	answer_creation as core_answer_creation,
 	answer_run as core_answer_run,
+	archive_runs as core_archive_runs,
 	cancel_run as core_cancel_run,
 	get_run as core_get_run,
 	get_run_overview as core_get_run_overview,
@@ -15,10 +17,12 @@ import {
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
+	restore_run as core_restore_run,
 	follow_decisions,
 	follow_runs,
-	list_files,
+	list_files_page,
 	list_run_models,
+	list_runs_page,
 	list_step_results,
 	list_tenant_tools,
 } from '@werkerai/core';
@@ -87,6 +91,22 @@ export const get_run_overview = query(
 		return core_get_run_overview(db, membership.tenant_id, time_zone);
 	},
 );
+
+/**
+ * One page of the active tenant's runs that are not archived,
+ * searched, filtered and sorted in the database, so a search finds a
+ * run on any page. The runs page reads it again when watch_runs
+ * reports a change.
+ */
+export const get_runs_page = query(list_query_schema, (list) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'view:run',
+		{ redirect_to_sign_in: false },
+	);
+
+	return list_runs_page(db, membership.tenant_id, list);
+});
 
 /** One run in the active tenant; 404 when it is not there. */
 export const get_run = query(v.string(), async (id) => {
@@ -240,6 +260,49 @@ export const cancel_run = command(v.string(), async (id) => {
 	await get_run(id).refresh();
 });
 
+/**
+ * Archives finished runs: lists of runs leave them out, and nothing is
+ * deleted. A run still going is skipped; it has to be stopped first.
+ */
+export const archive_runs = command(
+	v.pipe(v.array(v.string()), v.minLength(1), v.maxLength(500)),
+	async (ids) => {
+		const membership = require_permission(
+			getRequestEvent(),
+			'delete:run',
+			{ redirect_to_sign_in: false },
+		);
+
+		const archived = await core_archive_runs(
+			db,
+			membership.tenant_id,
+			ids,
+		);
+
+		if (!archived.length) error(409, runs_copy.not_archivable);
+
+		for (const id of archived)
+			await audit_run(membership.tenant_id, id, 'run.archived');
+
+		// Lists of runs follow the database (watch_runs).
+		if (ids.length === 1) await get_run(ids[0]!).refresh();
+	},
+);
+
+/** Puts an archived run back in lists of runs. */
+export const restore_run = command(v.string(), async (id) => {
+	const membership = require_permission(
+		getRequestEvent(),
+		'delete:run',
+		{ redirect_to_sign_in: false },
+	);
+
+	if (!(await core_restore_run(db, membership.tenant_id, id)))
+		error(409, runs_copy.not_archived);
+	await audit_run(membership.tenant_id, id, 'run.restored');
+	await get_run(id).refresh();
+});
+
 /** A run's step reports, oldest first, each with its files. */
 export const get_run_steps = query(v.string(), async (id) => {
 	const membership = require_permission(
@@ -251,15 +314,18 @@ export const get_run_steps = query(v.string(), async (id) => {
 	return list_step_results(db, membership.tenant_id, id);
 });
 
-/** The active tenant's latest files from every run, newest first. */
-export const get_files = query(() => {
+/**
+ * One page of the active tenant's files from every run, searched,
+ * filtered and sorted in the database.
+ */
+export const get_files_page = query(list_query_schema, (list) => {
 	const membership = require_permission(
 		getRequestEvent(),
 		'view:run',
 		{ redirect_to_sign_in: false },
 	);
 
-	return list_files(db, membership.tenant_id);
+	return list_files_page(db, membership.tenant_id, list);
 });
 
 /** What a run spent, per model; empty when nothing was recorded. */

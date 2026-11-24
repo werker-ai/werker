@@ -13,6 +13,7 @@
 	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
@@ -173,6 +174,9 @@
 					{run.workflow_name ?? run.agent_name ?? run_kind_label(run)}
 				</h1>
 				<RunStatusBadge status={current.status} />
+				{#if run.archived_at}
+					<Badge variant="outline">{runs_copy.archived}</Badge>
+				{/if}
 				{#if !finished}
 					<span
 						class="flex items-center gap-1.5 text-xs text-muted-foreground"
@@ -211,6 +215,7 @@
 		<RunActions
 			run={{ ...run, status: current.status }}
 			{permissions}
+			archived={run.archived_at !== null}
 			onstopped={() => {
 				live = {
 					...current,

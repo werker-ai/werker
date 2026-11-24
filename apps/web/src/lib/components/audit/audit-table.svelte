@@ -7,7 +7,14 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { audit_copy } from '#lib/messaging.js';
-	import type { AuditEntity, AuditEvent } from '@werkerai/domain';
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
+	import type {
+		AuditEntity,
+		AuditEvent,
+		ListOption,
+		ListQuery,
+	} from '@werkerai/domain';
 
 	let {
 		events,
@@ -15,6 +22,7 @@
 		empty_text,
 		only,
 		in_run = false,
+		remote,
 	}: {
 		events: readonly AuditEvent[];
 		/** Names the table for screen readers. */
@@ -30,6 +38,19 @@
 		) => void;
 		/** One run's events: no run column, and details shown sooner. */
 		in_run?: boolean;
+		/**
+		 * `events` is one page of a log the server searches, filters and
+		 * sorts (DataTable's `remote`). Without it the table works on the
+		 * events it was given.
+		 */
+		remote?: {
+			query: ListQuery;
+			page: number;
+			total: number;
+			all: number;
+			options: Readonly<Record<string, readonly ListOption[]>>;
+			onquery: (query: ListQuery) => void;
+		};
 	} = $props();
 
 	const group_labels = new Map<string, string>(
@@ -51,6 +72,12 @@
 
 	const who = (event: AuditEvent) =>
 		event.actor_label ?? audit_copy.sources[event.source];
+
+	// A paged log filters by what is stored: a source and an action's
+	// first part, shown as they read in the cells.
+	const source_labels = new Map<string, string>(
+		Object.entries(audit_copy.sources),
+	);
 
 	/** An event's facts as `name: value`, without empty ones. */
 	const details = (event: AuditEvent) =>
@@ -80,6 +107,7 @@
 			label: audit_copy.who,
 			sort: who,
 			filter: who,
+			filter_text: (value) => source_labels.get(value) ?? value,
 			text: who,
 			class: 'hidden sm:table-cell',
 		},
@@ -88,6 +116,7 @@
 			label: audit_copy.kind,
 			sort: kind,
 			filter: kind,
+			filter_text: (value) => group_labels.get(value) ?? value,
 			text: kind,
 			class: 'hidden md:table-cell',
 			cell_class: 'font-medium',
@@ -102,7 +131,10 @@
 			key: 'run',
 			label: audit_copy.run,
 			sort: run_label,
-			filter: (event) => run_label(event) || null,
+			// A paged log has too many runs to list; its search finds one.
+			filter: remote
+				? undefined
+				: (event) => run_label(event) || null,
 			text: run_label,
 			class: 'hidden lg:table-cell',
 			cell_class: 'font-mono text-xs text-muted-foreground',
@@ -126,6 +158,7 @@
 
 	const copy_action = (event: AuditEvent): RowAction => ({
 		label: audit_copy.copy_details,
+		icon: CopyIcon,
 		run: () =>
 			navigator.clipboard.writeText(
 				JSON.stringify(
@@ -149,6 +182,7 @@
 	): RowAction[] =>
 		event.entities.map((entity) => ({
 			label: audit_copy.only(`${entity.type} ${entity.label}`),
+			icon: ListFilterIcon,
 			run: () =>
 				show({
 					type: entity.type,
@@ -171,6 +205,7 @@
 		{label}
 		noun={audit_copy.search_noun}
 		{row_actions}
+		{remote}
 	>
 		{#snippet cell(event, column)}
 			{#if column === 'what'}

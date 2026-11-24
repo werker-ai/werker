@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { get_audit } from '#lib/admin.remote.js';
+	import { get_instance_audit } from '#lib/admin.remote.js';
 	import AuditPages from '#lib/components/audit/audit-pages.svelte';
 	import AuditTable from '#lib/components/audit/audit-table.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -14,18 +14,10 @@
 		'type' | 'id' | 'label'
 	> | null>(null);
 
-	// The instance's events come with the tenant's first page: the same
-	// arguments as AuditPages' first query, so it is fetched once.
+	// The instance's own events, for an instance admin; hidden while
+	// the tenant's log is narrowed to one thing.
 	const instance_events = $derived(
-		about
-			? []
-			: (
-					await get_audit({
-						limit: 200,
-						entity_type: undefined,
-						entity_id: undefined,
-					})
-				).instance_events,
+		about ? [] : await get_instance_audit(),
 	);
 
 	const show = (entity: typeof about) => {

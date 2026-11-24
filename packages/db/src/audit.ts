@@ -2,8 +2,10 @@ import type {
 	AuditEntityType,
 	AuditEvent,
 	AuditEventInput,
+	ListQuery,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import { read_list_page } from './list-page.ts';
 
 /** An event's columns with its entities gathered beside it. */
 const event_columns = `e.id, e.tenant_id, e.at, e.action, e.source,
@@ -144,6 +146,60 @@ export function list_audit_events(
 
 		return rows;
 	});
+}
+
+// The run an event belongs to, as the list shows and sorts it.
+const event_run = `(SELECT min(x.label) FROM audit_event_entities x
+	WHERE x.event_id = e.id AND x.entity_type = 'run')`;
+
+/**
+ * One page of a tenant's audit events, newest first unless sorted;
+ * with `entity`, only those touching that thing. The search looks in an
+ * event's message, action, who did it, its facts and the labels of the
+ * things it touched.
+ */
+export function list_audit_events_page(
+	db: Db,
+	tenant_id: string,
+	entity: AuditFilter['entity'],
+	query: ListQuery,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		read_list_page<AuditEvent>(
+			client,
+			{
+				select: event_columns,
+				from: 'audit_events e',
+				where: `($1::text IS NULL OR EXISTS (
+					SELECT 1 FROM audit_event_entities x
+					WHERE x.event_id = e.id
+					  AND x.entity_type = $1 AND x.entity_id = $2))`,
+				params: [entity?.type ?? null, entity?.id ?? null],
+				search: [
+					'e.message',
+					'e.action',
+					'e.actor_label',
+					'e.source',
+					'e.data::text',
+					`(SELECT string_agg(x.label, ' ') FROM audit_event_entities x
+					  WHERE x.event_id = e.id)`,
+				],
+				filters: {
+					who: 'coalesce(e.actor_label, e.source)',
+					kind: "split_part(e.action, '.', 1)",
+				},
+				sorts: {
+					when: 'e.at',
+					who: 'coalesce(e.actor_label, e.source)',
+					kind: "split_part(e.action, '.', 1)",
+					what: 'e.message',
+					run: event_run,
+				},
+				order: 'e.at DESC, e.id DESC',
+			},
+			query,
+		),
+	);
 }
 
 /** The instance's own audit events, newest first. */

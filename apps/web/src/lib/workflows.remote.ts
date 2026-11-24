@@ -1,6 +1,7 @@
-import { audit, audit_run, short } from '#lib/server/audit.js';
+import { list_query_schema } from '#lib/list-query.js';
 import { workflows_copy } from '#lib/messaging.js';
 import { require_permission } from '#lib/server/access.js';
+import { audit, audit_run, short } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import { command, form, getRequestEvent, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
@@ -16,7 +17,8 @@ import {
 	save_workflow as core_save_workflow,
 	update_agent as core_update_agent,
 	list_agents,
-	list_workflows,
+	list_agents_page,
+	list_workflows_page,
 	queue_run,
 } from '@werkerai/core';
 import type { AuditEntity, Permission } from '@werkerai/domain';
@@ -27,11 +29,11 @@ const membership_for = (permission: Permission) =>
 		redirect_to_sign_in: false,
 	});
 
-/** The active tenant's saved workflows, newest first. */
-export const get_workflows = query(() => {
+/** One page of the active tenant's saved workflows, searched and sorted in the database. */
+export const get_workflows_page = query(list_query_schema, (list) => {
 	const membership = membership_for('view:workflow');
 
-	return list_workflows(db, membership.tenant_id);
+	return list_workflows_page(db, membership.tenant_id, list);
 });
 
 /** One saved workflow with its steps and latest runs; 404 if absent. */
@@ -54,6 +56,13 @@ export const get_agents = query(() => {
 	const membership = membership_for('view:agent');
 
 	return list_agents(db, membership.tenant_id);
+});
+
+/** One page of the active tenant's saved agents, searched and sorted in the database. */
+export const get_agents_page = query(list_query_schema, (list) => {
+	const membership = membership_for('view:agent');
+
+	return list_agents_page(db, membership.tenant_id, list);
 });
 
 /** One saved agent and the workflows using it; 404 if absent. */
@@ -391,7 +400,6 @@ export const save_workflow = command(
 			data: { created: false, steps: workflow.steps.length },
 		});
 		void get_workflow(workflow_id).refresh();
-		void get_workflows().refresh();
 	},
 );
 

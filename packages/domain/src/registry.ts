@@ -160,6 +160,7 @@ export const things = {
 				'resumes',
 				'time_zone',
 				'plan',
+				'archived_at',
 			],
 			run_steps: [
 				'run_id',

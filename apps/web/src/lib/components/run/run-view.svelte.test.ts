@@ -65,6 +65,7 @@ const first: RunDetail = {
 	result: 'First result',
 	error: null,
 	needs: null,
+	archived_at: null,
 };
 
 const second: RunDetail = {

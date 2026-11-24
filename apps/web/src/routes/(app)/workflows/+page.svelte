@@ -10,13 +10,21 @@
 	import { product, workflows_copy } from '#lib/messaging.js';
 	import {
 		create_workflow,
-		get_workflows,
+		get_workflows_page,
 	} from '#lib/workflows.remote.js';
 	import { goto } from '$app/navigation';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import type { WorkflowSummary } from '@werkerai/domain';
+	import {
+		first_page,
+		type ListQuery,
+		type WorkflowSummary,
+	} from '@werkerai/domain';
 
-	const workflows = $derived(await get_workflows());
+	// One page at a time: the database searches and sorts, so a search
+	// finds a workflow on any page.
+	let list = $state<ListQuery>(first_page);
+	const workflows = $derived(await get_workflows_page(list));
 
 	const date_time = (value: string) =>
 		new Date(value).toLocaleString(undefined, {
@@ -65,6 +73,7 @@
 	const row_actions = (workflow: WorkflowSummary): RowAction[] => [
 		{
 			label: workflows_copy.open,
+			icon: ArrowUpRightIcon,
 			run: () => goto(`/workflows/${workflow.id}`),
 		},
 	];
@@ -82,8 +91,16 @@
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable
-			rows={[...workflows]}
+			rows={[...workflows.rows]}
 			{columns}
+			remote={{
+				query: list,
+				page: workflows.page,
+				total: workflows.total,
+				all: workflows.all,
+				options: workflows.options,
+				onquery: (next) => (list = next),
+			}}
 			key={(workflow) => workflow.id}
 			label={workflows_copy.table_label}
 			noun={workflows_copy.search_noun}

@@ -15,25 +15,78 @@
 	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
 	import {
+		can_archive_run,
 		can_rerun_run,
 		can_stop_run,
 		run_edit_href,
 		run_kind_label,
 	} from '#lib/run-actions.js';
 	import {
+		archive_runs,
 		cancel_run,
+		get_runs_page,
 		rerun_run,
 		watch_runs,
 	} from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import ArchiveIcon from '@lucide/svelte/icons/archive';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import type { RunSummary } from '@werkerai/domain';
+	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
+	import SquareIcon from '@lucide/svelte/icons/square';
+	import {
+		first_page,
+		type ListQuery,
+		type RunSummary,
+	} from '@werkerai/domain';
+	import { onMount } from 'svelte';
 
-	// Follows the database: rows change as runs are queued, progress
-	// and finish, without reloading.
+	// One page at a time: the database searches, filters and sorts, so
+	// a search finds a run on any page.
+	let list = $state<ListQuery>(first_page);
+	const runs = $derived(await get_runs_page(list));
+
+	// Follows the database through the stream every page already holds:
+	// when the tenant's runs change, the page shown is read again.
 	const feed = watch_runs();
 	const data = $derived(await feed);
+
+	onMount(() => {
+		const changes = feed[Symbol.asyncIterator]();
+		void (async () => {
+			try {
+				// The first value is the list as it is now, not a change.
+				let first = true;
+
+				for (;;) {
+					const next = await changes.next();
+
+					if (next.done) return;
+
+					if (!first) void get_runs_page(list).refresh();
+					first = false;
+				}
+			} catch {
+				// The stream failed for good; the page keeps what it has.
+			}
+		})();
+
+		return () => void changes.return?.(undefined);
+	});
+
+	// The kinds as the database names them (list_runs_page).
+	const kind_text = (kind: string) => {
+		if (kind === 'planning') return runs_copy.planning;
+
+		if (kind === 'workflow') return runs_copy.workflow;
+
+		return kind === 'agent' ? runs_copy.agent : kind;
+	};
+
 	let failure = $state('');
 	let pending = $state(false);
 
@@ -64,6 +117,7 @@
 			text: run_kind_label,
 			sort: run_kind_label,
 			filter: run_kind_label,
+			filter_text: kind_text,
 			class: 'hidden sm:table-cell',
 			cell_class: 'font-medium',
 		},
@@ -115,15 +169,21 @@
 				label: run.workflow_id
 					? runs_copy.edit_workflow
 					: runs_copy.edit_agent,
+				icon: PencilIcon,
 				run: () => goto(href),
 			},
 		];
 	};
 
 	const row_actions = (run: RunSummary): RowAction[] => [
-		{ label: runs_copy.open, run: () => goto(`/runs/${run.id}`) },
+		{
+			label: runs_copy.open,
+			icon: ArrowUpRightIcon,
+			run: () => goto(`/runs/${run.id}`),
+		},
 		{
 			label: runs_copy.open_new_tab,
+			icon: ExternalLinkIcon,
 			run: () => {
 				window.open(`/runs/${run.id}`, '_blank', 'noopener');
 			},
@@ -133,6 +193,7 @@
 			? [
 					{
 						label: runs_copy.run_again,
+						icon: RotateCwIcon,
 						disabled: pending,
 						run: () =>
 							perform(async () =>
@@ -145,6 +206,7 @@
 			? [
 					{
 						label: runs_copy.stop,
+						icon: SquareIcon,
 						destructive: true,
 						disabled: pending,
 						confirm: {
@@ -156,11 +218,42 @@
 					},
 				]
 			: []),
+		...archive_actions([run]),
 		{
 			label: runs_copy.copy_id,
+			icon: CopyIcon,
 			run: () => navigator.clipboard.writeText(run.id),
 		},
 	];
+
+	// Archives the finished runs among those chosen; one still going
+	// has to be stopped first.
+	const archive_actions = (runs: RunSummary[]): RowAction[] => {
+		const finished = runs.filter((run) =>
+			can_archive_run(run.status),
+		);
+
+		if (!page.data.run_permissions.archive || !finished.length)
+			return [];
+
+		return [
+			{
+				label: runs_copy.archive,
+				icon: ArchiveIcon,
+				disabled: pending,
+				confirm: {
+					title: runs_copy.archive,
+					description:
+						runs.length === 1
+							? runs_copy.archive_description
+							: runs_copy.archive_many(finished.length),
+					action: runs_copy.archive,
+				},
+				run: () =>
+					perform(() => archive_runs(finished.map((run) => run.id))),
+			},
+		];
+	};
 </script>
 
 <svelte:head>
@@ -182,13 +275,25 @@
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable
-			rows={[...data.runs]}
+			rows={[...runs.rows]}
 			{columns}
+			remote={{
+				query: list,
+				page: runs.page,
+				total: runs.total,
+				all: runs.all,
+				options: runs.options,
+				onquery: (next) => (list = next),
+			}}
 			key={(run) => run.id}
 			label={runs_copy.table_label}
 			noun={runs_copy.search_noun}
 			href={(run) => `/runs/${run.id}`}
 			{row_actions}
+			row_label={(run) => run.instructions.slice(0, 80)}
+			bulk_actions={page.data.run_permissions.archive
+				? archive_actions
+				: undefined}
 		>
 			{#snippet cell(run, column)}
 				{#if column === 'status'}

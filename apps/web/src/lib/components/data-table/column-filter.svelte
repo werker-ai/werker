@@ -8,11 +8,14 @@
 		label,
 		options,
 		chosen,
+		text,
 		onchange,
 	}: {
 		label: string;
-		options: { value: string; count: number }[];
-		chosen: string[];
+		options: readonly { value: string; count: number }[];
+		chosen: readonly string[];
+		/** How a value reads, when it is not shown as it is stored. */
+		text?: (value: string) => string;
 		onchange: (chosen: string[]) => void;
 	} = $props();
 
@@ -52,7 +55,9 @@
 				checked={chosen.includes(option.value)}
 				onCheckedChange={(on) => toggle(option.value, on)}
 			>
-				<span class="flex-1">{option.value}</span>
+				<span class="flex-1">
+					{text?.(option.value) ?? option.value}
+				</span>
 				<span class="font-mono text-xs text-muted-foreground">
 					{option.count}
 				</span>

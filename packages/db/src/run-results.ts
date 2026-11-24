@@ -1,10 +1,12 @@
 import type {
+	ListQuery,
 	RunFile,
 	StepResult,
 	StepStatus,
 	TenantFile,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import { read_list_page } from './list-page.ts';
 
 /** A file to keep from a step, read out of the sandbox. */
 export type StepFileInput = {
@@ -142,27 +144,52 @@ export function list_step_results(
 }
 
 /**
- * The tenant's latest files from every run (up to 200), newest first,
- * each with the run and step that made it. Content is not read.
+ * One page of the tenant's files from every run, newest first unless
+ * sorted, each with the run and step that made it. The search looks in
+ * a file's name, path and type, its run's name and instructions, and
+ * its step's name. Content is not read.
  */
-export function list_tenant_files(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<TenantFile>(
-			`SELECT f.id, f.position, f.resume, f.path, f.name,
-			        f.media_type, f.size, f.created_at::text, f.run_id,
-			        coalesce(w.name, a.name) AS run_name,
-			        r.instructions AS run_instructions, s.name AS step_name
-			 FROM run_files f
-			 JOIN runs r ON r.id = f.run_id
-			 LEFT JOIN workflows w ON w.id = r.workflow_id
-			 LEFT JOIN agents a ON a.id = r.agent_id
-			 LEFT JOIN run_steps s ON s.run_id = f.run_id
-			  AND s.resume = f.resume AND s.position = f.position
-			 ORDER BY f.created_at DESC, f.path LIMIT 200`,
-		);
-
-		return rows;
-	});
+export function list_tenant_files_page(
+	db: Db,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		read_list_page<TenantFile>(
+			client,
+			{
+				select: `f.id, f.position, f.resume, f.path, f.name,
+				         f.media_type, f.size, f.created_at::text, f.run_id,
+				         coalesce(w.name, a.name) AS run_name,
+				         r.instructions AS run_instructions, s.name AS step_name`,
+				from: `run_files f
+				       JOIN runs r ON r.id = f.run_id
+				       LEFT JOIN workflows w ON w.id = r.workflow_id
+				       LEFT JOIN agents a ON a.id = r.agent_id
+				       LEFT JOIN run_steps s ON s.run_id = f.run_id
+				        AND s.resume = f.resume AND s.position = f.position`,
+				search: [
+					'f.name',
+					'f.path',
+					'f.media_type',
+					'w.name',
+					'a.name',
+					'r.instructions',
+					's.name',
+				],
+				filters: { type: 'f.media_type' },
+				sorts: {
+					name: 'lower(f.name)',
+					run: 'lower(coalesce(w.name, a.name, r.instructions))',
+					type: 'f.media_type',
+					size: 'f.size',
+					created: 'f.created_at',
+				},
+				order: 'f.created_at DESC, f.path, f.id',
+			},
+			query,
+		),
+	);
 }
 
 /** One of a run's files with its content; undefined if absent. */

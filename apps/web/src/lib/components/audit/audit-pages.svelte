@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { get_audit } from '#lib/admin.remote.js';
+	import { get_audit_page } from '#lib/admin.remote.js';
 	import AuditTable from '#lib/components/audit/audit-table.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { failure_message } from '#lib/failure-message.js';
-	import { audit_copy } from '#lib/messaging.js';
-	import type { AuditEntity, AuditEvent } from '@werkerai/domain';
-	import { toast } from 'svelte-sonner';
+	import {
+		first_page,
+		type AuditEntity,
+		type ListQuery,
+	} from '@werkerai/domain';
 
 	let {
 		entity,
@@ -24,64 +24,35 @@
 		in_run?: boolean;
 	} = $props();
 
-	// Events per page; the table searches, sorts and filters what is
-	// loaded. The parent keys this component on `entity`, so pages loaded
-	// for one filter never mix with another's.
-	const most = 200;
+	// One page at a time: the database searches, filters and sorts, so
+	// a search finds an event on any page. The parent keys this
+	// component on `entity`, so each filter starts on its first page.
+	let list = $state<ListQuery>(first_page);
 
-	const filter = $derived({
-		limit: most,
+	const asked = $derived({
 		entity_type: entity?.type,
 		entity_id: entity?.id,
+		list,
 	});
 
-	const first = $derived(await get_audit(filter));
+	const events = $derived(await get_audit_page(asked));
 
-	// Pages loaded with "Show older", oldest last.
-	let older = $state<AuditEvent[][]>([]);
-	let loading = $state(false);
-
-	const events = $derived([...first.events, ...older.flat()]);
-
-	// A short page means the log has nothing older.
-	const has_older = $derived(
-		(older.at(-1) ?? first.events).length === most,
-	);
-
-	async function show_older() {
-		const last = events.at(-1);
-
-		if (!last || loading) return;
-		loading = true;
-
-		try {
-			const page = await get_audit({ ...filter, before: last.id });
-
-			older = [...older, page.events];
-		} catch (failure) {
-			toast.error(failure_message(failure));
-		} finally {
-			loading = false;
-		}
-	}
+	/** Reads the page shown again, as a run's events while it runs. */
+	export const refresh = () => get_audit_page(asked).refresh();
 </script>
 
-<div class="grid gap-3">
-	<AuditTable {events} {label} {empty_text} {only} {in_run} />
-
-	{#if has_older}
-		<div class="flex flex-wrap items-center gap-3">
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={loading}
-				onclick={show_older}
-			>
-				{loading ? audit_copy.loading_older : audit_copy.show_older}
-			</Button>
-			<span class="text-sm text-muted-foreground">
-				{audit_copy.loaded(events.length)}
-			</span>
-		</div>
-	{/if}
-</div>
+<AuditTable
+	events={events.rows}
+	{label}
+	{empty_text}
+	{only}
+	{in_run}
+	remote={{
+		query: list,
+		page: events.page,
+		total: events.total,
+		all: events.all,
+		options: events.options,
+		onquery: (next) => (list = next),
+	}}
+/>

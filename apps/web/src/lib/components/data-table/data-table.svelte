@@ -9,6 +9,12 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import {
+		first_page,
+		list_page_sizes,
+		type ListOption,
+		type ListQuery,
+	} from '@werkerai/domain';
 	import type { Snippet } from 'svelte';
 	import ColumnFilter from './column-filter.svelte';
 	import ConfirmAction from './confirm-action.svelte';
@@ -17,14 +23,14 @@
 		filter_options,
 		filter_rows,
 		search_rows,
-		type Filters,
 	} from './filter.js';
 	import { open_row } from './open-row.js';
 	import RowMenu from './row-menu.svelte';
 	import SelectionBar from './selection-bar.svelte';
 	import { RowSelection } from './selection.svelte.js';
 	import { sort_rows } from './sort.js';
-	import type { Column, RowAction, SortDirection } from './types.js';
+	import TablePages from './table-pages.svelte';
+	import type { Column, RowAction } from './types.js';
 
 	let {
 		rows,
@@ -39,6 +45,7 @@
 		bulk_actions,
 		row_label,
 		empty,
+		remote,
 	}: {
 		rows: Row[];
 		columns: Column<Row>[];
@@ -64,34 +71,108 @@
 		row_label?: (row: Row) => string;
 		/** Shown in the body when there are no rows at all. */
 		empty?: Snippet;
+		/**
+		 * For a list too long to load whole: `rows` is one page, and the
+		 * server searches, filters and sorts, so a search finds rows on
+		 * any page. The page holds the query and reads again when the
+		 * table changes it. Without this the table does it all itself, on
+		 * the rows it was given.
+		 */
+		remote?: {
+			query: ListQuery;
+			/** The page `rows` is, which may be earlier than the one asked for. */
+			page: number;
+			/** Rows matching the search and filters, on every page. */
+			total: number;
+			/** Every row, whatever the search and filters. */
+			all: number;
+			/** Per filterable column key, the values to offer. */
+			options: Readonly<Record<string, readonly ListOption[]>>;
+			onquery: (query: ListQuery) => void;
+		};
 	} = $props();
 
-	// Unsorted keeps the order rows arrive in: newest first, or best match.
-	let sorted_by = $state<{ key: string; direction: SortDirection }>();
-	let filters = $state<Filters>({});
+	// Search, filters, order and page. Unsorted keeps the order rows
+	// arrive in: newest first, or best match.
+	let local = $state<ListQuery>(first_page);
+	const query = $derived(remote ? remote.query : local);
+
+	const change = (patch: Partial<ListQuery>) => {
+		const next = { ...query, ...patch };
+
+		if (remote) remote.onquery(next);
+		else local = next;
+	};
+
+	// What is typed. A list paged by the server is asked once typing
+	// pauses, not on every key.
 	let search = $state('');
+	let typing: ReturnType<typeof setTimeout> | undefined;
+
+	const type = (term: string) => {
+		search = term;
+		clearTimeout(typing);
+
+		if (remote)
+			typing = setTimeout(
+				() => change({ search: term.trim(), page: 0 }),
+				250,
+			);
+		else change({ search: term, page: 0 });
+	};
 
 	const filtered = $derived(
-		search_rows(filter_rows(rows, columns, filters), columns, search),
+		remote
+			? rows
+			: search_rows(
+					filter_rows(rows, columns, query.filters),
+					columns,
+					query.search,
+				),
 	);
 
-	const filtering = $derived(filtered.length !== rows.length);
+	const total = $derived(remote ? remote.total : filtered.length);
+	const all = $derived(remote ? remote.all : rows.length);
+
+	const filtering = $derived(
+		search.trim() !== '' ||
+			Object.values(query.filters).some((chosen) => chosen.length),
+	);
+
+	const last_page = $derived(
+		Math.max(Math.ceil(total / query.page_size) - 1, 0),
+	);
+
+	// Never past the end: rows can go while a later page is shown.
+	const page = $derived(
+		Math.min(remote ? remote.page : query.page, last_page),
+	);
 
 	const shown = $derived(
-		sort_rows(
-			filtered,
-			columns.find((column) => column.key === sorted_by?.key),
-			sorted_by?.direction ?? 'ascending',
-		),
+		remote
+			? rows
+			: sort_rows(
+					filtered,
+					columns.find((column) => column.key === query.sort?.key),
+					query.sort?.direction ?? 'ascending',
+				).slice(page * query.page_size, (page + 1) * query.page_size),
 	);
 
 	// Ascending, then descending, then back to arrival order.
 	const toggle = (column: Column<Row>) => {
-		if (sorted_by?.key !== column.key)
-			sorted_by = { key: column.key, direction: 'ascending' };
-		else if (sorted_by.direction === 'ascending')
-			sorted_by = { key: column.key, direction: 'descending' };
-		else sorted_by = undefined;
+		const sort = query.sort;
+
+		if (sort?.key !== column.key)
+			change({
+				page: 0,
+				sort: { key: column.key, direction: 'ascending' },
+			});
+		else if (sort.direction === 'ascending')
+			change({
+				page: 0,
+				sort: { key: column.key, direction: 'descending' },
+			});
+		else change({ page: 0, sort: null });
 	};
 
 	const selection = new RowSelection((row: Row) => key(row));
@@ -132,21 +213,28 @@
 			type="search"
 			aria-label={table_copy.search(noun)}
 			placeholder={table_copy.search(noun)}
-			bind:value={search}
+			value={search}
+			oninput={(event) => type(event.currentTarget.value)}
 			class="h-8 pl-8"
 		/>
 	</div>
 	{#each columns.filter((column) => column.filter) as column (column.key)}
 		<ColumnFilter
 			label={column.filter_label ?? column.label}
-			options={filter_options(rows, column)}
-			chosen={filters[column.key] ?? []}
+			options={remote
+				? (remote.options[column.key] ?? [])
+				: filter_options(rows, column)}
+			chosen={query.filters[column.key] ?? []}
+			text={column.filter_text}
 			onchange={(chosen) =>
-				(filters = { ...filters, [column.key]: chosen })}
+				change({
+					page: 0,
+					filters: { ...query.filters, [column.key]: chosen },
+				})}
 		/>
 	{/each}
 	<span role="status" class="text-xs text-muted-foreground">
-		{table_copy.count(filtered.length, rows.length, noun)}
+		{table_copy.count(total, all, noun)}
 	</span>
 	{#if filtering}
 		<Button
@@ -154,8 +242,9 @@
 			size="sm"
 			class="h-7"
 			onclick={() => {
-				filters = {};
 				search = '';
+				clearTimeout(typing);
+				change({ search: '', filters: {}, page: 0 });
 			}}
 		>
 			{table_copy.clear}
@@ -189,8 +278,8 @@
 			{/if}
 			{#each columns as column (column.key)}
 				{@const direction =
-					sorted_by?.key === column.key
-						? sorted_by.direction
+					query.sort?.key === column.key
+						? query.sort.direction
 						: undefined}
 				<Table.Head class={column.class} aria-sort={direction}>
 					{#if column.hide_label}
@@ -254,7 +343,7 @@
 						(bulk_actions ? 1 : 0)}
 					class="py-6 text-center text-muted-foreground"
 				>
-					{#if !rows.length && empty}
+					{#if !all && empty}
 						{@render empty()}
 					{:else}
 						{table_copy.no_match(noun)}
@@ -264,6 +353,17 @@
 		{/each}
 	</Table.Body>
 </Table.Root>
+{#if all > list_page_sizes[0]}
+	<TablePages
+		{page}
+		pages={last_page + 1}
+		page_size={query.page_size}
+		{total}
+		{noun}
+		onpage={(next) => change({ page: next })}
+		onsize={(size) => change({ page_size: size, page: 0 })}
+	/>
+{/if}
 
 {#snippet table_row(
 	row: Row,

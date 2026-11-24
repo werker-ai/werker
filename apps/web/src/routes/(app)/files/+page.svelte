@@ -10,11 +10,21 @@
 	import { files_copy, product } from '#lib/messaging.js';
 	import { run_title } from '#lib/run-feed.js';
 	import { format_bytes } from '#lib/run-files.js';
-	import { get_files } from '#lib/runs.remote.js';
+	import { get_files_page } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
-	import type { TenantFile } from '@werkerai/domain';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
+	import DownloadIcon from '@lucide/svelte/icons/download';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import {
+		first_page,
+		type ListQuery,
+		type TenantFile,
+	} from '@werkerai/domain';
 
-	const files = $derived(await get_files());
+	// One page at a time: the database searches, filters and sorts, so
+	// a search finds a file on any page.
+	let list = $state<ListQuery>(first_page);
+	const files = $derived(await get_files_page(list));
 
 	const file_href = (file: TenantFile) =>
 		`/runs/${file.run_id}/files/${file.id}`;
@@ -45,7 +55,6 @@
 			label: files_copy.run,
 			text: run_name,
 			sort: (file) => run_name(file).toLowerCase(),
-			filter: run_name,
 			class: 'hidden sm:table-cell',
 			cell_class: 'max-w-64 truncate text-muted-foreground',
 		},
@@ -86,18 +95,21 @@
 	const row_actions = (file: TenantFile): RowAction[] => [
 		{
 			label: files_copy.open,
+			icon: ExternalLinkIcon,
 			run: () => {
 				window.open(file_href(file), '_blank', 'noopener');
 			},
 		},
 		{
 			label: files_copy.download,
+			icon: DownloadIcon,
 			run: () => {
 				window.open(`${file_href(file)}?download`, '_self');
 			},
 		},
 		{
 			label: files_copy.open_run,
+			icon: ArrowUpRightIcon,
 			run: () => goto(`/runs/${file.run_id}`),
 		},
 	];
@@ -115,8 +127,16 @@
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable
-			rows={[...files]}
+			rows={[...files.rows]}
 			{columns}
+			remote={{
+				query: list,
+				page: files.page,
+				total: files.total,
+				all: files.all,
+				options: files.options,
+				onquery: (next) => (list = next),
+			}}
 			key={(file) => file.id}
 			label={files_copy.table_label}
 			noun={files_copy.search_noun}

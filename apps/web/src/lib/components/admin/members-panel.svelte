@@ -18,8 +18,11 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
+	import CopyIcon from '@lucide/svelte/icons/copy';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import UserCogIcon from '@lucide/svelte/icons/user-cog';
+	import UserMinusIcon from '@lucide/svelte/icons/user-minus';
 	import type { Role, TenantMember } from '@werkerai/domain';
 	import { toast } from 'svelte-sonner';
 
@@ -90,12 +93,14 @@
 	const row_actions = (member: TenantMember): RowAction[] => [
 		{
 			label: admin_copy.copy_email,
+			icon: CopyIcon,
 			run: () => navigator.clipboard.writeText(member.email),
 		},
 		...(can_change_role && changeable(member)
 			? [
 					{
 						label: admin_copy.change_role,
+						icon: UserCogIcon,
 						items: grantable.map((role) => ({
 							label: role,
 							disabled: role === member.role,
@@ -116,6 +121,7 @@
 			? [
 					{
 						label: admin_copy.remove_member,
+						icon: UserMinusIcon,
 						destructive: true,
 						confirm: {
 							title: admin_copy.remove_member_title(member.email),

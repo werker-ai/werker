@@ -34,9 +34,14 @@ const run_messages = {
 	'run.queued': 'Started run',
 	'run.cancelled': 'Stopped run',
 	'run.answered': 'Answered run',
+	'run.archived': 'Archived run',
+	'run.restored': 'Restored run',
 } as const;
 
-/** Records that the signed-in user started, stopped or answered a run. */
+/**
+ * Records that the signed-in user started, stopped, answered, archived
+ * or restored a run.
+ */
 export function audit_run(
 	tenant_id: string,
 	run_id: string,

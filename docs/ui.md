@@ -79,6 +79,37 @@ Component/form implementation guidance remains in
 [the UI primitives skill](../.agents/skills/ui-primitives/SKILL.md).
 Product copy stays in `apps/web/src/lib/messaging.ts`.
 
+## Lists
+
+Built 2026-11-24. Every table is
+`apps/web/src/lib/components/data-table/`. It works in one of two
+ways:
+
+- **Paged by the database:** runs, files, agents, workflows and the
+  audit log. The page asks for one page of rows (`ListQuery` in
+  `packages/domain/src/lists.ts`: search words, chosen filter values,
+  sort column, page, rows per page) and `read_list_page` in
+  `packages/db/src/list-page.ts` searches, filters and sorts in SQL,
+  so a search finds a row on any page. The page passes the result to
+  the table as `remote`. Filter values and their counts come from the
+  database, counted over the whole list.
+- **Given every row:** factories, members, connections and the
+  instance's audit events. The table searches, filters, sorts and
+  pages the rows itself.
+
+Both show the same controls once a list has more than 25 rows: rows
+per page (25, 50, 100 or 200; 50 to start) and first, previous, next
+and last page. The choice is not remembered between visits.
+
+Limits that remain:
+
+- An agent's or a workflow's own page lists its latest 20 runs.
+- A paged search matches whole words typed anywhere in a row's text
+  columns with `LIKE`; there is no full-text index, so it reads every
+  row of the list.
+- The agent pickers in the workflow builder and the factory form load
+  the newest 200 agents (`list_agents`).
+
 ## Factory UX and template gaps
 
 ### What "templates" meant

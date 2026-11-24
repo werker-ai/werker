@@ -59,29 +59,29 @@ The lists of actions and entity types are in
 
 ### What is recorded
 
-| Action                                                                     | Source | Recorded from                    |
-| -------------------------------------------------------------------------- | ------ | -------------------------------- |
-| `connection.saved`, `connection.removed`                                   | user   | Web app                          |
-| `connection.saved`                                                         | system | `pnpm connect`                   |
-| `member.added`, `member.role_changed`, `member.removed`                    | user   | Web app                          |
-| `member.added`                                                             | system | `pnpm add-user`                  |
-| `role.permission_changed`, `role.permissions_reset`                        | user   | Web app                          |
-| `instance.settings_changed`                                                | user   | Web app                          |
-| `instance.sandbox_key_saved`, `instance.sandbox_key_removed`               | user   | Web app                          |
-| `instance.prices_changed`                                                  | user   | Web app                          |
-| `run.queued`, `run.cancelled`, `run.answered`                              | user   | Web app                          |
-| `run.queued`                                                               | system | Worker, for a schedule           |
-| `run.queued`, `run.cancelled`, `run.answered`                              | system | `pnpm enqueue`, the eval scripts |
-| `agent.saved`, `agent.equipment_discarded`                                 | user   | Web app                          |
-| `workflow.saved`                                                           | user   | Web app                          |
-| `schedule.saved`, `schedule.deleted`                                       | user   | Web app                          |
-| `factory.saved`, `factory.member_changed`                                  | user   | Web app                          |
-| `factory.preset_saved`, `factory.preset_reset`                             | user   | Web app                          |
-| `models.allowed_changed`                                                   | user   | Web app                          |
-| `session.signed_in`, `session.signed_out`, `session.sign_in_failed`        | user   | Web app                          |
-| `sandbox.created`, `sandbox.started`, `sandbox.stopped`, `sandbox.deleted` | system | Worker                           |
-| `shell.ran`                                                                | agent  | Worker                           |
-| `service.called`, `mcp.called`                                             | agent  | Worker                           |
+| Action                                                                        | Source | Recorded from                    |
+| ----------------------------------------------------------------------------- | ------ | -------------------------------- |
+| `connection.saved`, `connection.removed`                                      | user   | Web app                          |
+| `connection.saved`                                                            | system | `pnpm connect`                   |
+| `member.added`, `member.role_changed`, `member.removed`                       | user   | Web app                          |
+| `member.added`                                                                | system | `pnpm add-user`                  |
+| `role.permission_changed`, `role.permissions_reset`                           | user   | Web app                          |
+| `instance.settings_changed`                                                   | user   | Web app                          |
+| `instance.sandbox_key_saved`, `instance.sandbox_key_removed`                  | user   | Web app                          |
+| `instance.prices_changed`                                                     | user   | Web app                          |
+| `run.queued`, `run.cancelled`, `run.answered`, `run.archived`, `run.restored` | user   | Web app                          |
+| `run.queued`                                                                  | system | Worker, for a schedule           |
+| `run.queued`, `run.cancelled`, `run.answered`                                 | system | `pnpm enqueue`, the eval scripts |
+| `agent.saved`, `agent.equipment_discarded`                                    | user   | Web app                          |
+| `workflow.saved`                                                              | user   | Web app                          |
+| `schedule.saved`, `schedule.deleted`                                          | user   | Web app                          |
+| `factory.saved`, `factory.member_changed`                                     | user   | Web app                          |
+| `factory.preset_saved`, `factory.preset_reset`                                | user   | Web app                          |
+| `models.allowed_changed`                                                      | user   | Web app                          |
+| `session.signed_in`, `session.signed_out`, `session.sign_in_failed`           | user   | Web app                          |
+| `sandbox.created`, `sandbox.started`, `sandbox.stopped`, `sandbox.deleted`    | system | Worker                           |
+| `shell.ran`                                                                   | agent  | Worker                           |
+| `service.called`, `mcp.called`                                                | agent  | Worker                           |
 
 - **Sandbox events** carry the adapter, image, CPUs, memory and
   network, and link the sandbox and its run. Both adapters report them
@@ -137,17 +137,14 @@ tested end to end: signing in and editing through a browser.
 
 ### Reading it
 
-- **Admin → Audit** shows the tenant's newest 200 events in the same
-  table the runs page uses: search, sorting, and filters by who, kind
-  and run. A row's menu shows only the events touching one thing it
-  names (from the whole log), and copies an event's details. Needs the
-  `view:audit` permission. Instance admins also see the instance's
-  events there. Seen working with real runs on 2026-11-23.
-- **Show older** below the table loads the next 200 (`before`, an
-  event ID, in `list_audit_events`) and adds them to the table, also
-  when it shows only the events touching one thing. Search, sorting
-  and filters cover every event loaded so far, not the whole log. The
-  button is hidden once a page comes back short.
+- **Admin → Audit** shows the tenant's events in the same paged table
+  the runs page uses ([lists](ui.md#lists)): search, sorting, and
+  filters by who and kind, all done in the database
+  (`list_audit_events_page`), so they cover the whole log. A row's
+  menu shows only the events touching one thing it names (from the
+  whole log), and copies an event's details. Needs the `view:audit`
+  permission. Instance admins also see the instance's events there.
+  Seen working with real runs on 2026-11-23.
 - **A run's page** has an Audit log section for people with
   `view:audit`: who started, stopped or answered the run, its sandbox
   events, its shell commands with exit code and duration, and its

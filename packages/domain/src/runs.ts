@@ -161,6 +161,8 @@ export type RunDetail = RunSummary & {
 	readonly error: string | null;
 	/** What the run is waiting for, while it is `needs_input`. */
 	readonly needs: string | null;
+	/** When it was archived (left out of lists of runs); null if not. */
+	readonly archived_at: string | null;
 	/**
 	 * What creation asked, one per field, while a described run waits
 	 * before its work is saved; null when a step asked, or nothing is.

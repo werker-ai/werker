@@ -2,10 +2,12 @@ import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { Database } from './runs.ts';
 import {
+	archive_runs,
 	cancel_run,
 	is_finished,
 	queue_run,
 	rerun_run,
+	restore_run,
 } from './runs.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
@@ -17,6 +19,8 @@ vi.mock('@werkerai/db', async (original) => ({
 	list_connections: vi.fn(),
 	insert_run: vi.fn(),
 	cancel_run: vi.fn(),
+	archive_runs: vi.fn(),
+	restore_run: vi.fn(),
 }));
 
 vi.mock('./connections.ts', () => ({
@@ -49,6 +53,7 @@ const run = {
 	result: null,
 	error: null,
 	needs: 'Which website?',
+	archived_at: null,
 };
 
 beforeEach(() => {
@@ -195,4 +200,28 @@ test('cancellation is tenant scoped; stopped runs are terminal', async () => {
 	expect(db_api.cancel_run).toHaveBeenCalledTimes(1);
 	expect(is_finished('cancelled')).toBe(true);
 	expect(is_finished('running')).toBe(false);
+});
+
+test('archiving passes on each real run ID once, and none when there are none', async () => {
+	vi.mocked(db_api.archive_runs).mockResolvedValue([run_id]);
+	expect(
+		await archive_runs(db, 'tenant', [run_id, 'not-an-id', run_id]),
+	).toEqual([run_id]);
+	expect(db_api.archive_runs).toHaveBeenCalledWith(db, 'tenant', [
+		run_id,
+	]);
+	expect(await archive_runs(db, 'tenant', ['not-an-id'])).toEqual([]);
+	expect(db_api.archive_runs).toHaveBeenCalledTimes(1);
+});
+
+test('restoring is tenant scoped and ignores what is not a run ID', async () => {
+	vi.mocked(db_api.restore_run).mockResolvedValue(true);
+	expect(await restore_run(db, 'tenant', run_id)).toBe(true);
+	expect(db_api.restore_run).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		run_id,
+	);
+	expect(await restore_run(db, 'tenant', 'not-an-id')).toBe(false);
+	expect(db_api.restore_run).toHaveBeenCalledTimes(1);
 });

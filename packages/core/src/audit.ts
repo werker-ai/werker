@@ -1,5 +1,6 @@
 import {
 	list_audit_events,
+	list_audit_events_page,
 	list_instance_audit_events,
 	read_sandbox_time,
 	record_audit_event,
@@ -12,6 +13,7 @@ import {
 	type AuditData,
 	type AuditEntityType,
 	type AuditEventInput,
+	type ListQuery,
 } from '@werkerai/domain';
 
 /** The signed-in person an action is recorded against. */
@@ -131,6 +133,32 @@ export function list_audit(
 	};
 
 	return list_audit_events(db, tenant_id, checked);
+}
+
+/**
+ * One page of a tenant's audit events, searched, filtered and sorted
+ * in the database; with a thing's type and ID, only the events
+ * touching it. An unknown type is ignored, not an error.
+ */
+export function list_audit_page(
+	db: Db,
+	tenant_id: string,
+	about: {
+		entity_type?: string | undefined;
+		entity_id?: string | undefined;
+	},
+	query: ListQuery,
+) {
+	return list_audit_events_page(
+		db,
+		tenant_id,
+		about.entity_type &&
+			about.entity_id &&
+			is_entity_type(about.entity_type)
+			? { type: about.entity_type, id: about.entity_id }
+			: undefined,
+		query,
+	);
 }
 
 /**

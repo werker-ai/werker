@@ -1,9 +1,10 @@
-import { audit, short } from '#lib/server/audit.js';
+import { list_query_schema } from '#lib/list-query.js';
 import { get_run_models } from '#lib/runs.remote.js';
 import {
 	require_instance_admin,
 	require_permission,
 } from '#lib/server/access.js';
+import { audit, short } from '#lib/server/audit.js';
 import { auth, db } from '#lib/server/db.js';
 import {
 	WERKER_SEAL_PUBLIC_KEY,
@@ -21,18 +22,18 @@ import {
 	set_allowed_models as core_set_allowed_models,
 	set_role_permission as core_set_role_permission,
 	get_instance_settings,
-	list_audit,
-	list_instance_audit,
-	read_seal_key,
-	set_sandbox_key,
 	get_usage_overview,
 	get_visitor_analytics,
 	grantable_roles,
 	has_permission,
+	list_audit_page,
+	list_instance_audit,
 	list_members,
 	list_role_permissions,
 	list_tenant_connections,
 	list_tenant_models,
+	read_seal_key,
+	set_sandbox_key,
 	update_instance_settings,
 } from '@werkerai/core';
 import { sandbox_adapter_names } from '@werkerai/domain';
@@ -418,41 +419,36 @@ export const save_sandbox_key = command(
 );
 
 /**
- * The tenant's audit events, newest first: optionally one group
- * (`sandbox`, `connection`, …) or the events touching one thing, and
- * with `before` the page after that event. An instance admin also gets
- * the instance's own events with the first page.
+ * One page of the tenant's audit events, searched, filtered and sorted
+ * in the database; with a thing's type and ID, only the events
+ * touching it.
  */
-export const get_audit = query(
+export const get_audit_page = query(
 	v.object({
-		group: v.optional(v.pipe(v.string(), v.maxLength(32))),
 		entity_type: v.optional(v.pipe(v.string(), v.maxLength(32))),
 		entity_id: v.optional(v.pipe(v.string(), v.maxLength(128))),
-		/** An event's ID: only events older than it, for the next page. */
-		before: v.optional(v.pipe(v.string(), v.maxLength(64))),
-		limit: v.pipe(
-			v.number(),
-			v.integer(),
-			v.minValue(1),
-			v.maxValue(200),
-		),
+		list: list_query_schema,
 	}),
-	async (filter) => {
-		const event = getRequestEvent();
+	({ list, ...about }) => {
+		const membership = require_permission(
+			getRequestEvent(),
+			'view:audit',
+			{ redirect_to_sign_in: false },
+		);
 
-		const membership = require_permission(event, 'view:audit', {
-			redirect_to_sign_in: false,
-		});
-
-		const [events, instance_events] = await Promise.all([
-			list_audit(db, membership.tenant_id, filter),
-			event.locals.user?.instance_admin &&
-			!filter.entity_id &&
-			!filter.before
-				? list_instance_audit(db, 20)
-				: [],
-		]);
-
-		return { events, instance_events };
+		return list_audit_page(db, membership.tenant_id, about, list);
 	},
 );
+
+/** The instance's own latest events, for an instance admin; none for anyone else. */
+export const get_instance_audit = query(async () => {
+	const event = getRequestEvent();
+
+	require_permission(event, 'view:audit', {
+		redirect_to_sign_in: false,
+	});
+
+	return event.locals.user?.instance_admin
+		? list_instance_audit(db, 20)
+		: [];
+});

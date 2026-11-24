@@ -320,6 +320,17 @@ export const runs_copy = {
 	stop_description:
 		'Stop this execution? Its results and saved agent or workflow will be kept.',
 	inactive: 'This run is no longer active.',
+	archive: 'Archive',
+	archiving: 'Archiving…',
+	archive_description:
+		'Hide this run from lists of runs? Its results, trace and costs are kept, and its link still opens it.',
+	archive_many: (count: number) =>
+		`Hide ${count} finished ${count === 1 ? 'run' : 'runs'} from lists of runs? Their results, traces and costs are kept, and their links still open them.`,
+	archived: 'Archived',
+	restore: 'Restore',
+	restoring: 'Restoring…',
+	not_archivable: 'Only finished runs can be archived.',
+	not_archived: 'This run is not archived.',
 	planning: 'New request',
 	saved_agent: 'Saved agent',
 	edit_note: 'Edits apply to future runs, not this execution.',
@@ -1154,10 +1165,6 @@ export const audit_copy = {
 	search_noun: 'events',
 	table_label: 'Audit events in this tenant',
 	instance_table_label: 'Audit events of the instance',
-	show_older: 'Show older',
-	loading_older: 'Loading older events…',
-	loaded: (count: number) =>
-		`${count.toLocaleString()} events loaded. Search, sorting and filters cover these.`,
 	run_title: 'Audit log',
 	run_description:
 		'Who started and stopped this run, its sandbox, the shell commands it ran and the services it called.',
@@ -1490,6 +1497,17 @@ export const table_copy = {
 	selected: (count: number) => `${count} selected`,
 	clear_selection: 'Clear selection',
 	cancel: 'Cancel',
+	rows_per_page: 'Rows per page',
+	rows_shown: (
+		first: number,
+		last: number,
+		total: number,
+		noun: string,
+	) => `${first}–${last} of ${total} ${noun}`,
+	first_page: 'First page',
+	previous_page: 'Previous page',
+	next_page: 'Next page',
+	last_page: 'Last page',
 } as const;
 
 /**

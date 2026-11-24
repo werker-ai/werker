@@ -147,6 +147,18 @@ cannot change a stopped run back to another status. **Edit** opens the
 saved definition for future runs; it does not rewrite the snapshot of
 an execution already in progress.
 
+**Archive** hides a finished run (`done`, `failed` or `cancelled`)
+from lists of runs: the runs page, where several can be archived at
+once, the dashboard, the sidebar, and an agent's or workflow's own
+runs. It sets `runs.archived_at` and deletes nothing, so the run's
+results, files, spans and usage stay in the cost and observability
+totals, and its link still opens it, where **Restore** puts it back. A
+run still queued, running or waiting has to be stopped first.
+Archiving a run does not change its agent, workflow or their
+schedules: a schedule keeps queueing new runs. Both actions need
+`delete:run` (owners and admins) and are recorded as `run.archived`
+and `run.restored`. Runs cannot be deleted.
+
 Results render as markdown from parsed nodes (`@mdsvex/parse`, the
 parser of mdsvex 1.0) into components; no HTML from model output is
 inserted: raw HTML, Svelte syntax and unknown directives show as their

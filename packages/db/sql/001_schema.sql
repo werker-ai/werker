@@ -99,7 +99,10 @@ CREATE TABLE runs (
 	time_zone text,
 	-- The plan of a generated run: its schedule, each need and whether
 	-- it was ready, and what could not be done. Null when not generated.
-	plan jsonb
+	plan jsonb,
+	-- When a finished run was archived: left out of lists of runs, with
+	-- its results, spans and usage kept. Null when not archived.
+	archived_at timestamptz
 );
 
 CREATE INDEX runs_claimable_idx ON runs (queued_at)
@@ -619,7 +622,7 @@ CREATE TRIGGER runs_notify_requeued
 	EXECUTE FUNCTION notify_run_queued();
 
 -- A tenant's runs changed: one was queued, changed status, got its
--- agent or workflow, or reported a step. Live lists of runs (the runs
+-- agent or workflow, reported a step, or was archived or restored. Live lists of runs (the runs
 -- page, dashboard and sidebar) listen for their tenant and re-read.
 -- As with run_events, the notification only says who changed; readers
 -- query the rows under row-level security.
@@ -644,6 +647,7 @@ CREATE TRIGGER runs_notify_tenant_update
 		OR NEW.workflow IS DISTINCT FROM OLD.workflow
 		OR NEW.workflow_id IS DISTINCT FROM OLD.workflow_id
 		OR NEW.agent_id IS DISTINCT FROM OLD.agent_id
+		OR NEW.archived_at IS DISTINCT FROM OLD.archived_at
 	)
 	EXECUTE FUNCTION notify_tenant_runs();
 

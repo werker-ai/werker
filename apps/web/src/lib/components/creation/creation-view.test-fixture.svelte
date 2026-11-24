@@ -14,7 +14,12 @@
 {#key loaded.id}
 	<CreationView
 		run={loaded}
-		permissions={{ stop: true, run_agent: true, run_workflow: true }}
+		permissions={{
+			stop: true,
+			archive: true,
+			run_agent: true,
+			run_workflow: true,
+		}}
 		{can_admin}
 		instance_admin={can_admin}
 	/>

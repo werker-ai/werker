@@ -25,6 +25,7 @@
 		snapshot={null}
 		permissions={{
 			stop: false,
+			archive: false,
 			run_agent: false,
 			run_workflow: false,
 		}}

@@ -3,6 +3,7 @@ import type {
 	AgentEquipment,
 	AgentSummary,
 	GeneratedWorkflow,
+	ListQuery,
 	PlanReport,
 	RunSummary,
 	SavedWorkflowStep,
@@ -12,6 +13,7 @@ import type {
 } from '@werkerai/domain';
 import { guard_factory_member_work } from './agent-work-guard.ts';
 import type { Db, Queryable } from './client.ts';
+import { read_list_page } from './list-page.ts';
 
 /**
  * Saves what a run's generator defined: its agents, the workflow and
@@ -221,6 +223,38 @@ export function save_generated_workflow(
 	});
 }
 
+const agent_workflow_count = `(SELECT count(DISTINCT s.workflow_id)::int
+	FROM workflow_steps s WHERE s.agent_id = a.id)`;
+
+/**
+ * One page of the tenant's saved agents, newest first unless sorted.
+ * The search looks in an agent's name, instructions and task.
+ */
+export function list_agents_page(
+	db: Db,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		read_list_page<AgentSummary>(
+			client,
+			{
+				select: `a.id, a.name, a.instructions, a.task,
+				         a.created_at::text, a.updated_at::text,
+				         ${agent_workflow_count} AS workflow_count`,
+				from: 'agents a',
+				search: ['a.name', 'a.instructions', 'a.task'],
+				sorts: {
+					name: 'lower(a.name)',
+					workflows: agent_workflow_count,
+				},
+				order: 'a.created_at DESC, a.id',
+			},
+			query,
+		),
+	);
+}
+
 export function list_agents(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<AgentSummary>(
@@ -281,7 +315,8 @@ export function get_agent(
 				        0 AS steps_total, 0 AS steps_done,
 				        false AS is_workflow, false AS is_generating, NULL::uuid AS workflow_id,
 				        NULL::text AS workflow_name, agent_id, $2::text AS agent_name
-				 FROM runs WHERE agent_id = $1 ORDER BY queued_at DESC LIMIT 20`,
+				 FROM runs WHERE agent_id = $1 AND archived_at IS NULL
+				 ORDER BY queued_at DESC LIMIT 20`,
 					[agent_id, agent.name],
 				)
 			).rows,
@@ -443,6 +478,47 @@ export function list_agent_roles(db: Db, tenant_id: string) {
 	});
 }
 
+const workflow_step_count = `(SELECT count(*)::int FROM workflow_steps s
+	WHERE s.workflow_id = w.id)`;
+
+const workflow_run_count = `(SELECT count(*)::int FROM runs r
+	WHERE r.workflow_id = w.id)`;
+
+const workflow_last_run = `(SELECT max(r.queued_at) FROM runs r
+	WHERE r.workflow_id = w.id)`;
+
+/**
+ * One page of the tenant's saved workflows, newest first unless
+ * sorted. The search looks in a workflow's name and description.
+ */
+export function list_workflows_page(
+	db: Db,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db.with_tenant(tenant_id, (client) =>
+		read_list_page<WorkflowSummary>(
+			client,
+			{
+				select: `w.id, w.name, w.description, w.created_at::text,
+				         ${workflow_step_count} AS step_count,
+				         ${workflow_run_count} AS run_count,
+				         ${workflow_last_run}::text AS last_run_at`,
+				from: 'workflows w',
+				search: ['w.name', 'w.description'],
+				sorts: {
+					name: 'lower(w.name)',
+					steps: workflow_step_count,
+					runs: workflow_run_count,
+					last_run: workflow_last_run,
+				},
+				order: 'w.created_at DESC, w.id',
+			},
+			query,
+		),
+	);
+}
+
 export function list_workflows(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<WorkflowSummary>(
@@ -502,7 +578,7 @@ export function get_workflow(
 			        0 AS steps_total, 0 AS steps_done,
 			        true AS is_workflow, false AS is_generating, workflow_id, $2::text AS workflow_name,
 			        NULL::uuid AS agent_id, NULL::text AS agent_name
-			 FROM runs WHERE workflow_id = $1
+			 FROM runs WHERE workflow_id = $1 AND archived_at IS NULL
 			 ORDER BY queued_at DESC LIMIT 20`,
 			[workflow_id, workflow.name],
 		);

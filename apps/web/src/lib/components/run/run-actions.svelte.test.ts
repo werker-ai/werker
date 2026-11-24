@@ -1,4 +1,9 @@
-import { cancel_run, rerun_run } from '#lib/runs.remote.js';
+import {
+	archive_runs,
+	cancel_run,
+	rerun_run,
+	restore_run,
+} from '#lib/runs.remote.js';
 import { goto } from '$app/navigation';
 import type { RunSummary } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -7,8 +12,10 @@ import { page } from 'vitest/browser';
 import RunActions from './run-actions.svelte';
 
 vi.mock('#lib/runs.remote.js', () => ({
+	archive_runs: vi.fn(),
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),
+	restore_run: vi.fn(),
 }));
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -33,6 +40,7 @@ const run: RunSummary = {
 
 const permissions = {
 	stop: true,
+	archive: true,
 	run_agent: true,
 	run_workflow: true,
 };
@@ -110,6 +118,7 @@ test("actions follow the member's permissions", async () => {
 		run,
 		permissions: {
 			stop: false,
+			archive: false,
 			run_agent: false,
 			run_workflow: true,
 		},
@@ -124,4 +133,43 @@ test("actions follow the member's permissions", async () => {
 	await expect
 		.element(page.getByRole('button', { name: 'Stop run' }))
 		.not.toBeInTheDocument();
+});
+
+test('a finished run is archived after confirming, then leaves for the list', async () => {
+	await render(RunActions, {
+		run: { ...run, status: 'done' },
+		permissions,
+		onstopped: vi.fn(),
+	});
+	await page.getByRole('button', { name: 'Archive' }).click();
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: 'Archive' })
+		.click();
+	expect(archive_runs).toHaveBeenCalledWith(['run']);
+	expect(goto).toHaveBeenCalledWith('/runs');
+});
+
+test('a run still going cannot be archived; an archived one is restored', async () => {
+	const going = await render(RunActions, {
+		run,
+		permissions,
+		onstopped: vi.fn(),
+	});
+
+	await expect
+		.element(page.getByRole('button', { name: 'Archive' }))
+		.not.toBeInTheDocument();
+	await going.unmount();
+	await render(RunActions, {
+		run: { ...run, status: 'done' },
+		permissions,
+		archived: true,
+		onstopped: vi.fn(),
+	});
+	await expect
+		.element(page.getByRole('button', { name: 'Archive' }))
+		.not.toBeInTheDocument();
+	await page.getByRole('button', { name: 'Restore' }).click();
+	expect(restore_run).toHaveBeenCalledWith('run');
 });

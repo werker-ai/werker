@@ -21,6 +21,8 @@ export const audit_actions = [
 	'run.queued',
 	'run.cancelled',
 	'run.answered',
+	'run.archived',
+	'run.restored',
 	'sandbox.created',
 	'sandbox.started',
 	'sandbox.stopped',

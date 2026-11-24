@@ -30,6 +30,7 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 		can_view_audit: has_permission(membership, 'view:audit'),
 		run_permissions: {
 			stop: has_permission(membership, 'update:run'),
+			archive: has_permission(membership, 'delete:run'),
 			run_agent: has_permission(membership, 'run:agent'),
 			run_workflow: has_permission(membership, 'run:workflow'),
 		},

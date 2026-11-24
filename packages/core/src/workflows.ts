@@ -2,7 +2,9 @@ import {
 	get_agent as db_get_agent,
 	get_workflow as db_get_workflow,
 	list_agents as db_list_agents,
+	list_agents_page as db_list_agents_page,
 	list_workflows as db_list_workflows,
+	list_workflows_page as db_list_workflows_page,
 	update_agent as db_update_agent,
 	discard_agent_equipment,
 	insert_agent,
@@ -10,6 +12,7 @@ import {
 	replace_workflow,
 	type Db,
 } from '@werkerai/db';
+import type { ListQuery } from '@werkerai/domain';
 import { workflow_step_problems } from '@werkerai/rules';
 import { is_id } from './ids.ts';
 
@@ -33,6 +36,15 @@ function agent_input(change: {
 	const agent = { name, instructions };
 
 	return task === undefined ? agent : { ...agent, task };
+}
+
+/** One page of the tenant's saved agents. */
+export function list_agents_page(
+	db: Db,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db_list_agents_page(db, tenant_id, query);
 }
 
 export function list_agents(db: Db, tenant_id: string) {
@@ -89,6 +101,15 @@ export async function update_agent(
 	if (!is_id(agent_id)) return false;
 
 	return db_update_agent(db, tenant_id, agent_id, input);
+}
+
+/** One page of the tenant's saved workflows. */
+export function list_workflows_page(
+	db: Db,
+	tenant_id: string,
+	query: ListQuery,
+) {
+	return db_list_workflows_page(db, tenant_id, query);
 }
 
 export function list_workflows(db: Db, tenant_id: string) {

@@ -95,6 +95,7 @@ export {
 export {
 	answer_creation,
 	answer_run,
+	archive_runs,
 	cancel_run,
 	connect_database,
 	follow_decisions,
@@ -109,13 +110,15 @@ export {
 	instance_settings,
 	is_finished,
 	list_decisions,
-	list_files,
+	list_files_page,
 	list_runs,
+	list_runs_page,
 	list_step_results,
 	queue_run,
 	read_run_events,
 	rerun_run,
 	resolve_tenant,
+	restore_run,
 	watch_run,
 	type Database,
 } from './runs.ts';
@@ -139,7 +142,9 @@ export {
 	get_agent,
 	get_workflow,
 	list_agents,
+	list_agents_page,
 	list_workflows,
+	list_workflows_page,
 	save_workflow,
 	update_agent,
 } from './workflows.ts';
@@ -147,6 +152,7 @@ export {
 export {
 	get_sandbox_time,
 	list_audit,
+	list_audit_page,
 	list_instance_audit,
 	record_action,
 	record_script_run,

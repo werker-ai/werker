@@ -17,6 +17,9 @@
 	{#if action.items}
 		<ContextMenu.Sub>
 			<ContextMenu.SubTrigger disabled={action.disabled}>
+				{#if action.icon}
+					<action.icon aria-hidden="true" />
+				{/if}
 				{action.label}
 			</ContextMenu.SubTrigger>
 			<ContextMenu.SubContent>
@@ -29,6 +32,9 @@
 			disabled={action.disabled}
 			onSelect={() => onpick(action)}
 		>
+			{#if action.icon}
+				<action.icon aria-hidden="true" />
+			{/if}
 			{action.label}
 		</ContextMenu.Item>
 	{/if}
