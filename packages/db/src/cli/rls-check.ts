@@ -17,12 +17,11 @@ import {
 	answer_run,
 	cancel_run,
 	finish_run,
-	get_run,
 	insert_run,
-	list_decisions,
 	pause_run,
 	renew_run_lease,
 } from '../runs.ts';
+import { get_run, list_decisions } from '../run-reads.ts';
 
 // Checks that the app role only sees its tenant's rows.
 const port = process.env.POSTGRES_PORT;

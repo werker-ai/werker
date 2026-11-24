@@ -128,7 +128,7 @@ an existing sequential workflow.
 
 Important existing-code details:
 
-- `packages/db/src/runs.ts` limits `list_runs` to the latest 50 runs.
+- `packages/db/src/run-reads.ts` limits `list_runs` to the latest 50 runs.
   Query outstanding questions separately so older ones are not lost.
 - `apps/web/src/lib/components/run/needs-input.svelte` currently
   shares a remote form instance and a textarea ID. Multiple inbox

@@ -1,12 +1,6 @@
 import type {
-	ListQuery,
-	PlanReport,
-	RunDetail,
-	RunEvent,
 	RunEventData,
-	RunOutcome,
 	RunPause,
-	RunSummary,
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
@@ -15,7 +9,6 @@ import {
 	notify_factory_turn,
 	settle_factory_turn,
 } from './factory-rooms.ts';
-import { read_list_page } from './list-page.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
@@ -31,16 +24,6 @@ export const run_events_channel = 'run_events';
  * changes status, gets its agent or workflow, or reports a step.
  */
 export const tenant_runs_channel = 'tenant_runs';
-
-// What every list and detail of runs selects (RunSummary).
-const run_summary_columns = `r.id, r.status, r.instructions, r.attempts,
-	r.queued_at::text, r.started_at::text, r.finished_at::text,
-	(r.generate AND r.workflow IS NULL) AS is_generating,
-	(r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
-	r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name,
-	coalesce(jsonb_array_length(r.workflow->'steps'), 0) AS steps_total,
-	(SELECT count(DISTINCT s.position)::int FROM run_steps s
-	 WHERE s.run_id = r.id AND s.status = 'done') AS steps_done`;
 
 export type ClaimedRun = {
 	run_id: string;
@@ -389,208 +372,5 @@ export function insert_run(
 		);
 
 		return rows[0]!.id;
-	});
-}
-
-export function list_runs(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<RunSummary>(
-			`SELECT ${run_summary_columns}
-			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
-			 LEFT JOIN agents a ON a.id = r.agent_id
-			 WHERE r.archived_at IS NULL
-			 ORDER BY r.queued_at DESC LIMIT 50`,
-		);
-
-		return rows;
-	});
-}
-
-// What a run executes, as the kinds a list of runs filters by.
-const run_kind = `CASE
-	WHEN r.generate AND r.workflow IS NULL THEN 'planning'
-	WHEN r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)
-	THEN 'workflow' ELSE 'agent' END`;
-
-/**
- * One page of the tenant's runs that are not archived, newest first
- * unless sorted. The search looks in a run's instructions, the name of
- * its agent or workflow, its status and its ID.
- */
-export function list_runs_page(
-	db: Db,
-	tenant_id: string,
-	query: ListQuery,
-) {
-	return db.with_tenant(tenant_id, (client) =>
-		read_list_page<RunSummary>(
-			client,
-			{
-				select: run_summary_columns,
-				from: `runs r LEFT JOIN workflows w ON w.id = r.workflow_id
-				       LEFT JOIN agents a ON a.id = r.agent_id`,
-				where: 'r.archived_at IS NULL',
-				search: [
-					'r.instructions',
-					'w.name',
-					'a.name',
-					'r.status',
-					'r.id::text',
-				],
-				filters: { kind: run_kind, status: 'r.status' },
-				sorts: {
-					kind: run_kind,
-					status: 'r.status',
-					duration: 'coalesce(r.finished_at, now()) - r.started_at',
-					attempts: 'r.attempts',
-					queued: 'r.queued_at',
-				},
-				order: 'r.queued_at DESC, r.id',
-			},
-			query,
-		),
-	);
-}
-
-/** All waiting runs, including those older than the recent-runs limit. */
-export function list_decisions(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<
-			RunDetail & {
-				factory_id: string | null;
-				thread_id: string | null;
-				/** The room message a factory turn answers, not its prompt. */
-				request: string | null;
-			}
-		>(
-			`SELECT ${run_summary_columns}, r.model_id, r.result, r.error,
-			        r.pause->>'needs' AS needs, r.archived_at::text,
-			        r.pause->'questions' AS questions,
-			        r.pause->'setup' AS setup, r.resumes,
-			        t.factory_id, t.thread_id, asked.content AS request
-			 FROM runs r
-			 LEFT JOIN factory_turns t ON t.run_id = r.id
-			 LEFT JOIN factory_messages asked ON asked.id = t.message_id
-			 LEFT JOIN workflows w ON w.id = r.workflow_id
-			 LEFT JOIN agents a ON a.id = r.agent_id
-			 WHERE r.status = 'needs_input' ORDER BY r.queued_at DESC`,
-		);
-
-		return rows;
-	});
-}
-
-export function get_run(db: Db, tenant_id: string, run_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<RunDetail>(
-			`SELECT ${run_summary_columns}, r.model_id,
-			        r.result, r.error, r.pause->>'needs' AS needs,
-			        r.archived_at::text,
-			        r.pause->'questions' AS questions,
-			        r.pause->'setup' AS setup, r.resumes
-			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
-			 LEFT JOIN agents a ON a.id = r.agent_id
-			 WHERE r.id = $1`,
-			[run_id],
-		);
-
-		return rows[0];
-	});
-}
-
-/** Events after `after`, plus the run's current outcome. */
-export function read_run_events(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-	after: number,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const events = await client.query<RunEvent>(
-			`SELECT id::int, at::text, kind, text, data FROM run_events
-			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
-			[run_id, after],
-		);
-
-		const run = await client.query<RunOutcome>(
-			`SELECT status, result, error, pause->>'needs' AS needs,
-			        pause->'questions' AS questions,
-			        pause->'setup' AS setup, resumes,
-			        started_at::text, finished_at::text
-			 FROM runs WHERE id = $1`,
-			[run_id],
-		);
-
-		return { events: events.rows, run: run.rows[0] };
-	});
-}
-
-export function load_run_workflow(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			workflow: WorkflowInput | null;
-		}>('SELECT workflow FROM runs WHERE id = $1', [run_id]);
-
-		return rows[0]?.workflow ?? null;
-	});
-}
-
-/** A generated run's plan and the saved item it belongs to. */
-export function load_run_plan(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			plan: PlanReport | null;
-			workflow_id: string | null;
-			agent_id: string | null;
-		}>('SELECT plan, workflow_id, agent_id FROM runs WHERE id = $1', [
-			run_id,
-		]);
-
-		const run = rows[0];
-
-		if (!run?.plan) return null;
-
-		if (run.workflow_id)
-			return {
-				plan: run.plan,
-				saved: { workflow_id: run.workflow_id },
-			};
-
-		if (run.agent_id)
-			return { plan: run.plan, saved: { agent_id: run.agent_id } };
-
-		return null;
-	});
-}
-
-/** Whether a run is queued, running or waiting for input in its tenant. */
-export function run_is_live(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{ status: string }>(
-			'SELECT status FROM runs WHERE id = $1',
-			[run_id],
-		);
-
-		const status = rows[0]?.status;
-
-		// A run waiting for input keeps its sandbox: its files are the
-		// work so far.
-		return (
-			status === 'queued' ||
-			status === 'running' ||
-			status === 'needs_input'
-		);
 	});
 }

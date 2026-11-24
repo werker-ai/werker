@@ -25,9 +25,9 @@ import {
 	claim_next_run,
 	finish_run,
 	insert_run,
-	list_decisions,
 	pause_run,
 } from './runs.ts';
+import { list_decisions } from './run-reads.ts';
 
 // Opt in only against an isolated, freshly migrated disposable database on this port.
 const integration =

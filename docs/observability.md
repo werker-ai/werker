@@ -218,7 +218,7 @@ one factory cost, in three parts:
   range's total).
 - **Roll-ups** (`get_cost_rollups` in
   `packages/core/src/observability.ts`, `read_spend` in
-  `packages/db/src/spans.ts`): model spend is split by the agent each
+  `packages/db/src/spend.ts`): model spend is split by the agent each
   step ran as (the step's agent in `runs.workflow`, else the factory
   member in `factory_turns`, else `runs.agent_id`). Sandbox time and
   service calls are per run: they count for the run's workflow and

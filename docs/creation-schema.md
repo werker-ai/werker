@@ -201,7 +201,7 @@ already in flight can still replay (`workflow/define-workflow.ts:35`).
   (`packages/core/src/runs.ts:102-104`) and replace a schedule the
   user already set (`packages/db/src/schedules.ts:72-85`).
 - Factory member agents are removed from the reuse list. A schedule on
-  one fails every time it fires (`packages/db/src/runs.ts:304`).
+  one fails every time it fires (`packages/db/src/runs.ts:322-354`).
 
 `needs` is a forecast: the generator cannot see what an MCP server or
 an HTTP API offers. Two things keep it honest. The worker asserts that

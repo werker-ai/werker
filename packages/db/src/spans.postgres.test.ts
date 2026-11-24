@@ -10,18 +10,19 @@ import {
 	local_owner_url,
 } from './client.ts';
 import {
-	list_run_spans,
 	read_daily_stats,
 	read_failures,
-	read_prices,
-	read_run_meters,
 	read_run_stats,
-	read_spend,
 	read_stats_totals,
 	read_tool_stats,
-	save_run_spans,
+} from './span-stats.ts';
+import {
+	read_prices,
+	read_run_meters,
+	read_spend,
 	write_prices,
-} from './spans.ts';
+} from './spend.ts';
+import { list_run_spans, save_run_spans } from './spans.ts';
 
 // Opt in against a disposable Postgres server, never the normal
 // development DB. The case creates and drops its own database.
