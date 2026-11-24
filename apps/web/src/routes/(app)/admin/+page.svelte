@@ -1,34 +1,28 @@
 <script lang="ts">
 	import {
-		allow_all_models,
-		check_models,
 		get_connections,
 		get_instance,
 		get_members,
 		get_models,
 		get_permission_matrix,
-		set_allowed_models,
 	} from '#lib/admin.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
+	import {
+		available,
+		usable,
+	} from '#lib/components/admin/model-allowance.js';
+	import ModelsPanel from '#lib/components/admin/models-panel.svelte';
 	import PriceSettings from '#lib/components/admin/price-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox-settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
-	import {
-		DataTable,
-		type Column,
-	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
-	import { failure_message } from '#lib/failure-message.js';
 	import {
 		admin_copy,
 		analytics_copy,
@@ -44,7 +38,6 @@
 	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
-	import type { TenantModel } from '@werkerai/domain';
 
 	let { data } = $props();
 
@@ -121,132 +114,6 @@
 			icon: BoxIcon,
 		},
 	]);
-
-	// Switch changes not saved yet, by model ID.
-	let draft = $state<Record<string, boolean>>({});
-	let model_busy = $state<'saving' | 'checking' | null>(null);
-	let model_problem = $state<string | null>(null);
-
-	function available(model: TenantModel) {
-		return model.available !== false;
-	}
-
-	const is_allowed = (model: TenantModel) =>
-		available(model) && (draft[model.id] ?? model.allowed);
-
-	function usable(model: TenantModel) {
-		return available(model) && model.allowed;
-	}
-
-	const unsaved = $derived(
-		model_settings.models.some(
-			(model) =>
-				draft[model.id] !== undefined &&
-				draft[model.id] !== model.allowed,
-		),
-	);
-
-	const availability = (model: TenantModel) => {
-		if (model.available === null) return admin_copy.unchecked;
-
-		return model.available
-			? admin_copy.available
-			: admin_copy.unavailable;
-	};
-
-	const availability_variant = (model: TenantModel) => {
-		if (model.available === null) return 'outline';
-
-		return model.available ? 'secondary' : 'destructive';
-	};
-
-	const when = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
-
-	async function change_models(work: () => Promise<void>) {
-		model_busy = 'saving';
-		model_problem = null;
-
-		try {
-			await work();
-			draft = {};
-		} catch (failure) {
-			model_problem = failure_message(failure);
-		} finally {
-			model_busy = null;
-		}
-	}
-
-	const switchable = $derived(
-		model_settings.models.filter(available),
-	);
-
-	const on_count = $derived(switchable.filter(is_allowed).length);
-
-	/** Switches every available model on or off, as unsaved changes. */
-	function switch_all(on: boolean) {
-		draft = Object.fromEntries(
-			switchable.map((model) => [model.id, on]),
-		);
-	}
-
-	// Every available model on is saved as "allow all", so models a
-	// provider adds later are allowed too.
-	const save_models = () =>
-		change_models(() =>
-			on_count === switchable.length
-				? allow_all_models()
-				: set_allowed_models(
-						switchable.filter(is_allowed).map((m) => m.id),
-					),
-		);
-
-	async function check_now() {
-		model_busy = 'checking';
-		model_problem = null;
-
-		try {
-			await check_models();
-			// A worker checks each provider; give it a moment, then re-read.
-			await new Promise((resolve) => setTimeout(resolve, 3000));
-			await get_models().refresh();
-		} catch (failure) {
-			model_problem = failure_message(failure);
-		} finally {
-			model_busy = null;
-		}
-	}
-
-	const model_columns: Column<TenantModel>[] = [
-		{
-			key: 'allowed',
-			label: admin_copy.allowed,
-			sort: (model) => (is_allowed(model) ? 0 : 1),
-			class: 'w-0',
-		},
-		{
-			key: 'model',
-			label: admin_copy.model,
-			sort: (model) => `${model.label} ${model.id}`,
-		},
-		{
-			key: 'provider',
-			label: admin_copy.provider,
-			text: (model) => model.adapter,
-			sort: (model) => model.adapter,
-			filter: (model) => model.adapter,
-			class: 'hidden sm:table-cell',
-		},
-		{
-			key: 'availability',
-			label: admin_copy.availability,
-			sort: availability,
-			filter: availability,
-		},
-	];
 </script>
 
 <svelte:head>
@@ -347,143 +214,7 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="models" class="grid gap-4">
-			<p class="text-sm text-muted-foreground">
-				{admin_copy.models_description}
-			</p>
-			<div class="flex flex-col gap-1 text-sm">
-				<p class="font-medium">
-					{model_settings.restricted
-						? admin_copy.some_allowed(
-								model_settings.models.filter(usable).length,
-							)
-						: admin_copy.all_allowed}
-				</p>
-				{#each model_settings.checks as check (check.connection_id)}
-					<p
-						class={check.error
-							? 'text-destructive'
-							: 'text-muted-foreground'}
-					>
-						{#if check.error}
-							{admin_copy.check_failed(check.adapter, check.error)}
-						{:else if check.checked_at}
-							{admin_copy.check_ok(
-								check.adapter,
-								when(check.checked_at),
-							)}
-						{:else}
-							{admin_copy.check_never(check.adapter)}
-						{/if}
-					</p>
-				{/each}
-				{#if unsaved && on_count === 0}
-					<p class="text-muted-foreground">
-						{admin_copy.none_allowed}
-					</p>
-				{/if}
-				{#if model_problem}
-					<p class="text-destructive" role="alert">{model_problem}</p>
-				{/if}
-			</div>
-			<div class="overflow-hidden rounded-xl border bg-card">
-				<DataTable
-					rows={[...model_settings.models]}
-					columns={model_columns}
-					key={(model) => model.id}
-					label={admin_copy.models_label}
-					noun={admin_copy.models_noun}
-				>
-					{#snippet actions()}
-						<div class="flex flex-wrap gap-2">
-							<Button
-								variant="outline"
-								size="sm"
-								disabled={model_busy !== null}
-								onclick={check_now}
-							>
-								{model_busy === 'checking'
-									? admin_copy.checking
-									: admin_copy.check_now}
-							</Button>
-							{#if on_count < switchable.length}
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={model_busy !== null}
-									onclick={() => switch_all(true)}
-								>
-									{admin_copy.all_on}
-								</Button>
-							{/if}
-							{#if on_count > 0}
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={model_busy !== null}
-									onclick={() => switch_all(false)}
-								>
-									{admin_copy.all_off}
-								</Button>
-							{/if}
-							{#if unsaved}
-								<Button
-									variant="ghost"
-									size="sm"
-									disabled={model_busy !== null}
-									onclick={() => (draft = {})}
-								>
-									{admin_copy.cancel}
-								</Button>
-								<Button
-									size="sm"
-									disabled={model_busy !== null || on_count === 0}
-									onclick={save_models}
-								>
-									{model_busy === 'saving'
-										? admin_copy.saving
-										: admin_copy.save}
-								</Button>
-							{/if}
-						</div>
-					{/snippet}
-					{#snippet cell(model, column)}
-						{#if column === 'allowed'}
-							<Switch
-								checked={is_allowed(model)}
-								disabled={!available(model) || model_busy !== null}
-								aria-label={admin_copy.allow_model(model.label)}
-								onCheckedChange={(checked) =>
-									(draft[model.id] = checked)}
-							/>
-						{:else if column === 'model'}
-							<div class="flex flex-col">
-								<span class="font-medium">{model.label}</span>
-								{#if model.label !== model.id}
-									<span
-										class="font-mono text-xs break-all text-muted-foreground"
-									>
-										{model.id}
-									</span>
-								{/if}
-							</div>
-						{:else if column === 'availability'}
-							<Badge variant={availability_variant(model)}>
-								{availability(model)}
-							</Badge>
-						{/if}
-					{/snippet}
-					{#snippet empty()}
-						<Empty.Root>
-							<Empty.Header>
-								<Empty.Media variant="icon"><BoxIcon /></Empty.Media>
-								<Empty.Description>
-									{admin_copy.no_models}
-								</Empty.Description>
-							</Empty.Header>
-						</Empty.Root>
-					{/snippet}
-				</DataTable>
-			</div>
+			<ModelsPanel settings={model_settings} />
 		</Tabs.Content>
 
 		<Tabs.Content value="roles" class="grid gap-4">
