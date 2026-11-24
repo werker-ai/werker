@@ -1,5 +1,5 @@
 import { docker_cloud_size } from '@werkerai/domain';
-import type { Request } from './sandbox-docker-cloud-api.ts';
+import type { Request } from './api.ts';
 import {
 	failure,
 	list_schema,
@@ -8,12 +8,9 @@ import {
 	remote_schema,
 	wait,
 	type Remote,
-} from './sandbox-docker-cloud-wire.ts';
-import { sandbox_scope } from './sandbox-scope.ts';
-import type {
-	SandboxChange,
-	SandboxSettings,
-} from './sandbox-types.ts';
+} from './wire.ts';
+import { sandbox_scope } from '../scope.ts';
+import type { SandboxChange, SandboxSettings } from '../types.ts';
 
 const { prefix, run_label } = sandbox_scope(
 	process.env.WERKER_SANDBOX_NAMESPACE,

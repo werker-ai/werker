@@ -15,13 +15,13 @@ import {
 	type Database,
 } from '@werkerai/core';
 import { randomUUID } from 'node:crypto';
-import type { FactoryEvalCase } from './eval-factory-cases.ts';
+import type { FactoryEvalCase } from './cases.ts';
 import {
 	evaluate_factory_phase,
 	stop_factory_eval,
 	type FactoryEvalEvidence,
 	type FactoryEvalRuntime,
-} from './eval-factory-runner.ts';
+} from './runner.ts';
 
 export type FactoryEvalOutcome = {
 	name: string;

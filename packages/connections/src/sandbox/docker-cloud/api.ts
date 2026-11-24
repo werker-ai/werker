@@ -11,8 +11,8 @@ import {
 	type DockerCloudRequest,
 	type Reply,
 	type RequestInit,
-} from './sandbox-docker-cloud-wire.ts';
-import type { SandboxHost } from './sandbox-types.ts';
+} from './wire.ts';
+import type { SandboxHost } from '../types.ts';
 
 /** Where a Docker access token is exchanged for an API token. */
 const token_url = 'https://hub.docker.com/v2/auth/token';

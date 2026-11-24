@@ -167,14 +167,14 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'createdAt',
 	// shadcn-svelte registry items (tools/shadcn/add.ts)
 	'registryDependencies',
-	// The Daytona SDK (packages/connections/src/sandbox-daytona.ts)
+	// The Daytona SDK (packages/connections/src/sandbox/daytona.ts)
 	'executeCommand',
 	'exitCode',
 	'envVars',
 	'autoStopInterval',
 	'networkBlockAll',
 	'domainAllowList',
-	// Docker's Sandboxes API (packages/connections/src/sandbox-docker-cloud-wire.ts,
+	// Docker's Sandboxes API (packages/connections/src/sandbox/docker-cloud/wire.ts,
 	// sandbox-docker-cloud-sandboxes.ts)
 	'allowNetworks',
 	'denyNetworks',

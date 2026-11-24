@@ -1,18 +1,18 @@
 import { Daytona } from '@daytona/sdk';
-import { until_aborted } from './sandbox-abort.ts';
+import { until_aborted } from './abort.ts';
 import {
 	max_output_bytes,
 	read_file_result,
 	read_file_script,
-} from './sandbox-files.ts';
-import { sandbox_scope } from './sandbox-scope.ts';
+} from './files.ts';
+import { sandbox_scope } from './scope.ts';
 import type {
 	Sandbox,
 	SandboxAdapter,
 	SandboxHost,
 	SandboxSettings,
 	ShellResult,
-} from './sandbox-types.ts';
+} from './types.ts';
 
 /** What the adapter uses of one Daytona sandbox. */
 type RemoteSandbox = {

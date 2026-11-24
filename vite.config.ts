@@ -86,7 +86,7 @@ export default defineConfig({
 				// length limit (tools/checks/size-baseline.json). Remove a
 				// file from this list when its long function is split.
 				files: [
-					'apps/worker/src/eval-generation.ts',
+					'apps/worker/src/eval/generation.ts',
 					'tools/checks/boundaries.ts',
 					'tools/checks/naming.ts',
 				],

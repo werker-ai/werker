@@ -5,12 +5,9 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
 	docker_cloud_adapter,
 	type DockerCloudRequest,
-} from './sandbox-docker-cloud.ts';
-import { check_file_script } from './sandbox-files.ts';
-import type {
-	SandboxChange,
-	SandboxSettings,
-} from './sandbox-types.ts';
+} from './adapter.ts';
+import { check_file_script } from '../files.ts';
+import type { SandboxChange, SandboxSettings } from '../types.ts';
 
 const settings: SandboxSettings = {
 	image: 'node:22-alpine',

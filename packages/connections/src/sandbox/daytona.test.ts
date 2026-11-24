@@ -1,10 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, vi } from 'vitest';
-import {
-	daytona_adapter,
-	type DaytonaClient,
-} from './sandbox-daytona.ts';
-import type { SandboxSettings } from './sandbox-types.ts';
+import { daytona_adapter, type DaytonaClient } from './daytona.ts';
+import type { SandboxSettings } from './types.ts';
 
 type Remote = Awaited<ReturnType<DaytonaClient['get']>>;
 

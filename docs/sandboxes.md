@@ -145,10 +145,10 @@ value of at least 1024 on this 4-CPU host.
 ## What's built: Docker with gVisor
 
 - **Adapter** `docker-gvisor`
-  (`packages/connections/src/sandbox-docker-gvisor.ts`): drives the
-  Docker CLI against the connection's base URL (`ssh://user@host`, or
-  a forwarded `unix://` socket). The child process gets only `PATH`,
-  `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
+  (`packages/connections/src/sandbox/docker-gvisor/adapter.ts`):
+  drives the Docker CLI against the connection's base URL
+  (`ssh://user@host`, or a forwarded `unix://` socket). The child
+  process gets only `PATH`, `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
 - **One sandbox per run:** a container named `werker-run-<run id>`,
   `--runtime=runsc`, working directory `/work`, created on the run's
   first command. A restarted worker finds it by name and reuses it.
@@ -201,7 +201,7 @@ needs `web` was skipped), CPU and memory limits, and stopping and
 restarting the sandbox of a run that waits for input.
 
 - **Adapter** `daytona`
-  (`packages/connections/src/sandbox-daytona.ts`) through
+  (`packages/connections/src/sandbox/daytona.ts`) through
   `@daytona/sdk` 2.1.0, using its `v0` client: the API at
   `https://app.daytona.io/api` that existing Daytona API keys work
   with. The SDK's README calls 2.x alpha.
@@ -270,8 +270,8 @@ itself, driven by a script, on image `node:22-alpine` with network
 | Delete                                           | sandbox gone, none left on the account                          |
 
 - **Adapter** `docker-cloud`
-  (`packages/connections/src/sandbox-docker-cloud.ts`): plain HTTPS
-  calls to Docker's
+  (`packages/connections/src/sandbox/docker-cloud/adapter.ts`): plain
+  HTTPS calls to Docker's
   [Sandboxes API](https://docs.docker.com/reference/api/sandboxes/latest/)
   at `https://connect.docker.com/sandboxes`, with no SDK. Docker's
   sign-up page calls the platform experimental.

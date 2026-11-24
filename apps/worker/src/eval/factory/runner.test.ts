@@ -3,12 +3,12 @@ import { expect, test, vi } from 'vitest';
 import {
 	factory_eval_cases,
 	type FactoryEvalPhase,
-} from './eval-factory-cases.ts';
+} from './cases.ts';
 import {
 	evaluate_factory_phase,
 	stop_factory_eval,
 	type FactoryEvalRuntime,
-} from './eval-factory-runner.ts';
+} from './runner.ts';
 
 const members = { lead: 'lead', first: 'ada', second: 'bo' };
 

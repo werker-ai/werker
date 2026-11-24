@@ -4,16 +4,16 @@ import type {
 	list_decisions,
 } from '@werkerai/core';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { FactoryEvalPhase } from './eval-factory-cases.ts';
+import type { FactoryEvalPhase } from './cases.ts';
 import {
 	phase_checks,
 	type Asked,
 	type EvalRun,
 	type FactoryEvalEvidence,
 	type PhaseInput,
-} from './eval-factory-checks.ts';
+} from './checks.ts';
 
-export type { FactoryEvalEvidence } from './eval-factory-checks.ts';
+export type { FactoryEvalEvidence } from './checks.ts';
 
 type Decision = Pick<
 	Awaited<ReturnType<typeof list_decisions>>[number],

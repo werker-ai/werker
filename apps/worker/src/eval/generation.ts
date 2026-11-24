@@ -29,9 +29,9 @@ import {
 	eval_cases,
 	judge_controls,
 	type EvalCase,
-} from './eval-cases.ts';
-import { factory_eval_cases } from './eval-factory-cases.ts';
-import { run_factory_evals } from './factory-evals.ts';
+} from './cases.ts';
+import { factory_eval_cases } from './factory/cases.ts';
+import { run_factory_evals } from './factory/evals.ts';
 
 // Generation quality check: queues each case as a workflow generated
 // from its description, waits for the runs (a worker must be running),
@@ -285,7 +285,7 @@ try {
 	);
 
 	// This report's name, and the folder its runs' files go in.
-	const dir = new URL('../../../data/evals/', import.meta.url);
+	const dir = new URL('../../../../data/evals', import.meta.url);
 	const stamp = `generation-${new Date().toISOString().replace(/[:.]/g, '-')}`;
 	const files_dir = new URL(`${stamp}/`, dir);
 

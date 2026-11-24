@@ -63,7 +63,7 @@ only agents and steps.
   for the UI (`apps/web/src/lib/runs.remote.ts:143-163`), a SQL `CASE`
   per adapter (`packages/db/src/connections.ts:380-387`) and
   `available` for evals
-  (`apps/worker/src/eval-generation.ts:171-193`). They already
+  (`apps/worker/src/eval/generation.ts:171-193`). They already
   disagree: a `classify@1` binding on an adapter with no
   implementation shows as a UI badge but gives the run no tool
   (`packages/runtime/src/run/connections.ts:71-77`).

@@ -3,14 +3,11 @@ import type {
 	FactoryTurn,
 	get_run,
 } from '@werkerai/core';
-import type {
-	FactoryEvalMember,
-	FactoryEvalPhase,
-} from './eval-factory-cases.ts';
+import type { FactoryEvalMember, FactoryEvalPhase } from './cases.ts';
 
 /**
  * What a factory eval phase observed, and the checks a finished phase
- * must pass. `evaluate_factory_phase` (eval-factory-runner.ts) fills
+ * must pass. `evaluate_factory_phase` (runner.ts) fills
  * the evidence in.
  */
 

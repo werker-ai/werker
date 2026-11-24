@@ -1,6 +1,6 @@
 import type { JsonValue } from '@werkerai/domain';
-import { until_aborted } from './sandbox-abort.ts';
-import type { Request } from './sandbox-docker-cloud-api.ts';
+import { until_aborted } from '../abort.ts';
+import type { Request } from './api.ts';
 import {
 	credential_schema,
 	exec_schema,
@@ -15,8 +15,8 @@ import {
 	type DockerCloudRequest,
 	type Remote,
 	type RequestInit,
-} from './sandbox-docker-cloud-wire.ts';
-import type { ShellResult } from './sandbox-types.ts';
+} from './wire.ts';
+import type { ShellResult } from '../types.ts';
 
 /** A command's output is read this soon, then half as often each time. */
 const first_poll_ms = 100;

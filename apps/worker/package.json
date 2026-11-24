@@ -11,7 +11,7 @@
 		"connect": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY -- node src/connect.ts",
 		"start": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/main.ts",
 		"dev": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node --watch src/main.ts",
-		"eval:generation": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/eval-generation.ts"
+		"eval:generation": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/eval/generation.ts"
 	},
 	"dependencies": {
 		"@werkerai/core": "workspace:*",

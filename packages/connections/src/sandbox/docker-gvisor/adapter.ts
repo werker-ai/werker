@@ -10,18 +10,15 @@ import {
 	sandbox_name,
 	sandbox_network,
 	write_grant,
-} from './sandbox-docker-host.ts';
-import {
-	read_file_result,
-	read_file_script,
-} from './sandbox-files.ts';
+} from './host.ts';
+import { read_file_result, read_file_script } from '../files.ts';
 import type {
 	SandboxAdapter,
 	SandboxChange,
 	SandboxGrant,
 	SandboxSettings,
 	ShellResult,
-} from './sandbox-types.ts';
+} from '../types.ts';
 
 /** The `docker run` arguments that create a run's sandbox. */
 export function create_args(

@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { gateway_script } from './gateway-script.ts';
-import { max_output_bytes } from './sandbox-files.ts';
-import { sandbox_scope } from './sandbox-scope.ts';
-import type { SandboxGrant, ShellResult } from './sandbox-types.ts';
+import { gateway_script } from '../../gateway-script.ts';
+import { max_output_bytes } from '../files.ts';
+import { sandbox_scope } from '../scope.ts';
+import type { SandboxGrant, ShellResult } from '../types.ts';
 
 /**
  * What Werker keeps on a Docker host, through the Docker CLI: the

@@ -33,9 +33,12 @@ export {
 	type ModelType,
 } from './models.ts';
 
-export { docker_gvisor } from './sandbox-docker-gvisor.ts';
+export { docker_gvisor } from './sandbox/docker-gvisor/adapter.ts';
 
-export { sandbox_adapters, sandbox_key_context } from './sandbox.ts';
+export {
+	sandbox_adapters,
+	sandbox_key_context,
+} from './sandbox/adapters.ts';
 
 export type {
 	Sandbox,
@@ -45,7 +48,7 @@ export type {
 	SandboxHost,
 	SandboxSettings,
 	ShellResult,
-} from './sandbox-types.ts';
+} from './sandbox/types.ts';
 
 export {
 	open_secret,

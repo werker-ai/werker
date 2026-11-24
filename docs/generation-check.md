@@ -11,7 +11,7 @@ that.
 
 ## How it works
 
-- **Cases** (`apps/worker/src/eval-cases.ts`): descriptions someone
+- **Cases** (`apps/worker/src/eval/cases.ts`): descriptions someone
   might type into `/new`, covering arithmetic, files and commands in
   the sandbox, an npm lookup through the gateway, labelling, writing
   and running tests, a CSV analysis, a plain writing task, one

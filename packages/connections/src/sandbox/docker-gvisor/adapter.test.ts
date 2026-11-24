@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { create_args } from './sandbox-docker-gvisor.ts';
-import type { SandboxSettings } from './sandbox-types.ts';
+import { create_args } from './adapter.ts';
+import type { SandboxSettings } from '../types.ts';
 
 const settings: SandboxSettings = {
 	image: 'node:22-alpine',

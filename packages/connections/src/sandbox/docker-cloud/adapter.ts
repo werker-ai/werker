@@ -1,34 +1,28 @@
-import { until_aborted } from './sandbox-abort.ts';
-import {
-	docker_cloud_api,
-	type DockerCloudApi,
-} from './sandbox-docker-cloud-api.ts';
+import { until_aborted } from '../abort.ts';
+import { docker_cloud_api, type DockerCloudApi } from './api.ts';
 import {
 	exec,
 	run,
 	sandbox_endpoint,
 	type Endpoint,
-} from './sandbox-docker-cloud-exec.ts';
+} from './exec.ts';
 import {
 	ensure_running,
 	listed_runs,
 	remove_run,
 	sandbox_name,
 	stop_sandbox,
-} from './sandbox-docker-cloud-sandboxes.ts';
+} from './sandboxes.ts';
 import {
 	failure,
 	read,
 	type DockerCloudRequest,
 	type Remote,
-} from './sandbox-docker-cloud-wire.ts';
-import {
-	check_file_result,
-	check_file_script,
-} from './sandbox-files.ts';
-import type { Sandbox, SandboxAdapter } from './sandbox-types.ts';
+} from './wire.ts';
+import { check_file_result, check_file_script } from '../files.ts';
+import type { Sandbox, SandboxAdapter } from '../types.ts';
 
-export type { DockerCloudRequest } from './sandbox-docker-cloud-wire.ts';
+export type { DockerCloudRequest } from './wire.ts';
 
 /**
  * The most of each output stream one command returns. Docker drops

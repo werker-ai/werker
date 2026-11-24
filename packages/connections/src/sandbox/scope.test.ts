@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sandbox_scope } from './sandbox-scope.ts';
+import { sandbox_scope } from './scope.ts';
 
 test('manual installs keep their existing resource names', () => {
 	expect(sandbox_scope(undefined)).toEqual({
