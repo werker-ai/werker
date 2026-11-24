@@ -147,14 +147,25 @@ cannot change a stopped run back to another status. **Edit** opens the
 saved definition for future runs; it does not rewrite the snapshot of
 an execution already in progress.
 
-Results render as markdown from tokens (`marked`'s lexer) into
-components; no HTML from model output is inserted. Fenced blocks
-become components: ` ```csv ` and ` ```tsv ` a table, ` ```chart ` a
-chart (JSON `{type, data, x, y, title}`), ` ```file ` one of the run's
-files. Links only open web and mail addresses, and images are shown as
-links, so model output cannot load URLs by itself. Files are served
-from `/runs/<id>/files/<file_id>` as untrusted: HTML as plain text, no
-type sniffing, and a sandboxing content security policy.
+Results render as markdown from parsed nodes (`@mdsvex/parse`, the
+parser of mdsvex 1.0) into components; no HTML from model output is
+inserted: raw HTML, Svelte syntax and unknown directives show as their
+source text (`apps/web/src/lib/markdown.ts`). The parser's dialect has
+`*a*` as strong; Werker reads marks the CommonMark way models write
+them, so `**a**` is strong and `*a*` emphasis. Setext headings,
+indented code blocks and two-space line breaks are not read. Fenced
+blocks become components: ` ```csv ` and ` ```tsv ` a table,
+` ```chart ` a chart (JSON `{type, data, x, y, title}`), ` ```file `
+one of the run's files. A leaf directive on its own line places a
+registered component
+(`apps/web/src/lib/components/markdown/markdown-directives.ts`); the
+only one so far is `::file[report.csv]`, the same as a ` ```file `
+block. Agent prompts do not mention directives yet, and markdown is
+parsed whole, not as it streams. Links only open web and mail
+addresses, and images are shown as links, so model output cannot load
+URLs by itself. Files are served from `/runs/<id>/files/<file_id>` as
+untrusted: HTML as plain text, no type sniffing, and a sandboxing
+content security policy.
 
 ## Harness
 

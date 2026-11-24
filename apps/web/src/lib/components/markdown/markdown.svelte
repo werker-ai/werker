@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { markdown_tokens } from '#lib/markdown.js';
+	import { node_children, parse_markdown } from '#lib/markdown.js';
 	import type { RunFile } from '@werkerai/domain';
-	import MarkdownBlocks from './markdown-blocks.svelte';
 	import { set_markdown_files } from './markdown-context.js';
+	import MarkdownNodes from './markdown-nodes.svelte';
 
 	type Props = {
 		/** Markdown, usually written by a model. */
@@ -23,13 +23,13 @@
 		},
 	});
 
-	const tokens = $derived(markdown_tokens(text));
+	const doc = $derived(parse_markdown(text));
 </script>
 
-<!-- Rendered from tokens with components; no HTML from the text is
-     ever inserted, so model output cannot add markup or scripts. -->
+<!-- Rendered from parsed nodes with components; no HTML from the text
+     is ever inserted, so model output cannot add markup or scripts. -->
 <div
 	class="grid min-w-0 grid-cols-1 gap-3 text-sm leading-relaxed wrap-break-word"
 >
-	<MarkdownBlocks {tokens} />
+	<MarkdownNodes {doc} nodes={node_children(doc, 0)} />
 </div>

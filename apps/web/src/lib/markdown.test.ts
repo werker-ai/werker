@@ -1,22 +1,82 @@
 import { expect, test } from 'vitest';
 import {
-	markdown_tokens,
+	code_fence,
+	directive,
+	emphasis,
+	node_children,
+	node_kind,
+	parse_markdown,
 	safe_href,
 	shown_files,
+	source_parts,
 } from './markdown.ts';
 
-test('keeps raw HTML as a token, never as markup', () => {
-	const [paragraph] = markdown_tokens('Hi <script>alert(1)</script>');
-	expect(paragraph?.type).toBe('paragraph');
-	expect(JSON.stringify(paragraph)).toContain('<script>');
+/** The first node of each kind, in document order. */
+function find(doc: ReturnType<typeof parse_markdown>, kind: string) {
+	const visit = (node: number): number | undefined =>
+		node_kind(doc, node) === kind
+			? node
+			: node_children(doc, node)
+					.map(visit)
+					.find((found) => found !== undefined);
+
+	const found = visit(0);
+
+	if (found === undefined) throw new Error(`No ${kind} node`);
+
+	return found;
+}
+
+test('keeps raw HTML as source text, never as markup', () => {
+	const doc = parse_markdown('Hi <script>alert(1)</script>');
+
+	expect(source_parts(doc, find(doc, 'html'))).toEqual([
+		{ text: '<script>alert(1)</script>' },
+	]);
+});
+
+test('shows HTML tags as text around the markdown inside them', () => {
+	const doc = parse_markdown(
+		'A <b onclick="x()">very **bold**</b> move',
+	);
+
+	const html = find(doc, 'html');
+	const parts = source_parts(doc, html);
+
+	expect(parts[0]).toEqual({ text: '<b onclick="x()">' });
+	expect(parts.at(-1)).toEqual({ text: '</b>' });
+	expect(parts.filter((part) => 'node' in part)).toHaveLength(2);
 });
 
 test('reads fenced blocks with their language', () => {
-	const [block] = markdown_tokens('```csv\na,b\n1,2\n```');
-	expect(block).toMatchObject({
-		type: 'code',
-		lang: 'csv',
+	const doc = parse_markdown('```CSV title\na,b\n1,2\n```');
+
+	expect(code_fence(doc, find(doc, 'code_fence'))).toEqual({
+		language: 'csv',
 		text: 'a,b\n1,2',
+	});
+});
+
+test('reads doubled marks as strong and single marks as emphasis', () => {
+	const strong = (text: string, kind: string) => {
+		const doc = parse_markdown(text);
+
+		return emphasis(doc, find(doc, kind)).strong;
+	};
+
+	expect(strong('**a**', 'strong_emphasis')).toBe(true);
+	expect(strong('__a__', 'emphasis')).toBe(true);
+	expect(strong('*a*', 'strong_emphasis')).toBe(false);
+	expect(strong('_a_', 'emphasis')).toBe(false);
+});
+
+test('reads a directive’s name, label and arguments', () => {
+	const doc = parse_markdown('::file[out/a.csv](rows=20, wide=true)');
+
+	expect(directive(doc, find(doc, 'directive_leaf'))).toEqual({
+		name: 'file',
+		label: 'out/a.csv',
+		args: { rows: '20', wide: 'true' },
 	});
 });
 
@@ -39,4 +99,10 @@ test('finds files shown with file blocks, not ones only mentioned', () => {
 			'See /work/a.svg.\n\n```file\nreport.csv\n```\n\n```file\n/work/b.png\n```',
 		),
 	]).toEqual(['report.csv', '/work/report.csv', '/work/b.png']);
+});
+
+test('finds files shown with file directives', () => {
+	expect([
+		...shown_files('::file[./c.csv]\n\n::file(path="/work/d.png")'),
+	]).toEqual(['./c.csv', '/work/c.csv', '/work/d.png']);
 });

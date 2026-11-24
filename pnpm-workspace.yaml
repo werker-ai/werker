@@ -44,8 +44,8 @@ catalog:
   '@fontsource-variable/space-grotesk': 5.3.0
   layerchart: 2.9.2
   d3-scale: 4.0.3
-  # Markdown results: the lexer only; tokens render as components
-  marked: 18.1.1
+  # Markdown results: the PFM parser only; its nodes render as components
+  '@mdsvex/parse': 1.0.0
   # Workflow canvas
   '@xyflow/svelte': 1.7.0
   # Validates remote function input
