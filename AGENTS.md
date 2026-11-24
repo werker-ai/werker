@@ -44,6 +44,9 @@ already works.
   never add to or raise that file. Split by responsibility into
   sibling files or a folder, and put pure logic in its own file with a
   test ([executable checks](docs/guardrails.md)).
+- Five or more files in one folder that share a first word
+  (`sandbox-*.ts`) fail the check: move them into a folder of that
+  name and drop the prefix (`sandbox/types.ts`).
 - Code from earlier projects is a reference for ideas, not something
   to port wholesale. Build to Werker's own design in `docs/`.
 

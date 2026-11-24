@@ -9,6 +9,7 @@ import {
 	sep,
 } from 'node:path';
 import * as v from 'valibot';
+import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
 	external_owners,
@@ -206,6 +207,47 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 	});
 }
 
+/** A manifest's dependencies that its policy or an owner rule forbids. */
+function dependency_issues(
+	manifest: Manifest,
+	manifest_file: string,
+	packages: ReadonlyMap<string, Workspace>,
+): BoundaryIssue[] {
+	const issues: BoundaryIssue[] = [];
+	const allowed = policies.get(manifest.name)?.workspaces;
+
+	const dependencies = {
+		...manifest.dependencies,
+		...manifest.devDependencies,
+		...manifest.optionalDependencies,
+		...manifest.peerDependencies,
+	};
+
+	for (const name of Object.keys(dependencies)) {
+		if (allowed && packages.has(name) && !allowed.includes(name)) {
+			issues.push({
+				file: manifest_file,
+				line: 1,
+				message: `${manifest.name} must not depend on ${name}.`,
+			});
+		}
+
+		const external = packages.has(name)
+			? undefined
+			: external_violation(manifest.name, name);
+
+		if (external) {
+			issues.push({
+				file: manifest_file,
+				line: 1,
+				message: external,
+			});
+		}
+	}
+
+	return issues;
+}
+
 export function inspect_boundaries(
 	root: string,
 	size_baseline: SizeBaseline = {},
@@ -221,6 +263,7 @@ export function inspect_boundaries(
 
 	const issues: BoundaryIssue[] = [];
 	const too_long: Oversized[] = [];
+	const owned: string[] = [];
 	let source_count = 0;
 
 	for (const workspace of workspaces) {
@@ -249,27 +292,9 @@ export function inspect_boundaries(
 			});
 		}
 
-		for (const name of Object.keys(dependencies)) {
-			if (allowed && packages.has(name) && !allowed.includes(name)) {
-				issues.push({
-					file: manifest_file,
-					line: 1,
-					message: `${manifest.name} must not depend on ${name}.`,
-				});
-			}
-
-			const external = packages.has(name)
-				? undefined
-				: external_violation(manifest.name, name);
-
-			if (external) {
-				issues.push({
-					file: manifest_file,
-					line: 1,
-					message: external,
-				});
-			}
-		}
+		issues.push(
+			...dependency_issues(manifest, manifest_file, packages),
+		);
 
 		const files =
 			path === root
@@ -312,6 +337,7 @@ export function inspect_boundaries(
 				}
 
 				too_long.push(...oversized(relative(root, file), text));
+				owned.push(relative(root, file));
 			}
 
 			if (relative(root, file).startsWith(runes_scope)) {
@@ -421,6 +447,7 @@ export function inspect_boundaries(
 	}
 
 	issues.push(...size_issues(too_long, size_baseline));
+	issues.push(...prefix_group_issues(owned));
 
 	return { issues, source_count, too_long };
 }

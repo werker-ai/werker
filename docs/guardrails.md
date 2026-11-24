@@ -92,10 +92,24 @@ one file share one entry, the longer of the two.
 The check counts lines. It does not establish that a file has one
 responsibility: several short files can still be one tangle.
 
-Two oxlint rules in the root `vite.config.ts` sit beside it:
-`max-depth` (blocks nested at most 4 deep) and `max-params` (at most 6
-parameters). `max-depth` is off for three files whose long functions
-are in the baseline; the list is in `vite.config.ts`.
+## Folders
+
+`tools/checks/layout.ts`: when five or more files in one folder share
+a first word (`sandbox-types.ts`, `sandbox-files.ts`, ...), the check
+fails and names the folder to make: the files move into `sandbox/` and
+drop the prefix (`sandbox/types.ts`). The number is
+`prefix_group_limit` in `tools/checks/policy.ts`.
+
+- A file and its tests count as one.
+- Files named after the folder they are already in
+  (`components/run/run-view.svelte`) are left alone.
+- SvelteKit route files (`+page.svelte`) and `vendored_paths` are not
+  counted.
+
+Two oxlint rules in the root `vite.config.ts` sit beside the size
+check: `max-depth` (blocks nested at most 4 deep) and `max-params` (at
+most 6 parameters). `max-depth` is off for three files whose long
+functions are in the baseline; the list is in `vite.config.ts`.
 
 ## Implementation
 

@@ -135,6 +135,13 @@ export const size_limits = {
 } as const;
 
 /**
+ * How many files in one folder may share a first word
+ * (`sandbox-types`, `sandbox-files`, ...) before they must become a
+ * folder: this many is one too many.
+ */
+export const prefix_group_limit = 5;
+
+/**
  * Files with no file-length limit, because they are one table of data
  * that is read as a list. Their functions are still measured.
  */
@@ -175,7 +182,7 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'networkBlockAll',
 	'domainAllowList',
 	// Docker's Sandboxes API (packages/connections/src/sandbox/docker-cloud/wire.ts,
-	// sandbox-docker-cloud-sandboxes.ts)
+	// sandbox/docker-cloud/sandboxes.ts)
 	'allowNetworks',
 	'denyNetworks',
 ]);
