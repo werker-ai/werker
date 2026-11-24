@@ -259,8 +259,8 @@ Not built or not checked:
 
 ### Planning model (2026-11-24)
 
-Built at spike quality; not yet run on a real model or seen in a
-browser.
+Built at spike quality; run once in a browser (run `de074cfd`: GPT-5.6
+Sol planned, GPT-5.6 Luna did the step).
 
 - **What it is:** a tenant setting in Admin → Models
   (`apps/web/src/lib/components/admin/planning-model.svelte`,
