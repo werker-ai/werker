@@ -3,8 +3,6 @@
 	"apps/worker/src/eval/factory/evals.ts#run_factory_evals": 229,
 	"apps/worker/src/eval/generation.ts": 659,
 	"apps/worker/src/eval/generation.ts#top-level try": 429,
-	"packages/db/src/cli/rls-check.ts": 702,
-	"packages/db/src/cli/rls-check.ts#with_tenant callback": 481,
 	"packages/db/src/factory-rooms.ts": 903,
 	"packages/db/src/factory-rooms.ts#enqueue_factory_message": 130,
 	"packages/db/src/factory-rooms.ts#enqueue_factory_message.with_tenant callback": 116,

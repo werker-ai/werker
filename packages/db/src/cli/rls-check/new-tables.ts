@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { refused, use_tenant, type Fixture } from './context.ts';
+import type { FactoryFixture } from './factory-fixtures.ts';
+
+// Factory starters, team setups, definition versions, score
+// definitions and run scores: each is one tenant's, and the app role
+// may change only what the schema's grants allow.
+
+type Table = {
+	name: string;
+	/** Inserts one row for the tenant in `$1`. */
+	insert: string;
+	params: unknown[];
+	/** What the app role is granted besides SELECT and INSERT. */
+	can_update: boolean;
+	can_delete: boolean;
+};
+
+async function check_isolated(fx: Fixture, table: Table) {
+	const { client, a, b } = fx;
+
+	const inserted = await client.query(table.insert, [
+		a.id,
+		...table.params,
+	]);
+
+	assert.equal(inserted.rowCount, 1, `${table.name}: a adds a row`);
+	assert.ok(
+		(
+			await client.query(
+				`SELECT 1 FROM ${table.name} WHERE tenant_id = $1`,
+				[a.id],
+			)
+		).rowCount! > 0,
+		`${table.name}: a sees its own row`,
+	);
+
+	await use_tenant(client, b.id);
+	assert.equal(
+		(
+			await client.query(
+				`SELECT 1 FROM ${table.name} WHERE tenant_id = $1`,
+				[a.id],
+			)
+		).rowCount,
+		0,
+		`${table.name}: b cannot see a's rows`,
+	);
+	await refused(
+		client,
+		table.insert,
+		[a.id, ...table.params],
+		/row-level security/,
+	);
+	console.log(`${table.name} is scoped to its tenant`);
+}
+
+async function check_grants(fx: Fixture, table: Table) {
+	const { client, a } = fx;
+
+	const change = `UPDATE ${table.name} SET tenant_id = tenant_id WHERE tenant_id = $1`;
+	const remove = `DELETE FROM ${table.name} WHERE tenant_id = $1`;
+
+	// Still tenant b: a row that is not b's is not there to change.
+	if (table.can_update)
+		assert.equal(
+			(await client.query(change, [a.id])).rowCount,
+			0,
+			`${table.name}: b cannot change a's rows`,
+		);
+
+	if (table.can_delete)
+		assert.equal(
+			(await client.query(remove, [a.id])).rowCount,
+			0,
+			`${table.name}: b cannot delete a's rows`,
+		);
+
+	await use_tenant(client, a.id);
+
+	if (!table.can_update)
+		await refused(client, change, [a.id], /permission denied/);
+
+	if (!table.can_delete)
+		await refused(client, remove, [a.id], /permission denied/);
+}
+
+async function insert_definition(fx: Fixture) {
+	const { rows } = await fx.client.query<{ id: string }>(
+		"INSERT INTO score_definitions (tenant_id, name, question) VALUES ($1, 'Fixture', 'Is it right?') RETURNING id",
+		[fx.a.id],
+	);
+
+	return rows[0]!.id;
+}
+
+export async function check_new_tables(
+	fx: Fixture,
+	factory: FactoryFixture,
+) {
+	const definition_id = await insert_definition(fx);
+
+	const tables: Table[] = [
+		{
+			name: 'factory_starters',
+			insert:
+				"INSERT INTO factory_starters (tenant_id, name, members) VALUES ($1, 'Fixture', '[]')",
+			params: [],
+			can_update: true,
+			can_delete: true,
+		},
+		{
+			name: 'factory_team_setups',
+			insert:
+				"INSERT INTO factory_team_setups (tenant_id, factory_id, error) VALUES ($1, $2, 'Fixture')",
+			params: [factory.factory_id],
+			can_update: true,
+			can_delete: false,
+		},
+		{
+			name: 'definition_versions',
+			insert:
+				"INSERT INTO definition_versions (tenant_id, entity_type, entity_id, version, snapshot, source) VALUES ($1, 'agent', $2, 1, '{}', 'system')",
+			params: [factory.agent_id],
+			can_update: false,
+			can_delete: false,
+		},
+		{
+			name: 'score_definitions',
+			insert:
+				"INSERT INTO score_definitions (tenant_id, name, question) VALUES ($1, 'Second', 'Is it done?')",
+			params: [],
+			can_update: true,
+			can_delete: false,
+		},
+		{
+			name: 'run_scores',
+			insert:
+				"INSERT INTO run_scores (tenant_id, run_id, definition_id, source) VALUES ($1, $2, $3, 'run_end')",
+			params: [factory.turn_run_id, definition_id],
+			can_update: true,
+			can_delete: false,
+		},
+	];
+
+	for (const table of tables) {
+		await check_isolated(fx, table);
+		await check_grants(fx, table);
+	}
+
+	console.log(
+		'starters, team setups, versions and scores are scoped to their tenant, and the app role cannot change what its grants withhold',
+	);
+}
