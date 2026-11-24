@@ -54,6 +54,49 @@ These checks establish package responsibility and import direction.
 They do not impose workflow semantics, runtime limits, or provider
 policies.
 
+## Size limits
+
+`tools/checks/size.ts` measures every source file outside
+`vendored_paths`, except test files (`*.test.ts`, `*.spec.ts`). The
+limits are `size_limits` in `tools/checks/policy.ts`:
+
+| What                                           | Limit     |
+| ---------------------------------------------- | --------- |
+| A function, method or callback                 | 100 lines |
+| A top-level `try`, `if`, loop or block         | 100 lines |
+| A `.ts` or `.js` file                          | 500 lines |
+| A Svelte component, script and markup together | 400 lines |
+
+- A function inside a long function is measured as well, and named
+  `outer.inner`.
+- Lines include blank lines and comments.
+- `size_exempt` (`tools/checks/policy.ts`) lists files with no
+  file-length limit, each with a reason: currently
+  `packages/domain/src/registry.ts`. Their functions are still
+  measured.
+- `.sql` files are not measured.
+
+Code that was over a limit when the check was added is recorded in
+`tools/checks/size-baseline.json`, keyed by file path, or `path#name`
+for a function. The check fails when:
+
+- something not in the baseline is over its limit;
+- something in the baseline is longer than its recorded size;
+- something in the baseline is shorter than its recorded size, or is
+  no longer over its limit. `pnpm check:sizes:lower` then lowers or
+  removes the entry. That command never adds an entry or raises one.
+
+So a recorded size only goes down. Two functions with the same name in
+one file share one entry, the longer of the two.
+
+The check counts lines. It does not establish that a file has one
+responsibility: several short files can still be one tangle.
+
+Two oxlint rules in the root `vite.config.ts` sit beside it:
+`max-depth` (blocks nested at most 4 deep) and `max-params` (at most 6
+parameters). `max-depth` is off for four files whose long functions
+are in the baseline; the list is in `vite.config.ts`.
+
 ## Implementation
 
 The checker discovers source and package manifests from the
@@ -74,6 +117,7 @@ TypeScript, Svelte checks, linting, or tests.
 
 ```sh
 pnpm check:boundaries
+pnpm check:sizes:lower
 pnpm test:boundaries
 pnpm check
 pnpm test:unit

@@ -75,8 +75,24 @@ export default defineConfig({
 		rules: {
 			'oxc/no-accumulating-spread': 'error',
 			...anti_slop('error'),
+			// Length limits are in tools/checks/size.ts, which can hold
+			// existing code to its current size; these two cannot.
+			'max-depth': ['error', { max: 4 }],
+			'max-params': ['error', { max: 6 }],
 		},
 		overrides: [
+			{
+				// Nested deeper than 4 inside functions already over the
+				// length limit (tools/checks/size-baseline.json). Remove a
+				// file from this list when its long function is split.
+				files: [
+					'apps/worker/src/eval-generation.ts',
+					'packages/runtime/src/worker.ts',
+					'tools/checks/boundaries.ts',
+					'tools/checks/naming.ts',
+				],
+				rules: { 'max-depth': 'off' },
+			},
 			{
 				// Copied from upstream projects; see vendored_paths in
 				// tools/checks/policy.ts.

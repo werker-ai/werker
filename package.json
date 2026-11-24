@@ -21,6 +21,7 @@
 		"db:rls-check": "pnpm --filter @werkerai/db rls-check",
 		"check": "pnpm --filter @werkerai/web prepare && vp check --deny-warnings && pnpm check:boundaries && pnpm -r check && tsc --noEmit",
 		"check:boundaries": "node tools/checks/run.ts",
+		"check:sizes:lower": "node tools/checks/run.ts --lower-sizes && vp fmt tools/checks/size-baseline.json",
 		"format": "vp check --fix",
 		"test:unit": "pnpm test:boundaries && pnpm test:deploy && pnpm test:packages && pnpm --filter @werkerai/web test:unit",
 		"test:deploy": "node --test deploy/*.test.ts",

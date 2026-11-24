@@ -28,6 +28,12 @@ import {
 	no_effect_message,
 	runes_scope,
 } from './runes.ts';
+import {
+	oversized,
+	size_issues,
+	type Oversized,
+	type SizeBaseline,
+} from './size.ts';
 import { collect_imports } from './source.ts';
 import {
 	nested_ternary_lines,
@@ -200,7 +206,10 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 	});
 }
 
-export function inspect_boundaries(root: string) {
+export function inspect_boundaries(
+	root: string,
+	size_baseline: SizeBaseline = {},
+) {
 	const workspaces = workspaces_in(root);
 
 	const packages = new Map(
@@ -211,6 +220,7 @@ export function inspect_boundaries(root: string) {
 	);
 
 	const issues: BoundaryIssue[] = [];
+	const too_long: Oversized[] = [];
 	let source_count = 0;
 
 	for (const workspace of workspaces) {
@@ -300,6 +310,8 @@ export function inspect_boundaries(root: string) {
 				for (const line of nested_ternary_lines(file, text)) {
 					report(line, nested_ternary_message);
 				}
+
+				too_long.push(...oversized(relative(root, file), text));
 			}
 
 			if (relative(root, file).startsWith(runes_scope)) {
@@ -408,5 +420,7 @@ export function inspect_boundaries(root: string) {
 		}
 	}
 
-	return { issues, source_count };
+	issues.push(...size_issues(too_long, size_baseline));
+
+	return { issues, source_count, too_long };
 }

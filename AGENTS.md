@@ -38,6 +38,12 @@ already works.
   `apps/web/src/lib/components/ui/`; add a missing one with
   `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
 - Keep credentials and local data out of source control and logs.
+- Size limits are enforced: a function is at most 100 lines, a `.ts`
+  file 500, a Svelte component 400. Code already over a limit is
+  listed in `tools/checks/size-baseline.json` and may only shrink;
+  never add to or raise that file. Split by responsibility into
+  sibling files or a folder, and put pure logic in its own file with a
+  test ([executable checks](docs/guardrails.md)).
 - Code from earlier projects is a reference for ideas, not something
   to port wholesale. Build to Werker's own design in `docs/`.
 
@@ -46,7 +52,10 @@ already works.
 - `pnpm check`: formatting, linting, package boundaries, Svelte, and
   TypeScript. Changes nothing.
 - `pnpm format`: formats and applies lint fixes.
-- `pnpm check:boundaries`: import and dependency boundaries.
+- `pnpm check:boundaries`: import and dependency boundaries, and size
+  limits.
+- `pnpm check:sizes:lower`: after shortening code that was over a
+  limit, records its new size.
 - `pnpm test:unit`: boundary, package, browser component, and Node
   tests.
 - `pnpm test:boundaries`: checker regression tests.

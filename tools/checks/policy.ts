@@ -120,6 +120,34 @@ export const vendored_paths: readonly string[] = [
 	'tools/oxlint/anti-slop/',
 ];
 
+/**
+ * How long code may get before it has to be split. Existing code over
+ * a limit is recorded in `tools/checks/size-baseline.json` and may
+ * only shrink. Vendored code and test files are not measured.
+ */
+export const size_limits = {
+	/** A function, or a top-level try, if, loop or block. */
+	block_lines: 100,
+	/** A `.ts` or `.js` file. */
+	file_lines: 500,
+	/** A Svelte component: script and markup together. */
+	svelte_lines: 400,
+} as const;
+
+/**
+ * Files with no file-length limit, because they are one table of data
+ * that is read as a list. Their functions are still measured.
+ */
+export const size_exempt: readonly {
+	readonly path: string;
+	readonly reason: string;
+}[] = [
+	{
+		path: 'packages/domain/src/registry.ts',
+		reason: 'the single list of every part the platform has',
+	},
+];
+
 /** SQL (schema, migrations, seeds) lives only under this directory. */
 export const sql_owner = 'packages/db/';
 
