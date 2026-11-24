@@ -19,9 +19,9 @@ Status, 2026-11-23:
   tools the registry flags `generator_reads` (`connections_list`,
   `mcp_list_tools`) and no other (`generation_tools` in
   `packages/rules/src/tools.ts`; the `configure` call in
-  `packages/runtime/src/workflow.ts`). `define_workflow` is callable
-  by the model only. With no service connection, generation is
-  unchanged.
+  `packages/runtime/src/workflow/generate-phase.ts`).
+  `define_workflow` is callable by the model only. With no service
+  connection, generation is unchanged.
 - Built, tried in the browser on 2026-11-23: creation asks before it
   saves. The generator's `request_details` tool stops creation for
   details only the person can give, and `/new/<run id>` shows creation
@@ -55,8 +55,8 @@ only agents and steps.
 
 - The generator can only fill
   `define_workflow {kind, name, agents, steps}`
-  (`packages/runtime/src/workflow.ts:411`). A schedule, a need or an
-  unsupported part can only be written as prose.
+  (`packages/runtime/src/workflow/define-workflow.ts:29`). A schedule,
+  a need or an unsupported part can only be written as prose.
 - "What can a run do" is worked out separately in four places:
   `step_abilities` for the generator
   (`packages/runtime/src/worker.ts:154-201`), `get_capabilities` for
@@ -87,7 +87,8 @@ describes the platform to a model or a person is derived from it.
   lists and field definitions. The web form, the generator tool and
   the database do not share one object shape: the web workflow form
   names agents by id, the generator by name
-  (`apps/web/src/lib/workflows.remote.ts:254`, `workflow.ts:411`).
+  (`apps/web/src/lib/workflows.remote.ts:254`,
+  `workflow/define-workflow.ts:29`).
 
 Every registry entry has a `status`:
 
@@ -171,7 +172,7 @@ these conditions.
 ## The plan the generator fills in
 
 Today's four fields stay. New fields are optional, so a generation
-already in flight can still replay (`workflow.ts:416`).
+already in flight can still replay (`workflow/define-workflow.ts:35`).
 
 | field                             | content                                                                                                                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

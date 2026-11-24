@@ -72,10 +72,10 @@ interrupted workflow continues from its last completed step.
   or a workflow when explicit stages, handoffs or verification help.
   Many tool calls do not by themselves need a workflow. Its
   `define_workflow` tool saves the chosen kind, name, agents and tasks
-  (`packages/runtime/src/workflow.ts`). The worker saves an agent
-  linked through `runs.agent_id`, or agents and a workflow linked
-  through `runs.workflow_id`, then executes the work without a review
-  gate.
+  (`packages/runtime/src/workflow/define-workflow.ts`). The worker
+  saves an agent linked through `runs.agent_id`, or agents and a
+  workflow linked through `runs.workflow_id`, then executes the work
+  without a review gate.
 - **Plan:** `define_workflow` also takes what the description asks of
   the platform (`PlanReport` in `packages/domain/src/agents.ts`):
   - `schedule`: work that repeats ("every morning") is saved as the
@@ -117,7 +117,8 @@ interrupted workflow continues from its last completed step.
 ## Step results
 
 Each step ends by calling `finish_step`
-(`packages/runtime/src/workflow.ts`) with one of three statuses:
+(`packages/runtime/src/workflow/step-tools.ts`) with one of three
+statuses:
 
 - **done:** a markdown summary, plus paths of files under `/work` to
   keep. The worker copies those files out of the sandbox into
@@ -173,14 +174,14 @@ registered component
 (`apps/web/src/lib/components/markdown/markdown-directives.ts`); the
 only one so far is `::file[report.csv]`, the same as a ` ```file `
 block. The step prompt (`finishing` in
-`packages/runtime/src/workflow.ts`) tells agents to show a kept file
-with `::file[<path>]`; `pnpm eval:rendering` checks what they wrote
-([generation check](generation-check.md)). Markdown is parsed whole,
-not as it streams. Links only open web and mail addresses, and images
-are shown as links, so model output cannot load URLs by itself. Files
-are served from `/runs/<id>/files/<file_id>` as untrusted: HTML as
-plain text, no type sniffing, and a sandboxing content security
-policy.
+`packages/runtime/src/workflow/step-brief.ts`) tells agents to show a
+kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
+they wrote ([generation check](generation-check.md)). Markdown is
+parsed whole, not as it streams. Links only open web and mail
+addresses, and images are shown as links, so model output cannot load
+URLs by itself. Files are served from `/runs/<id>/files/<file_id>` as
+untrusted: HTML as plain text, no type sniffing, and a sandboxing
+content security policy.
 
 ## Harness
 

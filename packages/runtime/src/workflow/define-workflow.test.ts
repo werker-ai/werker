@@ -1,0 +1,220 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { NeedState, PlanNeed } from '@werkerai/domain';
+import { expect, test, vi } from 'vitest';
+import {
+	define_workflow_tool,
+	needed_setup,
+} from './define-workflow.ts';
+import type { GeneratedWorkflowStore, Planning } from './types.ts';
+
+type Execute = ReturnType<typeof define_workflow_tool>['execute'];
+
+// SAFETY: define_workflow does not read the harness API.
+const api = {} as Parameters<Execute>[1];
+
+const fake_store = () => ({
+	save: vi.fn<GeneratedWorkflowStore['save']>(async () => {}),
+	load: vi.fn<GeneratedWorkflowStore['load']>(async () => null),
+	plan: vi.fn<GeneratedWorkflowStore['plan']>(async () => null),
+	agents: vi.fn<GeneratedWorkflowStore['agents']>(async () => []),
+});
+
+/** Every need ready, or none: then each is missing a sandbox. */
+const planning = (
+	ready: boolean,
+	time_zone: string | null = null,
+): Planning => ({
+	time_zone,
+	connections: [],
+	readiness: (needs: readonly PlanNeed[]): NeedState[] =>
+		needs.map((need) =>
+			ready
+				? { ...need, ready }
+				: { ...need, ready, missing: 'sandbox' },
+		),
+});
+
+const work = {
+	name: ' Daily check ',
+	agents: [{ name: ' Checker ', instructions: ' Check the site. ' }],
+	steps: [
+		{ name: ' Check ', agent: ' Checker ', instructions: ' Go. ' },
+	],
+};
+
+const define = (plan: Planning, args: Parameters<Execute>[0]) => {
+	const store = fake_store();
+	const tool = define_workflow_tool({ planning: plan, store });
+
+	return {
+		store,
+		result: tool.execute(args, api, BACKGROUND_CONTEXT),
+	};
+};
+
+test('what was defined is trimmed, given its defaults and saved', async () => {
+	const { store, result } = define(planning(true), work);
+
+	expect(await result).toEqual({
+		output: [{ type: 'text', text: 'Saved 1 agents and 1 steps.' }],
+		control: { terminate: true },
+	});
+	expect(store.save).toHaveBeenCalledExactlyOnceWith(
+		{
+			kind: 'workflow',
+			name: 'Daily check',
+			agents: [{ name: 'Checker', instructions: 'Check the site.' }],
+			steps: [
+				{ name: 'Check', agent: 'Checker', instructions: 'Go.' },
+			],
+			schedule: null,
+			needs: [],
+			unsupported: [],
+		},
+		{ schedule: null, needs: [], unsupported: [] },
+	);
+});
+
+test('a schedule gets 09:00 on Monday in the viewer’s time zone, and starts switched on', async () => {
+	const { store, result } = define(planning(true, 'Europe/London'), {
+		...work,
+		kind: 'agent',
+		schedule: { every: 'week' },
+		needs: [
+			{
+				ability: 'web',
+				hosts: [' Example.COM '],
+				service: ' Slack ',
+			},
+		],
+		unsupported: [{ part: 'delivery', what: ' email me ' }],
+	});
+
+	const schedule = {
+		every: 'week',
+		minute: 0,
+		hour: 9,
+		weekday: 1,
+		time_zone: 'Europe/London',
+	};
+
+	const need = {
+		ability: 'web',
+		hosts: ['example.com'],
+		connection: null,
+		service: 'Slack',
+	};
+
+	const unsupported = [{ part: 'delivery', what: 'email me' }];
+
+	await result;
+	expect(store.save).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({
+			kind: 'agent',
+			schedule,
+			needs: [need],
+			unsupported,
+		}),
+		{
+			schedule: { ...schedule, enabled: true },
+			needs: [{ ...need, ready: true }],
+			unsupported,
+		},
+	);
+});
+
+test('a schedule with no time zone known is in UTC, and a named one wins', async () => {
+	const utc = define(planning(true), {
+		...work,
+		schedule: { every: 'day' },
+	});
+
+	const named = define(planning(true, 'Europe/London'), {
+		...work,
+		schedule: { every: 'day', hour: 7, time_zone: ' Asia/Tokyo ' },
+	});
+
+	await utc.result;
+	await named.result;
+	expect(utc.store.save.mock.calls[0]?.[0].schedule).toMatchObject({
+		hour: 9,
+		time_zone: 'UTC',
+	});
+	expect(named.store.save.mock.calls[0]?.[0].schedule).toMatchObject({
+		hour: 7,
+		time_zone: 'Asia/Tokyo',
+	});
+});
+
+test('a plan with problems is refused with them and not saved', async () => {
+	const { store, result } = define(planning(true), {
+		...work,
+		steps: [{ name: 'Check', agent: 'Nobody', instructions: 'Go.' }],
+	});
+
+	await expect(result).rejects.toThrow('"Nobody"');
+	expect(store.save).not.toHaveBeenCalled();
+});
+
+test('files with no sandbox and no shell is sent back to plan without files', async () => {
+	const { store, result } = define(planning(false), {
+		...work,
+		needs: [{ ability: 'files' }],
+	});
+
+	await expect(result).rejects.toThrow(
+		/^No sandbox is set up, so a step cannot keep files\./,
+	);
+	expect(store.save).not.toHaveBeenCalled();
+});
+
+test('a need that is not set up saves nothing and keeps what is lacking for needed_setup', async () => {
+	const { store, result } = define(planning(false), {
+		...work,
+		needs: [{ ability: 'files' }, { ability: 'shell' }],
+	});
+
+	const lacking = {
+		hosts: [],
+		connection: null,
+		service: null,
+		ready: false,
+		missing: 'sandbox',
+	};
+
+	const ended = await result;
+
+	expect(ended).toEqual({
+		output: [
+			{
+				type: 'text',
+				text: 'Not saved: something the work needs is not set up. Creation waits for the person to set it up.',
+			},
+		],
+		details: {
+			setup: [
+				{ ...lacking, ability: 'files' },
+				{ ...lacking, ability: 'shell' },
+			],
+		},
+		control: { terminate: true },
+	});
+	expect(store.save).not.toHaveBeenCalled();
+	expect(
+		needed_setup([
+			{
+				model: [
+					{
+						role: 'toolResult',
+						toolName: 'define_workflow',
+						isError: false,
+						details: ended.details,
+					},
+				],
+			},
+		]),
+	).toEqual([
+		{ ...lacking, ability: 'files' },
+		{ ...lacking, ability: 'shell' },
+	]);
+});

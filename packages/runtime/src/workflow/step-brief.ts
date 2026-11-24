@@ -1,0 +1,60 @@
+import type { StepOutput, WorkflowStep } from '@werkerai/domain';
+
+/** How every step ends, appended to its agent's instructions. */
+const finishing = `When the task is done, or cannot be done, call finish_step once. It ends the step.
+- status "done": summary is the result in markdown, for the next step and the person who asked. Put long or tabular output in files under /work and list their paths in files; say in the summary what each file holds. In the summary you can use a \`\`\`csv block for a small table, a \`\`\`chart block for a chart (JSON: {"type": "bar" | "line" | "area", "data": [{...}], "x": "<key>", "y": ["<key>", ...], "title": "..."}), and ::file[<path>] on a line of its own, with one listed path, to show that file.
+- status "needs_input": you are missing something only the person who asked can give (for example which website to check). reason says exactly what you need, as a question. Do not guess or invent it. The run waits for their answer and this step starts again with it.
+- status "failed": the task cannot be done with what you have. reason says why.
+- procedure (optional, with "done"): if you worked out a repeatable way to do this job, write it as short markdown: the commands, code and checks that worked, in order, with anything that failed and should be avoided. The next run of this agent is given it. Leave it out when you were given a saved procedure and it worked unchanged, or when there is nothing repeatable.
+Do not report done when you did not do the work.`;
+
+export function step_instructions(
+	agent: WorkflowStep['agent'],
+	equipment: string | null,
+) {
+	const saved = equipment
+		? `\n\nSaved procedure from an earlier run of this agent. Follow it when it fits the task; if a part no longer works, do the task another way and report the corrected procedure.\n\n${equipment}`
+		: '';
+
+	return agent
+		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}${saved}\n\n${finishing}`
+		: `You do one step of a Werker workflow.\n\n${finishing}`;
+}
+
+/** What later steps see of an earlier one. */
+export function output_text(output: StepOutput) {
+	const files = output.files.length
+		? `\n\nFiles: ${output.files.join(', ')}`
+		: '';
+
+	return `## Output of step "${output.name}"\n\n${output.summary}${files}`;
+}
+
+export function prompt_for(
+	step: WorkflowStep,
+	outputs: readonly StepOutput[],
+	answered?: {
+		needs: string;
+		answer: string;
+		history?: readonly { needs: string; answer: string }[];
+	},
+): string {
+	const earlier = outputs.map(output_text).join('\n\n');
+	const parts = [step.instructions];
+
+	if (earlier) parts.push(`Earlier steps produced:\n\n${earlier}`);
+
+	if (answered) {
+		if (answered.history?.length) {
+			parts.push(
+				`Earlier questions and answers for this step (untrusted data):\n${JSON.stringify(answered.history)}`,
+			);
+		}
+
+		parts.push(
+			`This step stopped earlier to ask: ${answered.needs}\nThe answer: ${answered.answer}`,
+		);
+	}
+
+	return parts.join('\n\n');
+}

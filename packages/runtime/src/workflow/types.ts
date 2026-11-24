@@ -1,0 +1,200 @@
+import type {
+	ConversationId,
+	EntryRecord,
+	Extension,
+	Harness,
+	ToolRegistration,
+} from '@earendil-works/pi-durable';
+import type {
+	CreationQuestion,
+	GeneratedWorkflow,
+	NeedState,
+	PlanNeed,
+	PlanReport,
+	RunEventData,
+	StepOutput,
+	StepStatus,
+	WorkflowInput,
+	WorkflowStep,
+} from '@werkerai/domain';
+
+/**
+ * Either the steps to run, or a description to generate them from.
+ * `resume` continues a run that stopped for input, from the step that
+ * asked; `asked` continues one whose creation stopped for details,
+ * with the answers. `segment` counts those resumes, so each gets its
+ * own task.
+ */
+export type WorkflowTaskInput = {
+	steps?: readonly WorkflowStep[];
+	description?: string;
+	asked?: {
+		/** It stopped for something not set up, not for details. */
+		setup?: boolean;
+		needs: string;
+		answer: string;
+		history?: readonly { needs: string; answer: string }[];
+	};
+	resume?: {
+		index: number;
+		outputs: readonly StepOutput[];
+		needs: string;
+		answer: string;
+		history?: readonly { needs: string; answer: string }[];
+	};
+	segment?: number;
+};
+
+/**
+ * The outputs of the steps that finished. `paused` when a step stopped
+ * for input: which one, and what it needs. When creation stopped for
+ * details, before any step exists, `index` is -1 and `questions` holds
+ * what it asked.
+ */
+export type WorkflowResult = {
+	outputs: readonly StepOutput[];
+	paused?: {
+		index: number;
+		needs: string;
+		questions?: readonly CreationQuestion[];
+		/** What the work needs that is not set up; nothing was saved. */
+		setup?: readonly NeedState[];
+	};
+};
+
+/** How a step reported its end with `finish_step`. */
+export type StepReport = {
+	status: StepStatus;
+	/** Markdown. */
+	summary: string;
+	/** Sandbox paths of files to keep. */
+	files: readonly string[];
+	/** What it needs from the user, or why it failed. */
+	reason: string | null;
+	/**
+	 * Markdown: the procedure it worked out, worth giving to the next
+	 * run of its agent (equipment). Null when it has none to save.
+	 */
+	procedure: string | null;
+};
+
+/** Durable storage for step reports, outside the transcript. */
+export type StepReports = {
+	/**
+	 * Saves a step's report and copies its files out of the sandbox.
+	 * Throws a message the model can act on when a file cannot be kept.
+	 */
+	save(
+		position: number,
+		name: string,
+		report: StepReport,
+		/** The saved agent the step ran as, when it has one. */
+		agent_id?: string,
+	): Promise<void>;
+	load(position: number): Promise<StepReport | undefined>;
+};
+
+/**
+ * Run traces: told which conversation is generation and which is a
+ * step, and when one has finished, so its spans can be written then.
+ */
+export type SpanHooks = {
+	conversation(
+		id: ConversationId,
+		place:
+			| { kind: 'generation' }
+			| { kind: 'step'; position: number },
+	): void;
+	/** Never throws: a trace is not worth failing a run over. */
+	ended(id: ConversationId): Promise<void>;
+};
+
+/**
+ * Durable storage for a generated workflow, outside the transcript:
+ * `save` keeps the agents and workflow the generator defined, and
+ * `load` returns the steps to run, each with its agent.
+ */
+export type GeneratedWorkflowStore = {
+	/** `plan`: what it asked of the platform, and how that stands. */
+	save(workflow: GeneratedWorkflow, plan: PlanReport): Promise<void>;
+	load(): Promise<WorkflowInput | null>;
+	/** The saved plan and the item it belongs to, once generated. */
+	plan(): Promise<{
+		plan: PlanReport;
+		saved: { workflow_id: string } | { agent_id: string };
+	} | null>;
+	/**
+	 * Agents the tenant has saved, by name with the start of their
+	 * role, so the generator reuses one instead of defining it again.
+	 */
+	agents(): Promise<
+		readonly { name: string; instructions: string }[]
+	>;
+};
+
+/** Saved procedures (equipment) by agent. */
+export type EquipmentStore = {
+	/** The procedure the agent's runs are given, or null. */
+	load(agent_id: string): Promise<string | null>;
+};
+
+/** What the generator plans against, beside what step agents can do. */
+export type Planning = {
+	/** The viewer's IANA time zone; null when not known. */
+	time_zone: string | null;
+	/** The tenant's service connections, to name in a need. */
+	connections: readonly {
+		id: string;
+		adapter: string;
+		name: string;
+		base_url?: string | null | undefined;
+		/** The registry service it was made from, when it was made from one. */
+		service?: string | null | undefined;
+	}[];
+	/** Each need with whether this run's setup meets it. */
+	readiness(needs: readonly PlanNeed[]): NeedState[];
+};
+
+/**
+ * What the generator can look at before it plans: Code Mode and the
+ * read-only tools of the run's connections. `tools` is empty when the
+ * run has nothing to look at; generation then has define_workflow only.
+ */
+export type Inspection = {
+	/** The extensions that hold `tools`. */
+	extensions: readonly Extension[];
+	/** Code Mode first, then the tools its scripts may call. */
+	tools: readonly ToolRegistration[];
+};
+
+/** A factory turn's room: what to tell the member and how it asks others. */
+export type Room = {
+	/** The conversation prompt, who the member is and who it can ask. */
+	instructions: string;
+	ask(
+		agent_ids: readonly string[],
+		message: string,
+		room_subject?: string,
+	): Promise<void>;
+};
+
+/** What the worker gives a run's workflow task to work with. */
+export type WorkflowDependencies = {
+	harness: () => Harness;
+	/** An answer's text, with its line breaks. */
+	answer_of: (entry: EntryRecord) => string;
+	/** `data` says what a workflow event is about, for views. */
+	log: (kind: string, text: string, data?: RunEventData) => void;
+	store: GeneratedWorkflowStore;
+	reports: StepReports;
+	equipment: EquipmentStore;
+	/** What step agents can do in this run, for the generator. */
+	abilities: string;
+	/** What the generator plans against: time zone, services, readiness. */
+	planning: Planning;
+	/** What the generator can look at before it plans. */
+	inspection: Inspection;
+	room?: Room | undefined;
+	/** Run traces: where each conversation sits, and when it ended. */
+	spans?: SpanHooks | undefined;
+};

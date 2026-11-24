@@ -249,10 +249,10 @@ conversations (`read_spans`, `spans_of` in
   without a workflow) every 2 seconds while it runs, when its spans
   changed (`follow_spans` in `packages/runtime/src/worker.ts`); a
   step's conversation once its turns end (the `spans` hook in
-  `packages/runtime/src/workflow.ts`); and all the run's conversations
-  whenever usage is saved: when it finishes, fails, is stopped or
-  waits for input. A turn or tool call is written once it has ended,
-  not while it is in progress.
+  `packages/runtime/src/workflow/step-phase.ts`); and all the run's
+  conversations whenever usage is saved: when it finishes, fails, is
+  stopped or waits for input. A turn or tool call is written once it
+  has ended, not while it is in progress.
 - **Told to the page:** each write notifies the `run_spans` channel
   with the run's ID; the run's event stream
   (`apps/web/src/routes/(app)/runs/[id]/events/+server.ts`) passes it

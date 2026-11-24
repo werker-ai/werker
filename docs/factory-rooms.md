@@ -47,8 +47,9 @@ Source: the room behaviour in the video recorded in
 - **Room links.** A message links to the room its turn opened, and
   that room links back. A factory's list of rooms updates live.
 
-The tools are in `packages/runtime/src/workflow.ts`; dispatch, the
-join and the follow-up are in `packages/db/src/factory-rooms.ts`.
+The tools are in `packages/runtime/src/workflow/step-tools.ts`;
+dispatch, the join and the follow-up are in
+`packages/db/src/factory-rooms.ts`.
 
 ## Settings
 
