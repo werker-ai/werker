@@ -1626,3 +1626,21 @@ END
 $$;
 REVOKE ALL ON FUNCTION set_instance_prices(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION set_instance_prices(jsonb) TO werker_app;
+
+-- A tenant's own settings, one row per tenant once any is set.
+CREATE TABLE tenant_settings (
+	tenant_id uuid PRIMARY KEY REFERENCES auth.organization (id),
+	-- The model that plans described work: it decides between an agent,
+	-- a workflow and a team and writes it. Null: the model the work was
+	-- described with plans it too.
+	planning_model_id text
+		CHECK (planning_model_id IS NULL OR btrim(planning_model_id) <> '')
+);
+
+ALTER TABLE tenant_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON tenant_settings
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+GRANT SELECT, INSERT, UPDATE ON tenant_settings TO werker_app;

@@ -3,6 +3,7 @@ import type {
 	EntryRecord,
 	Extension,
 	Harness,
+	ModelRef,
 	ToolRegistration,
 } from '@earendil-works/pi-durable';
 import type {
@@ -238,6 +239,11 @@ export type WorkflowDependencies = {
 	/** What the generator can look at before it plans. */
 	inspection: Inspection;
 	room?: Room | undefined;
+	/**
+	 * The model the generator plans with, when the tenant set one other
+	 * than the run's own. Steps always run on the run's model.
+	 */
+	planner?: ModelRef | undefined;
 	/** Where creation makes a factory; without it, it cannot make one. */
 	factories?: FactoryCreation | undefined;
 	/** The factory whose team this run writes, when it is a team setup. */

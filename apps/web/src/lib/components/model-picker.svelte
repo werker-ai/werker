@@ -12,6 +12,7 @@
 		value,
 		onselect,
 		variant = 'ghost',
+		placeholder = model_picker_copy.model,
 		onclose,
 	}: {
 		/** Chat models the tenant's connections offer, grouped by adapter. */
@@ -20,6 +21,8 @@
 		value: string;
 		onselect: (id: string) => void;
 		variant?: 'ghost' | 'outline';
+		/** What the trigger says while no model is selected. */
+		placeholder?: string;
 		/** Where focus goes on close; by default back to the trigger. */
 		onclose?: () => void;
 	} = $props();
@@ -42,9 +45,7 @@
 				aria-label={model_picker_copy.model}
 				{...props}
 			>
-				<span class="truncate"
-					>{model?.label ?? model_picker_copy.model}</span
-				>
+				<span class="truncate">{model?.label ?? placeholder}</span>
 				<ChevronDownIcon class="opacity-50" />
 			</Button>
 		{/snippet}

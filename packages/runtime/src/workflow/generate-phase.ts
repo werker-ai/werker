@@ -79,6 +79,7 @@ async function generation_conversation(
 		abilities,
 		planning,
 		factories,
+		planner,
 	}: WorkflowDependencies,
 	{
 		define_workflow,
@@ -111,6 +112,8 @@ async function generation_conversation(
 		// high level, where its model can, so the steps it
 		// defines can run without it.
 		await configure(tx, created.id, {
+			// The tenant's planning model, where one is set.
+			...(planner && { model: planner }),
 			thinkingLevel: 'high',
 			extensions: inspection.tools.length
 				? [...inspection.extensions, generate_extension]

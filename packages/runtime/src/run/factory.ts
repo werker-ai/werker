@@ -16,6 +16,7 @@ import type {
 import { member_tools_offered } from '@werkerai/rules';
 import type { FactoryCreation } from '../workflow.ts';
 import { audit, run_entity } from './audit.ts';
+import { planner_ref, type Planner } from './planner.ts';
 import type { RunScope } from './scope.ts';
 
 /**
@@ -132,7 +133,7 @@ export function factory_creation(
 export function run_factories(
 	scope: RunScope,
 	run: Pick<RunForExecution, 'model_id' | 'generate'> & {
-		/** The model that writes the team. */
+		/** The model that writes the team: the planning model, or the run's. */
 		team_writer: ModelOf;
 	},
 	given: readonly string[],
@@ -150,15 +151,22 @@ export function run_factories(
 }
 
 /**
- * What creation is given beside its brief: where it makes a factory.
- * The run's model writes the team.
+ * What creation is given beside its brief: the model that plans, when
+ * the tenant set one, and where it makes a factory. Writing a team is
+ * planning, so the planning model writes it; without one, the run's.
  */
 export function creation_parts(
 	scope: RunScope,
-	run: Pick<
-		RunForExecution,
-		'connection_id' | 'model_id' | 'generate'
-	>,
+	{
+		run,
+		planner,
+	}: {
+		run: Pick<
+			RunForExecution,
+			'connection_id' | 'model_id' | 'generate'
+		>;
+		planner: Planner | undefined;
+	},
 	given: readonly string[],
 	{
 		settings,
@@ -169,9 +177,10 @@ export function creation_parts(
 	},
 ) {
 	return {
+		planner: planner_ref(planner),
 		factories: run_factories(
 			scope,
-			{ ...run, team_writer: run },
+			{ ...run, team_writer: planner ?? run },
 			given,
 			settings,
 			saved_as,

@@ -15,6 +15,7 @@
 		usable,
 	} from '#lib/components/admin/model-allowance.js';
 	import ModelsPanel from '#lib/components/admin/models-panel.svelte';
+	import PlanningModel from '#lib/components/admin/planning-model.svelte';
 	import PriceSettings from '#lib/components/admin/price-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
@@ -214,6 +215,7 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="models" class="grid gap-4">
+			<PlanningModel />
 			<ModelsPanel settings={model_settings} />
 		</Tabs.Content>
 

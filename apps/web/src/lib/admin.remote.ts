@@ -18,9 +18,11 @@ import {
 	add_member as core_add_member,
 	allow_all_models as core_allow_all_models,
 	check_models as core_check_models,
+	get_planning_model as core_get_planning_model,
 	remove_member as core_remove_member,
 	reset_role_permissions as core_reset_role_permissions,
 	set_allowed_models as core_set_allowed_models,
+	set_planning_model as core_set_planning_model,
 	set_role_permission as core_set_role_permission,
 	get_instance_settings,
 	get_usage_overview,
@@ -242,6 +244,38 @@ export const get_models = query(() => {
 
 	return list_tenant_models(db, membership.tenant_id);
 });
+
+/**
+ * The model that plans described work for this tenant; null while the
+ * model picked for the work plans it too.
+ */
+export const get_planning_model = query(() => {
+	const membership = membership_for('view:connection');
+
+	return core_get_planning_model(db, membership.tenant_id);
+});
+
+/** Sets the planning model; null goes back to the picked model. */
+export const set_planning_model = command(
+	v.nullable(v.string()),
+	async (model_id) => {
+		const membership = model_admin();
+
+		const chosen = await checked(() =>
+			core_set_planning_model(db, membership.tenant_id, model_id),
+		);
+
+		await audit(membership.tenant_id, {
+			action: 'models.planning_changed',
+			message: chosen
+				? `Set the planning model to ${chosen}.`
+				: 'Planning uses the model picked for the work again.',
+			entities: [],
+			data: { model: chosen },
+		});
+		void get_planning_model().refresh();
+	},
+);
 
 /** Allows only these models in the tenant. */
 export const set_allowed_models = command(

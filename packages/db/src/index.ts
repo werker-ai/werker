@@ -69,6 +69,12 @@ export {
 } from './created-factory.ts';
 
 export {
+	get_model_connection,
+	get_planning_model,
+	set_planning_model,
+} from './planning-model.ts';
+
+export {
 	delete_factory_preset,
 	list_factory_presets,
 	upsert_factory_preset,

@@ -46,6 +46,7 @@ export const audit_actions = [
 	'factory.team_set_up',
 	'factory.team_setup_failed',
 	'models.allowed_changed',
+	'models.planning_changed',
 	'score.saved',
 	'score.backfill_queued',
 	'session.signed_in',

@@ -23,6 +23,7 @@ import { answer_of, log } from './events.ts';
 import { creation_parts } from './factory.ts';
 import { usage_saver, type RunHeld } from './finish.ts';
 import { load_run, type RunModel } from './load.ts';
+import { load_planner, type Planner } from './planner.ts';
 import { run_planning, step_abilities } from './planning.ts';
 import { run_room } from './room.ts';
 import type { RunScope } from './scope.ts';
@@ -41,13 +42,14 @@ function harness_options(
 	{ run, key }: RunModel,
 	tools: RunTools,
 	workflow: Extension,
+	planner: Planner | undefined,
 ): HarnessOptions {
 	return {
-		models: models_for({
-			adapter: run.adapter,
-			base_url: run.base_url,
-			key,
-		}),
+		// The run's own connection first: one key is kept per provider.
+		models: models_for(
+			{ adapter: run.adapter, base_url: run.base_url, key },
+			...(planner ? [planner] : []),
+		),
 		registry: tools.registry,
 		// The generator's tool is selected only where generation runs.
 		settings: {
@@ -85,6 +87,7 @@ export async function set_up_run(
 	const { db, tenant_id, run_id } = scope;
 	const model = await load_run(scope);
 	const { run } = model;
+	const planner = await load_planner(scope, run);
 	const connections = await load_connections(scope);
 	const settings = await read_instance_settings(db);
 
@@ -119,7 +122,7 @@ export async function set_up_run(
 		spans: trace.hooks,
 		room: room ? run_room(scope, room) : undefined,
 		team: run_team(scope, run, tools.given, settings),
-		...creation_parts(scope, run, tools.given, {
+		...creation_parts(scope, { run, planner }, tools.given, {
 			settings,
 			saved_as,
 		}),
@@ -152,7 +155,13 @@ export async function set_up_run(
 
 	const harness = await Harness.open(
 		storage,
-		harness_options(run_id, model, tools, workflow.extension),
+		harness_options(
+			run_id,
+			model,
+			tools,
+			workflow.extension,
+			planner,
+		),
 		scope.context,
 	);
 

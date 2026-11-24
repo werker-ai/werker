@@ -220,3 +220,8 @@ export {
 	score_problems,
 	score_text_limits,
 } from './scores.ts';
+
+export {
+	get_planning_model,
+	set_planning_model,
+} from './planning-model.ts';
