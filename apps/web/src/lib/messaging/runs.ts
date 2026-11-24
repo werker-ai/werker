@@ -118,4 +118,29 @@ export const runs_copy = {
 	},
 	files: 'Files',
 	no_summary: 'No summary.',
+	account: 'The agent’s account',
+	account_note:
+		'What the agent reported about its own work. Werker has not checked it.',
+	account_part: {
+		checked: 'Checked',
+		assumed: 'Assumed',
+		worked_around: 'Worked around',
+	},
+	worked_around: (count: number) => `${count} worked around`,
+	worked_around_title:
+		'The agent reported something that did not work, and what it did instead. The run’s result lists it.',
+	interventions: 'Stepped in',
+	interventions_title:
+		'Times a person answered a question from this run, stopped it, or ran it again after it failed.',
+	interventions_none: 'Nobody',
+	interventions_times: (count: number) =>
+		`${count} ${count === 1 ? 'time' : 'times'}`,
+	intervention_part: {
+		answers: (count: number) =>
+			`${count} ${count === 1 ? 'answer' : 'answers'}`,
+		stops: (count: number) =>
+			`${count} ${count === 1 ? 'stop' : 'stops'}`,
+		reruns: (count: number) =>
+			`${count} ${count === 1 ? 'rerun' : 'reruns'} after failing`,
+	},
 } as const;

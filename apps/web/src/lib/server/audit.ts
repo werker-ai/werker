@@ -72,6 +72,43 @@ export function audit_run(
 }
 
 /**
+ * Records that the signed-in user ran a run again: a `run.queued`
+ * event about the new run that also names the run it repeats and how
+ * that one stood (`data.rerun_of`, `data.rerun_status`), so a rerun
+ * after a failure can be counted against the run that failed.
+ */
+export function audit_rerun(
+	tenant_id: string,
+	run_id: string,
+	of: { id: string; status: string; model_id: string },
+) {
+	return audit(tenant_id, {
+		action: 'run.queued',
+		message: `Started run ${short(run_id)} again from ${short(of.id)}.`,
+		entities: [
+			{
+				type: 'run',
+				id: run_id,
+				label: short(run_id),
+				role: 'primary',
+			},
+			{
+				type: 'run',
+				id: of.id,
+				label: short(of.id),
+				role: 'related',
+			},
+		],
+		data: {
+			model_id: of.model_id,
+			from: 'rerun',
+			rerun_of: of.id,
+			rerun_status: of.status,
+		},
+	});
+}
+
+/**
  * Records a sign-in in the tenant that becomes active. A failed one is
  * a warning in the tenant the email would have signed in to; an email
  * no user has is not recorded, as there is no tenant to record it in.

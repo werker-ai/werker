@@ -17,6 +17,11 @@ vi.mock('#lib/runs.remote.js', () => ({
 	})),
 	get_run_steps: vi.fn(async () => []),
 	get_run_usage: vi.fn(async () => []),
+	get_run_interventions: vi.fn(async () => ({
+		answers: 0,
+		stops: 0,
+		reruns: 0,
+	})),
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),
 	answer_run: vi.fn(),
@@ -24,6 +29,10 @@ vi.mock('#lib/runs.remote.js', () => ({
 
 vi.mock('#lib/observability.remote.js', () => ({
 	get_run_trace: vi.fn(() => ({ refresh: mocks.refresh_trace })),
+}));
+
+vi.mock('#lib/scores.remote.js', () => ({
+	get_run_scores: vi.fn(async () => []),
 }));
 
 // The trace itself is not under test here, only when it is read again.

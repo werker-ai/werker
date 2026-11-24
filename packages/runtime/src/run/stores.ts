@@ -78,6 +78,7 @@ export function step_reports(
 				status: report.status,
 				summary: report.summary,
 				reason: report.reason,
+				account: report.account,
 				files,
 			});
 
@@ -107,6 +108,7 @@ export function step_reports(
 						files: saved.paths,
 						// Saved as equipment when it was first reported.
 						procedure: null,
+						account: saved.account,
 					}
 				: undefined;
 		},

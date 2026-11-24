@@ -8,6 +8,7 @@ import type {
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import { is_team_setup_run } from './factory-team.ts';
 import { read_list_page } from './list-page.ts';
 
 // What every list and detail of runs selects (RunSummary).
@@ -15,10 +16,16 @@ const run_summary_columns = `r.id, r.status, r.instructions, r.attempts,
 	r.queued_at::text, r.started_at::text, r.finished_at::text,
 	(r.generate AND r.workflow IS NULL) AS is_generating,
 	(r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
+	${is_team_setup_run('r')} AS is_team_setup,
 	r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name,
 	coalesce(jsonb_array_length(r.workflow->'steps'), 0) AS steps_total,
 	(SELECT count(DISTINCT s.position)::int FROM run_steps s
-	 WHERE s.run_id = r.id AND s.status = 'done') AS steps_done`;
+	 WHERE s.run_id = r.id AND s.status = 'done') AS steps_done,
+	(SELECT coalesce(sum(CASE
+	          WHEN jsonb_typeof(s.account->'worked_around') = 'array'
+	          THEN jsonb_array_length(s.account->'worked_around') END), 0)::int
+	 FROM run_steps s
+	 WHERE s.run_id = r.id AND s.status = 'done') AS worked_around`;
 
 export function list_runs(db: Db, tenant_id: string) {
 	return db.with_tenant(tenant_id, async (client) => {

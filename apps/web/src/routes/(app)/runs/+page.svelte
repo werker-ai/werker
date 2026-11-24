@@ -9,6 +9,7 @@
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
+	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -299,6 +300,7 @@
 				{#if column === 'status'}
 					<span class="flex flex-wrap items-center gap-2">
 						<RunStatusBadge status={run.status} />
+						<RunWorkarounds count={run.worked_around} />
 						<RunProgress {run} />
 					</span>
 				{:else if column === 'duration'}

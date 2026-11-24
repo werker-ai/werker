@@ -12,13 +12,17 @@ export type RunPermissions = {
 
 /**
  * Run again repeats the saved definition, or an older run's snapshot.
- * A run still being planned has neither yet.
+ * A run still being planned has neither yet, and a run that set up a
+ * factory's team is repeated from the factory's page.
  */
 export function can_rerun_run(
-	run: Pick<RunSummary, 'is_generating' | 'is_workflow'>,
+	run: Pick<
+		RunSummary,
+		'is_generating' | 'is_workflow' | 'is_team_setup'
+	>,
 	permissions: RunPermissions,
 ) {
-	if (run.is_generating) return false;
+	if (run.is_generating || run.is_team_setup) return false;
 
 	return run.is_workflow
 		? permissions.run_workflow

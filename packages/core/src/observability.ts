@@ -4,6 +4,7 @@ import {
 	read_daily_stats,
 	read_failures,
 	read_prices,
+	read_run_interventions,
 	read_run_meters,
 	read_run_stats,
 	read_run_usage_total,
@@ -29,6 +30,8 @@ import {
 import {
 	build_timeline,
 	cost_parts,
+	intervention_count,
+	interventions_per_run,
 	model_totals,
 	service_cost,
 	step_totals,
@@ -251,6 +254,13 @@ function sorted_rollups(
 	spend: Spend,
 	prices: PriceList,
 ) {
+	// Per run, like sandbox time: for an agent, only its own runs.
+	const stepped_in = (group: Group) =>
+		of_runs(spend.interventions, group.metered).reduce(
+			(sum, row) => sum + intervention_count(row),
+			0,
+		);
+
 	const rollup = (group: Group): CostRollup => ({
 		id: group.id,
 		name: group.name,
@@ -262,6 +272,11 @@ function sorted_rollups(
 			of_runs<ServiceCalls>(spend.services, group.metered),
 			prices,
 		),
+		interventions: stepped_in(group),
+		interventions_per_run: interventions_per_run(
+			stepped_in(group),
+			group.metered.size,
+		),
 	});
 
 	return [...map.values()]
@@ -271,9 +286,10 @@ function sorted_rollups(
 
 /**
  * Cost per agent, per workflow and per factory over a range. Model
- * spend is split by the agent each step ran as. Sandbox time and
- * service calls are per run: they count for the run's workflow and
- * factory, and for an agent only when the run had that one agent.
+ * spend is split by the agent each step ran as. Sandbox time, service
+ * calls and the times a person stepped in are per run: they count for
+ * the run's workflow and factory, and for an agent only when the run
+ * had that one agent.
  */
 export async function get_cost_rollups(
 	db: Db,
@@ -300,6 +316,20 @@ export async function get_cost_rollups(
 			prices,
 		),
 	};
+}
+
+/**
+ * Times a person stepped in on a run: questions answered, stops, and
+ * runs of it again after it failed. Null for an ID that is not a run's.
+ */
+export function get_run_interventions(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+) {
+	if (!is_id(run_id)) return Promise.resolve(null);
+
+	return read_run_interventions(db, tenant_id, run_id);
 }
 
 /** The instance's price list. */

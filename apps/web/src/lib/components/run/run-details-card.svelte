@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
+	import RunInterventions from '#lib/components/run/run-interventions.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { runs_copy } from '#lib/messaging.js';
@@ -62,6 +63,7 @@
 			{#if finished}
 				<RunUsage run_id={run.id} />
 			{/if}
+			<RunInterventions run_id={run.id} />
 			<dt class="text-muted-foreground">{runs_copy.id}</dt>
 			<dd class="flex min-w-0 items-center gap-1">
 				<span class="truncate font-mono text-xs">

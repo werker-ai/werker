@@ -6,6 +6,7 @@ const finishing = `When the task is done, or cannot be done, call finish_step on
 - status "needs_input": you are missing something only the person who asked can give (for example which website to check). reason says exactly what you need, as a question. Do not guess or invent it. The run waits for their answer and this step starts again with it.
 - status "failed": the task cannot be done with what you have. reason says why.
 - procedure (optional, with "done"): if you worked out a repeatable way to do this job, write it as short markdown: the commands, code and checks that worked, in order, with anything that failed and should be avoided. The next run of this agent is given it. Leave it out when you were given a saved procedure and it worked unchanged, or when there is nothing repeatable.
+- checked, assumed, worked_around (optional, with "done"): a short account for the person who has to trust this result without reading your work. Each is a list of one-line plain statements; leave a list out when you have nothing true to put in it. checked: what you verified and how (the command, test or source, and what it showed). assumed: what you took as true without checking. worked_around: anything that did not work and what you did instead, such as a tool that failed, access you did not have, or something you substituted. Reporting a workaround does not make the step less done; leaving one out hides a broken setup from the person who has to fix it.
 Do not report done when you did not do the work.`;
 
 export function step_instructions(

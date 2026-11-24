@@ -14,6 +14,8 @@
 		RunStream,
 		stopped,
 	} from '#lib/components/run/run-stream.svelte.js';
+	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
+	import RunScores from '#lib/components/scores/run-scores.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -115,6 +117,7 @@
 					{run.workflow_name ?? run.agent_name ?? run_kind_label(run)}
 				</h1>
 				<RunStatusBadge status={current.status} />
+				<RunWorkarounds count={run.worked_around} />
 				{#if run.archived_at}
 					<Badge variant="outline">{runs_copy.archived}</Badge>
 				{/if}
@@ -271,6 +274,10 @@
 					{/if}
 
 					<RunDetailsCard {run} {current} {finished} />
+
+					{#if current.status === 'done' || current.status === 'failed'}
+						<RunScores run_id={run.id} />
+					{/if}
 				</aside>
 			</div>
 		</Tabs.Content>

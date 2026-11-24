@@ -27,6 +27,7 @@ test('a done report is trimmed, its files listed once, its procedure kept', () =
 		files: ['/work/a.csv', '/work/b.md'],
 		reason: null,
 		procedure: '1. curl',
+		account: null,
 	});
 });
 
@@ -44,7 +45,60 @@ test('a procedure is kept only with done', () => {
 		files: [],
 		reason: 'Which site?',
 		procedure: null,
+		account: null,
 	});
+});
+
+test('a done report keeps what was checked, assumed and worked around, trimmed', () => {
+	expect(
+		step_report({
+			status: 'done',
+			summary: 'Compared the pages.',
+			checked: [' Fetched both pages: 200 each. ', ''],
+			worked_around: ['Search failed; used the cached page.'],
+		}).account,
+	).toEqual({
+		checked: ['Fetched both pages: 200 each.'],
+		assumed: [],
+		worked_around: ['Search failed; used the cached page.'],
+	});
+});
+
+test('an account is kept only with done, and an empty one is none', () => {
+	expect(
+		step_report({
+			status: 'failed',
+			summary: '',
+			reason: 'No access.',
+			worked_around: ['Tried the cached page.'],
+		}).account,
+	).toBeNull();
+	expect(
+		step_report({
+			status: 'done',
+			summary: 'Done.',
+			checked: [],
+			assumed: [' '],
+		}).account,
+	).toBeNull();
+});
+
+test('finish_step is offered exactly as defined', () => {
+	const { finish_step } = step_tools({ reports: fake_reports() });
+
+	expect({
+		name: finish_step.name,
+		description: finish_step.description,
+		parameters: JSON.stringify(finish_step.parameters),
+		replay: finish_step.replay,
+	}).toMatchInlineSnapshot(`
+		{
+		  "description": "End this step and report how it went: done with a markdown summary, any files under /work to keep, and what you checked, assumed and worked around; needs_input with the question only the person who asked can answer; or failed with why.",
+		  "name": "finish_step",
+		  "parameters": "{"type":"object","properties":{"status":{"enum":["done","needs_input","failed"]},"summary":{"type":"string"},"files":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"},"procedure":{"type":"string"},"checked":{"type":"array","items":{"type":"string"}},"assumed":{"type":"array","items":{"type":"string"}},"worked_around":{"type":"array","items":{"type":"string"}}},"required":["status","summary"],"additionalProperties":false}",
+		  "replay": "safe",
+		}
+	`);
 });
 
 test('a done step needs a summary; the others need a reason', () => {
@@ -98,6 +152,7 @@ test('finish_step saves the report for the current step and ends the step', asyn
 			files: [],
 			reason: 'No access.',
 			procedure: null,
+			account: null,
 		},
 		'a1',
 	);

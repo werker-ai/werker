@@ -117,6 +117,9 @@
 								>{copy.services}</Table.Head
 							>
 							<Table.Head class="text-right">{copy.total}</Table.Head>
+							<Table.Head class="hidden text-right lg:table-cell"
+								>{copy.stepped_in}</Table.Head
+							>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -161,11 +164,17 @@
 								>
 									{money(row.total)}{row.complete ? '' : '*'}
 								</Table.Cell>
+								<Table.Cell
+									class="hidden text-right tabular-nums lg:table-cell"
+									title={copy.stepped_in_title(row.interventions)}
+								>
+									{row.interventions_per_run ?? '—'}
+								</Table.Cell>
 							</Table.Row>
 						{:else}
 							<Table.Row>
 								<Table.Cell
-									colspan={7}
+									colspan={8}
 									class="py-8 text-center text-muted-foreground"
 								>
 									{copy.no_rollups}

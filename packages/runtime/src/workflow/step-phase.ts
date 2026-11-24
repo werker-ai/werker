@@ -124,6 +124,7 @@ async function prose_report(
 		files: [],
 		reason: null,
 		procedure: null,
+		account: null,
 	};
 
 	await reports.save(

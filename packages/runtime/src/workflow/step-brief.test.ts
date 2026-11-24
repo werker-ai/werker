@@ -18,6 +18,17 @@ test('a step without an agent is told only how to finish', () => {
 	);
 });
 
+test('a step is asked for what it checked, assumed and worked around', () => {
+	const text = step_instructions(undefined, null);
+
+	expect(text).toContain(
+		'- checked, assumed, worked_around (optional, with "done"): a short account for the person who has to trust this result',
+	);
+	expect(text).toContain(
+		'leaving one out hides a broken setup from the person who has to fix it.',
+	);
+});
+
 test('a step with an agent gets its name and standing instructions before how to finish', () => {
 	const text = step_instructions(agent, null);
 

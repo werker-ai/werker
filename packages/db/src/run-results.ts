@@ -1,6 +1,7 @@
 import type {
 	ListQuery,
 	RunFile,
+	StepAccount,
 	StepResult,
 	StepStatus,
 	TenantFile,
@@ -32,6 +33,8 @@ export function save_step_report(
 		status: StepStatus;
 		summary: string;
 		reason: string | null;
+		/** What it checked, assumed and worked around; null for none. */
+		account?: StepAccount | null;
 		files: readonly StepFileInput[];
 	},
 ) {
@@ -44,12 +47,13 @@ export function save_step_report(
 		);
 		await client.query(
 			`INSERT INTO run_steps
-			   (run_id, resume, position, tenant_id, name, status, summary, reason)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			   (run_id, resume, position, tenant_id, name, status, summary,
+			    reason, account)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			 ON CONFLICT (run_id, resume, position) DO UPDATE
 			 SET name = EXCLUDED.name, status = EXCLUDED.status,
 			     summary = EXCLUDED.summary, reason = EXCLUDED.reason,
-			     reported_at = now()`,
+			     account = EXCLUDED.account, reported_at = now()`,
 			[
 				...key,
 				tenant_id,
@@ -57,6 +61,7 @@ export function save_step_report(
 				report.status,
 				report.summary,
 				report.reason,
+				report.account ?? null,
 			],
 		);
 
@@ -95,16 +100,17 @@ export function load_step_report(
 			status: StepStatus;
 			summary: string;
 			reason: string | null;
+			account: StepAccount | null;
 			paths: string[];
 		}>(
-			`SELECT s.status, s.summary, s.reason,
+			`SELECT s.status, s.summary, s.reason, s.account,
 			        coalesce(array_agg(f.path ORDER BY f.created_at)
 			                 FILTER (WHERE f.id IS NOT NULL), '{}') AS paths
 			 FROM run_steps s
 			 LEFT JOIN run_files f ON f.run_id = s.run_id
 			  AND f.resume = s.resume AND f.position = s.position
 			 WHERE s.run_id = $1 AND s.resume = $2 AND s.position = $3
-			 GROUP BY s.status, s.summary, s.reason`,
+			 GROUP BY s.status, s.summary, s.reason, s.account`,
 			[run_id, resume, position],
 		);
 
@@ -120,7 +126,7 @@ export function list_step_results(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const steps = await client.query<Omit<StepResult, 'files'>>(
-			`SELECT position, resume, name, status, summary, reason
+			`SELECT position, resume, name, status, summary, reason, account
 			 FROM run_steps WHERE run_id = $1
 			 ORDER BY resume, position`,
 			[run_id],

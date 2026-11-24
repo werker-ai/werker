@@ -4,7 +4,7 @@ import {
 	resumes_schema,
 	time_zone_schema,
 } from '#lib/remote-schemas.js';
-import { audit_run } from '#lib/server/audit.js';
+import { audit_rerun, audit_run } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import {
 	checked,
@@ -21,6 +21,7 @@ import {
 	archive_runs as core_archive_runs,
 	cancel_run as core_cancel_run,
 	get_run as core_get_run,
+	get_run_interventions as core_get_run_interventions,
 	get_run_overview as core_get_run_overview,
 	get_run_usage as core_get_run_usage,
 	get_run_workflow as core_get_run_workflow,
@@ -163,6 +164,18 @@ export const queue_run = form(
 	},
 );
 
+/**
+ * Times a person stepped in on a run: questions answered, stops, and
+ * runs of it again after it failed, from the audit log.
+ */
+export const get_run_interventions = query(v.string(), async (id) => {
+	const membership = membership_for('view:run');
+
+	return found(
+		await core_get_run_interventions(db, membership.tenant_id, id),
+	);
+});
+
 /** Executes the linked definition with its current edits and the same model. */
 export const rerun_run = command(v.string(), async (id) => {
 	const membership = membership_for('view:run');
@@ -170,7 +183,16 @@ export const rerun_run = command(v.string(), async (id) => {
 	const run = found(await core_get_run(db, membership.tenant_id, id));
 	membership_for(run.is_workflow ? 'run:workflow' : 'run:agent');
 
-	return checked(() => core_rerun_run(db, membership.tenant_id, id));
+	const run_id = await checked(() =>
+		core_rerun_run(db, membership.tenant_id, id),
+	);
+
+	// Names the run it repeats: a rerun after a failure is a time a
+	// person stepped in on the run that failed.
+	await audit_rerun(membership.tenant_id, run_id, run);
+	void get_run_interventions(id).refresh();
+
+	return run_id;
 });
 
 /** Stops an execution, without deleting its definition or results. */
@@ -182,6 +204,7 @@ export const cancel_run = command(v.string(), async (id) => {
 	await audit_run(membership.tenant_id, id, 'run.cancelled');
 	// Lists of runs follow the database (watch_runs).
 	await get_run(id).refresh();
+	void get_run_interventions(id).refresh();
 });
 
 /**
@@ -266,6 +289,7 @@ export const answer_run = form(
 		if (!answered) invalid(runs_copy.stale_answer);
 		await audit_run(membership.tenant_id, run_id, 'run.answered');
 		void get_run(run_id).refresh();
+		void get_run_interventions(run_id).refresh();
 	},
 );
 
@@ -295,5 +319,6 @@ export const answer_creation = form(
 		if (!answered) invalid(runs_copy.stale_answer);
 		await audit_run(membership.tenant_id, run_id, 'run.answered');
 		void get_run(run_id).refresh();
+		void get_run_interventions(run_id).refresh();
 	},
 );

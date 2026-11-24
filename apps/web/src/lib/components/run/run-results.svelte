@@ -2,11 +2,14 @@
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import FileView from '#lib/components/run/file-view.svelte';
+	import RunAccount from '#lib/components/run/run-account.svelte';
+	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { shown_files } from '#lib/markdown.js';
 	import { runs_copy } from '#lib/messaging.js';
+	import { run_account } from '#lib/run/account.js';
 	import { get_run_steps } from '#lib/runs.remote.js';
 
 	type Props = {
@@ -20,6 +23,9 @@
 	// Mounted when the run stops, so this is read once it has settled.
 	const steps = $derived(await get_run_steps(run_id));
 	const files = $derived(steps.flatMap((step) => step.files));
+
+	// What the steps said they checked, assumed and worked around.
+	const account = $derived(run_account(steps));
 
 	// Files the result shows with a ```file block are not listed again.
 	const shown = $derived(shown_files(result ?? ''));
@@ -41,6 +47,21 @@
 		</Card.Header>
 		<Card.Content class="grid grid-cols-1 gap-4 px-5">
 			<Markdown text={result} {files} {run_id} />
+		</Card.Content>
+	</Card.Root>
+{/if}
+
+{#if account}
+	<Card.Root class="gap-3 py-5">
+		<Card.Header class="px-5">
+			<Card.Title class="text-base">{runs_copy.account}</Card.Title>
+			<Card.Description>{runs_copy.account_note}</Card.Description>
+			<Card.Action>
+				<RunWorkarounds count={account.worked_around.length} />
+			</Card.Action>
+		</Card.Header>
+		<Card.Content class="px-5">
+			<RunAccount {account} />
 		</Card.Content>
 	</Card.Root>
 {/if}
@@ -77,6 +98,9 @@
 							>
 								{runs_copy.step_result_status[step.status]}
 							</Badge>
+							<RunWorkarounds
+								count={step.account?.worked_around.length}
+							/>
 						</span>
 					</Accordion.Trigger>
 					<Accordion.Content class="grid grid-cols-1 gap-3">
@@ -91,6 +115,9 @@
 							<p class="text-sm text-muted-foreground">
 								{runs_copy.no_summary}
 							</p>
+						{/if}
+						{#if step.account}
+							<RunAccount account={step.account} />
 						{/if}
 						{#each step.files as file (file.id)}
 							<FileView {run_id} {file} {files} />

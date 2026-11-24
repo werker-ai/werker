@@ -86,6 +86,12 @@ test('cost rolls up per agent, workflow and factory', async () => {
 			{ run_id: 'r1', service: 'tavily', calls: 2 },
 			{ run_id: 'r2', service: 'tavily', calls: 1 },
 		],
+		interventions: [
+			{ run_id: 'r1', answers: 2, stops: 0, reruns: 1 },
+			{ run_id: 'r2', answers: 0, stops: 1, reruns: 0 },
+			// A run that spent nothing in the range belongs to no group.
+			{ run_id: 'r9', answers: 5, stops: 0, reruns: 0 },
+		],
 	});
 
 	const rollups = await get_cost_rollups(db, 'tenant', '7d');
@@ -100,12 +106,20 @@ test('cost rolls up per agent, workflow and factory', async () => {
 		sandbox_seconds: 100,
 		service_calls: 2,
 		complete: true,
+		interventions: 3,
+		interventions_per_run: 3,
 	});
 	// 0.15 model + 100 s × 1 CPU × 0.0001 + 2 × 0.01
 	expect(workflow?.total).toBeCloseTo(0.15 + 0.01 + 0.02, 10);
 
 	expect(rollups.factories).toEqual([
-		expect.objectContaining({ id: 'f1', runs: 1, service_calls: 1 }),
+		expect.objectContaining({
+			id: 'f1',
+			runs: 1,
+			service_calls: 1,
+			interventions: 1,
+			interventions_per_run: 1,
+		}),
 	]);
 
 	// The checker ran in both; only its own run's calls count for it.
@@ -116,8 +130,16 @@ test('cost rolls up per agent, workflow and factory', async () => {
 		turns: 5,
 		sandbox_seconds: 0,
 		service_calls: 1,
+		// Only r2 is its own run: one stop over one run.
+		interventions: 1,
+		interventions_per_run: 1,
 	});
 	expect(checker?.model_cost).toBeCloseTo(0.25, 10);
+
+	// The writer only took part in a workflow's run: none are its own.
+	expect(
+		rollups.agents.find((agent) => agent.id === 'a1'),
+	).toMatchObject({ interventions: 0, interventions_per_run: null });
 
 	expect(rollups.total).toMatchObject({
 		sandbox_seconds: 100,
@@ -267,6 +289,7 @@ test('rollups skip rows with no agent, workflow or factory, name the unnamed by 
 		],
 		sandboxes: [],
 		services: [{ run_id: 'r0', service: 'tavily', calls: 1 }],
+		interventions: [],
 	});
 
 	const rollups = await get_cost_rollups(db, 'tenant', '7d');

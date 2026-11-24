@@ -1,6 +1,7 @@
 import { defineExtension } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 import type { StepStatus } from '@werkerai/domain';
+import { step_account } from '@werkerai/rules';
 import { define_tool } from '../tool.ts';
 import type { StepReport, WorkflowDependencies } from './types.ts';
 
@@ -21,6 +22,9 @@ export function step_report(args: {
 	files?: readonly string[] | undefined;
 	reason?: string | undefined;
 	procedure?: string | undefined;
+	checked?: readonly string[] | undefined;
+	assumed?: readonly string[] | undefined;
+	worked_around?: readonly string[] | undefined;
 }): StepReport {
 	const report: StepReport = {
 		status: args.status,
@@ -33,6 +37,7 @@ export function step_report(args: {
 		reason: args.reason?.trim() || null,
 		procedure:
 			(args.status === 'done' && args.procedure?.trim()) || null,
+		account: args.status === 'done' ? step_account(args) : null,
 	};
 
 	if (report.status === 'done' && !report.summary) {
@@ -84,13 +89,16 @@ export function step_tools({
 	const finish_step = define_tool({
 		name: 'finish_step',
 		description:
-			'End this step and report how it went: done with a markdown summary and any files under /work to keep; needs_input with the question only the person who asked can answer; or failed with why.',
+			'End this step and report how it went: done with a markdown summary, any files under /work to keep, and what you checked, assumed and worked around; needs_input with the question only the person who asked can answer; or failed with why.',
 		parameters: obj({
 			status: oneOf(['done', 'needs_input', 'failed']),
 			summary: str(),
 			files: opt(arr(str())),
 			reason: opt(str()),
 			procedure: opt(str()),
+			checked: opt(arr(str())),
+			assumed: opt(arr(str())),
+			worked_around: opt(arr(str())),
 		}),
 		// Saving the same report again replaces it, files included.
 		replay: 'safe',

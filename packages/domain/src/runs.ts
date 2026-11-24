@@ -48,6 +48,11 @@ export type RunSummary = {
 	readonly finished_at: string | null;
 	readonly is_workflow: boolean;
 	readonly is_generating: boolean;
+	/**
+	 * It writes a factory's team from its brief. It is not run again:
+	 * the factory's page sets the team up again.
+	 */
+	readonly is_team_setup?: boolean;
 	readonly workflow_id: string | null;
 	readonly workflow_name: string | null;
 	readonly agent_id: string | null;
@@ -56,6 +61,11 @@ export type RunSummary = {
 	readonly steps_total: number;
 	/** Steps that have reported done. */
 	readonly steps_done: number;
+	/**
+	 * Things its done steps said they worked around (`StepAccount`),
+	 * added up; absent where a list of runs does not read it.
+	 */
+	readonly worked_around?: number;
 };
 
 /**
@@ -255,6 +265,36 @@ export type RunPause = {
 	}[];
 };
 
+/**
+ * A done step's own account of its work, for the person who has to
+ * trust the result: short lines, each list empty when the step had
+ * nothing to say.
+ */
+export type StepAccount = {
+	/** What it checked, and how: the evidence behind the summary. */
+	readonly checked: readonly string[];
+	/** What it took as true without checking. */
+	readonly assumed: readonly string[];
+	/**
+	 * What did not work and what it did instead: a failed tool, missing
+	 * access, a substitution.
+	 */
+	readonly worked_around: readonly string[];
+};
+
+/**
+ * What a person did to a run after it was queued, counted from the
+ * audit log's events by signed-in people (`source = 'user'`).
+ */
+export type RunInterventions = {
+	/** Questions answered and setup stops continued (`run.answered`). */
+	readonly answers: number;
+	/** Times a person stopped it (`run.cancelled`). */
+	readonly stops: number;
+	/** Times a person ran it again after it failed (`run.queued`). */
+	readonly reruns: number;
+};
+
 /** One step's report, with the files it produced. */
 export type StepResult = {
 	readonly position: number;
@@ -265,6 +305,8 @@ export type StepResult = {
 	readonly summary: string;
 	/** What it needs from the user, or why it failed. */
 	readonly reason: string | null;
+	/** Null when the step gave no account, or did not finish as done. */
+	readonly account: StepAccount | null;
 	readonly files: readonly RunFile[];
 };
 

@@ -388,6 +388,17 @@ export type CostRollup = CostParts & {
 	readonly name: string;
 	readonly runs: number;
 	readonly turns: number;
+	/**
+	 * Times a person stepped in on its runs over the range: answers,
+	 * stops and runs started again after a failure.
+	 */
+	readonly interventions: number;
+	/**
+	 * `interventions` over the runs they were counted on: all of a
+	 * workflow's or factory's, and an agent's own. Null with no such
+	 * run.
+	 */
+	readonly interventions_per_run: number | null;
 };
 
 export type CostRollups = {

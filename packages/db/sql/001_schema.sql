@@ -589,6 +589,9 @@ CREATE TABLE run_steps (
 	summary text NOT NULL DEFAULT '',
 	-- What the step needs from the user, or why it failed.
 	reason text,
+	-- A done step's own account: { checked, assumed, worked_around },
+	-- each a list of short lines. Null when it gave none.
+	account jsonb,
 	reported_at timestamptz NOT NULL DEFAULT now(),
 	PRIMARY KEY (run_id, resume, position)
 );
