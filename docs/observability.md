@@ -300,7 +300,7 @@ built from stored rows by `packages/rules/src/trace.ts`.
   one collapsible run in the trace. `?tab=trace&span=<id>` opens a
   span. While the Trace tab is open the trace is read again on each
   `run-trace` event and when the run stops (`refresh_trace` in
-  `run-view.svelte`). Not yet looked at in a browser with a real run.
+  `run-view.svelte`). Seen working with a real run on 2026-11-24.
 - **Observability** (`/observability`, needs `view:run`): Overview
   (tiles with model latency p50 and p95, cost and turns per day,
   slowest tools, recent runs), Runs (search, workflow or agent
