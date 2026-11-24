@@ -36,7 +36,8 @@ here.
   `text-destructive`), not hex colours. The tokens are in
   `apps/web/src/routes/layout.css`.
 - Icons: `@lucide/svelte/icons/<name>`.
-- Copy text goes in `apps/web/src/lib/messaging.ts`.
+- Copy text goes in `apps/web/src/lib/messaging/`, one file per area,
+  re-exported by `apps/web/src/lib/messaging.ts`.
 
 Do not hand-roll a button, input, card, badge, alert, dialog, sheet,
 table or empty state when a primitive covers it.

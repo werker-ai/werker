@@ -77,7 +77,8 @@ compilation.
 
 Component/form implementation guidance remains in
 [the UI primitives skill](../.agents/skills/ui-primitives/SKILL.md).
-Product copy stays in `apps/web/src/lib/messaging.ts`.
+Product copy stays in `apps/web/src/lib/messaging/`, one file per
+area, re-exported by `apps/web/src/lib/messaging.ts`.
 
 ## Lists
 

@@ -1,0 +1,85 @@
+export const error_copy = {
+	not_found_title: 'Page not found',
+	not_found:
+		'This page does not exist, or you do not have access to it.',
+	error_title: 'Something went wrong',
+	error:
+		'Werker could not show this page. Try again, or go back to the dashboard.',
+	dashboard: 'Go to the dashboard',
+	home: 'Go home',
+	retry: 'Try again',
+} as const;
+
+/** The model picker on New and wherever a saved agent or workflow runs. */
+export const model_picker_copy = {
+	model: 'Model',
+	search_models: 'Search models',
+	no_models: 'No models. Add a connection first.',
+	no_matching_models: 'No models match.',
+} as const;
+
+export const new_copy = {
+	title: 'New',
+	heading: 'Describe the work.',
+	placeholder:
+		'What should Werker do? It decides whether you need an agent or a workflow, builds it, and runs it.',
+	submit: 'Start',
+	tools: (count: number) =>
+		`${count} ${count === 1 ? 'tool' : 'tools'}`,
+	tools_description: 'Tools every run in this tenant can use.',
+	ideas: 'Or start from one of these.',
+	disclaimer: 'Werker uses AI. Check its results.',
+	idea_list: [
+		'Summarise yesterday’s support tickets and flag the urgent ones.',
+		'Check a website for broken links and report each one with its page.',
+		'Turn a meeting transcript into action items with owners and dates.',
+	],
+} as const;
+
+/** The creation page (/new/[id]): a request becoming saved work. */
+export const creation_copy = {
+	title: 'Creating',
+	heading: {
+		queued: 'Getting started',
+		working: 'Creating your work',
+		asking: 'A few details needed',
+		saved: 'Saved',
+		failed: 'Can’t create this yet',
+		stopped: 'Stopped',
+	},
+	request: 'You asked for',
+	progress: 'Progress',
+	waiting: 'Waiting for a worker',
+	read: 'Read your request',
+	working: 'Working out the plan',
+	thinking: 'Thinking',
+	looking: 'Looking at what is connected',
+	/** One thing creation read; null is the list of connections. */
+	looked: (connection: string | null) =>
+		connection
+			? `Looked at what ${connection} offers`
+			: 'Looked at your connections',
+	asked: 'Asked you for details',
+	saved: (steps: number) =>
+		`Saved, with ${steps} ${steps === 1 ? 'step' : 'steps'}. Starting its first run.`,
+	setup_heading: 'Not set up yet',
+	setup_stopped: 'Stopped: something is not set up',
+	setup_title: 'This needs something that is not set up',
+	setup_description:
+		'Nothing is saved or run yet. Set it up here, then continue.',
+	setup_continue: 'Check again and continue',
+	connect: (service: string) => `Connect ${service}`,
+	open_connections: 'Connect it in Admin',
+	open_sandboxes: 'Set up the sandbox in Admin',
+	or_sandbox: 'Or set up the sandbox in Admin',
+	ask_admin: 'An admin needs to set this up.',
+	questions_title: 'Before this can be created',
+	questions_description:
+		'Nothing is saved or run until these are filled in.',
+	continue: 'Continue',
+	continuing: 'Continuing…',
+	failed_description:
+		'Nothing was saved or run. Change the request and try again.',
+	stopped_description: 'You stopped this. Nothing was saved or run.',
+	edit: 'Edit the request',
+} as const;

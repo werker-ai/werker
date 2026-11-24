@@ -77,6 +77,7 @@ used only by that owner: `pg` by db, `better-auth` by auth,
 - `apps/web`: the starter page, `/runs` and `/runs/<id>` with a live
   event stream, `/workflows` and `/agents` with their detail pages
   ([details](spike-first-run.md#live-run-view)). Product copy lives in
+  `apps/web/src/lib/messaging/`, one file per area, re-exported by
   `apps/web/src/lib/messaging.ts`. `GET /api/health` reports process
   liveness only.
 - `apps/worker`: `src/main.ts` starts the run engine; `src/enqueue.ts`
