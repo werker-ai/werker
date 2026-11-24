@@ -203,7 +203,9 @@
 				}}
 			>
 				{#snippet child({ props })}
-					<Button {...props} variant="destructive">
+					<!-- Without the action's default-button classes. -->
+					{@const { class: _default_look, ...action } = props}
+					<Button {...action} variant="destructive">
 						{factory_starters_copy.remove}
 					</Button>
 				{/snippet}

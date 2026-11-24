@@ -35,8 +35,11 @@
 				}}
 			>
 				{#snippet child({ props })}
+					<!-- Without the action's own classes: they are the default
+					     button's, and would undo the variant chosen here. -->
+					{@const { class: _default_look, ...action } = props}
 					<Button
-						{...props}
+						{...action}
 						variant={confirming?.destructive
 							? 'destructive'
 							: 'default'}
