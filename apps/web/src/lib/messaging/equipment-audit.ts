@@ -31,6 +31,7 @@ export const audit_copy = {
 		schedule: 'Schedule',
 		factory: 'Factory',
 		models: 'Allowed models',
+		score: 'Score',
 		session: 'Sign-in',
 	},
 	when: 'When',

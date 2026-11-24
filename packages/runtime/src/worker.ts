@@ -16,6 +16,7 @@ import {
 	check_sandbox_host,
 	sweep_sandboxes,
 } from './sandbox/host.ts';
+import { start_scoring } from './scores/loop.ts';
 
 const fallback_poll_ms = 30_000;
 
@@ -192,6 +193,8 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		options.master_key,
 	);
 
+	const stop_scoring = await start_scoring(db, options.master_key);
+
 	// Anything queued before this process started.
 	await drain();
 
@@ -202,6 +205,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			stop_upkeep();
 			stop_model_checks();
 			stop_connection_checks();
+			stop_scoring();
 		},
 	};
 }

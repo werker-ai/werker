@@ -6,6 +6,7 @@ import {
 	run_is_live,
 	save_run_usage,
 } from '@werkerai/db';
+import { queue_scores_after_run } from '../scores/queue.ts';
 import { usage_rows } from '../usage.ts';
 import type { RunClaim } from './claim.ts';
 import { log } from './events.ts';
@@ -82,6 +83,10 @@ export function run_ending(
 			},
 			run_attempts,
 		);
+
+		// After the result is committed: scores never fail or hold up a
+		// run. Queuing is all that happens here; a worker judges later.
+		await queue_scores_after_run(db, tenant_id, run_id);
 	};
 
 	return { held, finish };

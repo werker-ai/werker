@@ -1373,6 +1373,107 @@ CREATE POLICY tenant_isolation ON run_spans
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE ON run_spans TO werker_app;
 
+-- Scores (docs/scores.md): a judge answers a tenant's question about a
+-- sample of its finished runs. `score_definitions` holds the questions;
+-- `run_scores` is both the queue and the results, one row per run and
+-- definition, so a run is never scored twice for the same definition.
+-- Yes is a pass. `builtin` names the built-in definition a row started
+-- as (packages/domain/src/scores.ts); a tenant gets each once.
+CREATE TABLE score_definitions (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	name text NOT NULL CHECK (btrim(name) <> ''),
+	question text NOT NULL CHECK (btrim(question) <> ''),
+	scope_kind text NOT NULL DEFAULT 'all'
+		CHECK (scope_kind IN ('all', 'agent', 'workflow', 'factory')),
+	-- The agent, workflow or factory; null for every run.
+	scope_id uuid,
+	sample_percent integer NOT NULL DEFAULT 100
+		CHECK (sample_percent BETWEEN 0 AND 100),
+	enabled boolean NOT NULL DEFAULT true,
+	builtin text,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	updated_at timestamptz NOT NULL DEFAULT now(),
+	CHECK ((scope_kind = 'all') = (scope_id IS NULL)),
+	UNIQUE (tenant_id, builtin)
+);
+
+-- `queued` until a worker has asked the judge; then `pass`, `fail` or
+-- `not_scored` with why in `reason`. `question` is the question as it
+-- was asked. Tokens and cost are the judge's own call, kept here and
+-- never added to `run_usage` or `run_spans`, so a run's cost stays the
+-- run's. `lease_until` is a worker's hold on a queued row.
+CREATE TABLE run_scores (
+	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+	definition_id uuid NOT NULL REFERENCES score_definitions (id) ON DELETE CASCADE,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	status text NOT NULL DEFAULT 'queued'
+		CHECK (status IN ('queued', 'pass', 'fail', 'not_scored')),
+	question text,
+	reason text,
+	-- What judged it, such as `classify@1 openai/<model>`.
+	judge text,
+	input_tokens bigint CHECK (input_tokens >= 0),
+	output_tokens bigint CHECK (output_tokens >= 0),
+	cost_usd numeric(14, 6) CHECK (cost_usd >= 0),
+	-- `run_end`: sampled when the run finished. `backfill`: asked for.
+	source text NOT NULL CHECK (source IN ('run_end', 'backfill')),
+	queued_at timestamptz NOT NULL DEFAULT now(),
+	lease_until timestamptz,
+	scored_at timestamptz,
+	PRIMARY KEY (run_id, definition_id)
+);
+
+CREATE INDEX run_scores_queue_idx ON run_scores (queued_at)
+	WHERE status = 'queued';
+CREATE INDEX run_scores_tenant_idx ON run_scores (tenant_id, definition_id, scored_at DESC);
+
+ALTER TABLE score_definitions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE run_scores ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON score_definitions
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON run_scores
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON score_definitions, run_scores TO werker_app;
+
+-- Wake workers when runs are put up for scoring.
+CREATE FUNCTION notify_run_scores_queued() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM pg_notify('run_scores_queued', '');
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER run_scores_notify_queued
+	AFTER INSERT ON run_scores
+	FOR EACH STATEMENT EXECUTE FUNCTION notify_run_scores_queued();
+
+-- The scorer's one cross-tenant read: claim the oldest queued score no
+-- worker holds (or whose worker died), for `lease`. Owned by the table
+-- owner, so it sees every tenant; it returns only which score to judge.
+CREATE FUNCTION claim_next_run_score(lease interval)
+RETURNS TABLE (score_run_id uuid, score_definition_id uuid, score_tenant_id uuid)
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	UPDATE run_scores s
+	SET lease_until = now() + lease
+	WHERE (s.run_id, s.definition_id) = (
+		SELECT q.run_id, q.definition_id FROM run_scores q
+		WHERE q.status = 'queued'
+		  AND (q.lease_until IS NULL OR q.lease_until < now())
+		ORDER BY q.queued_at
+		FOR UPDATE SKIP LOCKED
+		LIMIT 1
+	)
+	RETURNING s.run_id, s.definition_id, s.tenant_id;
+$$;
+
+REVOKE ALL ON FUNCTION claim_next_run_score(interval) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION claim_next_run_score(interval) TO werker_app;
+-- End of scores.
+
 -- What sandbox time and service calls cost, set by an instance admin:
 -- per sandbox adapter, a price per CPU-second and per GiB-second of
 -- memory; per service (the id recorded on `service.called` events), a

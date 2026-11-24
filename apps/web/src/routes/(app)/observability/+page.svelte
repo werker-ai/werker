@@ -5,10 +5,12 @@
 	import RunsView from '#lib/components/observability/runs-view.svelte';
 	import ToolsView from '#lib/components/observability/tools-view.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
+	import ScoresView from '#lib/components/scores/view.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		observability_copy as copy,
 		product,
+		scores_copy,
 	} from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -17,7 +19,13 @@
 		type ObservabilityRange,
 	} from '@werkerai/domain';
 
-	const tabs = ['overview', 'runs', 'tools', 'costs'] as const;
+	const tabs = [
+		'overview',
+		'runs',
+		'tools',
+		'costs',
+		'scores',
+	] as const;
 
 	type Tab = (typeof tabs)[number];
 
@@ -79,6 +87,7 @@
 			<Tabs.Trigger value="runs">{copy.tab_runs}</Tabs.Trigger>
 			<Tabs.Trigger value="tools">{copy.tab_tools}</Tabs.Trigger>
 			<Tabs.Trigger value="costs">{copy.tab_costs}</Tabs.Trigger>
+			<Tabs.Trigger value="scores">{scores_copy.tab}</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="overview" class="pt-2">
 			{#if tab === 'overview'}
@@ -102,6 +111,11 @@
 		<Tabs.Content value="costs" class="pt-2">
 			{#if tab === 'costs'}
 				<CostsView {range} />
+			{/if}
+		</Tabs.Content>
+		<Tabs.Content value="scores" class="pt-2">
+			{#if tab === 'scores'}
+				<ScoresView {range} can_edit={page.data.can_edit_scores} />
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>

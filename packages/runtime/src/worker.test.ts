@@ -57,6 +57,15 @@ vi.mock('./model-check.ts', () => ({
 	start_model_checks: vi.fn(async () => () => {}),
 }));
 
+// Scoring has its own tests (scores/); here it does nothing.
+vi.mock('./scores/loop.ts', () => ({
+	start_scoring: vi.fn(async () => () => {}),
+}));
+
+vi.mock('./scores/queue.ts', () => ({
+	queue_scores_after_run: vi.fn(async () => {}),
+}));
+
 const run_id = '00000000-0000-4000-8000-000000000001';
 
 const handlers = new Map<
@@ -146,6 +155,7 @@ beforeEach(() => {
 		workflow: { steps: [{ name: 'Work', instructions: 'Task' }] },
 		generate: false,
 		factory_run: false,
+		team_setup: false,
 		pause: null,
 		resumes: 0,
 		time_zone: null,
@@ -289,6 +299,7 @@ test('a revoked factory model fails visibly before execution', async () => {
 	vi.mocked(db_api.get_run_for_execution).mockResolvedValue({
 		...run!,
 		factory_run: true,
+		team_setup: false,
 	});
 	vi.mocked(factory_model_connection).mockRejectedValueOnce(
 		new Error('The specialist model is not allowed in this tenant.'),
