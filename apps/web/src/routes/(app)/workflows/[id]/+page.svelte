@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
@@ -46,6 +47,11 @@
 	>
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
+				<HistorySheet
+					type="workflow"
+					id={workflow.id}
+					can_restore={page.data.edit_permissions.workflow}
+				/>
 				<Button
 					variant="outline"
 					size="sm"

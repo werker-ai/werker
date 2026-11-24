@@ -2,12 +2,18 @@ import type {
 	Agent,
 	AgentEquipment,
 	AgentSummary,
+	ChangeAuthor,
 	ListQuery,
 	RunSummary,
 } from '@werkerai/domain';
 import { guard_factory_member_work } from './agent-work-guard.ts';
-import type { Db } from './client.ts';
+import type { Db, Queryable } from './client.ts';
 import { read_list_page } from './list-page.ts';
+import {
+	record_agent_versions,
+	record_baseline,
+	record_version,
+} from './versions/record.ts';
 
 const agent_workflow_count = `(SELECT count(DISTINCT s.workflow_id)::int
 	FROM workflow_steps s WHERE s.agent_id = a.id)`;
@@ -110,51 +116,88 @@ export function get_agent(
 	});
 }
 
-/** Renames an agent or changes its instructions; false if absent. */
+type AgentChange = {
+	name: string;
+	instructions: string;
+	task?: string;
+};
+
+/**
+ * Locks an agent for a change inside the caller's transaction, and
+ * refuses the change while its team is working. Returns its role and
+ * task as they are; undefined if absent.
+ */
+export async function lock_agent(
+	client: Queryable,
+	agent_id: string,
+) {
+	const { rows } = await client.query<{
+		instructions: string;
+		task: string;
+	}>(
+		'SELECT instructions, task FROM agents WHERE id = $1 FOR UPDATE',
+		[agent_id],
+	);
+
+	if (rows[0]) await guard_factory_member_work(client, agent_id);
+
+	return rows[0];
+}
+
+/**
+ * Changes a locked agent's name, instructions and (when given) task,
+ * and sets its equipment aside when the role or task changed. The
+ * caller records the version.
+ */
+export async function write_agent(
+	client: Queryable,
+	agent_id: string,
+	before: { instructions: string; task: string },
+	change: AgentChange,
+) {
+	await client.query(
+		`UPDATE agents SET name = $2, instructions = $3,
+		        task = coalesce($4, task), updated_at = now()
+		 WHERE id = $1`,
+		[agent_id, change.name, change.instructions, change.task ?? null],
+	);
+
+	// A procedure worked out for the old role or task may no longer
+	// fit; the next run works it out again.
+	if (
+		before.instructions !== change.instructions ||
+		(change.task !== undefined && before.task !== change.task)
+	) {
+		await client.query(
+			`UPDATE agent_equipment
+			 SET status = 'stale', stale_reason = 'agent edited'
+			 WHERE agent_id = $1 AND status = 'active'`,
+			[agent_id],
+		);
+	}
+}
+
+/**
+ * Renames an agent or changes its instructions, and records the
+ * version; false if absent.
+ */
 export function update_agent(
 	db: Db,
 	tenant_id: string,
 	agent_id: string,
-	change: { name: string; instructions: string; task?: string },
+	change: AgentChange,
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			instructions: string;
-			task: string;
-		}>(
-			'SELECT instructions, task FROM agents WHERE id = $1 FOR UPDATE',
-			[agent_id],
-		);
-
-		const before = rows[0];
+		const before = await lock_agent(client, agent_id);
 
 		if (!before) return false;
-		await guard_factory_member_work(client, agent_id);
-		await client.query(
-			`UPDATE agents SET name = $2, instructions = $3,
-			        task = coalesce($4, task), updated_at = now()
-			 WHERE id = $1`,
-			[
-				agent_id,
-				change.name,
-				change.instructions,
-				change.task ?? null,
-			],
-		);
-
-		// A procedure worked out for the old role or task may no longer
-		// fit; the next run works it out again.
-		if (
-			before.instructions !== change.instructions ||
-			(change.task !== undefined && before.task !== change.task)
-		) {
-			await client.query(
-				`UPDATE agent_equipment
-				 SET status = 'stale', stale_reason = 'agent edited'
-				 WHERE agent_id = $1 AND status = 'active'`,
-				[agent_id],
-			);
-		}
+		await record_baseline(client, tenant_id, {
+			type: 'agent',
+			id: agent_id,
+		});
+		await write_agent(client, agent_id, before, change);
+		await record_agent_versions(client, tenant_id, agent_id, by);
 
 		return true;
 	});
@@ -264,11 +307,12 @@ export function list_agent_roles(db: Db, tenant_id: string) {
 	});
 }
 
-/** A new agent, made by hand. */
+/** A new agent, made by hand: its version 1. */
 export function insert_agent(
 	db: Db,
 	tenant_id: string,
 	agent: { name: string; instructions: string; task?: string },
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<Agent>(
@@ -282,6 +326,13 @@ export function insert_agent(
 				agent.instructions,
 				agent.task ?? agent.instructions,
 			],
+		);
+
+		await record_version(
+			client,
+			tenant_id,
+			{ type: 'agent', id: rows[0]!.id },
+			by,
 		);
 
 		return rows[0]!;

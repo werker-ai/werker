@@ -1,4 +1,5 @@
 import type {
+	ChangeAuthor,
 	ListQuery,
 	RunSummary,
 	SavedWorkflowStep,
@@ -8,6 +9,10 @@ import type {
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
 import { read_list_page } from './list-page.ts';
+import {
+	record_baseline,
+	record_version,
+} from './versions/record.ts';
 
 const workflow_step_count = `(SELECT count(*)::int FROM workflow_steps s
 	WHERE s.workflow_id = w.id)`;
@@ -163,11 +168,15 @@ export function workflow_snapshot(
 	});
 }
 
-/** A new workflow with no steps yet, made by hand. Returns its ID. */
+/**
+ * A new workflow with no steps yet, made by hand: its version 1.
+ * Returns its ID.
+ */
 export function insert_workflow(
 	db: Db,
 	tenant_id: string,
 	workflow: { name: string; description: string },
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
@@ -176,13 +185,22 @@ export function insert_workflow(
 			[tenant_id, workflow.name, workflow.description],
 		);
 
-		return rows[0]!.id;
+		const id = rows[0]!.id;
+
+		await record_version(
+			client,
+			tenant_id,
+			{ type: 'workflow', id },
+			by,
+		);
+
+		return id;
 	});
 }
 
 /**
  * Replaces a workflow's name, description and steps in one
- * transaction. Returns `missing` when the workflow is not in the
+ * transaction, and records the version. Returns `missing` when the workflow is not in the
  * tenant, `unknown_agents` (the step indexes) when a step names an
  * agent the tenant does not have, else `saved`.
  */
@@ -199,7 +217,10 @@ export function replace_workflow(
 			instructions: string;
 		}[];
 	},
+	by?: ChangeAuthor,
 ) {
+	const entity = { type: 'workflow', id: workflow_id } as const;
+
 	return db
 		.with_tenant(
 			tenant_id,
@@ -209,6 +230,8 @@ export function replace_workflow(
 				| { status: 'saved' | 'missing' }
 				| { status: 'unknown_agents'; steps: number[] }
 			> => {
+				await record_baseline(client, tenant_id, entity);
+
 				const updated = await client.query(
 					`UPDATE workflows SET name = $2, description = $3,
 				        updated_at = now()
@@ -258,6 +281,8 @@ export function replace_workflow(
 						],
 					);
 				}
+
+				await record_version(client, tenant_id, entity, by);
 
 				return { status: 'saved' };
 			},

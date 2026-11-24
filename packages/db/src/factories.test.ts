@@ -57,6 +57,9 @@ test('presets create independent agents for each factory member', async () => {
 		{ rows: [] },
 		{ rows: [{ id: 'member' }] },
 		{ rows: [] },
+		// Recording version 1: the members to snapshot, then the factory.
+		{ rows: [] },
+		{ rows: [] },
 	]);
 
 	await expect(

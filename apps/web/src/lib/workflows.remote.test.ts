@@ -41,6 +41,11 @@ vi.mock('#lib/server/audit.js', () => ({
 	short: (id: string) => id.slice(0, 8),
 }));
 
+// Who a version of the saved agent or workflow is recorded against.
+vi.mock('#lib/server/author.js', () => ({
+	author: () => ({ source: 'user', actor_label: 'ada@example.com' }),
+}));
+
 vi.mock('@werkerai/core', () => ({
 	update_agent: vi.fn(),
 	create_agent: mocks.create_agent,

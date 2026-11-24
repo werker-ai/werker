@@ -12,7 +12,7 @@ import {
 	replace_workflow,
 	type Db,
 } from '@werkerai/db';
-import type { ListQuery } from '@werkerai/domain';
+import type { ChangeAuthor, ListQuery } from '@werkerai/domain';
 import { workflow_step_problems } from '@werkerai/rules';
 import { is_id } from './ids.ts';
 
@@ -81,8 +81,9 @@ export function create_agent(
 	db: Db,
 	tenant_id: string,
 	agent: { name: string; instructions: string; task?: string },
+	by?: ChangeAuthor,
 ) {
-	return insert_agent(db, tenant_id, agent_input(agent));
+	return insert_agent(db, tenant_id, agent_input(agent), by);
 }
 
 /**
@@ -95,12 +96,13 @@ export async function update_agent(
 	tenant_id: string,
 	agent_id: string,
 	change: { name: string; instructions: string; task?: string },
+	by?: ChangeAuthor,
 ) {
 	const input = agent_input(change);
 
 	if (!is_id(agent_id)) return false;
 
-	return db_update_agent(db, tenant_id, agent_id, input);
+	return db_update_agent(db, tenant_id, agent_id, input, by);
 }
 
 /** One page of the tenant's saved workflows. */
@@ -132,15 +134,18 @@ export function create_workflow(
 	db: Db,
 	tenant_id: string,
 	workflow: { name: string; description?: string },
+	by?: ChangeAuthor,
 ) {
 	const name = workflow.name.trim();
 
 	if (!name) throw new TypeError('A workflow needs a name.');
 
-	return insert_workflow(db, tenant_id, {
-		name,
-		description: workflow.description?.trim() ?? '',
-	});
+	return insert_workflow(
+		db,
+		tenant_id,
+		{ name, description: workflow.description?.trim() ?? '' },
+		by,
+	);
 }
 
 /**
@@ -162,6 +167,7 @@ export async function save_workflow(
 			instructions: string;
 		}[];
 	},
+	by?: ChangeAuthor,
 ) {
 	const name = workflow.name.trim();
 
@@ -186,11 +192,13 @@ export async function save_workflow(
 
 	if (!is_id(workflow_id)) return false;
 
-	const saved = await replace_workflow(db, tenant_id, workflow_id, {
-		name,
-		description: workflow.description.trim(),
-		steps,
-	});
+	const saved = await replace_workflow(
+		db,
+		tenant_id,
+		workflow_id,
+		{ name, description: workflow.description.trim(), steps },
+		by,
+	);
 
 	if (saved.status === 'unknown_agents') {
 		throw new TypeError(

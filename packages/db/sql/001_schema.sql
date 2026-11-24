@@ -1166,6 +1166,36 @@ $$;
 REVOKE ALL ON FUNCTION list_instance_audit_events(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION list_instance_audit_events(integer) TO werker_app;
 
+-- Versions of saved definitions: a full snapshot of an agent, a
+-- workflow, a factory or a factory role preset each time it changes,
+-- written in the same transaction as the change
+-- (packages/db/src/versions/). `version` counts up from 1 for each
+-- definition. `source` and the actor mirror audit_events. Append-only:
+-- the app role can add and read versions, never change or delete them.
+-- `entity_id` is a UUID, or a preset's role. No foreign key: versions
+-- outlive the definition.
+CREATE TABLE definition_versions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  entity_type text NOT NULL
+    CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_preset')),
+  entity_id text NOT NULL CHECK (btrim(entity_id) <> ''),
+  version integer NOT NULL CHECK (version > 0),
+  -- The whole definition as it was after the change.
+  snapshot jsonb NOT NULL,
+  source text NOT NULL CHECK (source IN ('user', 'system', 'agent')),
+  actor_user_id uuid,
+  actor_label text,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  UNIQUE (tenant_id, entity_type, entity_id, version)
+);
+ALTER TABLE definition_versions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON definition_versions
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT ON definition_versions TO werker_app;
+
 -- Visitor analytics: one row per page view of the web app, written by
 -- its server hook (apps/web/src/lib/server/page-views.ts). Never an IP
 -- address, a query string, a full referrer URL or the raw user agent.

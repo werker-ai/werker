@@ -1,8 +1,13 @@
 import {
 	factory_presets,
+	type ChangeAuthor,
 	type FactoryPreset,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import {
+	record_baseline,
+	record_version,
+} from './versions/record.ts';
 
 type Role = FactoryPreset['role'];
 
@@ -54,8 +59,13 @@ export function upsert_factory_preset(
 		model_id: string;
 		allowed_tools: readonly string[];
 	},
+	by?: ChangeAuthor,
 ) {
+	const entity = { type: 'factory_preset', id: role } as const;
+
 	return db.with_tenant(tenant_id, async (client) => {
+		// The built-in preset is version 1, so the first edit can be undone.
+		await record_baseline(client, tenant_id, entity);
 		await client.query(
 			`INSERT INTO factory_presets (tenant_id, role, name, instructions, responsibilities, model_id, allowed_tools)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -72,6 +82,7 @@ export function upsert_factory_preset(
 				input.allowed_tools,
 			],
 		);
+		await record_version(client, tenant_id, entity, by);
 	});
 }
 
@@ -80,11 +91,17 @@ export function delete_factory_preset(
 	db: Db,
 	tenant_id: string,
 	role: Role,
+	by?: ChangeAuthor,
 ) {
+	const entity = { type: 'factory_preset', id: role } as const;
+
 	return db.with_tenant(tenant_id, async (client) => {
+		await record_baseline(client, tenant_id, entity);
 		await client.query(
 			'DELETE FROM factory_presets WHERE tenant_id = $1 AND role = $2',
 			[tenant_id, role],
 		);
+		// The built-in preset, as the tenant's version is gone.
+		await record_version(client, tenant_id, entity, by);
 	});
 }

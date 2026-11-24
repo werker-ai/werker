@@ -2,6 +2,7 @@ import { list_query_schema } from '#lib/list-query.js';
 import { workflows_copy } from '#lib/messaging.js';
 import { time_zone_schema } from '#lib/remote-schemas.js';
 import { audit, audit_run, short } from '#lib/server/audit.js';
+import { author } from '#lib/server/author.js';
 import { db } from '#lib/server/db.js';
 import {
 	checked,
@@ -122,11 +123,13 @@ export const update_agent = form(
 
 		found(
 			await checked_form(() =>
-				core_update_agent(db, membership.tenant_id, agent_id, {
-					name,
-					instructions,
-					task,
-				}),
+				core_update_agent(
+					db,
+					membership.tenant_id,
+					agent_id,
+					{ name, instructions, task },
+					author(),
+				),
 			),
 		);
 		await audit(membership.tenant_id, {
@@ -311,7 +314,12 @@ export const create_workflow = form(
 		const label = name.trim() || workflows_copy.untitled;
 
 		const id = await checked(() =>
-			core_create_workflow(db, membership.tenant_id, { name: label }),
+			core_create_workflow(
+				db,
+				membership.tenant_id,
+				{ name: label },
+				author(),
+			),
 		);
 
 		await audit(membership.tenant_id, {
@@ -349,6 +357,7 @@ export const save_workflow = command(
 					membership.tenant_id,
 					workflow_id,
 					workflow,
+					author(),
 				),
 			),
 		);
@@ -376,7 +385,7 @@ export const create_agent = command(
 		const membership = membership_for('create:agent');
 
 		const created = await checked(() =>
-			core_create_agent(db, membership.tenant_id, agent),
+			core_create_agent(db, membership.tenant_id, agent, author()),
 		);
 
 		await audit(membership.tenant_id, {

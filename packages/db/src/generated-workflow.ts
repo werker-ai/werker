@@ -1,11 +1,20 @@
 import type {
+	ChangeAuthor,
 	GeneratedWorkflow,
 	PlanReport,
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
+import { record_version } from './versions/record.ts';
 
 type SavedAgent = { id: string; name: string; instructions: string };
+
+/** The generator, as the author of version 1 of what a run defined. */
+const generated_by = (run_id: string): ChangeAuthor => ({
+	source: 'agent',
+	actor_label: 'generator',
+	reason: `Created from run ${run_id.slice(0, 8)}`,
+});
 
 /** Where a plan's schedule is saved, and the model its runs use. */
 type ScheduleSource = {
@@ -183,6 +192,12 @@ async function insert_new_agents(
 			],
 		);
 
+		await record_version(
+			client,
+			run.tenant_id,
+			{ type: 'agent', id: rows[0]!.id },
+			generated_by(run.run_id),
+		);
 		agents.set(key, { ...agent, id: rows[0]!.id });
 	}
 }
@@ -306,6 +321,12 @@ async function save_as_workflow(
 		);
 	}
 
+	await record_version(
+		client,
+		tenant_id,
+		{ type: 'workflow', id: workflow_id },
+		generated_by(saved.run_id),
+	);
 	await client.query(
 		'UPDATE runs SET workflow = $2, workflow_id = $3, plan = $4 WHERE id = $1',
 		[saved.run_id, saved.snapshot, workflow_id, plan],
