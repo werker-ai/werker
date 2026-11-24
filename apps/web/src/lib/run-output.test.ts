@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { codemode_parts, output_parts } from './run-output.js';
+import {
+	codemode_parts,
+	instruction_parts,
+	output_parts,
+} from './run-output.js';
 
 describe('output_parts', () => {
 	it('pretty-prints JSON after a lead-in', () => {
@@ -41,5 +45,25 @@ describe('codemode_parts', () => {
 			language: 'javascript',
 		});
 		expect(codemode_parts('{"query":"x"}', 'cut')).toBeNull();
+	});
+});
+
+describe('instruction_parts', () => {
+	it('splits prose from lines of JSON', () => {
+		expect(instruction_parts('Summarise the repo.')).toEqual([
+			{ kind: 'text', text: 'Summarise the repo.' },
+		]);
+		expect(
+			instruction_parts(
+				'Messages so far:\n[{"from":"User"}]\n\nStay quiet [for now].',
+			),
+		).toEqual([
+			{ kind: 'text', text: 'Messages so far:' },
+			{ kind: 'json', code: '[\n  {\n    "from": "User"\n  }\n]' },
+			{ kind: 'text', text: 'Stay quiet [for now].' },
+		]);
+		expect(instruction_parts('[not json]')).toEqual([
+			{ kind: 'text', text: '[not json]' },
+		]);
 	});
 });

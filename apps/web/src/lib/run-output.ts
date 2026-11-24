@@ -68,3 +68,51 @@ export function codemode_parts(
 		};
 	}
 }
+
+/** A piece of a run's instructions: prose, or a line of JSON data. */
+export type InstructionPart =
+	| { readonly kind: 'text'; readonly text: string }
+	| { readonly kind: 'json'; readonly code: string };
+
+/**
+ * Splits a run's instructions into prose and JSON. A line that is a
+ * whole JSON object or array (such as a room's messages, which a
+ * factory puts in a member's prompt) is pretty-printed for
+ * highlighting; everything else stays as written.
+ */
+export function instruction_parts(text: string): InstructionPart[] {
+	const parts: InstructionPart[] = [];
+	let prose: string[] = [];
+
+	const flush = () => {
+		const joined = prose.join('\n').trim();
+
+		if (joined) parts.push({ kind: 'text', text: joined });
+		prose = [];
+	};
+
+	for (const line of text.split('\n')) {
+		const trimmed = line.trim();
+
+		if (/^[{[]/.test(trimmed) && /[}\]]$/.test(trimmed)) {
+			try {
+				const value: unknown = JSON.parse(trimmed);
+
+				flush();
+				parts.push({
+					kind: 'json',
+					code: JSON.stringify(value, null, 2),
+				});
+				continue;
+			} catch {
+				// Not JSON; keep the line as prose.
+			}
+		}
+
+		prose.push(line);
+	}
+
+	flush();
+
+	return parts;
+}

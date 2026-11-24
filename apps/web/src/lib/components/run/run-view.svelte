@@ -8,6 +8,7 @@
 	import RunAudit from '#lib/components/run/run-audit.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
+	import RunInstructions from '#lib/components/run/run-instructions.svelte';
 	import RunResults from '#lib/components/run/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
@@ -166,7 +167,7 @@
 	{@attach follow_run}
 >
 	<header class="flex flex-wrap items-start justify-between gap-4">
-		<div class="grid max-w-3xl min-w-0 gap-2">
+		<div class="grid max-w-3xl min-w-0 flex-1 basis-80 gap-2">
 			<div class="flex items-center gap-3">
 				<h1 class="text-2xl font-semibold tracking-tight">
 					{run.workflow_name ?? run.agent_name ?? run_kind_label(run)}
@@ -188,9 +189,7 @@
 					</span>
 				{/if}
 			</div>
-			<p class="whitespace-pre-wrap text-muted-foreground">
-				{run.instructions}
-			</p>
+			<RunInstructions text={run.instructions} />
 			{#if run.workflow_id || run.agent_id}
 				<p class="text-sm">
 					<span class="text-muted-foreground">
@@ -289,7 +288,7 @@
 								</Empty.Header>
 							</Empty.Root>
 						{:else}
-							<ol class="flex min-w-0 flex-col gap-3">
+							<ol class="flex min-w-0 flex-col gap-2">
 								{#each activity as event (event.id)}
 									<li class="flex flex-col">
 										<RunEventItem {event} />
@@ -332,9 +331,9 @@
 
 					<Card.Root class="gap-3 py-4">
 						<Card.Header class="px-4">
-							<Card.Title class="text-sm"
-								>{runs_copy.details}</Card.Title
-							>
+							<Card.Title class="text-sm">
+								{runs_copy.details}
+							</Card.Title>
 						</Card.Header>
 						<Card.Content class="px-4">
 							<dl
@@ -370,9 +369,9 @@
 								{/if}
 								<dt class="text-muted-foreground">{runs_copy.id}</dt>
 								<dd class="flex min-w-0 items-center gap-1">
-									<span class="truncate font-mono text-xs"
-										>{run.id}</span
-									>
+									<span class="truncate font-mono text-xs">
+										{run.id}
+									</span>
 									<CopyButton
 										value={run.id}
 										label={runs_copy.copy_id}

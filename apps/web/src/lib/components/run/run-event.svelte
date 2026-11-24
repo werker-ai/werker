@@ -47,10 +47,13 @@
 
 {#snippet marker(icon: typeof CircleDotIcon, text: string)}
 	{@const Icon = icon}
-	<div class="flex items-start gap-2 text-xs text-muted-foreground">
+	<!-- Padded like an expandable row, so the times line up. -->
+	<div
+		class="flex items-start gap-2 border-x border-transparent px-3 text-xs text-muted-foreground"
+	>
+		<time class="shrink-0 tabular-nums opacity-70">{time}</time>
 		<Icon class="mt-px size-3.5 shrink-0" />
 		<span class="min-w-0 flex-1 wrap-anywhere">{text}</span>
-		<time class="shrink-0 tabular-nums">{time}</time>
 	</div>
 {/snippet}
 
@@ -64,12 +67,12 @@
 		<Collapsible.Trigger
 			class="flex w-full items-center gap-2 px-3 py-2 text-start text-xs text-muted-foreground hover:text-foreground"
 		>
+			<time class="shrink-0 tabular-nums opacity-70">{time}</time>
+			<Icon class="size-3.5 shrink-0" />
+			<span class="min-w-0 flex-1 truncate font-medium">{title}</span>
 			<ChevronRightIcon
 				class="size-3.5 shrink-0 transition-transform group-data-[state=open]/event:rotate-90"
 			/>
-			<Icon class="size-3.5 shrink-0" />
-			<span class="min-w-0 flex-1 truncate font-medium">{title}</span>
-			<time class="tabular-nums">{time}</time>
 		</Collapsible.Trigger>
 		<Collapsible.Content class="border-t">
 			{#if parts.lead}
