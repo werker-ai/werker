@@ -13,6 +13,8 @@
 		onselect,
 		variant = 'ghost',
 		placeholder = model_picker_copy.model,
+		none,
+		align = 'start',
 		onclose,
 	}: {
 		/** Chat models the tenant's connections offer, grouped by adapter. */
@@ -23,6 +25,13 @@
 		variant?: 'ghost' | 'outline';
 		/** What the trigger says while no model is selected. */
 		placeholder?: string;
+		/**
+		 * Offers "no model" as the first choice, under this label; picking
+		 * it selects ''. The trigger shows the label while none is selected.
+		 */
+		none?: string;
+		/** Which edge of the trigger the list lines up with. */
+		align?: 'start' | 'end';
 		/** Where focus goes on close; by default back to the trigger. */
 		onclose?: () => void;
 	} = $props();
@@ -45,13 +54,15 @@
 				aria-label={model_picker_copy.model}
 				{...props}
 			>
-				<span class="truncate">{model?.label ?? placeholder}</span>
+				<span class="truncate"
+					>{model?.label ?? none ?? placeholder}</span
+				>
 				<ChevronDownIcon class="opacity-50" />
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content
-		align="start"
+		{align}
 		class="w-72 p-0"
 		onCloseAutoFocus={(event) => {
 			if (!onclose) return;
@@ -67,6 +78,20 @@
 						? model_picker_copy.no_models
 						: model_picker_copy.no_matching_models}
 				</Command.Empty>
+				{#if none}
+					<Command.Group>
+						<Command.Item
+							value={none}
+							onSelect={() => {
+								onselect('');
+								open = false;
+							}}
+						>
+							<CheckIcon class={model ? 'invisible' : ''} />
+							{none}
+						</Command.Item>
+					</Command.Group>
+				{/if}
 				{#each adapters as adapter (adapter)}
 					<Command.Group heading={adapter}>
 						{#each models.filter((m) => m.adapter === adapter) as item (item.id)}

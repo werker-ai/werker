@@ -107,13 +107,8 @@ export const admin_copy = {
 	models: 'Models',
 	planning_model: 'Planning model',
 	planning_model_description:
-		'One model can do the thinking for every description on New: it decides whether the work needs an agent, a workflow or a team, and writes it. The model picked on New then only carries the work out, so it can be a cheaper one.',
-	planning_model_unset:
-		'None set: whichever model is picked on New also does the planning.',
-	planning_model_set: (model: string) =>
-		`${model} plans every description. The model picked on New does the work.`,
-	planning_model_choose: 'Choose a planning model',
-	planning_model_clear: 'Stop using a planning model',
+		'Decides what each description on New needs and writes it. The model picked on New then only does the work.',
+	planning_model_none: 'Same as the model picked on New',
 	models_noun: 'models',
 	models_label: 'Chat models this tenant’s connections offer',
 	models_description:
