@@ -1,5 +1,7 @@
+import { require_permission } from '#lib/server/access.js';
 import { while_allowed } from '#lib/while-allowed.js';
 import { dev } from '$app/env';
+import { getRequestEvent } from '$app/server';
 import type { RequestEvent } from '@sveltejs/kit';
 import {
 	choose_membership,
@@ -47,4 +49,33 @@ export function while_permitted<T>(
 			has_permission(current, permission)
 		);
 	});
+}
+
+/**
+ * A live query's feed for the current remote call: checks `permission`
+ * (a 404 without it), opens the tenant's feed with the request's abort
+ * signal, and passes its values on only while the session still holds
+ * the permission. Gives the membership too, for what is sent with them.
+ */
+export function permitted_feed<T>(
+	permission: Permission,
+	follow: (
+		tenant_id: string,
+		options: { signal: AbortSignal },
+	) => AsyncIterable<T>,
+) {
+	const event = getRequestEvent();
+
+	const membership = require_permission(event, permission, {
+		redirect_to_sign_in: false,
+	});
+
+	const feed = follow(membership.tenant_id, {
+		signal: event.request.signal,
+	});
+
+	return {
+		membership,
+		values: while_permitted(event, membership, permission, feed),
+	};
 }

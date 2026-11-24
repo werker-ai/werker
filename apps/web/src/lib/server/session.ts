@@ -1,3 +1,4 @@
+import { getRequestEvent } from '$app/server';
 import type { CookieToSet } from '@werkerai/core';
 
 /**
@@ -20,4 +21,13 @@ export function with_session(
 	);
 
 	return signed_in;
+}
+
+/** Sets a new session's cookies on the current request's response. */
+export function set_cookies(cookies_to_set: readonly CookieToSet[]) {
+	const { cookies } = getRequestEvent();
+
+	for (const cookie of cookies_to_set) {
+		cookies.set(cookie.name, cookie.value, cookie.options);
+	}
 }

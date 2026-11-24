@@ -3,23 +3,16 @@ import { sign_in_copy } from '#lib/messaging.js';
 import { safe_next } from '#lib/server/access.js';
 import { audit_sign_in, audit_sign_out } from '#lib/server/audit.js';
 import { auth } from '#lib/server/db.js';
+import { found } from '#lib/server/guards.js';
+import { set_cookies } from '#lib/server/session.js';
 import { form, getRequestEvent } from '$app/server';
-import { error, invalid, redirect } from '@sveltejs/kit';
+import { invalid, redirect } from '@sveltejs/kit';
 import {
 	sign_out as core_sign_out,
 	set_active_tenant,
 	sign_in_email,
-	type CookieToSet,
 } from '@werkerai/core';
 import * as v from 'valibot';
-
-function set_cookies(cookies_to_set: readonly CookieToSet[]) {
-	const { cookies } = getRequestEvent();
-
-	for (const cookie of cookies_to_set) {
-		cookies.set(cookie.name, cookie.value, cookie.options);
-	}
-}
 
 /** Signs in with email and password, then goes to `next`. */
 export const sign_in = form(
@@ -65,8 +58,7 @@ export const switch_tenant = form(
 			tenant_id,
 		);
 
-		if (!session_cookies) error(404, 'Not found');
-		set_cookies(session_cookies);
+		set_cookies(found(session_cookies));
 		redirect(303, '/dashboard');
 	},
 );

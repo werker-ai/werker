@@ -1,11 +1,13 @@
-import {
-	require_instance_admin,
-	require_permission,
-} from '#lib/server/access.js';
-import { audit } from '#lib/server/audit.js';
+import { time_zone_schema } from '#lib/remote-schemas.js';
+import { audit, instance_entity } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
-import { command, getRequestEvent, query } from '$app/server';
-import { error } from '@sveltejs/kit';
+import {
+	checked,
+	found,
+	instance_admin,
+	membership_for,
+} from '#lib/server/guards.js';
+import { command, query } from '$app/server';
 import {
 	get_cost_rollups as core_get_cost_rollups,
 	get_failures as core_get_failures,
@@ -20,38 +22,27 @@ import {
 } from '@werkerai/domain';
 import * as v from 'valibot';
 
-const runs_membership = () =>
-	require_permission(getRequestEvent(), 'view:run', {
-		redirect_to_sign_in: false,
-	});
-
 const range = v.picklist(
 	observability_ranges.map((item) => item.key),
 );
 
 /** A run's trace and what it cost; only the tenant's own runs. */
 export const get_run_trace = query(v.string(), async (id) => {
-	const membership = runs_membership();
+	const membership = membership_for('view:run');
 
-	const trace = await core_get_run_trace(
-		db,
-		membership.tenant_id,
-		id,
+	return found(
+		await core_get_run_trace(db, membership.tenant_id, id),
 	);
-
-	if (!trace) error(404, 'Not found');
-
-	return trace;
 });
 
 /** The tenant's runs over a range: totals, per day, per tool, per run. */
 export const get_overview = query(
 	v.object({
 		range,
-		time_zone: v.pipe(v.string(), v.maxLength(64)),
+		time_zone: time_zone_schema,
 	}),
 	({ range: chosen, time_zone }) => {
-		const membership = runs_membership();
+		const membership = membership_for('view:run');
 
 		return get_observability_overview(
 			db,
@@ -64,21 +55,21 @@ export const get_overview = query(
 
 /** Failed tool and model calls over a range, newest first. */
 export const get_failures = query(range, (chosen) => {
-	const membership = runs_membership();
+	const membership = membership_for('view:run');
 
 	return core_get_failures(db, membership.tenant_id, chosen);
 });
 
 /** Cost per agent, workflow and factory over a range. */
 export const get_cost_rollups = query(range, (chosen) => {
-	const membership = runs_membership();
+	const membership = membership_for('view:run');
 
 	return core_get_cost_rollups(db, membership.tenant_id, chosen);
 });
 
 /** The instance's price list, for instance admins. */
 export const get_prices = query(() => {
-	require_instance_admin(getRequestEvent());
+	instance_admin();
 
 	return core_get_prices(db);
 });
@@ -103,27 +94,15 @@ export const save_prices = command(
 		),
 	}),
 	async (prices) => {
-		require_instance_admin(getRequestEvent());
+		instance_admin();
 
-		try {
-			await set_prices(db, prices);
-		} catch (failure) {
-			if (failure instanceof TypeError) error(400, failure.message);
-			throw failure;
-		}
+		await checked(() => set_prices(db, prices));
 
 		await audit(null, {
 			action: 'instance.prices_changed',
 			message:
 				'Changed the prices of sandbox time and service calls.',
-			entities: [
-				{
-					type: 'instance',
-					id: 'instance',
-					label: 'Instance',
-					role: 'primary',
-				},
-			],
+			entities: [instance_entity],
 			data: {
 				sandbox_prices: prices.sandboxes.length,
 				service_prices: prices.services.length,

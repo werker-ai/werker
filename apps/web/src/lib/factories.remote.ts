@@ -1,8 +1,12 @@
-import { require_permission } from '#lib/server/access.js';
 import { audit, short } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
-import { while_permitted } from '#lib/server/live.js';
-import { command, getRequestEvent, query } from '$app/server';
+import {
+	checked,
+	found,
+	membership_for,
+} from '#lib/server/guards.js';
+import { permitted_feed } from '#lib/server/live.js';
+import { command, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
 	archive_factory_thread as core_archive_factory_thread,
@@ -23,45 +27,21 @@ import {
 	follow_factory_threads,
 	has_permission,
 } from '@werkerai/core';
-import type { Permission } from '@werkerai/domain';
 import * as v from 'valibot';
-
-const membership_for = (permission: Permission) =>
-	require_permission(getRequestEvent(), permission, {
-		redirect_to_sign_in: false,
-	});
-
-/** A use case's TypeError is the caller's mistake: a 400 with its message. */
-async function checked<T>(work: () => Promise<T>) {
-	try {
-		return await work();
-	} catch (failure) {
-		if (failure instanceof TypeError) error(400, failure.message);
-		throw failure;
-	}
-}
 
 const id = v.pipe(v.string(), v.minLength(1));
 const thread_key = v.object({ factory_id: id, thread_id: id });
+const tools = v.array(v.picklist(['shell', 'classify']));
+const role = v.picklist(['lead', 'member']);
 
 /** The tenant's factories, live: the list and the sidebar follow it. */
 export const watch_factories = query.live(async function* () {
-	const event = getRequestEvent();
-
-	const membership = require_permission(event, 'view:agent', {
-		redirect_to_sign_in: false,
-	});
-
-	const feed = follow_factories(db, membership.tenant_id, {
-		signal: event.request.signal,
-	});
-
-	for await (const factories of while_permitted(
-		event,
-		membership,
+	const { membership, values } = permitted_feed(
 		'view:agent',
-		feed,
-	))
+		(tenant_id, options) => follow_factories(db, tenant_id, options),
+	);
+
+	for await (const factories of values)
 		yield {
 			factories,
 			can_create: has_permission(membership, 'create:agent'),
@@ -71,15 +51,9 @@ export const watch_factories = query.live(async function* () {
 export const get_factory = query(id, async (factory_id) => {
 	const membership = membership_for('view:agent');
 
-	const factory = await core_get_factory(
-		db,
-		membership.tenant_id,
-		factory_id,
+	return found(
+		await core_get_factory(db, membership.tenant_id, factory_id),
 	);
-
-	if (!factory) error(404, 'Not found');
-
-	return factory;
 });
 
 export const get_factory_thread = query(
@@ -87,47 +61,33 @@ export const get_factory_thread = query(
 	async ({ factory_id, thread_id }) => {
 		const membership = membership_for('view:agent');
 
-		const thread = await core_get_factory_thread(
-			db,
-			membership.tenant_id,
-			factory_id,
-			thread_id,
+		return found(
+			await core_get_factory_thread(
+				db,
+				membership.tenant_id,
+				factory_id,
+				thread_id,
+			),
 		);
-
-		if (!thread) error(404, 'Not found');
-
-		return thread;
 	},
 );
 
 export const watch_factory_thread = query.live(
 	thread_key,
 	async function* ({ factory_id, thread_id }) {
-		const event = getRequestEvent();
-
-		const membership = require_permission(event, 'view:agent', {
-			redirect_to_sign_in: false,
-		});
-
-		const feed = follow_factory_thread(
-			db,
-			membership.tenant_id,
-			factory_id,
-			thread_id,
-			{
-				signal: event.request.signal,
-			},
+		const { values } = permitted_feed(
+			'view:agent',
+			(tenant_id, options) =>
+				follow_factory_thread(
+					db,
+					tenant_id,
+					factory_id,
+					thread_id,
+					options,
+				),
 		);
 
-		for await (const detail of while_permitted(
-			event,
-			membership,
-			'view:agent',
-			feed,
-		)) {
-			if (!detail) error(404, 'Not found');
-			yield detail;
-		}
+		for await (const detail of values) yield found(detail);
 	},
 );
 
@@ -140,8 +100,8 @@ export const create_factory = command(
 				agent_id: id,
 				model_id: id,
 				responsibilities: id,
-				role: v.picklist(['lead', 'member']),
-				allowed_tools: v.array(v.picklist(['shell', 'classify'])),
+				role,
+				allowed_tools: tools,
 			}),
 		),
 	}),
@@ -169,9 +129,6 @@ export const create_factory = command(
 		return factory_id;
 	},
 );
-
-const tools = v.array(v.picklist(['shell', 'classify']));
-const role = v.picklist(['lead', 'member']);
 
 /** The role presets new factory members start from. */
 export const get_factory_presets = query(() => {
@@ -228,13 +185,13 @@ export const update_factory_member = command(
 		agent: v.object({ name: id, instructions: id }),
 		model_id: id,
 		responsibilities: id,
-		allowed_tools: v.array(v.picklist(['shell', 'classify'])),
+		allowed_tools: tools,
 	}),
 	async ({ factory_id, member_id, ...input }) => {
 		const membership = membership_for('update:agent');
 
-		if (
-			!(await checked(() =>
+		found(
+			await checked(() =>
 				core_update_factory_member(
 					db,
 					membership.tenant_id,
@@ -242,9 +199,8 @@ export const update_factory_member = command(
 					member_id,
 					input,
 				),
-			))
-		)
-			error(404, 'Not found');
+			),
+		);
 		await audit(membership.tenant_id, {
 			action: 'factory.member_changed',
 			message: `Changed factory member ${input.agent.name}.`,
@@ -288,16 +244,16 @@ export const set_factory_settings = command(
 	async ({ factory_id, ...settings }) => {
 		const membership = membership_for('update:agent');
 
-		const saved = await checked(() =>
-			core_set_factory_settings(
-				db,
-				membership.tenant_id,
-				factory_id,
-				settings,
+		found(
+			await checked(() =>
+				core_set_factory_settings(
+					db,
+					membership.tenant_id,
+					factory_id,
+					settings,
+				),
 			),
 		);
-
-		if (!saved) error(404, 'Not found');
 		await audit(membership.tenant_id, {
 			action: 'factory.saved',
 			message: `Changed how the rooms of factory ${short(factory_id)} run.`,
@@ -324,26 +280,13 @@ export const set_factory_settings = command(
 export const watch_factory_threads = query.live(
 	id,
 	async function* (factory_id) {
-		const event = getRequestEvent();
-
-		const membership = require_permission(event, 'view:agent', {
-			redirect_to_sign_in: false,
-		});
-
-		const feed = follow_factory_threads(
-			db,
-			membership.tenant_id,
-			factory_id,
-			{ signal: event.request.signal },
+		const { values } = permitted_feed(
+			'view:agent',
+			(tenant_id, options) =>
+				follow_factory_threads(db, tenant_id, factory_id, options),
 		);
 
-		for await (const threads of while_permitted(
-			event,
-			membership,
-			'view:agent',
-			feed,
-		))
-			yield threads;
+		for await (const threads of values) yield threads;
 	},
 );
 
@@ -352,18 +295,16 @@ export const create_factory_thread = command(
 	async ({ factory_id, subject }) => {
 		const membership = membership_for('run:agent');
 
-		const thread_id = await checked(() =>
-			core_create_factory_thread(
-				db,
-				membership.tenant_id,
-				factory_id,
-				{ subject },
+		return found(
+			await checked(() =>
+				core_create_factory_thread(
+					db,
+					membership.tenant_id,
+					factory_id,
+					{ subject },
+				),
 			),
 		);
-
-		if (!thread_id) error(404, 'Not found');
-
-		return thread_id;
 	},
 );
 

@@ -1,20 +1,19 @@
 import { auth, installation } from '#lib/server/db.js';
+import { checked_form } from '#lib/server/guards.js';
+import { set_cookies } from '#lib/server/session.js';
 import { setup_schema } from '#lib/setup-schemas.js';
 import { form, getRequestEvent } from '$app/server';
-import { invalid, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
 import { sign_in_email } from '@werkerai/core';
 
 export const complete_setup = form(
 	setup_schema,
 	async ({ email, _password: password, _code: code }) => {
-		try {
-			await installation().complete({ email, password, code });
-		} catch (failure) {
-			if (failure instanceof TypeError) invalid(failure.message);
-			throw failure;
-		}
+		await checked_form(() =>
+			installation().complete({ email, password, code }),
+		);
 
-		const { request, cookies } = getRequestEvent();
+		const { request } = getRequestEvent();
 
 		const session = await sign_in_email(auth(), request.headers, {
 			email,
@@ -23,10 +22,7 @@ export const complete_setup = form(
 
 		if (!session) redirect(303, '/sign-in');
 
-		for (const cookie of session) {
-			cookies.set(cookie.name, cookie.value, cookie.options);
-		}
-
+		set_cookies(session);
 		redirect(303, '/admin');
 	},
 );

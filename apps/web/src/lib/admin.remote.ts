@@ -1,17 +1,18 @@
 import { list_query_schema } from '#lib/list-query.js';
+import { time_zone_schema } from '#lib/remote-schemas.js';
 import { get_run_models } from '#lib/runs.remote.js';
-import {
-	require_instance_admin,
-	require_permission,
-} from '#lib/server/access.js';
-import { audit, short } from '#lib/server/audit.js';
+import { audit, instance_entity, short } from '#lib/server/audit.js';
 import { auth, db } from '#lib/server/db.js';
+import {
+	checked,
+	instance_admin,
+	membership_for,
+} from '#lib/server/guards.js';
 import {
 	WERKER_SEAL_PUBLIC_KEY,
 	WERKER_SECRET_KEY,
 } from '$app/env/private';
 import { command, getRequestEvent, query } from '$app/server';
-import { error } from '@sveltejs/kit';
 import {
 	change_member_role,
 	add_member as core_add_member,
@@ -42,33 +43,17 @@ import {
 } from '@werkerai/domain';
 import * as v from 'valibot';
 
-const admin_membership = () =>
-	require_permission(getRequestEvent(), 'configure:settings', {
-		redirect_to_sign_in: false,
-	});
+const admin_membership = () => membership_for('configure:settings');
 
 /**
  * What the tenant's runs spent over the last 30 days: per day in the
  * viewer's `time_zone`, per model, and the runs that spent most.
  */
-export const get_usage = query(
-	v.pipe(v.string(), v.maxLength(64)),
-	(time_zone) => {
-		const membership = admin_membership();
+export const get_usage = query(time_zone_schema, (time_zone) => {
+	const membership = admin_membership();
 
-		return get_usage_overview(db, membership.tenant_id, time_zone);
-	},
-);
-
-/** A use case's TypeError is the caller's mistake: a 400 with its message. */
-async function checked<T>(work: () => Promise<T>) {
-	try {
-		return await work();
-	} catch (failure) {
-		if (failure instanceof TypeError) error(400, failure.message);
-		throw failure;
-	}
-}
+	return get_usage_overview(db, membership.tenant_id, time_zone);
+});
 
 /**
  * What each role may do with each resource in this tenant, and which
@@ -240,19 +225,12 @@ export const remove_member = command(v.string(), async (target) => {
 
 /** Model provider connections of the active tenant (no secrets). */
 export const get_connections = query(() => {
-	const membership = require_permission(
-		getRequestEvent(),
-		'view:connection',
-		{ redirect_to_sign_in: false },
-	);
+	const membership = membership_for('view:connection');
 
 	return list_tenant_connections(db, membership.tenant_id);
 });
 
-const model_admin = () =>
-	require_permission(getRequestEvent(), 'update:connection', {
-		redirect_to_sign_in: false,
-	});
+const model_admin = () => membership_for('update:connection');
 
 /**
  * Every chat model the tenant's connections offer, whether its key can
@@ -260,11 +238,7 @@ const model_admin = () =>
  * last check.
  */
 export const get_models = query(() => {
-	const membership = require_permission(
-		getRequestEvent(),
-		'view:connection',
-		{ redirect_to_sign_in: false },
-	);
+	const membership = membership_for('view:connection');
 
 	return list_tenant_models(db, membership.tenant_id);
 });
@@ -316,17 +290,6 @@ export const check_models = command(async () => {
 	await core_check_models(db, membership.tenant_id);
 });
 
-const instance_admin = () =>
-	require_instance_admin(getRequestEvent());
-
-/** What an event of the whole instance is about. */
-const instance_entity = {
-	type: 'instance',
-	id: 'instance',
-	label: 'Instance',
-	role: 'primary',
-} as const;
-
 /** The instance's settings and its sandbox host's last check. */
 export const get_instance = query(() => {
 	instance_admin();
@@ -342,14 +305,11 @@ const count = v.nullable(
  * Visitor analytics for the whole site over the last 30 days, with
  * days in the viewer's `time_zone`. Instance admins only.
  */
-export const get_analytics = query(
-	v.pipe(v.string(), v.maxLength(64)),
-	(time_zone) => {
-		instance_admin();
+export const get_analytics = query(time_zone_schema, (time_zone) => {
+	instance_admin();
 
-		return get_visitor_analytics(db, time_zone);
-	},
-);
+	return get_visitor_analytics(db, time_zone);
+});
 
 /** Saves the instance's run and sandbox settings. */
 export const save_instance = command(
@@ -433,11 +393,7 @@ export const get_audit_page = query(
 		list: list_query_schema,
 	}),
 	({ list, ...about }) => {
-		const membership = require_permission(
-			getRequestEvent(),
-			'view:audit',
-			{ redirect_to_sign_in: false },
-		);
+		const membership = membership_for('view:audit');
 
 		return list_audit_page(db, membership.tenant_id, about, list);
 	},
@@ -445,13 +401,9 @@ export const get_audit_page = query(
 
 /** The instance's own latest events, for an instance admin; none for anyone else. */
 export const get_instance_audit = query(async () => {
-	const event = getRequestEvent();
+	membership_for('view:audit');
 
-	require_permission(event, 'view:audit', {
-		redirect_to_sign_in: false,
-	});
-
-	return event.locals.user?.instance_admin
+	return getRequestEvent().locals.user?.instance_admin
 		? list_instance_audit(db, 20)
 		: [];
 });

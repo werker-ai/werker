@@ -1,10 +1,16 @@
 import { list_query_schema } from '#lib/list-query.js';
 import { workflows_copy } from '#lib/messaging.js';
-import { require_permission } from '#lib/server/access.js';
+import { time_zone_schema } from '#lib/remote-schemas.js';
 import { audit, audit_run, short } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
-import { command, form, getRequestEvent, query } from '$app/server';
-import { error, invalid, redirect } from '@sveltejs/kit';
+import {
+	checked,
+	checked_form,
+	found,
+	membership_for,
+} from '#lib/server/guards.js';
+import { command, form, query } from '$app/server';
+import { redirect } from '@sveltejs/kit';
 import {
 	create_agent as core_create_agent,
 	create_workflow as core_create_workflow,
@@ -21,13 +27,8 @@ import {
 	list_workflows_page,
 	queue_run,
 } from '@werkerai/core';
-import type { AuditEntity, Permission } from '@werkerai/domain';
+import type { AuditEntity } from '@werkerai/domain';
 import * as v from 'valibot';
-
-const membership_for = (permission: Permission) =>
-	require_permission(getRequestEvent(), permission, {
-		redirect_to_sign_in: false,
-	});
 
 /** One page of the active tenant's saved workflows, searched and sorted in the database. */
 export const get_workflows_page = query(list_query_schema, (list) => {
@@ -40,15 +41,7 @@ export const get_workflows_page = query(list_query_schema, (list) => {
 export const get_workflow = query(v.string(), async (id) => {
 	const membership = membership_for('view:workflow');
 
-	const workflow = await core_get_workflow(
-		db,
-		membership.tenant_id,
-		id,
-	);
-
-	if (!workflow) error(404, 'Not found');
-
-	return workflow;
+	return found(await core_get_workflow(db, membership.tenant_id, id));
 });
 
 /** The active tenant's saved agents, newest first. */
@@ -68,11 +61,8 @@ export const get_agents_page = query(list_query_schema, (list) => {
 /** One saved agent and the workflows using it; 404 if absent. */
 export const get_agent = query(v.string(), async (id) => {
 	const membership = membership_for('view:agent');
-	const agent = await core_get_agent(db, membership.tenant_id, id);
 
-	if (!agent) error(404, 'Not found');
-
-	return agent;
+	return found(await core_get_agent(db, membership.tenant_id, id));
 });
 
 /** Runs a saved workflow with its agents as they are now, then opens the run. */
@@ -83,17 +73,10 @@ export const run_workflow = form(
 	}),
 	async ({ workflow_id, model_id }) => {
 		const membership = membership_for('run:workflow');
-		let run_id: string;
 
-		try {
-			run_id = await queue_run(db, membership.tenant_id, {
-				model_id,
-				workflow_id,
-			});
-		} catch (failure) {
-			if (failure instanceof TypeError) invalid(failure.message);
-			throw failure;
-		}
+		const run_id = await checked_form(() =>
+			queue_run(db, membership.tenant_id, { model_id, workflow_id }),
+		);
 
 		await audit_run(membership.tenant_id, run_id, 'run.queued', {
 			model_id,
@@ -112,17 +95,10 @@ export const run_agent = form(
 	}),
 	async ({ agent_id, model_id }) => {
 		const membership = membership_for('run:agent');
-		let run_id: string;
 
-		try {
-			run_id = await queue_run(db, membership.tenant_id, {
-				agent_id,
-				model_id,
-			});
-		} catch (failure) {
-			if (failure instanceof TypeError) invalid(failure.message);
-			throw failure;
-		}
+		const run_id = await checked_form(() =>
+			queue_run(db, membership.tenant_id, { agent_id, model_id }),
+		);
 
 		await audit_run(membership.tenant_id, run_id, 'run.queued', {
 			model_id,
@@ -143,21 +119,16 @@ export const update_agent = form(
 	}),
 	async ({ agent_id, name, instructions, task }) => {
 		const membership = membership_for('update:agent');
-		let updated: boolean;
 
-		try {
-			updated = await core_update_agent(
-				db,
-				membership.tenant_id,
-				agent_id,
-				{ name, instructions, task },
-			);
-		} catch (failure) {
-			if (failure instanceof TypeError) invalid(failure.message);
-			throw failure;
-		}
-
-		if (!updated) error(404, 'Not found');
+		found(
+			await checked_form(() =>
+				core_update_agent(db, membership.tenant_id, agent_id, {
+					name,
+					instructions,
+					task,
+				}),
+			),
+		);
 		await audit(membership.tenant_id, {
 			action: 'agent.saved',
 			message: `Changed agent ${name}.`,
@@ -176,14 +147,13 @@ export const discard_equipment = command(
 	async (agent_id) => {
 		const membership = membership_for('update:agent');
 
-		if (
-			!(await core_discard_equipment(
+		found(
+			await core_discard_equipment(
 				db,
 				membership.tenant_id,
 				agent_id,
-			))
-		)
-			error(404, 'Not found');
+			),
+		);
 		await audit(membership.tenant_id, {
 			action: 'agent.equipment_discarded',
 			message: `Set aside the equipment of agent ${short(agent_id)}.`,
@@ -259,17 +229,23 @@ export const save_schedule = command(
 		minute: v.number(),
 		hour: v.number(),
 		weekday: v.number(),
-		time_zone: v.pipe(v.string(), v.maxLength(64)),
+		time_zone: time_zone_schema,
 		enabled: v.boolean(),
 	}),
 	async ({ target, ...schedule }) => {
 		const membership = schedule_membership(target, 'update');
 
-		const saved = await checked(() =>
-			core_save_schedule(db, membership.tenant_id, target, schedule),
+		const saved = found(
+			await checked(() =>
+				core_save_schedule(
+					db,
+					membership.tenant_id,
+					target,
+					schedule,
+				),
+			),
 		);
 
-		if (!saved) error(404, 'Not found');
 		const owner = schedule_owner(target);
 
 		await audit(membership.tenant_id, {
@@ -326,16 +302,6 @@ export const delete_schedule = command(
 	},
 );
 
-/** Turns a validation failure into a 400 whose message the page shows. */
-async function checked<T>(work: () => Promise<T>) {
-	try {
-		return await work();
-	} catch (failure) {
-		if (failure instanceof TypeError) error(400, failure.message);
-		throw failure;
-	}
-}
-
 /** Creates an empty workflow and opens it in the editor. */
 export const create_workflow = form(
 	v.object({ name: v.optional(v.string(), '') }),
@@ -376,16 +342,16 @@ export const save_workflow = command(
 	async ({ workflow_id, ...workflow }) => {
 		const membership = membership_for('update:workflow');
 
-		const saved = await checked(() =>
-			core_save_workflow(
-				db,
-				membership.tenant_id,
-				workflow_id,
-				workflow,
+		found(
+			await checked(() =>
+				core_save_workflow(
+					db,
+					membership.tenant_id,
+					workflow_id,
+					workflow,
+				),
 			),
 		);
-
-		if (!saved) error(404, 'Not found');
 		await audit(membership.tenant_id, {
 			action: 'workflow.saved',
 			message: `Changed workflow ${workflow.name.trim()}.`,

@@ -30,6 +30,14 @@ export function audit(tenant_id: string | null, action: UserAction) {
 /** A short form of an ID, for a label. */
 export const short = (id: string) => id.slice(0, 8);
 
+/** What an event of the whole instance is about. */
+export const instance_entity = {
+	type: 'instance',
+	id: 'instance',
+	label: 'Instance',
+	role: 'primary',
+} as const;
+
 const run_messages = {
 	'run.queued': 'Started run',
 	'run.cancelled': 'Stopped run',
