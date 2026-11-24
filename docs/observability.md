@@ -85,9 +85,9 @@ The lists of actions and entity types are in
 
 - **Sandbox events** carry the adapter, image, CPUs, memory and
   network, and link the sandbox and its run. Both adapters report them
-  (`on_change` in `packages/connections/src/sandbox.ts`), so they are
-  the same on a Docker host, on Daytona and on any adapter added
-  later. A sandbox the sweep removes is recorded too.
+  (`on_change` in `packages/connections/src/sandbox-types.ts`), so
+  they are the same on a Docker host, on Daytona and on any adapter
+  added later. A sandbox the sweep removes is recorded too.
 - **`shell.ran`** carries the command (first 500 characters), its exit
   code and how long it took.
 - **`service.called`** carries the connection, its adapter and service

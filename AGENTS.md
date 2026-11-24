@@ -32,7 +32,8 @@ already works.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
 - Import workspace packages through their declared public exports.
-- Product copy lives in `apps/web/src/lib/messaging.ts`.
+- Product copy lives in `apps/web/src/lib/messaging/`, one file per
+  area, re-exported by `apps/web/src/lib/messaging.ts`.
 - Build web UI from the shadcn-svelte primitives in
   `apps/web/src/lib/components/ui/`; add a missing one with
   `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
