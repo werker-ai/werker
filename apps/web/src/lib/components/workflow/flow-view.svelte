@@ -56,10 +56,6 @@
 	nodesDraggable
 	nodesConnectable={false}
 	elementsSelectable={false}
-	preventScrolling={false}
-	zoomOnScroll={false}
-	panOnScroll
-	proOptions={{ hideAttribution: true }}
 	onnodeclick={({ node }) => onnodeclick(node)}
 	{onpaneclick}
 	onnodedragstop={({ targetNode }) => {
