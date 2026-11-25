@@ -120,9 +120,7 @@
 	<title>{detail.thread.subject} | {product.name}</title>
 </svelte:head>
 
-<div
-	class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 p-4 md:p-6"
->
+<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<header
 		class="flex flex-wrap items-start gap-x-3 gap-y-2 border-b pb-4"
 	>

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import FactorySidebarNav from '#lib/components/factory-sidebar-nav.svelte';
 	import {
 		account_nav,
 		workspace_nav,
@@ -57,69 +56,66 @@
 				<Sidebar.GroupContent>
 					<Sidebar.Menu>
 						{#each group.items as item (item.href)}
-							{#if item.href === '/factories'}
-								<FactorySidebarNav
-									pathname={page.url.pathname}
-									enabled={membership !== null}
-								/>
-							{:else}
-								<Sidebar.MenuItem>
-									<Sidebar.MenuButton
-										isActive={is_active(item.href)}
-										tooltipContent={item.title}
-									>
-										{#snippet child({ props })}
-											<a href={item.href} {...props}>
-												<item.icon />
-												<span>{item.title}</span>
-											</a>
-										{/snippet}
-									</Sidebar.MenuButton>
-									{#if item.href === '/decisions' && decision_count > 0}
-										<Sidebar.MenuBadge
-											title={runs_copy.waiting_count(decision_count)}
+							<Sidebar.MenuItem>
+								<Sidebar.MenuButton
+									isActive={is_active(item.href)}
+									tooltipContent={item.title}
+								>
+									{#snippet child({ props })}
+										<a
+											href={item.href}
+											aria-current={page.url.pathname === item.href
+												? 'page'
+												: undefined}
+											{...props}
 										>
-											{decision_count}
+											<item.icon />
+											<span>{item.title}</span>
+										</a>
+									{/snippet}
+								</Sidebar.MenuButton>
+								{#if item.href === '/decisions' && decision_count > 0}
+									<Sidebar.MenuBadge
+										title={runs_copy.waiting_count(decision_count)}
+									>
+										{decision_count}
+										<span class="sr-only">
+											{runs_copy.waiting_count(decision_count)}
+										</span>
+									</Sidebar.MenuBadge>
+								{/if}
+								{#if item.href === '/runs'}
+									{#if attention.waiting > 0}
+										<Sidebar.MenuBadge
+											class="bg-warning/15 text-warning"
+											title={runs_copy.waiting_count(
+												attention.waiting,
+											)}
+										>
+											{attention.waiting}
 											<span class="sr-only">
-												{runs_copy.waiting_count(decision_count)}
+												{runs_copy.waiting_count(attention.waiting)}
+											</span>
+										</Sidebar.MenuBadge>
+									{:else if attention.active > 0}
+										<Sidebar.MenuBadge
+											title={runs_copy.active_count(attention.active)}
+										>
+											<span class="relative flex size-2">
+												<span
+													class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden"
+												></span>
+												<span
+													class="relative inline-flex size-2 rounded-full bg-success"
+												></span>
+											</span>
+											<span class="sr-only">
+												{runs_copy.active_count(attention.active)}
 											</span>
 										</Sidebar.MenuBadge>
 									{/if}
-									{#if item.href === '/runs'}
-										{#if attention.waiting > 0}
-											<Sidebar.MenuBadge
-												class="bg-warning/15 text-warning"
-												title={runs_copy.waiting_count(
-													attention.waiting,
-												)}
-											>
-												{attention.waiting}
-												<span class="sr-only">
-													{runs_copy.waiting_count(attention.waiting)}
-												</span>
-											</Sidebar.MenuBadge>
-										{:else if attention.active > 0}
-											<Sidebar.MenuBadge
-												title={runs_copy.active_count(
-													attention.active,
-												)}
-											>
-												<span class="relative flex size-2">
-													<span
-														class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden"
-													></span>
-													<span
-														class="relative inline-flex size-2 rounded-full bg-success"
-													></span>
-												</span>
-												<span class="sr-only">
-													{runs_copy.active_count(attention.active)}
-												</span>
-											</Sidebar.MenuBadge>
-										{/if}
-									{/if}
-								</Sidebar.MenuItem>
-							{/if}
+								{/if}
+							</Sidebar.MenuItem>
 						{/each}
 					</Sidebar.Menu>
 				</Sidebar.GroupContent>

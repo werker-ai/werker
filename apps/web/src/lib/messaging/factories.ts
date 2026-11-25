@@ -1,9 +1,5 @@
 export const factories_copy = {
 	title: 'Factories',
-	expand_navigation: 'Expand factories',
-	collapse_navigation: 'Collapse factories',
-	navigation_loading: 'Loading factories…',
-	navigation_failed: 'Factories could not be loaded.',
 	description_text:
 		'Teams of agents you work with in conversations. A lead takes your request and delegates to specialists.',
 	empty: 'No factories yet.',
@@ -148,6 +144,8 @@ export const factory_team_copy = {
 } as const;
 
 export const factory_detail_copy = {
+	loading_team: 'Loading team…',
+	loading_conversations: 'Loading conversations…',
 	conversations: 'Conversations',
 	no_conversations: 'No conversations yet',
 	conversation_hint:

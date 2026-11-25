@@ -35,7 +35,7 @@ const thread_key = v.object({ factory_id: id, thread_id: id });
 const tools = v.array(v.picklist(['shell', 'classify']));
 const role = v.picklist(['lead', 'member']);
 
-/** The tenant's factories, live: the list and the sidebar follow it. */
+/** The tenant's factories, live: the factory index follows it. */
 export const watch_factories = query.live(async function* () {
 	const { membership, values } = permitted_feed(
 		'view:agent',

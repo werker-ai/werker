@@ -85,7 +85,7 @@
 	<title>{factories_copy.presets_title} | {product.name}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
+<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={factories_copy.presets_title}
 		description={factories_copy.presets_description}

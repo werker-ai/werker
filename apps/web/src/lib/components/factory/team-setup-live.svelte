@@ -8,6 +8,8 @@
 	import type { FactoryTeamSetup, RunEvent } from '@werkerai/domain';
 	import { onMount, untrack, type ComponentProps } from 'svelte';
 
+	import { toStore } from 'svelte/store';
+
 	type State = {
 		setup: FactoryTeamSetup | null;
 		events: readonly RunEvent[];
@@ -36,36 +38,20 @@
 	// the team may have been rewritten, so the factory is read again.
 	onMount(() => {
 		const id = untrack(() => factory_id);
-		const states = watch_team_setup(id)[Symbol.asyncIterator]();
-		let mounted = true;
 		let before = untrack(() => initial.setup?.status ?? null);
-
-		void (async () => {
-			try {
-				for (;;) {
-					const next = await states.next();
-
-					if (next.done || !mounted) return;
-
-					const status = next.value.setup?.status ?? null;
-
-					live = next.value;
-					onstatus(status);
-
-					if (before === 'working' && status !== 'working')
-						void get_factory(id).refresh();
-					before = status;
-				}
-			} catch {
-				// The stream failed for good (signed out, or no access):
-				// the page keeps what it was loaded with.
-			}
-		})();
-
-		return () => {
-			mounted = false;
-			void states.return?.(undefined);
-		};
+		// Unsubscribe immediately on navigation, even when an idle setup
+		// won't produce another value to wake a pending iterator.next().
+		return toStore(() => watch_team_setup(id).current).subscribe(
+			(state) => {
+				if (!state) return;
+				const status = state.setup?.status ?? null;
+				live = state;
+				onstatus(status);
+				if (before === 'working' && status !== 'working')
+					void get_factory(id).refresh();
+				before = status;
+			},
+		);
 	});
 </script>
 
