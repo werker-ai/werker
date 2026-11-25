@@ -2,20 +2,28 @@
 	import {
 		DataTable,
 		type Column,
+		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { date_time } from '#lib/observability-format.js';
-	import { run_kind_label } from '#lib/run/actions.js';
-	import { watch_decisions } from '#lib/runs.remote.js';
+	import { can_stop_run, run_kind_label } from '#lib/run/actions.js';
+	import { cancel_run, watch_decisions } from '#lib/runs.remote.js';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import InboxIcon from '@lucide/svelte/icons/inbox';
+	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
+	import SquareIcon from '@lucide/svelte/icons/square';
 
 	const feed = watch_decisions();
 
 	const rows = $derived(
 		(feed.current ?? []).map((run) => ({
 			id: run.id,
+			status: run.status,
 			question:
 				run.questions?.[0]?.question ??
 				run.needs ??
@@ -36,7 +44,65 @@
 		})),
 	);
 
-	const columns: Column<(typeof rows)[number]>[] = [
+	type Decision = (typeof rows)[number];
+
+	let stopping = $state(false);
+	let failure = $state('');
+
+	async function stop(id: string) {
+		if (stopping) return;
+		stopping = true;
+		failure = '';
+
+		try {
+			await cancel_run(id);
+		} catch (error) {
+			failure =
+				error instanceof Error ? error.message : String(error);
+		} finally {
+			stopping = false;
+		}
+	}
+
+	function row_actions({
+		id,
+		status,
+		href,
+		thread,
+	}: Decision): RowAction[] {
+		const actions: RowAction[] = [
+			{
+				label: runs_copy.open_decision,
+				icon: ArrowUpRightIcon,
+				run: () => goto(href),
+			},
+		];
+
+		if (thread)
+			actions.push({
+				label: runs_copy.open_thread,
+				icon: MessagesSquareIcon,
+				run: () => goto(thread),
+			});
+
+		if (page.data.run_permissions.stop && can_stop_run(status))
+			actions.push({
+				label: runs_copy.stop,
+				icon: SquareIcon,
+				destructive: true,
+				disabled: stopping,
+				confirm: {
+					title: runs_copy.stop,
+					description: runs_copy.stop_description,
+					action: runs_copy.stop,
+				},
+				run: () => stop(id),
+			});
+
+		return actions;
+	}
+
+	const columns: Column<Decision>[] = [
 		{
 			key: 'question',
 			label: runs_copy.decision_needed,
@@ -85,11 +151,17 @@
 			? runs_copy.waiting_count(rows.length)
 			: runs_copy.decisions_loading}
 	</p>
+	{#if failure}
+		<Alert.Root variant="destructive">
+			<Alert.Description>{failure}</Alert.Description>
+		</Alert.Root>
+	{/if}
 	{#if rows.length}
 		<div class="overflow-hidden rounded-xl border bg-card">
 			<DataTable
 				{rows}
 				{columns}
+				{row_actions}
 				key={(row) => row.id}
 				href={(row) => row.href}
 				label={runs_copy.decisions}
@@ -99,8 +171,10 @@
 					{#if column === 'request'}
 						<span
 							class="line-clamp-2 wrap-anywhere"
-							title={row.request}>{row.request}</span
+							title={row.request}
 						>
+							{row.request}
+						</span>
 					{:else}
 						<a
 							href={row.href}
@@ -111,8 +185,8 @@
 						<span
 							class="block truncate text-xs text-muted-foreground md:hidden"
 						>
-							<span class="sm:hidden"
-								>{row.action} ·
+							<span class="sm:hidden">
+								{row.action} ·
 							</span>{row.source}
 						</span>
 						{#if row.thread}

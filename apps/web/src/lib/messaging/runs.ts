@@ -105,6 +105,7 @@ export const runs_copy = {
 	decision_queued: 'Queued at',
 	decisions_empty: 'No decisions are waiting for you.',
 	decisions_loading: 'Loading decisions…',
+	open_decision: 'Open decision',
 	open_run: 'Open run',
 	open_thread: 'Open factory thread',
 	setup_title: 'Not set up yet',
