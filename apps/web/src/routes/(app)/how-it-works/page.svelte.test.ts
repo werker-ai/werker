@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import Page from './+page.svelte';
 
-test('the process map says each stage in full, from the registry', async () => {
+test('a stage opens in the side panel, said in full from the registry', async () => {
 	await render(Page);
 
 	await expect
@@ -15,38 +15,40 @@ test('the process map says each stage in full, from the registry', async () => {
 		)
 		.toBeInTheDocument();
 
-	const queue = page
+	await page
 		.getByRole('button', { name: 'Queue the run', exact: true })
-		.element()
-		.closest('[data-slot="card"]');
+		.click();
 
-	expect(queue?.textContent).toContain(things.run.summary);
-	expect(queue?.textContent).toContain('run_steps');
-	expect(queue?.textContent).toContain('queued');
+	const panel = page.getByRole('complementary', {
+		name: 'The chosen stage',
+	});
+
+	await expect
+		.element(panel.getByRole('heading', { name: 'Queue the run' }))
+		.toBeInTheDocument();
+
+	const text = panel.element().textContent;
+
+	expect(text).toContain(things.run.summary);
+	expect(text).toContain('run_steps');
+	expect(text).toContain('queued');
 });
 
 test('a stage that nothing starts yet is marked planned', async () => {
 	await render(Page);
 
-	const incoming = page
+	await page
 		.getByRole('button', { name: 'Incoming work', exact: true })
-		.element()
-		.closest('[data-slot="card"]');
+		.click();
 
-	expect(incoming?.textContent).toContain('Planned');
-});
-
-test('choosing a stage marks it chosen', async () => {
-	await render(Page);
-
-	const stage = page.getByRole('button', {
-		name: 'A worker claims it',
-		exact: true,
+	const panel = page.getByRole('complementary', {
+		name: 'The chosen stage',
 	});
 
-	await stage.click();
-
-	await expect.element(stage).toHaveAttribute('aria-pressed', 'true');
+	await expect
+		.element(panel.getByRole('heading', { name: 'Incoming work' }))
+		.toBeInTheDocument();
+	expect(panel.element().textContent).toContain('Planned');
 });
 
 test('the code map lists what each workspace may import', async () => {
@@ -62,11 +64,20 @@ test('the code map lists what each workspace may import', async () => {
 		)
 		.toBeInTheDocument();
 
-	const web = page
+	await page
 		.getByRole('button', { name: 'web', exact: true })
-		.element()
-		.closest('[data-slot="card"]');
+		.click();
 
-	expect(web?.textContent).toContain('@werkerai/core');
-	expect(web?.textContent).not.toContain('@werkerai/db');
+	const panel = page.getByRole('complementary', {
+		name: 'The chosen stage',
+	});
+
+	await expect
+		.element(panel.getByRole('heading', { name: 'web' }))
+		.toBeInTheDocument();
+
+	const text = panel.element().textContent;
+
+	expect(text).toContain('@werkerai/core');
+	expect(text).not.toContain('@werkerai/db');
 });

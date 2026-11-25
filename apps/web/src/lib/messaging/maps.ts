@@ -26,6 +26,10 @@ export const maps_copy = {
 	workspaces_heading: 'Every workspace',
 	legend: 'Show',
 	show: (kind: string) => `Show ${kind}`,
+	details: 'The chosen stage',
+	details_empty:
+		'Choose a card on the map to see what it creates and uses.',
+	close_details: 'Close the details',
 	open_page: 'Open the page',
 	planned: 'Planned',
 	not_offered: 'Built, not offered to the generator',

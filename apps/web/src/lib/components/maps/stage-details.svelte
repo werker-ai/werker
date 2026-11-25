@@ -1,27 +1,22 @@
 <script lang="ts">
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import { is_planned, stage_facts } from '#lib/maps/stage-facts.js';
+	import { stage_facts } from '#lib/maps/stage-facts.js';
 	import type { MapStage, StageCopy } from '#lib/maps/types.js';
 	import { maps_copy as copy, runs_copy } from '#lib/messaging.js';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import type { RegistryStatus } from '@werkerai/domain';
 	import type { Snippet } from 'svelte';
-	import { kind_edge } from './kind-style.js';
 
 	interface Props {
 		stage: MapStage;
 		text: StageCopy;
-		selected: boolean;
-		onselect: () => void;
 		/** Facts the registry does not hold, such as what a workspace imports. */
 		children?: Snippet;
 	}
 
-	let { stage, text, selected, onselect, children }: Props = $props();
+	let { stage, text, children }: Props = $props();
 
 	const facts = $derived(stage_facts(stage));
-	const planned = $derived(is_planned(stage));
 
 	const status_notes: Partial<Record<RegistryStatus, string>> = {
 		planned: copy.planned,
@@ -86,73 +81,44 @@
 	{/if}
 {/snippet}
 
-<Card.Root
-	id={`stage-${stage.id}`}
-	class={[
-		'scroll-mt-20 gap-3 border-s-4 py-4',
-		kind_edge[stage.kind],
-		selected && 'ring-2 ring-ring',
-	]}
->
-	<Card.Header class="px-4">
-		<Card.Description
-			class="flex flex-wrap items-center gap-2 text-xs"
+<div class="grid gap-4 text-sm">
+	<p>{text.summary}</p>
+	<dl class="grid gap-3">
+		{@render chips(
+			copy.statuses,
+			(stage.statuses ?? []).map(
+				(status) => runs_copy.status_label[status],
+			),
+		)}
+		{@render entries(
+			copy.records,
+			facts.things.map((thing) => ({
+				...thing,
+				note: `${copy.tables}: ${thing.tables.join(', ')}. ${copy.created_by(thing.created_by.join(', '))}.`,
+			})),
+		)}
+		{@render entries(copy.tables, facts.tables)}
+		{@render entries(copy.triggers, facts.triggers)}
+		{@render entries(copy.abilities, facts.abilities)}
+		{@render chips(
+			copy.tools,
+			facts.tools.map((tool) => tool.id),
+		)}
+		{@render chips(copy.adapters, facts.adapters)}
+		{@render chips(copy.owns, stage.owns ?? [])}
+		{@render children?.()}
+		{@render chips(copy.sources, stage.sources)}
+	</dl>
+	{#if stage.route}
+		<a
+			href={stage.route}
+			class="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
 		>
-			{copy.kinds[stage.kind]}
-			{#if planned}
-				<Badge variant="outline">{copy.planned}</Badge>
-			{/if}
-		</Card.Description>
-		<Card.Title class="text-base">
-			<button
-				type="button"
-				class="rounded-sm text-start hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-				aria-pressed={selected}
-				onclick={onselect}
-			>
-				{text.title}
-			</button>
-		</Card.Title>
-	</Card.Header>
-	<Card.Content class="grid gap-3 px-4 text-sm">
-		<p>{text.summary}</p>
-		<dl class="grid gap-3">
-			{@render chips(
-				copy.statuses,
-				(stage.statuses ?? []).map(
-					(status) => runs_copy.status_label[status],
-				),
-			)}
-			{@render entries(
-				copy.records,
-				facts.things.map((thing) => ({
-					...thing,
-					note: `${copy.tables}: ${thing.tables.join(', ')}. ${copy.created_by(thing.created_by.join(', '))}.`,
-				})),
-			)}
-			{@render entries(copy.tables, facts.tables)}
-			{@render entries(copy.triggers, facts.triggers)}
-			{@render entries(copy.abilities, facts.abilities)}
-			{@render chips(
-				copy.tools,
-				facts.tools.map((tool) => tool.id),
-			)}
-			{@render chips(copy.adapters, facts.adapters)}
-			{@render chips(copy.owns, stage.owns ?? [])}
-			{@render children?.()}
-			{@render chips(copy.sources, stage.sources)}
-		</dl>
-		{#if stage.route}
-			<a
-				href={stage.route}
-				class="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
-			>
-				{copy.open_page}
-				<ArrowUpRightIcon class="size-3.5" aria-hidden="true" />
-				<span class="font-normal text-muted-foreground">
-					{stage.route}
-				</span>
-			</a>
-		{/if}
-	</Card.Content>
-</Card.Root>
+			{copy.open_page}
+			<ArrowUpRightIcon class="size-3.5" aria-hidden="true" />
+			<span class="font-normal text-muted-foreground">
+				{stage.route}
+			</span>
+		</a>
+	{/if}
+</div>

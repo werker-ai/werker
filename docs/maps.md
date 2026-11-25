@@ -6,9 +6,11 @@ aliases: [process map, app map, how it works, maps]
 # How it works maps
 
 Built 2026-11-25. `/how-it-works` (sidebar, Help; also in the command
-palette) draws two maps with Svelte Flow, each followed by a card per
-stage that says it in full. The cards are the readable version of the
-map: a screen reader and a search of the page use them.
+palette) draws two maps with Svelte Flow. Choosing a stage shows it in
+full in a panel beside the map, which stays open as other stages are
+chosen. Under each map the stages are also listed by name, each
+opening the same panel, so they can be reached without the canvas and
+found by a search of the page.
 
 ## The two maps
 
@@ -22,8 +24,8 @@ map: a screen reader and a search of the page use them.
 
 ## What updates by itself
 
-- **Records, tables, tools, abilities, triggers and adapters** on a
-  stage's card are read from the [registry](registry.md) in
+- **Records, tables, tools, abilities, triggers and adapters** in a
+  stage's panel are read from the [registry](registry.md) in
   `packages/domain` when the page is drawn (`stage-facts.ts`): the
   summary, the tables, who creates it, and whether it is planned.
 - **A stage is drawn as planned** while every trigger it names is
