@@ -28,7 +28,7 @@
 			</Button>
 		{/snippet}
 	</Sheet.Trigger>
-	<Sheet.Content class="w-full gap-0 sm:max-w-lg">
+	<Sheet.Content class="w-full gap-0 sm:max-w-[min(56rem,70vw)]">
 		<Sheet.Header class="border-b pe-12">
 			<Sheet.Title>{copy.title}</Sheet.Title>
 			<Sheet.Description>{copy.descriptions[type]}</Sheet.Description>

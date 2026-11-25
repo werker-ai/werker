@@ -121,7 +121,7 @@
 		}
 	}
 >
-	<Sheet.Content class="w-full gap-0 sm:max-w-lg">
+	<Sheet.Content class="w-full gap-0 sm:max-w-[min(56rem,70vw)]">
 		{#if editing}
 			<Sheet.Header class="border-b">
 				<Sheet.Title>
