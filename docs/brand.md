@@ -82,27 +82,8 @@ At 20px, 3, 5 and 9 stay legible; 2, 6, 8 and 10 do not.
 
 ## Theme colours
 
-The UI uses the shadcn-svelte zinc theme: neutral greys, no hue of its
-own. Tokens are in `apps/web/src/routes/layout.css` (`:root` for
-light, `.dark` for dark). Hex values are the nearest sRGB colour.
-
-| Token         | Light                                  | Dark                                   |
-| ------------- | -------------------------------------- | -------------------------------------- |
-| `background`  | `oklch(1 0 0)` white                   | `oklch(0.141 0.005 285.823)` `#09090b` |
-| `foreground`  | `oklch(0.141 0.005 285.823)` `#09090b` | `oklch(0.985 0 0)` `#fafafa`           |
-| `primary`     | `oklch(0.21 0.006 285.885)` `#18181b`  | `oklch(0.92 0.004 286.32)` `#e4e4e7`   |
-| `secondary`   | `oklch(0.967 0.001 286.375)` `#f4f4f5` | `oklch(0.274 0.006 286.033)` `#27272a` |
-| `muted`       | same as `secondary`                    | same as `secondary`                    |
-| `accent`      | same as `secondary`                    | same as `secondary`                    |
-| `border`      | `oklch(0.92 0.004 286.32)` `#e4e4e7`   | white at 10%                           |
-| `destructive` | `oklch(0.577 0.245 27.325)` red        | `oklch(0.704 0.191 22.216)` red        |
-| `success`     | `oklch(0.596 0.145 163.225)` green     | `oklch(0.696 0.17 162.48)` green       |
-| `warning`     | `oklch(0.666 0.179 58.318)` amber      | `oklch(0.769 0.188 70.08)` amber       |
-| `info`        | `oklch(0.546 0.245 262.881)` blue      | `oklch(0.623 0.214 259.815)` blue      |
-
-- `primary` is near-black in light and near-white in dark: the default
-  button and the old "W" tile.
-- `secondary`, `muted` and `accent` are one grey. `accent` here is
-  shadcn's hover and selected background, not a brand accent.
-- Status colours (`success`, `warning`, `info`, `destructive`) and the
-  five `chart-*` colours are the only hues in the UI.
+Tokens are in `apps/web/src/routes/layout.css` (`:root` for light,
+`.dark` for dark). Light mode pairs paper (#f4f5ee) with forest ink
+(#19231f); dark mode uses graphite (#101614) with the logo's citron
+for primary actions. The navigation rail stays dark in both modes.
+Status and chart colours keep their existing meanings.

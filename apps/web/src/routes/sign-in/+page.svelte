@@ -23,7 +23,9 @@
 	<title>{sign_in_copy.title} | {product.name}</title>
 </svelte:head>
 
-<main class="mx-auto grid max-w-sm gap-6 px-6 py-16">
+<main
+	class="mx-auto grid min-h-[75dvh] max-w-md content-center gap-8 px-6 py-12"
+>
 	<Logo wordmark class="justify-self-center" />
 	<Card.Root>
 		<Card.Header>

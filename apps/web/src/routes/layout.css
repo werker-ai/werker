@@ -9,7 +9,7 @@
  * Every colour in the app is one of these tokens; components and
  * charts name a token and never a colour value.
  *
- * - shadcn-svelte zinc theme tokens, used by $lib/components/ui.
+ * - Surface and control tokens, used by $lib/components/ui.
  * - Status tokens: success (done, live), warning (waiting for the
  *   user), info (in progress, selected in the builder).
  * - chart-1 to chart-5: distinct series colours for charts whose
@@ -20,25 +20,25 @@
 	--brand: #d7ff3a;
 	--brand-ground: #15171a;
 	--brand-ink: #eceef0;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.141 0.005 285.823);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.141 0.005 285.823);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.141 0.005 285.823);
-	--primary: oklch(0.21 0.006 285.885);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.967 0.001 286.375);
-	--secondary-foreground: oklch(0.21 0.006 285.885);
-	--muted: oklch(0.967 0.001 286.375);
-	--muted-foreground: oklch(0.552 0.016 285.938);
-	--accent: oklch(0.967 0.001 286.375);
-	--accent-foreground: oklch(0.21 0.006 285.885);
+	--background: #f4f5ee;
+	--foreground: #19231f;
+	--card: #ffffff;
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: #334e1a;
+	--primary-foreground: #ffffff;
+	--secondary: #e5eadf;
+	--secondary-foreground: var(--foreground);
+	--muted: var(--secondary);
+	--muted-foreground: #506052;
+	--accent: #e0edc9;
+	--accent-foreground: #233a17;
 	--destructive: oklch(0.577 0.245 27.325);
 	--destructive-foreground: oklch(0.985 0 0);
-	--border: oklch(0.92 0.004 286.32);
-	--input: oklch(0.92 0.004 286.32);
-	--ring: oklch(0.705 0.015 286.067);
+	--border: #ccd4c7;
+	--input: #899888;
+	--ring: #557629;
 	--success: oklch(0.596 0.145 163.225);
 	--success-foreground: oklch(0.985 0 0);
 	--warning: oklch(0.666 0.179 58.318);
@@ -51,36 +51,36 @@
 	--chart-4: oklch(0.558 0.288 302.321);
 	--chart-5: oklch(0.586 0.253 17.585);
 	--radius: 0.625rem;
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.141 0.005 285.823);
-	--sidebar-primary: oklch(0.21 0.006 285.885);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.967 0.001 286.375);
-	--sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-	--sidebar-border: oklch(0.92 0.004 286.32);
-	--sidebar-ring: oklch(0.705 0.015 286.067);
+	--sidebar: #18231f;
+	--sidebar-foreground: #eef4e9;
+	--sidebar-primary: var(--brand);
+	--sidebar-primary-foreground: var(--brand-ground);
+	--sidebar-accent: #334336;
+	--sidebar-accent-foreground: #eefacb;
+	--sidebar-border: #3c4a41;
+	--sidebar-ring: #b5dc7b;
 }
 
 .dark {
-	--background: oklch(0.141 0.005 285.823);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.21 0.006 285.885);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.21 0.006 285.885);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.92 0.004 286.32);
-	--primary-foreground: oklch(0.21 0.006 285.885);
-	--secondary: oklch(0.274 0.006 286.033);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.274 0.006 286.033);
-	--muted-foreground: oklch(0.705 0.015 286.067);
-	--accent: oklch(0.274 0.006 286.033);
-	--accent-foreground: oklch(0.985 0 0);
+	--background: #101614;
+	--foreground: #eaf2e9;
+	--card: #19221f;
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: var(--brand);
+	--primary-foreground: var(--brand-ground);
+	--secondary: #29372f;
+	--secondary-foreground: var(--foreground);
+	--muted: var(--secondary);
+	--muted-foreground: #abb9a9;
+	--accent: #35472e;
+	--accent-foreground: #e1f5cb;
 	--destructive: oklch(0.704 0.191 22.216);
 	--destructive-foreground: oklch(0.985 0 0);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.552 0.016 285.938);
+	--border: #38463e;
+	--input: #748376;
+	--ring: #b5dc7b;
 	--success: oklch(0.696 0.17 162.48);
 	--success-foreground: oklch(0.985 0 0);
 	--warning: oklch(0.769 0.188 70.08);
@@ -92,14 +92,14 @@
 	--chart-3: oklch(0.769 0.188 70.08);
 	--chart-4: oklch(0.627 0.265 303.9);
 	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: oklch(0.21 0.006 285.885);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.274 0.006 286.033);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.552 0.016 285.938);
+	--sidebar: #101814;
+	--sidebar-foreground: #eef4e9;
+	--sidebar-primary: var(--brand);
+	--sidebar-primary-foreground: var(--brand-ground);
+	--sidebar-accent: #334336;
+	--sidebar-accent-foreground: #eefacb;
+	--sidebar-border: #344137;
+	--sidebar-ring: #b5dc7b;
 }
 
 @theme inline {
@@ -192,6 +192,15 @@
 		color: var(--primary-foreground);
 		background: var(--primary);
 	}
+}
+
+/*
+ * A card stands on a solid edge instead of a soft shadow. Outside a
+ * layer so it replaces the card's own shadow utility; a card that
+ * asks for no shadow keeps none.
+ */
+[data-slot='card']:not(.shadow-none) {
+	box-shadow: 0 3px 0 var(--border);
 }
 
 /*

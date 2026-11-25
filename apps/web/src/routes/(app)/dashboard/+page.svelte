@@ -95,7 +95,7 @@
 	{:else}
 		<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
 			{#each stats as stat (stat.label)}
-				<Card.Root class="gap-2">
+				<Card.Root class="gap-2 border-t-2 border-t-primary">
 					<Card.Header>
 						<Card.Description>{stat.label}</Card.Description>
 						<Card.Action>

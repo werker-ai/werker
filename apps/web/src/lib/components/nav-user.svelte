@@ -38,7 +38,9 @@
 						{...props}
 					>
 						<Avatar.Root class="size-8 rounded-lg">
-							<Avatar.Fallback class="rounded-lg">
+							<Avatar.Fallback
+								class="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground"
+							>
 								{initials}
 							</Avatar.Fallback>
 						</Avatar.Root>

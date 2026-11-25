@@ -20,8 +20,10 @@
 	<meta property="og:description" content={product.description} />
 </svelte:head>
 
-<div class="mx-auto max-w-5xl px-6">
-	<header class="flex items-center justify-between py-6">
+<div class="mx-auto max-w-7xl px-5 sm:px-10">
+	<header
+		class="flex items-center justify-between border-b border-border py-5"
+	>
 		<Logo wordmark class="font-display" />
 		<Button variant="ghost" href={resolve('/sign-in')}>
 			{landing_copy.sign_in}
@@ -29,14 +31,16 @@
 	</header>
 
 	<main>
-		<section class="pt-16 pb-20 sm:pt-24">
+		<section
+			class="grid items-center gap-x-10 gap-y-4 py-14 lg:grid-cols-[1fr_1.1fr] lg:py-24"
+		>
 			<h1
 				class="font-display text-6xl leading-none font-semibold tracking-tighter text-balance sm:text-8xl"
 			>
 				{product.tagline}
 			</h1>
 			<p
-				class="mt-8 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl"
+				class="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl lg:col-start-1"
 			>
 				{landing_copy.lead}
 			</p>
@@ -45,7 +49,10 @@
 				The logo's W unfolded: nodes joined by handoffs, and only
 				the last node, the result, takes the accent.
 			-->
-			<figure class="mt-14" aria-labelledby="example-label">
+			<figure
+				class="mt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
+				aria-labelledby="example-label"
+			>
 				<div
 					class="rounded-2xl bg-brand-ground p-6 text-brand-ink sm:p-10"
 				>
@@ -60,18 +67,18 @@
 					<p class="mt-10 text-sm text-brand-ink/60">
 						{example.werker}
 					</p>
-					<ol class="chain mt-5 grid md:grid-cols-4">
+					<ol class="chain mt-5 grid xl:grid-cols-4">
 						{#each example.steps as step, index (step.name)}
-							<li class="flex gap-4 md:flex-col" style:--i={index}>
-								<div class="flex flex-col items-center md:flex-row">
+							<li class="flex gap-4 xl:flex-col" style:--i={index}>
+								<div class="flex flex-col items-center xl:flex-row">
 									<span
 										class="node size-5 shrink-0 rounded-full bg-brand-ink"
 									></span>
 									<span
-										class="link min-h-8 w-1 flex-1 bg-brand-ink md:h-1 md:min-h-0 md:w-auto"
+										class="link min-h-8 w-1 flex-1 bg-brand-ink xl:h-1 xl:min-h-0 xl:w-auto"
 									></span>
 								</div>
-								<div class="label pb-6 md:pr-6 md:pb-0">
+								<div class="label pb-6 xl:pr-6 xl:pb-0">
 									<p class="font-medium">{step.name}</p>
 									<p class="text-sm text-brand-ink/60">
 										{step.agent}
@@ -80,7 +87,7 @@
 							</li>
 						{/each}
 						<li
-							class="flex gap-4 md:flex-col"
+							class="flex gap-4 xl:flex-col"
 							style:--i={example.steps.length}
 						>
 							<div class="flex items-center">
