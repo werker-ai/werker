@@ -40,7 +40,7 @@
 	<title>{workflow.name} | {product.name}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-6">
+<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={workflow.name}
 		description={workflow.description}
@@ -71,43 +71,45 @@
 
 	<WorkflowCanvas title={workflow.name} steps={canvas_steps} />
 
-	<ScheduleCard
-		target={{ workflow_id: workflow.id }}
-		{models}
-		can_edit={page.data.edit_permissions.workflow}
-	/>
+	<div class="grid items-start gap-6 xl:grid-cols-2">
+		<ScheduleCard
+			target={{ workflow_id: workflow.id }}
+			{models}
+			can_edit={page.data.edit_permissions.workflow}
+		/>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{workflows_copy.recent_runs}</Card.Title>
-		</Card.Header>
-		<Card.Content>
-			{#if workflow.runs.length === 0}
-				<p class="text-sm text-muted-foreground">
-					{workflows_copy.no_runs}
-				</p>
-			{:else}
-				<ul class="divide-y rounded-lg border">
-					{#each workflow.runs as run (run.id)}
-						<li>
-							<a
-								href={`/runs/${run.id}`}
-								class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent"
-							>
-								<RunStatusBadge status={run.status} />
-								<span class="flex-1 text-muted-foreground">
-									{date_time(run.queued_at)}
-								</span>
-								{#if run.id === workflow.source_run_id}
-									<span class="text-xs text-muted-foreground">
-										{workflows_copy.source_run}
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{workflows_copy.recent_runs}</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				{#if workflow.runs.length === 0}
+					<p class="text-sm text-muted-foreground">
+						{workflows_copy.no_runs}
+					</p>
+				{:else}
+					<ul class="divide-y rounded-lg border">
+						{#each workflow.runs as run (run.id)}
+							<li>
+								<a
+									href={`/runs/${run.id}`}
+									class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent"
+								>
+									<RunStatusBadge status={run.status} />
+									<span class="flex-1 text-muted-foreground">
+										{date_time(run.queued_at)}
 									</span>
-								{/if}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+									{#if run.id === workflow.source_run_id}
+										<span class="text-xs text-muted-foreground">
+											{workflows_copy.source_run}
+										</span>
+									{/if}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card.Content>
+		</Card.Root>
+	</div>
 </div>

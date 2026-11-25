@@ -71,7 +71,7 @@
 	<title>{agent.name} | {product.name}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
+<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={agent.name}
 		description={agents_copy.description}
@@ -121,35 +121,38 @@
 								{...fields.name.as('text', agent.name)}
 							/>
 						</Field.Field>
-						<Field.Field>
-							<Field.Label for="agent-instructions">
-								{agents_copy.instructions}
-							</Field.Label>
-							<Textarea
-								id="agent-instructions"
-								rows={8}
-								{...fields.instructions.as(
-									'text',
-									agent.instructions,
-								)}
-							/>
-							<Field.Description>
-								{agents_copy.instructions_description}
-							</Field.Description>
-						</Field.Field>
-						<Field.Field>
-							<Field.Label for="agent-task">
-								{agents_copy.task}
-							</Field.Label>
-							<Textarea
-								id="agent-task"
-								rows={4}
-								{...fields.task.as('text', agent.task)}
-							/>
-							<Field.Description>
-								{agents_copy.task_description}
-							</Field.Description>
-						</Field.Field>
+						<div class="grid gap-6 xl:grid-cols-2">
+							<Field.Field>
+								<Field.Label for="agent-instructions">
+									{agents_copy.instructions}
+								</Field.Label>
+								<Textarea
+									id="agent-instructions"
+									rows={8}
+									{...fields.instructions.as(
+										'text',
+										agent.instructions,
+									)}
+								/>
+								<Field.Description>
+									{agents_copy.instructions_description}
+								</Field.Description>
+							</Field.Field>
+							<Field.Field>
+								<Field.Label for="agent-task">
+									{agents_copy.task}
+								</Field.Label>
+								<Textarea
+									id="agent-task"
+									rows={4}
+									class="xl:min-h-lh xl:flex-1"
+									{...fields.task.as('text', agent.task)}
+								/>
+								<Field.Description>
+									{agents_copy.task_description}
+								</Field.Description>
+							</Field.Field>
+						</div>
 						<div class="flex items-center gap-3">
 							<Button type="submit" disabled={edit_form.pending > 0}>
 								{edit_form.pending > 0
@@ -219,58 +222,60 @@
 		can_edit={page.data.edit_permissions.agent}
 	/>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{agents_copy.recent_runs}</Card.Title>
-		</Card.Header>
-		<Card.Content>
-			{#if agent.runs.length === 0}
-				<p class="text-sm text-muted-foreground">
-					{agents_copy.no_runs}
-				</p>
-			{:else}
-				<ul class="divide-y rounded-lg border">
-					{#each agent.runs as run (run.id)}
-						<li>
-							<a
-								href={`/runs/${run.id}`}
-								class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent"
-							>
-								<RunStatusBadge status={run.status} />
-								<span class="truncate text-muted-foreground">
-									{run.instructions}
-								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+	<div class="grid items-start gap-6 xl:grid-cols-2">
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{agents_copy.recent_runs}</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				{#if agent.runs.length === 0}
+					<p class="text-sm text-muted-foreground">
+						{agents_copy.no_runs}
+					</p>
+				{:else}
+					<ul class="divide-y rounded-lg border">
+						{#each agent.runs as run (run.id)}
+							<li>
+								<a
+									href={`/runs/${run.id}`}
+									class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent"
+								>
+									<RunStatusBadge status={run.status} />
+									<span class="truncate text-muted-foreground">
+										{run.instructions}
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card.Content>
+		</Card.Root>
 
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{agents_copy.used_by}</Card.Title>
-		</Card.Header>
-		<Card.Content>
-			{#if agent.workflows.length === 0}
-				<p class="text-sm text-muted-foreground">
-					{agents_copy.unused}
-				</p>
-			{:else}
-				<ul class="divide-y rounded-lg border">
-					{#each agent.workflows as workflow (workflow.id)}
-						<li>
-							<a
-								href={`/workflows/${workflow.id}`}
-								class="block px-4 py-3 text-sm font-medium hover:bg-accent"
-							>
-								{workflow.name}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{agents_copy.used_by}</Card.Title>
+			</Card.Header>
+			<Card.Content>
+				{#if agent.workflows.length === 0}
+					<p class="text-sm text-muted-foreground">
+						{agents_copy.unused}
+					</p>
+				{:else}
+					<ul class="divide-y rounded-lg border">
+						{#each agent.workflows as workflow (workflow.id)}
+							<li>
+								<a
+									href={`/workflows/${workflow.id}`}
+									class="block px-4 py-3 text-sm font-medium hover:bg-accent"
+								>
+									{workflow.name}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card.Content>
+		</Card.Root>
+	</div>
 </div>

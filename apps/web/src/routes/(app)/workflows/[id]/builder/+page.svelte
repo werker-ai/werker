@@ -25,7 +25,7 @@
 
 <!-- Fills the space under the app header, so the canvas gets the rest. -->
 <div
-	class="flex flex-col p-4 lg:h-[calc(100svh-3.5rem)] lg:min-h-128"
+	class="flex min-w-0 flex-col p-4 md:p-6 lg:h-[calc(100svh-3.5rem)] lg:min-h-128"
 >
 	{#key workflow.id}
 		<WorkflowEditor {workflow} {agents} fill>
