@@ -21,6 +21,7 @@
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
 
@@ -31,6 +32,13 @@
 	const shortcut = provide_shortcut(data.apple);
 
 	let palette_open = $state(false);
+
+	let panel = $state<HTMLElement | null>(null);
+
+	afterNavigate(({ type }) => {
+		if (type !== 'popstate')
+			panel?.scrollTo({ top: 0, behavior: 'instant' });
+	});
 
 	// The tenant's runs, followed on every page: the sidebar counts
 	// them and RunWatch announces changes. Read without awaiting, so no
@@ -112,7 +120,12 @@
 		{attention}
 		{decision_count}
 	/>
-	<Sidebar.Inset>
+	<!-- On desktop the panel is the page: it keeps its rounded frame and
+	     scrolls inside it, so a new page has to start at its top. -->
+	<Sidebar.Inset
+		bind:ref={panel}
+		class="min-w-0 md:h-[calc(100svh-1rem)] md:overflow-y-auto"
+	>
 		<header
 			class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6"
 		>

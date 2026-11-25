@@ -85,5 +85,7 @@ At 20px, 3, 5 and 9 stay legible; 2, 6, 8 and 10 do not.
 Tokens are in `apps/web/src/routes/layout.css` (`:root` for light,
 `.dark` for dark). Light mode pairs paper (#f4f5ee) with forest ink
 (#19231f); dark mode uses graphite (#101614) with the logo's citron
-for primary actions. The navigation rail stays dark in both modes.
-Status and chart colours keep their existing meanings.
+for primary actions. The sidebar follows the theme: sage (#e6eadd) in
+light mode, near-black green (#101814) in dark. The page content sits
+in a rounded panel framed by the sidebar colour. Status and chart
+colours keep their existing meanings.

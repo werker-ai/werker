@@ -45,7 +45,7 @@
 	});
 </script>
 
-<Sidebar.Root collapsible="icon">
+<Sidebar.Root collapsible="icon" variant="inset">
 	<Sidebar.Header>
 		<TenantSwitcher {memberships} {membership} />
 	</Sidebar.Header>

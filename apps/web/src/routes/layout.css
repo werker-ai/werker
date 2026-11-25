@@ -50,15 +50,15 @@
 	--chart-3: oklch(0.666 0.179 58.318);
 	--chart-4: oklch(0.558 0.288 302.321);
 	--chart-5: oklch(0.586 0.253 17.585);
-	--radius: 0.625rem;
-	--sidebar: #18231f;
-	--sidebar-foreground: #eef4e9;
-	--sidebar-primary: var(--brand);
-	--sidebar-primary-foreground: var(--brand-ground);
-	--sidebar-accent: #334336;
-	--sidebar-accent-foreground: #eefacb;
-	--sidebar-border: #3c4a41;
-	--sidebar-ring: #b5dc7b;
+	--radius: 0.75rem;
+	--sidebar: #e6eadd;
+	--sidebar-foreground: var(--foreground);
+	--sidebar-primary: var(--primary);
+	--sidebar-primary-foreground: var(--primary-foreground);
+	--sidebar-accent: #d3dcc4;
+	--sidebar-accent-foreground: #233a17;
+	--sidebar-border: var(--border);
+	--sidebar-ring: var(--ring);
 }
 
 .dark {
