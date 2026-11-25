@@ -144,7 +144,10 @@ export const factory_team_copy = {
 } as const;
 
 export const factory_detail_copy = {
-	loading_team: 'Loading team…',
+	loading_team: 'Checking team status…',
+	team_unavailable:
+		'Could not check team status. Reload before sending.',
+	loading_room: 'Loading room settings…',
 	loading_conversations: 'Loading conversations…',
 	conversations: 'Conversations',
 	no_conversations: 'No conversations yet',

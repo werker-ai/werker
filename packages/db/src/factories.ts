@@ -2,7 +2,6 @@ import type {
 	ChangeAuthor,
 	Factory,
 	FactoryInput,
-	FactoryMember,
 	FactoryMemberInput,
 	FactoryMessage,
 	FactoryThread,
@@ -217,51 +216,43 @@ export function insert_factory(
 	});
 }
 
+// The correlated member lookup uses the (factory_id, agent_id) index.
+// Both reads return the same shape, from one tenant-scoped statement.
+const factory_select = `SELECT f.id, f.name, f.description, f.conversation_prompt, f.turn_limit, f.listen,
+       CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter,
+       COALESCE((SELECT jsonb_agg(team ORDER BY team.role, team.id) FROM (
+           SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools
+           FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
+           WHERE m.factory_id = f.id
+       ) team), '[]'::jsonb) AS members
+ FROM factories f LEFT JOIN factory_starters s ON s.id = f.starter_id`;
+
 export function list_factories(
 	db: Db,
 	tenant_id: string,
 ): Promise<Factory[]> {
 	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			id: string;
-			name: string;
-			description: string;
-			conversation_prompt: string | null;
-			turn_limit: number | null;
-			listen: boolean;
-			starter: { id: string; name: string } | null;
-		}>(
-			`SELECT f.id, f.name, f.description, f.conversation_prompt, f.turn_limit, f.listen,
-			        CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter
-			 FROM factories f LEFT JOIN factory_starters s ON s.id = f.starter_id
-			 ORDER BY f.created_at, f.id`,
+		const { rows } = await client.query<Factory>(
+			`${factory_select} ORDER BY f.created_at, f.id`,
 		);
 
-		const members = await client.query<
-			FactoryMember & { factory_id: string }
-		>(
-			`SELECT m.factory_id, m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools
-			 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
-			 ORDER BY m.role, m.id`,
-		);
-
-		return rows.map((row) => ({
-			...row,
-			members: members.rows
-				.filter((m) => m.factory_id === row.id)
-				.map(({ factory_id: _factory_id, ...member }) => member),
-		}));
+		return rows;
 	});
 }
 
-export async function get_factory(
+export function get_factory(
 	db: Db,
 	tenant_id: string,
 	factory_id: string,
 ) {
-	return (await list_factories(db, tenant_id)).find(
-		(factory) => factory.id === factory_id,
-	);
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<Factory>(
+			`${factory_select} WHERE f.id = $1`,
+			[factory_id],
+		);
+
+		return rows.at(0);
+	});
 }
 
 export function insert_factory_thread(

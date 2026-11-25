@@ -15,7 +15,10 @@
 		update_factory_starter,
 	} from '#lib/factory-starters.remote.js';
 	import { set_up_team } from '#lib/factory-team.remote.js';
-	import { factories_copy } from '#lib/messaging.js';
+	import {
+		factories_copy,
+		factory_detail_copy,
+	} from '#lib/messaging.js';
 	import { get_run_models } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
@@ -28,13 +31,11 @@
 		factory: Awaited<ReturnType<typeof get_factory>>;
 		setting_up: boolean;
 	} = $props();
+
 	const factory_id = $derived(factory.id);
-	const [models, builtin] = $derived(
-		await Promise.all([
-			get_run_models(),
-			get_builtin_room_settings(),
-		]),
-	);
+
+	const models = $derived(get_run_models().current);
+
 	let editing_member = $state<string | null>(null);
 </script>
 
@@ -83,7 +84,7 @@
 					<div class="flex flex-wrap gap-1.5">
 						<Badge variant="outline" class="max-w-full">
 							<span class="truncate">
-								{models.find((model) => model.id === member.model_id)
+								{models?.find((model) => model.id === member.model_id)
 									?.label ?? member.model_id}
 							</span>
 						</Badge>
@@ -102,13 +103,20 @@
 		{/each}
 	</ul>
 	{#key `${factory_id}:${factory.conversation_prompt}:${factory.turn_limit}:${factory.listen}`}
-		<RoomSettings
-			value={factory}
-			{builtin}
-			editable={page.data.edit_permissions.agent}
-			save={(settings) =>
-				set_factory_settings({ factory_id, ...settings })}
-		/>
+		<svelte:boundary>
+			<RoomSettings
+				value={factory}
+				builtin={await get_builtin_room_settings()}
+				editable={page.data.edit_permissions.agent}
+				save={(settings) =>
+					set_factory_settings({ factory_id, ...settings })}
+			/>
+			{#snippet pending()}
+				<p role="status" class="text-muted-foreground">
+					{factory_detail_copy.loading_room}
+				</p>
+			{/snippet}
+		</svelte:boundary>
 	{/key}
 	{#if page.data.edit_permissions.agent}
 		{#key `${factory_id}:${factory.description}`}

@@ -25,7 +25,6 @@ import {
 	factory_default_turn_limit,
 	follow_factories,
 	follow_factory_thread,
-	follow_factory_threads,
 	has_permission,
 } from '@werkerai/core';
 import * as v from 'valibot';
@@ -299,20 +298,6 @@ export const set_factory_settings = command(
 			},
 		});
 		await get_factory(factory_id).refresh();
-	},
-);
-
-/** A factory's rooms, live: rooms its members open appear as they do. */
-export const watch_factory_threads = query.live(
-	id,
-	async function* (factory_id) {
-		const { values } = permitted_feed(
-			'view:agent',
-			(tenant_id, options) =>
-				follow_factory_threads(db, tenant_id, factory_id, options),
-		);
-
-		for await (const threads of values) yield threads;
 	},
 );
 

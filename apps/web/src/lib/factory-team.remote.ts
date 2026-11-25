@@ -7,40 +7,11 @@ import {
 	found,
 	membership_for,
 } from '#lib/server/guards.js';
-import { permitted_feed } from '#lib/server/live.js';
-import { command, query } from '$app/server';
-import {
-	read_team_setup as core_read_team_setup,
-	set_up_team as core_set_up_team,
-	follow_team_setup,
-} from '@werkerai/core';
+import { command } from '$app/server';
+import { set_up_team as core_set_up_team } from '@werkerai/core';
 import * as v from 'valibot';
 
 const id = v.pipe(v.string(), v.minLength(1));
-
-/**
- * Where writing a factory's team from its brief stands, with what its
- * generator has said so far while it is under way.
- */
-export const get_team_setup = query(id, (factory_id) => {
-	const membership = membership_for('view:agent');
-
-	return core_read_team_setup(db, membership.tenant_id, factory_id);
-});
-
-/** The same, live: the factory page follows a setup as it happens. */
-export const watch_team_setup = query.live(
-	id,
-	async function* (factory_id) {
-		const { values } = permitted_feed(
-			'view:agent',
-			(tenant_id, options) =>
-				follow_team_setup(db, tenant_id, factory_id, options),
-		);
-
-		for await (const state of values) yield state;
-	},
-);
 
 /**
  * Sets up a factory's team again from its brief. `brief`, when given,
@@ -86,6 +57,5 @@ export const set_up_team = command(
 			});
 
 		await get_factory(factory_id).refresh();
-		await get_team_setup(factory_id).refresh();
 	},
 );

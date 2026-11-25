@@ -11,9 +11,7 @@
 		create_factory_thread,
 		get_factory,
 		send_factory_message,
-		watch_factory_threads,
 	} from '#lib/factories.remote.js';
-	import { get_team_setup } from '#lib/factory-team.remote.js';
 	import {
 		factories_copy,
 		factory_detail_copy,
@@ -23,24 +21,25 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import { fromStore } from 'svelte/store';
+	import { factory_activity } from './activity.js';
 
 	const factory_id = $derived(page.params.id ?? '');
 
-	const threads = $derived(watch_factory_threads(factory_id));
-	const team_setup = $derived(get_team_setup(factory_id));
+	const stream = $derived(fromStore(factory_activity(factory_id)));
+	const activity = $derived(stream.current);
 	const factory = $derived(await get_factory(factory_id));
 
-	// The setup's status as last seen live, for the factory it was seen
-	// in; until then, as the page was loaded with.
-	let seen = $state<{ factory_id: string; status: string | null }>();
+	const hold = $derived.by(() => {
+		if (activity.disconnected)
+			return factory_detail_copy.team_unavailable;
 
-	// While the team is being written a message cannot be sent, and the
-	// team cannot be set up again.
-	const setting_up = $derived(
-		(seen?.factory_id === factory_id
-			? seen.status
-			: (team_setup.current?.setup?.status ?? null)) === 'working',
-	);
+		if (!activity.team) return factory_detail_copy.loading_team;
+
+		return activity.team.setup?.status === 'working'
+			? factory_team_copy.hold
+			: '';
+	});
 
 	const lead = $derived(
 		factory.members.find((member) => member.role === 'lead'),
@@ -89,44 +88,33 @@
 						{factory_detail_copy.team_description}
 					</Sheet.Description>
 				</Sheet.Header>
-				<svelte:boundary>
-					<TeamSettings
-						{factory}
-						setting_up={!team_setup.current || setting_up}
-					/>
-					{#snippet pending()}
-						<p role="status" class="px-4 text-muted-foreground">
-							{factory_detail_copy.loading_team}
-						</p>
-					{/snippet}
-				</svelte:boundary>
+				<TeamSettings {factory} setting_up={!!hold} />
 			</Sheet.Content>
 		</Sheet.Root>
 	{/key}
 
 	{#key factory_id}
-		<svelte:boundary>
+		{#if activity.team}
 			<TeamSetupLive
 				{factory_id}
-				initial={await team_setup}
+				state={activity.team}
 				members={factory.members}
-				show_team={threads.current?.length === 0}
+				show_team={activity.threads?.length === 0}
 				can_retry={page.data.edit_permissions.agent}
-				onstatus={(status) => (seen = { factory_id, status })}
 			/>
-			{#snippet pending()}<p
-					role="status"
-					class="text-muted-foreground"
-				>
-					{factory_detail_copy.loading_team}
-				</p>{/snippet}
-		</svelte:boundary>
+		{:else}
+			<p role="status" class="text-muted-foreground">
+				{activity.disconnected
+					? factory_detail_copy.team_unavailable
+					: factory_detail_copy.loading_team}
+			</p>
+		{/if}
 	{/key}
 
-	{#if can_start && lead && team_setup.current}
+	{#if can_start && lead}
 		{#key factory_id}
 			<StartConversation
-				hold={setting_up ? factory_team_copy.hold : ''}
+				{hold}
 				members={factory.members.map((member) => ({
 					id: member.agent_id,
 					name: member.name,
@@ -143,19 +131,15 @@
 		{/key}
 	{/if}
 
-	{#key factory_id}
-		<svelte:boundary>
-			<ConversationList
-				{factory_id}
-				threads={await threads}
-				{can_start}
-			/>
-			{#snippet pending()}<p
-					role="status"
-					class="text-muted-foreground"
-				>
-					{factory_detail_copy.loading_conversations}
-				</p>{/snippet}
-		</svelte:boundary>
-	{/key}
+	{#if activity.threads}
+		<ConversationList
+			{factory_id}
+			threads={activity.threads}
+			{can_start}
+		/>
+	{:else}
+		<p role="status" class="text-muted-foreground">
+			{factory_detail_copy.loading_conversations}
+		</p>
+	{/if}
 </div>
