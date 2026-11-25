@@ -118,6 +118,27 @@ a query under the tenant's row-level security returned:
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
 
+### Which kind of stream a page uses
+
+A browser allows six connections to one host over HTTP/1.1, shared by
+every tab, and a stream holds one for as long as it is open.
+
+- **Always open, in the layout:** `query.live` (`watch_runs`,
+  `watch_decisions`). SvelteKit closes a `query.live` stream only when
+  the browser garbage-collects the query, so one opened by a page
+  stays open for an unpredictable time after the page is left.
+- **Opened by a page:** server-sent events from `event_stream`
+  (`apps/web/src/lib/server/event-stream.ts`), read with `live_events`
+  (`apps/web/src/lib/live-events.ts`), which closes the connection
+  when the page is left. The page reads its data once with an ordinary
+  query and then follows the stream. The factories index
+  (`/factories/activity`), a factory (`/factories/[id]/activity`) and
+  a room (`/factories/[id]/threads/[thread_id]/activity`) do this.
+- **Why (2026-11-25):** the factories index and each room used
+  `query.live`. Opening a few rooms left enough streams open to use
+  all six connections, and every later request waited: the app stopped
+  responding until one was collected.
+
 How the runs stream is shared and guarded:
 
 - **One read per tenant and change.** Every stream following the same

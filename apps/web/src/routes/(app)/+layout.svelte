@@ -16,7 +16,7 @@
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import {
 		get_factory,
-		watch_factory_thread,
+		get_factory_thread,
 	} from '#lib/factories.remote.js';
 	import { app_copy, factories_copy } from '#lib/messaging.js';
 	import { run_attention } from '#lib/run/feed.js';
@@ -78,7 +78,7 @@
 
 	const thread = $derived(
 		data.membership && factory_id && page.params.thread_id
-			? watch_factory_thread({
+			? get_factory_thread({
 					factory_id,
 					thread_id: page.params.thread_id,
 				})

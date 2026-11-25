@@ -1,3 +1,4 @@
+import { readable } from 'svelte/store';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -5,7 +6,8 @@ import ThreadPage from './+page.svelte';
 
 const mocks = vi.hoisted(() => ({
 	get_factory: vi.fn(),
-	watch_factory_thread: vi.fn(),
+	get_factory_thread: vi.fn(),
+	live_events: vi.fn(),
 	send_factory_message: vi.fn(),
 	archive_factory_thread: vi.fn(),
 	page: {
@@ -16,9 +18,13 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('#lib/factories.remote.js', () => ({
 	get_factory: mocks.get_factory,
-	watch_factory_thread: mocks.watch_factory_thread,
+	get_factory_thread: mocks.get_factory_thread,
 	send_factory_message: mocks.send_factory_message,
 	archive_factory_thread: mocks.archive_factory_thread,
+}));
+
+vi.mock('#lib/live-events.js', () => ({
+	live_events: mocks.live_events,
 }));
 
 vi.mock('$app/state', () => ({ page: mocks.page }));
@@ -32,18 +38,14 @@ function set_feed(
 		opened_from?: { id: string; subject: string };
 	} = {},
 ) {
-	mocks.watch_factory_thread.mockReturnValue(
-		Object.assign(
-			Promise.resolve({
-				thread: { subject: 'Investigate the launch', status },
-				participants: ['lead', 'member'],
-				opened_from: room.opened_from ?? null,
-				messages: room.messages ?? [],
-				turns: room.turns ?? [],
-			}),
-			{ connected },
-		),
-	);
+	mocks.get_factory_thread.mockResolvedValue({
+		thread: { subject: 'Investigate the launch', status },
+		participants: ['lead', 'member'],
+		opened_from: room.opened_from ?? null,
+		messages: room.messages ?? [],
+		turns: room.turns ?? [],
+	});
+	mocks.live_events.mockReturnValue(readable({ connected }));
 }
 
 beforeEach(() => {
@@ -91,10 +93,10 @@ test('links back to the factory and sends to the lead in the watched thread', as
 			content: 'Check the plan',
 		}),
 	);
-	expect(mocks.watch_factory_thread).toHaveBeenCalledWith({
-		factory_id: 'factory-1',
-		thread_id: 'thread-1',
-	});
+	expect(mocks.live_events).toHaveBeenCalledWith(
+		'/factories/factory-1/threads/thread-1/activity',
+		['thread'],
+	);
 });
 
 test('shows who a message addresses and the turns still answering it', async () => {

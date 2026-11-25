@@ -7,13 +7,15 @@
 	import {
 		archive_factory_thread,
 		get_factory,
+		get_factory_thread,
 		send_factory_message,
-		watch_factory_thread,
 	} from '#lib/factories.remote.js';
+	import { live_events } from '#lib/live-events.js';
 	import { factory_threads_copy, product } from '#lib/messaging.js';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import type { FactoryTurn } from '@werkerai/domain';
+	import { fromStore } from 'svelte/store';
 
 	let archiving = $state(false);
 	let archive_error = $state(false);
@@ -35,11 +37,25 @@
 	const thread_id = $derived(page.params.thread_id ?? '');
 	const key = $derived({ factory_id, thread_id });
 
-	const feed = $derived(watch_factory_thread(key));
-
-	const [factory, detail] = $derived(
-		await Promise.all([get_factory(factory_id), feed]),
+	const [factory, first] = $derived(
+		await Promise.all([
+			get_factory(factory_id),
+			get_factory_thread(key),
+		]),
 	);
+
+	// The room as it was read, then as the stream reports it. The
+	// stream closes when the room is left or another is opened.
+	const live = $derived(
+		fromStore(
+			live_events<{ thread: typeof first | null }>(
+				`/factories/${factory_id}/threads/${thread_id}/activity`,
+				['thread'],
+			),
+		),
+	);
+
+	const detail = $derived(live.current.thread ?? first);
 
 	const name_for = (id: string | null) =>
 		factory.members.find((member) => member.agent_id === id)?.name ??
@@ -155,7 +171,7 @@
 						</a>
 					</span>
 				{/if}
-				<LiveIndicator connected={feed.connected} />
+				<LiveIndicator connected={live.current.connected} />
 			</p>
 			{#if detail.participants.length > 0}
 				<ul

@@ -11,10 +11,11 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import {
 		create_factory,
+		get_factories,
 		get_factory_presets,
-		watch_factories,
 	} from '#lib/factories.remote.js';
 	import { get_factory_starters } from '#lib/factory-starters.remote.js';
+	import { live_events } from '#lib/live-events.js';
 	import { factories_copy, product } from '#lib/messaging.js';
 	import {
 		get_capabilities,
@@ -27,12 +28,13 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import type { Factory } from '@werkerai/domain';
+	import { fromStore } from 'svelte/store';
 
 	// One await for all, so the dialog opens without a second wait.
-	const [data, presets, starters, agents, models, capabilities] =
+	const [first, presets, starters, agents, models, capabilities] =
 		$derived(
 			await Promise.all([
-				watch_factories(),
+				get_factories(),
 				get_factory_presets(),
 				get_factory_starters(),
 				get_agents(),
@@ -40,6 +42,19 @@
 				get_capabilities(),
 			]),
 		);
+
+	// The list as it was read, then as the stream reports it. The
+	// stream closes when this page is left.
+	const live = fromStore(
+		live_events<{ factories: Factory[] }>('/factories/activity', [
+			'factories',
+		]),
+	);
+
+	const data = $derived({
+		factories: live.current.factories ?? first.factories,
+		can_create: first.can_create,
+	});
 
 	// Capabilities are `name@version`; members allow tools by name.
 	const tools = $derived(

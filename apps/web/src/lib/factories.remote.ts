@@ -6,7 +6,6 @@ import {
 	found,
 	membership_for,
 } from '#lib/server/guards.js';
-import { permitted_feed } from '#lib/server/live.js';
 import { command, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
@@ -16,6 +15,7 @@ import {
 	get_factory as core_get_factory,
 	get_factory_presets as core_get_factory_presets,
 	get_factory_thread as core_get_factory_thread,
+	list_factories as core_list_factories,
 	reset_factory_preset as core_reset_factory_preset,
 	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
@@ -23,8 +23,6 @@ import {
 	update_factory_member as core_update_factory_member,
 	factory_conversation_prompt,
 	factory_default_turn_limit,
-	follow_factories,
-	follow_factory_thread,
 	has_permission,
 } from '@werkerai/core';
 import * as v from 'valibot';
@@ -34,18 +32,17 @@ const thread_key = v.object({ factory_id: id, thread_id: id });
 const tools = v.array(v.picklist(['shell', 'classify']));
 const role = v.picklist(['lead', 'member']);
 
-/** The tenant's factories, live: the factory index follows it. */
-export const watch_factories = query.live(async function* () {
-	const { membership, values } = permitted_feed(
-		'view:agent',
-		(tenant_id, options) => follow_factories(db, tenant_id, options),
-	);
+/**
+ * The tenant's factories as the index first shows them. It follows
+ * changes on `/factories/activity`.
+ */
+export const get_factories = query(async () => {
+	const membership = membership_for('view:agent');
 
-	for await (const factories of values)
-		yield {
-			factories,
-			can_create: has_permission(membership, 'create:agent'),
-		};
+	return {
+		factories: await core_list_factories(db, membership.tenant_id),
+		can_create: has_permission(membership, 'create:agent'),
+	};
 });
 
 export const get_factory = query(id, async (factory_id) => {
@@ -69,25 +66,6 @@ export const get_factory_thread = query(
 				thread_id,
 			),
 		);
-	},
-);
-
-export const watch_factory_thread = query.live(
-	thread_key,
-	async function* ({ factory_id, thread_id }) {
-		const { values } = permitted_feed(
-			'view:agent',
-			(tenant_id, options) =>
-				follow_factory_thread(
-					db,
-					tenant_id,
-					factory_id,
-					thread_id,
-					options,
-				),
-		);
-
-		for await (const detail of values) yield found(detail);
 	},
 );
 
