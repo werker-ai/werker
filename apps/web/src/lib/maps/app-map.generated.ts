@@ -1,0 +1,63 @@
+// Generated from tools/checks/policy.ts by `pnpm docs:maps`; do not edit.
+export const app_map = {
+	'@werkerai/domain': {
+		depends_on: [],
+		owns: [],
+		runtime_agnostic: true,
+	},
+	'@werkerai/rules': {
+		depends_on: ['@werkerai/domain'],
+		owns: [],
+		runtime_agnostic: true,
+	},
+	'@werkerai/db': {
+		depends_on: ['@werkerai/domain'],
+		owns: ['pg'],
+		runtime_agnostic: false,
+	},
+	'@werkerai/connections': {
+		depends_on: ['@werkerai/domain', '@werkerai/rules'],
+		owns: ['@earendil-works/pi-ai', '@daytona/sdk'],
+		runtime_agnostic: false,
+	},
+	'@werkerai/auth': {
+		depends_on: ['@werkerai/domain', '@werkerai/db'],
+		owns: ['better-auth'],
+		runtime_agnostic: false,
+	},
+	'@werkerai/core': {
+		depends_on: [
+			'@werkerai/domain',
+			'@werkerai/rules',
+			'@werkerai/db',
+			'@werkerai/connections',
+			'@werkerai/auth',
+		],
+		owns: [],
+		runtime_agnostic: false,
+	},
+	'@werkerai/runtime': {
+		depends_on: [
+			'@werkerai/domain',
+			'@werkerai/rules',
+			'@werkerai/db',
+			'@werkerai/connections',
+		],
+		owns: ['@earendil-works/*'],
+		runtime_agnostic: false,
+	},
+	'@werkerai/web': {
+		depends_on: ['@werkerai/core', '@werkerai/domain'],
+		owns: [],
+		runtime_agnostic: false,
+	},
+	'@werkerai/worker': {
+		depends_on: [
+			'@werkerai/runtime',
+			'@werkerai/core',
+			'@werkerai/domain',
+		],
+		owns: [],
+		runtime_agnostic: false,
+	},
+} as const;

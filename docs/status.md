@@ -165,6 +165,10 @@ validate this first-use experience.
   ([the agent's account](agents-workflows-factories.md#the-agents-account),
   [interventions](observability.md#interventions)). The step prompt
   has not been run on a real model; not seen in a browser.
+- **How it works maps (2026-11-25):** `/how-it-works` draws how work
+  moves through Werker and how the code fits together, from the
+  registry and the boundary policy; tests fail when either changes and
+  the map does not ([maps](maps.md)).
 - **Scores (2026-11-24):** a `classify@1` judge answers tenant-set
   questions about a sample of finished runs, pass or fail; pass rates
   and failing runs in Observability → Scores, verdicts on the run page

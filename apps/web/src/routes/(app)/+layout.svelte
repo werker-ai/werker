@@ -3,6 +3,7 @@
 	import CommandPalette from '#lib/components/command-palette.svelte';
 	import {
 		account_nav,
+		help_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
 	import RunActivity from '#lib/components/run/run-activity.svelte';
@@ -57,7 +58,7 @@
 	const attention = $derived(run_attention(runs ?? []));
 
 	const titles = new Map([
-		...[...workspace_nav, ...account_nav(true)].map(
+		...[...workspace_nav, ...account_nav(true), ...help_nav].map(
 			(item) => [item.href.slice(1), item.title] as const,
 		),
 		['presets', factories_copy.presets] as const,

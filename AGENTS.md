@@ -37,6 +37,11 @@ already works.
 - Build web UI from the shadcn-svelte primitives in
   `apps/web/src/lib/components/ui/`; add a missing one with
   `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
+- `/how-it-works` maps the product and the code from the registry and
+  the boundary policy ([maps](docs/maps.md)). After changing
+  `tools/checks/policy.ts` run `pnpm docs:maps`; a new registry entry
+  or run status has to be placed on a stage in
+  `apps/web/src/lib/maps/process-map.ts`.
 - Keep credentials and local data out of source control and logs.
 - Size limits are enforced: a function is at most 100 lines, a `.ts`
   file 500, a Svelte component 400. Code already over a limit is

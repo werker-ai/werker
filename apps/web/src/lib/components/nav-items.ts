@@ -1,6 +1,7 @@
 import {
 	app_copy,
 	factories_copy,
+	maps_copy,
 	observability_copy,
 	runs_copy,
 } from '#lib/messaging.js';
@@ -10,6 +11,7 @@ import FactoryIcon from '@lucide/svelte/icons/factory';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import HistoryIcon from '@lucide/svelte/icons/history';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
+import MapIcon from '@lucide/svelte/icons/map';
 import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 import PlusIcon from '@lucide/svelte/icons/plus';
 import SettingsIcon from '@lucide/svelte/icons/settings';
@@ -60,6 +62,11 @@ export const admin_nav = {
 	href: '/admin',
 	icon: ShieldIcon,
 };
+
+/** Pages that explain Werker, not ones that hold the tenant's work. */
+export const help_nav = [
+	{ title: maps_copy.nav, href: '/how-it-works', icon: MapIcon },
+];
 
 /** Account pages; Admin only for roles that configure settings. */
 export function account_nav(can_admin: boolean) {

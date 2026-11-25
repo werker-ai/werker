@@ -1,12 +1,13 @@
 <script lang="ts">
 	import {
 		account_nav,
+		help_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
 	import NavUser from '#lib/components/nav-user.svelte';
 	import TenantSwitcher from '#lib/components/tenant-switcher.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { app_copy, runs_copy } from '#lib/messaging.js';
+	import { app_copy, maps_copy, runs_copy } from '#lib/messaging.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Membership } from '@werkerai/domain';
@@ -33,6 +34,7 @@
 	const groups = $derived([
 		{ label: app_copy.nav_workspace, items: workspace_nav },
 		{ label: app_copy.nav_account, items: account_nav(can_admin) },
+		{ label: maps_copy.nav_group, items: help_nav },
 	]);
 
 	const is_active = (href: string) =>

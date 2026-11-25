@@ -3,6 +3,7 @@
 	import PaletteServices from '#lib/components/admin/palette-services.svelte';
 	import {
 		account_nav,
+		help_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
 	import * as Command from '#lib/components/ui/command/index.js';
@@ -50,6 +51,7 @@
 	const pages = $derived([
 		...workspace_nav,
 		...account_nav(can_admin),
+		...help_nav,
 	]);
 
 	const themes = [

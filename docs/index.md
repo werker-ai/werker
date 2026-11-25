@@ -23,6 +23,7 @@ runs them. It works end to end at spike quality;
 - [Agents, workflows and factories](agents-workflows-factories.md)
 - [Creation schema (proposal)](creation-schema.md)
 - [Registry](registry.md)
+- [How it works maps](maps.md)
 - [Factory rooms](factory-rooms.md)
 - [Factory teams implementation plan](factory-teams-plan.md)
 - [Versions of agents, workflows and factories](definition-versions.md)

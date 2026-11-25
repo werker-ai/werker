@@ -1,0 +1,53 @@
+---
+title: How it works maps
+aliases: [process map, app map, how it works, maps]
+---
+
+# How it works maps
+
+Built 2026-11-25. `/how-it-works` (sidebar, Help; also in the command
+palette) draws two maps with Svelte Flow, each followed by a card per
+stage that says it in full. The cards are the readable version of the
+map: a screen reader and a search of the page use them.
+
+## The two maps
+
+- **How work moves:** one card per stage of the process, in rows (Set
+  up, Describe, Start a run, Do the work, Follow, Factories). Stages
+  and links are in `apps/web/src/lib/maps/process-map.ts`; their words
+  are in `apps/web/src/lib/messaging/maps.ts`.
+- **How the code fits:** one card per workspace, with an arrow to each
+  workspace it may import. Nothing is written by hand except each
+  workspace's two-line description.
+
+## What updates by itself
+
+- **Records, tables, tools, abilities, triggers and adapters** on a
+  stage's card are read from the [registry](registry.md) in
+  `packages/domain` when the page is drawn (`stage-facts.ts`): the
+  summary, the tables, who creates it, and whether it is planned.
+- **A stage is drawn as planned** while every trigger it names is
+  planned in the registry.
+- **The code map** is built from `tools/checks/policy.ts`. The web app
+  cannot import that file, so `pnpm docs:maps` writes
+  `apps/web/src/lib/maps/app-map.generated.ts` from it. Columns and
+  faint arrows are worked out from the dependencies (`layout.ts`).
+
+## What fails when the app changes and a map does not
+
+- `tools/checks/app-map.test.ts` (in `pnpm test:boundaries`): the
+  generated file no longer matches the policy. Run `pnpm docs:maps`.
+- `apps/web/src/lib/maps/process-map.test.ts`:
+  - a thing, record table, tool, ability or trigger in the registry is
+    on no stage;
+  - a run status is on no stage (a new `RunStatus` also fails to
+    compile there);
+  - a stage's page or one of its source files no longer exists;
+  - a workspace in the policy has no description, which also fails the
+    type check of `messaging/maps.ts`.
+
+## What is still written by hand
+
+The stages themselves, their order, the links between them and their
+two-line summaries. Nothing checks that a summary is still true: when
+a flow changes, read the stages it touches.
