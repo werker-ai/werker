@@ -36,6 +36,12 @@ export type {
 	ToolDescriptor,
 } from './capabilities.ts';
 
+export type {
+	DictationAnswer,
+	DictationGrant,
+	DictationModel,
+} from './dictation.ts';
+
 export {
 	factory_conversation_prompt,
 	factory_default_turn_limit,

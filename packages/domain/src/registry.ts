@@ -382,7 +382,11 @@ export const things = {
 		created_by: ['user'],
 		tables: {
 			tenant_models: ['tenant_id', 'model_id', 'created_at'],
-			tenant_settings: ['tenant_id', 'planning_model_id'],
+			tenant_settings: [
+				'tenant_id',
+				'planning_model_id',
+				'dictation_model_id',
+			],
 		},
 	},
 	tenant: {

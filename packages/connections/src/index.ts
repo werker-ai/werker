@@ -23,6 +23,13 @@ export {
 } from './classify.ts';
 
 export {
+	dictation_adapter,
+	dictation_models,
+	mint_dictation_grant,
+	parse_dictation_answer,
+} from './dictation.ts';
+
+export {
 	adapter_chat_models,
 	adapter_checks_key,
 	adapter_classifier_models,

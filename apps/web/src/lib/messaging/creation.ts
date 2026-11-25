@@ -30,6 +30,17 @@ export const new_copy = {
 	ideas: 'Ideas',
 	ideas_description: 'Start from one of these and change it.',
 	disclaimer: 'Werker uses AI. Check its results.',
+	dictate: 'Dictate',
+	dictate_stop: 'Stop dictating',
+	dictate_connecting: 'Connecting the microphone',
+	dictate_finishing: 'Finishing dictation',
+	dictate_listening: 'Listening',
+	dictate_no_microphone:
+		'The microphone could not be used. Allow it for this site and try again.',
+	dictate_failed: 'Dictation could not start. Try again.',
+	dictate_lost:
+		'Dictation lost its connection. What was heard is kept.',
+	dictate_limit: 'Dictation stopped after five minutes.',
 	idea_list: [
 		'Summarise yesterday’s support tickets and flag the urgent ones.',
 		'Check a website for broken links and report each one with its page.',

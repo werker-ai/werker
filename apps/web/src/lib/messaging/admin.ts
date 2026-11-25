@@ -109,6 +109,12 @@ export const admin_copy = {
 	planning_model_description:
 		'Decides what each description on New needs and writes it. The model picked on New then only does the work.',
 	planning_model_none: 'Same as the model picked on New',
+	dictation_model: 'Dictation',
+	dictation_model_description:
+		'Lets people speak what they describe on New. The browser sends the microphone’s audio straight to this model’s provider, which bills by the minute.',
+	dictation_model_none: 'Off',
+	dictation_model_unavailable:
+		'None of this tenant’s connections offers live dictation. Add an OpenAI connection.',
 	models_noun: 'models',
 	models_label: 'Chat models this tenant’s connections offer',
 	models_description:

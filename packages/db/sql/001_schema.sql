@@ -1634,7 +1634,11 @@ CREATE TABLE tenant_settings (
 	-- a workflow and a team and writes it. Null: the model the work was
 	-- described with plans it too.
 	planning_model_id text
-		CHECK (planning_model_id IS NULL OR btrim(planning_model_id) <> '')
+		CHECK (planning_model_id IS NULL OR btrim(planning_model_id) <> ''),
+	-- The live speech-to-text model people dictate with, as
+	-- `adapter/model`. Null: dictation is off.
+	dictation_model_id text
+		CHECK (dictation_model_id IS NULL OR btrim(dictation_model_id) <> '')
 );
 
 ALTER TABLE tenant_settings ENABLE ROW LEVEL SECURITY;

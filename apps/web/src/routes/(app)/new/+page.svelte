@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Composer from '#lib/components/composer.svelte';
+	import { get_dictation_ready } from '#lib/dictation.remote.js';
 	import { new_copy, product } from '#lib/messaging.js';
 	import {
 		get_capabilities,
@@ -8,9 +9,13 @@
 	} from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 
-	// One await for both, so neither waits for the other.
-	const [models, capabilities] = $derived(
-		await Promise.all([get_run_models(), get_capabilities()]),
+	// One await for all, so none waits for another.
+	const [models, capabilities, dictation] = $derived(
+		await Promise.all([
+			get_run_models(),
+			get_capabilities(),
+			get_dictation_ready(),
+		]),
 	);
 
 	// The palette opens /new?q=… with the text already typed.
@@ -38,6 +43,7 @@
 				form={queue_run}
 				{models}
 				{capabilities}
+				{dictation}
 				ideas={new_copy.idea_list}
 			/>
 		</div>

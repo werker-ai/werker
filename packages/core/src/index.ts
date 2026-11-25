@@ -222,6 +222,13 @@ export {
 } from './scores.ts';
 
 export {
+	get_dictation_model,
+	list_dictation_models,
+	set_dictation_model,
+	start_dictation,
+} from './dictation.ts';
+
+export {
 	get_planning_model,
 	set_planning_model,
 } from './planning-model.ts';

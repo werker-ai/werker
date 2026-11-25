@@ -8,6 +8,7 @@ import {
 } from '@werkerai/db';
 import { mkdirSync } from 'node:fs';
 import { start_connection_checks } from './connection-check.ts';
+import { start_dictation_grants } from './dictation.ts';
 import { start_model_checks } from './model-check.ts';
 import { lease } from './run/claim.ts';
 import { log } from './run/events.ts';
@@ -193,6 +194,11 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		options.master_key,
 	);
 
+	const stop_dictation_grants = await start_dictation_grants(
+		db,
+		options.master_key,
+	);
+
 	const stop_scoring = await start_scoring(db, options.master_key);
 
 	// Anything queued before this process started.
@@ -205,6 +211,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			stop_upkeep();
 			stop_model_checks();
 			stop_connection_checks();
+			stop_dictation_grants();
 			stop_scoring();
 		},
 	};

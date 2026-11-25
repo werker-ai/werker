@@ -69,6 +69,15 @@ export {
 } from './created-factory.ts';
 
 export {
+	answer_dictation,
+	dictation_answered_channel,
+	dictation_requested_channel,
+	get_dictation_model,
+	request_dictation,
+	set_dictation_model,
+} from './dictation.ts';
+
+export {
 	get_model_connection,
 	get_planning_model,
 	set_planning_model,

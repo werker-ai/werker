@@ -9,6 +9,7 @@
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
+	import DictationModel from '#lib/components/admin/dictation-model.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import {
 		available,
@@ -216,6 +217,7 @@
 
 		<Tabs.Content value="models" class="grid gap-4">
 			<PlanningModel />
+			<DictationModel />
 			<ModelsPanel settings={model_settings} />
 		</Tabs.Content>
 

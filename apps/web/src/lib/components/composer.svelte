@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DictationButton from '#lib/components/dictation-button.svelte';
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -17,6 +18,7 @@
 		models,
 		capabilities = [],
 		ideas = [],
+		dictation = false,
 	}: {
 		/** The remote form; it holds the description and model. */
 		form: typeof queue_run;
@@ -25,6 +27,8 @@
 		capabilities?: readonly string[];
 		/** Example descriptions, offered in a menu beside the tools. */
 		ideas?: readonly string[];
+		/** Whether the tenant has a dictation model: shows the microphone. */
+		dictation?: boolean;
 	} = $props();
 
 	let textarea = $state<HTMLTextAreaElement | null>(null);
@@ -32,6 +36,10 @@
 	// The viewer's time zone, so work that repeats is scheduled in their
 	// own time. The server does not know it; it is read once mounted.
 	let time_zone = $state('');
+
+	// While words are being heard they are written into the box, so
+	// typing there is off until dictation ends.
+	let listening = $state(false);
 
 	onMount(() => {
 		time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -52,7 +60,10 @@
 	const issues = $derived(fields.allIssues() ?? []);
 
 	const can_submit = $derived(
-		description.trim().length > 0 && !!model && form.pending === 0,
+		description.trim().length > 0 &&
+			!!model &&
+			form.pending === 0 &&
+			!listening,
 	);
 
 	// Enter submits; Shift+Enter adds a new line.
@@ -64,7 +75,7 @@
 		if (can_submit) textarea?.form?.requestSubmit();
 	}
 
-	/** Puts an idea in the box, ready to edit or send. */
+	/** Puts an idea, or what was dictated, in the box, ready to edit or send. */
 	function fill(text: string) {
 		fields.description.set(text);
 	}
@@ -81,6 +92,7 @@
 		id="description"
 		rows="3"
 		placeholder={new_copy.placeholder}
+		readonly={listening}
 		class="block field-sizing-content max-h-80 min-h-20 w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
 		onkeydown={on_keydown}></textarea>
 	{#each issues as issue, index (index)}
@@ -168,14 +180,23 @@
 			</DropdownMenu.Root>
 		{/if}
 
-		<Button
-			type="submit"
-			class="ms-auto size-8 rounded-full"
-			size="icon"
-			disabled={!can_submit}
-			aria-label={new_copy.submit}
-		>
-			<ArrowUpIcon />
-		</Button>
+		<div class="ms-auto flex items-center gap-1">
+			{#if dictation}
+				<DictationButton
+					text={description}
+					onchange={fill}
+					bind:listening
+				/>
+			{/if}
+			<Button
+				type="submit"
+				class="size-8 rounded-full"
+				size="icon"
+				disabled={!can_submit}
+				aria-label={new_copy.submit}
+			>
+				<ArrowUpIcon />
+			</Button>
+		</div>
 	</div>
 </form>

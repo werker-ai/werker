@@ -257,6 +257,34 @@ Not built or not checked:
   `pnpm eval:generation` has no team case and was not rerun.
 - The `/new` composer offers no starter to begin a team from.
 
+### Dictation (2026-11-24)
+
+Built at spike quality; checks and unit tests pass. The OpenAI calls
+were run from a test page (credential minted, speech sent over WebRTC,
+words returned one by one); the mic button itself was not yet clicked.
+
+- **What it is:** a microphone button in the `/new` composer
+  (`apps/web/src/lib/components/dictation-button.svelte`). Words are
+  written into the box as they are heard; the box is read-only until
+  dictation ends. It stops itself after five minutes.
+- **Setting:** Admin → Models → Dictation
+  (`apps/web/src/lib/components/admin/dictation-model.svelte`,
+  `tenant_settings.dictation_model_id`). Off by default; while off
+  there is no button.
+- **Models:** `openai/gpt-live-transcribe` only
+  (`packages/connections/src/dictation.ts`). Fireworks is not offered:
+  its streaming transcription endpoints answered 503 on 2026-11-24.
+- **How audio travels:** the browser sends the microphone straight to
+  OpenAI over WebRTC (`apps/web/src/lib/dictation/openai-live.ts`).
+  Werker's servers never receive it.
+- **The key:** the web app cannot open a connection's key, so it asks
+  a worker over `dictation_requested`; the worker mints a credential
+  that starts transcription sessions for 60 seconds and answers over
+  `dictation_answered` (`packages/runtime/src/dictation.ts`,
+  `packages/core/src/dictation.ts`). The credential is not stored.
+- **Not built:** dictation is not metered or shown in usage, nothing
+  limits how often a member starts it, and it is only on `/new`.
+
 ### Planning model (2026-11-24)
 
 Built at spike quality; run once in a browser (run `de074cfd`: GPT-5.6
