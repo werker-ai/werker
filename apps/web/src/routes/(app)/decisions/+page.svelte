@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
+	import { date_time } from '#lib/observability-format.js';
 	import { run_kind_label } from '#lib/run/actions.js';
 	import { watch_decisions } from '#lib/runs.remote.js';
 	import InboxIcon from '@lucide/svelte/icons/inbox';
@@ -20,6 +21,11 @@
 				run.needs ??
 				run.request ??
 				run.instructions,
+			request: run.request ?? run.instructions,
+			action: run.setup?.length
+				? runs_copy.decision_setup
+				: runs_copy.decision_answer,
+			queued_at: run.queued_at,
 			source:
 				run.agent_name ?? run.workflow_name ?? run_kind_label(run),
 			href: run.is_generating ? `/new/${run.id}` : `/runs/${run.id}`,
@@ -38,12 +44,34 @@
 			cell_class: 'max-w-0 whitespace-normal',
 		},
 		{
+			key: 'request',
+			label: runs_copy.decision_request,
+			sort: (row) => row.request,
+			class: 'hidden lg:table-cell',
+			cell_class: 'max-w-0 whitespace-normal text-muted-foreground',
+		},
+		{
+			key: 'action',
+			label: runs_copy.decision_action,
+			text: (row) => row.action,
+			filter: (row) => row.action,
+			class: 'hidden w-px sm:table-cell',
+		},
+		{
 			key: 'source',
 			label: runs_copy.decision_source,
 			text: (row) => row.source,
 			filter: (row) => row.source,
-			class: 'hidden w-1/3 sm:table-cell',
-			cell_class: 'max-w-0 truncate',
+			class: 'hidden w-px md:table-cell',
+			cell_class: 'max-w-48 truncate',
+		},
+		{
+			key: 'queued_at',
+			label: runs_copy.decision_queued,
+			text: (row) => date_time(row.queued_at),
+			sort: (row) => Date.parse(row.queued_at),
+			class: 'hidden w-px text-end lg:table-cell',
+			cell_class: 'tabular-nums text-muted-foreground',
 		},
 	];
 </script>
@@ -67,25 +95,34 @@
 				label={runs_copy.decisions}
 				noun={runs_copy.decisions_noun}
 			>
-				{#snippet cell(row)}
-					<a
-						href={row.href}
-						class="line-clamp-2 font-medium wrap-anywhere underline-offset-4 hover:underline"
-					>
-						{row.question}
-					</a>
-					<span
-						class="block truncate text-xs text-muted-foreground sm:hidden"
-					>
-						{row.source}
-					</span>
-					{#if row.thread}
-						<a
-							href={row.thread}
-							class="text-xs text-muted-foreground underline underline-offset-4"
+				{#snippet cell(row, column)}
+					{#if column === 'request'}
+						<span
+							class="line-clamp-2 wrap-anywhere"
+							title={row.request}>{row.request}</span
 						>
-							{runs_copy.open_thread}
+					{:else}
+						<a
+							href={row.href}
+							class="line-clamp-2 font-medium wrap-anywhere underline-offset-4 hover:underline"
+						>
+							{row.question}
 						</a>
+						<span
+							class="block truncate text-xs text-muted-foreground md:hidden"
+						>
+							<span class="sm:hidden"
+								>{row.action} ·
+							</span>{row.source}
+						</span>
+						{#if row.thread}
+							<a
+								href={row.thread}
+								class="text-xs text-muted-foreground underline underline-offset-4"
+							>
+								{runs_copy.open_thread}
+							</a>
+						{/if}
 					{/if}
 				{/snippet}
 			</DataTable>
