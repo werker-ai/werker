@@ -95,6 +95,9 @@ export const runs_copy = {
 	stale_answer:
 		'This question is no longer waiting for an answer. Refresh to see the latest question.',
 	decisions: 'Decisions',
+	decisions_noun: 'decisions',
+	decision_needed: 'Decision needed',
+	decision_source: 'Requested by',
 	decisions_empty: 'No decisions are waiting for you.',
 	decisions_loading: 'Loading decisions…',
 	open_run: 'Open run',

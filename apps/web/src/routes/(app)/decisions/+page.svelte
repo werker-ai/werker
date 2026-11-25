@@ -1,28 +1,96 @@
 <script lang="ts">
-	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
+	import {
+		DataTable,
+		type Column,
+	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { run_kind_label } from '#lib/run/actions.js';
 	import { watch_decisions } from '#lib/runs.remote.js';
-	import { page } from '$app/state';
 	import InboxIcon from '@lucide/svelte/icons/inbox';
 
 	const feed = watch_decisions();
-	const decisions = $derived(feed.current ?? []);
+
+	const rows = $derived(
+		(feed.current ?? []).map((run) => ({
+			id: run.id,
+			question:
+				run.questions?.[0]?.question ??
+				run.needs ??
+				run.request ??
+				run.instructions,
+			source:
+				run.agent_name ?? run.workflow_name ?? run_kind_label(run),
+			href: run.is_generating ? `/new/${run.id}` : `/runs/${run.id}`,
+			thread:
+				run.factory_id && run.thread_id
+					? `/factories/${run.factory_id}/threads/${run.thread_id}`
+					: null,
+		})),
+	);
+
+	const columns: Column<(typeof rows)[number]>[] = [
+		{
+			key: 'question',
+			label: runs_copy.decision_needed,
+			sort: (row) => row.question,
+			cell_class: 'max-w-0 whitespace-normal',
+		},
+		{
+			key: 'source',
+			label: runs_copy.decision_source,
+			text: (row) => row.source,
+			filter: (row) => row.source,
+			class: 'hidden w-1/3 sm:table-cell',
+			cell_class: 'max-w-0 truncate',
+		},
+	];
 </script>
 
 <svelte:head><title>{runs_copy.decisions}</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<PageHeader title={runs_copy.decisions} />
-	<p aria-live="polite">
+	<p class="text-sm text-muted-foreground" aria-live="polite">
 		{feed.current
-			? runs_copy.waiting_count(decisions.length)
+			? runs_copy.waiting_count(rows.length)
 			: runs_copy.decisions_loading}
 	</p>
-	{#if feed.current && decisions.length === 0}
+	{#if rows.length}
+		<div class="overflow-hidden rounded-xl border bg-card">
+			<DataTable
+				{rows}
+				{columns}
+				key={(row) => row.id}
+				href={(row) => row.href}
+				label={runs_copy.decisions}
+				noun={runs_copy.decisions_noun}
+			>
+				{#snippet cell(row)}
+					<a
+						href={row.href}
+						class="line-clamp-2 font-medium wrap-anywhere underline-offset-4 hover:underline"
+					>
+						{row.question}
+					</a>
+					<span
+						class="block truncate text-xs text-muted-foreground sm:hidden"
+					>
+						{row.source}
+					</span>
+					{#if row.thread}
+						<a
+							href={row.thread}
+							class="text-xs text-muted-foreground underline underline-offset-4"
+						>
+							{runs_copy.open_thread}
+						</a>
+					{/if}
+				{/snippet}
+			</DataTable>
+		</div>
+	{:else if feed.current}
 		<Empty.Root class="border border-dashed">
 			<Empty.Header>
 				<Empty.Media variant="icon"><InboxIcon /></Empty.Media>
@@ -32,53 +100,4 @@
 			</Empty.Header>
 		</Empty.Root>
 	{/if}
-	{#each decisions as decision (decision.id)}
-		<section class="grid gap-2">
-			<p id={`decision-${decision.id}-name`} class="font-medium">
-				{decision.agent_name ??
-					decision.workflow_name ??
-					run_kind_label(decision)}
-			</p>
-			<p class="whitespace-pre-wrap">
-				{decision.request ?? decision.instructions}
-			</p>
-			<a
-				id={`decision-${decision.id}-link`}
-				class="text-primary underline"
-				href="/runs/{decision.id}"
-				aria-labelledby={`decision-${decision.id}-link decision-${decision.id}-name`}
-			>
-				{runs_copy.open_run}
-			</a>
-			{#if decision.factory_id && decision.thread_id}
-				<a
-					class="text-primary underline"
-					href="/factories/{decision.factory_id}/threads/{decision.thread_id}"
-				>
-					{runs_copy.open_thread}
-				</a>
-			{/if}
-			{#if decision.needs && decision.resumes !== undefined}
-				{#if page.data.run_permissions.run_workflow && decision.questions?.length}
-					<!-- Creation asked, before any work is saved: its own fields. -->
-					<CreationQuestions
-						run_id={decision.id}
-						questions={decision.questions}
-						resumes={decision.resumes}
-						onanswered={() => {}}
-					/>
-				{:else if page.data.run_permissions.run_workflow}
-					<NeedsInput
-						run_id={decision.id}
-						needs={decision.needs}
-						resumes={decision.resumes}
-						setup={decision.setup}
-						onanswered={() => {}}
-					/>
-				{:else}
-					<p class="whitespace-pre-wrap">{decision.needs}</p>
-				{/if}
-			{/if}
-		</section>
-	{/each}
 </div>
