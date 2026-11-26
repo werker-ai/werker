@@ -613,9 +613,20 @@ is not built (no automatic proposals, no replay).
 ## Visitor analytics
 
 Built 2026-11-23, not yet seen on a hosted instance. How people use
-the site (the landing page and the signed-in app): page views, pages,
-referring sites, devices and browsers. Shown to instance admins in
-Admin → Analytics.
+the app and the public site: page views, pages, referring sites,
+devices and browsers. Shown to instance admins in Admin → Analytics.
+
+The public site (`apps/site`) is static files on another origin, so it
+records nothing itself. Each page it shows posts its path and referrer
+to the app's `POST /api/visit` (`apps/site/src/lib/visit.ts`,
+`apps/web/src/routes/api/visit/+server.ts`), which records a
+signed-out page view in the same table, under the same rules as below
+(`apps/web/src/lib/server/site-visits.ts`). The endpoint exists only
+when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
+`Origin` header is all that is checked, so a script can post made-up
+views; the path must be a plain pathname of at most 300 characters.
+Added 2026-11-26; unit tested, not yet run between two deployed
+origins.
 
 ### What is recorded
 

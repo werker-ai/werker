@@ -1,7 +1,7 @@
 export const analytics_copy = {
 	tab: 'Analytics',
 	description:
-		'How people used this site over the last 30 days: every page loaded in a browser, on the landing page and in the app. No IP address or cookie is kept; a visitor is counted once a day from a hash that changes daily. Bots and visitors who ask not to be tracked are left out.',
+		'How people used this site over the last 30 days: every page loaded in a browser, in the app and on the public site. No IP address or cookie is kept; a visitor is counted once a day from a hash that changes daily. Bots and visitors who ask not to be tracked are left out.',
 	empty:
 		'No page views recorded yet. They are recorded as people load pages in a browser.',
 	views: 'Page views, 30 days',

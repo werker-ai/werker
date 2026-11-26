@@ -42,6 +42,11 @@ export const variables = defineEnvVars({
 		description:
 			"Visitor analytics: the header a trusted proxy in front of the app sets to the visitor's country, such as cf-ipcountry behind Cloudflare. Unset: no country is recorded.",
 	},
+	WERKER_SITE_ORIGIN: {
+		schema: (input) => input?.trim().replace(/\/+$/, '') || undefined,
+		description:
+			'Visitor analytics: the origin of the public site (apps/site), such as https://werker.cloud. Its pages may then report their page views to /api/visit. Unset: there is no such endpoint.',
+	},
 	POSTGRES_PORT: {
 		schema: (input) => input || '54329',
 		description:

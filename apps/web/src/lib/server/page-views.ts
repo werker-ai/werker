@@ -101,7 +101,7 @@ function is_page_path(pathname: string) {
 }
 
 /** The visitor asked not to be tracked (Do Not Track, Global Privacy Control). */
-function opted_out(headers: Headers) {
+export function opted_out(headers: Headers) {
 	return headers.get('dnt') === '1' || headers.get('sec-gpc') === '1';
 }
 
