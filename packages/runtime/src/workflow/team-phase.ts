@@ -44,7 +44,10 @@ async function team_conversation(
 
 	// Read once, before the conversation exists: its brief is then
 	// fixed for every replay.
-	const instructions = team_instructions(await team.context());
+	const instructions = team_instructions(
+		await team.context(),
+		team.images,
+	);
 
 	await runtime.commit(async (tx) => {
 		const created = await tx.createConversation({

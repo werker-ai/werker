@@ -54,7 +54,11 @@ const team = {
 	lead: member('Editor'),
 	specialists: [
 		// The specialist has no Git tool: it is narrowed away, never granted.
-		member('Researcher', ['shell', 'github_git']),
+		// Its sandbox starts from the image the generator picked for it.
+		{
+			...member('Researcher', ['shell', 'github_git']),
+			sandbox_image: 'python:3.13-slim',
+		},
 		member('Writer', ['classify']),
 	],
 };
@@ -247,6 +251,7 @@ integration(
 					responsibilities: 'Editor owns its part.',
 					model_id: 'big',
 					allowed_tools: [],
+					sandbox_image: null,
 				},
 				{
 					role: 'member',
@@ -255,6 +260,7 @@ integration(
 					responsibilities: 'Researcher owns its part.',
 					model_id: 'small',
 					allowed_tools: ['shell'],
+					sandbox_image: 'python:3.13-slim',
 				},
 				{
 					role: 'member',
@@ -264,6 +270,7 @@ integration(
 					// An added specialist runs on the first specialist's model.
 					model_id: 'small',
 					allowed_tools: ['classify'],
+					sandbox_image: null,
 				},
 			];
 

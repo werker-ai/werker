@@ -160,6 +160,16 @@ export {
 } from './run-reads.ts';
 
 export {
+	add_sandbox_image,
+	claim_sandbox_image_probe,
+	list_sandbox_images,
+	record_sandbox_image_probe,
+	remove_sandbox_image,
+	run_sandbox_image,
+	sandbox_image_probe_running,
+} from './sandbox-images.ts';
+
+export {
 	read_instance_settings,
 	read_sandbox_key,
 	record_sandbox_host_check,

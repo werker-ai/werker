@@ -17,6 +17,7 @@ import {
 	check_sandbox_host,
 	sweep_sandboxes,
 } from './sandbox/host.ts';
+import { probe_sandbox_images } from './sandbox/probe.ts';
 import { start_scoring } from './scores/loop.ts';
 
 const fallback_poll_ms = 30_000;
@@ -26,6 +27,9 @@ const sweep_ms = 10 * 60_000;
 
 /** How often a worker checks the sandbox host's size. */
 const host_check_ms = 30_000;
+
+/** How often a worker looks for sandbox images due a probe. */
+const image_probe_ms = 15_000;
 
 /** How often a worker deletes page views past their retention. */
 const prune_page_views_ms = 6 * 60 * 60_000;
@@ -116,7 +120,8 @@ function claim_loop(db: Db, options: WorkerOptions) {
 /**
  * What a worker does on a timer beside running runs, each once now
  * and then at its interval: sweeping leftover sandboxes, checking the
- * sandbox host, and deleting old page views. Returns how to stop.
+ * sandbox host, probing sandbox images that are due, and deleting old
+ * page views. Returns how to stop.
  */
 function start_upkeep(db: Db, master_key: Buffer) {
 	const sweep = setInterval(
@@ -136,6 +141,27 @@ function start_upkeep(db: Db, master_key: Buffer) {
 	const host_checks = setInterval(host_check, host_check_ms);
 	host_check();
 
+	// One round of probes at a time: a round that outlasts the
+	// interval is not joined by another.
+	let probing = false;
+
+	const image_probe = () => {
+		if (probing) return;
+		probing = true;
+		void probe_sandbox_images(db, master_key)
+			.catch((cause: unknown) =>
+				console.error(
+					`sandbox image probe failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+				),
+			)
+			.finally(() => {
+				probing = false;
+			});
+	};
+
+	const image_probes = setInterval(image_probe, image_probe_ms);
+	image_probe();
+
 	const page_view_prunes = setInterval(
 		() => prune_page_views(db),
 		prune_page_views_ms,
@@ -146,6 +172,7 @@ function start_upkeep(db: Db, master_key: Buffer) {
 	return () => {
 		clearInterval(sweep);
 		clearInterval(host_checks);
+		clearInterval(image_probes);
 		clearInterval(page_view_prunes);
 	};
 }

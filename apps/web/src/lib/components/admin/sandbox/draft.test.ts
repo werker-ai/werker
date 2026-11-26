@@ -58,10 +58,12 @@ test('the draft holds a missing host as empty text and the allowed sites one per
 	expect(draft).not.toHaveProperty('sandbox_key_set');
 });
 
-test('an unedited draft saves the settings it came from', () => {
+test('an unedited draft saves the settings it came from, without the default image', () => {
+	// The default image is changed on the Images card, not saved here.
 	const {
 		host_check: _check,
 		sandbox_key_set: _key_set,
+		sandbox_image: _image,
 		...saved
 	} = docker_host;
 
@@ -97,11 +99,17 @@ test('a draft is changed only when a field differs from the saved settings', () 
 
 	expect(draft_changed(draft, docker_host)).toBe(false);
 	expect(
-		draft_changed(
-			{ ...draft, sandbox_image: 'node:24' },
-			docker_host,
-		),
+		draft_changed({ ...draft, sandbox_cpus: 2 }, docker_host),
 	).toBe(true);
+	// The default image is changed on the Images card, saved at once:
+	// it is not part of the draft, so saving the draft never undoes it.
+	expect(
+		draft_changed(draft, {
+			...docker_host,
+			sandbox_image: 'node:24',
+		}),
+	).toBe(false);
+	expect(save_payload(draft)).not.toHaveProperty('sandbox_image');
 });
 
 test('picking a hosted provider fills in its address, opens the network and takes the Docker size that fits', () => {

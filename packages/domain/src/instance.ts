@@ -88,6 +88,10 @@ export type InstanceSettings = {
 	 * ssh://user@box, or a hosted provider's API URL.
 	 */
 	sandbox_host: string | null;
+	/**
+	 * The image a sandbox starts from unless the plan of its run picked
+	 * another of the listed images. Always one of them.
+	 */
 	sandbox_image: string;
 	/** Per sandbox; null for no limit. */
 	sandbox_memory_mb: number | null;
@@ -116,4 +120,29 @@ export type SandboxHostCheck = {
 	memory_mb: number | null;
 	checked_at: string | null;
 	error: string | null;
+};
+
+/**
+ * An image a sandbox can start from, as an instance admin listed it,
+ * with what a worker found installed when it started one from it.
+ */
+export type SandboxImage = {
+	/** The image reference, such as `python:3.13-slim`. */
+	image: string;
+	/** The one a run gets when its plan picks none. */
+	is_default: boolean;
+	/**
+	 * What the last probe that worked found installed, in one line;
+	 * null until one has.
+	 */
+	contents: string | null;
+	/** When it was last probed; null when never. */
+	probed_at: string | null;
+	/** Why the last probe failed; null when it worked. */
+	probe_error: string | null;
+	/**
+	 * A probe is due: it was never probed where sandboxes run now, or
+	 * one was asked for.
+	 */
+	probing: boolean;
 };

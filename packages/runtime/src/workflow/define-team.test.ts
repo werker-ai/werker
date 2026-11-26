@@ -31,11 +31,12 @@ const context: TeamSetupContext = {
 	max_specialists: 4,
 };
 
-const fake_team = () => ({
+const fake_team = (images: TeamSetup['images'] = []) => ({
 	context: vi.fn<TeamSetup['context']>(async () => context),
 	save: vi.fn<TeamSetup['save']>(async () => {}),
 	saved: vi.fn<TeamSetup['saved']>(async () => null),
 	failed: vi.fn<TeamSetup['failed']>(),
+	images,
 });
 
 const member = (name: string, tools?: string[]) => ({
@@ -59,9 +60,9 @@ test('define_team is offered exactly as defined', () => {
 		  "callers": [
 		    "model",
 		  ],
-		  "description": "Save the team for this work: the lead, then the specialists. Give each a short role name, its responsibilities in one or two sentences, standing instructions for its role, and the tools it needs from those it may have.",
+		  "description": "Save the team for this work: the lead, then the specialists. Give each a short role name, its responsibilities in one or two sentences, standing instructions for its role, the tools it needs from those it may have, and for a member with the shell the listed image its sandbox starts from, when not the default.",
 		  "name": "define_team",
-		  "parameters": "{"type":"object","properties":{"lead":{"type":"object","properties":{"name":{"type":"string"},"responsibilities":{"type":"string"},"instructions":{"type":"string"},"tools":{"type":"array","items":{"type":"string"}}},"required":["name","responsibilities","instructions"],"additionalProperties":false},"specialists":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"responsibilities":{"type":"string"},"instructions":{"type":"string"},"tools":{"type":"array","items":{"type":"string"}}},"required":["name","responsibilities","instructions"],"additionalProperties":false}}},"required":["lead","specialists"],"additionalProperties":false}",
+		  "parameters": "{"type":"object","properties":{"lead":{"type":"object","properties":{"name":{"type":"string"},"responsibilities":{"type":"string"},"instructions":{"type":"string"},"tools":{"type":"array","items":{"type":"string"}},"sandbox_image":{"type":"string"}},"required":["name","responsibilities","instructions"],"additionalProperties":false},"specialists":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"responsibilities":{"type":"string"},"instructions":{"type":"string"},"tools":{"type":"array","items":{"type":"string"}},"sandbox_image":{"type":"string"}},"required":["name","responsibilities","instructions"],"additionalProperties":false}}},"required":["lead","specialists"],"additionalProperties":false}",
 		  "replay": "safe",
 		}
 	`);
@@ -151,4 +152,69 @@ test('a run that sets up no team cannot write one', async () => {
 			BACKGROUND_CONTEXT,
 		),
 	).rejects.toThrow('This run does not set up a team.');
+});
+
+const images: TeamSetup['images'] = [
+	{ image: 'node:22-alpine', is_default: true, contents: 'node 22' },
+	{
+		image: 'python:3.13-slim',
+		is_default: false,
+		contents: 'python',
+	},
+];
+
+test('a member with the shell keeps the listed image picked for it; one without the shell gets none', async () => {
+	const team = fake_team(images);
+
+	await define_team_tool(team).execute(
+		{
+			lead: {
+				...member('Editor'),
+				sandbox_image: 'python:3.13-slim',
+			},
+			specialists: [
+				{
+					...member('Analyst', ['shell']),
+					sandbox_image: 'Python:3.13-slim',
+				},
+				{
+					...member('Writer', ['classify']),
+					sandbox_image: 'node:22-alpine',
+				},
+			],
+		},
+		api,
+		BACKGROUND_CONTEXT,
+	);
+
+	const saved = team.save.mock.calls[0]![0];
+
+	expect(saved.lead.sandbox_image).toBeUndefined();
+	expect(saved.specialists[0]!.sandbox_image).toBe(
+		'python:3.13-slim',
+	);
+	expect(saved.specialists[1]!.sandbox_image).toBeUndefined();
+});
+
+test('a member given an image that is not listed is refused, and nothing is saved', async () => {
+	const team = fake_team(images);
+
+	await expect(
+		define_team_tool(team).execute(
+			{
+				lead: member('Editor'),
+				specialists: [
+					{
+						...member('Analyst', ['shell']),
+						sandbox_image: 'ubuntu:24.04',
+					},
+				],
+			},
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow(
+		'Specialist 1: ubuntu:24.04 is not an image a sandbox can start from.',
+	);
+	expect(team.save).not.toHaveBeenCalled();
 });

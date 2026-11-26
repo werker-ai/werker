@@ -356,7 +356,6 @@ export const save_instance = command(
 		default_tenant_run_limit: count,
 		sandbox_adapter: v.picklist(sandbox_adapter_names),
 		sandbox_host: v.nullable(v.string()),
-		sandbox_image: v.string(),
 		sandbox_memory_mb: count,
 		sandbox_cpus: v.nullable(v.pipe(v.number(), v.minValue(0.1))),
 		sandbox_pids_limit: count,
@@ -375,7 +374,6 @@ export const save_instance = command(
 			data: {
 				sandbox_adapter: change.sandbox_adapter,
 				sandbox_host: change.sandbox_host,
-				sandbox_image: change.sandbox_image,
 				sandbox_network: change.sandbox_network,
 				sandbox_cpus: change.sandbox_cpus,
 				sandbox_memory_mb: change.sandbox_memory_mb,

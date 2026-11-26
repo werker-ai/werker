@@ -176,8 +176,10 @@ CREATE TABLE instance_settings (
 	-- Running-runs cap for tenants without a tenant_limits row; null
 	-- for no cap.
 	default_tenant_run_limit integer CHECK (default_tenant_run_limit > 0),
-	-- Every run's sandbox: its image and limits (null for no limit).
-	-- Under gVisor the process limit also counts gVisor's own threads.
+	-- Every run's sandbox: the image it starts from unless its plan
+	-- picked another of `sandbox_images`, and limits (null for no
+	-- limit). Under gVisor the process limit also counts gVisor's own
+	-- threads.
 	sandbox_image text NOT NULL DEFAULT 'node:22-alpine',
 	sandbox_memory_mb integer CHECK (sandbox_memory_mb > 0),
 	sandbox_cpus real CHECK (sandbox_cpus > 0),
@@ -367,13 +369,26 @@ CREATE FUNCTION update_instance_settings(change jsonb)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+	-- The default image is always one of the listed images.
+	IF change ? 'sandbox_image' THEN
+		INSERT INTO sandbox_images (image)
+		VALUES (btrim(change->>'sandbox_image'))
+		ON CONFLICT (image) DO NOTHING;
+	END IF;
+
+	-- A probe that failed for want of a key says nothing about the
+	-- image: with a new key every image is probed again.
+	IF change ? 'sandbox_key' THEN
+		UPDATE sandbox_images SET probe_requested_at = now();
+	END IF;
+
 	UPDATE instance_settings SET
 		worker_concurrency = CASE WHEN change ? 'worker_concurrency'
 			THEN (change->>'worker_concurrency')::integer ELSE worker_concurrency END,
 		default_tenant_run_limit = CASE WHEN change ? 'default_tenant_run_limit'
 			THEN (change->>'default_tenant_run_limit')::integer ELSE default_tenant_run_limit END,
 		sandbox_image = CASE WHEN change ? 'sandbox_image'
-			THEN change->>'sandbox_image' ELSE sandbox_image END,
+			THEN btrim(change->>'sandbox_image') ELSE sandbox_image END,
 		sandbox_memory_mb = CASE WHEN change ? 'sandbox_memory_mb'
 			THEN (change->>'sandbox_memory_mb')::integer ELSE sandbox_memory_mb END,
 		sandbox_cpus = CASE WHEN change ? 'sandbox_cpus'
@@ -424,6 +439,121 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
 $$;
 REVOKE ALL ON FUNCTION record_sandbox_host_check(text, integer, integer, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION record_sandbox_host_check(text, integer, integer, text) TO werker_app;
+
+-- The images a sandbox can start from, set by an instance admin
+-- (Admin → Sandboxes). `instance_settings.sandbox_image` names the one
+-- a run gets when its plan picks none, and is always listed here. A
+-- worker starts a sandbox from each image and records what it found
+-- installed (`contents`), which is what a planner is shown when it
+-- picks an image for the work. The app role can only read them.
+CREATE TABLE sandbox_images (
+	image text PRIMARY KEY
+		CHECK (btrim(image) <> '' AND image = btrim(image)),
+	added_at timestamptz NOT NULL DEFAULT now(),
+	-- What the last probe that worked found installed, in one line;
+	-- null until a probe has worked.
+	contents text,
+	-- Where that probe ran (adapter and host): another provider may
+	-- not be able to start the image, so it is probed again there.
+	probed_on text,
+	probed_at timestamptz,
+	-- Why the last probe failed; null when it worked.
+	probe_error text,
+	-- Set to ask for a probe now; cleared when one is recorded.
+	probe_requested_at timestamptz,
+	-- When a worker took the probe that is running; cleared when it
+	-- is recorded. One left by a lost worker is taken again after 10
+	-- minutes.
+	probe_started_at timestamptz
+);
+INSERT INTO sandbox_images (image)
+	SELECT sandbox_image FROM instance_settings;
+GRANT SELECT ON sandbox_images TO werker_app;
+
+-- Lists an image, or asks for a listed one to be probed again. The
+-- web app checks the user is an instance admin first.
+CREATE FUNCTION add_sandbox_image(reference text)
+RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	INSERT INTO sandbox_images (image, probe_requested_at)
+	VALUES (btrim(reference), now())
+	ON CONFLICT (image) DO UPDATE SET probe_requested_at = now();
+$$;
+REVOKE ALL ON FUNCTION add_sandbox_image(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION add_sandbox_image(text) TO werker_app;
+
+-- Takes an image off the list. The default image stays: choose
+-- another default first. Says whether a row was removed.
+CREATE FUNCTION remove_sandbox_image(reference text)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+	removed integer;
+BEGIN
+	IF EXISTS (
+		SELECT 1 FROM instance_settings WHERE sandbox_image = reference
+	) THEN
+		RAISE EXCEPTION 'The default image cannot be removed.';
+	END IF;
+
+	DELETE FROM sandbox_images WHERE image = reference;
+	GET DIAGNOSTICS removed = ROW_COUNT;
+
+	RETURN removed > 0;
+END
+$$;
+REVOKE ALL ON FUNCTION remove_sandbox_image(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION remove_sandbox_image(text) TO werker_app;
+
+-- Takes the next image due a probe on `provider` (adapter and host):
+-- one never probed there, or one a probe was asked for. Null when
+-- none is due or each is being probed. Workers call it, so two never
+-- probe the same image at once.
+CREATE FUNCTION claim_sandbox_image_probe(provider text)
+RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	UPDATE sandbox_images SET probe_started_at = now()
+	WHERE image = (
+		SELECT image FROM sandbox_images
+		WHERE (probed_on IS DISTINCT FROM provider
+		       OR probe_requested_at IS NOT NULL)
+		  AND (probe_started_at IS NULL
+		       OR probe_started_at < now() - interval '10 minutes')
+		ORDER BY added_at, image
+		LIMIT 1
+		FOR UPDATE SKIP LOCKED
+	)
+	RETURNING image;
+$$;
+REVOKE ALL ON FUNCTION claim_sandbox_image_probe(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION claim_sandbox_image_probe(text) TO werker_app;
+
+-- Records a worker's probe of an image on `provider`: what it found,
+-- or why it failed. A failed probe keeps the contents an earlier one
+-- found on the same provider.
+CREATE FUNCTION record_sandbox_image_probe(
+	reference text, provider text, found text, failure text
+)
+RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	UPDATE sandbox_images SET
+		contents = CASE
+			WHEN failure IS NULL THEN found
+			WHEN probed_on = provider THEN contents
+			ELSE NULL END,
+		probed_on = provider,
+		probed_at = now(),
+		probe_error = failure,
+		-- A probe asked for while this one ran (a key saved, Probe
+		-- again) is still due: this one may have used the old key.
+		probe_requested_at = CASE
+			WHEN probe_requested_at > probe_started_at
+			THEN probe_requested_at END,
+		probe_started_at = NULL
+	WHERE image = reference;
+$$;
+REVOKE ALL ON FUNCTION record_sandbox_image_probe(text, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION record_sandbox_image_probe(text, text, text, text) TO werker_app;
 
 -- Saved agents and workflows. A workflow's steps each use an agent:
 -- the agent holds standing instructions (its role), the step holds
@@ -871,6 +1001,9 @@ CREATE TABLE factory_members (
   responsibilities text NOT NULL,
   model_id text NOT NULL CHECK (btrim(model_id) <> ''),
   allowed_tools text[] NOT NULL DEFAULT '{}',
+  -- The image this member's sandbox starts from, as the team's
+  -- generator picked it from `sandbox_images`; null for the default.
+  sandbox_image text,
   FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, agent_id) REFERENCES agents(tenant_id, id) ON DELETE RESTRICT,
   UNIQUE (factory_id, agent_id),

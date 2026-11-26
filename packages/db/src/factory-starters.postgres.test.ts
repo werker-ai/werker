@@ -184,9 +184,16 @@ integration(
 				turn_limit: 6,
 				listen: false,
 			});
+			// A starter does not carry a member's sandbox image: a
+			// factory made from one starts on the default.
 			expect(
 				factory?.members.map(
-					({ id: _id, agent_id: _agent, ...m }) => m,
+					({
+						id: _id,
+						agent_id: _agent,
+						sandbox_image: _image,
+						...m
+					}) => m,
 				),
 			).toEqual([lead, writer]);
 

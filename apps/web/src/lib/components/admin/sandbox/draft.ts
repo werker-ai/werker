@@ -23,7 +23,6 @@ import {
 export type SandboxDraft = {
 	sandbox_adapter: SandboxAdapterName;
 	sandbox_host: string;
-	sandbox_image: string;
 	sandbox_cpus: number | null;
 	sandbox_memory_mb: number | null;
 	sandbox_pids_limit: number | null;
@@ -44,7 +43,6 @@ export function draft_from_saved(
 	return {
 		sandbox_adapter: saved.sandbox_adapter,
 		sandbox_host: saved.sandbox_host ?? '',
-		sandbox_image: saved.sandbox_image,
 		sandbox_cpus: saved.sandbox_cpus,
 		sandbox_memory_mb: saved.sandbox_memory_mb,
 		sandbox_pids_limit: saved.sandbox_pids_limit,
@@ -80,7 +78,6 @@ export function save_payload(draft: SandboxDraft) {
 		),
 		sandbox_adapter: draft.sandbox_adapter,
 		sandbox_host: draft.sandbox_host.trim() || null,
-		sandbox_image: draft.sandbox_image,
 		sandbox_memory_mb: number_or_null(draft.sandbox_memory_mb),
 		sandbox_cpus: number_or_null(draft.sandbox_cpus),
 		sandbox_pids_limit: number_or_null(draft.sandbox_pids_limit),

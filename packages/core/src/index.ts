@@ -107,6 +107,14 @@ export type {
 } from '@werkerai/domain';
 
 export {
+	add_sandbox_image,
+	get_sandbox_images,
+	probe_sandbox_image,
+	remove_sandbox_image,
+	set_default_sandbox_image,
+} from './sandbox-images.ts';
+
+export {
 	check_instance_settings,
 	get_instance_settings,
 	set_sandbox_key,

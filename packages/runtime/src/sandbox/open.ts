@@ -9,6 +9,7 @@ import { audit, sandbox_changed } from '../run/audit.ts';
 import type { RunConnections } from '../run/connections.ts';
 import type { RunModel } from '../run/load.ts';
 import type { RunScope } from '../run/scope.ts';
+import { deferred_sandbox } from './deferred.ts';
 import { sandbox_grant } from './grant.ts';
 import type { SandboxTarget } from './host.ts';
 
@@ -133,9 +134,19 @@ function git_grant_refresh(
 }
 
 /**
+ * The image a run's sandbox starts from: known when the run starts,
+ * or read on the sandbox's first use, for a run that has not planned
+ * its work yet and so has not picked one.
+ */
+export type SandboxImageSource =
+	| { known: string }
+	| { read: () => Promise<string> };
+
+/**
  * shell@1: this run's own sandbox on the instance's sandbox host
- * (Admin → Sandboxes), created on its first command. Nothing is
- * awaited here, so the caller holds the sandbox as soon as it exists.
+ * (Admin → Sandboxes), created on its first command from `image`.
+ * Nothing is awaited here, so the caller holds the sandbox as soon as
+ * it exists.
  */
 export function open_sandbox(
 	scope: RunScope,
@@ -143,6 +154,7 @@ export function open_sandbox(
 	settings: InstanceSettingsView,
 	model: RunModel,
 	connections: RunConnections,
+	image: SandboxImageSource = { known: settings.sandbox_image },
 ): RunSandbox {
 	const { run_id, tenant_id } = scope;
 	const network = settings.sandbox_network;
@@ -150,47 +162,59 @@ export function open_sandbox(
 	const gateway_keys =
 		network === 'gateway' && target.adapter.key_references;
 
-	const facts = {
-		adapter: settings.sandbox_adapter,
-		image: settings.sandbox_image,
-		cpus: settings.sandbox_cpus,
-		memory_mb: settings.sandbox_memory_mb,
-		network,
-	};
-
 	const grant = gateway_keys
 		? first_grant(scope, model, connections)
 		: null;
 
-	// A change can be reported before `open` has returned the sandbox.
-	let opened: Sandbox | null = null;
-
-	const sandbox = target.adapter.open({
-		host: target.host,
-		on_change: (change) =>
-			audit(
-				scope,
-				sandbox_changed(
-					change,
-					run_id,
-					opened?.name ?? run_id,
-					facts,
-				),
-			),
-		run_id,
-		tenant_id,
-		settings: {
-			image: settings.sandbox_image,
-			memory_mb: settings.sandbox_memory_mb,
+	const open = (from: string) => {
+		const facts = {
+			adapter: settings.sandbox_adapter,
+			image: from,
 			cpus: settings.sandbox_cpus,
-			pids_limit: settings.sandbox_pids_limit,
+			memory_mb: settings.sandbox_memory_mb,
 			network,
-			allowed_hosts: settings.sandbox_allowed_hosts,
-		},
-		grant,
-	});
+		};
 
-	opened = sandbox;
+		// A change can be reported before `open` has returned the sandbox.
+		let opened: Sandbox | null = null;
+
+		opened = target.adapter.open({
+			host: target.host,
+			on_change: (change) =>
+				audit(
+					scope,
+					sandbox_changed(
+						change,
+						run_id,
+						opened?.name ?? run_id,
+						facts,
+					),
+				),
+			run_id,
+			tenant_id,
+			settings: {
+				image: from,
+				memory_mb: settings.sandbox_memory_mb,
+				cpus: settings.sandbox_cpus,
+				pids_limit: settings.sandbox_pids_limit,
+				network,
+				allowed_hosts: settings.sandbox_allowed_hosts,
+			},
+			grant,
+		});
+
+		return opened;
+	};
+
+	const sandbox =
+		'known' in image
+			? open(image.known)
+			: deferred_sandbox(
+					run_id,
+					image.read,
+					open,
+					settings.sandbox_image,
+				);
 
 	return {
 		sandbox,

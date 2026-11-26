@@ -21,6 +21,7 @@ import type {
 	WorkflowInput,
 	WorkflowStep,
 } from '@werkerai/domain';
+import type { OfferedImage } from '@werkerai/rules';
 
 /**
  * Either the steps to run, or a description to generate them from.
@@ -151,6 +152,11 @@ export type EquipmentStore = {
 
 /** What the generator plans against, beside what step agents can do. */
 export type Planning = {
+	/**
+	 * The images the run's sandbox can start from, for the plan to
+	 * pick one; empty when the run has no sandbox.
+	 */
+	images: readonly OfferedImage[];
 	/** The viewer's IANA time zone; null when not known. */
 	time_zone: string | null;
 	/** The tenant's service connections, to name in a need. */
@@ -205,6 +211,12 @@ export type TeamSetup = {
 	saved(): Promise<string | null>;
 	/** Records that the setup ended with the team as it was, and why. */
 	failed(reason: string): void;
+	/**
+	 * The images a member's sandbox can start from, for the generator
+	 * to pick one for each member that has the shell; empty when the
+	 * instance has no sandboxes.
+	 */
+	images: readonly OfferedImage[];
 };
 
 /**
@@ -250,4 +262,10 @@ export type WorkflowDependencies = {
 	team?: TeamSetup | undefined;
 	/** Run traces: where each conversation sits, and when it ended. */
 	spans?: SpanHooks | undefined;
+	/**
+	 * What a step's agent is told about the image its sandbox starts
+	 * from, read when the step starts; null when the run has no
+	 * sandbox or nothing is known about the image.
+	 */
+	sandbox_note?: (() => Promise<string | null>) | undefined;
 };

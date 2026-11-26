@@ -102,3 +102,15 @@ test('a step is given what earlier steps produced before any answer', () => {
 		'Task\n\nEarlier steps produced:\n\n## Output of step "Fetch"\n\nThree pages.',
 	);
 });
+
+test('what the sandbox image has comes after the role and any procedure, before how to finish', () => {
+	const note =
+		'Your sandbox started from the image python:3.13-slim. A sandbox started from it was found to have: Languages: python3 3.13.1.';
+
+	expect(
+		step_instructions(agent, '1. curl the page', note),
+	).toContain(`1. curl the page\n\n${note}\n\nWhen the task is done`);
+	expect(step_instructions(undefined, null, note)).toMatch(
+		/^You do one step of a Werker workflow\.\n\nYour sandbox started from the image python:3\.13-slim\./,
+	);
+});

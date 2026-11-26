@@ -9,17 +9,25 @@ const finishing = `When the task is done, or cannot be done, call finish_step on
 - checked, assumed, worked_around (optional, with "done"): a short account for the person who has to trust this result without reading your work. Each is a list of one-line plain statements; leave a list out when you have nothing true to put in it. checked: what you verified and how (the command, test or source, and what it showed). assumed: what you took as true without checking. worked_around: anything that did not work and what you did instead, such as a tool that failed, access you did not have, or something you substituted. Reporting a workaround does not make the step less done; leaving one out hides a broken setup from the person who has to fix it.
 Do not report done when you did not do the work.`;
 
+/**
+ * A step's standing instructions: its agent's role, the procedure
+ * saved from its earlier runs, what the image of its sandbox has
+ * (`image_note`), and how every step ends.
+ */
 export function step_instructions(
 	agent: WorkflowStep['agent'],
 	equipment: string | null,
+	image_note: string | null = null,
 ) {
 	const saved = equipment
 		? `\n\nSaved procedure from an earlier run of this agent. Follow it when it fits the task; if a part no longer works, do the task another way and report the corrected procedure.\n\n${equipment}`
 		: '';
 
+	const sandbox = image_note ? `\n\n${image_note}` : '';
+
 	return agent
-		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}${saved}\n\n${finishing}`
-		: `You do one step of a Werker workflow.\n\n${finishing}`;
+		? `You are the "${agent.name}" agent in a Werker workflow.\n\n${agent.instructions}${saved}${sandbox}\n\n${finishing}`
+		: `You do one step of a Werker workflow.${sandbox}\n\n${finishing}`;
 }
 
 /** What later steps see of an earlier one. */

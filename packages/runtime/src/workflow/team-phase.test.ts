@@ -56,6 +56,7 @@ const good = {
 /** A factory in memory: its team is written once. */
 function fake_team(written: TeamDraft | null = null) {
 	let team = written;
+	const images: TeamSetup['images'] = [];
 
 	return {
 		context: vi.fn<TeamSetup['context']>(async () => context),
@@ -66,6 +67,7 @@ function fake_team(written: TeamDraft | null = null) {
 			team ? team_summary(team) : null,
 		),
 		failed: vi.fn<TeamSetup['failed']>(),
+		images,
 	};
 }
 
@@ -110,6 +112,7 @@ async function set_up(
 			time_zone: null,
 			connections: [],
 			readiness: () => [],
+			images: [],
 		},
 		inspection: { extensions: [], tools: [] },
 		team,

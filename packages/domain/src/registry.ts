@@ -236,6 +236,7 @@ export const things = {
 				'responsibilities',
 				'model_id',
 				'allowed_tools',
+				'sandbox_image',
 			],
 		},
 	},
@@ -419,7 +420,7 @@ export const things = {
 		status: 'built',
 		reason: 'An operator setting.',
 		summary:
-			'Worker concurrency and the sandbox: host, image, network and limits.',
+			'Worker concurrency and the sandbox: host, network, limits, and the images a sandbox can start from with what a probe found installed in each.',
 		created_by: ['operator'],
 		tables: {
 			instance_settings: [
@@ -442,6 +443,16 @@ export const things = {
 				'sandbox_host_memory_mb',
 				'sandbox_host_checked_at',
 				'sandbox_host_error',
+			],
+			sandbox_images: [
+				'image',
+				'added_at',
+				'contents',
+				'probed_on',
+				'probed_at',
+				'probe_error',
+				'probe_requested_at',
+				'probe_started_at',
 			],
 		},
 	},

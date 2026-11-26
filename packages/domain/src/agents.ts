@@ -142,6 +142,11 @@ export type PlanReport = {
 		| null;
 	readonly needs: readonly NeedState[];
 	readonly unsupported: readonly PlanUnsupported[];
+	/**
+	 * The listed image the plan picked for the sandbox of its runs.
+	 * Absent or null: the instance's default image.
+	 */
+	readonly sandbox_image?: string | null;
 };
 
 /**
@@ -166,4 +171,6 @@ export type GeneratedWorkflow = {
 	readonly schedule?: PlanSchedule | null;
 	readonly needs?: readonly PlanNeed[];
 	readonly unsupported?: readonly PlanUnsupported[];
+	/** The listed image its sandbox starts from; null for the default. */
+	readonly sandbox_image?: string | null;
 };

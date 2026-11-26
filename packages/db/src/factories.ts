@@ -221,7 +221,7 @@ export function insert_factory(
 const factory_select = `SELECT f.id, f.name, f.description, f.conversation_prompt, f.turn_limit, f.listen,
        CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter,
        COALESCE((SELECT jsonb_agg(team ORDER BY team.role, team.id) FROM (
-           SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools
+           SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools, m.sandbox_image
            FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
            WHERE m.factory_id = f.id
        ) team), '[]'::jsonb) AS members

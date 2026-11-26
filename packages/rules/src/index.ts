@@ -55,6 +55,19 @@ export {
 	team_summary,
 } from './factory-team.ts';
 
+export {
+	image_note,
+	image_reference_limit,
+	image_reference_problem,
+	images_brief,
+	offered_images,
+	picked_image,
+	run_image,
+	type OfferedImage,
+	type PickedImage,
+	type RunImagePick,
+} from './sandbox-images.ts';
+
 export { has_workflow_instructions } from './workflow-request.ts';
 
 export {

@@ -89,6 +89,8 @@ function written_summary(source: TeamSetupSource) {
 export function team_setup_store(
 	scope: RunScope,
 	offered: readonly string[],
+	/** The images a member's sandbox can start from. */
+	images: TeamSetup['images'] = [],
 ): TeamSetup {
 	const { db, tenant_id, run_id, run_attempts } = scope;
 
@@ -101,6 +103,7 @@ export function team_setup_store(
 	};
 
 	return {
+		images,
 		context: async () => {
 			const source = await load();
 
@@ -158,11 +161,14 @@ export function run_team(
 	run: Pick<RunForExecution, 'team_setup'>,
 	given: readonly string[],
 	settings: Pick<InstanceSettings, 'sandbox_host'>,
+	/** The images a sandbox can start from. */
+	images: TeamSetup['images'] = [],
 ): TeamSetup | undefined {
 	return run.team_setup
 		? team_setup_store(
 				scope,
 				member_tools_offered(given, !!settings.sandbox_host),
+				settings.sandbox_host ? images : [],
 			)
 		: undefined;
 }

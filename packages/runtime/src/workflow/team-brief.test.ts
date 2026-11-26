@@ -60,3 +60,32 @@ test('the generator is given the team name and the brief as written', () => {
 		'Team: Briefings\n\nWhat this team works on, as the person wrote it:\nResearch competitors and write a weekly briefing.',
 	);
 });
+
+test('the images a member’s sandbox can start from are listed with how to pick one', () => {
+	const brief = team_instructions(context, [
+		{
+			image: 'node:22-alpine',
+			is_default: true,
+			contents: 'Languages: node 22.1. Not installed: python3.',
+		},
+		{
+			image: 'python:3.13-slim',
+			is_default: false,
+			contents: 'Languages: python3 3.13.1.',
+		},
+	]);
+
+	expect(brief).toContain(
+		'Each member with the shell works in a sandbox of its own.',
+	);
+	expect(brief).toContain(
+		'- node:22-alpine (the default): Languages: node 22.1. Not installed: python3.',
+	);
+	expect(brief).toContain(
+		'Set sandbox_image on each member that has the shell to the image that already has what the work needs',
+	);
+});
+
+test('a team is told of no images where there are no sandboxes', () => {
+	expect(team_instructions(context)).not.toContain('sandbox_image');
+});

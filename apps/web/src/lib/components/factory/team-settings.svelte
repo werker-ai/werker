@@ -97,6 +97,17 @@
 								{factories_copy.no_tools}
 							</Badge>
 						{/each}
+						{#if member.sandbox_image && member.allowed_tools.includes('shell')}
+							<Badge
+								variant="outline"
+								class="max-w-full"
+								title={factories_copy.sandbox_image_hint}
+							>
+								<span class="truncate font-mono">
+									{member.sandbox_image}
+								</span>
+							</Badge>
+						{/if}
 					</div>
 				{/if}
 			</li>

@@ -15,6 +15,7 @@ import type {
 import {
 	is_offered_ability,
 	offered_abilities,
+	picked_image,
 	plan_problems,
 	unsupported_parts,
 	web_readers,
@@ -55,6 +56,8 @@ const parameters = obj({
 	unsupported: opt(
 		arr(obj({ part: oneOf(unsupported_parts), what: str() })),
 	),
+	// One of the images the brief lists; left out for the default.
+	sandbox_image: opt(str()),
 });
 
 type Defined = Static<typeof parameters>;
@@ -82,6 +85,7 @@ function defined_workflow(
 	args: Defined,
 	needs: PlanNeed[],
 	time_zone: string | null,
+	sandbox_image: string | null,
 ): GeneratedWorkflow {
 	return {
 		kind: args.kind ?? 'workflow',
@@ -110,6 +114,7 @@ function defined_workflow(
 			part: part.part,
 			what: part.what.trim(),
 		})),
+		sandbox_image,
 	};
 }
 
@@ -177,7 +182,7 @@ export function define_workflow_tool({
 	return define_tool({
 		name: 'define_workflow',
 		description:
-			'Save an agent or workflow and start its work. Choose kind agent for one coherent job (one agent and one task); workflow for useful staged coordination. Supply its name, agents with standing instructions, and tasks as ordered steps.',
+			'Save an agent or workflow and start its work. Choose kind agent for one coherent job (one agent and one task); workflow for useful staged coordination. Supply its name, agents with standing instructions, and tasks as ordered steps. sandbox_image is the listed image its sandbox starts from, when not the default.',
 		parameters,
 		// The model's own tool: a generator script cannot save a plan.
 		callers: ['model'],
@@ -186,13 +191,23 @@ export function define_workflow_tool({
 		execute: async (args) => {
 			const needs = planned_needs(args.needs);
 
+			// An image that is not listed is refused, never started.
+			const picked = picked_image(
+				args.sandbox_image,
+				planning.images,
+			);
+
 			const workflow = defined_workflow(
 				args,
 				needs,
 				planning.time_zone,
+				picked.image,
 			);
 
-			const problems = plan_problems(workflow, planning.connections);
+			const problems = [
+				...plan_problems(workflow, planning.connections),
+				...(picked.problem ? [picked.problem] : []),
+			];
 
 			if (problems.length) throw new Error(problems.join(' '));
 
@@ -226,6 +241,7 @@ export function define_workflow_tool({
 					: null,
 				needs: states,
 				unsupported: workflow.unsupported ?? [],
+				sandbox_image: picked.image,
 			});
 
 			return {

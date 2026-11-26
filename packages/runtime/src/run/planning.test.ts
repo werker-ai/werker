@@ -24,7 +24,7 @@ const no_shell =
 	'- No shell or local files. External access is only through the service tools listed above, if any.';
 
 const shell = (network: string) =>
-	`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (image node:24; ${network}). Files under /work persist for the whole run and are shared by all steps.`;
+	`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (${network}). Files under /work persist for the whole run and are shared by all steps.\n  The sandbox starts from the image node:24.`;
 
 test('a run with no tools and no sandbox can only reason and run JavaScript', () => {
 	expect(step_abilities([], null)).toBe(`${codemode}\n${no_shell}`);
@@ -72,4 +72,36 @@ test.each([
 	expect(step_abilities([], { ...settings, ...row.change })).toBe(
 		`${codemode}\n${shell(row.network)}`,
 	);
+});
+
+test('the images a sandbox can start from are listed with what a probe found', () => {
+	const said = step_abilities([], settings, [
+		{
+			image: 'node:24',
+			is_default: true,
+			contents: 'Languages: node 24.1. Not installed: python3.',
+		},
+		{
+			image: 'python:3.13-slim',
+			is_default: false,
+			contents: 'Languages: python3 3.13.1.',
+		},
+	]);
+
+	expect(said).toContain(
+		'  - node:24 (the default): Languages: node 24.1. Not installed: python3.',
+	);
+	expect(said).toContain(
+		'  - python:3.13-slim: Languages: python3 3.13.1.',
+	);
+	expect(said).toContain('Set sandbox_image in define_workflow');
+	expect(said).not.toContain('starts from the image node:24.');
+});
+
+test('a run without a sandbox is told of no images', () => {
+	expect(
+		step_abilities([], null, [
+			{ image: 'node:24', is_default: true, contents: 'node' },
+		]),
+	).toBe(`${codemode}\n${no_shell}`);
 });

@@ -19,6 +19,7 @@
 	import PlanningModel from '#lib/components/admin/planning-model.svelte';
 	import PriceSettings from '#lib/components/admin/price-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
+	import SandboxImagesCard from '#lib/components/admin/sandbox/images-card.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
@@ -244,6 +245,14 @@
 			<Tabs.Content value="sandboxes" class="grid gap-4">
 				<SandboxSettings settings={instance} />
 				{#if tab === 'sandboxes'}
+					<div class="max-w-5xl">
+						<!-- A hosted provider cannot start a sandbox without its key. -->
+						<SandboxImagesCard
+							sandboxes_on={!!instance.sandbox_host &&
+								(instance.sandbox_adapter === 'docker-gvisor' ||
+									instance.sandbox_key_set)}
+						/>
+					</div>
 					<PriceSettings />
 				{/if}
 			</Tabs.Content>

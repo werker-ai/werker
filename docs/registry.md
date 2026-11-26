@@ -77,7 +77,8 @@ says why.
 - thing `role_override`: A tenant’s change to what a role may do. Why:
   Access, not work.
 - thing `instance_settings`: Worker concurrency and the sandbox: host,
-  image, network and limits. Why: An operator setting.
+  network, limits, and the images a sandbox can start from with what a
+  probe found installed in each. Why: An operator setting.
 - thing `tenant_limit`: How many runs a tenant may have running at
   once. Why: An operator setting.
 - thing `instance_prices`: What sandbox time and service calls cost,

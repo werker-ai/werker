@@ -86,6 +86,11 @@ export type FactoryMember = {
 	responsibilities: string;
 	model_id: string;
 	allowed_tools: string[];
+	/**
+	 * The listed image this member's sandbox starts from, as its
+	 * team's generator picked it. Absent or null: the default image.
+	 */
+	sandbox_image?: string | null;
 };
 
 export type Factory = {
@@ -188,6 +193,11 @@ export type TeamMemberDraft = {
 	instructions: string;
 	/** Tool names; never more than the member may have. */
 	tools: string[];
+	/**
+	 * The listed image this member's sandbox starts from. Absent or
+	 * null: the instance's default image.
+	 */
+	sandbox_image?: string | null;
 };
 
 /** A team as the generator wrote it: the lead, then each specialist. */

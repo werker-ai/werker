@@ -17,6 +17,8 @@ Postgres access for Werker: the only package that uses `pg`.
 - Workflow queries (`workflows.ts`): listing, reading, replacing a
   workflow's steps, and a saved workflow as a run snapshot.
 - `generated-workflow.ts`: saving what a run's generator defined.
+- `sandbox-images.ts`: the images a sandbox can start from, the probes
+  workers take and record of them, and which image a run starts from.
 - `sql/`: migrations, applied in order by `pnpm db:migrate`.
 - `create_auth_pool(url)`: the pool Better Auth uses, as the
   `werker_auth` role with `search_path=auth`.

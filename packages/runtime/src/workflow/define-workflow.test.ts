@@ -23,9 +23,11 @@ const fake_store = () => ({
 const planning = (
 	ready: boolean,
 	time_zone: string | null = null,
+	images: Planning['images'] = [],
 ): Planning => ({
 	time_zone,
 	connections: [],
+	images,
 	readiness: (needs: readonly PlanNeed[]): NeedState[] =>
 		needs.map((need) =>
 			ready
@@ -70,8 +72,14 @@ test('what was defined is trimmed, given its defaults and saved', async () => {
 			schedule: null,
 			needs: [],
 			unsupported: [],
+			sandbox_image: null,
 		},
-		{ schedule: null, needs: [], unsupported: [] },
+		{
+			schedule: null,
+			needs: [],
+			unsupported: [],
+			sandbox_image: null,
+		},
 	);
 });
 
@@ -119,6 +127,7 @@ test('a schedule gets 09:00 on Monday in the viewer’s time zone, and starts sw
 			schedule: { ...schedule, enabled: true },
 			needs: [{ ...need, ready: true }],
 			unsupported,
+			sandbox_image: null,
 		},
 	);
 });
@@ -247,4 +256,61 @@ test('what is not set up is read from the newest define_workflow result', () => 
 	expect(
 		needed_setup([result([{ ...lacking, missing: 'sandbox' }])]),
 	).toEqual([lacking]);
+});
+
+const images: Planning['images'] = [
+	{ image: 'node:22-alpine', is_default: true, contents: 'node 22' },
+	{
+		image: 'python:3.13-slim',
+		is_default: false,
+		contents: 'python',
+	},
+];
+
+test('a listed image the plan picks is saved on the work and its plan', async () => {
+	const { store, result } = define(planning(true, null, images), {
+		...work,
+		sandbox_image: ' Python:3.13-slim ',
+	});
+
+	await result;
+	expect(store.save).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ sandbox_image: 'python:3.13-slim' }),
+		expect.objectContaining({ sandbox_image: 'python:3.13-slim' }),
+	);
+});
+
+test('picking the default image is the same as picking none', async () => {
+	const { store, result } = define(planning(true, null, images), {
+		...work,
+		sandbox_image: 'node:22-alpine',
+	});
+
+	await result;
+	expect(store.save).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ sandbox_image: null }),
+		expect.objectContaining({ sandbox_image: null }),
+	);
+});
+
+test('an image that is not listed is refused, naming those that are, and nothing is saved', async () => {
+	const { store, result } = define(planning(true, null, images), {
+		...work,
+		sandbox_image: 'ubuntu:24.04',
+	});
+
+	await expect(result).rejects.toThrow(
+		'ubuntu:24.04 is not an image a sandbox can start from. Choose one of: node:22-alpine, python:3.13-slim',
+	);
+	expect(store.save).not.toHaveBeenCalled();
+});
+
+test('a run without a sandbox refuses any image', async () => {
+	const { store, result } = define(planning(true), {
+		...work,
+		sandbox_image: 'python:3.13-slim',
+	});
+
+	await expect(result).rejects.toThrow('This run has no sandbox');
+	expect(store.save).not.toHaveBeenCalled();
 });

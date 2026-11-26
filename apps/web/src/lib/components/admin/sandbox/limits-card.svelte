@@ -11,7 +11,7 @@
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import { docker_cloud_sizes } from '@werkerai/domain';
 
-	/** What each sandbox gets: its size or limits, and its image. */
+	/** What each sandbox gets: its size or limits. */
 	let { draft = $bindable() }: { draft: SandboxDraft } = $props();
 
 	const adapter = $derived(draft.sandbox_adapter);
@@ -110,19 +110,6 @@
 					<li>{note}</li>
 				{/each}
 			</ul>
-			<Field.Field>
-				<Field.Label for="sandbox-image">
-					{sandboxes_copy.image}
-				</Field.Label>
-				<Input
-					id="sandbox-image"
-					class="font-mono"
-					bind:value={draft.sandbox_image}
-				/>
-				<Field.Description>
-					{sandboxes_copy.image_hint}
-				</Field.Description>
-			</Field.Field>
 		</Field.Group>
 	</Card.Content>
 </Card.Root>

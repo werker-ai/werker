@@ -49,7 +49,7 @@ function current_step(
  * so a rerun of the phase finds it again.
  */
 async function step_conversation(
-	{ equipment, room, log }: WorkflowDependencies,
+	{ equipment, room, log, sandbox_note }: WorkflowDependencies,
 	{ step_extension }: StepTools,
 	turn: Turn,
 ): Promise<ConversationId> {
@@ -70,6 +70,11 @@ async function step_conversation(
 		? await equipment.load(step.agent.id)
 		: null;
 
+	// What its sandbox's image has, read once for the same reason. A
+	// failure to read it is not worth failing the step over.
+	const image_note =
+		(await sandbox_note?.().catch(() => null)) ?? null;
+
 	await runtime.commit(async (tx) => {
 		const created = await tx.createConversation({
 			ownership: { kind: 'task', taskId: task.id },
@@ -82,7 +87,7 @@ async function step_conversation(
 			extensions: { add: [step_extension] },
 			instructions:
 				(room ? `${room.instructions}\n\n` : '') +
-				step_instructions(step.agent, saved_procedure),
+				step_instructions(step.agent, saved_procedure, image_note),
 		});
 		conversation_id = created.id;
 

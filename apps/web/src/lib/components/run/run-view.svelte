@@ -269,7 +269,7 @@
 						</Card.Root>
 					{/if}
 
-					{#if report && (report.plan.schedule || report.plan.needs.length > 0 || report.plan.unsupported.length > 0)}
+					{#if report && (report.plan.schedule || report.plan.needs.length > 0 || report.plan.unsupported.length > 0 || report.plan.sandbox_image)}
 						<PlanCard plan={report.plan} saved={report.saved} />
 					{/if}
 

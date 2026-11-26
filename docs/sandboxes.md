@@ -159,14 +159,15 @@ value of at least 1024 on this 4-CPU host.
   it without repeating the command and deleted the sandbox.
 - **Settings** (Admin → Sandboxes, instance admins only; stored in
   `instance_settings`): the sandbox host (`ssh://user@host`; none
-  means no sandboxes), image (default `node:22-alpine`), CPUs, memory
-  and processes per sandbox (off unless set), most sandboxes at once,
-  whether a waiting run's sandbox is stopped (default on), and network
-  (`none` by default, or `gateway` with allowed sites). Workers check
-  the host's CPUs and memory (`docker info`) when the host changes and
-  every 10 minutes; Admin shows them and how many sandboxes fit (host
-  memory less 10%, divided by memory per sandbox). `docker --cpus` is
-  a ceiling, not a reservation, so memory is what limits how many fit.
+  means no sandboxes), the [images](#images) a sandbox can start from
+  (default `node:22-alpine`), CPUs, memory and processes per sandbox
+  (off unless set), most sandboxes at once, whether a waiting run's
+  sandbox is stopped (default on), and network (`none` by default, or
+  `gateway` with allowed sites). Workers check the host's CPUs and
+  memory (`docker info`) when the host changes and every 10 minutes;
+  Admin shows them and how many sandboxes fit (host memory less 10%,
+  divided by memory per sandbox). `docker --cpus` is a ceiling, not a
+  reservation, so memory is what limits how many fit.
 - **Tool:** `shell@1`, for every tenant when the instance has a
   sandbox host. Tenants bringing their own sandbox host is not built.
   Code Mode scripts call `tools.shell({ command })` and get
@@ -338,6 +339,86 @@ itself, driven by a script, on image `node:22-alpine` with network
   [limits page](https://docs.docker.com/ai/sandboxes-api/limits/), not
   tested): 10 sandboxes running at once and 50 stored, stopped ones
   included.
+
+## Images
+
+Added 2026-11-26. A sandbox starts from one image, which decides what
+is installed in it. Before this, every sandbox started from the one
+image in Admin → Sandboxes and nothing said what that image had: a
+plan that needed Python ran on `node:22-alpine` and its step failed,
+or fell back to Node when the agent thought to.
+
+- **A list, with a default** (Admin → Sandboxes → Images; table
+  `sandbox_images`): an instance admin lists image references. One is
+  the default (`instance_settings.sandbox_image`): what a sandbox
+  starts from when a plan picks none. Changes are saved at once. The
+  default cannot be removed.
+- **Probe** (`packages/runtime/src/sandbox/probe.ts`): a worker starts
+  a sandbox from each listed image with no network, runs one read-only
+  `sh` command in it and deletes it. Workers look for an image due a
+  probe every 15 seconds. An image is due when it was never probed
+  where sandboxes run now (the adapter and host), when Probe again was
+  pressed, or when a provider key was saved. A rebuilt tag is not
+  noticed: press Probe again. A probe does not count towards
+  "Sandboxes at once". A hosted provider's images are not probed until
+  its key is saved. The settings and key are read again for every
+  image, so a change of provider or key needs no worker restart
+  (tested 2026-11-26: Docker cloud to Daytona and back, all three
+  images probed on each within a minute, the same worker process
+  throughout).
+- **What a probe looks for** (`probe-script.ts`, fixed lists): the
+  system from `/etc/os-release`; 11 languages with their version; 9
+  package managers; 23 command-line tools; 16 Python modules by import
+  name; global npm packages. A tool that is not on a list is not seen.
+  The result is one line, for example
+  `Alpine Linux v3.24. Languages: node 22.23.5. Package managers: npm, yarn, apk. Tools: wget, unzip, tar. Not installed: python3, git, curl.`
+  "Not installed" names which of `python3`, `node`, `git` and `curl`
+  are missing and, with Python, which of numpy, pandas and matplotlib.
+  Nothing missing is named anywhere else in the line.
+- **Changing provider** probes every image again there. Until an
+  image's probe has finished it is not offered to plans, so work
+  planned in that minute picks from the images already probed
+  (`continuumio/anaconda3:latest` took 60 s to probe on Daytona).
+- **A failed probe** is shown in Admin with its reason, and the image
+  is not offered to plans. `jupyter/scipy-notebook:latest` failed on
+  Docker cloud: it runs as a user that cannot create `/work`.
+- **Planning picks**: the generator's brief lists the default and
+  every probed image with its line (`images_brief` in
+  `packages/rules/src/sandbox-images.ts`). `define_workflow` takes
+  `sandbox_image`; an image that is not listed is refused with the
+  list, never started. The pick is kept in the plan
+  (`PlanReport.sandbox_image`) on the run and on the agent or workflow
+  the plan created. Naming the default, or none, is the default.
+- **A run's image** (`run_sandbox_image` in `packages/db`): the run's
+  own plan, else its saved workflow's or agent's plan, else its
+  factory member's image, else the default. A pick that is no longer
+  listed is replaced by the default and the run's log says so.
+- **A run that plans its own work** has no pick until its generator
+  has saved the plan, so its sandbox reads the image on its first use
+  (`packages/runtime/src/sandbox/deferred.ts`). Every other run knows
+  its image when it starts.
+- **Agents are told**: each step's standing instructions end with the
+  image and its probe line (`image_note`), and tell the agent to work
+  with what is installed before reporting a tool as missing.
+- **Factories**: the team generator is shown the same list and gives
+  each member that has the shell a `sandbox_image`
+  (`factory_members.sandbox_image`). Each turn of that member starts
+  its sandbox from it. Team shows it as a badge beside the tools.
+- **Probe sandboxes** are labelled with a tenant ID no tenant has. The
+  [sweep](#sweep) leaves one while a probe is running and removes one
+  a lost worker left behind.
+- **A larger image starts more slowly.** On Docker cloud the first
+  command of a run on `continuumio/anaconda3:latest` took 67.9 s the
+  first time the image was used and 7.2 s in the next run; on
+  `node:22-alpine` it was measured at 6.4 s (above).
+- **Checked** with `pnpm eval:images`
+  ([generation check](generation-check.md#sandbox-image-check)).
+
+Not built: choosing an image by hand on an agent, workflow or member
+(only planning picks one); an image per step (one run has one
+sandbox); private images; building an image from a list of packages;
+copying a member's image into a factory starter or a restored version
+(both fall back to the default).
 
 ## Network settings
 

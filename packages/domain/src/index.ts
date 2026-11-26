@@ -94,6 +94,7 @@ export type {
 	InstanceSettingsView,
 	SandboxAdapterName,
 	SandboxHostCheck,
+	SandboxImage,
 	SandboxNetwork,
 } from './instance.ts';
 

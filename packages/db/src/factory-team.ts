@@ -255,7 +255,8 @@ async function rewrite_member(
 		);
 
 	await client.query(
-		`UPDATE factory_members SET responsibilities = $2, allowed_tools = $3
+		`UPDATE factory_members
+		 SET responsibilities = $2, allowed_tools = $3, sandbox_image = $4
 		 WHERE id = $1`,
 		[
 			member.id,
@@ -264,6 +265,7 @@ async function rewrite_member(
 			written.tools.filter((tool) =>
 				member.allowed_tools.includes(tool),
 			),
+			written.sandbox_image ?? null,
 		],
 	);
 }
@@ -283,8 +285,8 @@ async function add_specialist(
 	);
 
 	await client.query(
-		`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools)
-		 VALUES ($1, $2, $3, 'member', $4, $5, $6)`,
+		`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, sandbox_image)
+		 VALUES ($1, $2, $3, 'member', $4, $5, $6, $7)`,
 		[
 			tenant_id,
 			factory_id,
@@ -292,6 +294,7 @@ async function add_specialist(
 			written.responsibilities,
 			model_id,
 			written.tools,
+			written.sandbox_image ?? null,
 		],
 	);
 }

@@ -30,6 +30,12 @@ vi.mock('@werkerai/db', async (original) => ({
 	insert_run_event: vi.fn(),
 	list_capability_bindings: vi.fn(),
 	list_service_connections: vi.fn(async () => []),
+	// One image, the default, and no plan that picks another; none
+	// is due a probe.
+	list_sandbox_images: vi.fn(async () => []),
+	run_sandbox_image: vi.fn(async () => null),
+	claim_sandbox_image_probe: vi.fn(async () => null),
+	sandbox_image_probe_running: vi.fn(async () => false),
 	read_instance_settings: vi.fn(),
 	renew_run_lease: vi.fn(),
 	run_is_live: vi.fn(),

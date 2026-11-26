@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { plan_copy } from '#lib/messaging.js';
+	import BoxIcon from '@lucide/svelte/icons/box';
 	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
@@ -79,6 +80,20 @@
 						</li>
 					{/each}
 				</ul>
+			</div>
+		{/if}
+
+		{#if plan.sandbox_image}
+			<div class="flex items-start gap-2">
+				<BoxIcon
+					class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+				/>
+				<div class="grid min-w-0 gap-0.5">
+					<p>{plan_copy.sandbox_image}</p>
+					<p class="font-mono text-xs wrap-anywhere">
+						{plan.sandbox_image}
+					</p>
+				</div>
 			</div>
 		{/if}
 

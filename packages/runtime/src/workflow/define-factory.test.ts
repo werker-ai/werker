@@ -61,7 +61,12 @@ test('the brief offers a team only where the run can make one', () => {
 		generate_instructions(
 			'- shell',
 			[],
-			{ time_zone: null, connections: [], readiness: () => [] },
+			{
+				time_zone: null,
+				connections: [],
+				readiness: () => [],
+				images: [],
+			},
 			{ extensions: [], tools: [] },
 			{ teams },
 		);

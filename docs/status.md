@@ -122,6 +122,14 @@ validate this first-use experience.
   the sandbox host, limits per sandbox, how many at once, and network,
   and shows the host's CPUs and memory
   ([sandboxes](sandboxes.md#whats-built-docker-with-gvisor)).
+- **Sandbox images:** Admin → Sandboxes lists the images a sandbox can
+  start from; a worker starts one from each and records what is
+  installed; planning picks the image for the work, each agent is told
+  what its image has, and the pick stays with the saved agent,
+  workflow or factory member. Run on Docker Cloud Sandboxes and
+  Daytona, not on Docker with gVisor
+  ([sandboxes](sandboxes.md#images),
+  [check](generation-check.md#sandbox-image-check)).
 - **Saved agents and workflows:** generation saves the agents and
   workflow it makes, reusing a saved agent whose role fits; a saved
   workflow can be run again and its agents edited
@@ -196,9 +204,10 @@ validate this first-use experience.
 2. **Done 2026-11-09: the generator's brief** is built per run from
    its tools (`step_abilities` in
    `packages/runtime/src/run/planning.ts`): Code Mode, `classify`, and
-   the shell with its image and network. Tested: a generated workflow
-   fetched npm metadata through the gateway, wrote a report file in
-   the sandbox and returned it.
+   the shell with its network and, since 2026-11-26, each image a
+   sandbox can start from with what a probe found in it. Tested: a
+   generated workflow fetched npm metadata through the gateway, wrote
+   a report file in the sandbox and returned it.
 3. **Runs cannot move between worker machines.** Durable run state is
    a SQLite file on the worker's disk (`data/runs/<id>.sqlite`). If a
    run's lease expires and a worker on another machine claims it, that

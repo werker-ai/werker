@@ -7,11 +7,15 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { models_for } from '@werkerai/connections';
 import {
 	factory_turn_room,
+	list_sandbox_images,
 	read_instance_settings,
 	type InstanceSettings,
 } from '@werkerai/db';
+import type { InstanceSettingsView } from '@werkerai/domain';
+import { offered_images } from '@werkerai/rules';
 import { join } from 'node:path';
 import { sandbox_target } from '../sandbox/host.ts';
+import { run_image_reader } from '../sandbox/images.ts';
 import { no_sandbox, open_sandbox } from '../sandbox/open.ts';
 import { workflow_extension } from '../workflow.ts';
 import type { RunClaim } from './claim.ts';
@@ -65,6 +69,54 @@ const has_shell = (
 	connections: Pick<RunConnections, 'permits'>,
 ) => !run.team_setup && connections.permits('shell');
 
+/**
+ * The run's sandbox and what the run is told about images: the
+ * instance's settings when it has a sandbox (else null), the sandbox
+ * itself, the images a plan may pick from, and how to read the one
+ * this run starts from.
+ */
+async function run_sandbox(
+	scope: RunScope,
+	model: RunModel,
+	connections: RunConnections,
+	settings: InstanceSettingsView,
+) {
+	const sandbox_settings: InstanceSettings | null =
+		settings.sandbox_host && has_shell(model.run, connections)
+			? settings
+			: null;
+
+	const target = sandbox_settings
+		? await sandbox_target(scope.db, settings, scope.master_key)
+		: null;
+
+	// The images a plan may pick from, each with what a probe found.
+	const images = settings.sandbox_host
+		? offered_images(await list_sandbox_images(scope.db))
+		: [];
+
+	// Which of them this run's sandbox starts from. A run that plans
+	// its own work has no pick until it has planned, so its sandbox
+	// reads the image on first use; every other run's is known now.
+	const image = run_image_reader(scope, settings.sandbox_image);
+	const unplanned = model.run.generate && !model.run.workflow;
+
+	const opened = target
+		? open_sandbox(
+				scope,
+				target,
+				settings,
+				model,
+				connections,
+				unplanned
+					? { read: async () => (await image()).image }
+					: { known: (await image()).image },
+			)
+		: no_sandbox;
+
+	return { sandbox_settings, opened, images, image };
+}
+
 /** What the finishing message calls the run before anything is generated. */
 function first_kind(run: RunModel['run']) {
 	if (run.team_setup) return 'team setup';
@@ -91,19 +143,8 @@ export async function set_up_run(
 	const connections = await load_connections(scope);
 	const settings = await read_instance_settings(db);
 
-	// The instance's settings when this run has a sandbox.
-	const sandbox_settings: InstanceSettings | null =
-		settings.sandbox_host && has_shell(run, connections)
-			? settings
-			: null;
-
-	const target = sandbox_settings
-		? await sandbox_target(db, settings, scope.master_key)
-		: null;
-
-	const opened = target
-		? open_sandbox(scope, target, settings, model, connections)
-		: no_sandbox;
+	const { sandbox_settings, opened, images, image } =
+		await run_sandbox(scope, model, connections, settings);
 
 	held.sandbox = opened.sandbox;
 	claim.renews_with(opened.refresh_git_grants);
@@ -121,7 +162,10 @@ export async function set_up_run(
 	const workflow = workflow_extension({
 		spans: trace.hooks,
 		room: room ? run_room(scope, room) : undefined,
-		team: run_team(scope, run, tools.given, settings),
+		team: run_team(scope, run, tools.given, settings, images),
+		sandbox_note: sandbox_settings
+			? async () => (await image()).note
+			: undefined,
 		...creation_parts(scope, { run, planner }, tools.given, {
 			settings,
 			saved_as,
@@ -132,7 +176,7 @@ export async function set_up_run(
 		store: workflow_store(scope, saved_as),
 		equipment: equipment_store(scope),
 		reports: step_reports(scope, opened.sandbox, run.resumes),
-		abilities: step_abilities(tools.given, sandbox_settings),
+		abilities: step_abilities(tools.given, sandbox_settings, images),
 		inspection: {
 			extensions: [tools.codemode, tools.capabilities],
 			tools: tools.inspection,
@@ -142,6 +186,7 @@ export async function set_up_run(
 			connections.services,
 			tools.given,
 			sandbox_settings,
+			images,
 		),
 	});
 

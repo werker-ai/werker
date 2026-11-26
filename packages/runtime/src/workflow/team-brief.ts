@@ -1,5 +1,9 @@
 import type { TeamSeat, TeamSetupContext } from '@werkerai/domain';
-import { team_limits } from '@werkerai/rules';
+import {
+	images_brief,
+	team_limits,
+	type OfferedImage,
+} from '@werkerai/rules';
 
 const tools_of = (tools: readonly string[]) =>
 	tools.length ? tools.join(', ') : 'none';
@@ -29,13 +33,27 @@ function count_rule({
  * not its choice, and a tool is only ever one the member already may
  * have.
  */
-export function team_instructions(context: TeamSetupContext) {
+export function team_instructions(
+	context: TeamSetupContext,
+	/** The images a member's sandbox can start from. */
+	images: readonly OfferedImage[] = [],
+) {
 	const members = [
 		seat('lead', context.lead),
 		...context.specialists.map((member, index) =>
 			seat(`specialist ${index + 1}`, member),
 		),
 	];
+
+	const listed = images_brief(
+		images,
+		'sandbox_image on each member that has the shell',
+	);
+
+	// Only where a member can be given a sandbox to pick one for.
+	const sandboxes = listed
+		? `\n\nEach member with the shell works in a sandbox of its own.\n${listed}`
+		: '';
 
 	const added =
 		context.max_specialists > context.specialists.length
@@ -54,7 +72,7 @@ For the lead and for each specialist, give:
 
 The lead's instructions say how it handles a request for this work: what it settles with the person first, which specialist takes which part, and what it reports back. A lead coordinates; it usually needs no tools.
 
-What the tools are: shell runs commands in the team's Linux sandbox and keeps files; classify labels or scores data against questions.
+What the tools are: shell runs commands in the team's Linux sandbox and keeps files; classify labels or scores data against questions.${sandboxes}
 
 You do not choose models: each member keeps the one it has.
 

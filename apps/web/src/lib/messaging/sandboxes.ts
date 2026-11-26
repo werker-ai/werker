@@ -102,8 +102,24 @@ export const sandboxes_copy = {
 	cpus: 'CPUs',
 	memory: 'Memory (MB)',
 	processes: 'Processes',
-	image: 'Image',
-	image_hint: 'The container image every sandbox starts from.',
+	images: 'Images',
+	images_description:
+		'The images a sandbox can start from. A worker starts a sandbox from each one and records what is installed. Planning is shown that, picks the image that fits the work, and the agents are told what their image has. Changes here are saved at once.',
+	image_default: 'Default',
+	image_probing: 'Probing…',
+	image_probing_hint:
+		'A worker is starting a sandbox from it to see what is installed.',
+	image_failed: 'Probe failed',
+	image_off:
+		'Not probed: set up where sandboxes run first, with its key. Until then what it has is not known.',
+	image_make_default: 'Make default',
+	image_probe: 'Probe again',
+	image_remove: 'Remove',
+	image_add: 'Add image',
+	image_add_label: 'Image to add',
+	image_placeholder: 'python:3.13-slim',
+	image_add_hint:
+		'A public image reference. The default is what a sandbox starts from when the plan picks none. Probe again after an image’s tag is rebuilt. Removing an image moves work that picked it to the default.',
 	at_once: 'How many at once',
 	at_once_description:
 		'Caps that keep the host from being overloaded and one tenant from taking every slot.',

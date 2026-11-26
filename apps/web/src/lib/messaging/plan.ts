@@ -82,6 +82,8 @@ export const plan_copy = {
 		NonNullable<NeedState['missing']>,
 		(need: NeedState) => string
 	>,
+	sandbox_image:
+		'The sandbox starts from this image, picked for what the work uses.',
 	unsupported: 'Not supported yet',
 	part: (part: string) => part_labels.get(part) ?? part,
 } as const;

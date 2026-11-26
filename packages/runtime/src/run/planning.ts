@@ -7,8 +7,10 @@ import {
 } from '@werkerai/domain';
 import {
 	adapter_tools,
+	images_brief,
 	plan_readiness,
 	run_tools,
+	type OfferedImage,
 } from '@werkerai/rules';
 import { sandbox_keys } from '../sandbox/host.ts';
 import type { RuntimeConnection } from '../service-tools.ts';
@@ -23,10 +25,15 @@ const service_tool_names = new Set<string>(
 	service_adapters.flatMap(adapter_tools),
 );
 
-/** What step agents can do, from the run's tools, for the generator. */
+/**
+ * What step agents can do, from the run's tools, for the generator.
+ * `images` is the images its sandbox can start from, each with what
+ * a probe found installed.
+ */
 export function step_abilities(
 	tools: readonly string[],
 	sandbox: InstanceSettings | null,
+	images: readonly OfferedImage[] = [],
 ) {
 	const lines = [
 		'- Reason, and run JavaScript with the codemode tool (QuickJS: no files, no network on its own).',
@@ -60,7 +67,13 @@ export function step_abilities(
 		}
 
 		lines.push(
-			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (image ${sandbox.sandbox_image}; ${network}). Files under /work persist for the whole run and are shared by all steps.`,
+			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (${network}). Files under /work persist for the whole run and are shared by all steps.`,
+		);
+
+		// Without a list the image is still named, as it always was.
+		lines.push(
+			images_brief(images) ||
+				`  The sandbox starts from the image ${sandbox.sandbox_image}.`,
 		);
 	} else {
 		lines.push(
@@ -74,13 +87,15 @@ export function step_abilities(
 /**
  * What the generator plans against in this run. `given` is the
  * capability and service tools the run has; `sandbox` is the
- * instance's settings when the run has a sandbox, else null.
+ * instance's settings when the run has a sandbox, else null, and
+ * `images` the images that sandbox can start from.
  */
 export function run_planning(
 	time_zone: string | null,
 	services: readonly RuntimeConnection[],
 	given: readonly string[],
 	sandbox: InstanceSettings | null,
+	images: readonly OfferedImage[] = [],
 ): Planning {
 	// The tenant's service connections as a plan names them, each
 	// with the registry service it was made from.
@@ -116,5 +131,10 @@ export function run_planning(
 			connections,
 		});
 
-	return { time_zone, connections, readiness };
+	return {
+		time_zone,
+		connections,
+		readiness,
+		images: sandbox ? images : [],
+	};
 }

@@ -11,11 +11,18 @@ import {
 	record_audit_event,
 	record_sandbox_host_check,
 	run_is_live,
+	sandbox_image_probe_running,
 	type Db,
 	type InstanceSettings,
 } from '@werkerai/db';
 import type { InstanceSettingsView } from '@werkerai/domain';
 import { log } from '../run/events.ts';
+
+/**
+ * The tenant a probe's sandbox is labelled with: no tenant has this
+ * ID, which is how the sweep tells a probe's sandbox from a run's.
+ */
+export const probe_tenant_id = '00000000-0000-0000-0000-000000000000';
 
 /** Whether sandboxes of the instance's adapter can be given keys. */
 export const sandbox_keys = (settings: InstanceSettings) =>
@@ -54,7 +61,8 @@ export async function sandbox_target(
 /**
  * Removes sandboxes (and their grants) whose run is finished or gone:
  * ones a failed delete or a lost worker left behind. Runs that are
- * queued, running or waiting for input keep theirs.
+ * queued, running or waiting for input keep theirs, and so does an
+ * image probe that is running.
  */
 export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 	try {
@@ -71,6 +79,18 @@ export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 		const { sandboxes } = await adapter.list(host);
 
 		for (const left of sandboxes) {
+			// An image probe's sandbox belongs to no run or tenant: it is
+			// left while a probe is running, and removed without an audit
+			// event when a lost worker left it behind.
+			if (left.tenant_id === probe_tenant_id) {
+				if (!(await sandbox_image_probe_running(db))) {
+					await adapter.remove(host, left.run_id);
+					log(left.run_id, 'swept a leftover image probe sandbox');
+				}
+
+				continue;
+			}
+
 			if (await run_is_live(db, left.tenant_id, left.run_id))
 				continue;
 			await adapter.remove(host, left.run_id);

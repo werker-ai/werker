@@ -39,6 +39,8 @@ export const factories_copy = {
 	lead_tools_hint:
 		'A lead coordinates; it usually needs no tools of its own.',
 	no_tools: 'No tools',
+	sandbox_image_hint:
+		'The image this member’s sandbox starts from, picked when the team was set up from its brief.',
 	name_required: 'Give the factory a name.',
 	model_required: 'Choose a model.',
 	new_factory: 'New factory',
