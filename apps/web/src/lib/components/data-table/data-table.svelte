@@ -7,10 +7,12 @@
 	import { table_copy } from '#lib/messaging.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import { list_page_sizes } from '@werkerai/domain';
+	import { list_page_sizes, type ListQuery } from '@werkerai/domain';
 	import type { Snippet } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import ColumnFilter from './column-filter.svelte';
 	import ConfirmAction from './confirm-action.svelte';
 	import ContextItems from './context-items.svelte';
@@ -39,6 +41,8 @@
 		bulk_actions,
 		row_label,
 		empty,
+		detail,
+		filters,
 		remote,
 	}: {
 		rows: Row[];
@@ -66,6 +70,16 @@
 		/** Shown in the body when there are no rows at all. */
 		empty?: Snippet;
 		/**
+		 * What a row holds, shown under it when its first cell's button
+		 * opens it. Rows get that button when this is set.
+		 */
+		detail?: Snippet<[Row]>;
+		/**
+		 * Filter values chosen to start with, per column key, for a table
+		 * given every row. Clearing the filters shows the rest.
+		 */
+		filters?: ListQuery['filters'];
+		/**
 		 * For a list too long to load whole: `rows` is one page, and the
 		 * server searches, filters and sorts, so a search finds rows on
 		 * any page. The page holds the query and reads again when the
@@ -76,7 +90,12 @@
 	} = $props();
 
 	// Search, filters, order and page, and the rows they leave to show.
-	const list = new TableQuery(() => ({ rows, columns, remote }));
+	const list = new TableQuery(() => ({
+		rows,
+		columns,
+		remote,
+		filters,
+	}));
 
 	const selection = new RowSelection((row: Row) => key(row));
 
@@ -92,6 +111,22 @@
 	// Right-clicking one of several selected rows acts on all of them.
 	const menu_for = (row: Row, menu: RowAction[]) =>
 		chosen.length > 1 && selection.has(row) ? chosen_actions : menu;
+
+	// Rows whose detail is open, by key.
+	const opened = new SvelteSet<string>();
+
+	const toggle_detail = (row: Row) => {
+		const id = key(row);
+
+		if (!opened.delete(id)) opened.add(id);
+	};
+
+	const column_count = $derived(
+		columns.length +
+			(row_actions ? 1 : 0) +
+			(bulk_actions ? 1 : 0) +
+			(detail ? 1 : 0),
+	);
 
 	let confirming = $state<RowAction>();
 
@@ -175,6 +210,11 @@
 					/>
 				</Table.Head>
 			{/if}
+			{#if detail}
+				<Table.Head class="w-8 pr-0">
+					<span class="sr-only">{table_copy.details}</span>
+				</Table.Head>
+			{/if}
 			{#each columns as column (column.key)}
 				{@const direction =
 					list.query.sort?.key === column.key
@@ -237,9 +277,7 @@
 		{:else}
 			<Table.Row>
 				<Table.Cell
-					colspan={columns.length +
-						(row_actions ? 1 : 0) +
-						(bulk_actions ? 1 : 0)}
+					colspan={column_count}
 					class="py-6 text-center text-muted-foreground"
 				>
 					{#if !list.all && empty}
@@ -283,6 +321,28 @@
 				/>
 			</Table.Cell>
 		{/if}
+		{#if detail}
+			<Table.Cell class="w-8 pr-0">
+				<Button
+					variant="ghost"
+					size="icon"
+					class="size-7"
+					aria-expanded={opened.has(key(row))}
+					aria-label={table_copy.show_details(
+						row_label?.(row) ?? 'row',
+					)}
+					onclick={() => toggle_detail(row)}
+				>
+					<ChevronRightIcon
+						aria-hidden="true"
+						class={[
+							'transition-transform',
+							opened.has(key(row)) && 'rotate-90',
+						]}
+					/>
+				</Button>
+			</Table.Cell>
+		{/if}
 		{#each columns as column (column.key)}
 			<Table.Cell class={[column.class, column.cell_class]}>
 				{#if column.text}
@@ -302,6 +362,16 @@
 			</Table.Cell>
 		{/if}
 	</Table.Row>
+	{#if detail && opened.has(key(row))}
+		<Table.Row class="bg-muted/30 hover:bg-muted/30">
+			<Table.Cell
+				colspan={column_count}
+				class="p-4 whitespace-normal"
+			>
+				{@render detail(row)}
+			</Table.Cell>
+		</Table.Row>
+	{/if}
 {/snippet}
 
 <ConfirmAction bind:confirming />

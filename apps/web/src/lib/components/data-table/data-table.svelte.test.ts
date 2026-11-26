@@ -91,3 +91,27 @@ test('a table paged by the server shows its rows as given and asks for what chan
 		}),
 	);
 });
+
+test('a row with detail opens and closes it from its button', async () => {
+	await render(DataTable, { rows: jobs(2), with_detail: true });
+
+	const button = page.getByRole('button', {
+		name: 'Show what Job 2 holds',
+	});
+
+	await expect
+		.element(button)
+		.toHaveAttribute('aria-expanded', 'false');
+	await expect
+		.element(page.getByText('Job 2 is open'))
+		.not.toBeInTheDocument();
+	await button.click();
+	await expect.element(page.getByText('Job 2 is open')).toBeVisible();
+	await expect
+		.element(page.getByText('Job 1 is closed'))
+		.not.toBeInTheDocument();
+	await button.click();
+	await expect
+		.element(page.getByText('Job 2 is open'))
+		.not.toBeInTheDocument();
+});

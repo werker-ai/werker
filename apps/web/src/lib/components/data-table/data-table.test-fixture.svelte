@@ -8,8 +8,11 @@
 	let {
 		rows,
 		remote,
+		with_detail = false,
 	}: {
 		rows: Job[];
+		/** Rows open to show their state. */
+		with_detail?: boolean;
 		remote?: {
 			query: ListQuery;
 			page: number;
@@ -44,4 +47,10 @@
 	label="Jobs"
 	noun="jobs"
 	{remote}
+	row_label={(job) => job.name}
+	detail={with_detail ? detail : undefined}
 />
+
+{#snippet detail(job: Job)}
+	<p>{job.name} is {job.state}</p>
+{/snippet}

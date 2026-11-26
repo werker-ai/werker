@@ -29,6 +29,8 @@ type Given<Row> = {
 	rows: Row[];
 	columns: Column<Row>[];
 	remote?: RemoteList;
+	/** Filters chosen to start with, when the table holds the query. */
+	filters?: ListQuery['filters'];
 };
 
 /**
@@ -51,6 +53,7 @@ export class TableQuery<Row> {
 
 	constructor(given: () => Given<Row>) {
 		this.#given = given;
+		this.#local = { ...first_page, filters: given().filters ?? {} };
 	}
 
 	query = $derived.by(

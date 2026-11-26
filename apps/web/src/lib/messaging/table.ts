@@ -9,6 +9,8 @@ export const table_copy = {
 	select_all: (noun: string) => `Select all shown ${noun}`,
 	select: (row: string) => `Select ${row}`,
 	actions: 'Actions',
+	details: 'Details',
+	show_details: (row: string) => `Show what ${row} holds`,
 	more_actions: 'More actions',
 	no_match: (noun: string) => `No ${noun} match.`,
 	chosen: 'chosen',
