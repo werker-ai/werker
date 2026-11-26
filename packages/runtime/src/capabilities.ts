@@ -97,7 +97,7 @@ function shell_tool(
 	return define_tool({
 		name: 'shell',
 		description:
-			"shell@1: run a shell command (sh -c) in this run's own sandbox, a Linux container with operator-configured network access. Files persist between calls for the whole run; the working directory is /work. Not every command exists in every image: check with `command -v` before relying on one, and for HTTP fall back to node's fetch or wget when curl is missing. Resolves to { stdout, stderr, exit_code }; a non-zero exit_code is a result, not an error.",
+			"shell@1: run a shell command (sh -c) in this run's own sandbox, a Linux container with operator-configured network access. Files persist between calls for the whole run; the working directory is /work. Not every command exists in every image: check with `command -v` before relying on one, and for HTTP fall back to node's fetch or wget when curl is missing. Write a command of several lines, or one with quotes or backslashes, as a String.raw template literal so that nothing in it needs escaping: tools.shell({ command: String.raw`...` }); inside it only a backtick or a dollar sign followed by an opening brace still needs care. A script that fails with a SyntaxError ran nothing: correct the script and run it again. Resolves to { stdout, stderr, exit_code }; a non-zero exit_code is a result, not an error.",
 		parameters: obj({ command: str() }),
 		structuredOutputSchema: obj({
 			stdout: str(),
