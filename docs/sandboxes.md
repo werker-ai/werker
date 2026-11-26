@@ -280,9 +280,14 @@ itself, driven by a script, on image `node:22-alpine` with network
   then enter a Docker ID and a personal access token made with "Allow
   Cloud Sandboxes access". The two are sealed together as
   `<Docker ID>:<token>` in `instance_settings.sandbox_key`.
-- **A key belongs to one provider:** changing the provider removes the
-  saved key (`update_instance_settings` in the schema), so one
-  provider's key is never sent to another.
+- **A key belongs to one provider** (changed 2026-11-26): each
+  provider's sealed key is kept in `sandbox_provider_keys`, so
+  switching back to a provider needs no key typed again.
+  `instance_settings.sandbox_key` is always the key of the provider
+  chosen now, or null (`update_instance_settings` in the schema), so
+  one provider's key is never sent to another. The app role cannot
+  read `sandbox_provider_keys`. Remove key removes only the chosen
+  provider's. Before this, changing the provider deleted the key.
 - **Signing in:** the worker exchanges the ID and token at
   `https://hub.docker.com/v2/auth/token` for an API token that lasts
   15 minutes, and renews it a minute before it ends. Each sandbox's

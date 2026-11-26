@@ -44,7 +44,7 @@ export const sandboxes_copy = {
 	key_save: 'Save key',
 	key_remove: 'Remove key',
 	key_after_provider:
-		'Save the change of provider before adding its key. Changing the provider removes the key saved for the last one.',
+		'Save the change of provider before adding its key. Each provider keeps its own key: switching back uses the one saved for it.',
 	daytona_key: 'Daytona API key',
 	docker_id: 'Docker ID',
 	docker_id_placeholder: 'your-docker-id',

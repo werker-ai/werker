@@ -200,8 +200,10 @@ CREATE TABLE instance_settings (
 	-- ssh://user@box, or a hosted provider's API URL. Null: runs have no
 	-- sandbox (no shell or files).
 	sandbox_host text CHECK (btrim(sandbox_host) <> ''),
-	-- The sandbox provider's API key, sealed to the install's public
-	-- key by the web app: only a worker (the master key) can open it.
+	-- The API key of the provider chosen now (`sandbox_adapter`), sealed
+	-- to the install's public key by the web app: only a worker (the
+	-- master key) can open it. Each provider's key is kept in
+	-- `sandbox_provider_keys`; this is the chosen one's, or null.
 	sandbox_key text CHECK (btrim(sandbox_key) <> ''),
 	-- Most sandboxes at once on the host; null for no limit. Counts
 	-- running runs, and waiting runs whose sandbox keeps running.
@@ -218,6 +220,18 @@ CREATE TABLE instance_settings (
 );
 INSERT INTO instance_settings DEFAULT VALUES;
 GRANT SELECT ON instance_settings TO werker_app;
+
+-- Each sandbox provider's API key, sealed like
+-- `instance_settings.sandbox_key`, kept when another provider is
+-- chosen so that switching back needs no key typed again. Only
+-- `update_instance_settings` reads and writes it: the app role has no
+-- access, and `instance_settings.sandbox_key` is always the key of
+-- the provider chosen now, or null when it has none.
+CREATE TABLE sandbox_provider_keys (
+	adapter text PRIMARY KEY
+		CHECK (adapter IN ('docker-gvisor', 'daytona', 'docker-cloud')),
+	sandbox_key text NOT NULL CHECK (btrim(sandbox_key) <> '')
+);
 
 -- Operator-set cap on how many runs a tenant may have running at once,
 -- across all workers. Written by the owner role (`pnpm db:tenant-limit`);
@@ -364,11 +378,29 @@ GRANT EXECUTE ON FUNCTION tenant_id_by_name(text) TO werker_app;
 -- instance admin; workers record the sandbox host check through the
 -- next. Keys absent from `change` keep their value; null clears.
 -- Changing the adapter or the sealed key makes the last host check
--- stale, so workers check again.
+-- stale, so workers check again. A key in `change` is the key of the
+-- provider chosen by the same change, else of the one chosen now.
 CREATE FUNCTION update_instance_settings(change jsonb)
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+	chosen text;
 BEGIN
+	SELECT COALESCE(change->>'sandbox_adapter', sandbox_adapter)
+	INTO chosen FROM instance_settings;
+
+	-- Each provider keeps its own key; null removes the chosen one's.
+	IF change ? 'sandbox_key' THEN
+		IF change->>'sandbox_key' IS NULL THEN
+			DELETE FROM sandbox_provider_keys WHERE adapter = chosen;
+		ELSE
+			INSERT INTO sandbox_provider_keys (adapter, sandbox_key)
+			VALUES (chosen, change->>'sandbox_key')
+			ON CONFLICT (adapter)
+			DO UPDATE SET sandbox_key = EXCLUDED.sandbox_key;
+		END IF;
+	END IF;
+
 	-- The default image is always one of the listed images.
 	IF change ? 'sandbox_image' THEN
 		INSERT INTO sandbox_images (image)
@@ -402,13 +434,13 @@ BEGIN
 			ELSE sandbox_allowed_hosts END,
 		sandbox_adapter = CASE WHEN change ? 'sandbox_adapter'
 			THEN change->>'sandbox_adapter' ELSE sandbox_adapter END,
-		-- A key belongs to one provider: changing the provider removes
-		-- it, so it is never sent to another provider.
-		sandbox_key = CASE
-			WHEN change ? 'sandbox_key' THEN change->>'sandbox_key'
-			WHEN change ? 'sandbox_adapter'
-				AND change->>'sandbox_adapter' <> sandbox_adapter
-			THEN NULL ELSE sandbox_key END,
+		-- A key belongs to one provider and is never sent to another:
+		-- the key in use is always the one saved for the provider
+		-- chosen, or none.
+		sandbox_key = (
+			SELECT k.sandbox_key FROM sandbox_provider_keys k
+			WHERE k.adapter = chosen
+		),
 		sandbox_host = CASE WHEN change ? 'sandbox_host'
 			THEN change->>'sandbox_host' ELSE sandbox_host END,
 		sandbox_max_running = CASE WHEN change ? 'sandbox_max_running'

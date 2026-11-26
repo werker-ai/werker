@@ -33,7 +33,7 @@ function database_url(url: string, database: string) {
 }
 
 integration(
-	'a sandbox key is kept through other changes and removed when the provider changes',
+	'each sandbox provider keeps its own key, and only the chosen one’s is used',
 	async () => {
 		const name = `instance_settings_${randomUUID().replaceAll('-', '')}`;
 
@@ -82,12 +82,42 @@ integration(
 				sandbox_key_set: false,
 			});
 
+			// It gets a key of its own.
+			await update_instance_settings(db, {
+				sandbox_key: 'docker-key',
+			});
+			expect(await read_sandbox_key(db)).toBe('docker-key');
+
+			// Switching back uses the key saved for that provider.
+			await update_instance_settings(db, {
+				sandbox_adapter: 'daytona',
+				sandbox_host: 'https://app.daytona.io/api',
+			});
+			expect(await read_sandbox_key(db)).toBe('sealed-key');
+			expect((await read_instance_settings(db)).sandbox_key_set).toBe(
+				true,
+			);
+
 			// A key saved with the change of provider is the new one's.
 			await update_instance_settings(db, {
 				sandbox_adapter: 'daytona',
 				sandbox_key: 'daytona-key',
 			});
 			expect(await read_sandbox_key(db)).toBe('daytona-key');
+
+			// Removing a key removes only the chosen provider's.
+			await update_instance_settings(db, { sandbox_key: null });
+			expect(await read_sandbox_key(db)).toBeNull();
+			await update_instance_settings(db, {
+				sandbox_adapter: 'docker-cloud',
+				sandbox_host: 'https://connect.docker.com/sandboxes',
+			});
+			expect(await read_sandbox_key(db)).toBe('docker-key');
+
+			// The app role cannot read the keys of the other providers.
+			await expect(
+				db.query('SELECT * FROM sandbox_provider_keys'),
+			).rejects.toThrow(/permission denied/);
 
 			await expect(
 				update_instance_settings(db, {
