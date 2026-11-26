@@ -2,8 +2,6 @@
 <script lang="ts">
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import CodeView from '#lib/components/observability/code-view.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		clock,
@@ -13,6 +11,8 @@
 		tool_label,
 	} from '#lib/observability-format.js';
 	import type { TimelineSpan } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Sheet from '@werkerai/ui/sheet';
 
 	let {
 		span,

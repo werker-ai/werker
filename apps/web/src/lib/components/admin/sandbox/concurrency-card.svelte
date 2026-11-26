@@ -3,16 +3,16 @@
 		checked_current,
 		type SandboxDraft,
 	} from '#lib/components/admin/sandbox/draft.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import { sandboxes_that_fit } from '#lib/sandbox-sizing.js';
 	import {
 		sandbox_api_urls,
 		type InstanceSettingsView,
 	} from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import { Switch } from '@werkerai/ui/switch';
 
 	/** How much runs at once: sandboxes, runs per worker and per tenant. */
 	let {

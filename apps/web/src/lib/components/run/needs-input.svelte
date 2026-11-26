@@ -1,13 +1,13 @@
 <script lang="ts">
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { plan_copy, runs_copy } from '#lib/messaging.js';
 	import { answer_run } from '#lib/runs.remote.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import type { NeedState } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import { Textarea } from '@werkerai/ui/textarea';
 
 	type Props = {
 		run_id: string;

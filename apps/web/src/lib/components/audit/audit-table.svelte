@@ -4,8 +4,6 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { audit_copy } from '#lib/messaging.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
@@ -15,6 +13,8 @@
 		ListOption,
 		ListQuery,
 	} from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Empty from '@werkerai/ui/empty';
 
 	let {
 		events,

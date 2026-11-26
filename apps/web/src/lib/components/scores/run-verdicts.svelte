@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { scores_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 	import type { RunScore } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Card from '@werkerai/ui/card';
 
 	/** A run's verdicts: each score's answer, the judge's reason and who judged. */
 	let { scores }: { scores: readonly RunScore[] } = $props();

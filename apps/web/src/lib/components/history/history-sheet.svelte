@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { history_copy as copy } from '#lib/messaging.js';
 	import HistoryIcon from '@lucide/svelte/icons/history';
 	import type { VersionedType } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Sheet from '@werkerai/ui/sheet';
 	import HistoryEntries from './history-entries.svelte';
 
 	/**

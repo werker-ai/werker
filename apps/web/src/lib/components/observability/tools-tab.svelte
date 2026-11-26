@@ -1,8 +1,5 @@
 <!-- Ported from my-pi's pi-observability (views/session/tools-tab.svelte). Werker records no progress updates, so the Updates column is left out; a row opens its span in the trace. -->
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		clock,
@@ -12,6 +9,9 @@
 	import ArrowDownWideNarrowIcon from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import type { ToolSpanRow } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Table from '@werkerai/ui/table';
+	import * as ToggleGroup from '@werkerai/ui/toggle-group';
 
 	let {
 		tools,

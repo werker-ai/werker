@@ -1,13 +1,13 @@
 <script lang="ts">
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { parse_time } from '#lib/duration.js';
 	import { history_copy as copy } from '#lib/messaging.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import type { HistoryEntry } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import * as AlertDialog from '@werkerai/ui/alert-dialog';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Collapsible from '@werkerai/ui/collapsible';
 	import VersionChanges from './version-changes.svelte';
 
 	/**

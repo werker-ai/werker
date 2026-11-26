@@ -13,11 +13,6 @@
 	import ColumnFilter from '#lib/components/data-table/column-filter.svelte';
 	import ConfirmAction from '#lib/components/data-table/confirm-action.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Command from '#lib/components/ui/command/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import {
 		service_catalog,
 		words_filter,
@@ -37,6 +32,11 @@
 		ConnectionCheck,
 		ConnectionSummary,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Command from '@werkerai/ui/command';
+	import * as Empty from '@werkerai/ui/empty';
+	import { Input } from '@werkerai/ui/input';
 	import { toast } from 'svelte-sonner';
 
 	/**

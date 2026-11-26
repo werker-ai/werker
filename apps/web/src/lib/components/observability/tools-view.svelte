@@ -4,7 +4,6 @@
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import ToolLatencyChart from '#lib/components/observability/tool-latency-chart.svelte';
 	import ToolsTable from '#lib/components/observability/tools-table.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -16,6 +15,7 @@
 		get_overview,
 	} from '#lib/observability.remote.js';
 	import type { ObservabilityRange } from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
 
 	let {
 		range,

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { factory_detail_copy } from '#lib/messaging.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import type { FactoryThread } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Empty from '@werkerai/ui/empty';
 
 	let {
 		factory_id,

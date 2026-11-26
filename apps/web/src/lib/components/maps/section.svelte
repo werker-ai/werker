@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { is_planned } from '#lib/maps/stage-facts.js';
 	import type {
 		MapKind,
@@ -10,6 +8,8 @@
 	} from '#lib/maps/types.js';
 	import { maps_copy } from '#lib/messaging.js';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import MapCanvas from './canvas.svelte';

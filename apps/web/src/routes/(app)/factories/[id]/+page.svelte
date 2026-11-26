@@ -6,8 +6,6 @@
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import FactoryWork from '#lib/components/metrics/factory-work.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import {
 		create_factory_thread,
 		get_factory,
@@ -22,6 +20,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import { Button } from '@werkerai/ui/button';
+	import * as Sheet from '@werkerai/ui/sheet';
 	import { fromStore } from 'svelte/store';
 	import { factory_activity } from './activity.js';
 

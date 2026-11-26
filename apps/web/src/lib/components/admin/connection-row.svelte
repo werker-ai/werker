@@ -7,8 +7,6 @@
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
 	import RowMenu from '#lib/components/data-table/row-menu.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ServiceEntry } from '#lib/connection-catalog.js';
 	import {
 		admin_copy,
@@ -23,6 +21,8 @@
 		ConnectionCheck,
 		ConnectionSummary,
 	} from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 
 	/**
 	 * One connection in the list: its status, summary, latest test

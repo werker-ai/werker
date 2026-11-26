@@ -5,8 +5,6 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { product, workflows_copy } from '#lib/messaging.js';
 	import {
 		create_workflow,
@@ -20,6 +18,8 @@
 		type ListQuery,
 		type WorkflowSummary,
 	} from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Empty from '@werkerai/ui/empty';
 
 	// One page at a time: the database searches and sorts, so a search
 	// finds a workflow on any page.

@@ -1,7 +1,5 @@
 <!-- Ported from my-pi's pi-observability (components/sessions-table.svelte); a session there is a run here. -->
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import {
 		app_copy,
 		observability_copy as copy,
@@ -14,6 +12,8 @@
 	} from '#lib/observability-format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import type { RunStats } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Table from '@werkerai/ui/table';
 
 	let {
 		runs,

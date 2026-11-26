@@ -2,8 +2,6 @@
 	import MessageComposer from '#lib/components/factory/message-composer.svelte';
 	import ThreadMessages from '#lib/components/factory/thread-messages.svelte';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		archive_factory_thread,
 		get_factory,
@@ -15,6 +13,8 @@
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import type { FactoryTurn } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 	import { fromStore } from 'svelte/store';
 
 	let archiving = $state(false);

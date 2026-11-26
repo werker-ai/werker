@@ -1,7 +1,5 @@
 <script lang="ts">
 	import Markdown from '#lib/components/markdown/markdown.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import BotIcon from '@lucide/svelte/icons/bot';
@@ -11,6 +9,8 @@
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
+	import { Button } from '@werkerai/ui/button';
+	import * as Empty from '@werkerai/ui/empty';
 
 	interface Message {
 		id: string;

@@ -1,6 +1,6 @@
 <!-- Ported from my-pi's pi-observability (components/stat-tile.svelte). -->
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Card from '@werkerai/ui/card';
 	import type { Snippet } from 'svelte';
 
 	let {

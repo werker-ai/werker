@@ -5,14 +5,6 @@
 		switch_adapter,
 		type SandboxDraft,
 	} from '#lib/components/admin/sandbox/draft.js';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CloudIcon from '@lucide/svelte/icons/cloud';
@@ -24,6 +16,14 @@
 		type InstanceSettingsView,
 		type SandboxAdapterName,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import { Switch } from '@werkerai/ui/switch';
+	import * as ToggleGroup from '@werkerai/ui/toggle-group';
 
 	/**
 	 * Where sandboxes run: the provider, its address or key, and what

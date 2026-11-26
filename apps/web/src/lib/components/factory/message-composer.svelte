@@ -1,7 +1,5 @@
 <script lang="ts">
 	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import {
 		mentioned_members,
 		with_new_mentions,
@@ -9,6 +7,8 @@
 	import { factory_threads_copy } from '#lib/messaging.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import { Button } from '@werkerai/ui/button';
+	import { Textarea } from '@werkerai/ui/textarea';
 	import { tick, untrack } from 'svelte';
 
 	let {

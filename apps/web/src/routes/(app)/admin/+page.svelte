@@ -23,9 +23,6 @@
 	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		admin_copy,
 		analytics_copy,
@@ -41,6 +38,9 @@
 	import ShieldIcon from '@lucide/svelte/icons/shield';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Card from '@werkerai/ui/card';
+	import * as Tabs from '@werkerai/ui/tabs';
 
 	let { data } = $props();
 

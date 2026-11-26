@@ -351,7 +351,10 @@ await test('skips the naming check only in vendored directories', (context) => {
 	const source = 'export const camelCase = 1;';
 
 	const root = fixture(context, {
-		'apps/web/src/lib/components/ui/button/index.ts': source,
+		'packages/ui/package.json': JSON.stringify({
+			name: '@werkerai/ui',
+		}),
+		'packages/ui/src/components/ui/button/index.ts': source,
 		'apps/web/src/lib/owned.ts': source,
 	});
 

@@ -10,9 +10,6 @@
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
 	import {
@@ -44,6 +41,9 @@
 		type ListQuery,
 		type RunSummary,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Empty from '@werkerai/ui/empty';
 	import { onMount } from 'svelte';
 
 	// One page at a time: the database searches, filters and sorts, so

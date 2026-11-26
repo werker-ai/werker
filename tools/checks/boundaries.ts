@@ -27,7 +27,7 @@ import {
 import {
 	effect_lines,
 	no_effect_message,
-	runes_scope,
+	in_runes_scope,
 } from './runes.ts';
 import {
 	oversized,
@@ -340,7 +340,7 @@ export function inspect_boundaries(
 				owned.push(relative(root, file));
 			}
 
-			if (relative(root, file).startsWith(runes_scope)) {
+			if (in_runes_scope(relative(root, file))) {
 				for (const line of effect_lines(file, text)) {
 					report(line, no_effect_message);
 				}

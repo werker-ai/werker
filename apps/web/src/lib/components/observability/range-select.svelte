@@ -1,12 +1,12 @@
 <!-- Ported from my-pi's pi-observability (components/range-select.svelte). -->
 <script lang="ts">
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import {
 		observability_ranges,
 		type ObservabilityRange,
 	} from '@werkerai/domain';
+	import * as Select from '@werkerai/ui/select';
 
 	let { value = $bindable() }: { value: ObservabilityRange } =
 		$props();

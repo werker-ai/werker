@@ -13,11 +13,11 @@
 	import SandboxLimitsCard from '#lib/components/admin/sandbox/limits-card.svelte';
 	import SandboxNetworkCard from '#lib/components/admin/sandbox/network-card.svelte';
 	import SandboxProviderCard from '#lib/components/admin/sandbox/provider-card.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import type { InstanceSettingsView } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
 
 	type Props = {
 		settings: InstanceSettingsView;

@@ -1,8 +1,5 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import {
 		factories_copy,
 		factory_starters_copy,
@@ -12,6 +9,9 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { FactoryPreset, RunModel } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Popover from '@werkerai/ui/popover';
+	import * as Select from '@werkerai/ui/select';
 
 	const tool_names = ['shell', 'classify'] as const;
 

@@ -6,7 +6,6 @@
 	import ToolsView from '#lib/components/observability/tools-view.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import ScoresView from '#lib/components/scores/view.svelte';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		observability_copy as copy,
 		product,
@@ -18,6 +17,7 @@
 		observability_ranges,
 		type ObservabilityRange,
 	} from '@werkerai/domain';
+	import * as Tabs from '@werkerai/ui/tabs';
 
 	const tabs = [
 		'overview',

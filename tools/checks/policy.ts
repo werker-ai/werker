@@ -54,9 +54,17 @@ export const workspace_policy = {
 		],
 	},
 
+	// The theme, the logo and the shadcn-svelte primitives every web
+	// app is built from. No Werker dependencies: it is only UI.
+	'@werkerai/ui': { workspaces: [] },
+
 	// Apps stay thin: they call use cases, or start the runtime.
 	'@werkerai/web': {
-		workspaces: ['@werkerai/core', '@werkerai/domain'],
+		workspaces: [
+			'@werkerai/core',
+			'@werkerai/domain',
+			'@werkerai/ui',
+		],
 	},
 	'@werkerai/worker': {
 		workspaces: [
@@ -113,9 +121,9 @@ export const external_owners: readonly {
  */
 export const vendored_paths: readonly string[] = [
 	// UI primitives copied from shadcn-svelte
-	'apps/web/src/lib/components/ui/',
-	'apps/web/src/lib/hooks/',
-	'apps/web/src/lib/highlighter.ts',
+	'packages/ui/src/components/ui/',
+	'packages/ui/src/hooks/',
+	'packages/ui/src/highlighter.ts',
 	// Oxlint rules copied from github.com/dmmulroy/anti-slop
 	'tools/oxlint/anti-slop/',
 ];

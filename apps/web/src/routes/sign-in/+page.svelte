@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { sign_in_schema } from '#lib/auth-schemas.js';
 	import { sign_in } from '#lib/auth.remote.js';
-	import Logo from '#lib/components/logo.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { product, sign_in_copy } from '#lib/messaging.js';
 	import { page } from '$app/state';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import Logo from '@werkerai/ui/logo';
 
 	// The same valibot schema the server uses, run in the browser first.
 	const sign_in_form = sign_in.preflight(sign_in_schema);

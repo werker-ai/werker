@@ -12,18 +12,18 @@ result and is the only one that takes the accent colour.
 
 - Geometry, in a 48 by 48 box: nodes at (6,12), (16,36), (24,18),
   (32,36) and (42,12); node radius 5.5; line width 4.5 with round
-  joins and caps. Source: `apps/web/src/lib/components/logo.svelte`.
+  joins and caps. Source: `packages/ui/src/components/logo.svelte`.
 - Wordmark: "werker", lowercase, weight 600, -5% tracking. The logo
-  sheet specifies Space Grotesk. Only the public page at `/`
-  (`apps/web/src/routes/+page.svelte`) loads it, as the `font-display`
-  token, for its wordmark and headings; everywhere else the wordmark
-  is set in the app's own sans font.
+  sheet specifies Space Grotesk. Only the public site (`apps/site`)
+  loads it, as the `font-display` token, for its wordmark and
+  headings; everywhere else the wordmark is set in the app's own sans
+  font.
 - On a light ground the mark is one ink with no accent node (the logo
   sheet's rule), unless it sits on a graphite tile.
 
 ## Logo colours
 
-Tokens in `apps/web/src/routes/layout.css`, used only by the logo:
+Tokens in `packages/ui/src/theme.css`, used only by the logo:
 
 | Token            | Value     | Use                      |
 | ---------------- | --------- | ------------------------ |
@@ -82,10 +82,10 @@ At 20px, 3, 5 and 9 stay legible; 2, 6, 8 and 10 do not.
 
 ## Theme colours
 
-Tokens are in `apps/web/src/routes/layout.css` (`:root` for light,
-`.dark` for dark). Light mode pairs paper (#f4f5ee) with forest ink
-(#19231f); dark mode uses graphite (#101614) with the logo's citron
-for primary actions. The sidebar follows the theme: sage (#e6eadd) in
-light mode, near-black green (#101814) in dark. The page content sits
-in a rounded panel framed by the sidebar colour. Status and chart
-colours keep their existing meanings.
+Tokens are in `packages/ui/src/theme.css` (`:root` for light, `.dark`
+for dark). Light mode pairs paper (#f4f5ee) with forest ink (#19231f);
+dark mode uses graphite (#101614) with the logo's citron for primary
+actions. The sidebar follows the theme: sage (#e6eadd) in light mode,
+near-black green (#101814) in dark. The page content sits in a rounded
+panel framed by the sidebar colour. Status and chart colours keep
+their existing meanings.

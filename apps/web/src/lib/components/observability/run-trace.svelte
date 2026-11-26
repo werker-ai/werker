@@ -7,9 +7,6 @@
 	import TraceTab from '#lib/components/observability/trace-tab.svelte';
 	import TurnTimeChart from '#lib/components/observability/turn-time-chart.svelte';
 	import TurnsTab from '#lib/components/observability/turns-tab.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -19,6 +16,9 @@
 	} from '#lib/observability-format.js';
 	import { get_run_trace } from '#lib/observability.remote.js';
 	import type { RunDetail } from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
+	import * as Empty from '@werkerai/ui/empty';
+	import * as Tabs from '@werkerai/ui/tabs';
 
 	let {
 		run,

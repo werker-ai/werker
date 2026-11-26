@@ -2,13 +2,13 @@
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { run_title } from '#lib/run/feed.js';
 	import { afterNavigate } from '$app/navigation';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import type { RunSummary } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Popover from '@werkerai/ui/popover';
 
 	/**
 	 * In the header on every page: how many runs are in progress and

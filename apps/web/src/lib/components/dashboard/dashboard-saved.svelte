@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { saved_href } from '#lib/components/dashboard/dashboard-stats.js';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { parse_time } from '#lib/duration.js';
 	import { dashboard_copy } from '#lib/messaging.js';
 	import { rerun_run } from '#lib/runs.remote.js';
@@ -12,6 +10,8 @@
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import WorkflowIcon from '@lucide/svelte/icons/workflow';
 	import type { RunOverview } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
 	import { toast } from 'svelte-sonner';
 
 	/** Saved workflows and agents, each with its last run and Run again. */

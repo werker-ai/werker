@@ -23,7 +23,7 @@
 		"check:boundaries": "node tools/checks/run.ts",
 		"check:sizes:lower": "node tools/checks/run.ts --lower-sizes && vp fmt tools/checks/size-baseline.json",
 		"format": "vp check --fix",
-		"test:unit": "pnpm test:boundaries && pnpm test:deploy && pnpm test:packages && pnpm --filter @werkerai/web test:unit",
+		"test:unit": "pnpm test:boundaries && pnpm test:deploy && pnpm test:packages && pnpm --filter @werkerai/web --filter @werkerai/ui test:unit",
 		"test:deploy": "node --test deploy/*.test.ts",
 		"test:boundaries": "node --test tools/checks/*.test.ts",
 		"test:packages": "vp test run",

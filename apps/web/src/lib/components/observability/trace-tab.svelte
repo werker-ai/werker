@@ -2,10 +2,6 @@
 <script lang="ts">
 	import SpanSheet from '#lib/components/observability/span-sheet.svelte';
 	import TraceSpanRow from '#lib/components/observability/trace-span-row.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
-	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { slide_open, trace_enter } from '#lib/motion.js';
 	import { clock, duration } from '#lib/observability-format.js';
@@ -21,6 +17,10 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import type { RunTimeline, TimelineSpan } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Collapsible from '@werkerai/ui/collapsible';
+	import { Toggle } from '@werkerai/ui/toggle';
 	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';

@@ -4,7 +4,6 @@
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { metrics_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -12,6 +11,7 @@
 		percent,
 	} from '#lib/observability-format.js';
 	import type { RoomMetrics } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
 
 	let {
 		factory_id,

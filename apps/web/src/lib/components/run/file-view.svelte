@@ -2,12 +2,12 @@
 	import CsvTable from '#lib/components/markdown/csv-table.svelte';
 	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import RunCode from '#lib/components/run/run-code.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { markdown_copy } from '#lib/messaging.js';
 	import { file_kind, format_bytes } from '#lib/run/files.js';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import FileIcon from '@lucide/svelte/icons/file';
 	import type { RunFile } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
 
 	type Props = {
 		run_id: string;

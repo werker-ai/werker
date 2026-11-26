@@ -6,11 +6,11 @@
 	} from '#lib/components/nav-items.js';
 	import NavUser from '#lib/components/nav-user.svelte';
 	import TenantSwitcher from '#lib/components/tenant-switcher.svelte';
-	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { app_copy, maps_copy, runs_copy } from '#lib/messaging.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Membership } from '@werkerai/domain';
+	import * as Sidebar from '@werkerai/ui/sidebar';
 
 	let {
 		email,

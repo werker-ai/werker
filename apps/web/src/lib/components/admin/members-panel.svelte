@@ -9,13 +9,6 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
@@ -24,6 +17,13 @@
 	import UserCogIcon from '@lucide/svelte/icons/user-cog';
 	import UserMinusIcon from '@lucide/svelte/icons/user-minus';
 	import type { Role, TenantMember } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Dialog from '@werkerai/ui/dialog';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import * as Select from '@werkerai/ui/select';
 	import { toast } from 'svelte-sonner';
 
 	type Props = {

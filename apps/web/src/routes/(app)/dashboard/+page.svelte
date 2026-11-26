@@ -7,15 +7,15 @@
 	} from '#lib/components/dashboard/dashboard-stats.js';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { dashboard_copy, product } from '#lib/messaging.js';
 	import { get_run_overview, watch_runs } from '#lib/runs.remote.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import TimerIcon from '@lucide/svelte/icons/timer';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Empty from '@werkerai/ui/empty';
 	import { onMount } from 'svelte';
 
 	// Counted in the database, so the numbers hold however many runs

@@ -5,7 +5,6 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { parse_time } from '#lib/duration.js';
 	import { files_copy, product } from '#lib/messaging.js';
 	import { run_title } from '#lib/run/feed.js';
@@ -20,6 +19,7 @@
 		type ListQuery,
 		type TenantFile,
 	} from '@werkerai/domain';
+	import * as Empty from '@werkerai/ui/empty';
 
 	// One page at a time: the database searches, filters and sorts, so
 	// a search finds a file on any page.

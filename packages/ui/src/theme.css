@@ -1,0 +1,212 @@
+/*
+ * The Werker theme: Tailwind, the colour tokens and the base styles
+ * every Werker app shares. An app's stylesheet starts with
+ * `@import '@werkerai/ui/theme.css';` and adds only what is its own.
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* Code-block syntax colours; .dark switches to the dark palette. */
+@import '@twinkleplop/theme-github';
+
+/* The primitives' classes: an app does not scan this package itself. */
+@source './components';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Every colour in the app is one of these tokens; components and
+ * charts name a token and never a colour value.
+ *
+ * - Surface and control tokens, used by the primitives in ./components/ui.
+ * - Status tokens: success (done, live), warning (waiting for the
+ *   user), info (in progress, selected in the builder).
+ * - chart-1 to chart-5: distinct series colours for charts whose
+ *   series have no status meaning, and the builder's agent tones.
+ */
+:root {
+	/* The logo's colours: the accent node, its graphite ground, its ink. */
+	--brand: #d7ff3a;
+	--brand-ground: #15171a;
+	--brand-ink: #eceef0;
+	--background: #f4f5ee;
+	--foreground: #19231f;
+	--card: #ffffff;
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: #334e1a;
+	--primary-foreground: #ffffff;
+	--secondary: #e5eadf;
+	--secondary-foreground: var(--foreground);
+	--muted: var(--secondary);
+	--muted-foreground: #506052;
+	--accent: #e0edc9;
+	--accent-foreground: #233a17;
+	--destructive: oklch(0.577 0.245 27.325);
+	--destructive-foreground: oklch(0.985 0 0);
+	--border: #ccd4c7;
+	--input: #899888;
+	--ring: #557629;
+	--success: oklch(0.596 0.145 163.225);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.666 0.179 58.318);
+	--warning-foreground: oklch(0.985 0 0);
+	--info: oklch(0.546 0.245 262.881);
+	--info-foreground: oklch(0.985 0 0);
+	--chart-1: oklch(0.546 0.245 262.881);
+	--chart-2: oklch(0.6 0.118 184.704);
+	--chart-3: oklch(0.666 0.179 58.318);
+	--chart-4: oklch(0.558 0.288 302.321);
+	--chart-5: oklch(0.586 0.253 17.585);
+	--radius: 0.75rem;
+	--sidebar: #e6eadd;
+	--sidebar-foreground: var(--foreground);
+	--sidebar-primary: var(--primary);
+	--sidebar-primary-foreground: var(--primary-foreground);
+	--sidebar-accent: #d3dcc4;
+	--sidebar-accent-foreground: #233a17;
+	--sidebar-border: var(--border);
+	--sidebar-ring: var(--ring);
+}
+
+.dark {
+	--background: #101614;
+	--foreground: #eaf2e9;
+	--card: #19221f;
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--primary: var(--brand);
+	--primary-foreground: var(--brand-ground);
+	--secondary: #29372f;
+	--secondary-foreground: var(--foreground);
+	--muted: var(--secondary);
+	--muted-foreground: #abb9a9;
+	--accent: #35472e;
+	--accent-foreground: #e1f5cb;
+	--destructive: oklch(0.704 0.191 22.216);
+	--destructive-foreground: oklch(0.985 0 0);
+	--border: #38463e;
+	--input: #748376;
+	--ring: #b5dc7b;
+	--success: oklch(0.696 0.17 162.48);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.769 0.188 70.08);
+	--warning-foreground: oklch(0.21 0.006 285.885);
+	--info: oklch(0.623 0.214 259.815);
+	--info-foreground: oklch(0.985 0 0);
+	--chart-1: oklch(0.623 0.214 259.815);
+	--chart-2: oklch(0.696 0.17 162.48);
+	--chart-3: oklch(0.769 0.188 70.08);
+	--chart-4: oklch(0.627 0.265 303.9);
+	--chart-5: oklch(0.645 0.246 16.439);
+	--sidebar: #101814;
+	--sidebar-foreground: #eef4e9;
+	--sidebar-primary: var(--brand);
+	--sidebar-primary-foreground: var(--brand-ground);
+	--sidebar-accent: #334336;
+	--sidebar-accent-foreground: #eefacb;
+	--sidebar-border: #344137;
+	--sidebar-ring: #b5dc7b;
+}
+
+@theme inline {
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	/* The logo sheet's face. Loaded only by the public site (apps/site). */
+	--font-display:
+		'Space Grotesk Variable', 'Inter', ui-sans-serif, system-ui,
+		sans-serif;
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-brand: var(--brand);
+	--color-brand-ground: var(--brand-ground);
+	--color-brand-ink: var(--brand-ink);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-info: var(--info);
+	--color-info-foreground: var(--info-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(
+		--sidebar-primary-foreground
+	);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+
+	/*
+	 * Smoother corners wherever a radius is set. Browsers without
+	 * corner-shape keep the plain round corner.
+	 */
+	*,
+	::before,
+	::after {
+		corner-shape: squircle;
+	}
+
+	/* Circles and pills stay round: a squircle would square them off. */
+	.rounded-full {
+		corner-shape: round;
+	}
+
+	/* In-page jumps scroll smoothly, unless the user asked for less motion. */
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+		}
+	}
+
+	body {
+		@apply min-w-80 bg-background font-sans text-foreground;
+	}
+
+	::selection {
+		color: var(--primary-foreground);
+		background: var(--primary);
+	}
+}
+
+/*
+ * A card stands on a solid edge instead of a soft shadow. Outside a
+ * layer so it replaces the card's own shadow utility; a card that
+ * asks for no shadow keeps none.
+ */
+[data-slot='card']:not(.shadow-none) {
+	box-shadow: 0 3px 0 var(--border);
+}

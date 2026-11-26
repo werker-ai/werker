@@ -2,11 +2,11 @@
 <script lang="ts">
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import CodeView from '#lib/components/observability/code-view.svelte';
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import type { RunDetail } from '@werkerai/domain';
+	import * as Collapsible from '@werkerai/ui/collapsible';
 
 	let { run, prompt }: { run: RunDetail; prompt: string | null } =
 		$props();

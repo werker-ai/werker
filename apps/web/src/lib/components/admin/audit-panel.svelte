@@ -2,10 +2,10 @@
 	import { get_instance_audit } from '#lib/admin.remote.js';
 	import AuditPages from '#lib/components/audit/audit-pages.svelte';
 	import AuditTable from '#lib/components/audit/audit-table.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { audit_copy } from '#lib/messaging.js';
 	import type { AuditEntity } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 
 	// Set from a row's menu: only events touching that thing, from the
 	// whole log, not only the newest.

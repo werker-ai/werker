@@ -1,7 +1,4 @@
 <script lang="ts">
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { creation_view } from '#lib/creation.js';
 	import {
 		factories_copy,
@@ -10,6 +7,9 @@
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import type { FactoryTeamSetup, RunEvent } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 
 	let {
 		setup,

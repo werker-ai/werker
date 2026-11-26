@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { switch_tenant } from '#lib/auth.remote.js';
-	import Logo from '#lib/components/logo.svelte';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { app_copy, product } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import type { Membership } from '@werkerai/domain';
+	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
+	import Logo from '@werkerai/ui/logo';
+	import * as Sidebar from '@werkerai/ui/sidebar';
 
 	let {
 		memberships,

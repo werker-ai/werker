@@ -2,8 +2,6 @@
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import DefinitionCard from '#lib/components/scores/definition-card.svelte';
 	import DefinitionForm from '#lib/components/scores/definition-form.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { scores_copy as copy } from '#lib/messaging.js';
 	import { money, percent } from '#lib/observability-format.js';
 	import {
@@ -17,6 +15,8 @@
 		ScoreDefinition,
 		ScoreDefinitionInput,
 	} from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Sheet from '@werkerai/ui/sheet';
 
 	/**
 	 * Observability → Scores: each definition with its pass rate over

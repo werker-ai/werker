@@ -1,8 +1,5 @@
 <script lang="ts">
 	import SetupConnect from '#lib/components/creation/setup-connect.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import {
 		creation_copy,
 		plan_copy,
@@ -11,6 +8,9 @@
 	import { answer_run } from '#lib/runs.remote.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import type { NeedState } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
 
 	type Props = {
 		run_id: string;

@@ -7,10 +7,6 @@
 		short_date,
 	} from '#lib/chart-style.js';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Chart from '#lib/components/ui/chart/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { usage_copy } from '#lib/messaging.js';
 	import {
 		axis_cost,
@@ -18,6 +14,10 @@
 		format_cost,
 	} from '#lib/numbers.js';
 	import { run_title } from '#lib/run/feed.js';
+	import * as Card from '@werkerai/ui/card';
+	import * as Chart from '@werkerai/ui/chart';
+	import * as Empty from '@werkerai/ui/empty';
+	import * as Table from '@werkerai/ui/table';
 	import { BarChart } from 'layerchart';
 
 	// Days are the viewer's own.

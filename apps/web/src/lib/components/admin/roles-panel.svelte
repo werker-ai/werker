@@ -3,11 +3,6 @@
 		reset_role_permissions,
 		set_role_permission,
 	} from '#lib/admin.remote.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
-	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
 	import LockIcon from '@lucide/svelte/icons/lock';
@@ -18,6 +13,11 @@
 		Role,
 		RolePermissions,
 	} from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Table from '@werkerai/ui/table';
+	import { Toggle } from '@werkerai/ui/toggle';
 	import { toast } from 'svelte-sonner';
 
 	type Props = {

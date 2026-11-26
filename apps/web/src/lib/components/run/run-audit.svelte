@@ -1,7 +1,7 @@
 <script lang="ts">
 	import AuditPages from '#lib/components/audit/audit-pages.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { audit_copy } from '#lib/messaging.js';
+	import { Button } from '@werkerai/ui/button';
 
 	let { run_id }: { run_id: string } = $props();
 

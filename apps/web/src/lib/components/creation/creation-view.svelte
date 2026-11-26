@@ -2,8 +2,6 @@
 	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
 	import CreationSetup from '#lib/components/creation/creation-setup.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { creation_view, saved_page } from '#lib/creation.js';
 	import { creation_copy, product } from '#lib/messaging.js';
 	import { line_enter } from '#lib/motion.js';
@@ -20,6 +18,8 @@
 		RunEvent,
 		RunOutcome,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
 
 	let {
 		run,

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { plan_copy } from '#lib/messaging.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
@@ -7,6 +6,7 @@
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleSlashIcon from '@lucide/svelte/icons/circle-slash';
 	import type { PlanReport } from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
 
 	let {
 		plan,

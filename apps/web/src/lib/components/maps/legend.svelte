@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import type { MapKind } from '#lib/maps/types.js';
 	import { maps_copy as copy } from '#lib/messaging.js';
+	import { Toggle } from '@werkerai/ui/toggle';
 	import { kind_dot } from './kind-style.js';
 
 	interface Props {

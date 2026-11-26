@@ -1,7 +1,7 @@
 import {
 	loadHighlighter,
-	type Highlighter,
 	type HighlightedLine,
+	type Highlighter,
 } from '#lib/highlighter.js';
 import { SvelteMap } from 'svelte/reactivity';
 

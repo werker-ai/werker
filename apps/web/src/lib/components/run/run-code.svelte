@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as CodeBlock from '#lib/components/ui/code-block/index.js';
-	import * as highlighted from '#lib/hooks/use-highlighted-code.svelte.js';
+	import * as CodeBlock from '@werkerai/ui/code-block';
+	import * as highlighted from '@werkerai/ui/hooks/use-highlighted-code';
 
 	let {
 		code,

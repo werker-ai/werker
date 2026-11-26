@@ -19,14 +19,14 @@
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import type { TenantModel, TenantModels } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Empty from '@werkerai/ui/empty';
+	import { Switch } from '@werkerai/ui/switch';
 
 	/**
 	 * The chat models a tenant's connections offer, with a switch per

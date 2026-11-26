@@ -1,12 +1,12 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { factories_copy } from '#lib/messaging.js';
 	import type { RunModel } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import { Checkbox } from '@werkerai/ui/checkbox';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import { Textarea } from '@werkerai/ui/textarea';
 	import { untrack } from 'svelte';
 
 	type Tool = 'shell' | 'classify';

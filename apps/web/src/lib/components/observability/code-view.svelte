@@ -1,10 +1,10 @@
 <!-- Ported from my-pi's pi-observability (components/code-block.svelte), on Werker's code-block primitive and twinkleplop highlighting. -->
 <script lang="ts">
 	import CopyButton from '#lib/components/copy-button.svelte';
-	import * as CodeBlock from '#lib/components/ui/code-block/index.js';
-	import * as highlighted from '#lib/hooks/use-highlighted-code.svelte.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
-	import { cn } from '#lib/utils.js';
+	import * as CodeBlock from '@werkerai/ui/code-block';
+	import * as highlighted from '@werkerai/ui/hooks/use-highlighted-code';
+	import { cn } from '@werkerai/ui/utils';
 
 	let {
 		code,

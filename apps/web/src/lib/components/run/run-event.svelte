@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import {
 		codemode_parts,
@@ -12,6 +11,7 @@
 	import TerminalIcon from '@lucide/svelte/icons/terminal';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { RunEvent } from '@werkerai/domain';
+	import * as Collapsible from '@werkerai/ui/collapsible';
 	import RunCode from './run-code.svelte';
 
 	let { event }: { event: RunEvent } = $props();

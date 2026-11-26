@@ -1,9 +1,6 @@
 <!-- Werker: what a run cost, in three parts, per step and per model. -->
 <script lang="ts">
 	import CostPart from '#lib/components/observability/cost-part.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -11,6 +8,9 @@
 		number_crunch,
 	} from '#lib/observability-format.js';
 	import type { RunTrace, StepTotals } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import * as Card from '@werkerai/ui/card';
+	import * as Table from '@werkerai/ui/table';
 
 	let {
 		trace,

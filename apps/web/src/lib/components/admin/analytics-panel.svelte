@@ -10,12 +10,12 @@
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Chart from '#lib/components/ui/chart/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { analytics_copy } from '#lib/messaging.js';
 	import { compact_number } from '#lib/numbers.js';
 	import type { PageViewCount } from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
+	import * as Chart from '@werkerai/ui/chart';
+	import * as Empty from '@werkerai/ui/empty';
 	import { BarChart } from 'layerchart';
 
 	// Days are the viewer's own.

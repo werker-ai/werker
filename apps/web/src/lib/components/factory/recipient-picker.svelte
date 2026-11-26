@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import { Button } from '@werkerai/ui/button';
+	import { Checkbox } from '@werkerai/ui/checkbox';
+	import * as Popover from '@werkerai/ui/popover';
 
 	let {
 		members,

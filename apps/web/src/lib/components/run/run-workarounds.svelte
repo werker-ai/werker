@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { Badge } from '@werkerai/ui/badge';
 
 	/**
 	 * Marks a run whose steps said they worked around something, so a

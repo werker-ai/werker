@@ -1,15 +1,15 @@
 <script lang="ts">
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import {
 		factories_copy,
 		factory_starters_copy,
 	} from '#lib/messaging.js';
 	import type { FactoryStarter } from '@werkerai/domain';
+	import * as AlertDialog from '@werkerai/ui/alert-dialog';
+	import { Button } from '@werkerai/ui/button';
+	import * as Dialog from '@werkerai/ui/dialog';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import { Textarea } from '@werkerai/ui/textarea';
 
 	type Starter = Pick<
 		FactoryStarter,

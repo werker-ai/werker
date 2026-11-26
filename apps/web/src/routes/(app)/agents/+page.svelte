@@ -5,7 +5,6 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { agents_copy, product } from '#lib/messaging.js';
 	import { get_agents_page } from '#lib/workflows.remote.js';
 	import { goto } from '$app/navigation';
@@ -15,6 +14,7 @@
 		type AgentSummary,
 		type ListQuery,
 	} from '@werkerai/domain';
+	import * as Empty from '@werkerai/ui/empty';
 
 	// One page at a time: the database searches and sorts, so a search
 	// finds an agent on any page.

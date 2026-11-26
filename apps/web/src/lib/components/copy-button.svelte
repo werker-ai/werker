@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CopyIcon from '@lucide/svelte/icons/copy';
+	import { Button } from '@werkerai/ui/button';
 	import { onDestroy } from 'svelte';
 
 	let {

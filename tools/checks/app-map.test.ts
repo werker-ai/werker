@@ -38,6 +38,7 @@ await test('lists each workspace with what it may depend on', () => {
 	assert.deepEqual(map['@werkerai/web']?.depends_on, [
 		'@werkerai/core',
 		'@werkerai/domain',
+		'@werkerai/ui',
 	]);
 	assert.deepEqual(map['@werkerai/db']?.owns, ['pg']);
 	assert.deepEqual(map['@werkerai/runtime']?.owns, [

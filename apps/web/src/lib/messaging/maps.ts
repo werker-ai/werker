@@ -239,6 +239,11 @@ export const maps_copy = {
 			summary:
 				'Decisions with no side effects, such as whether a plan’s needs are ready and what a run cost.',
 		},
+		'@werkerai/ui': {
+			title: 'ui',
+			summary:
+				'The theme, the logo and the shadcn-svelte primitives the web apps are built from. No Werker dependencies.',
+		},
 		'@werkerai/domain': {
 			title: 'domain',
 			summary:

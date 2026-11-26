@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+	import { Button } from '@werkerai/ui/button';
+	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
 	import DropdownItems from './dropdown-items.svelte';
 	import type { RowAction } from './types.js';
 

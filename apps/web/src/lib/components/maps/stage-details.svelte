@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { stage_facts } from '#lib/maps/stage-facts.js';
 	import type { MapStage, StageCopy } from '#lib/maps/types.js';
 	import { maps_copy as copy, runs_copy } from '#lib/messaging.js';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import type { RegistryStatus } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
 	import type { Snippet } from 'svelte';
 
 	interface Props {

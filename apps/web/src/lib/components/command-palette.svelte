@@ -6,7 +6,6 @@
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
-	import * as Command from '#lib/components/ui/command/index.js';
 	import {
 		words_filter,
 		type ServiceEntry,
@@ -19,6 +18,7 @@
 	import PlugIcon from '@lucide/svelte/icons/plug';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import SunIcon from '@lucide/svelte/icons/sun';
+	import * as Command from '@werkerai/ui/command';
 	import { setMode } from 'mode-watcher';
 
 	let search = $state('');

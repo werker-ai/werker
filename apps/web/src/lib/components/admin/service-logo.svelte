@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { ServiceEntry } from '#lib/connection-catalog.js';
 	import { service_logos } from '#lib/service-logos.js';
-	import { cn } from '#lib/utils.js';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import BriefcaseIcon from '@lucide/svelte/icons/briefcase';
@@ -10,6 +9,7 @@
 	import GlobeIcon from '@lucide/svelte/icons/globe';
 	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import { cn } from '@werkerai/ui/utils';
 
 	/** A service's brand mark in a tile, or its category's icon. */
 	let {

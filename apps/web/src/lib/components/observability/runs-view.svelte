@@ -1,9 +1,6 @@
 <!-- Ported from my-pi's pi-observability (views/sessions-view.svelte); a session there is a run here, and a project a workflow or agent. -->
 <script lang="ts">
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 	import { get_overview } from '#lib/observability.remote.js';
@@ -13,6 +10,9 @@
 		ObservabilityRange,
 		RunStats,
 	} from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
+	import { Input } from '@werkerai/ui/input';
+	import * as Select from '@werkerai/ui/select';
 
 	let {
 		range,

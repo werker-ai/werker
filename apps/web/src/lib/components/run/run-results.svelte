@@ -4,13 +4,13 @@
 	import FileView from '#lib/components/run/file-view.svelte';
 	import RunAccount from '#lib/components/run/run-account.svelte';
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
-	import * as Accordion from '#lib/components/ui/accordion/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { shown_files } from '#lib/markdown.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { run_account } from '#lib/run/account.js';
 	import { get_run_steps } from '#lib/runs.remote.js';
+	import * as Accordion from '@werkerai/ui/accordion';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Card from '@werkerai/ui/card';
 
 	type Props = {
 		run_id: string;

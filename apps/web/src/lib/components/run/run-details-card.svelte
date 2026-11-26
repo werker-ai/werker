@@ -3,9 +3,9 @@
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunInterventions from '#lib/components/run/run-interventions.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import type { RunDetail, RunOutcome } from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
 
 	/** The run's model, attempts, times, usage and ID. */
 	let {

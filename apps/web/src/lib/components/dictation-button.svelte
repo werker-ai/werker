@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { start_dictation } from '#lib/dictation.remote.js';
 	import {
 		connect_openai_dictation,
@@ -15,6 +14,7 @@
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MicIcon from '@lucide/svelte/icons/mic';
 	import SquareIcon from '@lucide/svelte/icons/square';
+	import { Button } from '@werkerai/ui/button';
 	import { onDestroy, onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 

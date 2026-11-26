@@ -8,12 +8,6 @@
 	} from '#lib/components/nav-items.js';
 	import RunActivity from '#lib/components/run/run-activity.svelte';
 	import RunWatch from '#lib/components/run/run-watch.svelte';
-	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Kbd } from '#lib/components/ui/kbd/index.js';
-	import { Separator } from '#lib/components/ui/separator/index.js';
-	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import {
 		get_factory,
 		get_factory_thread,
@@ -25,6 +19,12 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import * as Breadcrumb from '@werkerai/ui/breadcrumb';
+	import { Button } from '@werkerai/ui/button';
+	import { Kbd } from '@werkerai/ui/kbd';
+	import { Separator } from '@werkerai/ui/separator';
+	import * as Sidebar from '@werkerai/ui/sidebar';
+	import { Toaster } from '@werkerai/ui/sonner';
 
 	let { data, children } = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Logo from '#lib/components/logo.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
+	import Logo from '@werkerai/ui/logo';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 	import { landing_copy, product } from '#lib/messaging.js';
 	import { resolve } from '$app/paths';
 	import '@fontsource-variable/space-grotesk';

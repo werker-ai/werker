@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { factory_team_copy } from '#lib/messaging.js';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import { Button } from '@werkerai/ui/button';
+	import { Textarea } from '@werkerai/ui/textarea';
 	import { untrack } from 'svelte';
 
 	let {

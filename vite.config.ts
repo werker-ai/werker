@@ -53,7 +53,7 @@ export default defineConfig({
 		proseWrap: 'always',
 		svelte: true,
 		sortTailwindcss: {
-			stylesheet: './apps/web/src/routes/layout.css',
+			stylesheet: './packages/ui/src/theme.css',
 		},
 		ignorePatterns: [...generated, 'pnpm-lock.yaml'],
 	},
@@ -63,7 +63,7 @@ export default defineConfig({
 			...not_owned,
 			// The type-aware linter cannot see exports from a Svelte
 			// <script module>; svelte-check covers these files.
-			'apps/web/src/lib/components/ui/**/index.ts',
+			'packages/ui/src/components/ui/**/index.ts',
 		],
 		options: { typeAware: true, typeCheck: true },
 		jsPlugins: [
@@ -96,9 +96,9 @@ export default defineConfig({
 				// Copied from upstream projects; see vendored_paths in
 				// tools/checks/policy.ts.
 				files: [
-					'apps/web/src/lib/components/ui/**',
-					'apps/web/src/lib/hooks/**',
-					'apps/web/src/lib/highlighter.ts',
+					'packages/ui/src/components/ui/**',
+					'packages/ui/src/hooks/**',
+					'packages/ui/src/highlighter.ts',
 				],
 				rules: anti_slop('off'),
 			},
@@ -110,5 +110,7 @@ export default defineConfig({
 		environment: 'node',
 		expect: { requireAssertions: true },
 		include: ['packages/**/*.test.ts', 'apps/worker/**/*.test.ts'],
+		// packages/ui has browser tests, run from its own config.
+		exclude: ['**/node_modules/**', 'packages/ui/**'],
 	},
 });

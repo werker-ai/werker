@@ -1,7 +1,7 @@
 <script lang="ts">
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { table_copy } from '#lib/messaging.js';
+	import * as AlertDialog from '@werkerai/ui/alert-dialog';
+	import { Button } from '@werkerai/ui/button';
 	import type { RowAction } from './types.js';
 
 	/** Asks before running an action that has `confirm`. */

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import RunCode from '#lib/components/run/run-code.svelte';
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { instruction_parts } from '#lib/run/output.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import * as Collapsible from '@werkerai/ui/collapsible';
 
 	/**
 	 * What the run was asked to do. A short request is shown as written;

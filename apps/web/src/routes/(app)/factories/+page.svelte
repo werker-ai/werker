@@ -6,9 +6,6 @@
 	} from '#lib/components/data-table/index.js';
 	import CreateFactory from '#lib/components/factory/create-factory.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import {
 		create_factory,
 		get_factories,
@@ -28,6 +25,9 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import type { Factory } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Dialog from '@werkerai/ui/dialog';
+	import * as Empty from '@werkerai/ui/empty';
 	import { fromStore } from 'svelte/store';
 
 	// One await for all, so the dialog opens without a second wait.

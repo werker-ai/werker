@@ -1,11 +1,5 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { parse_time } from '#lib/duration.js';
 	import { schedule_copy } from '#lib/messaging.js';
 	import {
@@ -13,6 +7,12 @@
 		save_schedule,
 	} from '#lib/workflows.remote.js';
 	import type { RunModel, Schedule } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import * as Select from '@werkerai/ui/select';
+	import { Switch } from '@werkerai/ui/switch';
 
 	type Props = {
 		target: { workflow_id: string } | { agent_id: string };

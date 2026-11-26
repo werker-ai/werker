@@ -1,10 +1,7 @@
 <script lang="ts">
-	import {
-		Badge,
-		type BadgeVariant,
-	} from '#lib/components/ui/badge/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import type { RunStatus } from '@werkerai/domain';
+	import { Badge, type BadgeVariant } from '@werkerai/ui/badge';
 
 	let { status }: { status: RunStatus } = $props();
 

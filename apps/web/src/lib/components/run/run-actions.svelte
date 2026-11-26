@@ -1,8 +1,6 @@
 <script lang="ts">
 	import ConfirmAction from '#lib/components/data-table/confirm-action.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import {
 		can_archive_run,
@@ -24,6 +22,8 @@
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import SquareIcon from '@lucide/svelte/icons/square';
 	import type { RunSummary } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
 
 	let {
 		run,

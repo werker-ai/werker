@@ -1,13 +1,13 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/page-header.svelte';
 	import ThemePicker from '#lib/components/theme-picker.svelte';
-	import * as Avatar from '#lib/components/ui/avatar/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { initials } from '#lib/initials.js';
 	import { product, settings_copy } from '#lib/messaging.js';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
+	import * as Avatar from '@werkerai/ui/avatar';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
 
 	let { data } = $props();
 </script>

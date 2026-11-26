@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { get_connections } from '#lib/admin.remote.js';
 	import ConnectionDialog from '#lib/components/admin/connection-dialog.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		service_catalog,
 		service_text,
@@ -11,6 +10,7 @@
 	import { creation_copy } from '#lib/messaging.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { services, type NeedState } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
 
 	/**
 	 * The services that would meet one need, each opening the dialog

@@ -5,9 +5,6 @@
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import ToolLatencyChart from '#lib/components/observability/tool-latency-chart.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -20,6 +17,9 @@
 	import { get_overview } from '#lib/observability.remote.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import type { ObservabilityRange } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Empty from '@werkerai/ui/empty';
 
 	let {
 		range,

@@ -9,14 +9,14 @@
 		activity_points,
 		type ActivityPoint,
 	} from '#lib/components/dashboard/dashboard-stats.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Chart from '#lib/components/ui/chart/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { dashboard_copy } from '#lib/messaging.js';
 	import ChartAreaIcon from '@lucide/svelte/icons/chart-area';
 	import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
 	import type { RunOverview } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Chart from '@werkerai/ui/chart';
+	import * as ToggleGroup from '@werkerai/ui/toggle-group';
 	import { curveMonotoneX } from 'd3-shape';
 	import { AreaChart, BarChart } from 'layerchart';
 

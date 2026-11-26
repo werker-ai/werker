@@ -1,9 +1,4 @@
 <script lang="ts" generics="Row">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
-	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { table_copy } from '#lib/messaging.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
@@ -11,6 +6,11 @@
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import { list_page_sizes, type ListQuery } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import { Checkbox } from '@werkerai/ui/checkbox';
+	import * as ContextMenu from '@werkerai/ui/context-menu';
+	import { Input } from '@werkerai/ui/input';
+	import * as Table from '@werkerai/ui/table';
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import ColumnFilter from './column-filter.svelte';

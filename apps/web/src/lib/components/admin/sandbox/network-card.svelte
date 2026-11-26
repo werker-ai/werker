@@ -1,15 +1,15 @@
 <script lang="ts">
 	import type { SandboxDraft } from '#lib/components/admin/sandbox/draft.js';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import {
 		sandbox_api_urls,
 		sandbox_networks,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Textarea } from '@werkerai/ui/textarea';
+	import * as ToggleGroup from '@werkerai/ui/toggle-group';
 
 	/** What a sandbox can reach, and the sites allowed through the gateway. */
 	let { draft = $bindable() }: { draft: SandboxDraft } = $props();

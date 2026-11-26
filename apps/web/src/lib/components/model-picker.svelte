@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Command from '#lib/components/ui/command/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { model_picker_copy } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import type { RunModel } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Command from '@werkerai/ui/command';
+	import * as Popover from '@werkerai/ui/popover';
 
 	let {
 		models,

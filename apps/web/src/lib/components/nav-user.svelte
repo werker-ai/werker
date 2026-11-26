@@ -1,8 +1,5 @@
 <script lang="ts">
 	import { sign_out } from '#lib/auth.remote.js';
-	import * as Avatar from '#lib/components/ui/avatar/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { app_copy } from '#lib/messaging.js';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
@@ -10,6 +7,9 @@
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import SunIcon from '@lucide/svelte/icons/sun';
+	import * as Avatar from '@werkerai/ui/avatar';
+	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
+	import * as Sidebar from '@werkerai/ui/sidebar';
 	import { setMode, userPrefersMode } from 'mode-watcher';
 
 	let { email, role }: { email: string; role: string | null } =

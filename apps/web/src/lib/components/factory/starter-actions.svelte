@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { factory_starters_copy } from '#lib/messaging.js';
+	import { Button } from '@werkerai/ui/button';
 
 	let {
 		starter,

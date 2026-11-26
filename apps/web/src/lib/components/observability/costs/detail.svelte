@@ -1,7 +1,6 @@
 <!-- Werker: what one row of the costs holds: where its money went, its rooms, its spend per agent and its latest work. -->
 <script lang="ts">
 	import RoomsTable from '#lib/components/metrics/rooms-table.svelte';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { metrics_copy as copy } from '#lib/messaging.js';
 	import {
 		money,
@@ -14,6 +13,7 @@
 		CostWork,
 		ObservabilityRange,
 	} from '@werkerai/domain';
+	import * as Table from '@werkerai/ui/table';
 	import { calls, part_text, priced, seconds } from './parts.js';
 
 	let { row, range }: { row: CostRow; range: ObservabilityRange } =

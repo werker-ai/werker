@@ -1,10 +1,4 @@
 <script lang="ts">
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { agent_tone } from '#lib/workflow-canvas.js';
@@ -14,6 +8,12 @@
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import type { AgentSummary, Workflow } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import * as Select from '@werkerai/ui/select';
+	import { Textarea } from '@werkerai/ui/textarea';
 	import type { Snippet } from 'svelte';
 	import AgentPicker from './agent-picker.svelte';
 	import NewAgentDialog from './new-agent-dialog.svelte';

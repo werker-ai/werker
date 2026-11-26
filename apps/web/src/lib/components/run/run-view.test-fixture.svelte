@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import type { RunDetail } from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
 	import RunView from './run-view.svelte';
 
 	let {

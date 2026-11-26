@@ -1,7 +1,7 @@
 <script lang="ts">
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { parse_csv } from '#lib/csv.js';
 	import { markdown_copy } from '#lib/messaging.js';
+	import * as Table from '@werkerai/ui/table';
 
 	type Props = {
 		text: string;

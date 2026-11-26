@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+	import * as ContextMenu from '@werkerai/ui/context-menu';
 	import ContextItems from './context-items.svelte';
 	import type { RowAction } from './types.js';
 

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { run_agent, run_workflow } from '#lib/workflows.remote.js';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { RunModel } from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
 
 	type Props = {
 		workflow_id?: string;

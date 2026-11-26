@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { create_agent } from '#lib/workflows.remote.js';
+	import { Button } from '@werkerai/ui/button';
+	import * as Dialog from '@werkerai/ui/dialog';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import { Textarea } from '@werkerai/ui/textarea';
 
 	/** Creates an agent from a name and instructions, then hands it on. */
 	let {

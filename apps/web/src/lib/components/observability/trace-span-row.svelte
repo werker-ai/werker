@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { duration, tool_label } from '#lib/observability-format.js';
 	import { bar_position } from '#lib/trace.js';
@@ -8,6 +7,7 @@
 	import RepeatIcon from '@lucide/svelte/icons/repeat';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { TimelineSpan } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
 
 	/** One span of a step's trace: its name, then its bar on the step's axis. */
 	let {

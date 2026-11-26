@@ -3,8 +3,6 @@
 	import RoomSettings from '#lib/components/factory/room-settings.svelte';
 	import StarterActions from '#lib/components/factory/starter-actions.svelte';
 	import TeamSetupAgain from '#lib/components/factory/team-setup-again.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		type get_factory,
 		get_builtin_room_settings,
@@ -23,6 +21,8 @@
 	import { page } from '$app/state';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 
 	let {
 		factory,

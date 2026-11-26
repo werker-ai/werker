@@ -1,0 +1,64 @@
+{
+	"name": "@werkerai/ui",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/*"
+	},
+	"exports": {
+		"./theme.css": "./src/theme.css",
+		"./utils": "./src/utils.ts",
+		"./highlighter": "./src/highlighter.ts",
+		"./logo": "./src/components/logo.svelte",
+		"./hooks/*": "./src/hooks/*.svelte.ts",
+		"./*": "./src/components/ui/*/index.ts"
+	},
+	"scripts": {
+		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"test:unit": "vp test run"
+	},
+	"dependencies": {
+		"@lucide/svelte": "catalog:",
+		"@twinkleplop/bash": "catalog:",
+		"@twinkleplop/core": "catalog:",
+		"@twinkleplop/css": "catalog:",
+		"@twinkleplop/diff": "catalog:",
+		"@twinkleplop/html": "catalog:",
+		"@twinkleplop/javascript": "catalog:",
+		"@twinkleplop/json": "catalog:",
+		"@twinkleplop/markdown": "catalog:",
+		"@twinkleplop/python": "catalog:",
+		"@twinkleplop/sql": "catalog:",
+		"@twinkleplop/svelte": "catalog:",
+		"@twinkleplop/theme-github": "catalog:",
+		"@twinkleplop/tsx": "catalog:",
+		"@twinkleplop/typescript": "catalog:",
+		"@twinkleplop/yaml": "catalog:",
+		"bits-ui": "catalog:",
+		"clsx": "catalog:",
+		"layerchart": "catalog:",
+		"mode-watcher": "catalog:",
+		"svelte-sonner": "catalog:",
+		"tailwind-merge": "catalog:",
+		"tailwind-variants": "catalog:",
+		"tailwindcss": "catalog:",
+		"tw-animate-css": "catalog:",
+		"vaul-svelte": "catalog:"
+	},
+	"devDependencies": {
+		"@internationalized/date": "catalog:",
+		"@sveltejs/vite-plugin-svelte": "catalog:",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
+		"svelte": "catalog:",
+		"svelte-check": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"svelte": "catalog:"
+	}
+}

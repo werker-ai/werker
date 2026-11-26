@@ -1,8 +1,8 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { schedule_copy } from '#lib/messaging.js';
 	import { get_schedule } from '#lib/workflows.remote.js';
 	import type { RunModel } from '@werkerai/domain';
+	import * as Card from '@werkerai/ui/card';
 	import ScheduleForm from './schedule-form.svelte';
 
 	type Props = {

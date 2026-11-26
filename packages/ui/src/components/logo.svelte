@@ -13,8 +13,11 @@
 </script>
 
 <script lang="ts">
-	import { product } from '#lib/messaging.js';
 	import { cn } from '#lib/utils.js';
+
+	// The wordmark is part of the logo, so the name is set here and not
+	// in an app's copy.
+	const name = 'Werker';
 
 	type Props = {
 		variant?: LogoVariant;
@@ -55,7 +58,7 @@
 			viewBox="0 0 48 48"
 			class={tiled ? 'size-5.5' : 'size-8'}
 			role="img"
-			aria-label={product.name}
+			aria-label={name}
 		>
 			<polyline
 				points="6,12 16,36 24,18 32,36 42,12"
@@ -93,7 +96,7 @@
 	</span>
 	{#if wordmark}
 		<span class="text-lg font-semibold tracking-tighter lowercase">
-			{product.name}
+			{name}
 		</span>
 	{/if}
 </span>

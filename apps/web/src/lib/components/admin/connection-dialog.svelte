@@ -1,7 +1,6 @@
 <script lang="ts">
 	import ConnectionForm from '#lib/components/admin/connection-form.svelte';
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import {
 		service_text,
 		type ServiceEntry,
@@ -9,6 +8,7 @@
 	import { connection_copy } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import type { ConnectionSummary } from '@werkerai/domain';
+	import * as Dialog from '@werkerai/ui/dialog';
 	import { toast } from 'svelte-sonner';
 
 	/**

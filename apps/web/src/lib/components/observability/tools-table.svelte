@@ -1,6 +1,5 @@
 <!-- Ported from my-pi's pi-observability (components/tools-table.svelte). -->
 <script lang="ts">
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -9,6 +8,7 @@
 		tool_label,
 	} from '#lib/observability-format.js';
 	import type { ToolStats } from '@werkerai/domain';
+	import * as Table from '@werkerai/ui/table';
 
 	let { tools }: { tools: readonly ToolStats[] } = $props();
 </script>

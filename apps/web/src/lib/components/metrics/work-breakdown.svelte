@@ -4,7 +4,6 @@
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { metrics_copy as copy } from '#lib/messaging.js';
 	import {
 		date_time,
@@ -20,6 +19,7 @@
 		type WorkGroup,
 		type WorkScope,
 	} from '@werkerai/domain';
+	import * as ToggleGroup from '@werkerai/ui/toggle-group';
 
 	let {
 		scope,

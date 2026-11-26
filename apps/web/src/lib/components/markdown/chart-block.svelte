@@ -6,7 +6,7 @@
 		series_colour,
 	} from '#lib/chart-style.js';
 	import RunCode from '#lib/components/run/run-code.svelte';
-	import * as Chart from '#lib/components/ui/chart/index.js';
+	import * as Chart from '@werkerai/ui/chart';
 	import { AreaChart, BarChart, LineChart } from 'layerchart';
 
 	let { text }: { text: string } = $props();

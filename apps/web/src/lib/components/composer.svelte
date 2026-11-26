@@ -1,16 +1,16 @@
 <script lang="ts">
 	import DictationButton from '#lib/components/dictation-button.svelte';
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { new_copy } from '#lib/messaging.js';
 	import type { queue_run } from '#lib/runs.remote.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
 	import type { RunModel } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
+	import * as Popover from '@werkerai/ui/popover';
 	import { onMount } from 'svelte';
 
 	let {

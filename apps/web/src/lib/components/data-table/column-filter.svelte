@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { table_copy } from '#lib/messaging.js';
 	import FunnelIcon from '@lucide/svelte/icons/funnel';
+	import { Button } from '@werkerai/ui/button';
+	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
 
 	let {
 		label,

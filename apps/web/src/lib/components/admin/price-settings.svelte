@@ -1,9 +1,4 @@
 <script lang="ts">
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
@@ -16,6 +11,11 @@
 		sandbox_default_size,
 		type PriceList,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
 	import { untrack } from 'svelte';
 
 	// Prices are typed as text, so an empty field means "no price".

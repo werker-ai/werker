@@ -1,5 +1,5 @@
 /**
- * Copies shadcn-svelte primitives into apps/web as owned code. There
+ * Copies shadcn-svelte primitives into packages/ui as owned code. There
  * is no shadcn-svelte CLI or components.json in this repo.
  *
  *   pnpm ui:add kbd drawer
@@ -7,7 +7,7 @@
  *   pnpm ui:add --force button      # overwrite an existing copy
  *
  * Fetches each item and its registry dependencies, writes files under
- * apps/web/src/lib, and prints the npm packages they need. It does not
+ * packages/ui/src, and prints the npm packages they need. It does not
  * edit package.json or the pnpm catalog.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ const published = 'https://shadcn-svelte.com/registry';
 const main =
 	'https://raw.githubusercontent.com/huntabyte/shadcn-svelte/main/docs/static/registry/styles/vega';
 
-const lib_root = join(import.meta.dirname, '../../apps/web/src/lib');
+const lib_root = join(import.meta.dirname, '../../packages/ui/src');
 
 const args = process.argv.slice(2);
 const from_main = args.includes('--main');
@@ -128,7 +128,7 @@ for (const item of items.values()) {
 
 		if (content.includes('$effect('))
 			warnings.push(
-				`${shown}: uses $effect, which apps/web/src bans; rewrite it`,
+				`${shown}: uses $effect, which Werker's Svelte code bans; rewrite it`,
 			);
 		mkdirSync(dirname(path), { recursive: true });
 		writeFileSync(path, content);
@@ -140,7 +140,7 @@ console.log(`\nItems: ${[...items.keys()].join(', ')}`);
 
 if (packages.size > 0)
 	console.log(
-		`Packages (check pnpm-workspace.yaml catalog and apps/web devDependencies):\n  ${[...packages].join('\n  ')}`,
+		`Packages (check pnpm-workspace.yaml catalog and packages/ui dependencies):\n  ${[...packages].join('\n  ')}`,
 	);
 
 for (const warning of warnings) console.warn(`warning: ${warning}`);

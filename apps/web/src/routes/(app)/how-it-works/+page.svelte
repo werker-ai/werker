@@ -1,7 +1,6 @@
 <script lang="ts">
 	import MapSection from '#lib/components/maps/section.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		app_links,
 		app_stages,
@@ -15,6 +14,7 @@
 		process_stages,
 	} from '#lib/maps/process-map.js';
 	import { maps_copy as copy, product } from '#lib/messaging.js';
+	import * as Tabs from '@werkerai/ui/tabs';
 
 	let tab = $state('process');
 

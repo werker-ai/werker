@@ -1,7 +1,5 @@
 <!-- Ported from my-pi's pi-observability (views/session/turns-tab.svelte). -->
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		clock,
@@ -10,6 +8,8 @@
 		number_crunch,
 	} from '#lib/observability-format.js';
 	import type { TurnSpanRow } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Table from '@werkerai/ui/table';
 
 	let { turns }: { turns: readonly TurnSpanRow[] } = $props();
 </script>

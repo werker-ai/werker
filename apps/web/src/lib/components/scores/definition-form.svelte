@@ -1,11 +1,4 @@
 <script lang="ts">
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { scores_copy as copy } from '#lib/messaging.js';
 	import {
@@ -14,6 +7,13 @@
 		type ScoreDefinitionInput,
 		type ScoreScopeKind,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import * as Select from '@werkerai/ui/select';
+	import { Switch } from '@werkerai/ui/switch';
+	import { Textarea } from '@werkerai/ui/textarea';
 
 	type Target = { id: string; name: string };
 

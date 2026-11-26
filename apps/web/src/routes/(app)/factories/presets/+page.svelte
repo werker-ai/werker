@@ -3,9 +3,6 @@
 	import StarterList from '#lib/components/factory/starter-list.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import {
 		get_factory_presets,
 		reset_factory_preset,
@@ -27,6 +24,9 @@
 	} from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 	import type { FactoryPreset } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
 	import { toast } from 'svelte-sonner';
 
 	const [presets, starters, models, capabilities] = $derived(

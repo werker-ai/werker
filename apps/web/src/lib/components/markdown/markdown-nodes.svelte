@@ -1,6 +1,5 @@
 <script lang="ts">
 	import RunCode from '#lib/components/run/run-code.svelte';
-	import * as Table from '#lib/components/ui/table/index.js';
 	import {
 		cell_align,
 		code_fence,
@@ -17,6 +16,7 @@
 		task_checked,
 		type MarkdownDoc,
 	} from '#lib/markdown.js';
+	import * as Table from '@werkerai/ui/table';
 	import ChartBlock from './chart-block.svelte';
 	import CsvTable from './csv-table.svelte';
 	import FileBlock from './file-block.svelte';

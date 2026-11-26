@@ -6,12 +6,6 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import {
@@ -26,6 +20,12 @@
 		update_agent,
 	} from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
+	import { Textarea } from '@werkerai/ui/textarea';
 
 	const [agent, models] = $derived(
 		await Promise.all([

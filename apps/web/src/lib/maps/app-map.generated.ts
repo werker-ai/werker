@@ -46,8 +46,17 @@ export const app_map = {
 		owns: ['@earendil-works/*'],
 		runtime_agnostic: false,
 	},
+	'@werkerai/ui': {
+		depends_on: [],
+		owns: [],
+		runtime_agnostic: false,
+	},
 	'@werkerai/web': {
-		depends_on: ['@werkerai/core', '@werkerai/domain'],
+		depends_on: [
+			'@werkerai/core',
+			'@werkerai/domain',
+			'@werkerai/ui',
+		],
 		owns: [],
 		runtime_agnostic: false,
 	},

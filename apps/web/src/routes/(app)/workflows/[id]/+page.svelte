@@ -5,8 +5,6 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
 	import { product, workflows_copy } from '#lib/messaging.js';
@@ -14,6 +12,8 @@
 	import { get_workflow } from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
 	import PencilRulerIcon from '@lucide/svelte/icons/pencil-ruler';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
 
 	const [workflow, models] = $derived(
 		await Promise.all([

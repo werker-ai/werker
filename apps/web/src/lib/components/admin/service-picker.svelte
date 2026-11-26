@@ -1,7 +1,5 @@
 <script lang="ts">
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Command from '#lib/components/ui/command/index.js';
 	import {
 		service_categories,
 		service_keywords,
@@ -10,6 +8,8 @@
 	} from '#lib/connection-catalog.js';
 	import { connection_copy } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Command from '@werkerai/ui/command';
 
 	/**
 	 * The service catalogue as command groups, one per category, for a

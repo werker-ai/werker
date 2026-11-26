@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { table_copy } from '#lib/messaging.js';
+	import { Button } from '@werkerai/ui/button';
 	import BulkAction from './bulk-action.svelte';
 	import type { RowAction } from './types.js';
 

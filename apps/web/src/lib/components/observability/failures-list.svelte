@@ -1,6 +1,5 @@
 <!-- Ported from my-pi's pi-observability (components/failures-list.svelte). -->
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -9,6 +8,7 @@
 	} from '#lib/observability-format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import type { FailureRow } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
 
 	let { failures }: { failures: readonly FailureRow[] } = $props();
 

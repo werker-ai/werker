@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
 	import DropdownItems from './dropdown-items.svelte';
 	import type { RowAction } from './types.js';
 

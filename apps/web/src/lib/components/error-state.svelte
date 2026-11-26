@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { error_copy } from '#lib/messaging.js';
 	import FileQuestionIcon from '@lucide/svelte/icons/file-question';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Empty from '@werkerai/ui/empty';
 
 	let {
 		status,

@@ -2,10 +2,10 @@
 name: ui-primitives
 description:
   Build Werker web UI from the shadcn-svelte primitives copied into
-  apps/web, and copy in a new primitive when one is missing. Use when
-  adding or changing markup in apps/web (pages, forms, lists, dialogs,
-  buttons, badges, empty states) or when a shadcn-svelte component is
-  mentioned.
+  packages/ui, and copy in a new primitive when one is missing. Use
+  when adding or changing markup in apps/web or apps/site (pages,
+  forms, lists, dialogs, buttons, badges, empty states) or when a
+  shadcn-svelte component is mentioned.
 ---
 
 # UI primitives
@@ -22,11 +22,13 @@ here.
 
 ## Use what is there first
 
-- Primitives: `apps/web/src/lib/components/ui/<name>/`. List them with
-  `ls apps/web/src/lib/components/ui`.
-- Import through the folder's `index.js`, with the `#lib` alias:
-  `import * as Card from '#lib/components/ui/card/index.js';` or
-  `import { Button } from '#lib/components/ui/button/index.js';`
+- Primitives: `packages/ui/src/components/ui/<name>/`, shared by
+  `apps/web` and `apps/site`. List them with
+  `ls packages/ui/src/components/ui`.
+- Import by name from the package:
+  `import * as Card from '@werkerai/ui/card';` or
+  `import { Button } from '@werkerai/ui/button';`. `cn` is
+  `@werkerai/ui/utils`; the logo is `@werkerai/ui/logo`.
 - Usage docs: `https://shadcn-svelte.com/docs/components/<name>`.
 - Werker components built from primitives live in
   `apps/web/src/lib/components/` (for example
@@ -34,7 +36,7 @@ here.
 - Style with the theme tokens (`bg-background`,
   `text-muted-foreground`, `border`, `bg-primary`,
   `text-destructive`), not hex colours. The tokens are in
-  `apps/web/src/routes/layout.css`.
+  `packages/ui/src/theme.css`.
 - Icons: `@lucide/svelte/icons/<name>`.
 - Copy text goes in `apps/web/src/lib/messaging/`, one file per area,
   re-exported by `apps/web/src/lib/messaging.ts`.
@@ -59,19 +61,19 @@ table or empty state when a primitive covers it.
 
 3. Add each npm package the script prints to the `catalog:` in
    `pnpm-workspace.yaml`, pinned to an exact version, and to
-   `apps/web/package.json` `devDependencies` as `"catalog:"`. Then run
+   `packages/ui/package.json` `dependencies` as `"catalog:"`. Then run
    `pnpm install`.
 4. Fix what the script warns about:
    - `IconPlaceholder` (from `--main`): replace it with the matching
      `@lucide/svelte/icons/<name>` import.
-   - `$effect`: banned in `apps/web/src` (`tools/checks/runes.ts`).
-     Rewrite with `$derived`, event handlers, `{@attach}` or
-     `onMount`. See
-     `apps/web/src/lib/hooks/use-highlighted-code.svelte.ts`.
+   - `$effect`: banned in Werker's Svelte code
+     (`tools/checks/runes.ts`). Rewrite with `$derived`, event
+     handlers, `{@attach}` or `onMount`. See
+     `packages/ui/src/hooks/use-highlighted-code.svelte.ts`.
    - A size or variant our copy of `button` lacks (for example
      `icon-xs`): use the nearest one that exists.
 5. Syntax highlighting uses twinkleplop
-   (`apps/web/src/lib/highlighter.ts`), not shiki. Do not add `shiki`,
+   (`packages/ui/src/highlighter.ts`), not shiki. Do not add `shiki`,
    and keep the existing `highlighter.ts` when the script lists it.
 6. If the script wrote a file outside `components/ui/` and `hooks/`,
    add its path to `vendored_paths` in `tools/checks/policy.ts` so the

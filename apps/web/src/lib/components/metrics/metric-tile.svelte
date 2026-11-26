@@ -1,8 +1,8 @@
 <!-- One of the five metrics per piece of work, with how it moved from the period before. -->
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import ArrowDownRightIcon from '@lucide/svelte/icons/arrow-down-right';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
+	import * as Card from '@werkerai/ui/card';
 
 	let {
 		label,

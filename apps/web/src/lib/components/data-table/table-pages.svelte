@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { table_copy } from '#lib/messaging.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -10,6 +8,8 @@
 		list_page_sizes,
 		type ListPageSize,
 	} from '@werkerai/domain';
+	import { Button } from '@werkerai/ui/button';
+	import * as Select from '@werkerai/ui/select';
 
 	/** Under a table: how many rows a page holds, and moving between pages. */
 	let {

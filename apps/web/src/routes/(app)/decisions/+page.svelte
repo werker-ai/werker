@@ -5,8 +5,6 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { date_time } from '#lib/observability-format.js';
 	import { can_stop_run, run_kind_label } from '#lib/run/actions.js';
@@ -17,6 +15,8 @@
 	import InboxIcon from '@lucide/svelte/icons/inbox';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
 	import SquareIcon from '@lucide/svelte/icons/square';
+	import * as Alert from '@werkerai/ui/alert';
+	import * as Empty from '@werkerai/ui/empty';
 
 	const feed = watch_decisions();
 

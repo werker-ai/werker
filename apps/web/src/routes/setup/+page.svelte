@@ -1,9 +1,4 @@
 <script lang="ts">
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import {
 		product,
 		setup_copy,
@@ -11,6 +6,11 @@
 	} from '#lib/messaging.js';
 	import { setup_schema } from '#lib/setup-schemas.js';
 	import { complete_setup } from '#lib/setup.remote.js';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Button } from '@werkerai/ui/button';
+	import * as Card from '@werkerai/ui/card';
+	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
 
 	const setup_form = complete_setup.preflight(setup_schema);
 	const { email, _password, _code } = setup_form.fields;

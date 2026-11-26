@@ -16,11 +16,6 @@
 	} from '#lib/components/run/run-stream.svelte.js';
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
 	import RunScores from '#lib/components/scores/run-scores.svelte';
-	import * as Alert from '#lib/components/ui/alert/index.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
 	import {
 		observability_copy,
@@ -38,6 +33,11 @@
 		RunOutcome,
 		WorkflowInput,
 	} from '@werkerai/domain';
+	import * as Alert from '@werkerai/ui/alert';
+	import { Badge } from '@werkerai/ui/badge';
+	import * as Card from '@werkerai/ui/card';
+	import * as Empty from '@werkerai/ui/empty';
+	import * as Tabs from '@werkerai/ui/tabs';
 	import { untrack } from 'svelte';
 
 	let {

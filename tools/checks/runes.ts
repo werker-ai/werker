@@ -1,8 +1,16 @@
 import ts from 'typescript';
 import { line_of, script_regions } from './source.ts';
 
-/** App code checked for runes; other workspaces are not Svelte UI. */
-export const runes_scope = 'apps/web/src/';
+/** Svelte UI checked for runes; other workspaces are not Svelte UI. */
+const runes_scopes: readonly string[] = [
+	'apps/web/src/',
+	'apps/site/src/',
+	'packages/ui/src/',
+];
+
+/** Whether a repository-relative path is Svelte UI checked for runes. */
+export const in_runes_scope = (path: string) =>
+	runes_scopes.some((scope) => path.startsWith(scope));
 
 // Reading effect status is fine; creating an effect is not.
 const effect_queries = new Set(['tracking', 'pending']);
