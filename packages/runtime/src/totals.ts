@@ -14,9 +14,8 @@ import { cost_parts, intervention_count } from '@werkerai/rules';
 /** How often a worker looks for runs whose totals are not written. */
 const sweep_ms = 60_000;
 
-/** Runs a sweep reads at a time, and how many times it reads. */
-const sweep_batch = 200;
-const sweep_rounds = 25;
+/** Maximum number of candidate IDs read per sweep. */
+const sweep_limit = 5000;
 
 const ended = (status: RunStatus) =>
 	status === 'done' || status === 'failed' || status === 'cancelled';
@@ -98,7 +97,7 @@ export async function record_run_totals(
 ) {
 	const source = await read_run_totals_source(db, tenant_id, run_id);
 
-	if (!source) return;
+	if (!source) return false;
 
 	if (source.stored_final) {
 		await write_run_interventions(
@@ -108,7 +107,7 @@ export async function record_run_totals(
 			intervention_count(source.interventions),
 		);
 
-		return;
+		return false;
 	}
 
 	await write_run_totals(
@@ -119,7 +118,14 @@ export async function record_run_totals(
 	);
 
 	if (follow_rerun && source.rerun_of)
-		await record_run_totals(db, tenant_id, source.rerun_of, false);
+		await record_totals_after_run(
+			db,
+			tenant_id,
+			source.rerun_of,
+			false,
+		);
+
+	return true;
 }
 
 /**
@@ -131,13 +137,21 @@ export async function record_totals_after_run(
 	db: Db,
 	tenant_id: string,
 	run_id: string,
-) {
+	follow_rerun = true,
+): Promise<boolean> {
 	try {
-		await record_run_totals(db, tenant_id, run_id);
+		return await record_run_totals(
+			db,
+			tenant_id,
+			run_id,
+			follow_rerun,
+		);
 	} catch (cause) {
 		console.error(
 			`run ${run_id}: totals were not written: ${cause instanceof Error ? cause.message : String(cause)}`,
 		);
+
+		return false;
 	}
 }
 
@@ -151,16 +165,13 @@ export async function record_totals_after_run(
 export async function sweep_run_totals(db: Db) {
 	let written = 0;
 
-	// A full batch means there may be more; the cap stops a run whose
-	// totals keep failing from holding the sweep for ever.
-	for (let round = 0; round < sweep_rounds; round += 1) {
-		const runs = await runs_needing_totals(db, sweep_batch);
+	// Snapshot the candidates once: a nonfinal or failing row can still
+	// be eligible immediately after it was tried.
+	const runs = await runs_needing_totals(db, sweep_limit);
 
-		for (const run of runs)
-			await record_totals_after_run(db, run.tenant_id, run.run_id);
-		written += runs.length;
-
-		if (runs.length < sweep_batch) break;
+	for (const run of runs) {
+		if (await record_totals_after_run(db, run.tenant_id, run.run_id))
+			written++;
 	}
 
 	return written;

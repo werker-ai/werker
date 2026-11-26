@@ -149,6 +149,59 @@ test('a run a schedule queues is in the audit log, from Werker', async () => {
 	);
 });
 
+test('an audit failure leaves the queued run on its schedule', async () => {
+	vi.mocked(db_api.claim_due_schedule)
+		.mockResolvedValueOnce(
+			due('one', { schedule_workflow_id: workflow_id }),
+		)
+		.mockResolvedValueOnce(null);
+	vi.mocked(runs.queue_run).mockResolvedValueOnce('run-one');
+	vi.mocked(db_api.record_audit_event).mockRejectedValueOnce(
+		new Error('audit unavailable'),
+	);
+	const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+	await expect(run_due_schedules(db)).resolves.toBe(1);
+	expect(db_api.record_schedule_run).toHaveBeenCalledExactlyOnceWith(
+		db,
+		tenant_id,
+		'one',
+		{ run_id: 'run-one' },
+	);
+	expect(log).toHaveBeenCalledOnce();
+	log.mockRestore();
+});
+
+test('a schedule whose last run cannot be recorded does not stop the rest', async () => {
+	vi.mocked(db_api.claim_due_schedule)
+		.mockResolvedValueOnce(
+			due('one', { schedule_workflow_id: workflow_id }),
+		)
+		.mockResolvedValueOnce(
+			due('two', { schedule_workflow_id: workflow_id }),
+		)
+		.mockResolvedValueOnce(null);
+	vi.mocked(runs.queue_run)
+		.mockResolvedValueOnce('run-one')
+		.mockResolvedValueOnce('run-two');
+	vi.mocked(db_api.record_schedule_run).mockRejectedValueOnce(
+		new Error('database unavailable'),
+	);
+	const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+	await expect(run_due_schedules(db)).resolves.toBe(2);
+	expect(db_api.record_schedule_run).toHaveBeenLastCalledWith(
+		db,
+		tenant_id,
+		'two',
+		{ run_id: 'run-two' },
+	);
+	// Both queued runs are still in the audit log.
+	expect(db_api.record_audit_event).toHaveBeenCalledTimes(2);
+	expect(log).toHaveBeenCalledOnce();
+	log.mockRestore();
+});
+
 test('a run that cannot be queued is recorded and the rest still run', async () => {
 	vi.mocked(db_api.claim_due_schedule)
 		.mockResolvedValueOnce(

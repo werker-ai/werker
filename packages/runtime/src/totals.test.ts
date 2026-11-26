@@ -206,6 +206,27 @@ test('a run that is not the tenant’s writes nothing', async () => {
 	expect(db_api.write_run_totals).not.toHaveBeenCalled();
 });
 
+test('a sweep passes still-eligible rows once and reaches later runs', async () => {
+	const runs = Array.from({ length: 201 }, (_, i) => ({
+		tenant_id: 'one',
+		run_id: String(i),
+	}));
+
+	vi.mocked(db_api.runs_needing_totals).mockImplementation(
+		async (_db, limit) => runs.slice(0, limit),
+	);
+	vi.mocked(db_api.read_run_totals_source).mockResolvedValue(
+		source({ status: 'running' }),
+	);
+
+	expect(await sweep_run_totals(db)).toBe(201);
+	expect(
+		vi
+			.mocked(db_api.read_run_totals_source)
+			.mock.calls.map((call) => call[2]),
+	).toEqual(runs.map((run) => run.run_id));
+});
+
 test('the sweep writes what is missing and carries on past a run that fails', async () => {
 	vi.mocked(db_api.runs_needing_totals).mockResolvedValue([
 		{ run_id: 'r1', tenant_id: 'one' },
@@ -219,7 +240,7 @@ test('the sweep writes what is missing and carries on past a run that fails', as
 		.spyOn(console, 'error')
 		.mockImplementation(() => {});
 
-	expect(await sweep_run_totals(db)).toBe(2);
+	expect(await sweep_run_totals(db)).toBe(1);
 	expect(logged).toHaveBeenCalledWith(
 		'run r1: totals were not written: gone',
 	);

@@ -4,7 +4,10 @@ import {
 	type Sandbox,
 	type SandboxGrant,
 } from '@werkerai/connections';
-import type { InstanceSettingsView } from '@werkerai/domain';
+import {
+	docker_cloud_size,
+	type InstanceSettingsView,
+} from '@werkerai/domain';
 import { audit, sandbox_changed } from '../run/audit.ts';
 import type { RunConnections } from '../run/connections.ts';
 import type { RunModel } from '../run/load.ts';
@@ -167,11 +170,21 @@ export function open_sandbox(
 		: null;
 
 	const open = (from: string) => {
+		const limits = {
+			cpus: settings.sandbox_cpus,
+			memory_mb: settings.sandbox_memory_mb,
+		};
+
+		const size =
+			settings.sandbox_adapter === 'docker-cloud'
+				? docker_cloud_size(limits)
+				: limits;
+
 		const facts = {
 			adapter: settings.sandbox_adapter,
 			image: from,
-			cpus: settings.sandbox_cpus,
-			memory_mb: settings.sandbox_memory_mb,
+			cpus: size.cpus,
+			memory_mb: size.memory_mb,
 			network,
 		};
 
@@ -194,8 +207,7 @@ export function open_sandbox(
 			tenant_id,
 			settings: {
 				image: from,
-				memory_mb: settings.sandbox_memory_mb,
-				cpus: settings.sandbox_cpus,
+				...limits,
 				pids_limit: settings.sandbox_pids_limit,
 				network,
 				allowed_hosts: settings.sandbox_allowed_hosts,

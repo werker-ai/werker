@@ -23,7 +23,8 @@ vi.mock('@werkerai/core', () => ({
 	has_permission: vi.fn(),
 }));
 
-import { permitted_feed } from './live.js';
+import { current_user } from '@werkerai/core';
+import { permitted_chunks, permitted_feed } from './live.js';
 
 const membership = { tenant_id: 'tenant-a', tenant_name: 'Tenant A' };
 
@@ -56,6 +57,43 @@ test('a permitted feed follows the tenant with the request signal and sends its 
 	});
 	expect(feed.membership).toBe(membership);
 	expect(sent).toEqual(['first', 'second']);
+});
+
+test('run stream drops the first chunk after session expiry and cancels its source', async () => {
+	const clock = vi.spyOn(Date, 'now').mockReturnValue(0);
+
+	try {
+		const stop = Promise.withResolvers<void>();
+
+		const source = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				controller.enqueue(new Uint8Array([1]));
+			},
+			cancel() {
+				stop.resolve();
+			},
+		});
+
+		const reader = source
+			.pipeThrough(
+				permitted_chunks(
+					mocks.event,
+					{ ...membership, role: 'member' },
+					'view:run',
+				),
+			)
+			.getReader();
+
+		expect((await reader.read()).value).toEqual(new Uint8Array([1]));
+		expect(current_user).not.toHaveBeenCalled();
+		clock.mockReturnValue(60_000);
+		vi.mocked(current_user).mockResolvedValueOnce(null);
+		expect((await reader.read()).done).toBe(true);
+		expect(current_user).toHaveBeenCalledOnce();
+		await stop.promise;
+	} finally {
+		clock.mockRestore();
+	}
 });
 
 test('a refused permission opens no feed', () => {

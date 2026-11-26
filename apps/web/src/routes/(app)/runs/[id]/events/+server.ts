@@ -1,5 +1,6 @@
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
+import { permitted_chunks } from '#lib/server/live.js';
 import { error } from '@sveltejs/kit';
 import {
 	read_run_events,
@@ -19,10 +20,12 @@ import { run_event_stream } from './run-event-stream.server.js';
 export const GET: RequestHandler = async (event) => {
 	const { params, url, request } = event;
 
-	const { tenant_id } = require_permission(event, 'view:run', {
+	const membership = require_permission(event, 'view:run', {
 		redirect_to_sign_in: false,
 	});
 
+	const permitted = permitted_chunks(event, membership, 'view:run');
+	const { tenant_id } = membership;
 	const after = Number(url.searchParams.get('after') ?? 0);
 
 	const first = await read_run_events(
@@ -45,7 +48,7 @@ export const GET: RequestHandler = async (event) => {
 		request.signal,
 	);
 
-	return new Response(stream, {
+	return new Response(stream.pipeThrough(permitted), {
 		headers: {
 			'content-type': 'text/event-stream',
 			'cache-control': 'no-cache',

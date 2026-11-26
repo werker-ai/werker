@@ -96,17 +96,38 @@ export async function run_due_schedules(db: Db) {
 		if (!due) return queued;
 		const tenant_id = due.schedule_tenant_id;
 
+		let run_id: string;
+
 		try {
-			const run_id = await queue_run(db, tenant_id, {
+			run_id = await queue_run(db, tenant_id, {
 				model_id: due.schedule_model_id,
 				...(due.schedule_workflow_id
 					? { workflow_id: due.schedule_workflow_id }
 					: { agent_id: due.schedule_agent_id ?? '' }),
 			});
+		} catch (error) {
+			await record_schedule_run(db, tenant_id, due.schedule_id, {
+				error: error instanceof Error ? error.message : String(error),
+			});
+			continue;
+		}
 
+		queued++;
+
+		// The run is queued either way: a failed write here must not stop
+		// the schedules still due.
+		try {
 			await record_schedule_run(db, tenant_id, due.schedule_id, {
 				run_id,
 			});
+		} catch (error) {
+			console.error(
+				`schedule ${due.schedule_id}: run ${run_id} queued, its last run was not recorded`,
+				error,
+			);
+		}
+
+		try {
 			await record_audit_event(db, tenant_id, {
 				action: 'run.queued',
 				source: 'system',
@@ -141,11 +162,11 @@ export async function run_due_schedules(db: Db) {
 					model_id: due.schedule_model_id,
 				},
 			});
-			queued++;
 		} catch (error) {
-			await record_schedule_run(db, tenant_id, due.schedule_id, {
-				error: error instanceof Error ? error.message : String(error),
-			});
+			console.error(
+				`schedule ${due.schedule_id}: run ${run_id} queued, audit write failed`,
+				error,
+			);
 		}
 	}
 }

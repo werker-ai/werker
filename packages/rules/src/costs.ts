@@ -1,4 +1,5 @@
 import {
+	docker_cloud_size,
 	sandbox_adapter_names,
 	sandbox_default_size,
 	type CostParts,
@@ -37,8 +38,13 @@ export function sandbox_cost(
 		return null;
 
 	const fallback = sandbox_default_size[adapter];
-	const cpus = usage.cpus ?? fallback?.cpus ?? null;
-	const memory_mb = usage.memory_mb ?? fallback?.memory_mb ?? null;
+
+	// Older Docker Cloud events recorded the requested limits, not the tier.
+	const size =
+		adapter === 'docker-cloud' ? docker_cloud_size(usage) : usage;
+
+	const cpus = size.cpus ?? fallback?.cpus ?? null;
+	const memory_mb = size.memory_mb ?? fallback?.memory_mb ?? null;
 
 	if (price.cpu_second !== null && cpus === null) return null;
 

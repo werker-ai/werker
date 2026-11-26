@@ -1,3 +1,23 @@
+/** A stream was authorized at open. Recheck before sending once that answer expires. */
+export function periodic_check(
+	allowed: () => Promise<boolean>,
+	{
+		recheck_ms = 60_000,
+		now = Date.now,
+	}: { recheck_ms?: number; now?: () => number } = {},
+) {
+	let checked = now();
+
+	return async () => {
+		if (now() - checked < recheck_ms) return true;
+
+		if (!(await allowed())) return false;
+		checked = now();
+
+		return true;
+	};
+}
+
 /**
  * Passes a long-lived stream's values on while `allowed` still says
  * yes. It is asked again before a value is sent once `recheck_ms` has
@@ -9,15 +29,10 @@ export async function* while_allowed<T>(
 	allowed: () => Promise<boolean>,
 	options: { recheck_ms?: number; now?: () => number } = {},
 ): AsyncGenerator<T, void, void> {
-	const { recheck_ms = 60_000, now = Date.now } = options;
-	// The caller checked access when the stream opened.
-	let checked = now();
+	const permitted = periodic_check(allowed, options);
 
 	for await (const value of source) {
-		if (now() - checked >= recheck_ms) {
-			if (!(await allowed())) return;
-			checked = now();
-		}
+		if (!(await permitted())) return;
 
 		yield value;
 	}

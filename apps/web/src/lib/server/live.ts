@@ -1,5 +1,5 @@
 import { require_permission } from '#lib/server/access.js';
-import { while_allowed } from '#lib/while-allowed.js';
+import { periodic_check, while_allowed } from '#lib/while-allowed.js';
 import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -12,24 +12,20 @@ import type { Membership, Permission } from '@werkerai/domain';
 import { auth, db } from './db.ts';
 
 /**
- * Keeps a live query's stream open only while the session that opened
- * it still holds `permission` in the same tenant. A stream outlives
- * the request's first check, so the session is read again at most once
- * a minute before a value is sent; signing out, losing the role or
- * switching tenant ends the stream.
+ * Whether the session that opened a stream still holds `permission`
+ * in the same tenant, read from the session again on each call.
  */
-export function while_permitted<T>(
+function permission_check(
 	event: Pick<RequestEvent, 'request'>,
 	membership: Membership,
 	permission: Permission,
-	source: AsyncIterable<T>,
 ) {
 	const headers = event.request.headers;
 	// Dev sign-in gives a request without a session cookie its user, so
 	// such a request's headers never resolve to one; it is not rechecked.
 	let dev_passthrough = false;
 
-	return while_allowed(source, async () => {
+	return async () => {
 		if (dev_passthrough) return true;
 		const user = await current_user(auth(), db, headers);
 
@@ -48,6 +44,44 @@ export function while_permitted<T>(
 			current?.tenant_id === membership.tenant_id &&
 			has_permission(current, permission)
 		);
+	};
+}
+
+/**
+ * Keeps a live query's stream open only while the session that opened
+ * it still holds `permission` in the same tenant. A stream outlives
+ * the request's first check, so the session is read again at most once
+ * a minute before a value is sent; signing out, losing the role or
+ * switching tenant ends the stream.
+ */
+export function while_permitted<T>(
+	event: Pick<RequestEvent, 'request'>,
+	membership: Membership,
+	permission: Permission,
+	source: AsyncIterable<T>,
+) {
+	return while_allowed(
+		source,
+		permission_check(event, membership, permission),
+	);
+}
+
+/** Check each outgoing SSE chunk, including trace notifications. Terminating
+ * the transform cancels the run follower and releases its subscriptions. */
+export function permitted_chunks(
+	event: Pick<RequestEvent, 'request'>,
+	membership: Membership,
+	permission: Permission,
+) {
+	const permitted = periodic_check(
+		permission_check(event, membership, permission),
+	);
+
+	return new TransformStream<Uint8Array, Uint8Array>({
+		async transform(chunk, controller) {
+			if (await permitted()) controller.enqueue(chunk);
+			else controller.terminate();
+		},
 	});
 }
 

@@ -82,28 +82,10 @@ export async function start_team_setup(
 	tenant_id: string,
 	factory_id: string,
 ) {
-	try {
-		const queued = await set_up_team(db, tenant_id, factory_id);
+	let queued;
 
-		if (queued?.queued)
-			await record_system_action(db, tenant_id, {
-				action: 'factory.team_setup_queued',
-				message: `Started setting up the team of ${queued.factory_name} from its brief.`,
-				entities: [
-					{
-						type: 'factory',
-						id: factory_id,
-						label: queued.factory_name,
-						role: 'primary',
-					},
-					{
-						type: 'run',
-						id: queued.run_id,
-						label: queued.run_id.slice(0, 8),
-					},
-				],
-				data: { from: 'creation' },
-			});
+	try {
+		queued = await set_up_team(db, tenant_id, factory_id);
 	} catch (cause) {
 		await record_team_setup_failure(
 			db,
@@ -111,6 +93,36 @@ export async function start_team_setup(
 			factory_id,
 			cause instanceof Error ? cause.message : String(cause),
 		).catch(() => {});
+
+		return;
+	}
+
+	if (!queued?.queued) return;
+
+	try {
+		await record_system_action(db, tenant_id, {
+			action: 'factory.team_setup_queued',
+			message: `Started setting up the team of ${queued.factory_name} from its brief.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: queued.factory_name,
+					role: 'primary',
+				},
+				{
+					type: 'run',
+					id: queued.run_id,
+					label: queued.run_id.slice(0, 8),
+				},
+			],
+			data: { from: 'creation' },
+		});
+	} catch (cause) {
+		console.error(
+			`factory ${factory_id}: team setup ${queued.run_id} queued, audit write failed`,
+			cause,
+		);
 	}
 }
 

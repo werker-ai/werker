@@ -28,6 +28,31 @@ test('sandbox time is seconds × (CPUs × CPU price + GiB × GiB price)', () => 
 	expect(sandbox_cost(usage({}), prices)).toBeCloseTo(0.0036, 10);
 });
 
+test('Docker Cloud prices requested limits and recorded tiers at the provisioned size', () => {
+	const prices = {
+		sandboxes: [
+			{
+				adapter: 'docker-cloud' as const,
+				cpu_second: 1,
+				gib_second: 2,
+			},
+		],
+		services: [],
+	};
+
+	for (const size of [
+		{ cpus: 3, memory_mb: 512 },
+		{ cpus: 4, memory_mb: 8192 },
+	]) {
+		expect(
+			sandbox_cost(
+				usage({ adapter: 'docker-cloud', ...size }),
+				prices,
+			),
+		).toBe(100 * (4 + 8 * 2));
+	}
+});
+
 test('a size not recorded falls back to the provider default', () => {
 	// Daytona's default 1 CPU and 1 GiB: 100 × (0.00001 + 0.000004).
 	expect(
