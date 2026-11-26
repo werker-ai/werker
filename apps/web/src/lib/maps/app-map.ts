@@ -13,9 +13,10 @@ const depends_on: Record<string, readonly string[]> =
 		names.map((name) => [name, app_map[name].depends_on]),
 	);
 
-/** The two apps are drawn as what they are on the process map. */
+/** The apps are drawn as what they are on the process map. */
 const kinds: Partial<Record<WorkspaceName, MapKind>> = {
 	'@werkerai/web': 'app',
+	'@werkerai/site': 'app',
 	'@werkerai/worker': 'worker',
 };
 

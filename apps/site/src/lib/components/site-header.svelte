@@ -1,0 +1,51 @@
+<script lang="ts">
+	import { chrome_copy, page_label } from '#lib/messaging.ts';
+	import { site } from '#lib/site.ts';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { Button } from '@werkerai/ui/button';
+	import Logo from '@werkerai/ui/logo';
+
+	const links = [
+		...chrome_copy.header.map((slug) => ({
+			href: resolve('/[slug]', { slug }),
+			label: page_label(slug) ?? slug,
+		})),
+		{ href: resolve('/blog'), label: chrome_copy.blog },
+	];
+
+	const current = (href: string) =>
+		page.url.pathname === href ||
+		page.url.pathname.startsWith(`${href}/`);
+</script>
+
+<header class="border-b border-border">
+	<div
+		class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-10"
+	>
+		<a href={resolve('/')} aria-label={chrome_copy.home}>
+			<Logo wordmark class="font-display" />
+		</a>
+		<nav
+			aria-label={chrome_copy.nav_label}
+			class="order-last -mx-2 flex w-full gap-1 overflow-x-auto text-sm md:order-0 md:mx-0 md:w-auto md:flex-1"
+		>
+			{#each links as link (link.href)}
+				<a
+					href={link.href}
+					aria-current={current(link.href) ? 'page' : undefined}
+					class="rounded-md px-2 py-1.5 whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:underline-offset-8"
+				>
+					{link.label}
+				</a>
+			{/each}
+		</nav>
+		<Button
+			variant="outline"
+			href={`${site.app_url}/sign-in`}
+			class="ml-auto"
+		>
+			{chrome_copy.sign_in}
+		</Button>
+	</div>
+</header>

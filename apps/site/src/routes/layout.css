@@ -1,0 +1,124 @@
+/* Tailwind, the colour tokens and the base styles: packages/ui. */
+@import '@werkerai/ui/theme.css';
+
+/*
+ * A page or post written in markdown (src/content). The documents are
+ * plain elements with no classes, so they are styled from here. It has
+ * no width of its own: the copy fills the page's column.
+ */
+.prose {
+	font-size: 1.0625rem;
+	line-height: 1.7;
+}
+
+.prose > * + * {
+	margin-top: 1.25em;
+}
+
+.prose h2 {
+	margin-top: 2.5em;
+	font-family: var(--font-display);
+	font-size: 1.625rem;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.02em;
+	scroll-margin-top: 1.5rem;
+}
+
+.prose h3 {
+	margin-top: 2em;
+	font-size: 1.1875rem;
+	font-weight: 600;
+	line-height: 1.35;
+	scroll-margin-top: 1.5rem;
+}
+
+.prose h2 + *,
+.prose h3 + * {
+	margin-top: 0.75em;
+}
+
+.prose a {
+	color: var(--primary);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.prose a:hover {
+	text-decoration-thickness: 2px;
+}
+
+.prose strong {
+	font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+	padding-left: 1.4em;
+}
+
+.prose ul {
+	list-style: disc;
+}
+
+.prose ol {
+	list-style: decimal;
+}
+
+.prose li + li {
+	margin-top: 0.4em;
+}
+
+.prose li::marker {
+	color: var(--muted-foreground);
+}
+
+.prose blockquote {
+	padding-left: 1em;
+	border-left: 3px solid var(--border);
+	color: var(--muted-foreground);
+}
+
+.prose hr {
+	border-color: var(--border);
+}
+
+.prose :not(pre) > code {
+	padding: 0.15em 0.35em;
+	border-radius: var(--radius-sm);
+	background: var(--secondary);
+	font-size: 0.875em;
+}
+
+.prose pre {
+	padding: 1em 1.15em;
+	overflow-x: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--card);
+	font-size: 0.875rem;
+	line-height: 1.6;
+}
+
+/* A wide table scrolls inside the column instead of widening the page. */
+.prose table {
+	display: block;
+	width: 100%;
+	overflow-x: auto;
+	border-collapse: collapse;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.prose th,
+.prose td {
+	padding: 0.6em 0.9em 0.6em 0;
+	border-bottom: 1px solid var(--border);
+	text-align: left;
+	vertical-align: top;
+}
+
+.prose th {
+	font-weight: 600;
+	white-space: nowrap;
+}

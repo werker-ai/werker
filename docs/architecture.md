@@ -8,7 +8,9 @@ title: Werker architecture
 
 ```text
 apps/web/              SvelteKit UI and Node server; calls core
+apps/site/             Public site and blog; static files, UI only
 apps/worker/           Starts the run engine; enqueue script
+packages/ui/           Theme, logo and UI primitives; no dependencies
 packages/domain/       Shared types; no dependencies
 packages/rules/        Deterministic decisions over domain values
 packages/db/           Postgres access, migrations, row-level security
@@ -21,7 +23,8 @@ docs/                  Architecture and development documentation
 ```
 
 Workspace packages use the `@werkerai` npm scope. The project domain
-is `werker.cloud`.
+is `werker.cloud`: the public site is planned at the apex and the app
+at `app.werker.cloud` ([public site](site-plan.md)).
 
 Workspace package imports use their public `package.json` exports.
 Source entrypoints are under each package's `src/index.ts`.
@@ -37,7 +40,9 @@ Source entrypoints are under each package's `src/index.ts`.
 | auth        | domain, db                           |
 | core        | domain, rules, db, connections, auth |
 | runtime     | domain, rules, db, connections       |
-| web         | core, domain                         |
+| ui          | nothing                              |
+| web         | core, domain, ui                     |
+| site        | ui                                   |
 | worker      | runtime, core, domain                |
 
 Each workspace may depend only on the workspaces its policy lists in
@@ -80,6 +85,10 @@ used only by that owner: `pg` by db, `better-auth` by auth,
   `apps/web/src/lib/messaging/`, one file per area, re-exported by
   `apps/web/src/lib/messaging.ts`. `GET /api/health` reports process
   liveness only.
+- `apps/site`: the landing page, the pages about Werker and the blog,
+  prerendered to static files with no server
+  ([public site](site-plan.md)). The app's `/` redirects to the
+  dashboard or to sign-in.
 - `apps/worker`: `src/main.ts` starts the run engine; `src/enqueue.ts`
   queues a run or workflow.
 

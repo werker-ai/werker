@@ -9,5 +9,6 @@ COPY . .
 # This adapter version fixes its request origin at build time.
 ARG WERKER_ORIGIN=http://localhost:5231
 ENV ORIGIN=$WERKER_ORIGIN
-RUN pnpm install --frozen-lockfile && pnpm build
+# The web app only: an install does not serve the public site (apps/site).
+RUN pnpm install --frozen-lockfile && pnpm --filter @werkerai/web build
 ENTRYPOINT ["node", "deploy/start.ts"]

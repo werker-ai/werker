@@ -1,16 +1,5 @@
-export const product = {
-	name: 'Werker',
-	tagline: 'Describe the work.',
-	description:
-		'Werker turns your instructions into agents and workflows that run.',
-	status:
-		'Early and not hardened: describe some work and Werker builds and runs it.',
-} as const;
-
 /** The public page at `/`. Planned things are worded as planned. */
 export const landing_copy = {
-	url: 'https://werker.cloud',
-	sign_in: 'Sign in',
 	lead: 'Say what you want done. Werker builds the agents and the workflow for it, then runs them in a sandbox where they can run code and produce files.',
 	example: {
 		label: 'An example of a run',
@@ -101,5 +90,43 @@ export const landing_copy = {
 			},
 		],
 	},
-	footer: 'Werker is Dutch for worker.',
+	/** Where each section sends a reader who wants the detail. */
+	more: {
+		run: { label: 'How Werker works, in full', slug: 'how-it-works' },
+		state: {
+			label: 'Everything built and not built',
+			slug: 'status',
+		},
+		offerings: { label: 'The offerings in detail', slug: 'pricing' },
+	},
+	paths: {
+		title: 'Decide if it fits',
+		lead: 'Each page states what exists, how far it has been tested and what is missing.',
+		list: [
+			{
+				slug: 'self-hosting',
+				name: 'Run it on your own server',
+				detail:
+					'One Linux server, Docker Compose and one install script. What it needs and what is not ready.',
+			},
+			{
+				slug: 'security',
+				name: 'Where agent code runs',
+				detail:
+					'A sandbox per run, what it can reach, where your keys are kept and how tenants are separated.',
+			},
+			{
+				slug: 'observability',
+				name: 'What a run did and cost',
+				detail:
+					'Usage and estimated cost per run, a trace of every model turn and tool call, and an audit log.',
+			},
+			{
+				slug: 'fit',
+				name: 'Is it for you?',
+				detail:
+					'Who Werker suits today, who should wait, and the reasons for each.',
+			},
+		],
+	},
 } as const;

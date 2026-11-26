@@ -69,4 +69,9 @@ export const app_map = {
 		owns: [],
 		runtime_agnostic: false,
 	},
+	'@werkerai/site': {
+		depends_on: ['@werkerai/ui'],
+		owns: [],
+		runtime_agnostic: false,
+	},
 } as const;

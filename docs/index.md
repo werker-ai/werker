@@ -18,6 +18,7 @@ runs them. It works end to end at spike quality;
 - [Connections, capabilities and tools](capabilities.md)
 - [Connections and integration onboarding](integrations.md)
 - [Hosting and pricing plan](hosting-plan.md)
+- [Public site](site-plan.md)
 - [Database, queue and live updates](database-and-events.md)
 - [Sandboxes](sandboxes.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)

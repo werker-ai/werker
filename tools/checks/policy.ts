@@ -73,6 +73,9 @@ export const workspace_policy = {
 			'@werkerai/domain',
 		],
 	},
+	// The public site: static pages and the blog. Only UI, so it can
+	// never reach the database, sign-in or a use case.
+	'@werkerai/site': { workspaces: ['@werkerai/ui'] },
 } satisfies Record<string, WorkspacePolicy>;
 
 /**

@@ -197,6 +197,13 @@ validate this first-use experience.
   ([team from the brief](ui.md#team-from-the-brief-2026-11-24),
   [creation](agents-workflows-factories.md#a-factorys-team-from-its-brief)).
   Run on a scripted model only, not a real one; not seen in a browser.
+- **Public site (2026-11-26):** the landing page, ten pages about
+  Werker and a blog as a separate static app, `apps/site`, with each
+  page also served as markdown and an `llms.txt` index; the theme and
+  UI primitives moved to `packages/ui`; the site's page views are
+  recorded by the app ([public site](site-plan.md)). Built and
+  screenshotted locally; not deployed, and the pages' text has not
+  been reviewed.
 - **Files page:** every file runs kept, across runs (`/files`).
 - **Visitor analytics:** page views without IP addresses or cookies,
   shown to instance admins in Admin → Analytics

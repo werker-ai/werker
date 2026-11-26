@@ -1,35 +1,35 @@
 <script lang="ts">
-	import Logo from '@werkerai/ui/logo';
-	import { Badge } from '@werkerai/ui/badge';
-	import { Button } from '@werkerai/ui/button';
-	import { landing_copy, product } from '#lib/messaging.js';
+	import Seo from '#lib/components/seo.svelte';
+	import { landing_copy, product } from '#lib/messaging.ts';
+	import {
+		software_data,
+		website_data,
+	} from '#lib/structured-data.ts';
 	import { resolve } from '$app/paths';
-	import '@fontsource-variable/space-grotesk';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import { Badge } from '@werkerai/ui/badge';
 
-	const { example, run, state, offerings } = landing_copy;
-	const title = `${product.name} | ${product.tagline}`;
+	const { example, run, state, offerings, more, paths } =
+		landing_copy;
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={product.description} />
-	<link rel="canonical" href={landing_copy.url} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={landing_copy.url} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={product.description} />
-</svelte:head>
+<Seo
+	description={product.description}
+	path="/"
+	data={[website_data, software_data]}
+/>
+
+{#snippet read_more(link: { label: string; slug: string })}
+	<a
+		href={resolve('/[slug]', { slug: link.slug })}
+		class="mt-6 inline-flex items-center gap-2 font-medium text-primary underline-offset-4 hover:underline"
+	>
+		{link.label}
+		<ArrowRight class="size-4" aria-hidden="true" />
+	</a>
+{/snippet}
 
 <div class="mx-auto max-w-7xl px-5 sm:px-10">
-	<header
-		class="flex items-center justify-between border-b border-border py-5"
-	>
-		<Logo wordmark class="font-display" />
-		<Button variant="ghost" href={resolve('/sign-in')}>
-			{landing_copy.sign_in}
-		</Button>
-	</header>
-
 	<main>
 		<section
 			class="grid items-center gap-x-10 gap-y-4 py-14 lg:grid-cols-[1fr_1.1fr] lg:py-24"
@@ -114,12 +114,15 @@
 			class="grid gap-8 border-t py-16 md:grid-cols-12"
 			aria-labelledby="run-title"
 		>
-			<h2
-				id="run-title"
-				class="font-display text-3xl font-semibold tracking-tight md:col-span-4"
-			>
-				{run.title}
-			</h2>
+			<div class="md:col-span-4">
+				<h2
+					id="run-title"
+					class="font-display text-3xl font-semibold tracking-tight"
+				>
+					{run.title}
+				</h2>
+				{@render read_more(more.run)}
+			</div>
 			<ol class="md:col-span-8">
 				{#each run.steps as step, index (step.name)}
 					<li
@@ -154,6 +157,7 @@
 					{state.title}
 				</h2>
 				<p class="mt-4 text-muted-foreground">{state.lead}</p>
+				{@render read_more(more.state)}
 			</div>
 			<div class="grid gap-10 sm:grid-cols-2 md:col-span-8">
 				<div>
@@ -197,6 +201,7 @@
 					{offerings.title}
 				</h2>
 				<p class="mt-4 text-muted-foreground">{offerings.lead}</p>
+				{@render read_more(more.offerings)}
 			</div>
 			<ul class="md:col-span-8">
 				{#each offerings.list as offering (offering.name)}
@@ -214,11 +219,37 @@
 				{/each}
 			</ul>
 		</section>
-	</main>
 
-	<footer class="border-t py-8 text-sm text-muted-foreground">
-		{landing_copy.footer}
-	</footer>
+		<section
+			class="grid gap-8 border-t py-16 md:grid-cols-12"
+			aria-labelledby="paths-title"
+		>
+			<div class="md:col-span-4">
+				<h2
+					id="paths-title"
+					class="font-display text-3xl font-semibold tracking-tight"
+				>
+					{paths.title}
+				</h2>
+				<p class="mt-4 text-muted-foreground">{paths.lead}</p>
+			</div>
+			<ul class="grid gap-x-10 sm:grid-cols-2 md:col-span-8">
+				{#each paths.list as path (path.slug)}
+					<li class="border-b py-5">
+						<h3 class="text-lg font-medium">
+							<a
+								href={resolve('/[slug]', { slug: path.slug })}
+								class="underline-offset-4 hover:underline"
+							>
+								{path.name}
+							</a>
+						</h3>
+						<p class="mt-1 text-muted-foreground">{path.detail}</p>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	</main>
 </div>
 
 <style>

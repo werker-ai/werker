@@ -1,4 +1,4 @@
-export * from './messaging/landing.ts';
+export * from './messaging/product.ts';
 
 export * from './messaging/factories.ts';
 

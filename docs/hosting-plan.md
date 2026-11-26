@@ -39,10 +39,10 @@ offering.
 
 ## The first hosted instance
 
-Planned: one instance on the operator's VPS at `werker.cloud`, with
-sandboxes on Daytona so the small server only runs the web app, the
-worker and Postgres
-([Daytona](sandboxes.md#whats-built-daytona-hosted)).
+Planned: one instance on the operator's VPS at `app.werker.cloud` (the
+[public site](site-plan.md) is at `werker.cloud`), with sandboxes on
+Daytona so the small server only runs the web app, the worker and
+Postgres ([Daytona](sandboxes.md#whats-built-daytona-hosted)).
 
 - **First user is the operator.** Using it for real work, on a
   database that is not reset, builds a history of what runs cost:

@@ -1,0 +1,58 @@
+import adapter from '@sveltejs/adapter-static';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
+import { mdsvex } from 'mdsvex';
+import { defineConfig } from 'vite-plus';
+import { playwright } from 'vite-plus/test/browser-playwright';
+
+export default defineConfig({
+	// A fixed port so the site can run beside the web app (5230).
+	server: {
+		port: 5232,
+		strictPort: true,
+	},
+	preview: {
+		port: 5232,
+		strictPort: true,
+	},
+	plugins: [
+		tailwindcss(),
+		// Pages and posts are markdown in src/content, compiled to Svelte
+		// components. Code fences are highlighted with twinkleplop at
+		// build time; the colours come from the theme in packages/ui.
+		mdsvex({ extensions: ['.md'] }),
+		sveltekit({
+			// Every page is prerendered: the build is plain files, with no
+			// server, database or sign-in.
+			adapter: adapter(),
+			preprocess: vitePreprocess(),
+		}),
+	],
+	test: {
+		expect: { requireAssertions: true },
+		projects: [
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'client',
+					browser: {
+						enabled: true,
+						provider: playwright(),
+						instances: [{ browser: 'chromium', headless: true }],
+					},
+					include: ['src/**/*.svelte.test.ts'],
+				},
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'server',
+					environment: 'node',
+					include: ['src/**/*.test.ts'],
+					exclude: ['src/**/*.svelte.test.ts'],
+				},
+			},
+		],
+	},
+});

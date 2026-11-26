@@ -38,10 +38,14 @@ test('marks the hosted offerings as planned', async () => {
 	}
 });
 
-test('links to sign-in', async () => {
+test('sends a reader on to the page with the detail', async () => {
 	await render(Page);
 
 	await expect
-		.element(page.getByRole('link', { name: 'Sign in' }))
-		.toHaveAttribute('href', '/sign-in');
+		.element(
+			page.getByRole('link', {
+				name: 'Everything built and not built',
+			}),
+		)
+		.toHaveAttribute('href', '/status');
 });

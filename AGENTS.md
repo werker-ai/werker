@@ -24,7 +24,13 @@ already works.
   ([architecture](docs/architecture.md)); change a policy only when
   the new dependency direction is intended.
 - Apps stay thin: `apps/web` calls `packages/core`; `apps/worker`
-  starts `packages/runtime`.
+  starts `packages/runtime`; `apps/site` (the public site, static
+  files) uses only `packages/ui`.
+- The app and the public site are separate: signed-in pages go in
+  `apps/web`, public pages and blog posts in `apps/site`
+  ([public site](docs/site-plan.md)). A page or post is a markdown
+  file in `apps/site/src/content/`; state what is built, how far it
+  has been tested and what is planned, as separate things.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.
@@ -33,9 +39,11 @@ already works.
 - Prefer derived values and event handlers for reactive UI logic.
 - Import workspace packages through their declared public exports.
 - Product copy lives in `apps/web/src/lib/messaging/`, one file per
-  area, re-exported by `apps/web/src/lib/messaging.ts`.
+  area, re-exported by `apps/web/src/lib/messaging.ts`; the site's is
+  in `apps/site/src/lib/messaging/`.
 - Build web UI from the shadcn-svelte primitives in
-  `apps/web/src/lib/components/ui/`; add a missing one with
+  `packages/ui/src/components/ui/` (`@werkerai/ui/<name>`); the theme
+  tokens are in `packages/ui/src/theme.css`. Add a missing one with
   `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
 - `/how-it-works` maps the product and the code from the registry and
   the boundary policy ([maps](docs/maps.md)). After changing

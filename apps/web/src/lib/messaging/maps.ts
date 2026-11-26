@@ -209,6 +209,11 @@ export const maps_copy = {
 			summary:
 				'A small process that starts the run engine, plus the operator scripts: enqueue, connect, add a user, seed.',
 		},
+		'@werkerai/site': {
+			title: 'site',
+			summary:
+				'The public site: the landing page, the pages about Werker and the blog, built to static files. No database or sign-in.',
+		},
 		'@werkerai/core': {
 			title: 'core',
 			summary:

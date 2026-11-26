@@ -15,6 +15,8 @@ catalog:
   vitest-browser-svelte: 3.1.0
   playwright: 1.64.0
   '@sveltejs/adapter-node': 6.0.1
+  # The public site (apps/site) is prerendered to static files
+  '@sveltejs/adapter-static': 4.0.1
   '@sveltejs/kit': 3.1.1
   '@sveltejs/vite-plugin-svelte': 7.3.1
   svelte: 5.59.1
@@ -31,7 +33,7 @@ catalog:
   '@earendil-works/pi-schema': 1.5.0
   # Hosted sandboxes (packages/connections only)
   '@daytona/sdk': 2.1.0
-  # UI primitives copied from shadcn-svelte (apps/web/src/lib/components/ui)
+  # UI primitives copied from shadcn-svelte (packages/ui/src/components/ui)
   bits-ui: 2.20.6
   '@internationalized/date': 3.12.4
   '@lucide/svelte': 1.70.0
@@ -46,6 +48,8 @@ catalog:
   d3-scale: 4.0.3
   # Markdown results: the PFM parser only; its nodes render as components
   '@mdsvex/parse': 1.0.0
+  # The public site's pages and blog posts (apps/site)
+  mdsvex: 1.0.1
   # Workflow canvas
   '@xyflow/svelte': 1.7.0
   # Validates remote function input
