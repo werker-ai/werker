@@ -150,6 +150,105 @@ verdicts. Failed selected cases produce a nonzero exit status. Live
 sandbox execution and browser rendering are not covered by these
 model-only cases.
 
+## Sandbox image check
+
+`pnpm eval:images` (`apps/worker/src/eval/images.ts`, added
+2026-11-26) checks that work which depends on what is installed gets a
+[sandbox image](sandboxes.md#images) that has it. A worker must be
+running, with a sandbox provider and the listed images probed. Options
+as for `eval:generation` (`--tenant`, `--model`, `--only`,
+`--timeout-min`). It calls no judge.
+
+- **Cases** (`apps/worker/src/eval/images/cases.ts`): six
+  descriptions. `lighthouse-word-chart` is the run that started this
+  (it failed on 2026-11-25 with only `node:22-alpine` listed). Four
+  name what they use (`pandas`, `matplotlib`, `numpy`), one is Node
+  work for the default image, and two ask for separate stages.
+- **A case passes** when its run finishes; its plan's image is one a
+  probe found to have what the case uses (a word listed after "Not
+  installed" does not count); the audit log's `sandbox.created` event
+  names that same image; and the run kept the files and gave the
+  values the case lists. A case is skipped when no listed image has
+  what it uses.
+- **Second run:** each case that passed is run again as the agent or
+  workflow its plan was saved as, with no planning. Its sandbox must
+  start from the image the first run's plan picked. Not done when the
+  plan reused an agent saved before the run: running that agent again
+  runs its own earlier task.
+- **Factory** (`factory-data-team`): a factory is created with a brief
+  that names Python with pandas, and its team is written from the
+  brief. The member with the shell must be given an image found to
+  have pandas, its turn's sandbox must start from that image, and the
+  lead must report the number the analyst worked out (`RESULT=42925`).
+  The factory is kept for inspection.
+
+Results on 2026-11-26 on Docker Cloud Sandboxes with `gpt-5.6-luna`,
+images `node:22-alpine` (default), `python:3.13-slim` and
+`continuumio/anaconda3:latest`. Report files are in `data/evals/`
+(`images-*.json`).
+
+What is about images held every time it was checked:
+
+| Checked                                                      | Result   |
+| ------------------------------------------------------------ | -------- |
+| Plan picked an image found to have what the case uses        | 10 of 10 |
+| Sandbox started from the image the plan picked               | 12 of 12 |
+| Second run of a workflow the plan created, on the same image | 3 of 3   |
+| Second run of an agent the plan created, on the same image   | 1 of 1   |
+| Factory member with the shell given an image with pandas     | 2 of 2   |
+| That member's turn started its sandbox from its image        | 2 of 2   |
+
+The Python cases all got `continuumio/anaconda3:latest`, and
+`node-fibonacci` the default. `python:3.13-slim` was never picked: its
+probe says it has no numpy, pandas or matplotlib.
+
+Cases passed, per run of the command:
+
+- **Six cases, before `numpy-eigenvalues` was added: 4 of 6.**
+  `pandas-orders` and `matplotlib-parabola` did not pass because the
+  check ran a second run for an agent the plan had reused, and
+  expected this plan's image. A fault of the check, since fixed.
+- **`--only numpy`: 1 of 1.**
+- **All seven cases: 5 of 7.** `lighthouse-word-chart`: its first step
+  made 167 tool calls adjusting the story to exactly 150 words by two
+  counting rules its plan had set, and was stopped by hand after 13
+  minutes. `node-fibonacci`: the script ran and the run verified its
+  output, but the result gave the output as `NaN`.
+
+Neither failure of the last run is about images. Nothing limits how
+many tool calls one step makes.
+
+**Daytona, the same day: 7 of 7**, with the same three images. Every
+Python case got `continuumio/anaconda3:latest`, both workflows kept it
+on their second run, and the factory's analyst was given it and used
+it. Two runs before that one were started while the images were still
+being probed on Daytona and showed three faults of the check, since
+fixed:
+
+- It read the image list once, at its start. With
+  `continuumio/anaconda3:latest` not yet probed, plans were offered
+  only the other two images, and the factory, set up after the probe
+  finished, was then judged against the stale list. The check now
+  waits until no probe is due.
+- It took `python:3.13-slim` to have pandas, because its probe line
+  said "no numpy, pandas or matplotlib" before "Not installed". A
+  probe line now names what is missing only after "Not installed".
+- `lighthouse-word-chart` required a PNG. On `python:3.13-slim` the
+  plan drew the chart as an SVG with Python's standard library, which
+  is right for that image. An SVG now passes.
+
+Not run: Docker with gVisor, and several runs per case.
+
+`lighthouse-word-chart` also ran twice through
+`pnpm eval:generation --only word-frequency-pipeline` before this
+check existed. The first failed, for a reason that is not about images
+either: a step gave up after two Code Mode scripts with a JavaScript
+syntax error, from a shell command quoted inside a string. The shell
+tool's description now tells agents to write such a command as a
+`String.raw` template literal, and to correct a script that fails with
+a SyntaxError. The second, and the first run of this check, passed
+with the chart drawn by matplotlib.
+
 ## Checking the run page by hand
 
 What the check cannot see, on `/runs/<id>` of these cases' runs:

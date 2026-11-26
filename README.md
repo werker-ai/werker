@@ -54,6 +54,7 @@ pnpm db:reset      # wipe the local database, then rebuild it (migrations and de
 pnpm check         # formatting, linting, package boundaries, Svelte, and TypeScript (changes nothing)
 pnpm format        # format the repository and apply lint fixes
 pnpm test:unit     # boundary checks, package, browser, and Node tests
+pnpm eval:images   # with a worker running: does planning pick a sandbox image that has what the work uses
 pnpm build         # production build
 pnpm start         # run the production Node server
 ```

@@ -34,6 +34,7 @@
 		"docs:registry": "WERKER_WRITE_REGISTRY_PAGE=1 vp test run packages/domain/src/registry-page.test.ts && vp fmt docs/registry.md",
 		"db:tenant-limit": "pnpm --filter @werkerai/db tenant-limit",
 		"eval:generation": "pnpm --filter @werkerai/worker eval:generation",
+		"eval:images": "pnpm --filter @werkerai/worker eval:images",
 		"eval:rendering": "pnpm --filter @werkerai/web eval:rendering"
 	},
 	"devDependencies": {
