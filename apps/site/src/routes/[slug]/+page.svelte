@@ -23,7 +23,6 @@
 	title={meta.title}
 	description={meta.description}
 	path={`/${meta.slug}`}
-	kind="article"
 	{markdown}
 	data={structured}
 />

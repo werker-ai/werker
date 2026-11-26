@@ -43,6 +43,14 @@ export const chrome_copy = {
 		markdown: 'This page as markdown',
 		next_title: 'Read next',
 	},
+	/** The words on a share card, beside the page's own title. */
+	card: {
+		site: 'Agents and workflows from a description',
+		page: 'About Werker',
+		blog: 'Blog',
+		domain: 'werker.cloud',
+		note: 'Open source · Self-hosted first',
+	},
 	not_found: {
 		title: 'Page not found',
 		lead: 'Nothing lives at this address.',

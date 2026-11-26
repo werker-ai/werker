@@ -1,39 +1,36 @@
 /**
- * schema.org descriptions of the site's pages, as JSON-LD: what search
- * engines and answer engines read to know what a page is about.
+ * schema.org descriptions of the site's pages: what search engines and
+ * answer engines read to know what a page is about. svead's SchemaOrg
+ * writes them into the page as JSON-LD.
  */
 import type { PageMeta, PostMeta } from '#lib/content.ts';
 import { product } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
-
-/** One schema.org node; nested nodes are the same shape. */
-export type JsonLd = {
-	readonly [key: string]:
-		| string
-		| number
-		| JsonLd
-		| readonly JsonLd[]
-		| readonly string[];
-};
+import type {
+	BlogPosting,
+	FAQPage,
+	Organization,
+	SoftwareApplication,
+	TechArticle,
+	WebSite,
+} from 'schema-dts';
 
 const organisation = {
 	'@type': 'Organization',
 	name: product.name,
 	url: site.url,
-} satisfies JsonLd;
+} satisfies Organization;
 
 export const website_data = {
-	'@context': 'https://schema.org',
 	'@type': 'WebSite',
 	name: product.name,
 	url: site.url,
 	description: product.description,
 	inLanguage: site.language,
-} satisfies JsonLd;
+} satisfies WebSite;
 
 /** Werker itself, for the landing page. No price or rating is claimed. */
 export const software_data = {
-	'@context': 'https://schema.org',
 	'@type': 'SoftwareApplication',
 	name: product.name,
 	url: site.url,
@@ -41,11 +38,10 @@ export const software_data = {
 	applicationCategory: 'DeveloperApplication',
 	operatingSystem: 'Linux',
 	license: 'https://opensource.org/license/mit',
-} satisfies JsonLd;
+} satisfies SoftwareApplication;
 
 export const page_data = (page: PageMeta) =>
 	({
-		'@context': 'https://schema.org',
 		'@type': 'TechArticle',
 		headline: page.title,
 		description: page.description,
@@ -55,11 +51,10 @@ export const page_data = (page: PageMeta) =>
 		author: organisation,
 		publisher: organisation,
 		about: { '@type': 'SoftwareApplication', name: product.name },
-	}) satisfies JsonLd;
+	}) satisfies TechArticle;
 
 export const post_data = (post: PostMeta) =>
 	({
-		'@context': 'https://schema.org',
 		'@type': 'BlogPosting',
 		headline: post.title,
 		description: post.description,
@@ -69,7 +64,7 @@ export const post_data = (post: PostMeta) =>
 		inLanguage: site.language,
 		author: organisation,
 		publisher: organisation,
-	}) satisfies JsonLd;
+	}) satisfies BlogPosting;
 
 /** A question and its answer as plain text. */
 export type FaqEntry = {
@@ -79,18 +74,13 @@ export type FaqEntry = {
 
 export const faq_data = (entries: readonly FaqEntry[]) =>
 	({
-		'@context': 'https://schema.org',
 		'@type': 'FAQPage',
 		mainEntity: entries.map((entry) => ({
-			'@type': 'Question',
+			'@type': 'Question' as const,
 			name: entry.question,
-			acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+			acceptedAnswer: {
+				'@type': 'Answer' as const,
+				text: entry.answer,
+			},
 		})),
-	}) satisfies JsonLd;
-
-/**
- * The script element for a page's head. `<` is escaped so no text in
- * the data can close the element.
- */
-export const json_ld_script = (data: JsonLd) =>
-	`<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</${'script'}>`;
+	}) satisfies FAQPage;

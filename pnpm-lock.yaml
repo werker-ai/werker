@@ -197,6 +197,9 @@ catalogs:
     '@oxlint/plugins':
       specifier: 1.91.0
       version: 1.91.0
+    '@resvg/resvg-wasm':
+      specifier: 2.6.2
+      version: 2.6.2
     '@sveltejs/adapter-node':
       specifier: 6.0.1
       version: 6.0.1
@@ -305,6 +308,12 @@ catalogs:
     playwright:
       specifier: 1.64.0
       version: 1.64.0
+    schema-dts:
+      specifier: 2.1.0
+      version: 2.1.0
+    svead:
+      specifier: 0.2.0
+      version: 0.2.0
     svelte:
       specifier: 5.59.1
       version: 5.59.1
@@ -390,6 +399,9 @@ importers:
       '@lucide/svelte':
         specifier: 'catalog:'
         version: 1.70.0(svelte@5.59.1)
+      '@resvg/resvg-wasm':
+        specifier: 'catalog:'
+        version: 2.6.2
       '@sveltejs/adapter-static':
         specifier: 'catalog:'
         version: 4.0.1(@sveltejs/kit@3.1.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3))
@@ -417,6 +429,12 @@ importers:
       playwright:
         specifier: 'catalog:'
         version: 1.64.0
+      schema-dts:
+        specifier: 'catalog:'
+        version: 2.1.0
+      svead:
+        specifier: 'catalog:'
+        version: 0.2.0(svelte@5.59.1)
       svelte:
         specifier: 'catalog:'
         version: 5.59.1
@@ -1747,6 +1765,10 @@ packages:
 
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
+
+  '@resvg/resvg-wasm@2.6.2':
+    resolution: {integrity: sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw==}
+    engines: {node: '>= 10'}
 
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
@@ -3437,6 +3459,13 @@ packages:
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
 
+  schema-dts-lib@1.1.0:
+    resolution: {integrity: sha512-Nx00FDPHDimSENMznVpADeYUJDsqlMiO9wcs2S+giggNTm5+ruNkM4m9z9qCk6xUJT+ThDM3NxxpwfHfFk1G+Q==}
+    engines: {node: '>=14.0.0'}
+
+  schema-dts@2.1.0:
+    resolution: {integrity: sha512-Y/NvOvuJUZwrm+EmNqJF3M+bRufERJs1h5GJPLilUuK5D5b53ttU+XZgIjEFaAVRToh+ib+cQawFmxKC5Jt9ow==}
+
   set-cookie-parser@3.2.2:
     resolution: {integrity: sha512-df017qMeYuXo4emL09nlyMpi2i2MtEIKS/6jtXH3vmjFgIRsOi852/5RmhJ4EkvN3ZF8jXadM/EkTPXgc8yPIw==}
 
@@ -3490,6 +3519,12 @@ packages:
 
   style-to-object@1.0.14:
     resolution: {integrity: sha512-LIN7rULI0jBscWQYaSswptyderlarFkjQ+t79nzty8tcIAceVomEVlLzH5VP4Cmsv6MtKhs7qaAiwlcp+Mgaxw==}
+
+  svead@0.2.0:
+    resolution: {integrity: sha512-optJ8XN04jDy2p6ZKu6IKZYjP/IqZ3b0dUWDzr4r7fjTv+s/E8wis4KaUeHYB+8cDeSYjPwSFB/+eHfaUlzuOg==}
+    engines: {node: '>=24.15.0'}
+    peerDependencies:
+      svelte: ^5.0.0
 
   svelte-check@4.7.8:
     resolution: {integrity: sha512-laZ49GFHZ3b0z2PWinJWL0syehc/PTR8aHaUaTiBkWJ+4Y38nhxjmXsSz7CbGa3VdKopViVbrBH3bGNqIAI0bQ==}
@@ -4844,6 +4879,8 @@ snapshots:
   '@protobufjs/pool@1.1.0': {}
 
   '@protobufjs/utf8@1.1.2': {}
+
+  '@resvg/resvg-wasm@2.6.2': {}
 
   '@rolldown/pluginutils@1.0.1': {}
 
@@ -6536,6 +6573,12 @@ snapshots:
 
   safer-buffer@2.1.2: {}
 
+  schema-dts-lib@1.1.0: {}
+
+  schema-dts@2.1.0:
+    dependencies:
+      schema-dts-lib: 1.1.0
+
   set-cookie-parser@3.2.2: {}
 
   shell-quote@1.12.0: {}
@@ -6599,6 +6642,11 @@ snapshots:
   style-to-object@1.0.14:
     dependencies:
       inline-style-parser: 0.2.7
+
+  svead@0.2.0(svelte@5.59.1):
+    dependencies:
+      schema-dts: 2.1.0
+      svelte: 5.59.1
 
   svelte-check@4.7.8(picomatch@4.0.7)(svelte@5.59.1)(typescript@6.0.3):
     dependencies:

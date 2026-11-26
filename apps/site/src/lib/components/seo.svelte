@@ -1,10 +1,18 @@
 <script lang="ts">
 	import { product } from '#lib/messaging.ts';
-	import { absolute_url } from '#lib/site.ts';
 	import {
-		json_ld_script,
-		type JsonLd,
-	} from '#lib/structured-data.ts';
+		card_for_path,
+		card_height,
+		card_path,
+		card_width,
+	} from '#lib/og/cards.ts';
+	import { absolute_url, site } from '#lib/site.ts';
+	import {
+		Head,
+		SchemaOrg,
+		type SchemaOrgProps,
+		type SeoConfig,
+	} from 'svead';
 
 	type Props = {
 		/** The page's own title; the product name is added after it. */
@@ -12,34 +20,42 @@
 		description: string;
 		/** The page's path, such as `/pricing`. */
 		path: string;
-		kind?: 'website' | 'article';
 		/** The same page as markdown, such as `/pricing.md`. */
 		markdown?: string;
-		data?: readonly JsonLd[];
+		/** What the page is, in schema.org terms. */
+		data?: SchemaOrgProps['schema'];
 	};
 
-	let {
-		title,
-		description,
-		path,
-		kind = 'website',
-		markdown,
-		data = [],
-	}: Props = $props();
+	let { title, description, path, markdown, data }: Props = $props();
 
-	const full_title = $derived(
-		title
+	// The share card drawn for this page (src/lib/og/cards.ts).
+	const card = $derived(card_for_path(path));
+
+	const seo_config: SeoConfig = $derived({
+		title: title
 			? `${title} | ${product.name}`
 			: `${product.name} | ${product.tagline}`,
-	);
-
-	const url = $derived(absolute_url(path));
+		description,
+		url: absolute_url(path),
+		website: new URL(site.url).hostname,
+		site_name: product.name,
+		language: site.language.replace('-', '_'),
+		open_graph_image: absolute_url(card_path(card)),
+		open_graph_image_alt: `${card.title} ${card.description}`,
+		open_graph_image_type: 'image/png',
+		open_graph_image_width: card_width,
+		open_graph_image_height: card_height,
+		twitter_card_type: 'summary_large_image',
+	});
 </script>
 
+<Head {seo_config} />
+
+{#if data}
+	<SchemaOrg schema={data} />
+{/if}
+
 <svelte:head>
-	<title>{full_title}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={url} />
 	{#if markdown}
 		<link
 			rel="alternate"
@@ -47,14 +63,4 @@
 			href={absolute_url(markdown)}
 		/>
 	{/if}
-	<meta property="og:type" content={kind} />
-	<meta property="og:site_name" content={product.name} />
-	<meta property="og:url" content={url} />
-	<meta property="og:title" content={full_title} />
-	<meta property="og:description" content={description} />
-	<meta name="twitter:card" content="summary" />
-	{#each data as node (node['@type'])}
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON built here, with `<` escaped -->
-		{@html json_ld_script(node)}
-	{/each}
 </svelte:head>

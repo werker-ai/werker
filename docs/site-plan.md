@@ -70,11 +70,28 @@ Each is built from the same lists as the pages
 | `/robots.txt`     | Allows every crawler and names the sitemap                    |
 | `/blog/rss.xml`   | The blog as RSS 2.0                                           |
 
-Each HTML page also has a canonical link, Open Graph tags, a link to
-its markdown, and JSON-LD (`apps/site/src/lib/structured-data.ts`):
-`WebSite` and `SoftwareApplication` on `/`, `TechArticle` on a page,
-`BlogPosting` on a post, and `FAQPage` on `/faq`, read from its `##`
-headings (`apps/site/src/lib/server/faq.ts`).
+### Head tags and share cards
+
+- Head tags come from [svead](https://github.com/spences10/svead)
+  0.2.0, in one component (`apps/site/src/lib/components/seo.svelte`):
+  the title, description, canonical link, Open Graph and Twitter tags.
+  The same component adds a link to the page's markdown.
+- JSON-LD is written by svead's `SchemaOrg` from typed nodes
+  (`apps/site/src/lib/structured-data.ts`): `WebSite` and
+  `SoftwareApplication` on `/`, `TechArticle` on a page, `BlogPosting`
+  on a post, and `FAQPage` on `/faq`, read from its `##` headings
+  (`apps/site/src/lib/server/faq.ts`).
+- Every page and post has its own share card, a 1200 by 630 PNG at
+  `/api/og-image/<slug>.png` (`blog-<slug>` for a post, `site` for
+  `/`). Nothing is drawn by hand: the card is an SVG built from the
+  page's title and description and rendered with Resvg (WASM) while
+  the site is built (`apps/site/src/lib/og/cards.ts`,
+  `apps/site/src/lib/server/og/render.ts`). A new page gets a card by
+  existing.
+- The cards are set in Inter, from two TTF files in
+  `apps/site/src/lib/server/og/fonts/` (SIL Open Font License,
+  `OFL.txt` beside them). Resvg cannot read the WOFF2 the site itself
+  uses, so the cards are not in Space Grotesk.
 
 ## Pages
 
@@ -110,7 +127,6 @@ development.
 - Deployment: nothing serves `apps/site/build/` yet. The web server
   must answer `/pricing` with `pricing.html`, and serve `.md` files as
   `text/markdown`.
-- Open Graph images.
 - A link to the source: the repository is not public.
 - A theme switch: the site follows the system setting.
 - The content pages were drafted from the docs on 2026-11-26 and have

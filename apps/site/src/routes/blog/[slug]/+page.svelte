@@ -17,7 +17,6 @@
 	title={meta.title}
 	description={meta.description}
 	path={`/blog/${meta.slug}`}
-	kind="article"
 	{markdown}
 	data={[post_data(meta)]}
 />

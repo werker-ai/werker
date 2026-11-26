@@ -50,6 +50,11 @@ catalog:
   '@mdsvex/parse': 1.0.0
   # The public site's pages and blog posts (apps/site)
   mdsvex: 1.0.1
+  # The public site's head tags and JSON-LD
+  svead: 0.2.0
+  schema-dts: 2.1.0
+  # The public site's share cards: SVG to PNG at build time
+  '@resvg/resvg-wasm': 2.6.2
   # Workflow canvas
   '@xyflow/svelte': 1.7.0
   # Validates remote function input
