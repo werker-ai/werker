@@ -1,5 +1,6 @@
 <!-- Ported from my-pi's pi-observability (views/overview-view.svelte). -->
 <script lang="ts">
+	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
 	import DailyBars from '#lib/components/observability/daily-bars.svelte';
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
@@ -70,6 +71,7 @@
 			</Empty.Header>
 		</Empty.Root>
 	{:else}
+		<WorkMetrics scope={{ kind: 'tenant' }} {range} />
 		<section
 			class="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"
 			aria-label={copy.totals}

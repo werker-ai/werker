@@ -1,6 +1,7 @@
 <script lang="ts">
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import Markdown from '#lib/components/markdown/markdown.svelte';
+	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
@@ -94,6 +95,8 @@
 			</div>
 		{/snippet}
 	</PageHeader>
+
+	<WorkMetrics scope={{ kind: 'agent', id: agent.id }} />
 
 	<Card.Root>
 		<Card.Content>

@@ -208,7 +208,6 @@ export {
 } from './analytics.ts';
 
 export {
-	get_cost_rollups,
 	get_failures,
 	get_observability_overview,
 	get_prices,
@@ -216,6 +215,13 @@ export {
 	get_run_trace,
 	set_prices,
 } from './observability.ts';
+
+export { get_cost_detail, get_cost_rows } from './cost-rollups.ts';
+
+export {
+	get_room_metrics,
+	get_work_metrics,
+} from './work-metrics.ts';
 
 export { list_history, restore_version } from './versions.ts';
 

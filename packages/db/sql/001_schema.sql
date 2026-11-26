@@ -1813,3 +1813,108 @@ CREATE POLICY tenant_isolation ON tenant_settings
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
 GRANT SELECT, INSERT, UPDATE ON tenant_settings TO werker_app;
+
+-- What each run came to, for the metrics per piece of work (see
+-- docs/observability.md). Written by a worker when a run pauses or
+-- ends, and by its sweep for any run it missed, so pages read these
+-- rows instead of adding up spans and audit events.
+--
+-- A piece of work is `work_id`: for a factory member's turn, the
+-- request it belongs to (`factory_turns.wave_id`: one message from a
+-- person and every turn it set off); for any other run, the run.
+-- `work_started_at` is when that request was sent, or the run began.
+--
+-- Costs are as priced when the row became final (the run had ended
+-- and its sandbox had stopped): a later price list does not change
+-- them. A final row only has `interventions` updated. A null sandbox
+-- or service cost means usage with no price set.
+CREATE TABLE run_totals (
+	run_id uuid PRIMARY KEY REFERENCES runs (id) ON DELETE CASCADE,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	work_id uuid NOT NULL,
+	work_started_at timestamptz NOT NULL,
+	-- What the run belongs to. No foreign keys: the totals outlive a
+	-- deleted workflow, agent or factory.
+	workflow_id uuid,
+	-- The run's one agent: a single agent run's, or the factory member.
+	agent_id uuid,
+	factory_id uuid,
+	thread_id uuid,
+	status text NOT NULL
+		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input', 'cancelled')),
+	final boolean NOT NULL DEFAULT false,
+	finished_at timestamptz,
+	turns integer NOT NULL DEFAULT 0 CHECK (turns >= 0),
+	input_tokens bigint NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+	output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+	cache_read_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_read_tokens >= 0),
+	cache_write_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_write_tokens >= 0),
+	-- Time in model turns and top-level tool calls: working, not waiting.
+	work_ms bigint NOT NULL DEFAULT 0 CHECK (work_ms >= 0),
+	-- US dollars.
+	model_cost numeric(14, 6) NOT NULL DEFAULT 0 CHECK (model_cost >= 0),
+	sandbox_seconds double precision NOT NULL DEFAULT 0 CHECK (sandbox_seconds >= 0),
+	sandbox_cost numeric(14, 6) CHECK (sandbox_cost >= 0),
+	service_calls integer NOT NULL DEFAULT 0 CHECK (service_calls >= 0),
+	service_cost numeric(14, 6) CHECK (service_cost >= 0),
+	-- Times a person answered it, stopped it or ran it again after it failed.
+	interventions integer NOT NULL DEFAULT 0 CHECK (interventions >= 0),
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX run_totals_tenant_idx ON run_totals (tenant_id, work_started_at);
+CREATE INDEX run_totals_workflow_idx ON run_totals (workflow_id, work_started_at)
+	WHERE workflow_id IS NOT NULL;
+CREATE INDEX run_totals_agent_idx ON run_totals (agent_id, work_started_at)
+	WHERE agent_id IS NOT NULL;
+CREATE INDEX run_totals_factory_idx ON run_totals (factory_id, work_started_at)
+	WHERE factory_id IS NOT NULL;
+CREATE INDEX run_totals_work_idx ON run_totals (work_id);
+
+-- Model spend per agent within a run: a workflow's steps may each run
+-- as a different agent. Replaced whole with its run's totals.
+CREATE TABLE run_agent_totals (
+	run_id uuid NOT NULL REFERENCES run_totals (run_id) ON DELETE CASCADE,
+	agent_id uuid NOT NULL,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	turns integer NOT NULL DEFAULT 0 CHECK (turns >= 0),
+	input_tokens bigint NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+	output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+	cache_read_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_read_tokens >= 0),
+	cache_write_tokens bigint NOT NULL DEFAULT 0 CHECK (cache_write_tokens >= 0),
+	model_cost numeric(14, 6) NOT NULL DEFAULT 0 CHECK (model_cost >= 0),
+	PRIMARY KEY (run_id, agent_id)
+);
+
+CREATE INDEX run_agent_totals_agent_idx ON run_agent_totals (agent_id);
+
+ALTER TABLE run_totals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE run_agent_totals ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON run_totals
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON run_agent_totals
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON run_totals TO werker_app;
+GRANT SELECT, INSERT, DELETE ON run_agent_totals TO werker_app;
+
+-- Runs whose totals a worker has still to write: none yet, a status
+-- that has changed since, or an ended run whose row is not final (its
+-- sandbox was still running when it was written). Oldest first. Owned
+-- by the table owner, so it sees every tenant; it returns only IDs.
+CREATE FUNCTION runs_needing_totals(most integer)
+RETURNS TABLE (run_id uuid, run_tenant_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT r.id, r.tenant_id
+	FROM runs r
+	LEFT JOIN run_totals t ON t.run_id = r.id
+	WHERE t.run_id IS NULL
+	   OR t.status <> r.status
+	   OR (NOT t.final AND r.status IN ('done', 'failed', 'cancelled'))
+	ORDER BY r.queued_at
+	LIMIT most
+$$;
+
+REVOKE ALL ON FUNCTION runs_needing_totals(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION runs_needing_totals(integer) TO werker_app;

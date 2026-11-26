@@ -1,0 +1,73 @@
+import {
+	no_work,
+	read_room_metrics,
+	read_work_metrics,
+	type Db,
+} from '@werkerai/db';
+import {
+	observability_ranges,
+	type ObservabilityRange,
+	type RoomMetrics,
+	type WorkScope,
+	type WorkSummary,
+} from '@werkerai/domain';
+import { work_figures } from '@werkerai/rules';
+import { is_id } from './ids.ts';
+import { range_start } from './observability.ts';
+
+/** When the period before a range starts: as long again, earlier. */
+function previous_start(range: ObservabilityRange) {
+	const days =
+		observability_ranges.find((option) => option.key === range)
+			?.days ?? 7;
+
+	return new Date(range_start(range).valueOf() - days * 86_400_000);
+}
+
+/**
+ * The five metrics per piece of work for the tenant, or for one
+ * workflow, agent, factory or room, over a range, with how each moved
+ * from the equal period before it. An ID that is not one reads as no
+ * work.
+ */
+export async function get_work_metrics(
+	db: Db,
+	tenant_id: string,
+	scope: WorkScope,
+	range: ObservabilityRange,
+): Promise<WorkSummary> {
+	const periods =
+		'id' in scope && !is_id(scope.id)
+			? { current: no_work, previous: no_work }
+			: await read_work_metrics(
+					db,
+					tenant_id,
+					scope,
+					previous_start(range),
+					range_start(range),
+				);
+
+	const pair = { range, ...periods };
+
+	return { ...pair, ...work_figures(pair) };
+}
+
+/**
+ * A factory's rooms over the requests sent in them in a range, the
+ * most costly first.
+ */
+export function get_room_metrics(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	range: ObservabilityRange,
+): Promise<RoomMetrics[]> {
+	if (!is_id(factory_id)) return Promise.resolve([]);
+
+	return read_room_metrics(
+		db,
+		tenant_id,
+		factory_id,
+		range_start(range),
+	);
+}

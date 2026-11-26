@@ -4,6 +4,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { pause_run } from '@werkerai/db';
 import * as v from 'valibot';
+import { record_totals_after_run } from '../totals.ts';
 import {
 	workflow_task_kind,
 	type WorkflowResult,
@@ -97,6 +98,9 @@ async function wait_for_input(
 				),
 			);
 	}
+
+	// What it has spent so far; written again when it ends.
+	await record_totals_after_run(db, tenant_id, run_id);
 }
 
 /**

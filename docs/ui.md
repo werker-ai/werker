@@ -94,9 +94,14 @@ ways:
   so a search finds a row on any page. The page passes the result to
   the table as `remote`. Filter values and their counts come from the
   database, counted over the whole list.
-- **Given every row:** factories, members, connections and the
-  instance's audit events. The table searches, filters, sorts and
-  pages the rows itself.
+- **Given every row:** factories, members, connections, the instance's
+  audit events, Observability → Costs and a factory's rooms. The table
+  searches, filters, sorts and pages the rows itself.
+
+A table given a `detail` snippet (added 2026-11-26, used by Costs)
+puts a button at the start of each row that opens what the row holds
+in a row under it. A table given `filters` starts with those filter
+values chosen (Costs starts on workflows and factories).
 
 Both show the same controls once a list has more than 25 rows: rows
 per page (25, 50, 100 or 200; 50 to start) and first, previous, next

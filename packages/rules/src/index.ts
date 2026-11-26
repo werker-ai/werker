@@ -77,12 +77,19 @@ export {
 
 export { account_limits, step_account } from './account.ts';
 
-export {
-	intervention_count,
-	interventions_per_run,
-} from './interventions.ts';
+export { intervention_count } from './interventions.ts';
 
 export { cost_parts, sandbox_cost, service_cost } from './costs.ts';
+
+export {
+	enough_work,
+	metric_change,
+	pass_rate,
+	rate_change,
+	stepped_in_rate,
+	success_rate,
+	work_figures,
+} from './work-metrics.ts';
 
 export { model_totals, span_totals, step_totals } from './spans.ts';
 

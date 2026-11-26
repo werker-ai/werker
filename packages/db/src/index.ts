@@ -263,12 +263,28 @@ export {
 } from './interventions.ts';
 
 export {
+	no_work,
+	read_room_metrics,
+	read_work_metrics,
+} from './totals/metrics.ts';
+
+export { read_cost_detail, read_cost_rows } from './totals/costs.ts';
+
+export {
+	read_run_totals_source,
+	runs_needing_totals,
+	write_run_interventions,
+	write_run_totals,
+	type AgentSpend,
+	type RunTotals,
+	type RunTotalsSource,
+} from './totals/write.ts';
+
+export {
 	read_prices,
 	read_run_meters,
 	read_run_usage_total,
-	read_spend,
 	write_prices,
-	type RunSpend,
 } from './spend.ts';
 
 export {

@@ -268,7 +268,13 @@ export const process_stages = [
 		column: 3,
 		route: '/observability',
 		things: ['score', 'instance_prices'],
-		tables: ['run_usage', 'run_spans', 'run_scores'],
+		tables: [
+			'run_usage',
+			'run_spans',
+			'run_scores',
+			'run_totals',
+			'run_agent_totals',
+		],
 		sources: ['docs/observability.md', 'docs/scores.md'],
 	},
 	{

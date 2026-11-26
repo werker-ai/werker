@@ -17,6 +17,9 @@ The run engine. The only package that uses Pi Durable and the other
   or stopped for the user's input
   ([step results](../../docs/agents-workflows-factories.md#step-results)).
 - `files.ts`: reads the files a step keeps out of its sandbox.
+- `totals.ts`: writes what each run came to (`run_totals`) when it
+  pauses or ends, and sweeps once a minute for runs it missed
+  ([metrics per piece of work](../../docs/observability.md#metrics-per-piece-of-work)).
 
 See [the spike notes](../../docs/spike-first-run.md) for what has been
 tested.

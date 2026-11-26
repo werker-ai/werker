@@ -16,13 +16,20 @@ import {
 	read_stats_totals,
 	read_tool_stats,
 } from './span-stats.ts';
+import { list_run_spans, save_run_spans } from './spans.ts';
 import {
 	read_prices,
 	read_run_meters,
-	read_spend,
 	write_prices,
 } from './spend.ts';
-import { list_run_spans, save_run_spans } from './spans.ts';
+import { read_cost_detail, read_cost_rows } from './totals/costs.ts';
+import { read_work_metrics } from './totals/metrics.ts';
+import {
+	read_run_totals_source,
+	runs_needing_totals,
+	write_run_interventions,
+	write_run_totals,
+} from './totals/write.ts';
 
 // Opt in against a disposable Postgres server, never the normal
 // development DB. The case creates and drops its own database.
@@ -324,19 +331,210 @@ integration(
 				(await read_run_meters(db, other, run)).services,
 			).toEqual([]);
 
-			// Spend is split by the agent each step ran as.
-			const spend = await read_spend(db, tenant, since);
+			// What a run's totals are worked out from: spend split by the
+			// agent each step ran as, its meters, and what it belongs to.
+			const source = await read_run_totals_source(db, tenant, run);
 
-			expect(spend.runs).toEqual([
+			expect(source).toMatchObject({
+				status: 'queued',
+				workflow_id: workflow,
+				factory_id: null,
+				work_id: run,
+				stored_final: null,
+				rerun_of: null,
+				agents: [
+					{
+						agent_id: agent,
+						turns: 2,
+						model_cost: 0.03,
+						// Two turns and the top-level tool call between them.
+						work_ms: 6000,
+						input_tokens: 200,
+						output_tokens: 20,
+						cache_read_tokens: 0,
+						cache_write_tokens: 0,
+					},
+				],
+				services: [{ run_id: run, service: 'tavily', calls: 3 }],
+				interventions: { answers: 0, stops: 0, reruns: 0 },
+			});
+			// Its sandbox was deleted, so its time has stopped adding up.
+			expect(source?.sandboxes).toEqual([
 				expect.objectContaining({
-					run_id: run,
-					agent_id: agent,
-					agent_name: 'Counter',
-					workflow_name: 'Daily count',
-					turns: 2,
+					adapter: 'daytona',
+					running: false,
 				}),
 			]);
-			expect(spend.services).toHaveLength(1);
+			expect(await read_run_totals_source(db, other, run)).toBeNull();
+
+			// No totals yet: the sweep is given the run, whatever its tenant.
+			expect(await runs_needing_totals(db, 10)).toEqual([
+				{ run_id: run, tenant_id: tenant },
+			]);
+
+			const run_totals = {
+				run_id: run,
+				work_id: run,
+				work_started_at: source!.work_started_at,
+				workflow_id: workflow,
+				agent_id: null,
+				factory_id: null,
+				thread_id: null,
+				status: 'done' as const,
+				final: true,
+				finished_at: new Date(),
+				turns: 2,
+				work_ms: 6000,
+				model_cost: 0.03,
+				sandbox_seconds: 100,
+				sandbox_cost: 0.002,
+				service_calls: 3,
+				// Calls with no price set.
+				service_cost: null,
+				interventions: 0,
+				input_tokens: 200,
+				output_tokens: 20,
+				cache_read_tokens: 0,
+				cache_write_tokens: 0,
+			};
+
+			await owner.query(
+				"UPDATE runs SET status = 'done' WHERE id = $1",
+				[run],
+			);
+			// Written twice: the second replaces the first.
+			await write_run_totals(db, tenant, run_totals, source!.agents);
+			await write_run_totals(db, tenant, run_totals, source!.agents);
+			expect(await runs_needing_totals(db, 10)).toEqual([]);
+			expect(
+				(await read_run_totals_source(db, tenant, run))?.stored_final,
+			).toBe(true);
+			await write_run_interventions(db, tenant, run, 2);
+
+			// The metrics per piece of work, for the tenant and the workflow.
+			const before = new Date(since.valueOf() - 86_400_000);
+
+			const expected = {
+				started: 1,
+				finished: 1,
+				done: 1,
+				cost_total: 0.032,
+				cost_typical: 0.032,
+				cost_high: 0.032,
+				// The service calls had no price.
+				complete: false,
+				work_ms_typical: 6000,
+				interventions: 2,
+			};
+
+			for (const scope of [
+				{ kind: 'tenant' },
+				{ kind: 'workflow', id: workflow },
+			] as const) {
+				const metrics = await read_work_metrics(
+					db,
+					tenant,
+					scope,
+					before,
+					since,
+				);
+
+				expect(metrics.current).toMatchObject(expected);
+				expect(metrics.previous).toMatchObject({ started: 0 });
+			}
+
+			// Another workflow's, an agent with no run of its own, and
+			// another tenant's: no work.
+			expect(
+				(
+					await read_work_metrics(
+						db,
+						tenant,
+						{ kind: 'agent', id: agent },
+						before,
+						since,
+					)
+				).current.started,
+			).toBe(0);
+			expect(
+				(
+					await read_work_metrics(
+						db,
+						other,
+						{ kind: 'tenant' },
+						before,
+						since,
+					)
+				).current.started,
+			).toBe(0);
+
+			// Costs: a row for the workflow, and one for the agent with its
+			// model spend only, the run not being its own.
+			const costs = await read_cost_rows(db, tenant, since);
+
+			expect(costs.workflows).toEqual([
+				expect.objectContaining({
+					kind: 'workflow',
+					id: workflow,
+					name: 'Daily count',
+					work: 1,
+					cost_typical: 0.032,
+					model_cost: 0.03,
+					sandbox_cost: 0.002,
+					sandbox_complete: true,
+					service_calls: 3,
+					service_cost: 0,
+					service_complete: false,
+					total: 0.032,
+					input_tokens: 200,
+				}),
+			]);
+			expect(costs.factories).toEqual([]);
+			expect(costs.agents).toEqual([
+				expect.objectContaining({
+					kind: 'agent',
+					id: agent,
+					name: 'Counter',
+					work: 1,
+					model_cost: 0.03,
+					sandbox_seconds: 0,
+					service_calls: 0,
+					service_complete: true,
+					total: 0.03,
+				}),
+			]);
+			expect(costs.total).toMatchObject({
+				model_cost: 0.03,
+				total: 0.032,
+				service_complete: false,
+			});
+
+			const detail = await read_cost_detail(
+				db,
+				tenant,
+				{ kind: 'workflow', id: workflow },
+				since,
+				20,
+			);
+
+			expect(detail.agents).toEqual([
+				expect.objectContaining({ id: agent, runs: 1, turns: 2 }),
+			]);
+			expect(detail.work).toEqual([
+				expect.objectContaining({
+					work_id: run,
+					run_id: run,
+					thread_id: null,
+					title: 'Count files',
+					finished: true,
+					done: true,
+					runs: 1,
+					total: 0.032,
+					started_at: expect.stringMatching(
+						/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/,
+					),
+				}),
+			]);
 
 			// Prices: written only through the function.
 			expect(await read_prices(db)).toEqual({

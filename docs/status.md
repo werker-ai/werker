@@ -154,6 +154,15 @@ validate this first-use experience.
   ([cost of a unit of work](observability.md#the-cost-of-a-unit-of-work),
   [run traces](observability.md#run-traces)). Seen in a browser with
   fixture rows only, not with a real run.
+- **Metrics per piece of work (2026-11-26):** volume, success, typical
+  cost, typical time working and how often a person stepped in, per
+  piece of work (a run, or one request to a factory), with the change
+  from the period before; on Observability → Overview and on each
+  workflow's, agent's and factory's page, with a factory's rooms
+  compared. Read from `run_totals`, one row per run written by the
+  worker, which Costs now reads too
+  ([metrics per piece of work](observability.md#metrics-per-piece-of-work)).
+  Seen in a browser against the local database's runs.
 - **Versions, history and restore (2026-11-24):** each saved change to
   an agent, workflow, factory or role preset is kept as a numbered
   version with who made it; a History sheet shows what changed and

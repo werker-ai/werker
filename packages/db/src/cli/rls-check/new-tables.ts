@@ -3,8 +3,8 @@ import { refused, use_tenant, type Fixture } from './context.ts';
 import type { FactoryFixture } from './factory-fixtures.ts';
 
 // Factory starters, team setups, definition versions, score
-// definitions and run scores: each is one tenant's, and the app role
-// may change only what the schema's grants allow.
+// definitions, run scores and run totals: each is one tenant's, and
+// the app role may change only what the schema's grants allow.
 
 type Table = {
 	name: string;
@@ -141,6 +141,23 @@ export async function check_new_tables(
 			can_update: true,
 			can_delete: false,
 		},
+		{
+			name: 'run_totals',
+			insert:
+				"INSERT INTO run_totals (tenant_id, run_id, work_id, work_started_at, status) VALUES ($1, $2, $2, now(), 'done')",
+			params: [factory.turn_run_id],
+			can_update: true,
+			can_delete: false,
+		},
+		// After run_totals: its rows belong to a run's totals.
+		{
+			name: 'run_agent_totals',
+			insert:
+				'INSERT INTO run_agent_totals (tenant_id, run_id, agent_id) VALUES ($1, $2, $3)',
+			params: [factory.turn_run_id, factory.agent_id],
+			can_update: false,
+			can_delete: true,
+		},
 	];
 
 	for (const table of tables) {
@@ -149,6 +166,6 @@ export async function check_new_tables(
 	}
 
 	console.log(
-		'starters, team setups, versions and scores are scoped to their tenant, and the app role cannot change what its grants withhold',
+		'starters, team setups, versions, scores and run totals are scoped to their tenant, and the app role cannot change what its grants withhold',
 	);
 }

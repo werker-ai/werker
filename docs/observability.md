@@ -226,23 +226,171 @@ one factory cost, in three parts:
   total is marked incomplete (`cost_parts` in
   `packages/rules/src/costs.ts`).
 - **Where it shows:** the run page's Trace tab ("Cost of this run":
-  the three parts, calls per service, per step, per model) and
-  Observability → Costs (per agent, workflow and factory, and the
-  range's total).
-- **Roll-ups** (`get_cost_rollups` in
-  `packages/core/src/observability.ts`, `read_spend` in
-  `packages/db/src/spend.ts`): model spend is split by the agent each
-  step ran as (the step's agent in `runs.workflow`, else the factory
-  member in `factory_turns`, else `runs.agent_id`). Sandbox time and
-  service calls are per run: they count for the run's workflow and
-  factory, and for an agent only when the run had that one agent.
+  the three parts, calls per service, per step, per model),
+  Observability → Costs, and the typical cost in the
+  [metrics per piece of work](#metrics-per-piece-of-work).
+- **The run page prices now; everything else is as priced then.** The
+  run page works its cost out from the current price list each time.
+  Costs and the metrics read `run_totals`, where each run's cost was
+  stored when it ended.
+- **The Costs table** (rebuilt 2026-11-26 on `run_totals`; before it
+  was three tables added up from spans and audit events on every
+  load):
+  `apps/web/src/lib/components/observability/costs-view.svelte`, on
+  the shared [data table](ui.md#lists). One row per workflow, factory
+  and agent: name, type, **Work** (its pieces of work), **Typical
+  cost** (the median cost of an ended piece of work) and the total. It
+  starts filtered to workflows and factories; clearing the filter
+  shows agents. A row opens
+  (`apps/web/src/lib/components/observability/costs/detail.svelte`,
+  read when opened by `get_cost_detail`) to where its money went
+  (model, sandbox, services, tokens), a factory's [rooms](#rooms), its
+  model spend per agent (workflows and factories) and its latest 20
+  pieces of work (`cost_work_limit`), newest first. A run links to its
+  trace; a factory request links to its room.
+- **What a row counts** (`get_cost_rows` in
+  `packages/core/src/cost-rollups.ts`, `read_cost_rows` in
+  `packages/db/src/totals/costs.ts`): a workflow's row is its runs. A
+  factory's row is its requests, so its typical cost is per request,
+  not per member turn. An agent's row is its model spend in every run
+  it took part in (`run_agent_totals`: the step's agent in
+  `runs.workflow`, else the factory member in `factory_turns`, else
+  `runs.agent_id`), with sandbox time and service calls only for a run
+  that had that one agent.
+- **Counted twice across rows:** an agent's spend is also in the row
+  of the workflow or factory it worked in, so the table's rows do not
+  add up to the range's total. The total tiles are counted once.
+- **A part with no price** is left out of the money. Where none of it
+  was priced the part shows its amount with "no price set"; where only
+  some was, the money is marked `*`.
 - **Turns against `run_usage`:** the run page says so when the turns
   add up to a model cost more than 1% away from `run_usage`.
 - These records are what [credits](hosting-plan.md#credits) would be
   charged from.
 
-Not built: prices per tenant, prices that change over time (a new
-price list reprices past runs), and a default size for Docker hosts.
+Not built: prices per tenant and a default size for Docker hosts. A
+new price list changes the cost of runs that end after it, not of runs
+already ended (see `run_totals` below).
+
+## Metrics per piece of work
+
+Built 2026-11-26. Five metrics with one definition each, shown the
+same way for the tenant and for each workflow, agent and factory, with
+the change from the period before. They come from three talks on
+running agents as a factory (in the sibling `../transcripts/`: Warp's
+`the-2026-software-factory-infra-stack`, Tessl's
+`harness-engineering-the-loops-that-make-agents-trustworthy-dru-knox-tessl`
+and IndyDevDan's `my-super-simple-software-factory`), which agree that
+cost is read per unit of outcome, over time, beside quality and human
+effort, never on its own.
+
+### A piece of work
+
+| Where             | A piece of work is                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| A workflow        | One run.                                                                                             |
+| An agent          | One run of its own, or one turn it took as a factory member. Its steps inside workflows are not its. |
+| A factory, a room | One request: a person's message and every member turn it set off (`factory_turns.wave_id`).          |
+| The tenant        | Each of the above once: a request's turns are one piece of work, any other run is one.               |
+
+A factory is a saved team with its rooms; a room (`factory_threads`)
+is one conversation that can go on indefinitely; a turn is one member
+answering one message, stored as one run. The request is the only
+level with a start and an end, so it is the unit; rooms and factories
+add their requests up. A run that writes a factory's team from its
+brief is a piece of that factory's work with no room.
+
+### The five
+
+Over the pieces of work that **began** in the period (`WorkMetrics` in
+`packages/domain/src/work-metrics.ts`):
+
+| Metric               | Definition                                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finished             | How many have ended: done, failed or stopped. A request has ended when every turn of it has.                                                                               |
+| Succeeded            | The share of the ended that are done; for a request, every turn done. Beside it, the judge's pass rate over the verdicts on their runs (`run_scores`).                     |
+| Typical cost         | The median cost of an ended piece of work: model, sandbox and services, as priced when each run ended. "High" is the 90th percentile.                                      |
+| Typical time working | The median of time in model turns and top-level tool calls, added up. Not elapsed time: waiting for a person is not counted, and a request's turns running at once add up. |
+| Stepped in           | [Interventions](#interventions) on the ended work, divided by how many ended.                                                                                              |
+
+- **Change from the period before:** the same figures over the equal
+  period before the range (the 7 days before the last 7). Shown as a
+  share of what the figure was, and for Succeeded in points
+  (`work_figures` in `packages/rules/src/work-metrics.ts`). Coloured
+  good or bad by direction, except Finished, which is neither.
+- **No change is shown** unless both periods ended at least 5 pieces
+  of work (`metric_change_minimum`): with fewer, one odd run moves
+  every figure. The strip says so.
+- **Read them as a change from your own baseline**, not against a
+  target: Tessl's point (07:54 in that transcript). A typical cost
+  that jumps usually means something broke.
+- **Medians, not averages:** one runaway run does not move the typical
+  figure; it shows in "high".
+- **Where they show**
+  (`apps/web/src/lib/components/metrics/work-metrics.svelte`):
+  Observability → Overview for the tenant, over the chosen range; and
+  each workflow's, agent's and factory's own page, over the last 30
+  days.
+- **Not built:** the metrics per agent version (a run does not record
+  which version of its agent it ran, so before and after an edit
+  cannot be told apart), the same task grouped across runs, comparing
+  models or configurations on the same work, a projection to N runs,
+  and a trend line over more than two periods.
+
+### Rooms
+
+A factory's page and its row in Costs list its rooms
+(`apps/web/src/lib/components/metrics/rooms-table.svelte`,
+`read_room_metrics` in `packages/db/src/totals/metrics.ts`): per room,
+the requests ended, the share done, typical and high cost, the median
+member turns a request set off, typical time working, times a person
+stepped in and the total. Sorting by typical cost or turns shows the
+room whose requests cost most. Rooms doing different work differ for
+good reasons, so a high figure is where to look, not proof of waste.
+Rooms with no request in the period are left out.
+
+### `run_totals`
+
+One row per run with what it came to, so no page adds up spans and
+audit events to show these (`packages/db/sql/001_schema.sql`):
+
+- **What is in it:** the piece of work it belongs to (`work_id`,
+  `work_started_at`), its workflow, agent, factory and room, its
+  status, turns, tokens, time working, the three cost parts with the
+  sandbox seconds and service calls behind them, and interventions.
+  `run_agent_totals` holds the model spend per agent within a run.
+- **Who writes it** (`packages/runtime/src/totals.ts`): the worker,
+  when a run pauses for input and when it ends, from the same sources
+  as the run page (`read_run_totals_source` in
+  `packages/db/src/totals/write.ts`). A worker also sweeps once a
+  minute for runs with no row, a changed status, or a row that is not
+  final (`runs_needing_totals`), which covers runs stopped from the
+  web app, runs whose worker died, and runs from before the table
+  existed.
+- **Priced once.** A row becomes final when its run has ended and its
+  sandbox has stopped (or an hour after it ended, whatever the sandbox
+  events say). From then its costs are not worked out again, so a new
+  price list does not change past work; only its interventions are
+  updated, since a rerun after a failure is counted on the run that
+  failed.
+- **Runs from before 2026-11-26** were written by the first sweep, at
+  the prices set on that day.
+- **Usage with no price when the run ended stays unpriced.** To price
+  such runs after setting the price, delete their rows as the database
+  owner (`DELETE FROM run_totals WHERE service_cost IS NULL`); the
+  next sweep writes them again at the current prices.
+- **Read with plain aggregates:** `percentile_cont`, `FILTER` and
+  `GROUP BY` over indexed rows (`packages/db/src/totals/metrics.ts`,
+  `costs.ts`). No extension is used.
+- **Tested:** `packages/db/src/spans.postgres.test.ts` (the sources,
+  writing, the sweep's list, the metrics per scope and tenant, the
+  cost rows and a row's detail, against a real Postgres),
+  `packages/runtime/src/totals.test.ts` (totals, when a row is final,
+  reruns, the sweep), `packages/rules/src/work-metrics.test.ts` (rates
+  and changes), `packages/core/src/work-metrics.test.ts`, the tenant
+  isolation check (`pnpm db:rls-check`) and browser component tests of
+  the strip and the Costs table. Seen in a browser against the local
+  database on 2026-11-26.
 
 ## Interventions
 
@@ -271,19 +419,15 @@ A run's interventions are the three added up.
   failed run started again from an agent's or workflow's own page, or
   described again in `/new`, is not linked to the run that failed.
 - **Where it shows:** the run page's Details card ("Stepped in", with
-  the parts) and Observability → Costs, as "Stepped in / run" per
-  agent, workflow and factory.
-- **Roll-ups:** interventions over the range, divided by runs
-  (`interventions_per_run`, one decimal place). They are per run, like
-  sandbox time: they count for the run's workflow and factory, and for
-  an agent only when the run had that one agent; an agent with no such
-  run shows a dash. Only runs that have spans in the range are in a
-  roll-up, so a run stopped before its first turn is not.
+  the parts) and the "Stepped in" metric per piece of work
+  ([metrics per piece of work](#metrics-per-piece-of-work)), also per
+  room of a factory.
+- **Stored per run** in `run_totals.interventions` when the run's
+  totals are written, and updated afterwards when a failed run is run
+  again.
 - **Tested:** `packages/db/src/interventions.postgres.test.ts` (people
-  only, per tenant, reruns only after a failure, the range), the
-  roll-up maths in `packages/core/src/observability.test.ts`, and the
-  two views as browser component tests. Not seen in a browser against
-  a real database.
+  only, per tenant, reruns only after a failure), and with the
+  metrics.
 
 ## Run traces
 

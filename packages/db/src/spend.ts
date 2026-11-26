@@ -6,7 +6,6 @@ import {
 	type ServiceCalls,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
-import { interventions } from './interventions.ts';
 
 /**
  * Sandbox running time from the audit log's sandbox events, one row
@@ -15,7 +14,7 @@ import { interventions } from './interventions.ts';
  * `sandbox.stopped` or `sandbox.deleted`. One run, or every run since
  * a time.
  */
-async function sandbox_usage(
+export async function sandbox_usage(
 	client: Queryable,
 	filter: { run_id: string } | { since: Date },
 ) {
@@ -40,7 +39,9 @@ async function sandbox_usage(
 		        coalesce(sum(extract(epoch FROM
 		          coalesce(next_at, now()) - at)) FILTER (
 		            WHERE action IN ('sandbox.created', 'sandbox.started')
-		          ), 0)::float AS seconds
+		          ), 0)::float AS seconds,
+		        coalesce(bool_or(next_at IS NULL AND action IN (
+		          'sandbox.created', 'sandbox.started')), false) AS running
 		 FROM marks
 		 GROUP BY sandbox`,
 		'run_id' in filter ? [filter.run_id, null] : [null, filter.since],
@@ -50,7 +51,7 @@ async function sandbox_usage(
 }
 
 /** Calls per service and run, from `service.called` events. */
-async function service_calls(
+export async function service_calls(
 	client: Queryable,
 	filter: { run_id: string } | { since: Date },
 ) {
@@ -102,67 +103,6 @@ export function read_run_usage_total(
 		);
 
 		return rows[0] ?? { cost: 0, tokens: 0 };
-	});
-}
-
-/** One run's model spend, split by the agent each step ran as. */
-export type RunSpend = {
-	readonly run_id: string;
-	/** The step's agent, else the run's or its factory member's. */
-	readonly agent_id: string | null;
-	readonly agent_name: string | null;
-	/** The run's own single agent, when it has one. */
-	readonly run_agent_id: string | null;
-	readonly workflow_id: string | null;
-	readonly workflow_name: string | null;
-	readonly factory_id: string | null;
-	readonly factory_name: string | null;
-	readonly model_cost: number;
-	readonly turns: number;
-};
-
-/**
- * What the tenant's work since a time is made of, for roll-ups per
- * agent, workflow and factory: model spend per run and agent, and each
- * run's sandbox time, service calls and the times a person stepped in.
- */
-export function read_spend(db: Db, tenant_id: string, since: Date) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<RunSpend>(
-			`WITH spent AS (
-			   SELECT s.run_id,
-			          coalesce(r.workflow->'steps'->(s.step_position)->'agent'->>'id',
-			            ft.agent_id::text, r.agent_id::text) AS agent_id,
-			          sum(s.cost_usd)::float AS model_cost,
-			          count(*) FILTER (WHERE s.kind = 'turn')::int AS turns
-			   FROM run_spans s
-			   JOIN runs r ON r.id = s.run_id
-			   LEFT JOIN factory_turns ft ON ft.run_id = r.id
-			   WHERE s.started_at >= $1
-			   GROUP BY 1, 2
-			 )
-			 SELECT p.run_id, p.agent_id, ag.name AS agent_name,
-			        coalesce(ft.agent_id::text, r.agent_id::text) AS run_agent_id,
-			        r.workflow_id::text AS workflow_id, w.name AS workflow_name,
-			        f.id::text AS factory_id, f.name AS factory_name,
-			        p.model_cost, p.turns
-			 FROM spent p
-			 JOIN runs r ON r.id = p.run_id
-			 LEFT JOIN factory_turns ft ON ft.run_id = r.id
-			 -- Writing a factory's team from its brief is its factory's spend.
-			 LEFT JOIN factory_team_setups ts ON ts.run_id = r.id
-			 LEFT JOIN agents ag ON ag.id::text = p.agent_id
-			 LEFT JOIN workflows w ON w.id = r.workflow_id
-			 LEFT JOIN factories f ON f.id = coalesce(ft.factory_id, ts.factory_id)`,
-			[since],
-		);
-
-		return {
-			runs: rows,
-			sandboxes: await sandbox_usage(client, { since }),
-			services: await service_calls(client, { since }),
-			interventions: await interventions(client, { since }),
-		};
 	});
 }
 

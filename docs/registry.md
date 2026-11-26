@@ -181,6 +181,11 @@ what the connection can do.
   worker.
 - `run_scores`: A judge's verdict on a run for one score, written by
   the worker.
+- `run_totals`: What each run came to, written by the worker when it
+  pauses or ends: the metrics per piece of work and the costs read
+  these.
+- `run_agent_totals`: Model spend per agent within a run, written with
+  the run’s totals.
 - `connection_models`: Models a connection was found to offer, by a
   check.
 - `auth.session`: Sign-in state.

@@ -252,6 +252,8 @@ export type SandboxUsage = {
 	readonly cpus: number | null;
 	readonly memory_mb: number | null;
 	readonly seconds: number;
+	/** Still running when read: its time is still adding up. */
+	readonly running?: boolean;
 };
 
 /** Calls to one service in one run, from `service.called` events. */
@@ -382,32 +384,6 @@ export type ObservabilityOverview = {
 	readonly daily: readonly DailyStats[];
 	readonly tools: readonly ToolStats[];
 	readonly runs: readonly RunStats[];
-};
-
-/** One row of a cost roll-up: an agent, a workflow or a factory. */
-export type CostRollup = CostParts & {
-	readonly id: string;
-	readonly name: string;
-	readonly runs: number;
-	readonly turns: number;
-	/**
-	 * Times a person stepped in on its runs over the range: answers,
-	 * stops and runs started again after a failure.
-	 */
-	readonly interventions: number;
-	/**
-	 * `interventions` over the runs they were counted on: all of a
-	 * workflow's or factory's, and an agent's own. Null with no such
-	 * run.
-	 */
-	readonly interventions_per_run: number | null;
-};
-
-export type CostRollups = {
-	readonly agents: readonly CostRollup[];
-	readonly workflows: readonly CostRollup[];
-	readonly factories: readonly CostRollup[];
-	readonly total: CostParts;
 };
 
 /** Ranges the observability views offer. */

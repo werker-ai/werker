@@ -92,24 +92,8 @@ export const observability_copy = {
 	model_call: 'model call',
 	exit: (code: number) => `exit ${code}`,
 
-	// Costs (Werker)
-	costs_description:
-		'What work cost over the range: model calls, sandbox time and service calls. Sandbox time and calls are priced from the instance’s price list; without a price they are shown as time or calls only. Stepped in / run is how often a person had to answer a run, stop it or run it again after it failed.',
-	by_agent: 'By agent',
-	by_workflow: 'By workflow',
-	by_factory: 'By factory',
-	by_agent_note:
-		'Model spend is split by the agent each step ran as. Sandbox time, service calls and the times a person stepped in count only for a run that had one agent.',
-	name: 'Name',
-	runs_head: 'Runs',
-	model_cost: 'Model',
-	sandbox: 'Sandbox',
-	services: 'Services',
+	// Cost of a run (Werker); the costs table's copy is in metrics.ts
 	total: 'Total',
-	stepped_in: 'Stepped in / run',
-	stepped_in_title: (count: number) =>
-		`Times a person answered a run, stopped it or ran it again after it failed: ${count} in this range.`,
-	no_rollups: 'Nothing in this range.',
 	seconds: (value: string) => `${value} s`,
 	calls_count: (count: number) => `${count} calls`,
 	no_price: 'no price set',

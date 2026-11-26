@@ -7,6 +7,7 @@ import {
 	save_run_usage,
 } from '@werkerai/db';
 import { queue_scores_after_run } from '../scores/queue.ts';
+import { record_totals_after_run } from '../totals.ts';
 import { usage_rows } from '../usage.ts';
 import type { RunClaim } from './claim.ts';
 import { log } from './events.ts';
@@ -84,8 +85,11 @@ export function run_ending(
 			run_attempts,
 		);
 
-		// After the result is committed: scores never fail or hold up a
-		// run. Queuing is all that happens here; a worker judges later.
+		// After the result is committed: neither totals nor scores fail
+		// or hold up a run. The run's totals are what the metrics per
+		// piece of work read.
+		await record_totals_after_run(db, tenant_id, run_id);
+		// Queuing is all that happens here; a worker judges later.
 		await queue_scores_after_run(db, tenant_id, run_id);
 	};
 

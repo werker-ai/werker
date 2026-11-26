@@ -19,6 +19,7 @@ import {
 } from './sandbox/host.ts';
 import { probe_sandbox_images } from './sandbox/probe.ts';
 import { start_scoring } from './scores/loop.ts';
+import { start_totals } from './totals.ts';
 
 const fallback_poll_ms = 30_000;
 
@@ -227,6 +228,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	);
 
 	const stop_scoring = await start_scoring(db, options.master_key);
+	const stop_totals = start_totals(db);
 
 	// Anything queued before this process started.
 	await drain();
@@ -240,6 +242,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			stop_connection_checks();
 			stop_dictation_grants();
 			stop_scoring();
+			stop_totals();
 		},
 	};
 }

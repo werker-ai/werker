@@ -1,53 +1,88 @@
-<!-- Werker: cost per agent, workflow and factory, in the style of the ported views. -->
+<!-- Werker: what work cost, a row per workflow, factory and agent, each opening to where its money went. -->
 <script lang="ts">
-	import CostPart from '#lib/components/observability/cost-part.svelte';
+	import {
+		DataTable,
+		type Column,
+	} from '#lib/components/data-table/index.js';
+	import CostDetail from '#lib/components/observability/costs/detail.svelte';
+	import {
+		calls,
+		part_text,
+		priced,
+		seconds,
+	} from '#lib/components/observability/costs/parts.js';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
-	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Table from '#lib/components/ui/table/index.js';
-	import { observability_copy as copy } from '#lib/messaging.js';
-	import { money, number_crunch } from '#lib/observability-format.js';
-	import { get_cost_rollups } from '#lib/observability.remote.js';
+	import { metrics_copy as copy } from '#lib/messaging.js';
+	import { money } from '#lib/observability-format.js';
+	import { get_cost_rows } from '#lib/observability.remote.js';
 	import type {
-		CostParts,
-		CostRollup,
+		CostKind,
+		CostRow,
 		ObservabilityRange,
 	} from '@werkerai/domain';
 
 	let { range }: { range: ObservabilityRange } = $props();
 
-	const rollups = $derived(await get_cost_rollups(range));
-	const total = $derived(rollups.total);
+	const costs = $derived(await get_cost_rows(range));
+	const total = $derived(costs.total);
 
-	const seconds = (parts: CostParts) =>
-		parts.sandbox_seconds > 0
-			? copy.seconds(number_crunch(Math.round(parts.sandbox_seconds)))
-			: null;
+	const paths = {
+		agent: 'agents',
+		workflow: 'workflows',
+		factory: 'factories',
+	} as const satisfies Record<CostKind, string>;
 
-	const calls = (parts: CostParts) =>
-		parts.service_calls > 0
-			? copy.calls_count(parts.service_calls)
-			: null;
+	const is_kind = (value: string): value is CostKind =>
+		value in paths;
 
-	const tables = $derived([
+	const end = 'text-end';
+	const figures = 'tabular-nums';
+
+	const columns: Column<CostRow>[] = [
 		{
-			title: copy.by_agent,
-			note: copy.by_agent_note,
-			rows: rollups.agents,
-			href: (row: CostRollup) => `/agents/${row.id}`,
+			key: 'name',
+			label: copy.name,
+			sort: (row) => row.name,
+			cell_class: 'max-w-72 truncate font-medium',
 		},
 		{
-			title: copy.by_workflow,
-			note: null,
-			rows: rollups.workflows,
-			href: (row: CostRollup) => `/workflows/${row.id}`,
+			key: 'kind',
+			label: copy.kind,
+			text: (row) => copy.kinds[row.kind],
+			sort: (row) => copy.kinds[row.kind],
+			filter: (row) => row.kind,
+			filter_text: (kind) =>
+				is_kind(kind) ? copy.kinds[kind] : kind,
+			class: 'hidden sm:table-cell',
+			cell_class: 'text-muted-foreground',
 		},
 		{
-			title: copy.by_factory,
-			note: null,
-			rows: rollups.factories,
-			href: (row: CostRollup) => `/factories/${row.id}`,
+			key: 'work',
+			label: copy.work,
+			text: (row) => String(row.work),
+			sort: (row) => row.work,
+			class: end,
+			cell_class: figures,
 		},
-	]);
+		{
+			key: 'typical',
+			label: copy.typical,
+			text: (row) =>
+				row.cost_typical === null
+					? copy.empty_value
+					: money(row.cost_typical),
+			sort: (row) => row.cost_typical,
+			class: end,
+			cell_class: figures,
+		},
+		{
+			key: 'total',
+			label: copy.total,
+			sort: (row) => row.total,
+			class: end,
+			cell_class: `font-medium ${figures}`,
+		},
+	];
 </script>
 
 <div class="grid gap-4">
@@ -57,12 +92,12 @@
 
 	<section
 		class="grid grid-cols-2 gap-4 lg:grid-cols-4"
-		aria-label={copy.total}
+		aria-label={copy.all_work}
 	>
 		<StatTile
-			label={copy.total}
+			label={copy.all_work}
 			value={money(total.total)}
-			detail={total.complete ? undefined : copy.incomplete}
+			detail={priced(total) ? undefined : copy.partly_priced}
 		/>
 		<StatTile
 			label={copy.model_calls}
@@ -70,120 +105,66 @@
 		/>
 		<StatTile
 			label={copy.sandbox_time}
-			value={total.sandbox_cost === null
-				? (seconds(total) ?? '0')
-				: money(total.sandbox_cost)}
-			detail={total.sandbox_cost === null
-				? copy.no_price
-				: (seconds(total) ?? undefined)}
+			value={part_text(
+				total.sandbox_cost,
+				total.sandbox_complete,
+				seconds(total),
+			)}
+			detail={total.sandbox_cost > 0
+				? (seconds(total) ?? undefined)
+				: undefined}
 		/>
 		<StatTile
 			label={copy.service_calls}
-			value={total.service_cost === null
-				? String(total.service_calls)
-				: money(total.service_cost)}
-			detail={total.service_cost === null
-				? copy.no_price
-				: (calls(total) ?? undefined)}
+			value={part_text(
+				total.service_cost,
+				total.service_complete,
+				calls(total),
+			)}
+			detail={total.service_cost > 0
+				? (calls(total) ?? undefined)
+				: undefined}
 		/>
 	</section>
 
-	{#each tables as table (table.title)}
-		<Card.Root class="pb-0">
-			<Card.Header>
-				<Card.Title>{table.title}</Card.Title>
-				{#if table.note}
-					<Card.Description>{table.note}</Card.Description>
-				{/if}
-			</Card.Header>
-			<Card.Content class="px-0">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>{copy.name}</Table.Head>
-							<Table.Head class="text-right"
-								>{copy.runs_head}</Table.Head
-							>
-							<Table.Head class="hidden text-right sm:table-cell"
-								>{copy.turns}</Table.Head
-							>
-							<Table.Head class="text-right"
-								>{copy.model_cost}</Table.Head
-							>
-							<Table.Head class="hidden text-right md:table-cell"
-								>{copy.sandbox}</Table.Head
-							>
-							<Table.Head class="hidden text-right md:table-cell"
-								>{copy.services}</Table.Head
-							>
-							<Table.Head class="text-right">{copy.total}</Table.Head>
-							<Table.Head class="hidden text-right lg:table-cell"
-								>{copy.stepped_in}</Table.Head
-							>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each table.rows as row (row.id)}
-							<Table.Row class="relative">
-								<Table.Cell class="max-w-72 truncate font-medium">
-									<a
-										href={table.href(row)}
-										class="after:absolute after:inset-0 hover:underline"
-										>{row.name}</a
-									>
-								</Table.Cell>
-								<Table.Cell class="text-right tabular-nums"
-									>{row.runs}</Table.Cell
-								>
-								<Table.Cell
-									class="hidden text-right tabular-nums sm:table-cell"
-									>{number_crunch(row.turns)}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{money(row.model_cost)}</Table.Cell
-								>
-								<Table.Cell
-									class="hidden text-right tabular-nums md:table-cell"
-								>
-									<CostPart
-										cost={row.sandbox_cost}
-										amount={seconds(row)}
-									/>
-								</Table.Cell>
-								<Table.Cell
-									class="hidden text-right tabular-nums md:table-cell"
-								>
-									<CostPart
-										cost={row.service_cost}
-										amount={calls(row)}
-									/>
-								</Table.Cell>
-								<Table.Cell
-									class="text-right font-medium tabular-nums"
-									title={row.complete ? undefined : copy.incomplete}
-								>
-									{money(row.total)}{row.complete ? '' : '*'}
-								</Table.Cell>
-								<Table.Cell
-									class="hidden text-right tabular-nums lg:table-cell"
-									title={copy.stepped_in_title(row.interventions)}
-								>
-									{row.interventions_per_run ?? '—'}
-								</Table.Cell>
-							</Table.Row>
-						{:else}
-							<Table.Row>
-								<Table.Cell
-									colspan={8}
-									class="py-8 text-center text-muted-foreground"
-								>
-									{copy.no_rollups}
-								</Table.Cell>
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</Card.Content>
-		</Card.Root>
-	{/each}
+	<div class="overflow-hidden rounded-xl border bg-card">
+		<DataTable
+			rows={[...costs.rows]}
+			{columns}
+			key={(row) => `${row.kind}:${row.id}`}
+			label={copy.costs_table}
+			noun={copy.costs_noun}
+			row_label={(row) => row.name}
+			filters={{ kind: ['workflow', 'factory'] }}
+			{cell}
+			{detail}
+		>
+			{#snippet empty()}
+				{copy.no_rows}
+			{/snippet}
+		</DataTable>
+	</div>
 </div>
+
+{#snippet detail(row: CostRow)}
+	<svelte:boundary>
+		<CostDetail {row} {range} />
+		{#snippet pending()}
+			<p role="status" class="text-sm text-muted-foreground">
+				{copy.loading}
+			</p>
+		{/snippet}
+	</svelte:boundary>
+{/snippet}
+
+{#snippet cell(row: CostRow, key: string)}
+	{#if key === 'name'}
+		<a href="/{paths[row.kind]}/{row.id}" class="hover:underline">
+			{row.name}
+		</a>
+	{:else if key === 'total'}
+		<span title={priced(row) ? undefined : copy.partly_priced}>
+			{money(row.total)}{priced(row) ? '' : '*'}
+		</span>
+	{/if}
+{/snippet}

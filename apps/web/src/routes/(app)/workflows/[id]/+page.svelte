@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
+	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
@@ -70,6 +71,8 @@
 	</PageHeader>
 
 	<WorkflowCanvas title={workflow.name} steps={canvas_steps} />
+
+	<WorkMetrics scope={{ kind: 'workflow', id: workflow.id }} />
 
 	<div class="grid items-start gap-6 xl:grid-cols-2">
 		<ScheduleCard

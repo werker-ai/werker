@@ -9,10 +9,13 @@ import {
 } from '#lib/server/guards.js';
 import { command, query } from '$app/server';
 import {
-	get_cost_rollups as core_get_cost_rollups,
+	get_cost_detail as core_get_cost_detail,
+	get_cost_rows as core_get_cost_rows,
 	get_failures as core_get_failures,
 	get_prices as core_get_prices,
+	get_room_metrics as core_get_room_metrics,
 	get_run_trace as core_get_run_trace,
+	get_work_metrics as core_get_work_metrics,
 	get_observability_overview,
 	set_prices,
 } from '@werkerai/core';
@@ -60,12 +63,73 @@ export const get_failures = query(range, (chosen) => {
 	return core_get_failures(db, membership.tenant_id, chosen);
 });
 
-/** Cost per agent, workflow and factory over a range. */
-export const get_cost_rollups = query(range, (chosen) => {
+/** Cost per workflow, factory and agent over a range. */
+export const get_cost_rows = query(range, (chosen) => {
 	const membership = membership_for('view:run');
 
-	return core_get_cost_rollups(db, membership.tenant_id, chosen);
+	return core_get_cost_rows(db, membership.tenant_id, chosen);
 });
+
+/** What one row of the costs holds, read when it is opened. */
+export const get_cost_detail = query(
+	v.object({
+		kind: v.picklist(['agent', 'workflow', 'factory']),
+		id: v.string(),
+		range,
+	}),
+	({ range: chosen, ...row }) => {
+		const membership = membership_for('view:run');
+
+		return core_get_cost_detail(
+			db,
+			membership.tenant_id,
+			row,
+			chosen,
+		);
+	},
+);
+
+const work_scope = v.variant('kind', [
+	v.object({ kind: v.literal('tenant') }),
+	v.object({
+		kind: v.picklist(['workflow', 'agent', 'factory', 'room']),
+		id: v.string(),
+	}),
+]);
+
+/**
+ * The five metrics per piece of work, for the tenant or for one
+ * workflow, agent, factory or room, with the change from the period
+ * before.
+ */
+export const get_work_metrics = query(
+	v.object({ scope: work_scope, range }),
+	({ scope, range: chosen }) => {
+		const membership = membership_for('view:run');
+
+		return core_get_work_metrics(
+			db,
+			membership.tenant_id,
+			scope,
+			chosen,
+		);
+	},
+);
+
+/** A factory's rooms over a range: the requests sent in each. */
+export const get_room_metrics = query(
+	v.object({ factory_id: v.string(), range }),
+	({ factory_id, range: chosen }) => {
+		const membership = membership_for('view:run');
+
+		return core_get_room_metrics(
+			db,
+			membership.tenant_id,
+			factory_id,
+			chosen,
+		);
+	},
+);
 
 /** The instance's price list, for instance admins. */
 export const get_prices = query(() => {

@@ -4,6 +4,7 @@
 	import TeamSettings from '#lib/components/factory/team-settings.svelte';
 	import TeamSetupLive from '#lib/components/factory/team-setup-live.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
+	import FactoryWork from '#lib/components/metrics/factory-work.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
@@ -142,4 +143,8 @@
 			{factory_detail_copy.loading_conversations}
 		</p>
 	{/if}
+
+	{#key factory_id}
+		<FactoryWork {factory_id} />
+	{/key}
 </div>

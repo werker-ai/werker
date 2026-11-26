@@ -8,30 +8,22 @@ import {
 	read_run_meters,
 	read_run_stats,
 	read_run_usage_total,
-	read_spend,
 	read_stats_totals,
 	read_tool_stats,
 	write_prices,
 	type Db,
-	type RunSpend,
 } from '@werkerai/db';
 import {
 	observability_ranges,
-	type CostRollup,
-	type CostRollups,
 	type ObservabilityOverview,
 	type ObservabilityRange,
 	type PriceList,
 	type RunSpan,
 	type RunTrace,
-	type SandboxUsage,
-	type ServiceCalls,
 } from '@werkerai/domain';
 import {
 	build_timeline,
 	cost_parts,
-	intervention_count,
-	interventions_per_run,
 	model_totals,
 	service_cost,
 	step_totals,
@@ -167,155 +159,6 @@ export function get_failures(
 	limit = 30,
 ) {
 	return read_failures(db, tenant_id, range_start(range), limit);
-}
-
-type Group = {
-	id: string;
-	name: string;
-	runs: Set<string>;
-	turns: number;
-	model_cost: number;
-	/** Runs whose sandbox time and service calls belong to it. */
-	metered: Set<string>;
-};
-
-type Spend = Awaited<ReturnType<typeof read_spend>>;
-
-/** Counts one row of spend for the group with this ID, if it has one. */
-function add_spend(
-	map: Map<string, Group>,
-	id: string | null,
-	name: string | null,
-	row: RunSpend,
-	metered: boolean,
-) {
-	if (!id) return;
-
-	const group = map.get(id) ?? {
-		id,
-		name: name ?? id.slice(0, 8),
-		runs: new Set<string>(),
-		turns: 0,
-		model_cost: 0,
-		metered: new Set<string>(),
-	};
-
-	group.runs.add(row.run_id);
-	group.turns += row.turns;
-	group.model_cost += row.model_cost;
-
-	if (metered) group.metered.add(row.run_id);
-	map.set(id, group);
-}
-
-/** Spend grouped by the agent, workflow and factory of each row. */
-function grouped_spend(runs: readonly RunSpend[]) {
-	const groups = {
-		agents: new Map<string, Group>(),
-		workflows: new Map<string, Group>(),
-		factories: new Map<string, Group>(),
-	};
-
-	for (const row of runs) {
-		add_spend(
-			groups.agents,
-			row.agent_id,
-			row.agent_name,
-			row,
-			row.run_agent_id !== null && row.run_agent_id === row.agent_id,
-		);
-		add_spend(
-			groups.workflows,
-			row.workflow_id,
-			row.workflow_name,
-			row,
-			true,
-		);
-		add_spend(
-			groups.factories,
-			row.factory_id,
-			row.factory_name,
-			row,
-			true,
-		);
-	}
-
-	return groups;
-}
-
-const of_runs = <T extends { run_id: string }>(
-	rows: readonly T[],
-	runs: Set<string>,
-) => rows.filter((row) => runs.has(row.run_id));
-
-/** Each group's cost, the most costly first, then the most turns. */
-function sorted_rollups(
-	map: Map<string, Group>,
-	spend: Spend,
-	prices: PriceList,
-) {
-	// Per run, like sandbox time: for an agent, only its own runs.
-	const stepped_in = (group: Group) =>
-		of_runs(spend.interventions, group.metered).reduce(
-			(sum, row) => sum + intervention_count(row),
-			0,
-		);
-
-	const rollup = (group: Group): CostRollup => ({
-		id: group.id,
-		name: group.name,
-		runs: group.runs.size,
-		turns: group.turns,
-		...cost_parts(
-			group.model_cost,
-			of_runs<SandboxUsage>(spend.sandboxes, group.metered),
-			of_runs<ServiceCalls>(spend.services, group.metered),
-			prices,
-		),
-		interventions: stepped_in(group),
-		interventions_per_run: interventions_per_run(
-			stepped_in(group),
-			group.metered.size,
-		),
-	});
-
-	return [...map.values()]
-		.map(rollup)
-		.sort((a, b) => b.total - a.total || b.turns - a.turns);
-}
-
-/**
- * Cost per agent, per workflow and per factory over a range. Model
- * spend is split by the agent each step ran as. Sandbox time, service
- * calls and the times a person stepped in are per run: they count for
- * the run's workflow and factory, and for an agent only when the run
- * had that one agent.
- */
-export async function get_cost_rollups(
-	db: Db,
-	tenant_id: string,
-	range: ObservabilityRange,
-): Promise<CostRollups> {
-	const since = range_start(range);
-
-	const [spend, prices] = await Promise.all([
-		read_spend(db, tenant_id, since),
-		read_prices(db),
-	]);
-
-	const groups = grouped_spend(spend.runs);
-
-	return {
-		agents: sorted_rollups(groups.agents, spend, prices),
-		workflows: sorted_rollups(groups.workflows, spend, prices),
-		factories: sorted_rollups(groups.factories, spend, prices),
-		total: cost_parts(
-			spend.runs.reduce((sum, row) => sum + row.model_cost, 0),
-			spend.sandboxes,
-			spend.services,
-			prices,
-		),
-	};
 }
 
 /**

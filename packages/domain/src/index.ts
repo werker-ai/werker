@@ -200,8 +200,6 @@ export {
 export type {
 	ConversationKind,
 	CostParts,
-	CostRollup,
-	CostRollups,
 	DailyStats,
 	FailureRow,
 	ModelTotals,
@@ -270,3 +268,28 @@ export type {
 	ScoreSummary,
 	ScoreVerdict,
 } from './scores.ts';
+
+export {
+	cost_work_limit,
+	metric_change_minimum,
+	work_scope_kinds,
+} from './work-metrics.ts';
+
+export type {
+	CostDetail,
+	CostKind,
+	CostRow,
+	CostRows,
+	CostShare,
+	CostSums,
+	CostWork,
+	RoomMetrics,
+	TokenTotals,
+	WorkFigure,
+	WorkFigures,
+	WorkMetrics,
+	WorkMetricsPair,
+	WorkScope,
+	WorkScopeKind,
+	WorkSummary,
+} from './work-metrics.ts';

@@ -22,7 +22,7 @@ import {
 	record_team_setup_failure,
 } from './factory-team.ts';
 import { cancel_run, claim_next_run, finish_run } from './runs.ts';
-import { read_spend } from './spend.ts';
+import { read_run_totals_source } from './totals/write.ts';
 
 // Opt in against a disposable Postgres server, never the normal development DB.
 // The case creates and drops its own database on this port.
@@ -333,14 +333,15 @@ integration(
 				[tenant, run_id],
 			);
 
-			const spend = await read_spend(db, tenant, new Date(0));
-
 			expect(
-				spend.runs.find((row) => row.run_id === run_id),
+				await read_run_totals_source(db, tenant, run_id),
 			).toMatchObject({
 				factory_id,
-				factory_name: 'Briefings',
-				model_cost: 0.25,
+				// Not a request in a room: the run is its own piece of work.
+				thread_id: null,
+				work_id: run_id,
+				status: 'done',
+				agents: [expect.objectContaining({ model_cost: 0.25 })],
 			});
 
 			// Not while the team is working.

@@ -10,7 +10,6 @@ import {
 	local_owner_url,
 } from './client.ts';
 import { read_run_interventions } from './interventions.ts';
-import { read_spend } from './spend.ts';
 
 // Opt in against a disposable Postgres server, never the normal
 // development DB. The case creates and drops its own database.
@@ -198,21 +197,6 @@ integration(
 					reruns: 0,
 				},
 			);
-
-			// Roll-ups read every run with one since a time.
-			const spend = await read_spend(
-				db,
-				tenant,
-				new Date(Date.now() - 60_000),
-			);
-
-			expect(spend.interventions).toEqual([
-				{ run_id: failed, answers: 2, stops: 1, reruns: 1 },
-			]);
-			expect(
-				(await read_spend(db, tenant, new Date(Date.now() + 60_000)))
-					.interventions,
-			).toEqual([]);
 		} finally {
 			await db.close();
 			await owner.end();
