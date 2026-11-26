@@ -98,7 +98,3 @@ export function post_markdown(slug: string) {
 export const markdown_headers = {
 	'content-type': 'text/markdown; charset=utf-8',
 } as const;
-
-export const text_headers = {
-	'content-type': 'text/plain; charset=utf-8',
-} as const;

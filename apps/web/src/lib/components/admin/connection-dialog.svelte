@@ -19,14 +19,12 @@
 	 */
 	let {
 		target = $bindable(),
-		onsaved,
 	}: {
 		/** The service being connected, or the connection being edited. */
 		target: {
 			entry: ServiceEntry;
 			connection?: ConnectionSummary;
 		} | null;
-		onsaved?: () => void;
 	} = $props();
 </script>
 
@@ -74,7 +72,6 @@
 					onsaved={() => {
 						target = null;
 						toast.success(connection_copy.saved);
-						onsaved?.();
 					}}
 				/>
 			{/key}

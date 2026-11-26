@@ -45,11 +45,6 @@ export const factories_copy = {
 	model_required: 'Choose a model.',
 	new_factory: 'New factory',
 	team: 'Team',
-	threads: 'Threads',
-	no_threads: 'No threads yet.',
-	thread_subject: 'Thread subject',
-	create_thread: 'Start thread',
-	starting_thread: 'Starting…',
 	name: 'Factory name',
 	description: 'Description',
 	lead: 'Lead',
@@ -224,7 +219,6 @@ export const factory_threads_copy = {
 	answer: 'Answer',
 	opened_room: 'Opened room',
 	opened_from: 'Opened from',
-	mention_hint: '@name addresses a member; @all addresses everyone',
 	message_required:
 		'Address at least one member and enter a message.',
 } as const;
