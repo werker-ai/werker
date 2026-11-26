@@ -15,6 +15,7 @@ import {
 	get_prices as core_get_prices,
 	get_room_metrics as core_get_room_metrics,
 	get_run_trace as core_get_run_trace,
+	get_work_breakdown as core_get_work_breakdown,
 	get_work_metrics as core_get_work_metrics,
 	get_observability_overview,
 	set_prices,
@@ -22,6 +23,7 @@ import {
 import {
 	observability_ranges,
 	sandbox_adapter_names,
+	work_dimensions,
 } from '@werkerai/domain';
 import * as v from 'valibot';
 
@@ -111,6 +113,29 @@ export const get_work_metrics = query(
 			db,
 			membership.tenant_id,
 			scope,
+			chosen,
+		);
+	},
+);
+
+/**
+ * A scope's metrics over a range, split by the version, the model or
+ * the task of each piece of work.
+ */
+export const get_work_breakdown = query(
+	v.object({
+		scope: work_scope,
+		by: v.picklist(work_dimensions),
+		range,
+	}),
+	({ scope, by, range: chosen }) => {
+		const membership = membership_for('view:run');
+
+		return core_get_work_breakdown(
+			db,
+			membership.tenant_id,
+			scope,
+			by,
 			chosen,
 		);
 	},

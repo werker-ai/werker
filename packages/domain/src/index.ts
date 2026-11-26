@@ -272,6 +272,8 @@ export type {
 export {
 	cost_work_limit,
 	metric_change_minimum,
+	work_dimensions,
+	work_group_limit,
 	work_scope_kinds,
 } from './work-metrics.ts';
 
@@ -285,8 +287,10 @@ export type {
 	CostWork,
 	RoomMetrics,
 	TokenTotals,
+	WorkDimension,
 	WorkFigure,
 	WorkFigures,
+	WorkGroup,
 	WorkMetrics,
 	WorkMetricsPair,
 	WorkScope,

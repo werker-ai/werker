@@ -19,6 +19,7 @@ const metrics = (change: Partial<WorkMetrics>): WorkMetrics => ({
 	cost_total: 1.5,
 	cost_typical: 0.1,
 	cost_high: 0.3,
+	cost_mean: 0.15,
 	complete: true,
 	work_ms_typical: 20_000,
 	work_ms_high: 60_000,
@@ -85,6 +86,14 @@ test('a workflow’s runs show the five metrics and how each moved', async () =>
 		.element(strip.getByText('20s', { exact: true }))
 		.toBeVisible();
 	await expect.element(strip.getByText('5 times')).toBeVisible();
+	// More of the same, at the average of $0.15 each.
+	await expect
+		.element(
+			strip.getByText(
+				'At the average of these 10 runs ($0.15 each), 100 more would cost about $15.00 and 1,000 about $150.',
+			),
+		)
+		.toBeVisible();
 	expect(mocks.metrics).toHaveBeenCalledWith({
 		scope: { kind: 'workflow', id: 'w1' },
 		range: '30d',
@@ -133,6 +142,10 @@ test('a part with no price marks the typical cost', async () => {
 	await expect
 		.element(page.getByText('$0.10*', { exact: true }))
 		.toBeVisible();
+	// The tenant's work is too mixed to project.
+	await expect
+		.element(page.getByText(/100 more would cost/))
+		.not.toBeInTheDocument();
 });
 
 test('no work in either period says so', async () => {

@@ -22,6 +22,7 @@ import {
 	read_run_meters,
 	write_prices,
 } from './spend.ts';
+import { read_work_breakdown } from './totals/breakdown.ts';
 import { read_cost_detail, read_cost_rows } from './totals/costs.ts';
 import { read_work_metrics } from './totals/metrics.ts';
 import {
@@ -342,6 +343,13 @@ integration(
 				work_id: run,
 				stored_final: null,
 				rerun_of: null,
+				// What its work is compared across. The workflow has no
+				// saved version.
+				model_id: 'gpt',
+				workflow_version: null,
+				agent_version: null,
+				factory_version: null,
+				task_title: 'Count files',
 				agents: [
 					{
 						agent_id: agent,
@@ -396,6 +404,12 @@ integration(
 				output_tokens: 20,
 				cache_read_tokens: 0,
 				cache_write_tokens: 0,
+				model_id: source!.model_id,
+				workflow_version: 2,
+				agent_version: null,
+				factory_version: null,
+				task_key: source!.task_key,
+				task_title: source!.task_title,
 			};
 
 			await owner.query(
@@ -421,6 +435,7 @@ integration(
 				cost_total: 0.032,
 				cost_typical: 0.032,
 				cost_high: 0.032,
+				cost_mean: 0.032,
 				// The service calls had no price.
 				complete: false,
 				work_ms_typical: 6000,
@@ -467,6 +482,51 @@ integration(
 					)
 				).current.started,
 			).toBe(0);
+
+			// The same metrics split by version, model and task: one group
+			// each, this run's.
+			const group = { finished: 1, done: 1, cost_typical: 0.032 };
+
+			for (const [by, key, title] of [
+				['version', '2', null],
+				['model', 'gpt', null],
+				['task', source!.task_key, 'Count files'],
+			] as const) {
+				expect(
+					await read_work_breakdown(
+						db,
+						tenant,
+						{ kind: 'workflow', id: workflow },
+						by,
+						since,
+						20,
+					),
+				).toEqual([
+					expect.objectContaining({ ...group, key, title }),
+				]);
+			}
+
+			// The tenant's work has no one definition to have versions of.
+			expect(
+				await read_work_breakdown(
+					db,
+					tenant,
+					{ kind: 'tenant' },
+					'version',
+					since,
+					20,
+				),
+			).toEqual([]);
+			expect(
+				await read_work_breakdown(
+					db,
+					other,
+					{ kind: 'tenant' },
+					'model',
+					since,
+					20,
+				),
+			).toEqual([]);
 
 			// Costs: a row for the workflow, and one for the agent with its
 			// model spend only, the run not being its own.

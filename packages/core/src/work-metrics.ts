@@ -1,13 +1,17 @@
 import {
 	no_work,
 	read_room_metrics,
+	read_work_breakdown,
 	read_work_metrics,
 	type Db,
 } from '@werkerai/db';
 import {
 	observability_ranges,
+	work_group_limit,
 	type ObservabilityRange,
 	type RoomMetrics,
+	type WorkDimension,
+	type WorkGroup,
 	type WorkScope,
 	type WorkSummary,
 } from '@werkerai/domain';
@@ -69,5 +73,31 @@ export function get_room_metrics(
 		tenant_id,
 		factory_id,
 		range_start(range),
+	);
+}
+
+/**
+ * A scope's metrics over a range, split by what its work can be
+ * compared across: the saved version of its workflow, agent or factory
+ * when the work began, the model, or the task (the same thing asked
+ * again). At most `work_group_limit` groups. Empty for an ID that is
+ * not one, and for the tenant's work by version.
+ */
+export function get_work_breakdown(
+	db: Db,
+	tenant_id: string,
+	scope: WorkScope,
+	by: WorkDimension,
+	range: ObservabilityRange,
+): Promise<WorkGroup[]> {
+	if ('id' in scope && !is_id(scope.id)) return Promise.resolve([]);
+
+	return read_work_breakdown(
+		db,
+		tenant_id,
+		scope,
+		by,
+		range_start(range),
+		work_group_limit,
 	);
 }

@@ -9,13 +9,15 @@ import type { Db } from '../client.ts';
  * `run_totals` rows as pieces of work: one row per `unit` (`work_id`,
  * so a factory request's turns are one; or `run_id`, for an agent's
  * own runs), with what its runs came to. `key` is carried through to
- * group by.
+ * group by; `extra` is more to select of each piece of work, as
+ * aggregates over its runs.
  */
 export const work_units = (
 	where: string,
-	{ key = '', unit = 'work_id' } = {},
+	{ key = '', unit = 'work_id', extra = '' } = {},
 ) =>
-	`SELECT ${key && `${key} AS key,`} ${unit} AS work_id,
+	`SELECT ${key && `${key} AS key,`} ${extra && `${extra},`}
+	        ${unit} AS work_id,
 	        min(work_started_at) AS started_at,
 	        min(thread_id::text) AS thread_id,
 	        min(factory_id::text) AS factory_id,
@@ -44,7 +46,7 @@ export const work_units = (
 	 GROUP BY ${key && `${key},`} ${unit}`;
 
 /** The metrics over pieces of work `u`, apart from judge verdicts. */
-const measures = `count(*)::int AS started,
+export const measures = `count(*)::int AS started,
 	count(*) FILTER (WHERE u.finished)::int AS finished,
 	count(*) FILTER (WHERE u.finished AND u.done)::int AS done,
 	coalesce(sum(u.cost), 0)::float AS cost_total,
@@ -52,6 +54,7 @@ const measures = `count(*)::int AS started,
 	  FILTER (WHERE u.finished))::float AS cost_typical,
 	(percentile_cont(0.9) WITHIN GROUP (ORDER BY u.cost)
 	  FILTER (WHERE u.finished))::float AS cost_high,
+	(avg(u.cost) FILTER (WHERE u.finished))::float AS cost_mean,
 	coalesce(bool_and(u.complete), true) AS complete,
 	(percentile_cont(0.5) WITHIN GROUP (ORDER BY u.work_ms)
 	  FILTER (WHERE u.finished))::float AS work_ms_typical,
@@ -71,15 +74,24 @@ const scope_column = {
 
 /**
  * Which `run_totals` rows (aliased, when given) a scope takes since
- * `$1`; `$3` is the scope's ID, null for the whole tenant.
+ * `$1`; `id` is the parameter holding the scope's ID, null for the
+ * whole tenant.
  */
-function scoped(kind: WorkScope['kind'], alias = '') {
+export function scoped(
+	kind: WorkScope['kind'],
+	alias = '',
+	id = '$3',
+) {
 	const column = scope_column[kind];
 
 	return `${alias}work_started_at >= $1 AND ${
-		column ? `${alias}${column} = $3` : '$3::uuid IS NULL'
+		column ? `${alias}${column} = ${id}` : `${id}::uuid IS NULL`
 	}`;
 }
+
+/** A piece of work for a scope: an agent's is each of its runs. */
+export const unit_of = (kind: WorkScope['kind']) =>
+	kind === 'agent' ? 'run_id' : 'work_id';
 
 export const no_work: WorkMetrics = {
 	started: 0,
@@ -90,6 +102,7 @@ export const no_work: WorkMetrics = {
 	cost_total: 0,
 	cost_typical: null,
 	cost_high: null,
+	cost_mean: null,
 	complete: true,
 	work_ms_typical: null,
 	work_ms_high: null,
@@ -119,7 +132,7 @@ export function read_work_metrics(
 		>(
 			`SELECT (u.started_at >= $2) AS current, ${measures}
 			 FROM (${work_units(scoped(scope.kind), {
-					unit: scope.kind === 'agent' ? 'run_id' : 'work_id',
+					unit: unit_of(scope.kind),
 				})}) u
 			 GROUP BY 1`,
 			params,

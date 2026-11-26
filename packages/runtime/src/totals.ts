@@ -58,6 +58,12 @@ export function run_totals(
 		agent_id: source.agent_id,
 		factory_id: source.factory_id,
 		thread_id: source.thread_id,
+		model_id: source.model_id,
+		workflow_version: source.workflow_version,
+		agent_version: source.agent_version,
+		factory_version: source.factory_version,
+		task_key: source.task_key,
+		task_title: source.task_title,
 		status: source.status,
 		final:
 			ended(source.status) &&

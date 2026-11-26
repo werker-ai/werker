@@ -4,6 +4,7 @@
 	import { get_room_metrics } from '#lib/observability.remote.js';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import RoomsTable from './rooms-table.svelte';
+	import WorkBreakdown from './work-breakdown.svelte';
 	import WorkMetrics from './work-metrics.svelte';
 
 	let {
@@ -17,6 +18,8 @@
 </script>
 
 <WorkMetrics scope={{ kind: 'factory', id: factory_id }} {range} />
+
+<WorkBreakdown scope={{ kind: 'factory', id: factory_id }} {range} />
 
 {#if rooms.length}
 	<section class="grid gap-2">

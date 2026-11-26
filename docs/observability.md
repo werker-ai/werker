@@ -331,11 +331,50 @@ Over the pieces of work that **began** in the period (`WorkMetrics` in
   Observability → Overview for the tenant, over the chosen range; and
   each workflow's, agent's and factory's own page, over the last 30
   days.
-- **Not built:** the metrics per agent version (a run does not record
-  which version of its agent it ran, so before and after an edit
-  cannot be told apart), the same task grouped across runs, comparing
-  models or configurations on the same work, a projection to N runs,
-  and a trend line over more than two periods.
+- **Not built:** replaying the same work under another model or
+  configuration (the comparison below only splits runs that already
+  happened), and a trend line over more than two periods.
+
+### Comparing by version, model and task
+
+Added 2026-11-26. Under the five metrics on a workflow's, agent's and
+factory's page, the same metrics split one of three ways
+(`apps/web/src/lib/components/metrics/work-breakdown.svelte`,
+`read_work_breakdown` in `packages/db/src/totals/breakdown.ts`):
+
+| Compare by | A row is                                                                                                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Version    | The saved version (`definition_versions`) of that workflow, agent or factory when the work began: a request's when it was sent, a run's when queued. An edit shows as a new row, so the rows before and after it can be read against each other. |
+| Model      | The model the run was given (`runs.model_id`). A request whose turns ran on different models is "More than one model".                                                                                                                           |
+| Task       | The same thing asked again: the request's message, or the run's instructions, matched with case and spacing evened out. The most asked first.                                                                                                    |
+
+- **Each row** shows finished, succeeded, typical and high cost,
+  typical time working, stepped in per piece of work and the total,
+  with when its first and latest work began. At most 20 rows
+  (`work_group_limit`).
+- **"Before the first saved version":** work from before versions were
+  kept (2026-11-24), and a run that created the workflow it then ran,
+  which began before that workflow's first version was saved.
+- **A version is of the one definition.** A workflow's version does
+  not change when one of its agents is edited; that edit is a new
+  version of the agent, on the agent's page.
+- **Task matches text, not meaning.** The same task worded differently
+  is a different row.
+- **No changes or judge figures per row**, and no minimum count: a row
+  with one run says so in its Finished column.
+- **Stored on each run:** `run_totals.model_id`, `workflow_version`,
+  `agent_version`, `factory_version`, `task_key` and `task_title`,
+  written with the run's totals.
+
+### More of the same
+
+Under the tiles of a workflow, agent or factory, one line gives what
+100 and 1,000 more pieces of work would cost at the **average** cost
+of those that ended in the period (`cost_mean`). The average, not the
+typical cost, because the dear runs are part of what more of the same
+costs. It is the period's past cost multiplied, not a forecast: it
+knows nothing of a price change or an edit since. Not shown for the
+tenant, whose work is too mixed for one average to mean anything.
 
 ### Rooms
 
@@ -355,10 +394,11 @@ One row per run with what it came to, so no page adds up spans and
 audit events to show these (`packages/db/sql/001_schema.sql`):
 
 - **What is in it:** the piece of work it belongs to (`work_id`,
-  `work_started_at`), its workflow, agent, factory and room, its
-  status, turns, tokens, time working, the three cost parts with the
-  sandbox seconds and service calls behind them, and interventions.
-  `run_agent_totals` holds the model spend per agent within a run.
+  `work_started_at`), its workflow, agent, factory and room, what it
+  is compared across (model, versions, task), its status, turns,
+  tokens, time working, the three cost parts with the sandbox seconds
+  and service calls behind them, and interventions. `run_agent_totals`
+  holds the model spend per agent within a run.
 - **Who writes it** (`packages/runtime/src/totals.ts`): the worker,
   when a run pauses for input and when it ends, from the same sources
   as the run page (`read_run_totals_source` in
@@ -384,13 +424,14 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   `costs.ts`). No extension is used.
 - **Tested:** `packages/db/src/spans.postgres.test.ts` (the sources,
   writing, the sweep's list, the metrics per scope and tenant, the
-  cost rows and a row's detail, against a real Postgres),
+  comparison by version, model and task, the cost rows and a row's
+  detail, against a real Postgres),
   `packages/runtime/src/totals.test.ts` (totals, when a row is final,
   reruns, the sweep), `packages/rules/src/work-metrics.test.ts` (rates
   and changes), `packages/core/src/work-metrics.test.ts`, the tenant
   isolation check (`pnpm db:rls-check`) and browser component tests of
-  the strip and the Costs table. Seen in a browser against the local
-  database on 2026-11-26.
+  the five tiles, the comparison and the Costs table. Seen in a
+  browser against the local database on 2026-11-26.
 
 ## Interventions
 

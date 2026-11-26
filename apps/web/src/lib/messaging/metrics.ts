@@ -52,6 +52,32 @@ export const metrics_copy = {
 	too_few: (minimum: number) =>
 		`Changes from the period before show once both periods have ${minimum} finished.`,
 
+	projection: (
+		count: number,
+		noun: string,
+		each: string,
+		hundred: string,
+		thousand: string,
+	) =>
+		`At the average of these ${count} ${noun} (${each} each), 100 more would cost about ${hundred} and 1,000 about ${thousand}.`,
+
+	// Comparing a scope's work by version, model or task
+	compare: 'Compare',
+	compare_by: 'Compare by',
+	compare_note:
+		'The same metrics, split by what the work can be compared across. A version is the saved version of this workflow, agent or factory when the work began, so an edit shows as a new row.',
+	dimensions: { version: 'Version', model: 'Model', task: 'Task' },
+	compare_label: 'Metrics compared',
+	compare_noun: 'groups',
+	version: (number: string) => `Version ${number}`,
+	no_version: 'Before the first saved version',
+	no_model: 'Not recorded',
+	mixed_models: 'More than one model',
+	used: (first: string, last: string) =>
+		first === last ? first : `${first} to ${last}`,
+	no_groups: 'Nothing to compare in this period.',
+	per_piece: 'Stepped in',
+
 	// A factory's rooms
 	rooms: 'Rooms',
 	rooms_note:

@@ -270,6 +270,8 @@ export {
 
 export { read_cost_detail, read_cost_rows } from './totals/costs.ts';
 
+export { read_work_breakdown } from './totals/breakdown.ts';
+
 export {
 	read_run_totals_source,
 	runs_needing_totals,
@@ -278,6 +280,7 @@ export {
 	type AgentSpend,
 	type RunTotals,
 	type RunTotalsSource,
+	type WorkComparison,
 } from './totals/write.ts';
 
 export {

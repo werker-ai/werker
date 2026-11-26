@@ -19,8 +19,27 @@ export type AgentSpend = TokenTotals & {
 	readonly work_ms: number;
 };
 
+/** What a run's work can be compared across. */
+export type WorkComparison = {
+	/** The model the run was given. */
+	readonly model_id: string | null;
+	/**
+	 * The saved version of its workflow, agent and factory when the
+	 * work began; null from before versions were kept, or with none.
+	 */
+	readonly workflow_version: number | null;
+	readonly agent_version: number | null;
+	readonly factory_version: number | null;
+	/**
+	 * What was asked, a request's message or the run's instructions: a
+	 * hash with case and spacing evened out, and the first line.
+	 */
+	readonly task_key: string;
+	readonly task_title: string;
+};
+
 /** What a run's totals are worked out from. */
-export type RunTotalsSource = {
+export type RunTotalsSource = WorkComparison & {
 	readonly status: RunStatus;
 	readonly workflow_id: string | null;
 	readonly agent_id: string | null;
@@ -46,6 +65,7 @@ export type RunTotalsSource = {
 
 type RunRow = Pick<
 	RunTotalsSource,
+	| keyof WorkComparison
 	| 'status'
 	| 'workflow_id'
 	| 'agent_id'
@@ -59,6 +79,72 @@ type RunRow = Pick<
 >;
 
 /**
+ * The latest saved version of a definition when the work began: a
+ * request's when it was sent, a run's when it was queued.
+ */
+const version_of = (type: string, id: string) =>
+	`(SELECT max(v.version) FROM definition_versions v
+	  WHERE v.entity_type = '${type}' AND v.entity_id = (${id})::text
+	    AND v.created_at <= coalesce(m.created_at, r.queued_at))`;
+
+/** What was asked: the request's message, else the run's instructions. */
+const asked = 'btrim(coalesce(m.content, r.instructions))';
+
+/** One run, with what it belongs to and what it is compared across. */
+const run_row = `SELECT r.status, r.workflow_id::text AS workflow_id,
+	        coalesce(ft.agent_id, r.agent_id)::text AS agent_id,
+	        coalesce(ft.factory_id, ts.factory_id)::text AS factory_id,
+	        ft.thread_id::text AS thread_id,
+	        coalesce(ft.wave_id, r.id)::text AS work_id,
+	        coalesce(m.created_at, r.started_at, r.queued_at)
+	          AS work_started_at,
+	        r.finished_at,
+	        coalesce(r.finished_at, r.queued_at)
+	          < now() - interval '1 hour' AS ended_long_ago,
+	        t.final AS stored_final,
+	        r.model_id,
+	        ${version_of('workflow', 'r.workflow_id')}
+	          AS workflow_version,
+	        ${version_of('agent', 'coalesce(ft.agent_id, r.agent_id)')}
+	          AS agent_version,
+	        ${version_of('factory', 'coalesce(ft.factory_id, ts.factory_id)')}
+	          AS factory_version,
+	        md5(lower(regexp_replace(${asked}, '\\s+', ' ', 'g')))
+	          AS task_key,
+	        left(split_part(${asked}, E'\\n', 1), 120) AS task_title
+	 FROM runs r
+	 LEFT JOIN factory_turns ft ON ft.run_id = r.id
+	 -- Writing a factory's team from its brief is its factory's work.
+	 LEFT JOIN factory_team_setups ts ON ts.run_id = r.id
+	 LEFT JOIN factory_messages m ON m.id = ft.wave_id
+	 LEFT JOIN run_totals t ON t.run_id = r.id
+	 WHERE r.id = $1`;
+
+/**
+ * A run's spans added up per agent: the step's agent, else the run's
+ * or its factory member's.
+ */
+const agent_spend = `SELECT coalesce(
+	          r.workflow->'steps'->(s.step_position)->'agent'->>'id',
+	          ft.agent_id::text, r.agent_id::text) AS agent_id,
+	        count(*) FILTER (WHERE s.kind = 'turn')::int AS turns,
+	        coalesce(sum(s.cost_usd), 0)::float AS model_cost,
+	        coalesce(sum(s.input_tokens), 0)::float AS input_tokens,
+	        coalesce(sum(s.output_tokens), 0)::float AS output_tokens,
+	        coalesce(sum(s.cache_read_tokens), 0)::float
+	          AS cache_read_tokens,
+	        coalesce(sum(s.cache_write_tokens), 0)::float
+	          AS cache_write_tokens,
+	        coalesce(sum(s.duration_ms) FILTER (
+	          WHERE s.kind = 'turn' OR s.parent_tool_call_id IS NULL
+	        ), 0)::float AS work_ms
+	 FROM run_spans s
+	 JOIN runs r ON r.id = s.run_id
+	 LEFT JOIN factory_turns ft ON ft.run_id = r.id
+	 WHERE s.run_id = $1
+	 GROUP BY 1`;
+
+/**
  * Everything a run's totals are worked out from, read in one
  * transaction. Null for a run that is not the tenant's.
  */
@@ -68,54 +154,14 @@ export function read_run_totals_source(
 	run_id: string,
 ): Promise<RunTotalsSource | null> {
 	return db.with_tenant(tenant_id, async (client) => {
-		const run = (
-			await client.query<RunRow>(
-				`SELECT r.status, r.workflow_id::text AS workflow_id,
-				        coalesce(ft.agent_id, r.agent_id)::text AS agent_id,
-				        coalesce(ft.factory_id, ts.factory_id)::text AS factory_id,
-				        ft.thread_id::text AS thread_id,
-				        coalesce(ft.wave_id, r.id)::text AS work_id,
-				        coalesce(m.created_at, r.started_at, r.queued_at)
-				          AS work_started_at,
-				        r.finished_at,
-				        coalesce(r.finished_at, r.queued_at)
-				          < now() - interval '1 hour' AS ended_long_ago,
-				        t.final AS stored_final
-				 FROM runs r
-				 LEFT JOIN factory_turns ft ON ft.run_id = r.id
-				 -- Writing a factory's team from its brief is its factory's work.
-				 LEFT JOIN factory_team_setups ts ON ts.run_id = r.id
-				 LEFT JOIN factory_messages m ON m.id = ft.wave_id
-				 LEFT JOIN run_totals t ON t.run_id = r.id
-				 WHERE r.id = $1`,
-				[run_id],
-			)
-		).rows[0];
+		const run = (await client.query<RunRow>(run_row, [run_id]))
+			.rows[0];
 
 		if (!run) return null;
 
-		const agents = await client.query<AgentSpend>(
-			`SELECT coalesce(
-			          r.workflow->'steps'->(s.step_position)->'agent'->>'id',
-			          ft.agent_id::text, r.agent_id::text) AS agent_id,
-			        count(*) FILTER (WHERE s.kind = 'turn')::int AS turns,
-			        coalesce(sum(s.cost_usd), 0)::float AS model_cost,
-			        coalesce(sum(s.input_tokens), 0)::float AS input_tokens,
-			        coalesce(sum(s.output_tokens), 0)::float AS output_tokens,
-			        coalesce(sum(s.cache_read_tokens), 0)::float
-			          AS cache_read_tokens,
-			        coalesce(sum(s.cache_write_tokens), 0)::float
-			          AS cache_write_tokens,
-			        coalesce(sum(s.duration_ms) FILTER (
-			          WHERE s.kind = 'turn' OR s.parent_tool_call_id IS NULL
-			        ), 0)::float AS work_ms
-			 FROM run_spans s
-			 JOIN runs r ON r.id = s.run_id
-			 LEFT JOIN factory_turns ft ON ft.run_id = r.id
-			 WHERE s.run_id = $1
-			 GROUP BY 1`,
-			[run_id],
-		);
+		const agents = await client.query<AgentSpend>(agent_spend, [
+			run_id,
+		]);
 
 		const usage = await client.query<{
 			cost: number;
@@ -158,29 +204,30 @@ export function read_run_totals_source(
 }
 
 /** One run's totals, as stored. */
-export type RunTotals = TokenTotals & {
-	readonly run_id: string;
-	readonly work_id: string;
-	readonly work_started_at: Date;
-	readonly workflow_id: string | null;
-	readonly agent_id: string | null;
-	readonly factory_id: string | null;
-	readonly thread_id: string | null;
-	readonly status: RunStatus;
-	/** Ended with its sandbox stopped: its costs no longer change. */
-	readonly final: boolean;
-	readonly finished_at: Date | null;
-	readonly turns: number;
-	readonly work_ms: number;
-	readonly model_cost: number;
-	readonly sandbox_seconds: number;
-	/** Null: sandbox time with no price set. */
-	readonly sandbox_cost: number | null;
-	readonly service_calls: number;
-	/** Null: calls to a service with no price set. */
-	readonly service_cost: number | null;
-	readonly interventions: number;
-};
+export type RunTotals = TokenTotals &
+	WorkComparison & {
+		readonly run_id: string;
+		readonly work_id: string;
+		readonly work_started_at: Date;
+		readonly workflow_id: string | null;
+		readonly agent_id: string | null;
+		readonly factory_id: string | null;
+		readonly thread_id: string | null;
+		readonly status: RunStatus;
+		/** Ended with its sandbox stopped: its costs no longer change. */
+		readonly final: boolean;
+		readonly finished_at: Date | null;
+		readonly turns: number;
+		readonly work_ms: number;
+		readonly model_cost: number;
+		readonly sandbox_seconds: number;
+		/** Null: sandbox time with no price set. */
+		readonly sandbox_cost: number | null;
+		readonly service_calls: number;
+		/** Null: calls to a service with no price set. */
+		readonly service_cost: number | null;
+		readonly interventions: number;
+	};
 
 const columns = [
 	'run_id',
@@ -205,6 +252,12 @@ const columns = [
 	'output_tokens',
 	'cache_read_tokens',
 	'cache_write_tokens',
+	'model_id',
+	'workflow_version',
+	'agent_version',
+	'factory_version',
+	'task_key',
+	'task_title',
 ] as const satisfies readonly (keyof RunTotals)[];
 
 const placeholders = columns

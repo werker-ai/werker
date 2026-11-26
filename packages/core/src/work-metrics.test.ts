@@ -9,12 +9,14 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { get_cost_detail, get_cost_rows } from './cost-rollups.ts';
 import {
 	get_room_metrics,
+	get_work_breakdown,
 	get_work_metrics,
 } from './work-metrics.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	read_work_metrics: vi.fn(),
+	read_work_breakdown: vi.fn(),
 	read_room_metrics: vi.fn(),
 	read_cost_rows: vi.fn(),
 	read_cost_detail: vi.fn(),
@@ -34,6 +36,7 @@ const metrics = (change: Partial<WorkMetrics>): WorkMetrics => ({
 	cost_total: 1,
 	cost_typical: 0.1,
 	cost_high: 0.3,
+	cost_mean: 0.15,
 	work_ms_typical: 20_000,
 	work_ms_high: 60_000,
 	interventions: 5,
@@ -97,7 +100,17 @@ test('an ID that is not one reads as no work, without asking the database', asyn
 			'30d',
 		),
 	).toEqual({ rooms: [], agents: [], work: [] });
+	expect(
+		await get_work_breakdown(
+			db,
+			'tenant',
+			{ kind: 'agent', id: 'nope' },
+			'task',
+			'30d',
+		),
+	).toEqual([]);
 	expect(db_api.read_work_metrics).not.toHaveBeenCalled();
+	expect(db_api.read_work_breakdown).not.toHaveBeenCalled();
 	expect(db_api.read_room_metrics).not.toHaveBeenCalled();
 	expect(db_api.read_cost_detail).not.toHaveBeenCalled();
 });
@@ -194,4 +207,30 @@ test('only a factory’s row holds rooms', async () => {
 		),
 	).toEqual({ agents: [], work: [], rooms: [] });
 	expect(db_api.read_room_metrics).toHaveBeenCalledTimes(1);
+});
+
+test('a comparison reads the range, at most twenty groups', async () => {
+	vi.mocked(db_api.read_work_breakdown).mockResolvedValue([]);
+	await get_work_breakdown(
+		db,
+		'tenant',
+		{ kind: 'agent', id },
+		'version',
+		'30d',
+	);
+
+	const [, tenant, scope, by, since, limit] = vi.mocked(
+		db_api.read_work_breakdown,
+	).mock.calls[0]!;
+
+	expect([tenant, scope, by, limit]).toEqual([
+		'tenant',
+		{ kind: 'agent', id },
+		'version',
+		20,
+	]);
+	expect(Date.now() - since.valueOf()).toBeGreaterThanOrEqual(
+		30 * day,
+	);
+	expect(Date.now() - since.valueOf()).toBeLessThan(30 * day + 5_000);
 });

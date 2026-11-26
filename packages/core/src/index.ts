@@ -220,6 +220,7 @@ export { get_cost_detail, get_cost_rows } from './cost-rollups.ts';
 
 export {
 	get_room_metrics,
+	get_work_breakdown,
 	get_work_metrics,
 } from './work-metrics.ts';
 

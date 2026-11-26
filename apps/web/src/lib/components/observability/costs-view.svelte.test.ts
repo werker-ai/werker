@@ -127,6 +127,7 @@ test('a factory opens to its rooms, its spend per agent and its latest requests'
 				cost_total: 0.4,
 				cost_typical: 0.1,
 				cost_high: 0.2,
+				cost_mean: 0.13,
 				complete: true,
 				work_ms_typical: 12_000,
 				work_ms_high: 30_000,

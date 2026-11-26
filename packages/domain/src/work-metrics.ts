@@ -46,6 +46,11 @@ export type WorkMetrics = {
 	/** Median and 90th percentile cost of an ended piece of work. */
 	readonly cost_typical: number | null;
 	readonly cost_high: number | null;
+	/**
+	 * Their average cost: what to multiply by to guess the cost of
+	 * more of the same, where the median would leave the dear ones out.
+	 */
+	readonly cost_mean: number | null;
 	/** False when sandbox time or service calls had no price. */
 	readonly complete: boolean;
 	/**
@@ -57,6 +62,36 @@ export type WorkMetrics = {
 	/** Times a person stepped in on the ended pieces of work. */
 	readonly interventions: number;
 };
+
+/**
+ * What a scope's work can be compared across: the saved version of
+ * its workflow, agent or factory when the work began, the model, and
+ * the task (the same thing asked again).
+ */
+export const work_dimensions = ['version', 'model', 'task'] as const;
+
+export type WorkDimension = (typeof work_dimensions)[number];
+
+/**
+ * The metrics of the pieces of work that share one value of a
+ * dimension. Without judge verdicts or a period before.
+ */
+export type WorkGroup = Omit<WorkMetrics, 'scored' | 'passed'> & {
+	/**
+	 * The version number, the model, or the task's hash. Null: work from
+	 * before versions were kept, or with no model recorded. `mixed`: a
+	 * request whose turns ran on different models.
+	 */
+	readonly key: string | null;
+	/** A task's first line; null for the other dimensions. */
+	readonly title: string | null;
+	/** ISO times of the first and latest piece of work in it. */
+	readonly first_started_at: string;
+	readonly last_started_at: string;
+};
+
+/** The groups a comparison lists at most. */
+export const work_group_limit = 20;
 
 /** A period's metrics and those of the equal period before it. */
 export type WorkMetricsPair = {

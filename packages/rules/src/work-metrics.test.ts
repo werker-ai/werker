@@ -19,6 +19,7 @@ const metrics = (change: Partial<WorkMetrics>): WorkMetrics => ({
 	cost_total: 1,
 	cost_typical: 0.1,
 	cost_high: 0.3,
+	cost_mean: 0.15,
 	complete: true,
 	work_ms_typical: 20_000,
 	work_ms_high: 60_000,

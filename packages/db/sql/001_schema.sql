@@ -1840,6 +1840,19 @@ CREATE TABLE run_totals (
 	agent_id uuid,
 	factory_id uuid,
 	thread_id uuid,
+	-- What the work can be compared across. The model the run was given.
+	model_id text,
+	-- The saved version (`definition_versions.version`) of its workflow,
+	-- agent and factory when the work began; null from before versions
+	-- were kept, or with none.
+	workflow_version integer,
+	agent_version integer,
+	factory_version integer,
+	-- What was asked: a hash of the request's or run's instructions with
+	-- case and spacing evened out, and their first line, so the same
+	-- task asked again can be found.
+	task_key text,
+	task_title text,
 	status text NOT NULL
 		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input', 'cancelled')),
 	final boolean NOT NULL DEFAULT false,

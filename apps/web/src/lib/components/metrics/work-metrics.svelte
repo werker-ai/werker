@@ -124,5 +124,16 @@
 				{copy.too_few(metric_change_minimum)}
 			</p>
 		{/if}
+		{#if scope.kind !== 'tenant' && now.cost_mean !== null}
+			<p class="text-xs text-muted-foreground">
+				{copy.projection(
+					now.finished,
+					noun,
+					money(now.cost_mean),
+					money(now.cost_mean * 100),
+					money(now.cost_mean * 1000),
+				)}
+			</p>
+		{/if}
 	{/if}
 </section>

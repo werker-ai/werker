@@ -159,8 +159,9 @@ validate this first-use experience.
   piece of work (a run, or one request to a factory), with the change
   from the period before; on Observability → Overview and on each
   workflow's, agent's and factory's page, with a factory's rooms
-  compared. Read from `run_totals`, one row per run written by the
-  worker, which Costs now reads too
+  compared, the metrics split by saved version, model or task, and
+  what 100 and 1,000 more would cost. Read from `run_totals`, one row
+  per run written by the worker, which Costs now reads too
   ([metrics per piece of work](observability.md#metrics-per-piece-of-work)).
   Seen in a browser against the local database's runs.
 - **Versions, history and restore (2026-11-24):** each saved change to
