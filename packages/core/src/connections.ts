@@ -361,7 +361,7 @@ export async function list_tenant_models(
 }
 
 /** Whether a run may use this model: not known unavailable, and allowed. */
-const usable = (model: TenantModel) =>
+export const usable_run_model = (model: TenantModel) =>
 	model.available !== false && model.allowed;
 
 /**
@@ -375,7 +375,7 @@ export async function list_run_models(
 	const { models } = await list_tenant_models(db, tenant_id);
 
 	return models
-		.filter(usable)
+		.filter(usable_run_model)
 		.map(({ id, label, adapter }) => ({ id, label, adapter }));
 }
 
@@ -386,6 +386,15 @@ export async function run_model_connection(
 	model_id: string,
 ) {
 	const { models } = await list_tenant_models(db, tenant_id);
+
+	return model_connection(models, model_id);
+}
+
+/** Resolves a member against the same model list as the rest of its team. */
+export function model_connection(
+	models: readonly TenantModel[],
+	model_id: string,
+) {
 	const model = models.find((candidate) => candidate.id === model_id);
 
 	if (!model)

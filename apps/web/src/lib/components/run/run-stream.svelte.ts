@@ -1,4 +1,5 @@
-import { get_run, get_run_workflow } from '#lib/runs.remote.js';
+import { get_run_workflow } from '#lib/runs.remote.js';
+import { invalidate } from '$app/navigation';
 import type {
 	RunDetail,
 	RunEvent,
@@ -65,7 +66,7 @@ export class RunStream {
 			) {
 				this.#definition_seen = id;
 				void get_run_workflow(id).refresh();
-				void get_run(id).refresh();
+				void invalidate(`/runs/${id}`);
 			}
 		});
 		source.addEventListener('run-trace', this.#on_trace);
@@ -89,7 +90,7 @@ export class RunStream {
 	restart() {
 		this.events = [];
 		this.live = undefined;
-		void get_run(this.#run().id).refresh();
+		void invalidate(`/runs/${this.#run().id}`);
 		this.#restarts++;
 	}
 }

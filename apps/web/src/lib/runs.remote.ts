@@ -89,13 +89,6 @@ export const get_runs_page = query(list_query_schema, (list) => {
 	return list_runs_page(db, membership.tenant_id, list);
 });
 
-/** One run in the active tenant; 404 when it is not there. */
-export const get_run = query(v.string(), async (id) => {
-	const membership = membership_for('view:run');
-
-	return found(await core_get_run(db, membership.tenant_id, id));
-});
-
 /**
  * The steps a workflow run executes, each with its agent; null for an
  * agent run, or before generation has defined them.
@@ -202,8 +195,6 @@ export const cancel_run = command(v.string(), async (id) => {
 	if (!(await core_cancel_run(db, membership.tenant_id, id)))
 		error(409, runs_copy.inactive);
 	await audit_run(membership.tenant_id, id, 'run.cancelled');
-	// Lists of runs follow the database (watch_runs).
-	await get_run(id).refresh();
 	void get_run_interventions(id).refresh();
 });
 
@@ -226,9 +217,6 @@ export const archive_runs = command(
 
 		for (const id of archived)
 			await audit_run(membership.tenant_id, id, 'run.archived');
-
-		// Lists of runs follow the database (watch_runs).
-		if (ids.length === 1) await get_run(ids[0]!).refresh();
 	},
 );
 
@@ -239,7 +227,6 @@ export const restore_run = command(v.string(), async (id) => {
 	if (!(await core_restore_run(db, membership.tenant_id, id)))
 		error(409, runs_copy.not_archived);
 	await audit_run(membership.tenant_id, id, 'run.restored');
-	await get_run(id).refresh();
 });
 
 /** A run's step reports, oldest first, each with its files. */
@@ -288,7 +275,6 @@ export const answer_run = form(
 
 		if (!answered) invalid(runs_copy.stale_answer);
 		await audit_run(membership.tenant_id, run_id, 'run.answered');
-		void get_run(run_id).refresh();
 		void get_run_interventions(run_id).refresh();
 	},
 );
@@ -318,7 +304,6 @@ export const answer_creation = form(
 
 		if (!answered) invalid(runs_copy.stale_answer);
 		await audit_run(membership.tenant_id, run_id, 'run.answered');
-		void get_run(run_id).refresh();
 		void get_run_interventions(run_id).refresh();
 	},
 );

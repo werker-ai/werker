@@ -19,12 +19,11 @@ export type RunInterventionRow = RunInterventions & {
  *   (`data.rerun_status`). They count for the run that failed, not
  *   the new one.
  *
- * One run, or every run with such an event since a time. Runs with
- * none have no row.
+ * A run with no such event has no row.
  */
 export async function interventions(
 	client: Queryable,
-	filter: { run_id: string } | { since: Date },
+	run_id: string,
 ) {
 	const { rows } = await client.query<RunInterventionRow>(
 		`SELECT x.entity_id AS run_id,
@@ -40,8 +39,7 @@ export async function interventions(
 		   ON x.event_id = e.id AND x.entity_type = 'run'
 		 WHERE e.source = 'user'
 		   AND e.action IN ('run.answered', 'run.cancelled', 'run.queued')
-		   AND ($1::text IS NULL OR x.entity_id = $1)
-		   AND ($2::timestamptz IS NULL OR e.at >= $2)
+		   AND x.entity_id = $1
 		 GROUP BY x.entity_id
 		 HAVING count(*) FILTER (WHERE e.action <> 'run.queued'
 		          AND x.entity_role = 'primary') > 0
@@ -49,7 +47,7 @@ export async function interventions(
 		          AND e.data->>'rerun_of' = x.entity_id
 		          AND e.data->>'rerun_status' = 'failed') > 0
 		 ORDER BY x.entity_id`,
-		'run_id' in filter ? [filter.run_id, null] : [null, filter.since],
+		[run_id],
 	);
 
 	return rows;
@@ -62,7 +60,7 @@ export function read_run_interventions(
 	run_id: string,
 ): Promise<RunInterventions> {
 	return db.with_tenant(tenant_id, async (client) => {
-		const [row] = await interventions(client, { run_id });
+		const [row] = await interventions(client, run_id);
 
 		return {
 			answers: row?.answers ?? 0,

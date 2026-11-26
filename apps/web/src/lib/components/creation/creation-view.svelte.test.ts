@@ -15,10 +15,12 @@ const mocks = vi.hoisted(() => ({
 	submitted: vi.fn(),
 }));
 
-vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
+vi.mock('$app/navigation', () => ({
+	goto: mocks.goto,
+	invalidate: mocks.refresh_run,
+}));
 
 vi.mock('#lib/runs.remote.js', () => ({
-	get_run: vi.fn(() => ({ refresh: mocks.refresh_run })),
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),
 	answer_run: {

@@ -185,15 +185,15 @@ export function read_run_totals_source(
 			[run_id],
 		);
 
-		const [stepped_in] = await interventions(client, { run_id });
+		const [stepped_in] = await interventions(client, run_id);
 
 		return {
 			...run,
 			rerun_of: rerun.rows[0]?.rerun_of ?? null,
 			agents: agents.rows,
 			usage: usage.rows[0] ?? { cost: 0, tokens: 0 },
-			sandboxes: await sandbox_usage(client, { run_id }),
-			services: await service_calls(client, { run_id }),
+			sandboxes: await sandbox_usage(client, run_id),
+			services: await service_calls(client, run_id),
 			interventions: {
 				answers: stepped_in?.answers ?? 0,
 				stops: stepped_in?.stops ?? 0,

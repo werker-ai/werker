@@ -15,10 +15,15 @@ import {
 	type ChangeAuthor,
 	type FactoryInput,
 	type FactoryPreset,
+	type TenantModels,
 } from '@werkerai/domain';
 import { specialises_at_creation } from '@werkerai/rules';
 import * as v from 'valibot';
-import { run_model_connection } from './connections.ts';
+import {
+	list_tenant_models,
+	model_connection,
+	run_model_connection,
+} from './connections.ts';
 import { starter_team } from './factory-starters.ts';
 import { start_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
@@ -57,12 +62,14 @@ async function resolve_team(
 	db: Db,
 	tenant_id: string,
 	input: FactoryRequest,
+	get_models: () => Promise<TenantModels>,
 ): Promise<Team> {
 	if (input.starter_id !== undefined)
 		return starter_team(
 			db,
 			tenant_id,
 			input.starter_id,
+			get_models,
 			input.model_id,
 		);
 
@@ -70,11 +77,7 @@ async function resolve_team(
 }
 
 /** Throws unless a resolved member can be saved and run. */
-async function check_member(
-	db: Db,
-	tenant_id: string,
-	member: FactoryInput['members'][number],
-) {
+function check_member(member: FactoryInput['members'][number]) {
 	const preset = factory_preset(member.agent_id ?? '');
 
 	const has_agent = member.agent
@@ -99,8 +102,6 @@ async function check_member(
 		).success
 	)
 		throw new TypeError('Allowed tools must be tool names.');
-
-	await run_model_connection(db, tenant_id, member.model_id.trim());
 }
 
 export async function create_factory(
@@ -113,7 +114,13 @@ export async function create_factory(
 
 	if (!name) throw new TypeError('A factory needs a name.');
 
-	const team = await resolve_team(db, tenant_id, input);
+	// A starter and its members use one snapshot for this creation only.
+	let snapshot: Promise<TenantModels> | undefined;
+
+	const get_models = () =>
+		(snapshot ??= list_tenant_models(db, tenant_id));
+
+	const team = await resolve_team(db, tenant_id, input, get_models);
 
 	if (
 		team.members.filter((member) => member.role === 'lead').length !==
@@ -124,8 +131,11 @@ export async function create_factory(
 			'A factory needs one lead and at least one member.',
 		);
 
+	for (const member of team.members) check_member(member);
+	const { models } = await get_models();
+
 	for (const member of team.members)
-		await check_member(db, tenant_id, member);
+		model_connection(models, member.model_id.trim());
 
 	const factory_id = await insert_factory(
 		db,

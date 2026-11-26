@@ -18,7 +18,10 @@ vi.mock('#lib/runs.remote.js', () => ({
 	restore_run: vi.fn(),
 }));
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(),
+	invalidate: vi.fn(),
+}));
 
 const run: RunSummary = {
 	id: 'run',

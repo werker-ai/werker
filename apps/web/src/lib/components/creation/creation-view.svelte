@@ -6,8 +6,7 @@
 	import { creation_copy, product } from '#lib/messaging.js';
 	import { line_enter } from '#lib/motion.js';
 	import type { RunPermissions } from '#lib/run/actions.js';
-	import { get_run } from '#lib/runs.remote.js';
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
@@ -56,7 +55,7 @@
 	const answered = () => {
 		events = [];
 		live = undefined;
-		void get_run(run.id).refresh();
+		void invalidate(`/runs/${run.id}`);
 		stream++;
 	};
 

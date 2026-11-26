@@ -15,7 +15,7 @@
 		rerun_run,
 		restore_run,
 	} from '#lib/runs.remote.js';
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import ArchiveRestoreIcon from '@lucide/svelte/icons/archive-restore';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
@@ -53,12 +53,14 @@
 			if (action === 'stop') {
 				await cancel_run(run.id);
 				onstopped();
+				await invalidate(`/runs/${run.id}`);
 			} else if (action === 'archive') {
 				await archive_runs([run.id]);
 				// An archived run is no longer in the list it was opened from.
 				await goto('/runs');
 			} else if (action === 'restore') {
 				await restore_run(run.id);
+				await invalidate(`/runs/${run.id}`);
 			} else {
 				await goto(`/runs/${await rerun_run(run.id)}`);
 			}

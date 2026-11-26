@@ -10,7 +10,11 @@ import {
 	list_factory_turns,
 	type Db,
 } from '@werkerai/db';
-import { run_model_connection } from './connections.ts';
+import {
+	list_tenant_models,
+	model_connection,
+	usable_run_model,
+} from './connections.ts';
 import { refuse_during_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
 import { wakes } from './wakes.ts';
@@ -143,25 +147,24 @@ export async function send_factory_message(
 	await refuse_during_team_setup(db, tenant_id, factory_id);
 
 	const factory = await db_get_factory(db, tenant_id, factory_id);
-	const recipients = [];
 
-	for (const agent_id of recipient_ids) {
+	const members = recipient_ids.map((agent_id) => {
 		const member = factory?.members.find(
 			(item) => item.agent_id === agent_id,
 		);
 
 		if (!member) throw new TypeError('No such factory member.');
 
-		recipients.push({
-			agent_id,
-			model_id: member.model_id,
-			connection_id: await run_model_connection(
-				db,
-				tenant_id,
-				member.model_id,
-			),
-		});
-	}
+		return member;
+	});
+
+	const { models } = await list_tenant_models(db, tenant_id);
+
+	const recipients = members.map(({ agent_id, model_id }) => ({
+		agent_id,
+		model_id,
+		connection_id: model_connection(models, model_id),
+	}));
 
 	// The others already in the room read the message. One whose model
 	// is unavailable is left out rather than failing the send.
@@ -182,11 +185,10 @@ export async function send_factory_message(
 			)
 				continue;
 
-			const connection_id = await run_model_connection(
-				db,
-				tenant_id,
-				member.model_id,
-			).catch(() => undefined);
+			const connection_id = models.find(
+				(model) =>
+					model.id === member.model_id && usable_run_model(model),
+			)?.connection_id;
 
 			if (connection_id)
 				listeners.push({

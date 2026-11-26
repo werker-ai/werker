@@ -1,15 +1,13 @@
 <script lang="ts">
 	import RunView from '#lib/components/run/run-view.svelte';
-	import { get_run, get_run_workflow } from '#lib/runs.remote.js';
+	import { get_run_workflow } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import type { PageProps } from './$types';
 
-	const [run, snapshot] = $derived(
-		await Promise.all([
-			get_run(page.params.id ?? ''),
-			get_run_workflow(page.params.id ?? ''),
-		]),
-	);
+	let { data }: PageProps = $props();
+	const run = $derived(data.run);
+	const snapshot = $derived(await get_run_workflow(run.id));
 
 	// ?tab=trace opens the run's trace; ?span= one span in it.
 	const view = $derived(
@@ -44,8 +42,8 @@
 	<RunView
 		{run}
 		{snapshot}
-		permissions={page.data.run_permissions}
-		can_view_audit={page.data.can_view_audit}
+		permissions={data.run_permissions}
+		can_view_audit={data.can_view_audit}
 		{view}
 		{span}
 		onnavigate={navigate}

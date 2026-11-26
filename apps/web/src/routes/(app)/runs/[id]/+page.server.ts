@@ -1,7 +1,5 @@
-import { require_permission } from '#lib/server/access.js';
-import { db } from '#lib/server/db.js';
-import { error, redirect } from '@sveltejs/kit';
-import { get_run } from '@werkerai/core';
+import { load_run_page } from '#lib/server/run-page.js';
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -10,18 +8,9 @@ import type { PageServerLoad } from './$types';
  * stopped before anything was saved.
  */
 export const load: PageServerLoad = async (event) => {
-	const membership = require_permission(event, 'view:run');
-
-	if (!/^[0-9a-f-]{36}$/i.test(event.params.id))
-		error(404, 'Not found');
-
-	const run = await get_run(
-		db,
-		membership.tenant_id,
-		event.params.id,
-	);
-
-	if (!run) error(404, 'Not found');
+	const { run } = await load_run_page(event, event.params.id);
 
 	if (run.is_generating) redirect(307, `/new/${run.id}`);
+
+	return { run };
 };

@@ -10,8 +10,12 @@ const mocks = vi.hoisted(() => ({
 	refresh_workflow: vi.fn(),
 }));
 
+vi.mock('$app/navigation', () => ({
+	invalidate: mocks.refresh_run,
+	goto: vi.fn(),
+}));
+
 vi.mock('#lib/runs.remote.js', () => ({
-	get_run: vi.fn(() => ({ refresh: mocks.refresh_run })),
 	get_run_workflow: vi.fn(() => ({
 		refresh: mocks.refresh_workflow,
 	})),

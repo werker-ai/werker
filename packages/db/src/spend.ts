@@ -11,12 +11,11 @@ import type { Db, Queryable } from './client.ts';
  * Sandbox running time from the audit log's sandbox events, one row
  * per sandbox, with the CPUs and memory its events recorded: each
  * stretch from `sandbox.created` or `sandbox.started` to the next
- * `sandbox.stopped` or `sandbox.deleted`. One run, or every run since
- * a time.
+ * `sandbox.stopped` or `sandbox.deleted`.
  */
 export async function sandbox_usage(
 	client: Queryable,
-	filter: { run_id: string } | { since: Date },
+	run_id: string,
 ) {
 	const { rows } = await client.query<SandboxUsage>(
 		`WITH marks AS (
@@ -30,8 +29,7 @@ export async function sandbox_usage(
 		   JOIN audit_event_entities r
 		     ON r.event_id = e.id AND r.entity_type = 'run'
 		   WHERE e.action LIKE 'sandbox.%'
-		     AND ($1::text IS NULL OR r.entity_id = $1)
-		     AND ($2::timestamptz IS NULL OR e.at >= $2)
+		     AND r.entity_id = $1
 		 )
 		 SELECT max(run_id) AS run_id, max(data->>'adapter') AS adapter,
 		        max((data->>'cpus')::float) AS cpus,
@@ -44,7 +42,7 @@ export async function sandbox_usage(
 		          'sandbox.created', 'sandbox.started')), false) AS running
 		 FROM marks
 		 GROUP BY sandbox`,
-		'run_id' in filter ? [filter.run_id, null] : [null, filter.since],
+		[run_id],
 	);
 
 	return rows;
@@ -53,7 +51,7 @@ export async function sandbox_usage(
 /** Calls per service and run, from `service.called` events. */
 export async function service_calls(
 	client: Queryable,
-	filter: { run_id: string } | { since: Date },
+	run_id: string,
 ) {
 	const { rows } = await client.query<ServiceCalls>(
 		`SELECT r.entity_id AS run_id,
@@ -63,11 +61,10 @@ export async function service_calls(
 		 JOIN audit_event_entities r
 		   ON r.event_id = e.id AND r.entity_type = 'run'
 		 WHERE e.action = 'service.called'
-		   AND ($1::text IS NULL OR r.entity_id = $1)
-		   AND ($2::timestamptz IS NULL OR e.at >= $2)
+		   AND r.entity_id = $1
 		 GROUP BY r.entity_id, 2
 		 ORDER BY 2`,
-		'run_id' in filter ? [filter.run_id, null] : [null, filter.since],
+		[run_id],
 	);
 
 	return rows;
@@ -80,8 +77,8 @@ export function read_run_meters(
 	run_id: string,
 ) {
 	return db.with_tenant(tenant_id, async (client) => ({
-		sandboxes: await sandbox_usage(client, { run_id }),
-		services: await service_calls(client, { run_id }),
+		sandboxes: await sandbox_usage(client, run_id),
+		services: await service_calls(client, run_id),
 	}));
 }
 

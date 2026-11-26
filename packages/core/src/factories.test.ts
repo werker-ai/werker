@@ -1,3 +1,4 @@
+import { adapter_chat_models } from '@werkerai/connections';
 import {
 	archive_factory_thread,
 	create_factory,
@@ -9,10 +10,22 @@ import {
 	set_factory_settings,
 	update_factory_member,
 } from '@werkerai/core';
-import type { Db } from '@werkerai/db';
-import { expect, test } from 'vitest';
+import {
+	insert_factory,
+	list_allowed_models,
+	list_connection_models,
+	type Db,
+} from '@werkerai/db';
+import { expect, test, vi } from 'vitest';
 
-// SAFETY: these validation paths return before accessing the database.
+vi.mock('@werkerai/db', async (original) => ({
+	...(await original<typeof import('@werkerai/db')>()),
+	list_connection_models: vi.fn(),
+	list_allowed_models: vi.fn(),
+	insert_factory: vi.fn(),
+}));
+
+// SAFETY: validation paths don't access the DB; the creation test mocks its reads and insert.
 const db = {} as Db;
 const agent_id = '00000000-0000-4000-8000-000000000001';
 
@@ -22,6 +35,35 @@ const member = {
 	responsibilities: 'Lead',
 	model_id: 'test',
 };
+
+test('resolves the whole team with one read of connections and allowed models', async () => {
+	const model_id = adapter_chat_models('openai')[0]!.id;
+	vi.mocked(list_connection_models).mockResolvedValue([
+		{
+			id: 'connection',
+			adapter: 'openai',
+			created_at: '',
+			models_checked_at: null,
+			models_check_error: null,
+			model_ids: [model_id],
+		},
+	]);
+	vi.mocked(list_allowed_models).mockResolvedValue([model_id]);
+	vi.mocked(insert_factory).mockResolvedValue('factory');
+
+	await expect(
+		create_factory(db, 'tenant', {
+			name: 'Team',
+			description: '',
+			members: [
+				{ ...member, model_id },
+				{ ...member, role: 'member', model_id },
+			],
+		}),
+	).resolves.toBe('factory');
+	expect(list_connection_models).toHaveBeenCalledOnce();
+	expect(list_allowed_models).toHaveBeenCalledOnce();
+});
 
 test('requires one lead and a specialist before touching the database', async () => {
 	await expect(

@@ -8,13 +8,20 @@ import {
 	update_factory_starter_content,
 	type Db,
 } from '@werkerai/db';
-import type { Factory, FactoryInput } from '@werkerai/domain';
+import type {
+	Factory,
+	FactoryInput,
+	TenantModels,
+} from '@werkerai/domain';
 import {
 	resolve_starter_members,
 	starter_content,
 	starter_problems,
 } from '@werkerai/rules';
-import { list_run_models, list_tenant_tools } from './connections.ts';
+import {
+	list_tenant_tools,
+	usable_run_model,
+} from './connections.ts';
 import { is_id } from './ids.ts';
 
 /** The tools a factory member can be allowed, of those a tenant has. */
@@ -34,6 +41,7 @@ export async function starter_team(
 	db: Db,
 	tenant_id: string,
 	starter_id: string,
+	get_models: () => Promise<TenantModels>,
 	model_id?: string,
 ): Promise<
 	Pick<FactoryInput, 'members' | 'settings' | 'starter_id'>
@@ -44,14 +52,16 @@ export async function starter_team(
 
 	if (!starter) throw new TypeError('No such starter.');
 
-	const [models, { tools }] = await Promise.all([
-		list_run_models(db, tenant_id),
+	const [{ models }, { tools }] = await Promise.all([
+		get_models(),
 		list_tenant_tools(db, tenant_id),
 	]);
 
 	return {
 		members: resolve_starter_members(starter.members, {
-			models: models.map((model) => model.id),
+			models: models
+				.filter(usable_run_model)
+				.map((model) => model.id),
 			tools: tools.filter((tool) => member_tools.includes(tool)),
 			model_id: model_id?.trim() ?? '',
 		}),
