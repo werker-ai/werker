@@ -51,6 +51,7 @@
 <section
 	class="grid gap-3 border-t py-5 text-sm"
 	aria-label={factory_team_copy.section}
+	data-submit-scope
 >
 	<h3 class="font-medium">{factory_team_copy.section}</h3>
 	<label class="sr-only" for={id}>{factory_team_copy.brief}</label>
@@ -70,6 +71,7 @@
 			size="sm"
 			disabled={pending || working}
 			onclick={start}
+			data-submit
 		>
 			{#if pending || working}
 				<LoaderCircleIcon class="animate-spin" />

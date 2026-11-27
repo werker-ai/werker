@@ -126,7 +126,7 @@
 	};
 </script>
 
-<Card.Root class="max-w-5xl">
+<Card.Root class="max-w-5xl" data-submit-scope>
 	<Card.Header>
 		<Card.Title>{copy.prices_title}</Card.Title>
 		<Card.Description>{copy.prices_description}</Card.Description>
@@ -232,7 +232,11 @@
 			</Alert.Root>
 		{/if}
 		<div class="flex items-center gap-3">
-			<Button disabled={saving || has_problem} onclick={save}>
+			<Button
+				disabled={saving || has_problem}
+				onclick={save}
+				data-submit
+			>
 				{saving ? copy.saving_prices : copy.save_prices}
 			</Button>
 			{#if done}

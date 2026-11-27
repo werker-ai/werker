@@ -64,7 +64,7 @@
 </script>
 
 <!-- Settings read better at a form's width than across the page. -->
-<div class="grid max-w-5xl gap-4">
+<div class="grid max-w-5xl gap-4" data-submit-scope>
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<p class="max-w-2xl text-sm text-muted-foreground">
 			{sandboxes_copy.description}
@@ -84,7 +84,12 @@
 				>
 					{sandboxes_copy.discard}
 				</Button>
-				<Button size="sm" disabled={saving} onclick={save}>
+				<Button
+					size="sm"
+					disabled={saving}
+					onclick={save}
+					data-submit
+				>
 					{saving ? sandboxes_copy.saving : sandboxes_copy.save}
 				</Button>
 			</div>

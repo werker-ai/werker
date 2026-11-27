@@ -181,7 +181,10 @@
 						{sandboxes_copy.key_after_provider}
 					</p>
 				{:else}
-					<div class="flex flex-wrap items-end gap-3">
+					<div
+						class="flex flex-wrap items-end gap-3"
+						data-submit-scope
+					>
 						{#if adapter === 'docker-cloud'}
 							<Field.Field class="w-56">
 								<Field.Label for="docker-id">
@@ -214,6 +217,7 @@
 							size="sm"
 							disabled={key_saving || !new_key}
 							onclick={() => save_key(new_key)}
+							data-submit
 						>
 							{sandboxes_copy.key_save}
 						</Button>

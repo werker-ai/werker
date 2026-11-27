@@ -110,7 +110,10 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4 {fill ? 'lg:h-full lg:min-h-0' : ''}">
+<div
+	class="flex flex-col gap-4 {fill ? 'lg:h-full lg:min-h-0' : ''}"
+	data-submit-scope
+>
 	<header class="flex flex-wrap items-start justify-between gap-4">
 		<div class="grid min-w-0 flex-1 gap-1">
 			<label class="sr-only" for="workflow-name">
@@ -147,7 +150,12 @@
 				>
 					{workflows_copy.discard}
 				</Button>
-				<Button size="sm" disabled={saving} onclick={save}>
+				<Button
+					size="sm"
+					disabled={saving}
+					onclick={save}
+					data-submit
+				>
 					{saving ? workflows_copy.saving : workflows_copy.save}
 				</Button>
 			{/if}
