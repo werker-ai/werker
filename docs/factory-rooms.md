@@ -12,7 +12,7 @@ can ask each other. It replaces the first version, where a lead could
 hand one task to one specialist once.
 
 Source: the room behaviour in the video recorded in
-[UI direction](ui.md#sources-and-provenance) (09:47–16:44).
+[UI direction](ui.md#sources) (09:47–16:44).
 
 ## How a room works
 

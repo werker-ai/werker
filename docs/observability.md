@@ -277,12 +277,11 @@ already ended (see `run_totals` below).
 Built 2026-11-26. Five metrics with one definition each, shown the
 same way for the tenant and for each workflow, agent and factory, with
 the change from the period before. They come from three talks on
-running agents as a factory (in the sibling `../transcripts/`: Warp's
-`the-2026-software-factory-infra-stack`, Tessl's
-`harness-engineering-the-loops-that-make-agents-trustworthy-dru-knox-tessl`
-and IndyDevDan's `my-super-simple-software-factory`), which agree that
-cost is read per unit of outcome, over time, beside quality and human
-effort, never on its own.
+running agents as a factory (Warp's "The 2026 software factory infra
+stack", Tessl's "Harness engineering: the loops that make agents
+trustworthy" and IndyDevDan's "My super simple software factory"),
+which agree that cost is read per unit of outcome, over time, beside
+quality and human effort, never on its own.
 
 ### A piece of work
 

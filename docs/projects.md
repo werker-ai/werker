@@ -356,12 +356,12 @@ The previewed site is code an agent wrote.
     96 s;
   - afterwards the Docker account listed no sandboxes of this install.
 - 2026-11-27, the proxy, on Docker Cloud Sandboxes with network
-  `open`, through the running worker and `start_project_preview`: the
-  owner's "SvelteKit To-Do Factory" project (Vite 5.4.21,
-  `werker.preview.json`, port 5173) was running in 26 s at the proxy's
-  port. The address returned SvelteKit's page, not Vite's "Blocked
-  request"; `/@vite/client` returned 200; a Vite HMR WebSocket upgrade
-  with Vite's token returned 101. The page is SvelteKit's 500: the
+  `open`, through the running worker and `start_project_preview`: a
+  SvelteKit to-do project (Vite 5.4.21, `werker.preview.json`,
+  port 5173) was running in 26 s at the proxy's port. The address
+  returned SvelteKit's page, not Vite's "Blocked request";
+  `/@vite/client` returned 200; a Vite HMR WebSocket upgrade with
+  Vite's token returned 101. The page is SvelteKit's 500: the
   project's `+page.svelte` uses `lang="ts"` with no preprocessor in
   `svelte.config.js` (Vite logged the parse error when the same
   version ran locally in `node:22-alpine`, where the project's own
@@ -373,7 +373,6 @@ The previewed site is code an agent wrote.
 - `pnpm db:rls-check` was not run for `project_previews`: the local
   database has one tenant and the check needs two. Isolation and
   grants were checked by hand as the app role.
-- Not reviewed by the user.
 
 ## Tests
 

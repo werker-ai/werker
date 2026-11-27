@@ -293,7 +293,7 @@ export const process_stages = [
 			'factory_preset',
 			'factory_starter',
 		],
-		sources: ['docs/factory-teams-plan.md'],
+		sources: ['docs/factory-rooms.md'],
 	},
 	{
 		id: 'team_setup',

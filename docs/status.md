@@ -9,31 +9,18 @@ Where Werker stands against its goals, and what to work on next.
 Updated 2026-11-24. Everything built so far is spike quality: tested
 end to end by hand, not yet hardened.
 
-## Active implementation
+## Factories
 
-Approved 2026-11-16:
-[factory teams and the decision inbox](factory-teams-plan.md). The
-implementation is a spike of saved factory teams, rooms where members
-talk to each other ([factory rooms](factory-rooms.md)), and a live
-tenant-wide inbox for paused runs. The model-only factory evals
-exercise a lead asking a specialist, a specialist asking the user
-through the inbox, and a lead asking two specialists in one room. Live
-sandbox-backed verification is deferred to the local machine. See the
-plan and remote handoff for limitations. The implementation is not
-hardened or deployed.
-
-The factory UI is **not accepted**: it exposes per-member
-configuration before the work and does not provide the intended
-template-led start. On 2026-11-24 three things were added toward it:
-saved [starters](ui.md#starters-2026-11-24), a team
-[written from the brief](ui.md#team-from-the-brief-2026-11-24), and
-`/new` [making a team](ui.md#a-team-from-new-2026-11-24) when the
-description asks for one. The team is one model call, not a
-conversation with the person. Each was run once on a real model in a
-browser on 2026-11-24; none has been reviewed by the user.
-[UI direction and factory UX gaps](ui.md) records the earlier design
-decisions and the corrective work still needed. Runtime evals do not
-validate this first-use experience.
+Built at spike quality: saved factory teams, rooms where members talk
+to each other ([factory rooms](factory-rooms.md)), and a live
+tenant-wide inbox for paused runs. The factory evals run a lead asking
+a specialist, a specialist asking the person through the inbox, and a
+lead asking two specialists in one room. On 2026-11-24
+[starters](ui.md#starters-2026-11-24), a team
+[written from the brief](ui.md#team-from-the-brief-2026-11-24) and
+`/new` [making a team](ui.md#a-team-from-new-2026-11-24) were added;
+each was run once on a real model in a browser. The team is one model
+call, not a conversation with the person. Not hardened or deployed.
 
 ## Goals
 

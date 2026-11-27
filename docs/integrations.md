@@ -12,16 +12,14 @@ list alone is not that flow.
 
 ## Scope and status
 
-The requested scope is model providers, GitHub and general app, HTTP
-API and remote MCP connections, using Nod as a reference rather than
-porting its implementation. Changes are to remain uncommitted until
-reviewed.
+Connections cover model providers, GitHub and general apps, HTTP APIs
+and remote MCP servers.
 
-The implementation in this change uses direct keys and tokens. It
-extends the existing provider onboarding with named connections,
-connection checks, credential replacement and disconnection, and makes
-service connections usable from runs. It is spike quality; synthetic
-adapter tests are not proof of live account access.
+They use direct keys and tokens. It extends the existing provider
+onboarding with named connections, connection checks, credential
+replacement and disconnection, and makes service connections usable
+from runs. It is spike quality; synthetic adapter tests are not proof
+of live account access.
 
 GitHub App installation, browser OAuth, a hosted app catalog such as
 Composio, connected CLI provisioning and automatic notification
@@ -151,10 +149,10 @@ credential to an unintended destination.
 
 An alternative is a credential helper that gives the sandbox a
 short-lived token. That is simpler, but sandbox code could obtain the
-token. Nod uses another approach for connected CLIs: a separately
-installed executable running as its own user, given a clean
-environment containing only its declared credentials. Neither that
-runner nor a Git credential helper is required by Werker's design.
+token. Another approach for connected CLIs is a separately installed
+executable running as its own user, given a clean environment
+containing only its declared credentials. Neither that runner nor a
+Git credential helper is required by Werker's design.
 
 Keeping tokens outside a sandbox prevents direct token disclosure; it
 does not stop code in an authorized sandbox from using its granted
@@ -214,8 +212,8 @@ Connection onboarding addresses only part of what it requires:
   question and background-worker tools need mapping to Werker's
   decisions and job dispatch.
 - **Repository source:** choose between local checkouts and fresh
-  clones. A VPS cannot inspect `/home/scott/repos` on another machine;
-  a clone cannot report that local checkout's dirty tree or branch.
+  clones. A VPS cannot inspect checkouts on a developer's machine; a
+  clone cannot report that local checkout's dirty tree or branch.
 - **Development environment:** Git, Node, pnpm, browsers and any
   services needed by each repo's checks. The default sandbox image is
   not a prepared development workstation.
@@ -258,24 +256,3 @@ MCP server or production sandbox image is configured correctly. Live
 account and sandbox verification remains part of installation
 acceptance; no repositories were updated or real messages sent by this
 implementation work.
-
-## Nod reference
-
-The inspected reference is the sibling Nod checkout, not a runtime
-dependency. Relevant sources there are:
-
-- `src/server/models.ts`: model connection lifecycle.
-- `src/server/integrations.ts`: connected app accounts.
-- `src/server/discovered-connections.ts`: MCP, HTTP and CLI access
-  paths and private credential setup.
-- `src/providers/docker/`: the isolated connected CLI execution path.
-- `docs/src/content/docs/connect/models.mdx`: provider onboarding.
-- `docs/src/content/docs/connect/apps.mdx`: Composio-backed app
-  catalog and account management; it requires a connection service.
-- `docs/src/content/docs/connect/mcp-api-cli.md`: alternative service
-  access paths and credential handling.
-
-Borrow the usable lifecycle: connect, verify, expose tools, reconnect
-and disconnect. Keep Werker's own package boundaries, tenant model,
-sandbox gateway and Svelte UI. Nod's entire trust system, provider
-catalog and hosted infrastructure are not implied requirements.

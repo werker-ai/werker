@@ -10,8 +10,9 @@ The theme, the logo and the UI primitives that `apps/web` and
   `@import '@werkerai/ui/theme.css';`. Colours are described in
   [logo and colours](../../docs/brand.md).
 - `src/components/ui/<name>/`: primitives copied from
-  [shadcn-svelte](https://shadcn-svelte.com) as owned code. Import one
-  as `@werkerai/ui/<name>`, for example
+  [shadcn-svelte](https://shadcn-svelte.com) as owned code (MIT
+  licence, in `src/components/ui/LICENSE`). Import one as
+  `@werkerai/ui/<name>`, for example
   `import { Button } from '@werkerai/ui/button';`.
 - `src/components/logo.svelte`: the mark and wordmark
   (`@werkerai/ui/logo`).

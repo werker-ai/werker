@@ -9,10 +9,7 @@ Werker's primary interaction is **describe the work, then work with
 the running result**. Configuration supports that interaction; it is
 not what people should have to assemble before they can start.
 
-This records earlier UI decisions recovered with `omnirecall` and the
-2026-11-16 review of the imported factory implementation. The factory
-UI has not been accepted: working backend flows and passing component
-tests do not establish that it fits the product.
+This page covers the design rules and how the factory pages work.
 
 The logo, its colours and the theme tokens are in
 [logo and colours](brand.md).
@@ -62,11 +59,9 @@ Read the existing screens as well as the primitive catalogue:
 - Run results, status badges and file components: the existing
   language for progress, waiting, errors and delivered work.
 
-Use the current theme's CSS variables and semantic tokens. The user
-explicitly asked for shared colour tokens, consistent charts and
-aligned containers, not hard-coded colours. An early assistant's
-suggestion of Copilot's exact green, flatness or sidebar layout was
-not an approved replacement theme.
+Use the current theme's CSS variables and semantic tokens: shared
+colour tokens, consistent charts and aligned containers, not
+hard-coded colours.
 
 A shadcn card around every object does not, by itself, make a page
 consistent. Match the existing information hierarchy, density and
@@ -116,7 +111,7 @@ Limits that remain:
 - The agent pickers in the workflow builder and the factory form load
   the newest 200 agents (`list_agents`).
 
-## Factory UX and template gaps
+## Factories
 
 ### What "templates" meant
 
@@ -130,73 +125,6 @@ involving the whole team or selected members.
 The transferable idea is a starting structure that removes setup work.
 It is not a requirement for a marketplace, a catalogue of elaborate
 personas, a particular team size, or a literal copy of the video's UI.
-
-### What the code actually provides
-
-`packages/domain/src/factories.ts` defines two role presets:
-`preset:lead` and `preset:member`. They contain a role, name and
-generic instructions. `packages/db/src/factories.ts` instantiates
-independent saved agents from those presets or clones existing saved
-agents.
-
-That is useful plumbing, but it is not the intended starter
-experience:
-
-- `create-factory.svelte` selects the two preset IDs but initialises
-  each model and responsibility as blank. The user must fill them in.
-- `packages/core/src/factories.ts` also requires a model and nonempty
-  responsibilities for every member. This is a contract/defaults gap,
-  not something solved solely by hiding the form fields.
-- Closed 2026-11-24: a new factory's default team is written from its
-  brief ([below](#team-from-the-brief-2026-11-24)). It is one model
-  call that writes the members, not a conversation with the person.
-  The lead's delegation tool is still not a team-configuration tool.
-- Closed 2026-11-24: the description is the brief that call reads.
-
-The first two points describe the dialog as imported; the
-[rework](#list-and-creation-rework-2026-11-17) and
-[role presets](#role-presets-2026-11-17) replaced them. The accurate
-status is **the default team is written from the brief at spike
-quality, not reviewed by the user and not run on a real model**. Do
-not report onboarding as accepted because the code path exists.
-
-### Where the imported screens diverged
-
-The table records the imported UI reviewed on 2026-11-16, before the
-factory detail and thread polish below.
-
-| Imported implementation                                                                                                       | Mismatch                                                                                                                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/factories` places the entire creation form below the list.                                                                  | Browsing factories also exposes a large setup surface.                                                                                                        |
-| Creation asks for name/description and repeats template, model, responsibilities and shell/classify controls for each member. | Users assemble the team before they can describe work to its lead. Presets do not remove the required setup.                                                  |
-| Factory model controls use ordinary select menus, dropping the existing picker's provider grouping and search.                | A parallel interaction for something the app already handles.                                                                                                 |
-| The factory detail page leads with member/configuration cards, then threads and a required thread-subject form.               | Configuration and naming come before the conversation about work.                                                                                             |
-| `message-composer.svelte` presents a full recipient field, textarea and submit button.                                        | It does not reuse the compact composer interaction; the route does default the recipient to the lead, so manual recipient selection is not actually required. |
-| Member editing expands configuration in the main factory page.                                                                | Advanced controls compete with the working conversation rather than supporting it.                                                                            |
-
-Relevant files are under `apps/web/src/lib/components/factory/` and
-`apps/web/src/routes/(app)/factories/`. These findings come from the
-current code and the user's UI feedback, not a new screenshot/browser
-audit. The imported screens do reuse primitives and theme tokens; the
-main failure is the interaction model, not the absence of shadcn.
-
-### Factory detail and thread polish
-
-The detail view now puts a first-message composer and conversations
-before configuration. The first message supplies the thread title and
-is sent to the lead; failed sends keep the created thread and message
-idempotency key for retry. Team inspection and member editing live in
-a secondary sheet. Threads use a compact recipient control, readable
-agent Markdown and separate run/artifact links.
-
-The page as it is now is described under
-[factory page and room redesign](#factory-page-and-room-redesign-2026-11-27).
-
-Factories expand in the app sidebar to show saved teams, with the
-current factory selected on its detail and thread routes. Factory and
-thread names replace IDs in breadcrumbs. This is presentation and
-interaction polish, not conversational team specialisation or a new
-factory-onboarding implementation.
 
 ### List and creation rework (2026-11-17)
 
@@ -215,8 +143,7 @@ only for a name and what the team works on. It resolves the rest:
   presets' models for the whole team.
 
 Each member's name, instructions, responsibilities, model and tools
-are edited afterwards in one form in the Team sheet. Not accepted by
-the user yet.
+are edited afterwards in one form in the Team sheet.
 
 ### Role presets (2026-11-17)
 
@@ -509,11 +436,10 @@ Not built or not checked:
 
 ### Starters (2026-11-24)
 
-Built at spike quality; not reviewed by the user. A starter is a
-tenant's saved description of a whole team, so the next factory starts
-from a shape that worked instead of the bare presets. The idea is the
-template → factory → back-port loop in the video transcribed in the
-sibling `../transcripts/the-meta-software-factory/` (01:56,
+Built at spike quality. A starter is a tenant's saved description of a
+whole team, so the next factory starts from a shape that worked
+instead of the bare presets. The idea is the template → factory →
+back-port loop in the video "The meta software factory" (01:56,
 06:06–10:26, 13:35–14:23); its UI and its "meta factory agent" are not
 copied.
 
@@ -567,14 +493,13 @@ Not built:
 
 ### Team from the brief (2026-11-24)
 
-Built at spike quality; not reviewed by the user, and not run on a
-real model (`pnpm eval:generation` has no case for it). The idea is
-the "owner" agent that takes a factory from empty to running by
-writing its members' missions from a one-line purpose, in the video
-transcribed in the sibling `../transcripts/the-meta-software-factory/`
-(19:16–23:17). Werker has no standing owner agent and no approval
-step: the write is one run, and [History](definition-versions.md) is
-the undo.
+Built at spike quality, and not run on a real model
+(`pnpm eval:generation` has no case for it). The idea is the "owner"
+agent that takes a factory from empty to running by writing its
+members' missions from a one-line purpose, in the video "The meta
+software factory" (19:16–23:17). Werker has no standing owner agent
+and no approval step: the write is one run, and
+[History](definition-versions.md) is the undo.
 
 - **When it runs:** a factory created in the dialog with a brief, no
   starter, and the team left as the dialog first shows it (the lead
@@ -642,9 +567,9 @@ several, or everyone. Its 2026-11-27 layout is below. See
 
 ### Factory page and room redesign (2026-11-27)
 
-Built from the owner's approved mock-up (two screens, "Factory page"
-and "Conversation"). Everything shown is read from the database; the
-status is followed live.
+Built from a mock-up of two screens, "Factory page" and
+"Conversation". Everything shown is read from the database; the status
+is followed live.
 
 **Factory page**
 (`apps/web/src/routes/(app)/factories/[id]/+page.svelte`):
@@ -754,99 +679,26 @@ no toast appeared for the room's own turns.
 `needs_input` during the check, so the waiting card and its answer
 were only tested as components), and `/stop` from the panel button.
 
-### Direction for the corrective design
+### Intended first use
 
-The intended first-use path is a factory starter and a description of
-its work, followed by the lead conversation. Team/configuration
-details should be inspectable and editable without becoming
-prerequisites for that conversation.
+A factory starts from a starter and a description of its work,
+followed by the conversation with its lead. Team and configuration
+details can be inspected and edited, but are not needed before that
+conversation. Defaults are resolved against the models and tools the
+tenant has; Werker does not invent a provider or grant a tool
+silently.
 
-A starter needs to resolve enough configuration to begin: the lead's
-coordination role, member starting instructions, an available model
-and a meaningful tool configuration. An "unassigned" member can lack a
-domain-specific mission without forcing the person to author its whole
-configuration. Resolve defaults against the tenant's actual available
-models/tools; do not invent a provider, silently grant capabilities or
-merely remove server validation.
+Still open:
 
-Specialising the initial team from the user's brief is distinct from
-ongoing autonomous self-reconfiguration. The latter was deferred in
-the original plan; that does not make mandatory per-member setup the
-right first-use experience. The initial specialisation is
-[built](#team-from-the-brief-2026-11-24), not yet reviewed.
-
-Questions still to settle when designing the correction:
-
-- Where the factory starter fits in the existing description/command
-  palette flow, without introducing a competing creation experience.
-- How model/tool defaults are resolved and exposed as optional
-  changes.
+- Where starters fit in `/new` and the command palette without a
+  second way to create work.
+- How model and tool defaults are shown as optional changes.
 - Whether the team written from the brief is good enough to start
-  from: it has not been run on a real model or seen by the user.
-- How thread creation/title and team inspection fit around the main
-  conversation without adding another form before the first message.
+  from: it has not been run on a real model.
 
-These remaining onboarding questions describe the intended direction;
-the detail and thread polish above does not implement them.
+## Sources
 
-## Acceptance beyond backend tests
-
-A later UX review should establish that a person can start from the
-factory templates and describe work without writing every member's
-instructions or selecting every member's model/tools. Opening a
-factory should lead naturally to its conversations, with the lead
-already the normal recipient. Specialist targeting and configuration
-remain available as secondary controls.
-
-Review beside `/new`, the existing model picker and the saved-work
-lists, including keyboard and narrow-screen use. Check what the
-templates save and what the defaults mean, not only that Create
-submits successfully.
-
-The runtime evals exercise delegation, Q&A, context retention and
-results. They do not prove that the creation experience is
-appropriate: the eval harness supplies the configuration
-programmatically. Keep runtime, configuration and UX acceptance
-separate in completion reports.
-
-## Sources and provenance
-
-Recovered from project sessions with `pnpx omnirecall`; original
-screenshots were not re-rendered in this documentation pass. Earlier
-assistant proposals are context, not independent user approval.
-
-- **2026-11-09, session `899fc8173909`** (native Claude session
-  `fb0c5ae8-7528-4ace-b76d-b04dab7833ae`): user clarified that the
-  Copilot reference was not to be copied like for like, and asked
-  about an empty space with complexity in options. The following
-  proposal describes the input box and optional chips. Refs:
-  `m2.899fc8173909.CIXlo98xhzF`, `m2.899fc8173909.l6fM6UkKrLr`.
-- **Same session, 19:04:** the user asked whether the aesthetic was
-  documented. The reply said only primitive/form guidance existed and
-  proposed a UI document; it did not establish that one was written.
-  Refs: `m2.899fc8173909.VYPCVjBdoYv`, `m2.899fc8173909.shmA8wvPyAj`.
-- **2026-11-10, session `4c6740274585`**, titled
-  `werker-project-health-assessment`: user placed intelligence in the
-  description interface, choosing agent/workflow and opening the
-  running item; svortie was a reference, not something to copy
-  directly. Ref: `m2.4c6740274585.dL2D7yf_ZtB`.
-- **2026-11-10, session `3f92aea57ab1`** (native Claude session
-  `7347377d-2d7b-4ed5-8a25-daaa0c2c7d75`): user requested consistent
-  chart alignment and CSS variable tokens rather than hard-coded
-  colours. Ref: `m2.3f92aea57ab1.1RdsI86aX0D`.
 - **Factory source:**
   [IndyDevDan's small-agent-team demonstration](https://www.youtube.com/watch?v=hYIymEMB9x4),
   08:08–08:21 for empty templates, 09:25 for the lead, and 09:47–11:51
-  for rooms. The timestamped transcript and rework notes are in the
-  sibling
-  `../transcripts/fable-5-2-is-cracked-but-this-goes-beyond-the-model/`.
-- **2026-11-16, current review:** the user rejected the
-  configuration-heavy factory UI as inconsistent with the app and
-  asked for documentation of that gap and the missing template
-  experience.
-
-To retrieve an archived message, for example:
-
-```sh
-pnpx omnirecall read m2.899fc8173909.l6fM6UkKrLr --context 1 --json
-```
+  for rooms.

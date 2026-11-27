@@ -21,16 +21,10 @@ options.
   yet).
 - npm scope: `@werkerai`.
 
-## Current state
+## Status
 
-Spike quality: it works end to end locally, and a private VPS install
-is available. It is not hardened for public deployment. You can
-describe work in the web app; Werker generates an agent or a workflow,
-saves it, runs it and shows the run live. Saved agents and workflows
-can be edited, run again and put on a schedule. Sign-in, tenants,
-roles, encrypted provider keys and per-run sandboxes are built.
-Billing, an install script and most automated backend tests are not.
-[Status and next steps](docs/status.md) has the list.
+Early. It works end to end, but is not hardened for public use. See
+[status and next steps](docs/status.md).
 
 ## Getting started
 

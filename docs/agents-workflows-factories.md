@@ -305,13 +305,11 @@ The original design used "factory" for a workflow with those parts.
 Its improvement loop is how a workflow learns, as equipment is how an
 agent learns.
 
-The [factory teams plan](factory-teams-plan.md), approved 2026-11-16,
-expands this into a persistent workspace containing a team, threads,
-linked workflows/runs and outstanding human decisions. Templates
-create independent saved agents; a lead coordinates addressed
-specialist work. This is planned implementation, not built behaviour
-yet. It reuses the existing run engine rather than introducing a
-second one.
+A factory is now a saved team with rooms, linked runs and the
+decisions waiting on a person ([factory rooms](factory-rooms.md)).
+Role presets and starters create independent saved agents; a lead
+coordinates the specialists it addresses. Factories use the same run
+engine as agents and workflows.
 
 ### A factory's team from its brief
 
