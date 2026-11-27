@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { mdsvex } from 'mdsvex';
@@ -16,8 +17,12 @@ export default defineConfig({
 		port: 5232,
 		strictPort: true,
 	},
+	// Vite DevTools dock, dev server only; the Svelte panels are in it.
+	devtools: { apply: 'serve' },
 	plugins: [
 		tailwindcss(),
+		// Dev only: adds nothing to the build.
+		svelteDevtools(),
 		// Pages and posts are markdown in src/content, compiled to Svelte
 		// components. Code fences are highlighted with twinkleplop at
 		// build time; the colours come from the theme in packages/ui.

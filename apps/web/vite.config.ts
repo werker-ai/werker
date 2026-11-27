@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite-plus';
@@ -23,8 +24,12 @@ export default defineConfig(({ mode }) => ({
 		port: 5230,
 		strictPort: true,
 	},
+	// Vite DevTools dock, dev server only; the Svelte panels are in it.
+	devtools: { apply: 'serve' },
 	plugins: [
 		tailwindcss(),
+		// Dev only: adds nothing to the build.
+		svelteDevtools(),
 		sveltekit({
 			adapter: adapter(),
 			preprocess: vitePreprocess(),
