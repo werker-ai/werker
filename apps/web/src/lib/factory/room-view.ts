@@ -14,7 +14,7 @@ export type RoomMessage = FactoryMessage & {
 	is_user: boolean;
 	/** The member who wrote it; undefined for the person. */
 	member: MemberMark | undefined;
-	/** "→ you", "→ everyone" or the members' names. */
+	/** "you", "everyone" or the members' names. */
 	to: string;
 	/** The members it addresses, by mark, for the compact fold lines. */
 	to_marks: (MemberMark | undefined)[];
@@ -49,20 +49,18 @@ function addressed(
 	marks: ReadonlyMap<string, MemberMark>,
 ) {
 	if (message.author === 'agent' && !message.recipients.length)
-		return room_copy.to_you;
+		return room_copy.you;
 
 	if (
 		message.author === 'user' &&
 		marks.size > 1 &&
 		[...marks.keys()].every((id) => message.recipients.includes(id))
 	)
-		return room_copy.to(room_copy.everyone);
+		return room_copy.everyone;
 
-	return room_copy.to(
-		message.recipients
-			.map((id) => marks.get(id)?.name ?? id.slice(0, 8))
-			.join(', '),
-	);
+	return message.recipients
+		.map((id) => marks.get(id)?.name ?? id.slice(0, 8))
+		.join(', ');
 }
 
 /** A room's messages with their authors, addressees and ended turns. */

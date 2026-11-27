@@ -3,8 +3,9 @@
 	import { format_duration, parse_time } from '#lib/duration.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import type { RoomMessage } from '#lib/factory/room-view.js';
-	import { room_copy } from '#lib/messaging.js';
+	import { factory_threads_copy, room_copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import * as Collapsible from '@werkerai/ui/collapsible';
 	import MemberMarkView from './member-mark.svelte';
@@ -65,7 +66,13 @@
 									<b class={message.member?.tone.text}>
 										{message.member?.mark ?? '?'}
 									</b>
-									→
+									<ArrowRightIcon
+										aria-hidden="true"
+										class="inline-block size-3 align-middle"
+									/>
+									<span class="sr-only">
+										{factory_threads_copy.to}
+									</span>
 									{#each message.to_marks as to, index (index)}
 										{#if index},{/if}
 										<b class={to?.tone.text}>{to?.mark ?? '?'}</b>

@@ -98,13 +98,15 @@ test('replies to the person show in full; messages between members fold into one
 
 	const reply = page.getByRole('article', { name: 'Team Lead' });
 
-	await expect.element(reply.getByText('→ you')).toBeVisible();
+	await expect
+		.element(reply.getByText('you', { exact: true }))
+		.toBeVisible();
 	await expect.element(reply.getByText('Hi, I lead.')).toBeVisible();
 	await expect
 		.element(
 			page
 				.getByRole('article', { name: 'You' })
-				.getByText('→ everyone'),
+				.getByText('everyone', { exact: true }),
 		)
 		.toBeVisible();
 

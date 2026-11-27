@@ -27,7 +27,7 @@ export const preview_copy = {
 	output: 'The last lines it printed',
 	unavailable: {
 		no_sandboxes:
-			'This instance has no sandboxes, so a project cannot be started. An instance admin sets them up in Admin → Sandboxes.',
+			'This instance has no sandboxes, so a project cannot be started. An instance admin sets them up under Sandboxes in Admin.',
 		adapter:
 			'Sandboxes on this instance run on a Docker host, which has no address a running project can be opened at. A hosted sandbox provider has one.',
 	} satisfies Record<

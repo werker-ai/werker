@@ -8,6 +8,7 @@
 	} from '#lib/observability-format.js';
 	import ArrowDownWideNarrowIcon from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ClockIcon from '@lucide/svelte/icons/clock';
+	import CornerDownRightIcon from '@lucide/svelte/icons/corner-down-right';
 	import type { ToolSpanRow } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Table from '@werkerai/ui/table';
@@ -79,9 +80,13 @@
 						class="truncate text-left after:absolute after:inset-0 hover:underline"
 						onclick={() => on_open(tool.span_id)}
 					>
-						{tool.parent_tool_call_id ? '↳ ' : ''}{tool_label(
-							tool.tool_name ?? 'unknown',
-						)}
+						{#if tool.parent_tool_call_id}
+							<CornerDownRightIcon
+								class="inline-block size-3 align-middle"
+								aria-hidden="true"
+							/>
+						{/if}
+						{tool_label(tool.tool_name ?? 'unknown')}
 					</button>
 				</Table.Cell>
 				<Table.Cell class="text-right tabular-nums"

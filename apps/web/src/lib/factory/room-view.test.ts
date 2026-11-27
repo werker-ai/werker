@@ -57,10 +57,10 @@ test('a message says who it is to: you, everyone or the members', () => {
 	);
 
 	expect(shown.map((entry) => entry.to)).toEqual([
-		'→ everyone',
-		'→ SvelteKit Developer',
-		'→ you',
-		'→ SvelteKit Developer',
+		'everyone',
+		'SvelteKit Developer',
+		'you',
+		'SvelteKit Developer',
 	]);
 	expect(shown[2]?.member?.mark).toBe('TL');
 	expect(shown[3]?.to_marks.map((entry) => entry?.mark)).toEqual([

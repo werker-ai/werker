@@ -55,8 +55,7 @@ export const member_state_copy = {
 
 /** A room: who wrote what to whom, the fold, the live rows, the panel. */
 export const room_copy = {
-	to_you: '→ you',
-	to: (names: string) => `→ ${names}`,
+	you: 'you',
 	everyone: 'everyone',
 	worked_for: (time: string, count: number) =>
 		`Team worked for ${time} · ${count} ${count === 1 ? 'message' : 'messages'} between members`,

@@ -82,7 +82,7 @@ export const factory_starters_copy = {
 	description:
 		'Whole teams saved from a factory: its members and room settings, without conversations. Pick one in New factory. Changing a starter applies to factories created afterwards.',
 	empty:
-		'No starters yet. Open a factory you have shaped, then Team → Save as starter.',
+		'No starters yet. Open a factory you have shaped, then select Save as starter under Team.',
 	pick: 'Start from',
 	builtin: 'Presets',
 	team_hint:

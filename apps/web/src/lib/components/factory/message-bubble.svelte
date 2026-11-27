@@ -4,6 +4,7 @@
 	import type { RoomMessage } from '#lib/factory/room-view.js';
 	import { at_time } from '#lib/factory/status.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import FileIcon from '@lucide/svelte/icons/file';
@@ -53,7 +54,11 @@
 			>
 				{author}
 			</span>
-			<span class="min-w-0 wrap-anywhere">{message.to}</span>
+			<span class="inline-flex min-w-0 items-center gap-1">
+				<ArrowRightIcon aria-hidden="true" class="size-3 shrink-0" />
+				<span class="sr-only">{factory_threads_copy.to}</span>
+				<span class="min-w-0 wrap-anywhere">{message.to}</span>
+			</span>
 			<time datetime={message.created_at}>
 				{at_time(message.created_at)}
 			</time>
