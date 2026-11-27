@@ -18,9 +18,16 @@ export const output_tail_bytes = 4000;
 /**
  * The project's start command as a script: it is told where to listen
  * through `HOST` and `PORT` as well, for a server that reads them.
+ * `host` is the provider's address for the port: Vite answers only
+ * host names it knows, and adds the ones in
+ * `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to its own list.
  */
-export function start_script(plan: PreviewPlan) {
-	return `export HOST=0.0.0.0 PORT=${plan.port}\n${plan.start}\n`;
+export function start_script(plan: PreviewPlan, host: string) {
+	const allowed = /^[a-z0-9.-]+$/i.test(host)
+		? ` __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=${host}`
+		: '';
+
+	return `export HOST=0.0.0.0 PORT=${plan.port}${allowed}\n${plan.start}\n`;
 }
 
 /** Runs the install script in /work with its output in a log; exits as it did. */

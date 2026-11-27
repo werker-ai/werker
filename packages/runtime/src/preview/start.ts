@@ -235,12 +235,13 @@ async function install(
 async function launch(
 	sandbox: Sandbox,
 	plan: PreviewPlan,
+	url: string,
 	signal: AbortSignal,
 ) {
 	await write_sandbox_file(
 		sandbox,
 		preview_paths.start_script,
-		Buffer.from(start_script(plan)),
+		Buffer.from(start_script(plan, new URL(url).hostname)),
 	);
 
 	const started = await sandbox.shell(launch_command, signal);
@@ -272,22 +273,25 @@ async function launch(
 	);
 }
 
+/** The provider's address for the project's port. */
+function preview_address(sandbox: Sandbox, plan: PreviewPlan) {
+	return sandbox.preview(
+		plan.port,
+		Math.ceil(preview_lifetime_ms / 1000) + 300,
+	);
+}
+
 /**
- * The provider's address for the project's port, once it answers from
- * outside. The worker sends it a plain request with no cookie and no
- * key. Throws when nothing answers there.
+ * Waits until the provider's address answers from outside. The worker
+ * sends it a plain request with no cookie and no key. Throws when
+ * nothing answers there.
  */
 async function reachable_address(
-	sandbox: Sandbox,
+	url: string,
 	plan: PreviewPlan,
 	signal: AbortSignal,
 	request: typeof fetch,
 ) {
-	const url = await sandbox.preview(
-		plan.port,
-		Math.ceil(preview_lifetime_ms / 1000) + 300,
-	);
-
 	const until = Date.now() + reach_timeout_ms;
 
 	for (;;) {
@@ -407,9 +411,13 @@ export async function start_preview(
 		await install(sandbox, plan, stop);
 
 		if (plan.install) await report({ status: 'starting' });
-		await launch(sandbox, plan, stop);
+		// Asked for before the project starts, so it can be told the
+		// host name it will be reached at.
+		const address = await preview_address(sandbox, plan);
 
-		const url = await reachable_address(sandbox, plan, stop, request);
+		await launch(sandbox, plan, address, stop);
+
+		const url = await reachable_address(address, plan, stop, request);
 
 		const running = await record_project_preview_running(
 			db,

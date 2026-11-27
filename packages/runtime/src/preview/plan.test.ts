@@ -195,13 +195,33 @@ test('the static server command is valid shell and its Node server valid JavaScr
 
 test('the start script tells the project where to listen', () => {
 	expect(
-		start_script({
-			source: 'file',
-			install: null,
-			start: 'node server.js',
-			port: 4000,
-			assumed: null,
-		}),
+		start_script(
+			{
+				source: 'file',
+				install: null,
+				start: 'node server.js',
+				port: 4000,
+				assumed: null,
+			},
+			'4000-abc.sbx.sandboxes-cloud.docker.com',
+		),
+	).toBe(
+		'export HOST=0.0.0.0 PORT=4000 __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=4000-abc.sbx.sandboxes-cloud.docker.com\nnode server.js\n',
+	);
+});
+
+test('a host name with anything but letters, digits, dots and dashes is left out', () => {
+	expect(
+		start_script(
+			{
+				source: 'file',
+				install: null,
+				start: 'node server.js',
+				port: 4000,
+				assumed: null,
+			},
+			'evil.com;rm -rf /',
+		),
 	).toBe('export HOST=0.0.0.0 PORT=4000\nnode server.js\n');
 });
 
