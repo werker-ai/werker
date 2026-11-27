@@ -5,16 +5,16 @@ aliases: [scores, judge, run scores, score definitions]
 
 # Scores
 
-Built 2026-11-24, spike quality. A judge answers a tenant's question
-about a sample of its finished runs, pass or fail, and the results are
-shown. A run can finish as done while its setup is broken
+A judge answers a tenant's question about a sample of its finished
+runs, pass or fail, and the results are shown. A run can finish as
+done while its setup is broken
 ([things to handle](agents-workflows-factories.md#things-to-handle));
 a score is a signal about how a run went beyond its final status.
 
-The idea is Warp's "scores": a judge with a prompt, a scope and a
-sampling rate grades stored agent runs after the fact, and the
+The design follows Warp's "scores": a judge with a prompt, a scope and
+a sampling rate grades stored agent runs after the fact, and the
 failures are what an improvement loop starts from. Only the scoring
-and the display are built here.
+and the display are built.
 
 ## Definitions
 
@@ -79,10 +79,10 @@ on or off; not the question).
 
 `classify@1`, the tenant's bound classifier, called with the bound
 connection's own key (`tenant_judge` in
-`packages/runtime/src/scores/judge.ts`). It was chosen over a call to
-the tenant's chat model because it is already bound for the first
-OpenAI or TypeSafe connection, is the cheaper call, and is the judge
-the [generation check](generation-check.md) already measures.
+`packages/runtime/src/scores/judge.ts`). It is used rather than the
+tenant's chat model because it is already bound for the first OpenAI
+or TypeSafe connection, is the cheaper call, and is the judge the
+[generation check](generation-check.md) already measures.
 
 - It is asked two things: whether the answer to the definition's
   question is yes (a probability; 0.5 or more is a pass), and which

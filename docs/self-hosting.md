@@ -5,8 +5,8 @@ aliases: [install, private VPS installation]
 
 # Self-hosting
 
-This is a private, single-server installation of the current spike. It
-is not a hardened public deployment.
+A private, single-server installation. It is not a hardened public
+deployment.
 
 ## Requirements
 
@@ -85,8 +85,8 @@ certificate has been issued with it yet.
    This creates the first instance administrator and a workspace.
    Setup closes once an account exists; public signup remains off.
 3. Open **Admin → Connections**, choose **Connect** on a model
-   provider and paste its API key. The key is encrypted in Postgres;
-   the web app can store it but not read it back.
+   provider and paste its API key ([connections](integrations.md)).
+   The web app can store the key but not read it back.
 4. Check **Admin → Models** for provider availability, then use
    **New** to describe some work.
 
@@ -95,15 +95,8 @@ Sandbox networking starts disabled; resource and network settings are
 under **Admin → Sandboxes**. Only the trusted worker receives the
 Docker socket, never the generated-code containers.
 
-Supported model provider adapters currently are OpenAI, Anthropic,
-Google Gemini, OpenRouter, Mistral, Groq, xAI, Fireworks and TypeSafe.
-The same Connections screen supports GitHub tokens, HTTP APIs and
-remote MCP servers, with test, edit/reconnect and disconnect actions.
-See [integration onboarding](integrations.md) for credential handling,
-sandbox Git access and the remaining integration gaps. The first
-OpenAI or TypeSafe connection is also bound as the workspace's
-classifier (`classify@1`); changing that binding later still needs the
-operator CLI, because the capability-binding UI is missing.
+Supported providers, credential handling and the classifier binding
+are in [connections](integrations.md).
 
 ## Which service holds which secret
 
@@ -111,12 +104,13 @@ operator CLI, because the capability-binding UI is missing.
 its own, on separate volumes:
 
 - **web:** its database passwords, the session-signing secret, the
-  setup code and a public key. It encrypts connection credentials with
-  that key and holds nothing that decrypts them.
+  setup code and a public key. It holds nothing that decrypts stored
+  credentials.
 - **worker:** its database password and the master key. Only the
   worker opens stored credentials, so **Test connection** and model
   checks run there; a test reports "No worker answered" when the
-  worker is down.
+  worker is down
+  ([how credentials are sealed](integrations.md#credentials-and-sandbox-access)).
 - **postgres:** its own password.
 - **configure** and **migrate**, which run and exit: all of them.
 

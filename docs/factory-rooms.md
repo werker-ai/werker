@@ -6,13 +6,10 @@ aliases:
 
 # Factory rooms
 
-Built 2026-11-17 at spike quality. A factory thread is a room: several
-members take part, a message can address several of them, and members
-can ask each other. It replaces the first version, where a lead could
-hand one task to one specialist once.
-
-Source: the room behaviour in the video recorded in
-[UI direction](ui.md#sources) (09:47–16:44).
+A factory thread is a room: several members take part, a message can
+address several of them, and members can ask each other. The design
+follows the room behaviour in the video listed under
+[sources](agents-workflows-factories.md#sources) (09:47–16:44).
 
 ## How a room works
 
@@ -45,8 +42,8 @@ Source: the room behaviour in the video recorded in
   `@all` (`apps/web/src/lib/mentions.ts`). Typing `@` opens a menu of
   the members, `@lead` and `@all`; a picked one is typed in and
   addresses the member, and recognised mentions show as badges in the
-  text ([ui](ui.md#-mentions-and--commands-2026-11-27)). `/status`
-  sends the lead a fixed request for a report
+  text ([menu and badges](ui.md#mentions-and-commands-on-new)).
+  `/status` sends the lead a fixed request for a report
   (`apps/web/src/lib/room-menu.ts`). Starting a conversation from a
   factory page works the same way; the lead is the default.
 - **Room links.** A message links to the room its turn opened, and
@@ -57,9 +54,6 @@ dispatch, the join and the follow-up are in
 `packages/db/src/factory-rooms.ts`.
 
 ## What the room shows
-
-Built 2026-11-27
-([the room page](ui.md#factory-page-and-room-redesign-2026-11-27)).
 
 - **The person's messages, in full:** a message is the person's when
   they wrote it, or when a member wrote it to them. A member's message
@@ -92,6 +86,98 @@ Built 2026-11-27
   factory's status for the side panel (`follow_factory_status` in
   `packages/core/src/factory-status.ts`).
 
+## The room page
+
+`apps/web/src/routes/(app)/factories/[id]/threads/[thread_id]/+page.svelte`.
+Everything shown is read from the database; the status is followed
+live.
+
+- **Layout like a chat:** the room fills the space under the app's
+  header and the page does not scroll. Its header stays at the top,
+  the composer at the bottom, and only the feed scrolls between them
+  (`followed-feed.svelte`); the side panel scrolls on its own. Below
+  `lg` the panel is behind a "Team and project" button that opens it
+  in a sheet, and the participant badges are hidden.
+- **Member colours and marks:** each member has a chart token
+  (`chart-1` to `chart-5`, by member order, lead first) and a
+  two-letter mark, the same in messages, the status strip, the panel
+  and the recipient control (`lib/factory/marks.ts`,
+  `member-mark.svelte`).
+- **Bubbles:** the person's messages sit in a plain muted bubble on
+  the right; a member's message to the person sits in a plain bubble
+  on the left, with a very faint tint of the member's colour, and its
+  mark, name, "→ you" or recipients, time and View run above it. All
+  four corners have the same radius; there is no tail and no coloured
+  edge (`message-bubble.svelte`).
+- **Fold:** messages between members fold into one line, "Team worked
+  for X · N messages between members" with the members' marks; opened,
+  each is one compact line "TL → SD: text" linking to its run
+  (`room-fold.svelte`). The rule is under
+  [what the room shows](#what-the-room-shows).
+- **Live rows:** each turn queued or running shows at the end of the
+  feed with who, on what, for how long and View run; a question
+  waiting for the person shows there as a card with the answer form
+  (`room-live.svelte`).
+- **Following:** the feed opens at its bottom and follows new content
+  while the person is within 80px of the bottom; scrolled up, it stays
+  put and shows "New messages ↓", which scrolls down and goes once
+  they are at the bottom. Only messages and live rows count as new: a
+  fold the person opens does not (`followed-feed.svelte`, rule in
+  `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
+  motion.
+- **Side panel** (`room-panel.svelte`): Team (each member's state),
+  Waiting on you (each open question; Answer jumps to the card in this
+  room or opens the other room), Project (the project card, compact)
+  and This conversation (turns, cost, started, and `/stop` as a button
+  for a role that may stop runs).
+- **No toasts for this room:** while a room is open, the "Run
+  finished/failed/waiting" notices for its own turns are not shown;
+  runs elsewhere, including the factory's other rooms, still are
+  (`toasts_here` in `lib/run/feed.ts`, used by
+  `components/run/run-watch.svelte`).
+- **Motion:** the brief, the fold, the live rows and the cards use
+  `slide_open`, new feed items `line_enter`.
+
+## The factory page
+
+`apps/web/src/routes/(app)/factories/[id]/+page.svelte`.
+
+- **Header:** the name, one line of purpose (the description's first
+  paragraph, clamped to one line, all of it on hover), History and
+  Team (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`).
+  The Team button opens the team sheet.
+- **Brief:** folded by default; "Done means" and "Assumed" as lists
+  from `factories.brief`, and the whole description under "What it
+  works on" when one line cannot hold it
+  (`components/factory/factory-brief.svelte`).
+- **Status strip:** each member with its colour and mark, its state
+  and one line of what it is doing (working for how long and on what,
+  waiting for whom or to start, waiting for your answer, idle), then
+  "N waiting on you" and "Today $x"
+  (`components/factory/status-strip.svelte`, `member-state.svelte`,
+  rules in `lib/factory/status.ts`). Today is from the page's own
+  midnight; `*` marks a cost whose sandbox or service part is not
+  counted yet.
+- **Tabs:** Work (default) and Metrics. Metrics holds the
+  `FactoryWork` metrics and the rooms table.
+- **Work tab, left:** the start-conversation composer and the
+  conversations, newest first, each with its subject, a state pill
+  (working, waiting on you, answered) and its latest message to or
+  from the person with its author
+  (`components/factory/conversation-list.svelte`). While the team is
+  being
+  [written from its brief](agents-workflows-factories.md#a-factorys-team-from-its-brief),
+  the composer keeps what is typed but Start conversation is off.
+- **Work tab, right** (`factory-rail.svelte`): a "Waiting on you" card
+  per open question, answered in place with the same `answer_run` form
+  /decisions leads to (`waiting-card.svelte`), and the project card:
+  name, version number and time, the files the newest version changed
+  (files in hidden folders such as `.svelte-kit/` last,
+  `lib/factory/files.ts`), file count, Browse files
+  (`/files?project=<id>`) and Run it, which starts the existing
+  preview and shows `project-preview.svelte` under it
+  (`project-card.svelte`). Without a project it says so in one line.
+
 ## Settings
 
 Each factory sets these under Team → Rooms
@@ -109,8 +195,9 @@ Each factory sets these under Team → Rooms
   with what it has. The built-in is 24 (`factory_default_turn_limit`).
 - **Everyone reads every message.** On by default; see Reading along.
 
-A [starter](ui.md#starters-2026-11-24) saves these three settings with
-the team, and a factory created from it starts with them.
+A [starter](agents-workflows-factories.md#starters) saves these three
+settings with the team, and a factory created from it starts with
+them.
 
 ## Fixed rules
 
@@ -120,8 +207,9 @@ the team, and a factory created from it starts with them.
   member, its agent or its equipment is refused while any turn in its
   factory is queued, running or waiting for an answer.
 - **No turn while the team is being set up.** While a run is writing
-  the team [from the brief](ui.md#team-from-the-brief-2026-11-24), a
-  message to the factory is refused and no member can be edited; a
+  the team
+  [from the brief](agents-workflows-factories.md#a-factorys-team-from-its-brief),
+  a message to the factory is refused and no member can be edited; a
   team with turns queued, running or waiting cannot be set up again.
 
 ## Failure and stopping
@@ -139,9 +227,8 @@ the team, and a factory created from it starts with them.
   were waiting on are marked `factory_asks.stopped_at`. A member of
   another room who asked for a stopped turn still gets its follow-up.
   The composer says how many turns it stopped, here and elsewhere
-  (`stop_room` in `packages/db/src/room-stop.ts`). Checked in a
-  browser on 2026-11-27: two queued turns stopped, then one running
-  turn; no follow-up started. No database test covers it.
+  (`stop_room` in `packages/db/src/room-stop.ts`). The room panel has
+  a `/stop` button for a role that may stop runs.
 
 ## Not built
 
@@ -158,6 +245,33 @@ the team, and a factory created from it starts with them.
   read, not run: the browser check stopped turns in one room.
 
 ## Tests
+
+- Unit tests: the fold rule (`lib/factory/fold.test.ts`), marks and
+  colours (`marks.test.ts`), member state, room pill and times
+  (`status.test.ts`), the purpose line (`purpose.test.ts`), the follow
+  rule (`follow.test.ts`), hidden files last (`files.test.ts`), room
+  messages (`room-view.test.ts`) and the toast rule
+  (`lib/run/feed.test.ts`), all under `apps/web/src/lib`.
+- Browser component tests: the strip (`status-strip.svelte.test.ts`),
+  the fold and bubbles (`thread-messages.svelte.test.ts`), the waiting
+  card (`waiting-card.svelte.test.ts`), following
+  (`followed-feed.svelte.test.ts`) and the room page.
+- Checked in a browser on 2026-11-27 on a local factory: the factory
+  page and the room in light and dark at 1440px and at 400px; the
+  brief folds; the strip showed members working, waiting for another
+  member and idle, and changed live; Run it started a preview and gave
+  its link; the room folded member-to-member messages and showed
+  replies to the person in full; live rows appeared while turns ran
+  and went when they finished; the feed followed new messages at the
+  bottom and stayed put with "New messages" shown when scrolled up;
+  the composer stayed at the bottom; no toast appeared for the room's
+  own turns. `/stop`: two queued turns stopped, then one running turn;
+  no follow-up started. `@` menu picked a member and addressed it, and
+  `/status` sent the request to the lead.
+- Not checked: a question waiting for the person in a browser (no turn
+  was in `needs_input`; the waiting card and its answer are component
+  tests only), and `/stop` from the panel button. No database test
+  covers `/stop`.
 
 - `packages/db/src/factory-rooms.postgres.test.ts`: the whole flow
   against a real database. It only runs with

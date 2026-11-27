@@ -6,7 +6,7 @@ aliases: [providers, adapters, tool registry]
 # Connections, capabilities and tools
 
 How Werker reaches external services without hard-coding providers.
-This is an early design and will change as code is built on it.
+Early design; it will change.
 
 ## Layers
 
@@ -41,14 +41,10 @@ resolves the secret through a caller-supplied function.
 
 ## What's built
 
-- **Provider setup:** Admin → Connections → Connect stores a provider
-  API key encrypted so only the worker's master key opens it. No
-  per-provider environment variable is needed. OpenAI, Anthropic,
-  Google Gemini, OpenRouter, Mistral, Groq, xAI, Fireworks and
-  TypeSafe are supported; only OpenAI and Fireworks have been used
-  with a real key and report which models a key can use. The first
-  OpenAI or TypeSafe connection is bound to `classify@1`
-  automatically; other bindings still use the operator CLI.
+- **Provider setup:** Admin → Connections → Connect. The supported
+  providers, how credentials are sealed and the automatic `classify@1`
+  binding are in [integrations](integrations.md). Other bindings use
+  the operator CLI.
 - **classify@1:** label a JSON `state` against `questions` (choice,
   score or bool) and get `{ answers }`. Implemented through pi-ai's
   classifier API for the `typesafe` (Jev) and `openai` adapters
@@ -105,22 +101,15 @@ change does not revoke tools from a turn already running.
 
 ## Service connections
 
-**Admin → Connections** manages model keys, GitHub tokens, HTTP APIs
-and remote MCP servers: named connections, checks, credential
-replacement and disconnection. Service tools are available to runs
-without a capability-binding setup step; factory members still need
-the corresponding allowed tool names. See
-[connection and integration onboarding](integrations.md) for the
-flows, runtime tools, Git gateway and limitations.
-
-The registry of implemented model providers is still explicit. A
-custom endpoint changes where that adapter connects; it does not add
-an arbitrary new provider or model catalog.
+Service tools (GitHub, HTTP APIs, remote MCP servers) are available to
+runs without a capability-binding step; factory members still need the
+corresponding allowed tool names. The flows, credential sealing, Code
+Mode tools for services, Git gateway and limits are in
+[connections](integrations.md).
 
 ## Not built yet
 
 Other capabilities, operator UI for capability bindings, and recording
-capability calls in the audit log. GitHub App/OAuth installation, a
-hosted app catalog and automatic notification routing are also not
-implemented; generic API/MCP access is not a substitute for claiming
-those flows exist.
+capability calls in the audit log. See
+[connections](integrations.md#scope-and-status) for GitHub App/OAuth,
+a hosted app catalog and notification routing.

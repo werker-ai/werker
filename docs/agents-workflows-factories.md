@@ -5,10 +5,10 @@ aliases: [factory, software factory, workflow, agent model]
 
 # Agents, workflows and factories
 
-Agents, workflows, equipment and schedules are built at spike quality.
-Factories add saved teams, [rooms](factory-rooms.md) where members
-talk to each other, and a decisions inbox; sandbox execution inside a
-factory is still to be validated.
+Agents, workflows, equipment, schedules and factories are built at
+spike quality. Factories add saved teams, [rooms](factory-rooms.md)
+where members talk to each other, and a decisions inbox; sandbox
+execution inside a factory is still to be validated.
 
 ## Agent
 
@@ -62,8 +62,8 @@ interrupted workflow continues from its last completed step.
   until the person approves the brief (`approve_brief`) or presses
   "just do it now" (`start_creation`); each answer starts creation
   again with what was asked and answered
-  ([shaping](ui.md#shaping-on-new-2026-11-27)). A run queued without
-  shaping plans at once and asks only for what the work cannot be done
+  ([shaping](ui.md#shaping-on-new)). A run queued without shaping
+  plans at once and asks only for what the work cannot be done
   without. A request that cannot be created fails with the generator's
   reason and nothing saved. `/runs/<id>` redirects to `/new/<id>`
   until the work is saved.
@@ -90,8 +90,7 @@ interrupted workflow continues from its last completed step.
   already settles" (`brief_note` in
   `packages/runtime/src/workflow/step-brief.ts`). A later run of the
   saved workflow or agent gets them from its plan. A factory keeps
-  them in `factories.brief` (`{ done, assumed }`, since 2026-11-27;
-  before that they were appended to its description), and the run that
+  them in `factories.brief` (`{ done, assumed }`), and the run that
   writes its team is given them after the description as "Done means"
   and "Assumed" lists (`packages/runtime/src/run/team.ts`); the team's
   generator is told to write the lead to them
@@ -164,11 +163,10 @@ done, with its answer as the summary. Every report is kept in
 
 ### The agent's account
 
-Built 2026-11-24, not yet seen with a real model run. A done step can
-also give a short account of its own work, for the person who has to
-trust the result without reading the transcript. Three optional
-`finish_step` lists of one-line statements (`StepAccount` in
-`packages/domain/src/runs.ts`):
+Not yet seen with a real model run. A done step can also give a short
+account of its own work, for the person who has to trust the result
+without reading the transcript. Three optional `finish_step` lists of
+one-line statements (`StepAccount` in `packages/domain/src/runs.ts`):
 
 - `checked`: what it verified and how (the evidence).
 - `assumed`: what it took as true without checking.
@@ -301,9 +299,10 @@ A workflow can optionally have:
 
 ## Factory
 
-The original design used "factory" for a workflow with those parts.
-Its improvement loop is how a workflow learns, as equipment is how an
-agent learns.
+The original design used "factory" for a workflow with triggers,
+verification and an improvement loop (see
+[workflow options](#workflow-options)). The improvement loop is how a
+workflow learns, as equipment is how an agent learns.
 
 A factory is now a saved team with rooms, linked runs and the
 decisions waiting on a person ([factory rooms](factory-rooms.md)).
@@ -311,11 +310,198 @@ Role presets and starters create independent saved agents; a lead
 coordinates the specialists it addresses. Factories use the same run
 engine as agents and workflows.
 
+The design starts from an empty factory: a lead and member agents that
+are templates, not specialists the person has had to configure. The
+team is then specialised around the work, with the lead as the main
+interface, and rooms organise work involving the whole team or chosen
+members. The idea carried over is a starting structure that removes
+setup work. It is not a marketplace, a catalogue of personas, a
+particular team size, or a copy of the video's UI. A factory starts
+from a description of its work, then the conversation with its lead;
+see the [UI rules for factories](ui.md#factories).
+
+### New factory dialog
+
+`/factories` is a table like the agents and workflows lists, with a
+New factory button that opens a dialog
+(`apps/web/src/lib/components/factory/create-factory.svelte`). It asks
+only for a name and what the team works on, and resolves the rest:
+
+- **Members:** the lead preset and one specialist preset, then
+  [written from the brief](#a-factorys-team-from-its-brief). A Team
+  control adds specialists or copies a saved agent instead; that team
+  is kept as set up. A saved [starter](#starters) can supply the whole
+  team instead.
+- **Name, instructions, responsibilities, model and tools:** from the
+  role's preset. A model picked in the dialog overrides the presets'
+  models for the whole team.
+
+Each member's name, instructions, responsibilities, model and tools
+are edited afterwards in one form in the Team sheet.
+
+### Role presets
+
+`/factories/presets` edits what a new lead and a new specialist start
+with, per tenant: name, instructions, responsibilities, model and
+allowed tools. The built-in presets are in
+`packages/domain/src/factories.ts`; a tenant's edited version is a row
+in `factory_presets` (one per role), and Reset deletes it. Until a
+preset is edited, its model is the first the tenant offers, a lead has
+no tools and a specialist has every tool the tenant has. Editing a
+preset changes factories created afterwards only; members are
+independent copies.
+
+### A team from `/new`
+
+The person describes the work on `/new` and Werker decides between an
+agent, a workflow and a team.
+
+- **Who decides:** the generator. Its brief
+  (`packages/runtime/src/workflow/generate-brief.ts`) says a team is
+  for a standing team or an ongoing collaboration directed with many
+  requests; work stated once is an agent or workflow, and repeating
+  work is a schedule.
+- **How:** a team is [shaped](ui.md#shaping-on-new) like anything
+  else: questions, then a brief. Once the person approves or starts,
+  the generator calls `define_factory` with a name, what the team
+  works on, and what done means and what was assumed. What it works on
+  is saved as the factory's description and the two lists as
+  `factories.brief`
+  (`packages/runtime/src/workflow/define-factory.ts`). The worker
+  saves the factory with the lead and specialist presets on the model
+  picked on `/new`, and queues the run that
+  [writes the team from the brief](#a-factorys-team-from-its-brief)
+  (`packages/runtime/src/run/factory.ts`). If a
+  [planning model](ui.md#planning-model) is set, it writes the team.
+- **Once only:** the factory's ID is worked out from the run's ID
+  (`run_factory_id` in `packages/db/src/created-factory.ts`), so a
+  replayed run makes one factory, and no column links the two.
+- **Where the person lands:** the creation page opens the factory's
+  page, where the team setup is followed live. `/new/<run>` and
+  `/runs/<run>` of that run redirect there afterwards.
+
+Not built or not checked:
+
+- The run that made a team is listed with the runs as "planning": it
+  never gets a workflow of its own.
+- Whether the generator picks a team too often or too rarely:
+  `pnpm eval:generation` has no team case.
+- The `/new` composer offers no starter to begin a team from.
+
+### Starters
+
+A starter is a tenant's saved description of a whole team, so the next
+factory starts from a shape that worked instead of the bare presets.
+It follows the template, factory, back-port loop in the video listed
+under [sources](#sources); the video's UI and its "meta factory agent"
+are not copied.
+
+- **What it holds:** a name and description, each member's role, name,
+  instructions, responsibilities, model and allowed tools, and the
+  room settings (conversation prompt, turn limit, reading along). No
+  conversations, runs or equipment. One row in `factory_starters`;
+  members are a JSON column.
+- **Save as starter:** Team → Starter on a factory page
+  (`apps/web/src/lib/components/factory/starter-actions.svelte`). One
+  click; the starter takes the factory's name and description.
+- **Update starter (the back-port):** offered on a factory that has a
+  starter. It replaces that starter's members and room settings with
+  the factory's as they are now. Factories that already exist are not
+  changed: members are independent copies, as with presets.
+- **Which starter a factory has:** `factories.starter_id` is the
+  starter it was created from. A factory created without one is linked
+  to the first starter saved from it. Deleting a starter clears the
+  link and leaves its factories alone.
+- **New factory:** once the tenant has a starter, the dialog shows a
+  "Start from" control beside the model picker; the default is still
+  the presets and still asks only for a name and what the team works
+  on. With a starter chosen the Team control becomes a count, and a
+  model is sent only when the person picks one (then it applies to the
+  whole team).
+- **Resolving at creation:** `resolve_starter_members`
+  (`packages/rules/src/factory-starters.ts`) checks each member
+  against what the tenant offers now. A model it no longer offers
+  becomes the first it does, as a preset's does; a tool it does not
+  have is dropped, never granted. `resolve_team` in
+  `packages/core/src/factories.ts` is the one place a new factory's
+  member list is decided before it is saved.
+- **Managing:** `/factories/presets` lists starters under the role
+  presets, with Rename and Delete.
+- **Permissions and audit:** reading needs `view:agent`; saving,
+  updating, renaming and deleting need `update:agent`, as presets do.
+  They record `factory.starter_created`, `factory.starter_updated` and
+  `factory.starter_deleted`.
+
+Not built:
+
+- Editing a starter's members directly: change a factory and update
+  the starter from it.
+- Telling the person which models were replaced or tools dropped when
+  a factory is created from a starter.
+- Sharing starters between tenants, built-in starters, and any
+  catalogue of them.
+- Version history for starters.
+- Writing a starter's team from the brief at creation: a starter is
+  copied as saved. Team → Set up from the brief does it afterwards.
+- Where starters fit in `/new` and the command palette without a
+  second way to create work.
+
 ### A factory's team from its brief
 
-Built 2026-11-24 at spike quality; what the person sees is in
-[UI direction](ui.md#team-from-the-brief-2026-11-24). It reuses
-creation rather than adding a second generator:
+The idea is an "owner" agent that takes a factory from empty to
+running by writing its members' missions from a one-line purpose, as
+in the video listed under [sources](#sources). Werker has no standing
+owner agent and no approval step: the write is one run, and
+[History](definition-versions.md) is the undo. It reuses creation
+rather than adding a second generator.
+
+What the person sees:
+
+- **When it runs:** a factory created in the dialog with a brief, no
+  starter, and the team left as the dialog first shows it (the lead
+  preset and one specialist preset). `specialises_at_creation` in
+  `packages/rules/src/factory-team.ts` is the rule.
+- **When it does not:** an empty brief, a starter, or any change in
+  the Team control (another specialist, a copied saved agent). Those
+  teams are kept as the person set them up. `create_factory` only does
+  it when the caller asks (`specialise`), which the web app does and
+  the evals do not.
+- **What is written:** for the lead and each specialist, a name,
+  responsibilities on one line and standing instructions. The
+  generator chooses 1 to 4 specialists (`factory_max_specialists`),
+  never fewer than the factory has: a member is not removed, as it may
+  have conversations.
+- **What is not its choice:** models. A member keeps its model, and an
+  added specialist gets the first specialist's. Tools are only ever
+  narrowed: a member may be given those it has now that the tenant
+  still has; an added specialist, the specialist preset's. A tool
+  outside that is refused by `define_team` and filtered again when the
+  team is saved.
+- **The page:** the factory opens at once. While the run works, the
+  factory page shows "Setting up the team from your brief…" with what
+  the generator last said, live
+  (`apps/web/src/lib/components/factory/team-setup.svelte`). When it
+  is done the page lists who each member is in one line, until the
+  factory has a conversation.
+- **A message sent early:** the composer stays usable and keeps what
+  is typed, but Start conversation is off until the team is written,
+  and says so. The server refuses a message in that time too
+  (`send_factory_message`, and a trigger on `factory_turns`), so no
+  turn runs on the preset lead and none is lost.
+- **Failure:** no model for the lead, a model error, or a team that
+  never fits the bounds. The factory keeps the members it had, the
+  page says why, and Try again queues it again. Nothing is half
+  written: the members are written in one transaction, once
+  (`apply_team_setup`), also when the run is retried or re-claimed.
+- **Again:** Team → Set up from the brief (`team-setup-again.svelte`)
+  edits the brief and rewrites every member, whoever wrote it. Refused
+  while the team is working. It needs `update:agent`.
+- **Cost and audit:** the run's usage is recorded like any run and
+  counted as the factory's on `/observability`. Audit events:
+  `factory.team_setup_queued`, and from the worker as `system`,
+  `factory.team_set_up` and `factory.team_setup_failed`.
+
+How it works:
 
 - **Queue:** `set_up_team` (`packages/core/src/factory-team.ts`)
   queues an ordinary run on the lead's model and records it in
@@ -342,12 +528,33 @@ creation rather than adding a second generator:
   (`apps/web/src/lib/factory-team.remote.ts`).
 - **End:** the run finishes `done` with who is on the team as its
   result, or `failed` with the members as they were.
-- **Tested:** the rules, the tool (pinned by a snapshot) and the brief
-  as unit tests; the phase on Pi Durable with a scripted model
-  (`team-phase.test.ts`, `scripted_models` in `packages/connections`);
-  the writes on a throwaway Postgres
-  (`factory-team.postgres.test.ts`); the page's parts as browser
-  component tests. Not run on a real model.
+
+Tested: the rules, the tool (pinned by a snapshot) and the brief as
+unit tests; the phase on Pi Durable with a scripted model
+(`team-phase.test.ts`, `scripted_models` in `packages/connections`);
+the writes on a throwaway Postgres (`factory-team.postgres.test.ts`);
+the page's parts as browser component tests.
+
+Not built or not checked:
+
+- Not run on a real model, and `pnpm eval:generation` has no case for
+  it. Whether the team it writes is good enough to start from is
+  unknown.
+- A conversation with the person about the team: the generator cannot
+  ask a question.
+- Reading the brief at `/new`, or from a starter at creation.
+- Removing or merging members when a team is set up again.
+- Showing what changed before it is written; History shows it after.
+
+### Sources
+
+- **Factory design:**
+  [IndyDevDan's small-agent-team demonstration](https://www.youtube.com/watch?v=hYIymEMB9x4),
+  08:08–08:21 for empty templates, 09:25 for the lead, and 09:47–11:51
+  for rooms.
+- **Starters and the owner agent:** the video "The meta software
+  factory", 01:56, 06:06–10:26 and 13:35–14:23 for the template,
+  factory, back-port loop, and 19:16–23:17 for the owner agent.
 
 ## Build order
 

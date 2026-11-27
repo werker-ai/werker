@@ -1,6 +1,6 @@
 ---
 title: Hosting and pricing plan
-aliases: [self-hosting, cloud, hosted, white-label, credits]
+aliases: [cloud, hosted, white-label, credits]
 ---
 
 # Hosting and pricing plan

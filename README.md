@@ -2,29 +2,21 @@
 
 Describe the work.
 
-Werker is being built so you can describe a task and have it turned
-into AI agents and a workflow that runs. You say what you want done;
-Werker builds the agents and the steps, then runs them. Instead of
-wiring blocks together by hand, you describe the outcome.
+Werker lets you describe a task and have it turned into AI agents and
+a workflow that runs. You say what you want done; Werker builds the
+agents and the steps, then runs them. Instead of wiring blocks
+together by hand, you describe the outcome.
 
 The agents work in sandboxes, where they can run code and produce
 files, rather than only calling APIs. Agents and workflows can be
 combined into software factories: chains of agents that take work from
 a request through to a finished result.
 
-Werker is planned as open source, with self-hosted and managed cloud
-options.
+Werker is open source (MIT), with self-hosted and managed cloud
+planned ([hosting plan](docs/hosting-plan.md)).
 
-## Names
-
-- Domain: [werker.cloud](https://werker.cloud) (nothing is live there
-  yet).
-- npm scope: `@werkerai`.
-
-## Status
-
-Early. It works end to end, but is not hardened for public use. See
-[status and next steps](docs/status.md).
+Domain: [werker.cloud](https://werker.cloud) (nothing is live there
+yet). npm scope: `@werkerai`.
 
 ## Getting started
 
@@ -36,8 +28,8 @@ pnpm install
 pnpm dev
 ```
 
-No service accounts, API keys, or environment files are required for
-the starter.
+`pnpm dev` starts Postgres in Docker. Add provider keys to a root
+`.env` (see `.env.example`) or through Admin → Connections.
 
 ## Commands
 
@@ -63,34 +55,16 @@ pnpm --filter @werkerai/web exec playwright install chromium
 CI installs the browser and runs `pnpm check`, `pnpm test`,
 `pnpm build`, `pnpm docs:index` and `pnpm docs:lint`.
 
-## Self-hosting
+## Installing
 
-A private Linux installation is available using Docker Compose:
+To run Werker on a server, see the
+[self-hosting guide](docs/self-hosting.md).
 
-```sh
-deploy/install.sh
-```
-
-This checks Docker, installs gVisor if it is missing, starts Postgres,
-migrations, the web app and worker, and generates internal secrets
-automatically. Create your administrator account in the browser and
-add provider keys through **Admin → Connections**. The same screen
-connects GitHub, HTTP APIs and remote MCP servers; see
-[integration onboarding](docs/integrations.md). No manual `.env` setup
-is needed.
-
-The app listens only on `127.0.0.1:5231`. For a VPS, access it through
-an SSH tunnel, or pass `--domain` for HTTPS (untested). See the
-[self-hosting guide](docs/self-hosting.md) for prerequisites,
-setup-code retrieval, access and storage.
-
-This is still a spike, not a hardened public deployment. Backups,
-upgrades and account recovery need further work.
-
-## Project documentation
+## Documentation
 
 - [Documentation index](docs/index.md)
-- [Architecture and current boundaries](docs/architecture.md)
+- [Status and next steps](docs/status.md)
+- [Architecture](docs/architecture.md)
 - [Executable checks](docs/guardrails.md)
 - [Agent guidance](AGENTS.md)
 

@@ -1,43 +1,40 @@
 ---
-title: UI direction and factory UX gaps
+title: UI design
 aliases: [UI, look and feel, design, factory templates]
 ---
 
-# UI direction and factory UX gaps
+# UI design
 
-Werker's primary interaction is **describe the work, then work with
-the running result**. Configuration supports that interaction; it is
-not what people should have to assemble before they can start.
+Werker's primary interaction is to describe the work, then work with
+the running result. Configuration supports that; people should not
+have to assemble it before they can start.
 
-This page covers the design rules and how the factory pages work.
+This page has the design rules, then how each part of the UI that it
+owns works. Factory pages, starters, teams and rooms are in
+[agents, workflows and factories](agents-workflows-factories.md) and
+[factory rooms](factory-rooms.md). The logo, its colours and the theme
+tokens are in [logo and colours](brand.md).
 
-The logo, its colours and the theme tokens are in
-[logo and colours](brand.md).
-
-## Established direction
+## Design rules
 
 ### Put the work first, options second
 
-The Copilot reference was about how complexity is tucked away, not a
-request to copy its appearance. The existing `/new` page demonstrates
-the intended hierarchy:
-
-- One prominent description/composer, with a clear primary action.
-- Sensible starting choices; model and tool details in compact
-  optional controls rather than a stack of required fields.
-- A searchable model picker, with the selected value visible.
-- Starter ideas that help someone begin, rather than a setup
-  checklist.
+- One prominent description box with a clear primary action.
+- Sensible starting choices. Model and tool details sit in compact
+  optional controls, not a stack of required fields.
+- A searchable model picker with the selected value visible.
+- Ideas that help someone begin, not a setup checklist.
 - The command palette can carry a description into `/new`.
 
-The earlier discussion explicitly placed intelligence in the
-interface: Werker determines the agent/workflow needed and opens the
-running item. It did not establish an additional configuration or
-approval wizard. This principle also applies to factory entry: since
-2026-11-24 `/new` also [makes a team](#a-team-from-new-2026-11-24)
-when the description asks for one, with no route or mode of its own.
+Werker works out the agent, workflow or team the description needs and
+opens the running item. There is no separate configuration or approval
+wizard: `/new` makes a
+[team](agents-workflows-factories.md#a-team-from-new) when the
+description asks for one, with no route or mode of its own. The
+questions and brief on `/new` ([shaping](#shaping-on-new)) are the one
+review step.
 
-Manual editing remains useful. The distinction is between an optional
+Manual editing stays available. The line is between an optional
 control for changing a decision and a mandatory form that makes the
 user do Werker's definition work.
 
@@ -46,40 +43,50 @@ user do Werker's definition work.
 Read the existing screens as well as the primitive catalogue:
 
 - `apps/web/src/lib/components/composer.svelte`: a description first,
-  compact model/tool controls, Enter to submit and Shift+Enter for a
-  newline, with focus returned after selecting a model.
+  compact model and tool controls, Enter to submit, Shift+Enter for a
+  newline, focus returned after picking a model.
 - `apps/web/src/lib/components/model-picker.svelte`: searchable,
-  provider-grouped model options and a selected-state indicator.
+  provider-grouped options and a selected-state indicator.
 - `apps/web/src/lib/components/page-header.svelte` and the app layout:
-  existing headings, actions, navigation and content spacing.
-- `apps/web/src/lib/components/data-table/` and the agents/workflows
-  lists: established list behaviour, row actions and empty states.
+  headings, actions, navigation and spacing.
+- `apps/web/src/lib/components/data-table/` and the agents and
+  workflows lists: list behaviour, row actions and empty states.
 - `apps/web/src/lib/components/run/run-activity.svelte`: compact
-  activity/attention information, with details available on demand.
-- Run results, status badges and file components: the existing
-  language for progress, waiting, errors and delivered work.
+  activity and attention information, with details on demand.
+- Run results, status badges and file components: the language for
+  progress, waiting, errors and delivered work.
 
-Use the current theme's CSS variables and semantic tokens: shared
-colour tokens, consistent charts and aligned containers, not
-hard-coded colours.
+Rules:
 
-A shadcn card around every object does not, by itself, make a page
-consistent. Match the existing information hierarchy, density and
-interaction before choosing containers. Use the established responsive
-patterns, labelled controls and keyboard behaviour; check narrow
-layouts as well as desktop rather than relying on successful
-compilation.
+- Use the theme's CSS variables and semantic tokens, never hard-coded
+  colours.
+- A card around every object does not make a page consistent. Match
+  the existing hierarchy, density and interaction before choosing
+  containers.
+- Use the established responsive patterns, labelled controls and
+  keyboard behaviour. Check narrow layouts, not only desktop.
+- Product copy lives in `apps/web/src/lib/messaging/`, one file per
+  area, re-exported by `apps/web/src/lib/messaging.ts`.
 
-Component/form implementation guidance remains in
+Component and form guidance is in
 [the UI primitives skill](../.agents/skills/ui-primitives/SKILL.md).
-Product copy stays in `apps/web/src/lib/messaging/`, one file per
-area, re-exported by `apps/web/src/lib/messaging.ts`.
+
+### Factories
+
+- A factory is created with a name and what the team works on; the
+  rest is resolved from presets, a starter or the brief. See
+  [the New factory dialog](agents-workflows-factories.md#new-factory-dialog).
+- Team and configuration can be inspected and edited but are not
+  needed before the first conversation with the lead.
+- Defaults are resolved against the models and tools the tenant has.
+  Werker does not invent a provider or grant a tool silently.
+- The factory page and room layout follow the chat conventions in
+  [factory rooms](factory-rooms.md#the-factory-page).
 
 ## Lists
 
-Built 2026-11-24. Every table is
-`apps/web/src/lib/components/data-table/`. It works in one of two
-ways:
+Every table is `apps/web/src/lib/components/data-table/`. It works in
+one of two ways:
 
 - **Paged by the database:** runs, agents, workflows and the audit
   log. The page asks for one page of rows (`ListQuery` in
@@ -93,16 +100,16 @@ ways:
   audit events, Observability → Costs and a factory's rooms. The table
   searches, filters, sorts and pages the rows itself.
 
-A table given a `detail` snippet (added 2026-11-26, used by Costs)
-puts a button at the start of each row that opens what the row holds
-in a row under it. A table given `filters` starts with those filter
-values chosen (Costs starts on workflows and factories).
+A table given a `detail` snippet (used by Costs) puts a button at the
+start of each row that opens what the row holds in a row under it. A
+table given `filters` starts with those filter values chosen (Costs
+starts on workflows and factories).
 
 Both show the same controls once a list has more than 25 rows: rows
 per page (25, 50, 100 or 200; 50 to start) and first, previous, next
 and last page. The choice is not remembered between visits.
 
-Limits that remain:
+Limits:
 
 - An agent's or a workflow's own page lists its latest 20 runs.
 - A paged search matches whole words typed anywhere in a row's text
@@ -111,149 +118,11 @@ Limits that remain:
 - The agent pickers in the workflow builder and the factory form load
   the newest 200 agents (`list_agents`).
 
-## Factories
+## The `/new` page
 
-### What "templates" meant
-
-The source video starts with an **empty factory**: a lead and member
-agents that are templates, not specialists the user has already had to
-configure. A member describes itself as having no lane, name or
-mission. The team is subsequently specialised around the work, with
-the lead as the main interface. Conversations/rooms organise work
-involving the whole team or selected members.
-
-The transferable idea is a starting structure that removes setup work.
-It is not a requirement for a marketplace, a catalogue of elaborate
-personas, a particular team size, or a literal copy of the video's UI.
-
-### List and creation rework (2026-11-17)
-
-`/factories` is now a table like the agents and workflows lists, with
-a New factory button that opens a dialog. The dialog
-(`apps/web/src/lib/components/factory/create-factory.svelte`) asks
-only for a name and what the team works on. It resolves the rest:
-
-- Members: the lead preset and one specialist preset, then
-  [written from the brief](#team-from-the-brief-2026-11-24). A Team
-  control adds specialists or copies a saved agent instead; that team
-  is kept as set up. A saved [starter](#starters-2026-11-24) can
-  supply the whole team instead.
-- Name, instructions, responsibilities, model and tools: from the
-  role's preset (below). A model picked in the dialog overrides the
-  presets' models for the whole team.
-
-Each member's name, instructions, responsibilities, model and tools
-are edited afterwards in one form in the Team sheet.
-
-### Role presets (2026-11-17)
-
-`/factories/presets` edits what a new lead and a new specialist start
-with, per tenant: name, instructions, responsibilities, model and
-allowed tools. The built-in presets are in
-`packages/domain/src/factories.ts`; a tenant's edited version is a row
-in `factory_presets` (one per role), and Reset deletes it. Until a
-preset is edited, its model is the first the tenant offers, a lead has
-no tools and a specialist has every tool the tenant has. Editing a
-preset changes factories created afterwards only; members are
-independent copies. This replaces the earlier plan note that presets
-need no table or management UI.
-
-### A team from `/new` (2026-11-24)
-
-Built at spike quality; run once on a real model, in a browser. The
-person describes the work on `/new` (or in the command palette, which
-carries the text there) and Werker decides between an agent, a
-workflow and a team.
-
-- **Who decides:** the generator. Its brief
-  (`packages/runtime/src/workflow/generate-brief.ts`) says a team is
-  for a standing team or an ongoing collaboration directed with many
-  requests; work stated once is an agent or workflow, and repeating
-  work is a schedule.
-- **How:** a team is [shaped](#shaping-on-new-2026-11-27) like
-  anything else: questions, then a brief. Once the person approves or
-  starts, the generator calls `define_factory` with a name, what the
-  team works on, and what done means and what was assumed. What it
-  works on is saved as the factory's description and the two lists as
-  `factories.brief`
-  (`packages/runtime/src/workflow/define-factory.ts`). The worker
-  saves the factory with the lead and specialist presets on the model
-  picked on `/new`, and queues the run that
-  [writes the team from the brief](#team-from-the-brief-2026-11-24)
-  (`packages/runtime/src/run/factory.ts`).
-- **Once only:** the factory's ID is worked out from the run's ID
-  (`run_factory_id` in `packages/db/src/created-factory.ts`), so a
-  replayed run makes one factory, and no column links the two.
-- **Where the person lands:** the creation page opens the factory's
-  page, where the team setup is followed live. `/new/<run>` and
-  `/runs/<run>` of that run redirect there afterwards.
-
-Not built or not checked:
-
-- The run that made a team is listed with the runs as "planning": it
-  never gets a workflow of its own.
-- Whether the generator picks a team too often or too rarely:
-  `pnpm eval:generation` has no team case and was not rerun.
-- The `/new` composer offers no starter to begin a team from.
-
-### Dictation (2026-11-24)
-
-Built at spike quality; checks and unit tests pass. The OpenAI calls
-were run from a test page (credential minted, speech sent over WebRTC,
-words returned one by one); the mic button itself was not yet clicked.
-
-- **What it is:** a microphone button in the `/new` composer
-  (`apps/web/src/lib/components/dictation-button.svelte`). Words are
-  written into the box as they are heard; the box is read-only until
-  dictation ends. It stops itself after five minutes.
-- **Setting:** Admin → Models → Dictation
-  (`apps/web/src/lib/components/admin/dictation-model.svelte`,
-  `tenant_settings.dictation_model_id`). Off by default; while off
-  there is no button.
-- **Models:** `openai/gpt-live-transcribe` only
-  (`packages/connections/src/dictation.ts`). Fireworks is not offered:
-  its streaming transcription endpoints answered 503 on 2026-11-24.
-- **How audio travels:** the browser sends the microphone straight to
-  OpenAI over WebRTC (`apps/web/src/lib/dictation/openai-live.ts`).
-  Werker's servers never receive it.
-- **The key:** the web app cannot open a connection's key, so it asks
-  a worker over `dictation_requested`; the worker mints a credential
-  that starts transcription sessions for 60 seconds and answers over
-  `dictation_answered` (`packages/runtime/src/dictation.ts`,
-  `packages/core/src/dictation.ts`). The credential is not stored.
-- **Not built:** dictation is not metered or shown in usage, nothing
-  limits how often a member starts it, and it is only on `/new`.
-
-### Planning model (2026-11-24)
-
-Built at spike quality; run once in a browser (run `de074cfd`: GPT-5.6
-Sol planned, GPT-5.6 Luna did the step).
-
-- **What it is:** a tenant setting in Admin → Models
-  (`apps/web/src/lib/components/admin/planning-model.svelte`,
-  `tenant_settings.planning_model_id`). The planning model reads the
-  description, decides between an agent, a workflow and a team, and
-  writes it. The model picked on `/new` then only does the work.
-- **Unset (the default):** the model picked on `/new` plans too, as
-  before.
-- **In a run:** the worker gives the generator's conversation the
-  planning model (`packages/runtime/src/run/planner.ts`,
-  `packages/runtime/src/workflow/generate-phase.ts`); steps keep the
-  run's model. A team made from `/new` is written by the planning
-  model; its members run on the picked model.
-- **When it cannot be used** (no longer offered or allowed, or its
-  connection has no key): the run's model plans, and the worker's log
-  says why. Nothing tells the person in the web app.
-
-Not built:
-
-- Using it for "Set up the team again from the brief" and the New
-  factory dialog: those still use the lead's model.
-- Two connections of one provider: the run's connection's key is used
-  for both models.
-- A check when a run is queued; it is resolved when the run starts.
-
-### The `/new` page (2026-11-24)
+The person describes the work on `/new` (or in the command palette,
+which carries the text there). The generator decides between an agent,
+a workflow and a team ([how](agents-workflows-factories.md#workflow)).
 
 - The composer becomes the "You asked for" box and the heading moves
   to the top as one view transition between `/new` and `/new/<run>`
@@ -262,12 +131,16 @@ Not built:
   transitions, or with reduced motion, change page plainly.
 - Ideas are a menu in the composer beside the tools, not cards under
   it. Both pages are `max-w-3xl`.
+- The composer has a [dictation](#dictation) button when dictation is
+  set up, and the [`@` and `/` menus](#mentions-and-commands-on-new).
 
-### Shaping on `/new` (2026-11-27)
+## Shaping on `/new`
 
-Built at spike quality. `/new/<run>` shapes described work with the
-person before anything is saved, whichever of an agent, a workflow or
-a factory it becomes.
+`/new/<run>` shapes described work with the person before anything is
+saved, whichever of an agent, a workflow or a factory it becomes. The
+generator-side flow (`request_details`, `propose_brief`,
+`approve_brief`) is in
+[agents, workflows and factories](agents-workflows-factories.md#workflow).
 
 - **Stages:** the page says what is being shaped ("Shaping an agent",
   "a workflow", "a factory"; "Shaping your work" until the planner has
@@ -312,20 +185,22 @@ a factory it becomes.
   (`Shaping` in `packages/domain/src/shaping.ts`). `runs.shape` says
   the run is shaped at all: `/new` sets it; the command line
   (`enqueue --describe`, unless `--shape`) and the generation check do
-  not, and plan at once as before.
+  not, and plan at once.
 
-Tested: unit tests for the rules, tools and brief; browser component
-tests for the card, the brief and the stages
-(`creation-shaping.svelte.test.ts`). Five real runs on 2026-11-27 with
-`gpt-5.6-luna`. Three through the core functions the page calls: a
-factory through questions, a changed answer, a brief and "just do it
-now"; an agent that looked up a version through Tavily and went
-straight to a brief; an agent started from the question card with
-"just do it now". Two in a browser as the dev user: an agent through
-the card (one answer changed, one typed), the brief and "just do it
-now" there, to its run page with the brief on the Plan card; and an
-agent started with "just do it now" from a card of two free-text
-questions.
+Tested:
+
+- Unit tests for the rules, tools and brief; browser component tests
+  for the card, the brief and the stages
+  (`creation-shaping.svelte.test.ts`).
+- Five real runs on 2026-11-27 with `gpt-5.6-luna`. Three through the
+  core functions the page calls: a factory through questions, a
+  changed answer, a brief and "just do it now"; an agent that looked
+  up a version through Tavily and went straight to a brief; an agent
+  started from the question card with "just do it now". Two in a
+  browser as the dev user: an agent through the card (one answer
+  changed, one typed), the brief and "just do it now" there, to its
+  run page with the brief on the Plan card; and an agent started with
+  "just do it now" from a card of two free-text questions.
 
 Not built or not checked:
 
@@ -335,23 +210,23 @@ Not built or not checked:
 - "Just do it now" pressed while the planner works is not stored on
   the run.
 - The saved brief cannot be edited as a brief. For a factory it is
-  text at the end of the description, which can be edited; for an
-  agent or workflow it is shown on the run's Plan card only.
+  kept in `factories.brief`; for an agent or workflow it is shown on
+  the run's Plan card only.
 - An agent the planner reused keeps its own plan: the brief is on the
   run and its steps, not on that agent.
 - Whether the planner asks too much or too little: no eval case covers
-  shaping.
+  shaping, and `pnpm eval:generation` has no team case.
 
-### `@` mentions and `/` commands (2026-11-27)
+## Mentions and commands on `/new`
 
-Built at spike quality in the `/new` composer and in a factory's
-composers. Typing `@` at the start of a word, or `/` at the start of
-the message, opens a menu under (or above) the text box that filters
-as the person types. Arrow keys move, Enter or Tab picks, Escape
-closes and keeps the text; Enter sends only while the menu is closed.
-A picked `@` mention stays in the text as `@handle` (the name with
-hyphens for spaces); a picked command is taken out of the text. An
-unknown `/word` stays plain text.
+Typing `@` at the start of a word, or `/` at the start of the message,
+opens a menu under (or above) the text box that filters as the person
+types. Arrow keys move, Enter or Tab picks, Escape closes and keeps
+the text; Enter sends only while the menu is closed. A picked `@`
+mention stays in the text as `@handle` (the name with hyphens for
+spaces); a picked command is taken out of the text. An unknown `/word`
+stays plain text. The same menu is in a factory's composers
+([factory rooms](factory-rooms.md#how-a-room-works)).
 
 - **Menu:** `apps/web/src/lib/trigger-menu.ts` (where a trigger is,
   filtering, replacing the word),
@@ -364,19 +239,17 @@ unknown `/word` stays plain text.
   the same scrollbar space
   (`apps/web/src/lib/components/composer/mention-mirror.svelte`,
   ranges from `apps/web/src/lib/mention-ranges.ts`). On `/new` only
-  mentions picked from the menu get one; in a room every member's
-  handle, `@lead`, `@all` and `@everyone`.
-- **`/new` `@` menu:** Connections (search providers, GitHub, MCP
-  servers), Agents and workflows (saved ones that run by themselves),
-  Projects. Each group only when the member's role may use it
-  (`mention_rights` in `apps/web/src/lib/server/picks.ts`). Picks also
-  show as chips under the box, with the commands; a chip is the only
-  way to take a pick back (deleting the `@word` does not), so the
-  chips stay.
-- **`/new` commands:** `/agent`, `/workflow`, `/factory` (what is
-  made; the planner must obey), `/now` (start without shaping, as
-  "Just do it now"), `/schedule` (a picker of every hour, day or week
-  with the minute, hour and weekday;
+  mentions picked from the menu get one.
+- **`@` menu:** Connections (search providers, GitHub, MCP servers),
+  Agents and workflows (saved ones that run by themselves), Projects.
+  Each group only when the member's role may use it (`mention_rights`
+  in `apps/web/src/lib/server/picks.ts`). Picks also show as chips
+  under the box, with the commands; a chip is the only way to take a
+  pick back (deleting the `@word` does not), so the chips stay.
+- **Commands:** `/agent`, `/workflow`, `/factory` (what is made; the
+  planner must obey), `/now` (start without shaping, as "Just do it
+  now"), `/schedule` (a picker of every hour, day or week with the
+  minute, hour and weekday;
   `apps/web/src/lib/components/composer/schedule-pick.svelte`).
 - **Sent as data:** the picks are form fields beside the description
   (`queue_run` in `apps/web/src/lib/runs.remote.ts`), never parsed out
@@ -396,30 +269,22 @@ unknown `/word` stays plain text.
   (`run_owner` in `packages/db/src/projects.ts`): the run loads it
   into `/work` and saves back to it, and so do later runs of the agent
   or workflow it saved. See [projects](projects.md).
-- **Factory rooms:** `@` offers the members, `@lead` and `@all`
-  (`apps/web/src/lib/room-menu.ts`); picking one addresses that
-  member, as typing `@name` does. `/status` sends the lead a fixed
-  request for a report. `/stop` (the room page only, with permission
-  to stop runs) stops every queued, running or waiting turn of the
-  room and what they set off in rooms they opened, with no follow-up
-  turn, and says how many it stopped
-  ([factory rooms](factory-rooms.md)).
 
-Tested: unit tests for the menu, the ranges, the picks and the
-planner's lines; browser component tests for both composers
-(`composer.svelte.test.ts`, `message-composer.svelte.test.ts`,
-`start-conversation.svelte.test.ts`), including a picked mention drawn
-in a badge. In a browser on 2026-11-27 as the dev user with
-`gpt-5.6-luna`: on `/new`, `@tavily` and `@preview-test-static` picked
-with Enter and Tab, Escape on an unknown `@word`, `/now` picked with
-the arrows; the run was queued with those picks and `shape = false`,
-its `picked` event carried the Tavily and project lines, it planned
-with no questions, loaded the project's 2 files and saved a third back
-to the same project. In a factory room: the `@` menu picked a member
-and addressed it, `/status` sent the request to the lead, and `/stop`
-stopped two queued turns, then one running turn. Badges were checked
-lined up while typing, wrapping, at a narrow window, scrolled, and in
-light and dark.
+Tested:
+
+- Unit tests for the menu, the ranges, the picks and the planner's
+  lines; browser component tests for both composers
+  (`composer.svelte.test.ts`, `message-composer.svelte.test.ts`,
+  `start-conversation.svelte.test.ts`), including a picked mention
+  drawn in a badge.
+- In a browser on 2026-11-27 as the dev user with `gpt-5.6-luna`:
+  `@tavily` and `@preview-test-static` picked with Enter and Tab,
+  Escape on an unknown `@word`, `/now` picked with the arrows. The run
+  was queued with those picks and `shape = false`, its `picked` event
+  carried the Tavily and project lines, it planned with no questions,
+  loaded the project's 2 files and saved a third back to the same
+  project. Badges were checked lined up while typing, wrapping, at a
+  narrow window, scrolled, and in light and dark.
 
 Not built or not checked:
 
@@ -430,275 +295,65 @@ Not built or not checked:
 - The mentionable lists are read once per page load; saved agents,
   workflows and projects are capped at 200 each, and the menu shows at
   most 40 options.
-- "Start conversation" on a factory page has `@` and `/status`, not
-  `/stop` (nothing runs there yet). No other text box has mentions or
-  commands.
+- No other text box has mentions or commands beyond `/new` and a
+  factory's composers.
 
-### Starters (2026-11-24)
+## Dictation
 
-Built at spike quality. A starter is a tenant's saved description of a
-whole team, so the next factory starts from a shape that worked
-instead of the bare presets. The idea is the template → factory →
-back-port loop in the video "The meta software factory" (01:56,
-06:06–10:26, 13:35–14:23); its UI and its "meta factory agent" are not
-copied.
+A microphone button in the `/new` composer
+(`apps/web/src/lib/components/dictation-button.svelte`). Words are
+written into the box as they are heard; the box is read-only until
+dictation ends. It stops itself after five minutes.
 
-- **What it holds:** a name and description, each member's role, name,
-  instructions, responsibilities, model and allowed tools, and the
-  room settings (conversation prompt, turn limit, reading along). No
-  conversations, runs or equipment. One row in `factory_starters`;
-  members are a JSON column.
-- **Save as starter:** Team → Starter on a factory page
-  (`apps/web/src/lib/components/factory/starter-actions.svelte`). One
-  click; the starter takes the factory's name and description.
-- **Update starter (the back-port):** offered on a factory that has a
-  starter. It replaces that starter's members and room settings with
-  the factory's as they are now. Factories that already exist are not
-  changed: members are independent copies, as with presets.
-- **Which starter a factory has:** `factories.starter_id` is the
-  starter it was created from. A factory created without one is linked
-  to the first starter saved from it. Deleting a starter clears the
-  link and leaves its factories alone.
-- **New factory:** once the tenant has a starter, the dialog shows a
-  "Start from" control beside the model picker; the default is still
-  the presets and still asks only for a name and what the team works
-  on. With a starter chosen the Team control becomes a count, and a
-  model is sent only when the person picks one (then it applies to the
-  whole team).
-- **Resolving at creation:** `resolve_starter_members`
-  (`packages/rules/src/factory-starters.ts`) checks each member
-  against what the tenant offers now. A model it no longer offers
-  becomes the first it does, as a preset's does; a tool it does not
-  have is dropped, never granted. `resolve_team` in
-  `packages/core/src/factories.ts` is the one place a new factory's
-  member list is decided before it is saved.
-- **Managing:** `/factories/presets` lists starters under the role
-  presets, with Rename and Delete.
-- **Permissions and audit:** reading needs `view:agent`; saving,
-  updating, renaming and deleting need `update:agent`, as presets do.
-  They record `factory.starter_created`, `factory.starter_updated` and
-  `factory.starter_deleted`.
+- **Setting:** Admin → Models → Dictation
+  (`apps/web/src/lib/components/admin/dictation-model.svelte`,
+  `tenant_settings.dictation_model_id`). Off by default; while off
+  there is no button.
+- **Models:** `openai/gpt-live-transcribe` only
+  (`packages/connections/src/dictation.ts`). Fireworks is not offered:
+  its streaming transcription endpoints answered 503 on 2026-11-24.
+- **How audio travels:** the browser sends the microphone straight to
+  OpenAI over WebRTC (`apps/web/src/lib/dictation/openai-live.ts`).
+  Werker's servers never receive it.
+- **The key:** the web app cannot open a connection's key, so it asks
+  a worker over `dictation_requested`; the worker mints a credential
+  that starts transcription sessions for 60 seconds and answers over
+  `dictation_answered` (`packages/runtime/src/dictation.ts`,
+  `packages/core/src/dictation.ts`). The credential is not stored.
 
-Not built:
+Tested: checks and unit tests pass. The OpenAI calls were run from a
+test page (credential minted, speech sent over WebRTC, words returned
+one by one).
 
-- Editing a starter's members directly: change a factory and update
-  the starter from it.
-- Telling the person which models were replaced or tools dropped when
-  a factory is created from a starter.
-- Sharing starters between tenants, built-in starters, and any
-  catalogue of them.
-- Version history for starters.
-- Writing a starter's team from the brief at creation: a starter is
-  copied as saved. Team → Set up from the brief does it afterwards.
+Not built: the mic button was not clicked in the app. Dictation is not
+metered or shown in usage, nothing limits how often a member starts
+it, and it is only on `/new`.
 
-### Team from the brief (2026-11-24)
+## Planning model
 
-Built at spike quality, and not run on a real model
-(`pnpm eval:generation` has no case for it). The idea is the "owner"
-agent that takes a factory from empty to running by writing its
-members' missions from a one-line purpose, in the video "The meta
-software factory" (19:16–23:17). Werker has no standing owner agent
-and no approval step: the write is one run, and
-[History](definition-versions.md) is the undo.
+A tenant setting in Admin → Models
+(`apps/web/src/lib/components/admin/planning-model.svelte`,
+`tenant_settings.planning_model_id`). The planning model reads the
+description, decides between an agent, a workflow and a team, and
+writes it. The model picked on `/new` then only does the work.
 
-- **When it runs:** a factory created in the dialog with a brief, no
-  starter, and the team left as the dialog first shows it (the lead
-  preset and one specialist preset). `specialises_at_creation` in
-  `packages/rules/src/factory-team.ts` is the rule.
-- **When it does not:** an empty brief, a starter, or any change in
-  the Team control (another specialist, a copied saved agent). Those
-  teams are kept as the person set them up. `create_factory` only does
-  it when the caller asks (`specialise`), which the web app does and
-  the evals do not.
-- **What is written:** for the lead and each specialist, a name,
-  responsibilities on one line and standing instructions. The
-  generator chooses 1 to 4 specialists (`factory_max_specialists`),
-  never fewer than the factory has: a member is not removed, as it may
-  have conversations.
-- **What is not its choice:** models. A member keeps its model, and an
-  added specialist gets the first specialist's. Tools are only ever
-  narrowed: a member may be given those it has now that the tenant
-  still has; an added specialist, the specialist preset's. A tool
-  outside that is refused by `define_team` and filtered again when the
-  team is saved.
-- **Where it runs:** a queued run in the worker on the lead's model
-  (`factory_team_setups` links it to the factory). It reuses creation:
-  the workflow task's `team` phase, a generator conversation with one
-  tool, `define_team`, and the same `creation` run events.
-- **The page:** the factory opens at once. While the run works, the
-  factory page shows "Setting up the team from your brief…" with what
-  the generator last said, live
-  (`apps/web/src/lib/components/factory/team-setup.svelte`). When it
-  is done the page lists who each member is in one line, until the
-  factory has a conversation.
-- **A message sent early:** the composer stays usable and keeps what
-  is typed, but Start conversation is off until the team is written,
-  and says so. The server refuses a message in that time too
-  (`send_factory_message`, and a trigger on `factory_turns`), so no
-  turn runs on the preset lead and none is lost.
-- **Failure:** no model for the lead, a model error, or a team that
-  never fits the bounds. The factory keeps the members it had, the
-  page says why, and Try again queues it again. Nothing is half
-  written: the members are written in one transaction, once
-  (`apply_team_setup`), also when the run is retried or re-claimed.
-- **Again:** Team → Set up from the brief (`team-setup-again.svelte`)
-  edits the brief and rewrites every member, whoever wrote it. Refused
-  while the team is working. It needs `update:agent`.
-- **Cost and audit:** the run's usage is recorded like any run and
-  counted as the factory's on `/observability`. Audit events:
-  `factory.team_setup_queued`, and from the worker as `system`,
-  `factory.team_set_up` and `factory.team_setup_failed`.
+- **Unset (the default):** the model picked on `/new` plans too.
+- **In a run:** the worker gives the generator's conversation the
+  planning model (`packages/runtime/src/run/planner.ts`,
+  `packages/runtime/src/workflow/generate-phase.ts`); steps keep the
+  run's model. A team made from `/new` is written by the planning
+  model; its members run on the picked model.
+- **When it cannot be used** (no longer offered or allowed, or its
+  connection has no key): the run's model plans, and the worker's log
+  says why. Nothing tells the person in the web app.
+
+Tested: one run in a browser (run `de074cfd`: GPT-5.6 Sol planned,
+GPT-5.6 Luna did the step).
 
 Not built:
 
-- A conversation with the person about the team: the generator cannot
-  ask a question.
-- Reading the brief at `/new`, or from a starter at creation.
-- Removing or merging members when a team is set up again.
-- Showing what changed before it is written; History shows it after.
-- A model-backed eval case.
-
-### Rooms (2026-11-17)
-
-The room page lists who is in the room, shows who each message
-addresses, and the composer's recipient control addresses one member,
-several, or everyone. Its 2026-11-27 layout is below. See
-[factory rooms](factory-rooms.md).
-
-### Factory page and room redesign (2026-11-27)
-
-Built from a mock-up of two screens, "Factory page" and
-"Conversation". Everything shown is read from the database; the status
-is followed live.
-
-**Factory page**
-(`apps/web/src/routes/(app)/factories/[id]/+page.svelte`):
-
-- **Header:** the name, one line of purpose (the description's first
-  paragraph, clamped to one line, all of it on hover), History and
-  Team (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`).
-- **Brief:** folded by default; "Done means" and "Assumed" as lists
-  from `factories.brief`, and the whole description under "What it
-  works on" when one line cannot hold it
-  (`components/factory/factory-brief.svelte`).
-- **Status strip:** each member with its colour and mark, its state
-  and one line of what it is doing (working for how long and on what,
-  waiting for whom or to start, waiting for your answer, idle), then
-  "N waiting on you" and "Today $x"
-  (`components/factory/status-strip.svelte`, `member-state.svelte`,
-  rules in `lib/factory/status.ts`). Today is from the page's own
-  midnight; `*` marks a cost whose sandbox or service part is not
-  counted yet.
-- **Tabs:** Work (default) and Metrics. Metrics holds the existing
-  `FactoryWork` metrics and rooms table unchanged. There is no Team
-  tab: the header's Team button opens the existing team sheet.
-- **Work tab:** left, the start-conversation composer and the
-  conversations, newest first, each with its subject, a state pill
-  (working, waiting on you, answered) and its latest message to or
-  from the person with its author
-  (`components/factory/conversation-list.svelte`). Right
-  (`factory-rail.svelte`): a "Waiting on you" card per open question,
-  answered in place with the same `answer_run` form /decisions leads
-  to (`waiting-card.svelte`), and the project card: name, version
-  number and time, the files the newest version changed (files in
-  hidden folders such as `.svelte-kit/` last, `lib/factory/files.ts`),
-  file count, Browse files (`/files?project=<id>`) and Run it, which
-  starts the existing preview and shows `project-preview.svelte` under
-  it (`project-card.svelte`). Without a project it says so in one
-  line.
-
-**Room**
-(`apps/web/src/routes/(app)/factories/[id]/threads/[thread_id]/+page.svelte`):
-
-- **Layout like a chat:** the room fills the space under the app's
-  header and the page does not scroll. Its header stays at the top,
-  the composer at the bottom, and only the feed scrolls between them
-  (`followed-feed.svelte`); the side panel scrolls on its own. Below
-  `lg` the panel is behind a "Team and project" button that opens it
-  in a sheet, and the participant badges are hidden.
-- **Member colours and marks:** each member has a chart token
-  (`chart-1` to `chart-5`, by member order, lead first) and a
-  two-letter mark, the same in messages, the strip, the panel and the
-  recipient control (`lib/factory/marks.ts`, `member-mark.svelte`).
-- **Bubbles:** the person's messages sit in a plain muted bubble on
-  the right; a member's message to the person sits in a plain bubble
-  on the left, with a very faint tint of the member's colour, and its
-  mark, name, "→ you" or recipients, time and View run above it. All
-  four corners have the same radius; there is no tail and no coloured
-  edge (`message-bubble.svelte`).
-- **Fold:** messages between members fold into one line, "Team worked
-  for X · N messages between members" with the members' marks; opened,
-  each is one compact line "TL → SD: text" linking to its run
-  (`room-fold.svelte`). The rule is in
-  [factory rooms](factory-rooms.md#what-the-room-shows).
-- **Live rows:** each turn queued or running shows at the end of the
-  feed with who, on what, for how long and View run; a question
-  waiting for the person shows there as a card with the answer form
-  (`room-live.svelte`).
-- **Following:** the feed opens at its bottom and follows new content
-  while the person is within 80px of the bottom; scrolled up, it stays
-  put and shows "New messages ↓", which scrolls down and goes once
-  they are at the bottom. Only messages and live rows count as new: a
-  fold the person opens does not (`followed-feed.svelte`, rule in
-  `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
-  motion.
-- **Side panel** (`room-panel.svelte`): Team (each member's state),
-  Waiting on you (each open question; Answer jumps to the card in this
-  room or opens the other room), Project (the project card, compact)
-  and This conversation (turns, cost, started, and `/stop` as a button
-  for a role that may stop runs).
-- **No toasts for this room:** while a room is open, the "Run
-  finished/failed/waiting" notices for its own turns are not shown;
-  runs elsewhere, including the factory's other rooms, still are
-  (`toasts_here` in `lib/run/feed.ts`, used by
-  `components/run/run-watch.svelte`).
-- **Motion:** the brief, the fold, the live rows and the cards use
-  `slide_open`, new feed items `line_enter`.
-
-**Tested:** unit tests for the fold rule (`lib/factory/fold.test.ts`),
-marks and colours (`marks.test.ts`), member state, room pill and times
-(`status.test.ts`), the purpose line (`purpose.test.ts`), the follow
-rule (`follow.test.ts`), hidden files last (`files.test.ts`), room
-messages (`room-view.test.ts`) and the toast rule
-(`lib/run/feed.test.ts`); browser component tests for the strip
-(`status-strip.svelte.test.ts`), the fold and bubbles
-(`thread-messages.svelte.test.ts`), the waiting card
-(`waiting-card.svelte.test.ts`), following
-(`followed-feed.svelte.test.ts`) and the room page. Checked in a
-browser on 2026-11-27 on the local "SvelteKit To-Do Factory": both
-screens in light and dark at 1440px and at 400px; the brief folds; the
-strip showed members working, waiting for another member and idle, and
-changed live; Run it started a preview and gave its link; the room
-folded member-to-member messages and showed replies to the person in
-full; live rows appeared while turns ran and went when they finished;
-the feed followed new messages at the bottom and stayed put with "New
-messages" shown when scrolled up; the composer stayed at the bottom;
-no toast appeared for the room's own turns.
-
-**Not checked:** a question waiting for the person (no turn was in
-`needs_input` during the check, so the waiting card and its answer
-were only tested as components), and `/stop` from the panel button.
-
-### Intended first use
-
-A factory starts from a starter and a description of its work,
-followed by the conversation with its lead. Team and configuration
-details can be inspected and edited, but are not needed before that
-conversation. Defaults are resolved against the models and tools the
-tenant has; Werker does not invent a provider or grant a tool
-silently.
-
-Still open:
-
-- Where starters fit in `/new` and the command palette without a
-  second way to create work.
-- How model and tool defaults are shown as optional changes.
-- Whether the team written from the brief is good enough to start
-  from: it has not been run on a real model.
-
-## Sources
-
-- **Factory source:**
-  [IndyDevDan's small-agent-team demonstration](https://www.youtube.com/watch?v=hYIymEMB9x4),
-  08:08–08:21 for empty templates, 09:25 for the lead, and 09:47–11:51
-  for rooms.
+- Using it for "Set up the team again from the brief" and the New
+  factory dialog: those still use the lead's model.
+- Two connections of one provider: the run's connection's key is used
+  for both models.
+- A check when a run is queued; it is resolved when the run starts.

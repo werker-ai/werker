@@ -15,8 +15,9 @@ aliases:
 
 # Audit log, costs, run traces and analytics
 
-What Werker records about what happened, and what it does not yet.
-Each record answers a different question.
+What Werker records about what happened. Each record answers a
+different question. Spike quality: the records are written and read on
+one machine; none of it has run on a hosted instance.
 
 | Record            | Question it answers                          | Store                  | State   |
 | ----------------- | -------------------------------------------- | ---------------------- | ------- |
@@ -29,10 +30,10 @@ Each record answers a different question.
 
 ## Audit log
 
-Built 2026-11-23. One append-only log of what people, Werker itself
-and agents did. Everything that changes a tenant's setup, touches the
-outside world or costs money is meant to go through it, so one place
-answers "what happened to this, and who did it".
+One append-only log of what people, Werker itself and agents did.
+Everything that changes a tenant's setup, touches the outside world or
+costs money is meant to go through it, so one place answers "what
+happened to this, and who did it".
 
 ### Tables
 
@@ -102,8 +103,7 @@ The lists of actions and entity types are in
   `apps/web/src/lib/server/audit.ts`) is a `run.queued` event about
   the new run with `data.from` = `rerun`, the run it repeats in
   `data.rerun_of` and that run's status then in `data.rerun_status`;
-  it also links the repeated run. Before 2026-11-24 Run again recorded
-  nothing.
+  it also links the repeated run.
 - **A run a schedule queued** (`run_due_schedules` in
   `packages/core/src/schedules.ts`) has `data.from` = `schedule` and
   the schedule's ID, and links the run, the schedule and its workflow
@@ -138,13 +138,6 @@ The lists of actions and entity types are in
 - **A log that cannot be written is reported on the console**, not
   turned into a failed action or a failed run (`record_audit_event`).
 
-Tested: unit tests for the schedule, script, web app and sign-in
-events (with the database calls mocked). Against a throwaway Postgres
-on 2026-11-23: `pnpm add-user` (twice for the same person, recorded
-once), `pnpm connect`, `pnpm enqueue`, a due schedule queuing an
-agent's run, and the lookup that finds a failed sign-in's tenant. Not
-tested end to end: signing in and editing through a browser.
-
 ### Reading it
 
 - **Admin → Audit** shows the tenant's events in the same paged table
@@ -154,21 +147,18 @@ tested end to end: signing in and editing through a browser.
   menu shows only the events touching one thing it names (from the
   whole log), and copies an event's details. Needs the `view:audit`
   permission. Instance admins also see the instance's events there.
-  Seen working with real runs on 2026-11-23.
 - **A run's page** has an Audit log section for people with
   `view:audit`: who started, stopped or answered the run, its sandbox
   events, its shell commands with exit code and duration, and its
   service calls. It loads only when opened, and has Refresh for a run
   still going. Same table and paging (`audit-pages.svelte` in
   `apps/web/src/lib/components/audit/`).
-- Tested with browser component tests (paging, the run's table without
-  the run column). Not looked at in a browser against a real database.
 - **Sandbox time per run** comes from the sandbox events
   (`read_sandbox_time`): each stretch from created or started to the
-  next stopped or deleted. Checked against a real Postgres: 60 seconds
-  running, 100 stopped and 30 running gives 90 seconds.
+  next stopped or deleted (60 seconds running, 100 stopped and 30
+  running gives 90 seconds).
 
-### Not recorded yet
+### Not built
 
 - What an edited agent, workflow or factory contained before and
   after: the audit log says that it was saved. The content is kept as
@@ -180,13 +170,26 @@ tested end to end: signing in and editing through a browser.
   start.
 - The role and permission used on each event.
 
+### Tested
+
+- Unit tests for the schedule, script, web app and sign-in events,
+  with the database calls mocked.
+- Against a throwaway Postgres on 2026-11-23: `pnpm add-user` (twice
+  for the same person, recorded once), `pnpm connect`, `pnpm enqueue`,
+  a due schedule queuing an agent's run, and the lookup that finds a
+  failed sign-in's tenant. Sandbox time per run was checked there too.
+- Admin → Audit seen working with real runs on 2026-11-23. Browser
+  component tests cover paging and the run's table without the run
+  column.
+- Not tested end to end: signing in and editing through a browser.
+
 ## Usage
 
-Built. When a run finishes, stops or waits for input, the worker
-writes what it has spent per model to `run_usage`: input, output and
-cached tokens, and cost at the provider catalog's prices (an estimate;
-0 when the catalog has no price). The figures are the run's total from
-Pi Durable's `pi.usage` (`usage_rows` in
+When a run finishes, stops or waits for input, the worker writes what
+it has spent per model to `run_usage`: input, output and cached
+tokens, and cost at the provider catalog's prices (an estimate; 0 when
+the catalog has no price). The figures are the run's total from Pi
+Durable's `pi.usage` (`usage_rows` in
 `packages/runtime/src/usage.ts`), so writing them again replaces the
 row instead of adding to it.
 
@@ -195,13 +198,13 @@ row instead of adding to it.
   day, per model, and the runs that spent most (`read_usage_overview`
   in `packages/db/src/usage.ts`).
 
-Not recorded: the spend of an attempt that crashed before its first
-second was stored.
+Not built: the spend of an attempt that crashed before its first
+second was stored is not recorded.
 
 ## The cost of a unit of work
 
-Built 2026-11-23. What one run, one step, one agent, one workflow or
-one factory cost, in three parts:
+What one run, one step, one agent, one workflow or one factory cost,
+in three parts:
 
 | Part          | Where the number comes from                                                                                                      |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -233,9 +236,7 @@ one factory cost, in three parts:
   run page works its cost out from the current price list each time.
   Costs and the metrics read `run_totals`, where each run's cost was
   stored when it ended.
-- **The Costs table** (rebuilt 2026-11-26 on `run_totals`; before it
-  was three tables added up from spans and audit events on every
-  load):
+- **The Costs table**, read from `run_totals`:
   `apps/web/src/lib/components/observability/costs-view.svelte`, on
   the shared [data table](ui.md#lists). One row per workflow, factory
   and agent: name, type, **Work** (its pieces of work), **Typical
@@ -274,13 +275,9 @@ already ended (see `run_totals` below).
 
 ## Metrics per piece of work
 
-Built 2026-11-26. Five metrics with one definition each, shown the
-same way for the tenant and for each workflow, agent and factory, with
-the change from the period before. They come from three talks on
-running agents as a factory (Warp's "The 2026 software factory infra
-stack", Tessl's "Harness engineering: the loops that make agents
-trustworthy" and IndyDevDan's "My super simple software factory"),
-which agree that cost is read per unit of outcome, over time, beside
+Five metrics with one definition each, shown the same way for the
+tenant and for each workflow, agent and factory, with the change from
+the period before. Cost is read per piece of work, over time, beside
 quality and human effort, never on its own.
 
 ### A piece of work
@@ -321,8 +318,7 @@ Over the pieces of work that **began** in the period (`WorkMetrics` in
   of work (`metric_change_minimum`): with fewer, one odd run moves
   every figure. The strip says so.
 - **Read them as a change from your own baseline**, not against a
-  target: Tessl's point (07:54 in that transcript). A typical cost
-  that jumps usually means something broke.
+  target. A typical cost that jumps usually means something broke.
 - **Medians, not averages:** one runaway run does not move the typical
   figure; it shows in "high".
 - **Where they show**
@@ -336,8 +332,8 @@ Over the pieces of work that **began** in the period (`WorkMetrics` in
 
 ### Comparing by version, model and task
 
-Added 2026-11-26. Under the five metrics on a workflow's, agent's and
-factory's page, the same metrics split one of three ways
+Under the five metrics on a workflow's, agent's and factory's page,
+the same metrics split one of three ways
 (`apps/web/src/lib/components/metrics/work-breakdown.svelte`,
 `read_work_breakdown` in `packages/db/src/totals/breakdown.ts`):
 
@@ -352,8 +348,8 @@ factory's page, the same metrics split one of three ways
   with when its first and latest work began. At most 20 rows
   (`work_group_limit`).
 - **"Before the first saved version":** work from before versions were
-  kept (2026-11-24), and a run that created the workflow it then ran,
-  which began before that workflow's first version was saved.
+  kept, and a run that created the workflow it then ran, which began
+  before that workflow's first version was saved.
 - **A version is of the one definition.** A workflow's version does
   not change when one of its agents is edited; that edit is a new
   version of the agent, on the agent's page.
@@ -412,8 +408,8 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   price list does not change past work; only its interventions are
   updated, since a rerun after a failure is counted on the run that
   failed.
-- **Runs from before 2026-11-26** were written by the first sweep, at
-  the prices set on that day.
+- **Runs from before the table existed** were written by its first
+  sweep, at the prices set on that day.
 - **Usage with no price when the run ended stays unpriced.** To price
   such runs after setting the price, delete their rows as the database
   owner (`DELETE FROM run_totals WHERE service_cost IS NULL`); the
@@ -434,10 +430,9 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
 
 ## Interventions
 
-Built 2026-11-24. How many times a person had to step in on a run,
-counted from the audit log (`interventions` in
-`packages/db/src/interventions.ts`). Only events a signed-in person
-caused (`source = 'user'`) count:
+How many times a person had to step in on a run, counted from the
+audit log (`interventions` in `packages/db/src/interventions.ts`).
+Only events a signed-in person caused (`source = 'user'`) count:
 
 | Part      | Events counted                                                                                                                     |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -453,11 +448,11 @@ A run's interventions are the three added up.
   messages in a factory room.
 - **`runs.resumes` is not used:** it also counts answers given by
   scripts, and says nothing of who answered.
-- **Limits:** the audit log exists since 2026-11-23 and reruns are
-  recorded since 2026-11-24, so earlier runs show none. An event that
-  could not be written (reported on the console) is not counted. A
-  failed run started again from an agent's or workflow's own page, or
-  described again in `/new`, is not linked to the run that failed.
+- **Limits:** runs from before the audit log recorded reruns show no
+  interventions. An event that could not be written (reported on the
+  console) is not counted. A failed run started again from an agent's
+  or workflow's own page, or described again in `/new`, is not linked
+  to the run that failed.
 - **Where it shows:** the run page's Details card ("Stepped in", with
   the parts) and the "Stepped in" metric per piece of work
   ([metrics per piece of work](#metrics-per-piece-of-work)), also per
@@ -471,9 +466,8 @@ A run's interventions are the three added up.
 
 ## Run traces
 
-Built 2026-11-23. A run can report success while its setup is broken;
-its trace shows each model turn and tool call, how long each took and
-what failed.
+A run can report success while its setup is broken; its trace shows
+each model turn and tool call, how long each took and what failed.
 
 ### What is stored
 
@@ -503,18 +497,17 @@ conversations (`read_spans`, `spans_of` in
 - **Which step:** `step_resume` (the run segment) and `step_position`.
   `conversation_kind` is `generation`, `step`, `factory_turn` (a
   factory member's step), `run` (a run without a workflow) or `other`.
-- **Columns** follow my-pi's pi-observability derived event columns:
-  `turn_index`, `tool_call_id`, `tool_name`, `parent_tool_call_id`,
-  `is_error`, `error_text`, `exit_code`, `duration_ms`, `stop_reason`,
-  token counts and `cost_usd`, plus `model` and `response_model`.
+- **Columns:** `turn_index`, `tool_call_id`, `tool_name`,
+  `parent_tool_call_id`, `is_error`, `error_text`, `exit_code`,
+  `duration_ms`, `stop_reason`, token counts and `cost_usd`, plus
+  `model` and `response_model`.
 - **Durations:** a turn's `durationMs`; a tool call's `durationMs`,
   else from the end of its turn to its result. Calls a tool made
   (nested calls, such as the shell from Code Mode) have a duration but
   no start: they are laid out one after another from the start of the
   call that made them, and the drawer says so.
-- **Redaction and size** (`packages/runtime/src/redact.ts`, ported
-  from my-pi's `src/redact.ts` and its summary limits): values of keys
-  like api key, authorization, bearer, client secret, cookie,
+- **Redaction and size** (`packages/runtime/src/redact.ts`): values of
+  keys like api key, authorization, bearer, client secret, cookie,
   password, secret and token (not token counts) become `[REDACTED]`,
   as do JWT-shaped strings and provider keys. Werker adds a credential
   after its label in text (`Authorization: Bearer x`, `api_key=x`).
@@ -525,9 +518,8 @@ conversations (`read_spans`, `spans_of` in
 
 ### What is shown
 
-Ported from my-pi's pi-observability package
-(`packages/pi-observability/src/web/src/lib`); a session there is a
-run here. Components are in
+The trace design comes from the pi-observability package in
+[my-pi](https://github.com/spences10/my-pi). Components are in
 `apps/web/src/lib/components/observability/`; the trace shapes are
 built from stored rows by `packages/rules/src/trace.ts`.
 
@@ -538,7 +530,7 @@ built from stored rows by `packages/rules/src/trace.ts`.
   one collapsible run in the trace. `?tab=trace&span=<id>` opens a
   span. While the Trace tab is open the trace is read again on each
   `run-trace` event and when the run stops (`refresh_trace` in
-  `run-view.svelte`). Seen working with a real run on 2026-11-24.
+  `run-view.svelte`).
 - **Observability** (`/observability`, needs `view:run`): Overview
   (tiles with model latency p50 and p95, cost and turns per day,
   slowest tools, recent runs), Runs (search, workflow or agent
@@ -548,27 +540,14 @@ built from stored rows by `packages/rules/src/trace.ts`.
   days, in the viewer's time zone.
 - Admin → Usage is unchanged.
 
-### Differences from my-pi
-
-- Data comes from `run_spans` for the signed-in tenant through remote
-  functions (`apps/web/src/lib/observability.remote.ts` →
-  `packages/core` → `packages/db`), not a local server and SQLite.
-- Left out, because Werker cannot feed them truthfully: the Events tab
-  and event drawer and the span drawer's Events section (Werker stores
-  spans, not lifecycle events; the run's events are on the Activity
-  tab), the context usage meter, the system prompt and working
-  directory on the Context tab, progress-update counts, and live
-  per-event streaming.
-- Ranges are 24 hours, 7, 30 and 90 days, not 24 hours, 7 days, 14
-  days and all retained.
-- A turn's tool time adds up top-level calls only; my-pi also adds the
-  nested calls inside them. Tool counts include nested calls in both.
-- A turn ends when its last tool call ends; there is no turn end
-  event.
-- The span drawer shows a tool's stored output; Tools tab rows open
-  their span.
-- Loading uses the app's await boundaries, not skeletons. Copy is in
-  `observability_copy` in `apps/web/src/lib/messaging.ts`.
+Data comes from `run_spans` for the signed-in tenant through remote
+functions (`apps/web/src/lib/observability.remote.ts` →
+`packages/core` → `packages/db`). Werker stores spans, not lifecycle
+events, so there is no Events tab; a run's events are on the Activity
+tab. A turn's tool time adds up top-level calls only; tool counts
+include nested calls. A turn ends when its last tool call ends. The
+span drawer shows a tool's stored output. Copy is in
+`observability_copy` in `apps/web/src/lib/messaging.ts`.
 
 ### Tested
 
@@ -585,11 +564,11 @@ built from stored rows by `packages/rules/src/trace.ts`.
   database: the run page's Trace tab, a failure's drawer opened from
   its link, Observability Overview, Tools and Costs, and saving prices
   (recorded as `instance.prices_changed`).
-- **Not seen:** a trace the worker wrote from a real run. Real run
-  files were not read, so whether Werker's own tools (Code Mode,
-  `finish_step`, the shell inside Code Mode) set `durationMs`, and
-  what Code Mode results carry in `details`, is not confirmed; the
-  fallbacks above cover a missing `durationMs`.
+- Seen on 2026-11-24 with a real run: the Trace tab following the run
+  as the worker wrote its spans (commits `311fcdf`, `825b2a6`).
+- Not confirmed: whether every Werker tool (Code Mode, `finish_step`,
+  the shell inside Code Mode) sets `durationMs`; the fallbacks above
+  cover a missing one.
 
 ### Not built
 
@@ -601,19 +580,19 @@ and trace retention.
 
 ## Scores
 
-Built 2026-11-24. A judge (`classify@1`) answers each of a tenant's
-questions about a sample of its finished runs, pass or fail with one
-of eight fixed reasons, and Observability → Scores shows each
-question's pass rate and failing runs; a run's page shows its
-verdicts. Judging cost is kept on the verdict, apart from the run's
-cost. [Scores](scores.md) has what the judge sees, the limits and what
-is not built (no automatic proposals, no replay).
+A judge (`classify@1`) answers each of a tenant's questions about a
+sample of its finished runs, pass or fail with one of eight fixed
+reasons, and Observability → Scores shows each question's pass rate
+and failing runs; a run's page shows its verdicts. Judging cost is
+kept on the verdict, apart from the run's cost. [Scores](scores.md)
+has what the judge sees, the limits and what is not built (no
+automatic proposals, no replay).
 
 ## Visitor analytics
 
-Built 2026-11-23, not yet seen on a hosted instance. How people use
-the app and the public site: page views, pages, referring sites,
-devices and browsers. Shown to instance admins in Admin → Analytics.
+How people use the app and the public site: page views, pages,
+referring sites, devices and browsers. Shown to instance admins in
+Admin → Analytics.
 
 The public site (`apps/site`) is static files on another origin, so it
 records nothing itself. Each page it shows posts its path and referrer
@@ -624,8 +603,7 @@ signed-out page view in the same table, under the same rules as below
 when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
 `Origin` header is all that is checked, so a script can post made-up
 views; the path must be a plain pathname of at most 300 characters.
-Added 2026-11-26; unit tested, not yet run between two deployed
-origins.
+Unit tested; not run between two deployed origins.
 
 ### What is recorded
 
@@ -719,6 +697,7 @@ of each).
   `WERKER_PG_TEST_PORT`): salt rotation, the app role cannot read or
   delete rows, the overview's counts, the 30-day window and the
   retention delete.
+- Not seen on a hosted instance.
 - By hand on 2026-11-23 under `vite dev` against a throwaway database:
   curl page loads were recorded with route, referrer host, device,
   browser and country; a bot, a `DNT` request, a prefetch and an asset
@@ -726,7 +705,7 @@ of each).
 
 ## Telemetry
 
-Planned.
+Not built. Planned:
 
 - Pi Durable emits OpenTelemetry spans and metrics
   (`pi.durable.phase.duration`, `pi.durable.tasks.active`) and reports

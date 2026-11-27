@@ -5,15 +5,14 @@ title: Werker documentation
 # Werker documentation
 
 Werker turns a description of work into agents and a workflow, and
-runs them. It works end to end at spike quality;
-[status and next steps](status.md) says what is built.
+runs them. [Status and next steps](status.md) says what is built.
 
 - [Getting started and commands](../README.md)
 - [Self-hosting](self-hosting.md)
 - [Status and next steps](status.md)
 - [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)
-- [UI direction and factory UX gaps](ui.md)
+- [UI design](ui.md)
 - [Logo and colours](brand.md)
 - [Connections, capabilities and tools](capabilities.md)
 - [Connections and integration onboarding](integrations.md)
@@ -37,5 +36,6 @@ runs them. It works end to end at spike quality;
 - [Connections package](../packages/connections/README.md)
 - [Core package](../packages/core/README.md)
 - [Runtime package](../packages/runtime/README.md)
-- [Spike: first runs](spike-first-run.md)
+- [Auth package](../packages/auth/README.md)
+- [UI package](../packages/ui/README.md)
 - [Agent guidance](../AGENTS.md)

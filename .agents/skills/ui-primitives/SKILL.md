@@ -10,10 +10,10 @@ description:
 
 # UI primitives
 
-Read [UI direction and factory UX gaps](../../../docs/ui.md) before
-changing a screen. Reusing primitives does not replace the app's
-composer-first interaction: keep configuration secondary, and do not
-mistake blank role presets for usable template onboarding.
+Read [UI design](../../../docs/ui.md) before changing a screen.
+Reusing primitives does not replace the app's composer-first
+interaction: keep configuration secondary, and do not mistake blank
+role presets for usable template onboarding.
 
 Werker's UI is built from shadcn-svelte primitives that are copied
 into the repo as owned code. shadcn-svelte is not a dependency, and

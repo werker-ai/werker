@@ -6,18 +6,17 @@ aliases:
 
 # Versions of agents, workflows and factories
 
-Built 2026-11-24, spike quality. Each time a saved agent, workflow,
-factory or factory role preset changes, Werker keeps a full copy of it
-as a numbered version, with who changed it, when and why. A person can
-read what each version changed and set the definition back to any
-earlier one.
+Each time a saved agent, workflow, factory or factory role preset
+changes, Werker keeps a full copy of it as a numbered version, with
+who changed it, when and why. A person can read what each version
+changed and set the definition back to any earlier one.
 
 The [audit log](observability.md#audit-log) records that an edit
 happened. A version holds what the definition was. The planned
 improvement loop
 ([workflow options](agents-workflows-factories.md#workflow-options))
-needs this to propose changes a person can review and undo; nothing
-proposes changes yet.
+needs versions to propose changes a person can review and undo;
+nothing proposes changes yet.
 
 ## What a version holds
 

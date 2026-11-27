@@ -13,7 +13,7 @@ The policy is `tools/checks/policy.ts`.
 
 - Every workspace must have a policy; a new package without one fails.
 - A workspace may depend on and import only the Werker workspaces its
-  policy lists (see the table in [Architecture](architecture.md)).
+  policy lists (the table is in [Architecture](architecture.md)).
 - Third-party packages with an owner may only be declared or imported
   by that owner: `pg` by `@werkerai/db`, `better-auth` by
   `@werkerai/auth`, `@earendil-works/pi-ai` and `@daytona/sdk` by

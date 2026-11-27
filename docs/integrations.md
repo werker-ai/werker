@@ -5,36 +5,29 @@ aliases: [integrations, provider keys, GitHub, MCP, notifications]
 
 # Connections and integration onboarding
 
-This work starts with what a newly installed Werker needs before a
-factory can do useful work: connect accounts, store credentials,
-expose usable tools, and recover when access expires. A connection
-list alone is not that flow.
+What a newly installed Werker needs before a factory can do useful
+work: connect accounts, store credentials, expose usable tools, and
+recover when access expires.
 
 ## Scope and status
 
 Connections cover model providers, GitHub and general apps, HTTP APIs
-and remote MCP servers.
+and remote MCP servers. They use direct keys and tokens, with named
+connections, connection checks, credential replacement and
+disconnection, and service connections usable from runs.
 
-They use direct keys and tokens. It extends the existing provider
-onboarding with named connections, connection checks, credential
-replacement and disconnection, and makes service connections usable
-from runs. It is spike quality; synthetic adapter tests are not proof
-of live account access.
-
-GitHub App installation, browser OAuth, a hosted app catalog such as
-Composio, connected CLI provisioning and automatic notification
-routing are separate follow-on work, not implemented by a token entry
-form. A generic API or MCP connection can provide access to an app
-without a built-in app adapter.
+Not built: GitHub App installation, browser OAuth, a hosted app
+catalog such as Composio, connected CLI provisioning and automatic
+notification routing. A generic API or MCP connection can provide
+access to an app without a built-in app adapter.
 
 ## Starting on a VPS
 
 [Self-hosting](self-hosting.md) creates the install's internal secrets
 and takes the first administrator through account setup. Connections
 belong to a tenant; they are not global provider environment
-variables. The existing `pnpm connect` command remains available for
-operator setup, but using the web app should not require a shell or
-`.env` edit.
+variables. `pnpm connect` is available for operator setup; the web app
+needs no shell or `.env` edit.
 
 **Admin → Connections** lists the tenant's connections, with a search
 and filters by category and status. The flow is:
@@ -58,7 +51,8 @@ and GitHub's MCP server as remote MCP). **HTTP API** and **Remote MCP
 server** take any other endpoint. Presets that need no credential
 (Context7, DeepWiki, Svelte, Cloudflare Docs) listed their tools
 through Werker's MCP client on 2026-11-17; the others were checked
-only for rejecting an invalid credential, not with a live account.
+only for rejecting an invalid credential, not with a live account
+([Tested](#tested)).
 
 A successful connection check only establishes the access it tested.
 It does not prove a model has credit, a GitHub token can push every
@@ -69,23 +63,30 @@ classification request and can incur provider usage.
 
 ### Models
 
-Keep Werker's implemented provider adapters and model discovery.
-Adding a new provider requires a working adapter, not merely another
-label in a select menu. Model keys stay on the server. Existing model
-selection and tenant model restrictions remain in use.
+Provider adapters: OpenAI, Anthropic, Google Gemini, OpenRouter,
+Mistral, Groq, xAI, Fireworks and TypeSafe. Only OpenAI and Fireworks
+have been used with a real key, and only those two report which models
+a key can use (`GET /models`). A custom endpoint changes where an
+adapter connects; it does not add a provider or a model catalogue, and
+a new provider needs a working adapter. Model keys stay on the server.
+Model selection and tenant model restrictions are in
+[capabilities](capabilities.md#whats-built).
+
+The first OpenAI or TypeSafe connection is also bound as the tenant's
+classifier (`classify@1`). Changing that binding later needs the
+operator CLI, because the binding screen is not built
+([capabilities](capabilities.md)).
 
 ### GitHub
 
-The direct connection uses a GitHub token. Repository names can limit
-its use; the token's own GitHub permissions remain the upper bound.
-API access covers repository metadata, Renovate PRs, commits and CI
+The connection uses a GitHub token. Repository names can limit its
+use; the token's own GitHub permissions remain the upper bound. API
+access covers repository metadata, Renovate PRs, commits and CI
 checks. Reading a PR does not imply permission to push a branch.
 
-A GitHub App would add an installation flow, repository selection and
-short-lived installation tokens. Werker would hold the App private key
-outside the sandbox and obtain tokens when needed. This is a future
-authentication method, not something the direct-token flow already
-does. It need not change the tools an agent uses.
+Planned: a GitHub App, with an installation flow, repository selection
+and short-lived installation tokens, the App private key held outside
+the sandbox. It need not change the tools an agent uses.
 
 ### HTTP APIs and MCP
 
@@ -115,21 +116,24 @@ Werker encrypts tenant credentials so that only a holder of the
 installation master key can open them. The web app seals a credential
 with the matching public key and cannot read it back; the worker holds
 the master key, so it runs **Test connection** and every other use of
-a stored credential. Retain that storage, worker-only decryption and
-tenant boundaries. Never return credentials from list, check or update
-responses. Replacing a key should not require showing the old one. A
-blank key on edit retains the existing credential, including when an
+a stored credential. List, check and update responses never return
+credentials, and replacing a key does not show the old one. A blank
+key on edit keeps the existing credential, including when an
 administrator changes its endpoint. Such an edit is saved first and
 then checked by the worker, because the web app cannot open the
 credential to check it beforehand; a failed check is reported and
 recorded on the connection. The form warns that the saved credential
-will be sent to the newly chosen endpoint.
+will be sent to the newly chosen endpoint. Which service holds which
+key is in
+[self-hosting](self-hosting.md#which-service-holds-which-secret).
+Instance-level sandbox keys are sealed the same way
+([sandboxes](sandboxes.md#whats-built-daytona-hosted)).
 
 Endpoint URLs are visible metadata, not secret storage. Do not paste
 passwords, tokens or secret webhook URLs into that field. The current
 HTTP connector supports credentials in headers, not secret URL paths.
 
-For sandbox Git operations, the intended path is a Git-aware gateway:
+Sandbox Git operations go through a Git-aware gateway:
 
 1. The worker grants a run access to a GitHub connection.
 2. The sandbox receives its run-scoped gateway credential.
@@ -143,16 +147,12 @@ For sandbox Git operations, the intended path is a Git-aware gateway:
    already dispatched upstream operation may still finish.
 
 An ordinary HTTPS forward proxy cannot inject authentication into an
-encrypted Git connection. Git smart HTTP needs an explicit endpoint,
-not just another allowed hostname. Redirects must not forward a
-credential to an unintended destination.
-
-An alternative is a credential helper that gives the sandbox a
-short-lived token. That is simpler, but sandbox code could obtain the
-token. Another approach for connected CLIs is a separately installed
-executable running as its own user, given a clean environment
-containing only its declared credentials. Neither that runner nor a
-Git credential helper is required by Werker's design.
+encrypted Git connection, so Git smart HTTP has its own endpoint.
+Redirects do not forward a credential to another destination. A
+credential helper handing the sandbox a short-lived token was not
+chosen, because sandbox code could obtain the token. The gateway is
+only on Docker with gVisor
+([sandboxes](sandboxes.md#network-and-key-references-the-gateway)).
 
 Keeping tokens outside a sandbox prevents direct token disclosure; it
 does not stop code in an authorized sandbox from using its granted
@@ -161,9 +161,8 @@ matter.
 
 ## Connection availability
 
-Connections are tenant-wide in this implementation. A task names the
-repository, account or destination it needs. Existing factory member
-tool restrictions still apply.
+Connections are tenant-wide. A task names the repository, account or
+destination it needs. Factory member tool restrictions still apply.
 
 The Code Mode tools are:
 
@@ -173,15 +172,13 @@ The Code Mode tools are:
 - `mcp_list_tools` and `mcp_call_tool`: discover and call remote
   tools.
 - `github_git`: Git gateway URL and authenticated command recipes for
-  clone, fetch and push. Requires an available gateway sandbox and
-  shell access; it does not install Git in the sandbox.
+  clone, fetch and push. Requires a gateway sandbox and shell access;
+  it does not install Git in the sandbox.
 
 Mutating requests are not marked replay-safe. Interrupted external
 actions still require reconciliation rather than an automatic retry.
 
-Per-factory connection assignment is an optional future permissions
-feature, not a prerequisite for connecting a service. It should not be
-presented as necessary merely because other products offer it.
+Per-factory connection assignment is not built.
 
 ## Notifications versus agent actions
 
@@ -199,51 +196,29 @@ experience. Generic API/MCP tools address the second; automatic
 notification routing remains planned. Dedicated WhatsApp or other
 channel onboarding remains separate from model-provider setup.
 
-## Dependency-update factory: remaining prerequisites
+## Dependency-update factory: what is missing
 
-The daily `update-deps` skill motivated this work. Its full procedure
-includes repo discovery and selection, one parallel job per selected
-repo, sequential dependency updates within that job, local checks,
-pushes, CI monitoring, repairs or reverts, and a grouped report.
-Connection onboarding addresses only part of what it requires:
+A daily dependency-update procedure (repo discovery, one parallel job
+per repo, local checks, pushes, CI monitoring, repairs or reverts, a
+grouped report) needs more than connections. Not built:
 
-- **Procedure setup:** there is no automatic import of a Pi
-  `SKILL.md`. Saved instructions can carry the procedure, but Pi's
-  question and background-worker tools need mapping to Werker's
-  decisions and job dispatch.
-- **Repository source:** choose between local checkouts and fresh
-  clones. A VPS cannot inspect checkouts on a developer's machine; a
-  clone cannot report that local checkout's dirty tree or branch.
-- **Development environment:** Git, Node, pnpm, browsers and any
-  services needed by each repo's checks. The default sandbox image is
-  not a prepared development workstation.
-- **Dynamic job dispatch:** create one isolated job per selected repo,
-  rather than requiring a fixed member for each repository.
-- **Workspace continuity:** a factory turn is a run; completing it
-  removes its sandbox. Unfinished checkouts need an explicit handoff
-  if work spans turns. A single run can keep its checkout throughout.
-- **Daily factory triggers:** existing schedules target saved agents
-  and workflows, not factory conversations. Repo selection should
-  still wait for the user's answer unless the user changes that rule.
-- **CI monitoring:** GitHub Actions and external check runs both need
-  handling, including absent checks, long waits and failed log access.
-  A connected GitHub API enables the requests, not a complete CI
-  watcher or durable waiting policy.
-- **Recovery:** record the repository, update group, base and pushed
-  SHAs, CI results, repair attempts and final disposition. Durable
-  model execution alone cannot determine whether a push completed just
-  before a crash.
-- **Overlap handling:** avoid two active update jobs for the same
-  repository, including manual reruns and paused daily runs.
-- **Shared knowledge:** maintain reviewed repo-specific lessons, not
-  only the last procedure a saved agent reported as equipment.
+- Importing a Pi `SKILL.md`. Saved instructions can carry the
+  procedure.
+- A choice between local checkouts and fresh clones. A VPS cannot
+  inspect checkouts on a developer's machine.
+- A prepared development environment (Git, Node, pnpm, browsers). The
+  default sandbox image is not one.
+- Dynamic job dispatch: one isolated job per selected repo.
+- Workspace continuity across turns: a factory turn is a run and
+  completing it removes its sandbox.
+- Daily triggers for factory conversations: schedules target saved
+  agents and workflows.
+- CI monitoring: a connected GitHub API enables the requests, not a
+  watcher or a durable waiting policy.
+- Recovery records of repository, base and pushed SHAs and CI results,
+  and avoiding two active jobs for one repository.
 
-Existing decisions and reports can cover the human selection and
-results in plain text. The original direct-to-main process need not be
-replaced with a PR-only process. Do not publish packages or perform
-real updates merely to validate connection onboarding.
-
-## Verification
+## Tested
 
 Focused tests cover private form fields and permissions, connection
 CRUD and stale-check handling against the PostgreSQL schema, tenant
@@ -251,8 +226,5 @@ isolation, HTTP/MCP transport behaviour and Git smart HTTP
 clone/fetch/push against a local fixture. They use synthetic
 credentials, not live accounts.
 
-Those checks do not establish that a real GitHub account, third-party
-MCP server or production sandbox image is configured correctly. Live
-account and sandbox verification remains part of installation
-acceptance; no repositories were updated or real messages sent by this
-implementation work.
+No real GitHub account, third-party MCP server or production sandbox
+image has been checked.

@@ -5,9 +5,8 @@ aliases: [tenants, rbac, roles, permissions, row-level security, rls]
 
 # Tenancy and access
 
-Mostly planned design; [what's built](#whats-built) lists the parts
-that work. The starting lists below are expected to grow as features
-need them.
+[What's built](#whats-built) lists the parts that work; the rest is
+planned design. The starting lists below will grow.
 
 ## Tenants
 
@@ -26,7 +25,7 @@ that another exists.
   - **Instance:** the operator's providers and sandboxes, shared with
     tenants. This is how the cloud with included AI works.
   - **Tenant:** the tenant's own providers and sandboxes. This is how
-    self-hosted and white-label customers bring their own.
+    self-hosted installs and "Hosted, their keys" bring their own.
 - Sandboxes are never shared between tenants.
 
 ### Nesting
@@ -112,8 +111,8 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   Someone in one tenant sees one name there.
 - **What an instance shares today:** sandboxes only. Admin → Sandboxes
   (instance admins) sets where every tenant's sandboxes run, including
-  the Daytona key. Model and service keys belong to one tenant each; a
-  key every tenant can use is not built.
+  the hosted providers' keys. Model and service keys belong to one
+  tenant each; a key every tenant can use is not built.
 - **A new tenant** is created only from the command line
   (`pnpm add-user`); the web app has no screen for it.
 - **Roles:** owner, admin, member and viewer, defined with Better

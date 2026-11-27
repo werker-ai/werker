@@ -20,7 +20,7 @@ Where agent code runs. Three adapters are built:
 operator's own host, and two that host the sandboxes:
 [Daytona](#whats-built-daytona-hosted) and
 [Docker Cloud Sandboxes](#whats-built-docker-cloud-sandboxes-hosted).
-The rest is planned design.
+Other adapters are planned ([Not built](#not-built)).
 
 ## Why sandbox
 
@@ -34,8 +34,8 @@ reach.
 
 A sandbox provider is a [connection](capabilities.md) with an adapter,
 like an AI provider. The operator chooses which adapters a server
-uses: hosted (Daytona, Docker Cloud Sandboxes, E2B) or local on the
-server (gVisor, microsandbox).
+uses: hosted (Daytona, Docker Cloud Sandboxes) or local on the server
+(gVisor).
 
 ## Every run gets its own sandbox
 
@@ -57,10 +57,10 @@ after it. Nothing a run generates executes in the worker process.
 - **Credentials:** keys never enter a sandbox. The sandbox gets a
   reference to a secret; a proxy outside the sandbox swaps the
   reference for the key on the outgoing call, only for the run's
-  tenant and capability.
+  tenant and capability
+  ([the gateway](#network-and-key-references-the-gateway)).
 - **A compromised step is not a compromised app:** whatever runs in
   the sandbox can be thrown away with it.
-
 - **Run state belongs to the tenant, not the sandbox.** Durable run
   state (steps, outputs, conversation history) lives in Werker's
   storage, owned by the run's tenant. A sandbox gets only what a step
@@ -93,12 +93,10 @@ Postgres rows are by row-level security.
   with nested virtualisation, can run microVMs.
 - Docker's local sandboxes (`sbx`) also need `/dev/kvm`
   ([install requirements](https://docs.docker.com/ai/sandboxes/install/)),
-  so they do not run on the cloud VM either. Only Docker's hosted
-  Cloud Sandboxes are built.
+  so they do not run on a VPS either. Only Docker's hosted Cloud
+  Sandboxes are built.
 
-## Checking a host
-
-Read-only:
+Checking a host (read-only):
 
 ```sh
 uname -m                 # architecture
@@ -108,98 +106,78 @@ docker info --format '{{range $k, $v := .Runtimes}}{{$k}} {{end}}'
 command -v runsc         # gVisor installed
 ```
 
-## Test hosts
+## What the built providers support
 
-Checked 2026-11-08:
+| Feature                      | Docker with gVisor                                                             | Daytona                                  | Docker Cloud Sandboxes                            |
+| ---------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------- |
+| Where sandboxes run          | The operator's Docker host (`ssh://user@host` or a forwarded `unix://` socket) | Daytona's cloud                          | Docker's cloud                                    |
+| Credential                   | None (SSH)                                                                     | Daytona API key                          | Docker ID and personal access token               |
+| Adapter                      | `docker-gvisor`                                                                | `daytona`                                | `docker-cloud`                                    |
+| Network `none`               | `--network none`                                                               | `networkBlockAll`                        | deny `**`                                         |
+| Network `gateway`            | Only the gateway, to the allowed sites                                         | Daytona's `domainAllowList`              | Allow rules; needs the account to deny by default |
+| Network `open`               | Refused                                                                        | Daytona's default                        | No policy: the account's applies                  |
+| Gateway, key references, Git | Yes                                                                            | No                                       | No                                                |
+| CPU and memory limits        | As set                                                                         | Rounded up to whole CPUs and GiB         | Smallest of five sizes that covers both           |
+| Process limit                | Yes                                                                            | Not applied                              | Not applied                                       |
+| "How many fit" sizing        | Yes, from the host                                                             | No host to size                          | No host to size                                   |
+| Previews                     | No                                                                             | Yes                                      | Yes                                               |
+| Stops on its own             | No                                                                             | No (`autoStopInterval: 0`)               | Session ends after 24 hours                       |
+| Cancelling a command         | Ends it                                                                        | Command ends when the sandbox is deleted | Kills its shell; started processes run on         |
 
-| Host                    | Arch    | KVM | Fits               |
-| ----------------------- | ------- | --- | ------------------ |
-| Hetzner cloud VM, 4 CPU | aarch64 | No  | Docker with gVisor |
-| Bare-metal PC, 16 CPU   | x86_64  | Yes | gVisor, microVMs   |
-
-Neither had `runsc` installed; both run Docker with cgroup v2.
-
-## gVisor on the cloud VM
-
-Installed 2026-11-09 with `scripts/install-gvisor.sh` (gVisor
-release-20261102.0, Docker 27, Ubuntu 24.04, arm64). Docker was
-reloaded, not restarted, and the containers already on the host kept
-running.
-
-| Check                         | Result                                          |
-| ----------------------------- | ----------------------------------------------- |
-| Kernel seen in the container  | `4.19.0-gvisor` (host `6.8.0`)                  |
-| Start and stop, `alpine`      | about 330 ms (runc: about 370 ms)               |
-| Node script, `node:22-alpine` | about 1 s including start                       |
-| `--network none`              | outbound request blocked                        |
-| Default network               | outbound request reached                        |
-| `--memory 64m`                | process killed (exit 137) past the cap          |
-| `--cpus 0.5`                  | CPU-bound script took 2.5 times as long         |
-| Host files                    | `/etc/docker` not visible in the container      |
-| `--pids-limit`                | 512 or lower: gVisor fails to start; 1024 works |
-
-`--pids-limit` counts gVisor's own host threads as well as the
-sandbox's processes, so under runsc it bounds host threads and needs a
-value of at least 1024 on this 4-CPU host.
+- A sandbox with no gateway gets no provider keys and no Git.
+  `github_git` is not offered, and a plan that needs `provider_api` or
+  Git waits with the reason `keys`.
+- With `open`, a plan's `web` need is met for any site. `open` is what
+  Admin picks when a hosted provider is chosen: their sandboxes hold
+  no keys and are not on the operator's network.
+- `open` is refused for a Docker host, by the settings check and a
+  table constraint: a container with an open network could reach that
+  host's network. The adapter treats it as `none`.
+- Every adapter names its sandbox `werker-run-<run id>`, labelled with
+  the run and tenant, created on the run's first command. A restarted
+  worker finds it by name and reuses it, starting it if stopped.
+- Files come out through `Sandbox.read_file`
+  ([files out](#files-out-of-the-sandbox)) and project files move in
+  pieces through the sandbox's shell, so no adapter needs its own
+  upload.
 
 ## What's built: Docker with gVisor
 
 - **Adapter** `docker-gvisor`
   (`packages/connections/src/sandbox/docker-gvisor/adapter.ts`):
-  drives the Docker CLI against the connection's base URL
-  (`ssh://user@host`, or a forwarded `unix://` socket). The child
+  drives the Docker CLI against the connection's base URL. The child
   process gets only `PATH`, `HOME`, `SSH_AUTH_SOCK` and `DOCKER_HOST`.
-- **One sandbox per run:** a container named `werker-run-<run id>`,
-  `--runtime=runsc`, working directory `/work`, created on the run's
-  first command. A restarted worker finds it by name and reuses it.
+- **One sandbox per run:** a container run with `--runtime=runsc`,
+  working directory `/work`.
 - **Cleanup:** the sandbox is deleted (retried three times) before the
   run is marked finished, so a worker that dies during cleanup leaves
-  the run to be resumed and cleaned up, not an orphan. Tested by
-  killing the worker as a run logged `done`: the next worker resumed
-  it without repeating the command and deleted the sandbox.
+  the run to be resumed and cleaned up, not an orphan.
 - **Settings** (Admin → Sandboxes, instance admins only; stored in
-  `instance_settings`): the sandbox host (`ssh://user@host`; none
-  means no sandboxes), the [images](#images) a sandbox can start from
-  (default `node:22-alpine`), CPUs, memory and processes per sandbox
-  (off unless set), most sandboxes at once, whether a waiting run's
-  sandbox is stopped (default on), and network (`none` by default, or
+  `instance_settings`): the sandbox host (none means no sandboxes),
+  the [images](#images) a sandbox can start from (default
+  `node:22-alpine`), CPUs, memory and processes per sandbox (off
+  unless set), most sandboxes at once, whether a waiting run's sandbox
+  is stopped (default on), and network (`none` by default, or
   `gateway` with allowed sites). Workers check the host's CPUs and
   memory (`docker info`) when the host changes and every 10 minutes;
   Admin shows them and how many sandboxes fit (host memory less 10%,
   divided by memory per sandbox). `docker --cpus` is a ceiling, not a
   reservation, so memory is what limits how many fit.
+- **`--pids-limit`** counts gVisor's own host threads as well as the
+  sandbox's processes, so under runsc it bounds host threads. On a
+  4-CPU host, 512 or lower fails to start; 1024 works.
 - **Tool:** `shell@1`, for every tenant when the instance has a
   sandbox host. Tenants bringing their own sandbox host is not built.
   Code Mode scripts call `tools.shell({ command })` and get
   `{ stdout, stderr, exit_code }`. It is not replay-safe: a command
   cut off by a crash is reported as interrupted, not run again.
-- **Timing over SSH** from a remote worker: about 3 s per Docker call
-  (a new SSH connection each time); through one kept-open connection,
-  create about 1.3 s, each command about 0.9 s. A worker on the
-  sandbox host avoids the network round trips.
+- **Over SSH** each Docker call opens a new connection (about 3 s). A
+  worker on the sandbox host avoids the round trips.
+- **Installing gVisor:** `scripts/install-gvisor.sh`. It reloads
+  Docker rather than restarting it, so containers already running keep
+  running.
 
 ## What's built: Daytona (hosted)
-
-Added 2026-11-23 and run on Daytona the same day with
-`pnpm eval:generation` (results file
-`generation-2026-11-23T19-25-24-672Z.json`, model `gpt-5.6-luna`),
-image `node:22-alpine`, network `none`, several runs at once:
-
-- 8 cases needed a shell. 6 passed: `poem-word-count`,
-  `team-salaries`, `tested-function`, `prime-squares-chart`,
-  `sales-bar-chart` and `cli-three-files`.
-- `word-frequency-pipeline` failed because the image has no Python.
-- `access-log-report` wrote its log in the sandbox but its step did
-  not list the file to keep. No file read failed.
-- Afterwards the Daytona account held no sandboxes: every one was
-  deleted.
-- An earlier run that day had two cases interrupted. The worker was
-  running under `node --watch` while its source files were being
-  saved, which restarts it; both cases passed in this run.
-
-Not run on Daytona yet: the allowed-sites network (every case that
-needs `web` was skipped), CPU and memory limits, and stopping and
-restarting the sandbox of a run that waits for input.
 
 - **Adapter** `daytona`
   (`packages/connections/src/sandbox/daytona.ts`) through
@@ -213,62 +191,31 @@ restarting the sandbox of a run that waits for input.
 - **The key** is sealed by the web app to the install's public key
   (`instance_settings.sandbox_key`, context
   `werker-secret:instance:sandbox-key`). Only a worker can open it,
-  and it is never shown again. Saving a key or changing the adapter
-  makes workers check again within 30 seconds; the check lists
-  sandboxes, so it passes only with a working key.
-- **One sandbox per run**, named `werker-run-<run id>` and labelled
-  with the run and tenant, created from the image setting on the run's
-  first command. A restarted worker finds it by name and starts it if
-  it was stopped.
-- **It never stops on its own** (`autoStopInterval: 0`), so a long
-  command is not cut off. The worker stops and deletes it and the
-  sweep removes leftovers. If every worker stays down, sandboxes keep
-  running, and costing, until deleted in Daytona.
+  and it is never shown again
+  ([sealing](integrations.md#credentials-and-sandbox-access)). Saving
+  a key or changing the adapter makes workers check again within 30
+  seconds; the check lists sandboxes, so it passes only with a working
+  key.
+- **Never stops on its own**, so a long command is not cut off. The
+  worker stops and deletes it and the [sweep](#sweep) removes
+  leftovers. If every worker stays down, sandboxes keep running, and
+  costing, until deleted in Daytona.
 - **Commands:** Daytona returns one output stream, so each command
   runs inside a wrapper that reports its exit code, stdout and stderr
   separately. Command and wrapper are sent as base64. A stopped run
-  stops waiting for its command; Daytona has no cancel, so the command
-  itself ends when the sandbox is deleted.
-- **Limits:** CPUs and memory round up to whole CPUs and whole GiB
-  (Daytona's units). The process limit is not applied. Empty limits
-  leave Daytona's defaults.
-- **Network:** `none` is Daytona's `networkBlockAll`. `gateway` with
-  allowed sites becomes Daytona's `domainAllowList` (`.example.com` is
-  sent as `example.com` and `*.example.com`); with no sites it blocks
-  everything. Daytona's
+  stops waiting for its command; Daytona has no cancel.
+- **Network:** `.example.com` is sent as `example.com` and
+  `*.example.com`; with no sites `gateway` blocks everything.
+  Daytona's
   [network limits](https://www.daytona.io/docs/en/network-limits/) say
   that on tiers 1 and 2 the organisation's own restrictions apply and
   a sandbox's setting cannot override them.
-- **No gateway, so no key references:** a Daytona sandbox cannot reach
-  the gateway. It gets no provider keys and no Git through the
-  gateway, `github_git` is not offered, and a plan that needs
-  `provider_api` or Git waits with the reason `keys`.
-- **Not built for Daytona:** choosing a region (the organisation's
-  default is used), a self-hosted Daytona address, Daytona's newer
-  `v2` API, and sizing "how many fit" (Daytona has no host to size).
 - **Image:** the wrapper needs `sh`, `base64`, `mktemp`, `head` and
   `tr`. The default `node:22-alpine` has them.
+- **Not built:** choosing a region (the organisation's default is
+  used), a self-hosted Daytona address, and Daytona's newer `v2` API.
 
 ## What's built: Docker Cloud Sandboxes (hosted)
-
-Added 2026-11-24 and run against Docker the same day: the adapter
-itself, driven by a script, on image `node:22-alpine` with network
-`none`. Not yet run through a worker or `pnpm eval:generation`.
-
-| Check                                            | Result                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------- |
-| First command, which creates the sandbox         | 6.4 s                                                           |
-| A later command                                  | about 0.5 s                                                     |
-| Exit code, stdout and stderr                     | reported separately                                             |
-| Network `none`                                   | `https://example.com` blocked                                   |
-| A command that leaves a process running          | returned in 1 s                                                 |
-| A 400-second command                             | completed (polled 177 times)                                    |
-| Reading a 9 MB file                              | same SHA-256 as in the sandbox                                  |
-| Reading a link out of `/work`, or a missing file | refused with the usual messages                                 |
-| 5 MB of output                                   | cut at 3 MB, with a note on stderr                              |
-| Stopping a command                               | rejected in 2 s; a `sleep` it had started kept running          |
-| Stop, then a command from a new worker           | 46 s (Docker took about 35 s to stop); files and processes kept |
-| Delete                                           | sandbox gone, none left on the account                          |
 
 - **Adapter** `docker-cloud`
   (`packages/connections/src/sandbox/docker-cloud/adapter.ts`): plain
@@ -280,33 +227,32 @@ itself, driven by a script, on image `node:22-alpine` with network
   then enter a Docker ID and a personal access token made with "Allow
   Cloud Sandboxes access". The two are sealed together as
   `<Docker ID>:<token>` in `instance_settings.sandbox_key`.
-- **A key belongs to one provider** (changed 2026-11-26): each
-  provider's sealed key is kept in `sandbox_provider_keys`, so
-  switching back to a provider needs no key typed again.
-  `instance_settings.sandbox_key` is always the key of the provider
-  chosen now, or null (`update_instance_settings` in the schema), so
-  one provider's key is never sent to another. The app role cannot
-  read `sandbox_provider_keys`. Remove key removes only the chosen
-  provider's. Before this, changing the provider deleted the key.
+- **A key belongs to one provider:** each provider's sealed key is
+  kept in `sandbox_provider_keys`, so switching back to a provider
+  needs no key typed again. `instance_settings.sandbox_key` is always
+  the key of the provider chosen now, or null
+  (`update_instance_settings` in the schema), so one provider's key is
+  never sent to another. The app role cannot read
+  `sandbox_provider_keys`. Remove key removes only the chosen
+  provider's.
 - **Signing in:** the worker exchanges the ID and token at
   `https://hub.docker.com/v2/auth/token` for an API token that lasts
   15 minutes, and renews it a minute before it ends. Each sandbox's
   own endpoint takes a second token that lasts 5 minutes, renewed the
   same way.
-- **One sandbox per run**, with display name `werker-run-<run id>`
-  (Docker refuses a second with the same name) and labels for the
-  install, run and tenant. A restarted worker finds it by that name.
+- **Names:** the display name is `werker-run-<run id>` (Docker refuses
+  a second with the same name), with labels for the install, run and
+  tenant.
 - **Sizes:** Docker accepts five sizes only: 1 CPU with 2 GB, 2 with
   4, 4 with 8, 8 with 16 and 16 with 32. The CPU and memory limits
   pick the smallest that covers both; no limits means the smallest.
-  The process limit is not applied. Admin offers the five sizes
-  instead of free numbers.
+  Admin offers the five sizes instead of free numbers.
 - **The 24-hour limit:** Docker ends a sandbox's session 24 hours
   after it starts; a longer timeout is refused. Sandboxes are created
   to stop then, not be deleted. A stopped sandbox keeps its files and
   memory, is not charged, and Docker starts it again on its next
-  command (2 s). A single command still running at the 24-hour mark is
-  not tested.
+  command. A single command still running at the 24-hour mark is not
+  tested.
 - **Commands** are started as a process and their output polled until
   they exit: after 0.1 s, then half as often each time, up to every 2
   s. One request held open for the whole command failed on a
@@ -314,16 +260,14 @@ itself, driven by a script, on image `node:22-alpine` with network
   its output to files and prints them at the end: with a process left
   running in the background Docker otherwise reports
   `process output subscriber was disconnected` after 30 s.
-- **Output:** at most 3 MB each of stdout and stderr per command.
-  Docker marked 12 MB of output incomplete.
-- **Stopping a command** kills its shell. A process that the command
-  started keeps running until the sandbox is deleted.
+- **Output:** at most 3 MB each of stdout and stderr per command, cut
+  with a note on stderr.
 - **Files** are checked in the sandbox (a regular file under `/work`,
   within the size limit), then read through Docker's files API as
   bytes.
-- **Network:** `none`, or `gateway` with no sites, denies `**`, which
-  blocked every request tried. `mode: denyAll` alone did not: a new
-  Docker account allows `**`, and deny rules are what beat it.
+- **Network:** `mode: denyAll` alone does not block anything: a new
+  Docker account allows `**`, and deny rules are what beat it. So
+  `none`, or `gateway` with no sites, denies `**`.
 - **Allowed sites are not usable on a new account.** With the account
   allowing `**`, a sandbox that allowed only `example.com` still
   reached `registry.npmjs.org` and `1.1.1.1`. So with sites set the
@@ -331,29 +275,22 @@ itself, driven by a script, on image `node:22-alpine` with network
   the fix when it allows `**`: run `sbx --cloud policy init deny-all`
   for the account
   ([network policy](https://docs.docker.com/ai/sandboxes/cloud/network-policy/)).
-  Not run with the account denying by default. `.example.com` is sent
-  as `example.com` and `**.example.com`; as deny rules those matched a
-  site and its subdomains.
-- **No gateway, so no key references:** as on Daytona, sandboxes get
-  no provider keys and no Git, and a plan that needs them waits with
-  the reason `keys`.
-- **Published ports** (added 2026-11-27): `Sandbox.preview` publishes
-  a port (`POST /v1/sandboxes/<id>/ports`) and returns Docker's
-  address for it ([preview addresses](#preview-addresses)).
-- **Not built for Docker cloud:** private images, choosing a region,
-  Docker's volumes and snapshots, and Docker's local `sbx` sandboxes.
+  `.example.com` is sent as `example.com` and `**.example.com`.
+- **Published ports:** `Sandbox.preview` publishes a port
+  (`POST /v1/sandboxes/<id>/ports`) and returns Docker's address for
+  it ([preview addresses](#preview-addresses)).
 - **Account limits** (from Docker's
   [limits page](https://docs.docker.com/ai/sandboxes-api/limits/), not
   tested): 10 sandboxes running at once and 50 stored, stopped ones
   included.
+- **Not built:** private images, choosing a region, Docker's volumes
+  and snapshots, and Docker's local `sbx` sandboxes.
 
 ## Images
 
-Added 2026-11-26. A sandbox starts from one image, which decides what
-is installed in it. Before this, every sandbox started from the one
-image in Admin → Sandboxes and nothing said what that image had: a
-plan that needed Python ran on `node:22-alpine` and its step failed,
-or fell back to Node when the agent thought to.
+A sandbox starts from one image, which decides what is installed in
+it. Each image is probed so that plans can pick one that has what the
+work needs.
 
 - **A list, with a default** (Admin → Sandboxes → Images; table
   `sandbox_images`): an instance admin lists image references. One is
@@ -369,10 +306,7 @@ or fell back to Node when the agent thought to.
   noticed: press Probe again. A probe does not count towards
   "Sandboxes at once". A hosted provider's images are not probed until
   its key is saved. The settings and key are read again for every
-  image, so a change of provider or key needs no worker restart
-  (tested 2026-11-26: Docker cloud to Daytona and back, all three
-  images probed on each within a minute, the same worker process
-  throughout).
+  image, so a change of provider or key needs no worker restart.
 - **What a probe looks for** (`probe-script.ts`, fixed lists): the
   system from `/etc/os-release`; 11 languages with their version; 9
   package managers; 23 command-line tools; 16 Python modules by import
@@ -383,12 +317,9 @@ or fell back to Node when the agent thought to.
   are missing and, with Python, which of numpy, pandas and matplotlib.
   Nothing missing is named anywhere else in the line.
 - **Changing provider** probes every image again there. Until an
-  image's probe has finished it is not offered to plans, so work
-  planned in that minute picks from the images already probed
-  (`continuumio/anaconda3:latest` took 60 s to probe on Daytona).
+  image's probe has finished it is not offered to plans.
 - **A failed probe** is shown in Admin with its reason, and the image
-  is not offered to plans. `jupyter/scipy-notebook:latest` failed on
-  Docker cloud: it runs as a user that cannot create `/work`.
+  is not offered to plans.
 - **Planning picks**: the generator's brief lists the default and
   every probed image with its line (`images_brief` in
   `packages/rules/src/sandbox-images.ts`). `define_workflow` takes
@@ -414,12 +345,9 @@ or fell back to Node when the agent thought to.
 - **Probe sandboxes** are labelled with a tenant ID no tenant has. The
   [sweep](#sweep) leaves one while a probe is running and removes one
   a lost worker left behind.
-- **A larger image starts more slowly.** On Docker cloud the first
-  command of a run on `continuumio/anaconda3:latest` took 67.9 s the
-  first time the image was used and 7.2 s in the next run; on
-  `node:22-alpine` it was measured at 6.4 s (above).
-- **Checked** with `pnpm eval:images`
-  ([generation check](generation-check.md#sandbox-image-check)).
+- **A larger image starts more slowly.** On Docker Cloud Sandboxes the
+  first command of a run on `continuumio/anaconda3:latest` took 67.9 s
+  the first time the image was used and 7.2 s in the next run.
 
 Not built: choosing an image by hand on an agent, workflow or member
 (only planning picks one); an image per step (one run has one
@@ -427,28 +355,14 @@ sandbox); private images; building an image from a list of packages;
 copying a member's image into a factory starter or a restored version
 (both fall back to the default).
 
-## Network settings
-
-`instance_settings.sandbox_network`, set in Admin → Sandboxes:
-
-| Setting   | Docker with gVisor                     | Daytona                     | Docker cloud                                      |
-| --------- | -------------------------------------- | --------------------------- | ------------------------------------------------- |
-| `none`    | `--network none`                       | `networkBlockAll`           | deny `**`                                         |
-| `gateway` | only the gateway, to the allowed sites | Daytona's `domainAllowList` | allow rules; needs the account to deny by default |
-| `open`    | refused                                | Daytona's own default       | no policy: the account's applies                  |
-
-- `open` (added 2026-11-24) is what Admin picks when a hosted provider
-  is chosen: both providers allow every site by default, and their
-  sandboxes hold no keys and are not on the operator's network.
-- `open` is refused for a Docker host, by the settings check and a
-  table constraint: a container with an open network could reach that
-  host's network. The adapter treats it as `none`.
-- With `open`, a plan's `web` need is met for any site; `provider_api`
-  and Git still wait with the reason `keys`.
-- Not run against either provider with `open` yet.
+The image check is `pnpm eval:images`
+([generation check](generation-check.md#sandbox-image-check)).
 
 ## Network and key references: the gateway
 
+`instance_settings.sandbox_network` (`none`, `gateway` or `open`) is
+set in Admin → Sandboxes; what each value does per provider is in the
+[table above](#what-the-built-providers-support). The gateway is
 Docker with gVisor only.
 
 With `sandbox_network = gateway`:
@@ -482,37 +396,26 @@ With `sandbox_network = gateway`:
 - Changing the allowlist replaces the gateway, which drops the grants
   of runs in progress.
 
-Tested on the cloud VM with `registry.npmjs.org` allowed:
-`npm view left-pad version` worked, `https://example.com` was blocked,
-a request through a key reference got 200 from OpenAI's API, a wrong
-token got 403, and no key was in the sandbox's environment.
-
 ## Preview addresses
 
-Added 2026-11-27, for
-[seeing a project running](projects.md#seeing-a-project-running).
+For [seeing a project running](projects.md#seeing-a-project-running).
 `SandboxAdapter.previews` says whether an adapter can give a sandbox's
 port an address of the provider's own, and
 `Sandbox.preview(port, seconds)` returns it
-(`packages/connections/src/sandbox/types.ts`).
+(`packages/connections/src/sandbox/types.ts`). Which adapters can is
+in the [table above](#what-the-built-providers-support).
 
-| Adapter            | `previews` | The address                                                              |
-| ------------------ | ---------- | ------------------------------------------------------------------------ |
-| Docker cloud       | yes        | A published port: `https://<port>-<id>.sbx.sandboxes-cloud.docker.com`   |
-| Daytona            | yes        | The SDK's `getSignedPreviewUrl`: the token is in the address and expires |
-| Docker with gVisor | no         | None. `preview` throws                                                   |
-
-- **Docker cloud** (`docker-cloud/ports.ts`): Docker's
+- **Docker Cloud Sandboxes** (`docker-cloud/ports.ts`): a published
+  port, `https://<port>-<id>.sbx.sandboxes-cloud.docker.com`. Docker's
   [guide](https://docs.docker.com/ai/sandboxes-api/cookbook/expose-a-port-from-a-cloud-sandbox/)
   says the address is for HTTP, is not guarded by Docker's sign-in,
   and lasts until the sandbox is deleted. A port published twice gives
-  the address it has. Run against Docker: a Node server on port 8080
-  answered at the address 200, and the address returned 404 after the
-  sandbox was deleted.
-- **Daytona:** written from the installed SDK's types (`@daytona/sdk`
-  2.1.0, `Sandbox.getSignedPreviewUrl`). Not run against Daytona.
-- **Docker with gVisor: not available.** A container there has no
-  network, or only the gateway's internal one. Giving a port an
+  the address it has.
+- **Daytona:** the SDK's `getSignedPreviewUrl`. The token is in the
+  address and expires. Written from the SDK's types; not run against
+  Daytona.
+- **Docker with gVisor:** none; `preview` throws. A container there
+  has no network, or only the gateway's internal one. Giving a port an
   address would mean publishing it on the operator's Docker host (an
   address Werker does not know, with no certificate, on the host's own
   network), or passing the site through Werker's own address, where
@@ -526,15 +429,13 @@ On start and every 10 minutes, a worker lists sandboxes on the
 instance's sandbox host, Daytona account or Docker account and removes
 those whose run is finished or gone, with their grants. A run waiting
 for input (`needs_input`) keeps its sandbox: its files are the work so
-far. Tested by planting a sandbox labelled with a finished run.
+far.
 
 A [project preview](projects.md#seeing-a-project-running)'s sandbox is
 labelled with the preview's ID where a run's has its run's. The sweep
 keeps it while the preview is waiting, starting or running, and
 removes it once the preview has ended (`sweep_sandboxes` in
-`packages/runtime/src/sandbox/host.ts`). Tested 2026-11-27 on Docker
-cloud: a worker restarted while a preview ran left its sandbox, and a
-sandbox whose preview row was marked ended was removed.
+`packages/runtime/src/sandbox/host.ts`).
 
 ## Files out of the sandbox
 
@@ -549,63 +450,120 @@ is an argument to the script, never part of it.
 its sandbox, inspect the result, and ask the agent for changes without
 deploying the generated app.
 
-What is built instead (2026-11-27) is narrower:
+What is built instead is narrower:
 [seeing a project running](projects.md#seeing-a-project-running)
 starts a saved version of a project in a sandbox of its own, on a
 hosted provider's address. It is not the run's sandbox, has no live
 reload from an agent's edits, and does not work on Docker with gVisor.
 
-### User experience
+The plan:
 
-An agent starts a dev server while working on an app. Werker offers a
-**Preview** action on the run. The user opens it, tries the app, and
-feeds changes back into the same run. Changes can appear through the
-dev server's live reload rather than requiring another deployment.
-
-The intended connection is:
-
-**Browser → authenticated preview gateway → run sandbox's dev server**
-
-Werker would manage the connection. SSH forwarding is one possible
-transport when the sandbox host is remote, not a requirement for the
-user to run SSH themselves. Avoid per-preview DNS setup or exposing a
-dev-server port directly to the internet.
-
-### Access and isolation
-
-- A preview belongs to a run and its tenant. Opening it must check
+- An agent starts a dev server while working on an app. Werker offers
+  a **Preview** action on the run, and changes can appear through the
+  dev server's live reload.
+- The connection would be: browser, then an authenticated preview
+  gateway, then the run sandbox's dev server. Werker manages it; SSH
+  forwarding is one possible transport, not something the user runs.
+- A preview belongs to a run and its tenant, and opening it checks
   access to that run; an unguessable URL alone is not authorization.
-- Generated apps are untrusted. Serve previews on a separate browser
-  origin, without Werker session cookies or provider credentials.
-- Forward HTTP and WebSockets so interactive apps and hot reload work.
-- Forward only the registered dev-server endpoint for that sandbox,
-  not arbitrary worker, host or internal-network addresses.
-- This is browser access into a sandbox, distinct from the existing
-  gateway's outbound networking and credential injection.
+- Generated apps are untrusted, so previews are served on a separate
+  browser origin, without Werker session cookies or provider
+  credentials.
+- HTTP and WebSockets are forwarded, only to the registered dev-server
+  endpoint of that sandbox, never to arbitrary worker, host or
+  internal-network addresses.
+- It needs an explicit lifetime that works with pause, completion and
+  cleanup (the `needs_input` state keeps sandbox files, but waiting
+  sandboxes can be stopped). A stopped or expired preview should say
+  what happened rather than leave a broken link.
 
-### Lifetime
-
-Keep the dev server and sandbox available while the user reviews the
-result. The existing `needs_input` state retains sandbox files, but
-waiting sandboxes can be stopped; finished runs are cleaned up.
-Preview review therefore needs an explicit lifetime that works with
-pause, completion and cleanup. A stopped or expired preview should
-explain what happened rather than leave a broken link.
-
-### Decisions still open
-
-How agents register a server and its readiness; how preview access is
-authenticated on its separate origin; how routing works for local,
-self-hosted and hosted installations; and when review ends so its
-resources can be released. SSH is an option, not a selected deployment
-architecture.
-
-The feature should be verified with a real sandbox dev server: opening
-it from a run, live reload after an agent's edit, access denial for
-another tenant, and cleanup when review ends.
+Open: how agents register a server and its readiness; how access is
+authenticated on the separate origin; how routing works for local,
+self-hosted and hosted installs; and when review ends.
 
 ## Not built
 
 Other adapters (microsandbox, E2B, Docker's local `sbx`), installing
 microsandbox, per-tenant allowlists, and recording gateway requests in
 the audit log.
+
+## Tested
+
+Hosts checked 2026-11-08: a Hetzner cloud VM (4 CPU, aarch64, no KVM)
+fits Docker with gVisor; a bare-metal PC (16 CPU, x86_64, KVM) fits
+gVisor and microVMs. Neither had `runsc` installed; both ran Docker
+with cgroup v2.
+
+**Docker with gVisor**, on the cloud VM, 2026-11-09 (gVisor
+release-20261102.0, Docker 27, Ubuntu 24.04, arm64):
+
+| Check                         | Result                                          |
+| ----------------------------- | ----------------------------------------------- |
+| Kernel seen in the container  | `4.19.0-gvisor` (host `6.8.0`)                  |
+| Start and stop, `alpine`      | about 330 ms (runc: about 370 ms)               |
+| Node script, `node:22-alpine` | about 1 s including start                       |
+| `--network none`              | outbound request blocked                        |
+| Default network               | outbound request reached                        |
+| `--memory 64m`                | process killed (exit 137) past the cap          |
+| `--cpus 0.5`                  | CPU-bound script took 2.5 times as long         |
+| Host files                    | `/etc/docker` not visible in the container      |
+| `--pids-limit`                | 512 or lower: gVisor fails to start; 1024 works |
+
+- Killing the worker as a run logged `done`: the next worker resumed
+  it without repeating the command and deleted the sandbox.
+- Over SSH from a remote worker, through one kept-open connection:
+  create about 1.3 s, each command about 0.9 s.
+- Gateway, with `registry.npmjs.org` allowed:
+  `npm view left-pad version` worked, `https://example.com` was
+  blocked, a request through a key reference got 200 from OpenAI's
+  API, a wrong token got 403, and no key was in the sandbox's
+  environment.
+
+**Daytona**, 2026-11-23, through a worker with `pnpm eval:generation`
+(model `gpt-5.6-luna`), image `node:22-alpine`, network `none`:
+
+- Of 8 cases that needed a shell, 6 passed. `word-frequency-pipeline`
+  failed because the image has no Python. `access-log-report` wrote
+  its log but its step did not list the file to keep.
+- Afterwards the account held no sandboxes.
+- The images check passed 7 of 7 on 2026-11-26
+  ([generation check](generation-check.md#sandbox-image-check)).
+- Not run: the allowed-sites network, CPU and memory limits, stopping
+  and restarting the sandbox of a run that waits for input, and
+  network `open`.
+
+**Docker Cloud Sandboxes**, 2026-11-24, the adapter driven by a script
+on `node:22-alpine` with network `none`. It also ran through a worker
+with the images check on 2026-11-26
+([generation check](generation-check.md#sandbox-image-check)).
+
+| Check                                            | Result                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| First command, which creates the sandbox         | 6.4 s                                                           |
+| A later command                                  | about 0.5 s                                                     |
+| Exit code, stdout and stderr                     | reported separately                                             |
+| Network `none`                                   | `https://example.com` blocked                                   |
+| A command that leaves a process running          | returned in 1 s                                                 |
+| A 400-second command                             | completed (polled 177 times)                                    |
+| Reading a 9 MB file                              | same SHA-256 as in the sandbox                                  |
+| Reading a link out of `/work`, or a missing file | refused with the usual messages                                 |
+| 5 MB of output                                   | cut at 3 MB, with a note on stderr                              |
+| Stopping a command                               | rejected in 2 s; a `sleep` it had started kept running          |
+| Stop, then a command from a new worker           | 46 s (Docker took about 35 s to stop); files and processes kept |
+| Delete                                           | sandbox gone, none left on the account                          |
+
+- Previews, 2026-11-27: a Node server on port 8080 answered at its
+  address with 200, and the address returned 404 after the sandbox was
+  deleted.
+- Sweep, 2026-11-27: a worker restarted while a preview ran left its
+  sandbox, and a sandbox whose preview row was marked ended was
+  removed. A sandbox planted with a finished run's label was removed
+  in an earlier test.
+- Images, 2026-11-26: Docker Cloud to Daytona and back, all three
+  images probed on each within a minute, the same worker process
+  throughout. `continuumio/anaconda3:latest` took 60 s to probe on
+  Daytona; `jupyter/scipy-notebook:latest` failed to probe on Docker
+  Cloud Sandboxes because it runs as a user that cannot create
+  `/work`.
+- Not run: allowed sites with the account denying by default, and
+  network `open` with either hosted provider.

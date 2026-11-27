@@ -5,15 +5,15 @@ aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 
 # Database, queue and live updates
 
-Mostly built; see the [spike notes](spike-first-run.md) for what was
-tested.
+How runs are queued, claimed, resumed and followed live. Built; what
+was run is listed under [Tested](#tested).
 
 ## Postgres, multi-tenant
 
 - Werker uses Postgres, not SQLite.
 - Every offering is multi-tenant: a self-hosted instance can serve one
   user, one team or several tenants, the same as the
-  [hosted white-label](hosting-plan.md) offering.
+  [hosted offerings](hosting-plan.md#offerings).
 - Postgres provides the two things below that SQLite does not:
   row-locking for a shared queue and LISTEN/NOTIFY for pub/sub.
 
@@ -46,6 +46,26 @@ RETURNING id;
 - `pg_try_advisory_lock` can limit a queue to a single worker when
   that is wanted, for example while debugging. The lock is released
   when the holder's connection drops.
+
+## Durable runs
+
+Each run has its own Pi Durable storage, a SQLite file at
+`data/runs/<run id>.sqlite` (ignored by Git). A workflow is one
+durable task (`werker.workflow` in
+`packages/runtime/src/workflow.ts`): each step is an agent in a child
+conversation the task owns, earlier steps' outputs are added to the
+next step's prompt, and the checkpoint holds the step index, the
+outputs so far and the current step's conversation ID. A run's lease
+is 30 seconds; when a worker dies, another claims the run again (the
+attempt number goes up) and the run resumes from its storage.
+
+Model keys are stored sealed in `secrets` (see
+[integrations](integrations.md)). The worker holds only
+`WERKER_SECRET_KEY`, opens a run's key when the run starts and passes
+it to pi-ai, whose environment lookup is off. A model the connection's
+adapter does not list is refused when the run is queued.
+
+Pi Durable 1.5.0 removed `viewState()`; `watch()` replaces it.
 
 ## Running several runs at once
 
@@ -189,6 +209,36 @@ Limits:
   every handler is woken as if everything changed.
 - Waiting streams also wake on a fallback timeout and re-read, in case
   a notification never arrived.
+
+## Tested
+
+- **Crash and resume (2026-11-08):** `kill -9` after a run's first
+  tool result, then a restart once the lease expired: the run was
+  claimed again (attempt 2), the finished step came back from storage
+  without a new model call, and the remaining steps ran.
+- **Workflow resume:** a three-step workflow completed with each step
+  using earlier outputs. After `kill -9` once step 2 had started, step
+  1 did not run again, step 2 resumed in its existing conversation
+  (same request ID) and step 3 ran. A failed step ends the workflow
+  `failed` with the outputs so far.
+- **Generation resume:** `kill -9` during generation: the run was
+  claimed again and generation resumed in the same conversation.
+- **Row-level security:** no tenant set returns no rows; one tenant
+  cannot read another's connection; inserting a row for another tenant
+  is refused (`pnpm db:rls-check`).
+- **Live run view:** against the production build, every step event,
+  each step's output and the final status arrived in order; another
+  tenant gets 404 for the run.
+- **Concurrency caps:** see [above](#running-several-runs-at-once).
+
+## Not built
+
+- Runs cannot move between worker machines: durable state is a local
+  SQLite file, so a worker on another machine that claims an expired
+  run does not have its history.
+- The web app and worker stop when the database restarts instead of
+  reconnecting.
+- HTTP/2 for the six-connection limit is left to a reverse proxy.
 
 ## Compared with SQLite and polling
 

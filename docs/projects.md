@@ -5,14 +5,13 @@ aliases: [project, filesystem, files between runs, project store]
 
 # Projects
 
-Built 2026-11-27 at spike quality. A project is the folder of files a
-workflow, agent or factory keeps between runs. A run starts with its
-project's files in `/work` and saves `/work` back when a step
-finishes. Every file Werker keeps is a file of a project: the files a
-step names in its result are recorded as files of the version that
-step saved (`step_files`), not copied.
+A project is the folder of files a workflow, agent or factory keeps
+between runs. A run starts with its project's files in `/work` and
+saves `/work` back when a step finishes. Every file Werker keeps is a
+file of a project: the files a step names in its result are recorded
+as files of the version that step saved (`step_files`), not copied.
 
-How far it has been run is under [Tested](#tested).
+What has been run is under [Tested](#tested).
 
 ## Which project a run uses
 
@@ -36,8 +35,8 @@ belongs to none of them has a project of its own (`projects.run_id`),
 named after what it was asked.
 
 A project mentioned with `@` on `/new`
-([ui](ui.md#-mentions-and--commands-2026-11-27)) is checked against
-the tenant when the run is queued and kept as `runs.project_id`; the
+([ui](ui.md#mentions-and-commands-on-new)) is checked against the
+tenant when the run is queued and kept as `runs.project_id`; the
 planner is told to plan the work as a change to it. The run loads it
 into `/work` and saves back to it as its next version, and later runs
 of the agent or workflow that run saved go back to it, ahead of a
@@ -128,11 +127,10 @@ file shown as text, a version picker, Download zip and Run it
 
 ## Seeing a project running
 
-Built 2026-11-27 at spike quality. Run it, in the drawer, starts the
-version being browsed in a sandbox of its own and shows a link to the
-running site. The site runs in the sandbox and is served from the
-sandbox provider's address, not from Werker. What was run is under
-[Tested](#tested).
+Run it, in the drawer, starts the version being browsed in a sandbox
+of its own and shows a link to the running site. The site runs in the
+sandbox and is served from the sandbox provider's address, not from
+Werker. What was run is under [Tested](#tested).
 
 ### What the person sees
 
@@ -236,14 +234,10 @@ Sandboxes.
 
 ### Which providers
 
-`SandboxAdapter.previews` says whether an adapter can give a port an
-address ([sandboxes](sandboxes.md#preview-addresses)).
-
-| Adapter                | Preview                                        |
-| ---------------------- | ---------------------------------------------- |
-| Docker Cloud Sandboxes | Yes: Docker's published port                   |
-| Daytona                | Yes: Daytona's signed preview address          |
-| Docker with gVisor     | No. Run it is disabled and the drawer says why |
+Docker Cloud Sandboxes and Daytona can give a port an address; Docker
+with gVisor cannot, so there Run it is disabled and the drawer says
+why. Which adapter does what is in
+[sandboxes](sandboxes.md#preview-addresses).
 
 ### When it stops
 
@@ -306,8 +300,9 @@ The previewed site is code an agent wrote.
 
 ## Not built
 
-- Several projects for one factory, or choosing a project when
-  starting a run. A factory has one.
+- Several projects for one factory. A factory has one. A run on `/new`
+  can name one project with `@`
+  ([which project a run uses](#which-project-a-run-uses)).
 - For previews: a preview on Docker with gVisor; an idle timeout;
   extending a preview's time; opening a preview from a run's page; a
   list of running previews; preview time on a cost page; pnpm, yarn or
@@ -346,8 +341,8 @@ The previewed site is code an agent wrote.
   - Stop: the row was `stopped` 2 to 4 s later and the address
     returned 404;
   - a start command that exits: failed with the Node error it printed;
-  - `signup-chart-maker` (a Python script, a CSV and a PNG): failed at
-    once with "Nothing here can be started", no sandbox;
+  - a project of a Python script, a CSV and a PNG: failed at once with
+    "Nothing here can be started", no sandbox;
   - a worker restarted while a preview ran: its sweep left the
     sandbox, and the preview was expired by that worker when its time
     was set to the past;

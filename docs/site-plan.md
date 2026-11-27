@@ -7,8 +7,8 @@ aliases:
 # Public site
 
 The landing page, the pages about Werker and the blog are a separate
-app, `apps/site`, built 2026-11-26. It is planned at `werker.cloud`,
-with the app (`apps/web`) at `app.werker.cloud`. Neither is deployed.
+app, `apps/site`, It is planned at `werker.cloud`, with the app
+(`apps/web`) at `app.werker.cloud`. Neither is deployed.
 
 ## Why two apps
 
@@ -127,9 +127,10 @@ development.
 - Deployment: nothing serves `apps/site/build/` yet. The web server
   must answer `/pricing` with `pricing.html`, and serve `.md` files as
   `text/markdown`.
-- A link to the source: the repository is not public.
+- A link to the source repository.
 - A theme switch: the site follows the system setting.
-- The landing page names the offerings "Hosted white-label" and
-  "Cloud"; `/pricing` and the [hosting plan](hosting-plan.md) call
-  them "Hosted, your keys" and "Hosted, everything included", and say
-  branding and a custom domain are not decided.
+- Offering names: the [hosting plan](hosting-plan.md) names them
+  "Self-hosted", "Hosted, their keys" and "Hosted, everything
+  included". `/pricing` says "Hosted, your keys", and the landing page
+  says "Hosted white-label" and "Cloud"; both should be changed to
+  match.

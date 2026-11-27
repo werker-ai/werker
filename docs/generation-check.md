@@ -12,16 +12,12 @@ that.
 ## How it works
 
 - **Cases** (`apps/worker/src/eval/cases.ts`): descriptions someone
-  might type into `/new`, covering arithmetic, files and commands in
-  the sandbox, an npm lookup through the gateway, labelling, writing
-  and running tests, a CSV analysis, a plain writing task, one
-  impossible task (support tickets the agent cannot reach), a CSV file
-  with a chart (`prime-squares-chart`), and a task missing its website
-  (`broken-links-ask`). Ten more give a variety of results to look at:
-  bar and area charts, a markdown table, a three-file program, a log
-  report, an npm comparison with a JSON file, two workflows with
-  separate stages, a task missing its notes (`meeting-notes-ask`) and
-  a second impossible task (`private-sales-data`).
+  might type into `/new`: arithmetic, files and commands in the
+  sandbox, an npm lookup through the gateway, labelling, tests, CSV
+  analysis and charts, writing, multi-file programs, workflows with
+  separate stages, two impossible tasks (`private-sales-data` and
+  support tickets the agent cannot reach) and two that lack an input
+  (`broken-links-ask`, `meeting-notes-ask`).
 - **Running:** each case is queued as a workflow generated from its
   description, for the tenant and model given (`--tenant`, `--model`,
   default `tenant-a` and `gpt-5.6-luna`; `--only` filters by name). A
@@ -33,17 +29,14 @@ that.
   [registry](registry.md) ids it must list under needs and
   unsupported. The check then stops the run and removes the schedule.
   Four cases: weekly work, one-off work, the pricing monitor (daily,
-  web, no delivery) and an event trigger (not built). 4 of 4 passed
-  once on 2026-11-23 with `gpt-5.6-luna`.
+  web, no delivery) and an event trigger (not built).
 - **Setup cases:** a case with `setup` (`setup-slack`) is decided by
   creation stopping before it saves anything, with each listed ability
-  not ready (`runs.pause.setup`). The check then stops the run. Passed
-  once on 2026-11-23 with `gpt-5.6-luna`, in a tenant with no Slack
-  connection.
+  not ready (`runs.pause.setup`). The check then stops the run. Needs
+  a tenant with no Slack connection.
 - **Web cases:** `web-page-title` reads a page and
   `web-search-homepage` searches, through a connected web service or
   the sandbox's network; each is skipped when the tenant has neither.
-  Both passed once on 2026-11-23 through connected services.
 - **Scoring:**
   - **Fixed checks:** strings the result must contain, where the
     answer is known (25 primes, largest 97; left-pad 1.3.0). When a
@@ -73,18 +66,14 @@ that.
 
 The check queues its runs without shaping (`runs.shape` false), so
 they plan at once and never stop for a brief
-([shaping](ui.md#shaping-on-new-2026-11-27)). No case covers the
-questions, the brief or `look_up`.
+([shaping](ui.md#shaping-on-new)). No case covers the questions, the
+brief or `look_up`.
 
 The generator's brief changed on 2026-11-27 and the check was not run
-again afterwards. What changed for these runs: `define_workflow` now
-refuses a plan without `done` (what done means), each step is told
-what done means and what was assumed, and asking is one round of at
-most four questions. Cases this could move: the ones that stop to ask
-(`broken-links-ask`, `meeting-notes-ask`, `setup-slack`), the
-impossible ones that may refuse at generation (support tickets,
-`private-sales-data`), and the plan cases (`plan-*`), which read the
-saved plan.
+again afterwards: `define_workflow` refuses a plan without `done`,
+each step is told what done means and what was assumed, and asking is
+one round of at most four questions. The cases that stop to ask, the
+impossible ones and the plan cases (`plan-*`) read these.
 
 ## Rendering check
 
@@ -144,15 +133,13 @@ pnpm eval:generation --only factory-delegated-qa --timeout-min 5
 
 Use a model available to the tenant. A worker and the current database
 schema must be running. These cases need no sandbox or classifier; a
-factory-only selection skips judge controls. Model calls incur normal
-provider usage.
+factory-only selection skips judge controls.
 
 Each case creates a fresh factory from the lead/member presets. Exact
 result checks also require evidence of the actual delegated run and
-follow-up: a lead simply printing the right answer cannot pass. The
-Q&A answers and codename are unique to each invocation and recorded in
-the report. Tests of the eval scorer use synthetic state transitions;
-the command itself always uses real runs.
+follow-up: a lead printing the right answer cannot pass. The Q&A
+answers and codename are unique to each invocation and recorded in the
+report.
 
 `--timeout-min` is a per-factory-case deadline across its phases.
 Unexpected questions, missing inbox entries, rejected answers, failed
@@ -164,9 +151,8 @@ runs remain available for inspection.
 Factory evidence is saved as `factory_outcomes` in the same
 `data/evals/generation-<time>.json` report: factory/thread IDs, run
 statuses and results, questions and answers, messages and fixed-check
-verdicts. Failed selected cases produce a nonzero exit status. Live
-sandbox execution and browser rendering are not covered by these
-model-only cases.
+verdicts. Failed selected cases produce a nonzero exit status. These
+cases do not cover live sandbox execution or browser rendering.
 
 ## Sandbox image check
 
@@ -200,14 +186,13 @@ as for `eval:generation` (`--tenant`, `--model`, `--only`,
   lead must report the number the analyst worked out (`RESULT=42925`).
   The factory is kept for inspection.
 
-Results on 2026-11-26 on Docker Cloud Sandboxes with `gpt-5.6-luna`,
-images `node:22-alpine` (default), `python:3.13-slim` and
-`continuumio/anaconda3:latest`. Report files are in `data/evals/`
-(`images-*.json`).
+### Image check results
 
-What is about images held every time it was checked:
+2026-11-26, `gpt-5.6-luna`, images `node:22-alpine` (default),
+`python:3.13-slim` and `continuumio/anaconda3:latest`. Reports are in
+`data/evals/` (`images-*.json`).
 
-| Checked                                                      | Result   |
+| Checked, on Docker Cloud Sandboxes through a worker          | Result   |
 | ------------------------------------------------------------ | -------- |
 | Plan picked an image found to have what the case uses        | 10 of 10 |
 | Sandbox started from the image the plan picked               | 12 of 12 |
@@ -216,56 +201,18 @@ What is about images held every time it was checked:
 | Factory member with the shell given an image with pandas     | 2 of 2   |
 | That member's turn started its sandbox from its image        | 2 of 2   |
 
-The Python cases all got `continuumio/anaconda3:latest`, and
-`node-fibonacci` the default. `python:3.13-slim` was never picked: its
-probe says it has no numpy, pandas or matplotlib.
-
-Cases passed, per run of the command:
-
-- **Six cases, before `numpy-eigenvalues` was added: 4 of 6.**
-  `pandas-orders` and `matplotlib-parabola` did not pass because the
-  check ran a second run for an agent the plan had reused, and
-  expected this plan's image. A fault of the check, since fixed.
-- **`--only numpy`: 1 of 1.**
-- **All seven cases: 5 of 7.** `lighthouse-word-chart`: its first step
-  made 167 tool calls adjusting the story to exactly 150 words by two
-  counting rules its plan had set, and was stopped by hand after 13
-  minutes. `node-fibonacci`: the script ran and the run verified its
-  output, but the result gave the output as `NaN`.
-
-Neither failure of the last run is about images. Nothing limits how
-many tool calls one step makes.
-
-**Daytona, the same day: 7 of 7**, with the same three images. Every
-Python case got `continuumio/anaconda3:latest`, both workflows kept it
-on their second run, and the factory's analyst was given it and used
-it. Two runs before that one were started while the images were still
-being probed on Daytona and showed three faults of the check, since
-fixed:
-
-- It read the image list once, at its start. With
-  `continuumio/anaconda3:latest` not yet probed, plans were offered
-  only the other two images, and the factory, set up after the probe
-  finished, was then judged against the stale list. The check now
-  waits until no probe is due.
-- It took `python:3.13-slim` to have pandas, because its probe line
-  said "no numpy, pandas or matplotlib" before "Not installed". A
-  probe line now names what is missing only after "Not installed".
-- `lighthouse-word-chart` required a PNG. On `python:3.13-slim` the
-  plan drew the chart as an SVG with Python's standard library, which
-  is right for that image. An SVG now passes.
-
-Not run: Docker with gVisor, and several runs per case.
-
-`lighthouse-word-chart` also ran twice through
-`pnpm eval:generation --only word-frequency-pipeline` before this
-check existed. The first failed, for a reason that is not about images
-either: a step gave up after two Code Mode scripts with a JavaScript
-syntax error, from a shell command quoted inside a string. The shell
-tool's description now tells agents to write such a command as a
-`String.raw` template literal, and to correct a script that fails with
-a SyntaxError. The second, and the first run of this check, passed
-with the chart drawn by matplotlib.
+- Python cases all got `continuumio/anaconda3:latest`;
+  `node-fibonacci` got the default. `python:3.13-slim` was never
+  picked: its probe says it has no numpy, pandas or matplotlib.
+- Docker Cloud Sandboxes, all seven cases: 5 of 7.
+  `lighthouse-word-chart` was stopped by hand after 13 minutes (its
+  first step made 167 tool calls trimming a story to 150 words);
+  `node-fibonacci` ran but its result gave the output as `NaN`.
+  Neither is about images. Nothing limits how many tool calls one step
+  makes.
+- Daytona, same day, same images: 7 of 7. Both workflows kept the
+  image on their second run, and the factory's analyst used it.
+- Not run: Docker with gVisor, and several runs per case.
 
 ## Checking the run page by hand
 
@@ -282,16 +229,18 @@ What the check cannot see, on `/runs/<id>` of these cases' runs:
 
 ## Results
 
-| Date       | Model          | Passed | Judge controls |
-| ---------- | -------------- | ------ | -------------- |
-| 2026-11-09 | `gpt-5.6-luna` | 8 of 8 | 5 of 5         |
+| Date       | Check                          | Model          | Passed |
+| ---------- | ------------------------------ | -------------- | ------ |
+| 2026-11-09 | Generation, 8 cases            | `gpt-5.6-luna` | 8 of 8 |
+| 2026-11-09 | Judge controls                 | `gpt-5.6-luna` | 5 of 5 |
+| 2026-11-23 | Plan cases (4)                 | `gpt-5.6-luna` | 4 of 4 |
+| 2026-11-23 | `setup-slack`                  | `gpt-5.6-luna` | Passed |
+| 2026-11-23 | Web cases (2), connected       | `gpt-5.6-luna` | 2 of 2 |
+| 2026-11-26 | Images, Docker Cloud Sandboxes | `gpt-5.6-luna` | 5 of 7 |
+| 2026-11-26 | Images, Daytona                | `gpt-5.6-luna` | 7 of 7 |
 
-Each case ran once, and results vary between runs. In earlier runs the
-same day the judge failed correct results under a wording that
-demanded completeness (changed to the user's view), could not confirm
-a correct package version (so fixed checks now decide), and fairly
-failed a salary table where every employee had their own team (the
-case now asks for 3 teams).
+Each case ran once, and results vary between runs. Cases added since
+2026-11-09 were not all run.
 
 ## Not built
 

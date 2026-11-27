@@ -21,5 +21,5 @@ The run engine. The only package that uses Pi Durable and the other
   pauses or ends, and sweeps once a minute for runs it missed
   ([metrics per piece of work](../../docs/observability.md#metrics-per-piece-of-work)).
 
-See [the spike notes](../../docs/spike-first-run.md) for what has been
-tested.
+Durable resume and what was tested:
+[database and events](../../docs/database-and-events.md#durable-runs).
