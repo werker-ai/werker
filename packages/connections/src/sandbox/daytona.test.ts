@@ -44,6 +44,11 @@ function fake_daytona() {
 				async delete() {
 					remotes.delete(params.name);
 				},
+				async getSignedPreviewUrl(port, seconds) {
+					return {
+						url: `https://${port}-token.preview.example/?for=${seconds}`,
+					};
+				},
 				process: {
 					async executeCommand(command, cwd) {
 						commands.push(command);
@@ -580,4 +585,16 @@ test('destroy waits for a create in progress, then deletes what it made', async 
 
 	expect(remotes.size).toBe(0);
 	expect(changes).toEqual(['created', 'deleted']);
+});
+
+test('a preview is Daytona’s signed address for the port, good for the time asked', async () => {
+	const { client } = fake_daytona();
+	const sandbox = open(client, 'run-preview');
+
+	expect(daytona_adapter(() => client).previews).toBe(true);
+	expect(await sandbox.preview(3000, 1800)).toBe(
+		'https://3000-token.preview.example/?for=1800',
+	);
+	// Asking for the address created the sandbox.
+	expect(client.create).toHaveBeenCalledTimes(1);
 });

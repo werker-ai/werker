@@ -309,3 +309,22 @@ export type {
 	ProjectOwner,
 	ProjectSave,
 } from './projects.ts';
+
+export {
+	live_preview_statuses,
+	preview_file,
+	preview_is_live,
+	preview_lifetime_ms,
+	preview_link,
+	preview_stale_ms,
+	preview_statuses,
+} from './previews.ts';
+
+export type {
+	PreviewPlan,
+	PreviewPlanSource,
+	PreviewStatus,
+	PreviewSupport,
+	ProjectPreview,
+	ProjectPreviewView,
+} from './previews.ts';

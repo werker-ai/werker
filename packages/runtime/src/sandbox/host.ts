@@ -6,6 +6,7 @@ import {
 	type SandboxHost,
 } from '@werkerai/connections';
 import {
+	project_preview_state,
 	read_instance_settings,
 	read_sandbox_key,
 	record_audit_event,
@@ -16,6 +17,7 @@ import {
 	type InstanceSettings,
 } from '@werkerai/db';
 import type { InstanceSettingsView } from '@werkerai/domain';
+import { preview_sandbox_changed } from '../preview/audit.ts';
 import { log } from '../run/events.ts';
 
 /**
@@ -61,8 +63,9 @@ export async function sandbox_target(
 /**
  * Removes sandboxes (and their grants) whose run is finished or gone:
  * ones a failed delete or a lost worker left behind. Runs that are
- * queued, running or waiting for input keep theirs, and so does an
- * image probe that is running.
+ * queued, running or waiting for input keep theirs, and so do an
+ * image probe that is running and a project preview that has not
+ * ended.
  */
 export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 	try {
@@ -87,6 +90,32 @@ export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 					await adapter.remove(host, left.run_id);
 					log(left.run_id, 'swept a leftover image probe sandbox');
 				}
+
+				continue;
+			}
+
+			// A project preview's sandbox is labelled with the preview's
+			// ID where a run's has its run's.
+			const preview = await project_preview_state(
+				db,
+				left.tenant_id,
+				left.run_id,
+			);
+
+			if (preview?.state === 'live') continue;
+
+			if (preview) {
+				await adapter.remove(host, left.run_id);
+				log(left.run_id, 'swept a leftover preview sandbox');
+				void record_audit_event(
+					db,
+					left.tenant_id,
+					preview_sandbox_changed(
+						'deleted',
+						{ id: left.run_id, project_id: preview.project_id },
+						{ sandbox: left.name, swept: true },
+					),
+				);
 
 				continue;
 			}

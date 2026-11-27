@@ -1994,3 +1994,99 @@ CREATE POLICY tenant_isolation ON step_files
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON step_files TO werker_app;
+
+-- Previews: a project's version started in a sandbox of its own, so a
+-- person can open what was built (docs/projects.md). The web app asks
+-- by inserting a row; a worker claims it, starts the sandbox and
+-- records where it is; the web app follows the row.
+CREATE TABLE project_previews (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  project_id uuid NOT NULL,
+  -- The version that is started.
+  commit_id text NOT NULL,
+  status text NOT NULL DEFAULT 'queued' CHECK (status IN (
+    'queued', 'sandbox', 'installing', 'starting', 'running',
+    'stopped', 'expired', 'failed')),
+  -- How it is started: install, start, port and what was assumed.
+  plan jsonb,
+  -- The running site's address at the sandbox provider.
+  url text,
+  error text,
+  -- The last lines the install or the project printed, on a failure.
+  output text,
+  -- The sandbox's name at the provider, once it has one.
+  sandbox text,
+  stop_requested_at timestamptz,
+  -- When a worker last reported on it: one that stops reporting
+  -- while starting a preview is taken as lost.
+  reported_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  -- When its sandbox is stopped and deleted.
+  expires_at timestamptz NOT NULL,
+  ended_at timestamptz,
+  FOREIGN KEY (tenant_id, project_id) REFERENCES projects(tenant_id, id) ON DELETE CASCADE
+);
+-- One preview at a time for a version: asking again finds this one.
+CREATE UNIQUE INDEX project_previews_live_idx ON project_previews (project_id, commit_id)
+  WHERE status IN ('queued', 'sandbox', 'installing', 'starting', 'running');
+CREATE INDEX project_previews_project_idx ON project_previews (project_id, created_at DESC);
+ALTER TABLE project_previews ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON project_previews
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON project_previews TO werker_app;
+
+-- Wakes workers (a preview to start or stop) and the web app (a
+-- preview that changed), with `tenant_id:project_id`.
+CREATE FUNCTION notify_project_preview() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+	PERFORM pg_notify('project_previews',
+		NEW.tenant_id::text || ':' || NEW.project_id::text);
+	RETURN NULL;
+END
+$$;
+CREATE TRIGGER project_previews_notify
+	AFTER INSERT OR UPDATE ON project_previews
+	FOR EACH ROW EXECUTE FUNCTION notify_project_preview();
+
+-- Takes the oldest preview waiting for a worker, so no other worker
+-- starts it. Owned by the table owner, so it sees every tenant.
+CREATE FUNCTION claim_project_preview()
+RETURNS TABLE (preview_id uuid, preview_tenant_id uuid,
+               preview_project_id uuid, preview_commit_id text)
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	UPDATE project_previews SET status = 'sandbox', reported_at = now()
+	WHERE id = (
+		SELECT id FROM project_previews
+		WHERE status = 'queued' AND stop_requested_at IS NULL
+		  AND expires_at > now()
+		ORDER BY created_at
+		LIMIT 1
+		FOR UPDATE SKIP LOCKED
+	)
+	RETURNING id, tenant_id, project_id, commit_id;
+$$;
+REVOKE ALL ON FUNCTION claim_project_preview() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION claim_project_preview() TO werker_app;
+
+-- Every tenant's previews that have, or are getting, a sandbox, for
+-- workers to end the ones that were stopped, ran out of time or lost
+-- their worker. It returns no address and nothing a project printed.
+CREATE FUNCTION live_project_previews()
+RETURNS TABLE (preview_id uuid, preview_tenant_id uuid,
+               preview_project_id uuid, preview_status text,
+               preview_sandbox text,
+               stop_requested_at timestamptz, expires_at timestamptz,
+               reported_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT id, tenant_id, project_id, status, sandbox,
+	       stop_requested_at, expires_at, reported_at
+	FROM project_previews
+	WHERE status IN ('queued', 'sandbox', 'installing', 'starting', 'running')
+	ORDER BY created_at
+$$;
+REVOKE ALL ON FUNCTION live_project_previews() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION live_project_previews() TO werker_app;
+

@@ -15,6 +15,7 @@ function fake(name = 'werker-run-1') {
 			path,
 			content: Buffer.from('x'),
 		})),
+		preview: vi.fn(async () => 'https://preview.example'),
 		stop: vi.fn(async () => {}),
 		destroy: vi.fn(async () => {}),
 	} satisfies Sandbox;

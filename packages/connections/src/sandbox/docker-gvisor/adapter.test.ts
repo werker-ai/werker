@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { create_args } from './adapter.ts';
 import type { SandboxSettings } from '../types.ts';
+import { create_args, docker_gvisor } from './adapter.ts';
 
 const settings: SandboxSettings = {
 	image: 'node:22-alpine',
@@ -85,4 +85,18 @@ test('the gateway network names the gateway and passes the grant', () => {
 	expect(args).toContain('WERKER_RUN_TOKEN=token-1');
 	expect(args).toContain('WERKER_CONNECTIONS=github');
 	expect(args).toContain('HTTP_PROXY=http://werker-gateway:8080');
+});
+
+test('a sandbox on a Docker host has no preview address, and says so', async () => {
+	expect(docker_gvisor.previews).toBe(false);
+
+	const sandbox = docker_gvisor.open({
+		host: { base_url: 'ssh://user@box', key: null },
+		...run,
+		settings,
+	});
+
+	await expect(sandbox.preview(3000, 60)).rejects.toThrow(
+		'no address a preview can be opened at',
+	);
 });

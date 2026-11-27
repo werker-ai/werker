@@ -16,6 +16,7 @@ import { start_worker } from './worker.ts';
 
 const adapter = vi.hoisted(() => ({
 	key_references: true,
+	previews: false,
 	open: vi.fn<SandboxAdapter['open']>(),
 	list: vi.fn<SandboxAdapter['list']>(),
 	remove: vi.fn<SandboxAdapter['remove']>(),
@@ -36,6 +37,10 @@ vi.mock('@werkerai/db', async (original) => ({
 	run_sandbox_image: vi.fn(async () => null),
 	claim_sandbox_image_probe: vi.fn(async () => null),
 	sandbox_image_probe_running: vi.fn(async () => false),
+	// No project previews to start, end or sweep.
+	claim_project_preview: vi.fn(async () => null),
+	list_live_project_previews: vi.fn(async () => []),
+	project_preview_state: vi.fn(async () => undefined),
 	read_instance_settings: vi.fn(),
 	renew_run_lease: vi.fn(),
 	run_is_live: vi.fn(),
@@ -108,6 +113,7 @@ const sandbox = {
 	name: 'fixture',
 	shell: vi.fn(),
 	read_file: vi.fn(),
+	preview: vi.fn(),
 	stop: vi.fn(async () => {}),
 	destroy: vi.fn(async () => {}),
 };

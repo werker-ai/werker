@@ -16,6 +16,7 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import { Button } from '@werkerai/ui/button';
 	import ProjectFolder from './project-folder.svelte';
+	import ProjectPreview from './project-preview.svelte';
 
 	let { project_id }: { project_id: string } = $props();
 
@@ -117,7 +118,9 @@
 		</Button>
 	</div>
 
-	<p class="pb-2 text-xs text-muted-foreground tabular-nums">
+	<ProjectPreview {project_id} {version} />
+
+	<p class="pt-4 pb-2 text-xs text-muted-foreground tabular-nums">
 		{projects_copy.file_count(detail.files.length)} · {format_bytes(
 			detail.files.reduce((sum, entry) => sum + entry.size, 0),
 		)}

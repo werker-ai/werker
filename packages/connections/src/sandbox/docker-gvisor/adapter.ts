@@ -1,3 +1,11 @@
+import { read_file_result, read_file_script } from '../files.ts';
+import type {
+	SandboxAdapter,
+	SandboxChange,
+	SandboxGrant,
+	SandboxSettings,
+	ShellResult,
+} from '../types.ts';
 import {
 	docker,
 	ensure_gateway,
@@ -11,14 +19,6 @@ import {
 	sandbox_network,
 	write_grant,
 } from './host.ts';
-import { read_file_result, read_file_script } from '../files.ts';
-import type {
-	SandboxAdapter,
-	SandboxChange,
-	SandboxGrant,
-	SandboxSettings,
-	ShellResult,
-} from '../types.ts';
 
 /** The `docker run` arguments that create a run's sandbox. */
 export function create_args(
@@ -96,6 +96,13 @@ async function start_existing(
 	return true;
 }
 
+/** `Sandbox.preview` here: there is no address to give (`previews`). */
+async function no_preview(): Promise<string> {
+	throw new Error(
+		'Sandboxes on a Docker host have no address a preview can be opened at.',
+	);
+}
+
 /**
  * Docker with gVisor (`runsc`): each run gets its own container, named
  * after the run so a restarted worker finds it again. With network
@@ -104,6 +111,12 @@ async function start_existing(
  */
 export const docker_gvisor: SandboxAdapter = {
 	key_references: true,
+	// A container here has no network, or only the gateway's. Opening
+	// one of its ports would mean publishing it on the operator's
+	// Docker host, at an address Werker does not know and without a
+	// certificate, or passing the site through Werker's own address,
+	// where it would share Werker's cookies. Neither is done.
+	previews: false,
 
 	open({ host, run_id, tenant_id, settings, grant, on_change }) {
 		const base_url = host.base_url;
@@ -186,6 +199,7 @@ export const docker_gvisor: SandboxAdapter = {
 
 				return read_file_result(path, max_bytes, result);
 			},
+			preview: no_preview,
 			async stop() {
 				// A sandbox never created has nothing to stop.
 				if (!ready) return;

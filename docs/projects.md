@@ -35,6 +35,18 @@ named after what it was asked.
 
 ## How files move
 
+A project mentioned with `@` on `/new`
+([ui](ui.md#-mentions-and--commands-2026-11-27)) is checked against
+the tenant when the run is queued and kept as `runs.project_id`; the
+planner is told to plan the work as a change to it. The run loads it
+into `/work` and saves back to it as its next version, and later runs
+of the agent or workflow that run saved go back to it, ahead of a
+project of that agent's or workflow's own. Checked in a browser on
+2026-11-27: a run that mentioned `preview-test-static` loaded its 2
+files and saved a third back to it. A later run of that saved work
+going back to it has not been run. If the project is deleted the
+column is cleared and the usual order applies.
+
 A sandbox needs `tar`, not Git. Git is used only on the worker.
 
 - **In:** before a sandbox's first command, the project's newest
@@ -58,7 +70,9 @@ A sandbox needs `tar`, not Git. Git is used only on the worker.
   on Daytona: 5 MB in took 17 s, 50 MB out took 14 s.
 - **Limit:** a packed project is at most 200 MB (`max_project_bytes`).
 - **A step is told:** `project_note`, added to what a step is told
-  about its sandbox.
+  about its sandbox. It includes `preview_note`: keep
+  `werker.preview.json` right
+  ([Seeing a project running](#seeing-a-project-running)).
 
 ## Files a step names
 
@@ -112,10 +126,165 @@ file shown as text, a version picker and Download zip
 
 ## Not built
 
+## Seeing a project running
+
+Built 2026-11-27 at spike quality. Run it, in the drawer, starts the
+version being browsed in a sandbox of its own and shows a link to the
+running site. The site runs in the sandbox and is served from the
+sandbox provider's address, not from Werker. What was run is under
+[Tested](#tested).
+
+### What the person sees
+
+1. **Run it** in the "See it running" box. Starting and stopping need
+   `run:workflow`; following needs `view:run`.
+2. The box follows the preview without a reload: "Waiting for a
+   worker", "Starting a sandbox", "Installing", "Starting the
+   project".
+3. **Open the running site**: a link that opens in a new tab
+   (`target="_blank"`, `rel="noopener noreferrer"`), with the address,
+   when it stops by itself, and what was assumed about how to start
+   it.
+4. **Stop** deletes the sandbox. Run it again starts a new one.
+5. A failure shows the reason and the last 4,000 bytes the install or
+   the project printed.
+6. On an instance that cannot preview, Run it is disabled and the box
+   says why.
+
+### How a project says how to start
+
+`werker.preview.json` at the project's root, written by the agent that
+built the project (`preview_file` in
+`packages/domain/src/previews.ts`). It is not in `.werker/`, so it is
+saved with the project.
+
+```json
+{ "install": "npm install", "start": "node server.js", "port": 4000 }
+```
+
+- `start` (required): a command run in `/work` that keeps running. It
+  must listen on `0.0.0.0` and accept any host name.
+- `port` (required): the port it listens on, 1 to 65535.
+- `install` (optional): run once in `/work` before `start`.
+- `HOST=0.0.0.0` and `PORT=<port>` are set for `start`.
+- Every step is told to keep the file right: `preview_note` in
+  `packages/runtime/src/project.ts`, part of `project_note`.
+- A file that cannot be read fails the preview with the reason;
+  nothing is guessed then.
+
+Without the file, `plan_preview`
+(`packages/runtime/src/preview/plan.ts`) tries these in order and the
+drawer says what was assumed:
+
+| The version has                                                            | Install                                       | Start                                                                            | Port                                |
+| -------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------- |
+| `package.json` with a `dev`, `start` or `preview` script                   | `npm install`, when it has dependencies       | `npm run <script>`; Vite, Astro and Next are told the host and port              | the one the script names, else 3000 |
+| `manage.py`, or `app.py`, `main.py` or `server.py`                         | `pip install -r requirements.txt`, when there | Django, Streamlit, Uvicorn or Flask by `requirements.txt`, else `python3 <file>` | 8000; Flask 5000; Streamlit 8501    |
+| `index.html` at the root, or in `public`, `dist`, `build`, `site` or `www` | none                                          | a static file server in Node, or `python3 -m http.server`                        | 8080                                |
+
+With none of these the preview fails at once, with no sandbox started,
+and says what it looked for.
+
+### How it is started
+
+The web app starts nothing. It inserts a row in `project_previews`
+(`start_project_preview` in `packages/core/src/project-previews.ts`)
+and follows it (`watch_project_preview` in
+`apps/web/src/lib/projects.remote.ts`). Every change to a row notifies
+the `project_previews` channel, which wakes workers and the drawer.
+
+A worker (`packages/runtime/src/preview/`):
+
+1. claims the row (`claim_project_preview`), so one worker starts it;
+2. reads the version's files from the project store and decides how to
+   start it, before any sandbox exists;
+3. opens a sandbox from the image the run that saved the version
+   worked in, else the default image, and unpacks the version into
+   `/work`;
+4. runs the install (at most 10 minutes), starts the project and waits
+   up to 180 seconds for something to listen on the port;
+5. asks the adapter for the port's address (`Sandbox.preview`) and
+   requests it once, with no cookie or key, to see that it answers;
+6. records the address. The row is then `running`.
+
+Two previews are started at once by one worker (`starting_at_once`). A
+preview does not count towards "Sandboxes at once" in Admin →
+Sandboxes.
+
+### Which providers
+
+`SandboxAdapter.previews` says whether an adapter can give a port an
+address ([sandboxes](sandboxes.md#preview-addresses)).
+
+| Adapter                | Preview                                        |
+| ---------------------- | ---------------------------------------------- |
+| Docker Cloud Sandboxes | Yes: Docker's published port                   |
+| Daytona                | Yes: Daytona's signed preview address          |
+| Docker with gVisor     | No. Run it is disabled and the drawer says why |
+
+### When it stops
+
+- **By itself:** 30 minutes after it started running
+  (`preview_lifetime_ms`). This is a fixed time, not an idle time:
+  Werker does not see requests to the provider's address.
+- **By a person:** Stop in the drawer.
+- **One at a time:** a version has at most one preview waiting,
+  starting or running (a unique index). Asking again returns that one.
+- **Who ends it:** any worker. Every 15 seconds and on every change,
+  workers read the live previews and end the ones that were stopped or
+  ran out of time (`preview_end` in `packages/rules/src/previews.ts`):
+  the sandbox is deleted, then the row is marked. A running preview
+  needs no worker until then.
+- **A lost worker:** a worker starting a preview reports every 20
+  seconds. After 90 seconds without a report (`preview_stale_ms`) the
+  preview is marked failed and its sandbox deleted.
+- **The sweep** keeps the sandbox of a preview that has not ended and
+  removes the sandbox of one that has
+  ([sandboxes](sandboxes.md#sweep)).
+- **If every worker stays down** nothing ends a preview. Docker stops
+  its sandbox after 24 hours; Daytona does not.
+
+### Safety
+
+The previewed site is code an agent wrote.
+
+- **Not Werker's origin:** the link is the provider's address. The
+  drawer shows a link only for an `http(s)` address on another origin
+  than Werker's own (`preview_link`), so the browser sends none of
+  Werker's cookies.
+- **No keys:** the sandbox is opened with no grant: no connection keys
+  and no Git, on every adapter and network setting.
+- **Network:** the instance's sandbox network setting
+  (`instance_settings.sandbox_network`), the same as a run's. A
+  preview does not widen what agent-written code can reach, and an
+  install needs whatever a run's install needed. With `none` an
+  install that downloads packages fails; a site of plain files still
+  starts.
+- **The address is not private:** whoever has it can open the site
+  until the preview stops. Docker's address has no token; Daytona's is
+  signed and stops working after the preview's time.
+- **Not checked:** whether the provider's address is reachable when
+  the sandbox's own network is `none` or an allowlist.
+
+### Time and audit
+
+- A preview's sandbox writes the same `sandbox.created` and
+  `sandbox.deleted` audit events as a run's, with the project where a
+  run's event has the run (`packages/runtime/src/preview/audit.ts`).
+  `read_sandbox_time` counts it.
+- It is in no run's cost: per-run sandbox time (`sandbox_usage` in
+  `packages/db/src/spend.ts`) reads events that name a run. No page
+  shows preview time yet.
+- Run it and Stop are audit events of the person:
+  `project.preview_started` and `project.preview_stopped`.
+
 - Several projects for one factory, or choosing a project when
   starting a run. A factory has one.
-- Starting a sandbox from a project on its own, to run or preview what
-  is in it.
+- For previews: a preview on Docker with gVisor; an idle timeout;
+  extending a preview's time; opening a preview from a run's page; a
+  list of running previews; preview time on a cost page; pnpm, yarn or
+  bun for a `package.json` (always `npm`); a Vite dev server's allowed
+  hosts (a project sets that itself, or the request is refused).
 - Renaming or deleting a project, and restoring an older version.
 - A project named after the work: a run from `/new` that reuses a
   saved agent saves into that agent's project, under the agent's name.
@@ -133,7 +302,34 @@ file shown as text, a version picker and Download zip
   project (4 files); the second loaded it into a new sandbox, changed
   it and saved a second version.
 - Not run on Docker with gVisor or Daytona through a worker.
-- The `/files` page has not been opened in a browser.
+- 2026-11-27, previews on Docker Cloud Sandboxes with network `open`,
+  image `node:22-alpine`, through the running worker, asked for with
+  `start_project_preview` from a script and once from the drawer in a
+  browser:
+  - a site of plain files (no preview file): running in 14 s; the
+    address returned the project's `index.html`;
+  - a Node project with `werker.preview.json` and one npm dependency:
+    installed and running in 16 s; the request it received carried no
+    cookie;
+  - asking again while running returned the same preview;
+  - Stop: the row was `stopped` 2 to 4 s later and the address
+    returned 404;
+  - a start command that exits: failed with the Node error it printed;
+  - `signup-chart-maker` (a Python script, a CSV and a PNG): failed at
+    once with "Nothing here can be started", no sandbox;
+  - a worker restarted while a preview ran: its sweep left the
+    sandbox, and the preview was expired by that worker when its time
+    was set to the past;
+  - a sandbox left behind by a row marked ended: removed by the sweep;
+  - a worker restarted while starting a preview: marked failed after
+    96 s;
+  - afterwards the Docker account listed no sandboxes of this install.
+- Previews not run: on Daytona; the 30 minutes passing for real (the
+  time was set to the past); a Python project; a Vite, Astro or Next
+  project; network `none` or `gateway`.
+- `pnpm db:rls-check` was not run for `project_previews`: the local
+  database has one tenant and the check needs two. Isolation and
+  grants were checked by hand as the app role.
 - Not reviewed by the user.
 
 ## Tests
@@ -146,5 +342,15 @@ file shown as text, a version picker and Download zip
 - `apps/web/src/lib/project/tree.test.ts`: paths as folders.
 - `packages/runtime/src/files.test.ts`: named files as files of a
   version, and the ones refused.
-- `pnpm db:rls-check`: tenant isolation of `projects` and
-  `project_saves`.
+- `pnpm db:rls-check`: tenant isolation of `projects`, `project_saves`
+  and `project_previews`.
+- `packages/runtime/src/preview/plan.test.ts`: the preview file, what
+  is assumed without it, and nothing to start.
+- `packages/rules/src/previews.test.ts`: when a preview ends.
+- `packages/domain/src/previews.test.ts`: which addresses are shown as
+  a link.
+- `packages/connections/src/sandbox/docker-cloud/ports.test.ts`,
+  `daytona.test.ts`, `docker-gvisor/adapter.test.ts`: the address of a
+  port on each adapter.
+- `apps/web/src/lib/components/project/preview-panel.svelte.test.ts`:
+  the drawer's box in each state.

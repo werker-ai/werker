@@ -39,3 +39,7 @@ export * from './messaging/history.ts';
 export * from './messaging/scores.ts';
 
 export * from './messaging/maps.ts';
+
+export * from './messaging/previews.ts';
+
+export * from './messaging/mentions.ts';

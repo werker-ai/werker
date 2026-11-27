@@ -22,6 +22,11 @@ type RemoteSandbox = {
 	start(timeout?: number): Promise<void>;
 	stop(timeout?: number): Promise<void>;
 	delete(timeout?: number): Promise<void>;
+	/** An address for a port with its access token in it. */
+	getSignedPreviewUrl(
+		port: number,
+		expires_in_seconds?: number,
+	): Promise<{ url: string }>;
 	process: {
 		executeCommand(
 			command: string,
@@ -309,13 +314,17 @@ function open_sandbox(
 
 	const ensure = async () => ensure_running(client_for(host), input);
 
-	const run = async (command: string, signal?: AbortSignal) => {
+	const running = () => {
 		ready ??= ensure().catch((cause: unknown) => {
 			ready = undefined;
 			throw cause;
 		});
 
-		const remote = await until_aborted(ready, signal);
+		return ready;
+	};
+
+	const run = async (command: string, signal?: AbortSignal) => {
+		const remote = await until_aborted(running(), signal);
 
 		return unwrap(
 			await until_aborted(
@@ -343,6 +352,14 @@ function open_sandbox(
 					`sh -c ${quote(read_file_script)} sh ${quote(path)} ${max_bytes}`,
 				),
 			);
+		},
+		// A signed address: it works in a browser with no header, and
+		// stops working after `seconds`.
+		async preview(port, seconds) {
+			const remote = await running();
+			const signed = await remote.getSignedPreviewUrl(port, seconds);
+
+			return signed.url;
 		},
 		async stop() {
 			// A sandbox never created has nothing to stop.
@@ -426,6 +443,7 @@ export function daytona_adapter(
 
 	return {
 		key_references: false,
+		previews: true,
 
 		open: (input) => open_sandbox(client_for, input),
 

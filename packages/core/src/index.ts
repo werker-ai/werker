@@ -79,6 +79,14 @@ export {
 } from './factory-starters.ts';
 
 export {
+	follow_project_preview,
+	get_project_preview,
+	preview_support,
+	start_project_preview,
+	stop_project_preview,
+} from './project-previews.ts';
+
+export {
 	get_project,
 	get_project_file,
 	get_project_zip,

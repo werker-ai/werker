@@ -295,6 +295,23 @@ export const things = {
 		},
 	},
 	factory_starter: {
+			project_previews: [
+				'id',
+				'tenant_id',
+				'project_id',
+				'commit_id',
+				'status',
+				'plan',
+				'url',
+				'error',
+				'output',
+				'sandbox',
+				'stop_requested_at',
+				'reported_at',
+				'created_at',
+				'expires_at',
+				'ended_at',
+			],
 		status: 'built',
 		reason: not_designed,
 		summary:

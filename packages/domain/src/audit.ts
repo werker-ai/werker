@@ -48,6 +48,8 @@ export const audit_actions = [
 	'models.allowed_changed',
 	'models.dictation_changed',
 	'models.planning_changed',
+	'project.preview_started',
+	'project.preview_stopped',
 	'score.saved',
 	'score.backfill_queued',
 	'session.signed_in',
@@ -70,6 +72,7 @@ export const audit_entity_types = [
 	'schedule',
 	'factory',
 	'score',
+	'project',
 ] as const;
 
 export type AuditEntityType = (typeof audit_entity_types)[number];

@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { start_connection_checks } from './connection-check.ts';
 import { start_dictation_grants } from './dictation.ts';
 import { start_model_checks } from './model-check.ts';
+import { start_previews } from './preview/loop.ts';
 import { lease } from './run/claim.ts';
 import { log } from './run/events.ts';
 import { execute } from './run/execute.ts';
@@ -230,6 +231,12 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		options.master_key,
 	);
 
+	const stop_previews = await start_previews({
+		db,
+		master_key: options.master_key,
+		projects_dir: options.projects_dir,
+	});
+
 	const stop_scoring = await start_scoring(db, options.master_key);
 	const stop_totals = start_totals(db);
 
@@ -244,6 +251,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			stop_model_checks();
 			stop_connection_checks();
 			stop_dictation_grants();
+			stop_previews();
 			stop_scoring();
 			stop_totals();
 		},

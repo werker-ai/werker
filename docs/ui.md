@@ -332,6 +332,177 @@ Not built:
 ### Starters (2026-11-24)
 
 Built at spike quality; not reviewed by the user. A starter is a
+### Shaping on `/new` (2026-11-27)
+
+Built at spike quality. `/new/<run>` shapes described work with the
+person before anything is saved, whichever of an agent, a workflow or
+a factory it becomes.
+
+- **Stages:** the page says what is being shaped ("Shaping an agent",
+  "a workflow", "a factory"; "Shaping your work" until the planner has
+  said) and "Step n of 4": Understand, Questions, Brief, Start
+  (`apps/web/src/lib/components/creation/shaping-progress.svelte`,
+  `shaping_stage` in `apps/web/src/lib/shaping.ts`). Stages count
+  stages, not questions.
+- **Questions:** one card per round, written by the planner with
+  `request_details`: at most four questions (`most_questions` in
+  `packages/rules/src/creation.ts`), each with a recommended answer
+  already picked, other answers where it gave any, and "Something
+  else" for free text
+  (`apps/web/src/lib/components/creation/creation-questions.svelte`).
+  A question that recommends nothing is free text. At most two rounds
+  (`most_rounds` in `packages/rules/src/shaping.ts`): after the
+  second, the planner is not given the tool.
+- **Brief:** the planner's `propose_brief` stops creation with what
+  will be made (kind, name, summary, its steps or members), what done
+  means and what was assumed
+  (`apps/web/src/lib/components/creation/creation-brief.svelte`).
+  "Approve and start" saves the work and starts it. "Change answers"
+  reopens the question card with the earlier answers picked; a brief
+  written without questions offers "Edit the request" instead. A
+  complete description goes straight to the brief.
+- **Just do it now:** a button beside the stages while the work is
+  being shaped. At the questions it sends the answers as picked (the
+  recommended ones unless changed) and starts; at the brief it
+  approves. Pressed while the planner is working, it is held in the
+  page and sent when the planner stops (lost if the page is closed).
+  Afterwards the planner saves without a brief to approve and writes
+  what done means and what was assumed itself.
+- **Looking up:** when a search, page-reading or MCP connection is
+  connected, the planner has `look_up`
+  (`packages/runtime/src/workflow/look-up.ts`) and is told not to use
+  it by default. The page shows "Looking up …" with the planner's own
+  words. An HTTP connection only takes the search and page requests
+  the registry lists for its service (`lookup_request_problem` in
+  `packages/rules/src/lookups.ts`); an MCP connection only tools its
+  server marks `readOnlyHint`. Each call is in the audit log as
+  `service.called`. At most four per planning conversation.
+- **Where it is kept:** where shaping stands is `runs.pause.shaping`
+  (`Shaping` in `packages/domain/src/shaping.ts`). `runs.shape` says
+  the run is shaped at all: `/new` sets it; the command line
+  (`enqueue --describe`, unless `--shape`) and the generation check do
+  not, and plan at once as before.
+
+Tested: unit tests for the rules, tools and brief; browser component
+tests for the card, the brief and the stages
+(`creation-shaping.svelte.test.ts`). Five real runs on 2026-11-27 with
+`gpt-5.6-luna`. Three through the core functions the page calls: a
+factory through questions, a changed answer, a brief and "just do it
+now"; an agent that looked up a version through Tavily and went
+straight to a brief; an agent started from the question card with
+"just do it now". Two in a browser as the dev user: an agent through
+the card (one answer changed, one typed), the brief and "just do it
+now" there, to its run page with the brief on the Plan card; and an
+agent started with "just do it now" from a card of two free-text
+questions.
+
+Not built or not checked:
+
+- In a browser: a factory, "Change answers", a lookup line, a second
+  round of questions, and "just do it now" pressed while the planner
+  works. A lookup through an MCP connection has unit tests only.
+- "Just do it now" pressed while the planner works is not stored on
+  the run.
+- The saved brief cannot be edited as a brief. For a factory it is
+  text at the end of the description, which can be edited; for an
+  agent or workflow it is shown on the run's Plan card only.
+- An agent the planner reused keeps its own plan: the brief is on the
+  run and its steps, not on that agent.
+- Whether the planner asks too much or too little: no eval case covers
+  shaping.
+
+### `@` mentions and `/` commands (2026-11-27)
+
+Built at spike quality in the `/new` composer and in a factory's
+composers. Typing `@` at the start of a word, or `/` at the start of
+the message, opens a menu under (or above) the text box that filters
+as the person types. Arrow keys move, Enter or Tab picks, Escape
+closes and keeps the text; Enter sends only while the menu is closed.
+A picked `@` mention stays in the text as `@handle` (the name with
+hyphens for spaces); a picked command is taken out of the text. An
+unknown `/word` stays plain text.
+
+- **Menu:** `apps/web/src/lib/trigger-menu.ts` (where a trigger is,
+  filtering, replacing the word),
+  `apps/web/src/lib/components/trigger-menu/` (keyboard state and the
+  list, a combobox with `aria-activedescendant`).
+- **Badges in the text:** each recognised mention has a badge
+  background where it sits in the sentence. The text box stays a plain
+  textarea; a layer behind it draws the same text invisibly with a
+  `bg-accent` span round each mention, follows its scroll and reserves
+  the same scrollbar space
+  (`apps/web/src/lib/components/composer/mention-mirror.svelte`,
+  ranges from `apps/web/src/lib/mention-ranges.ts`). On `/new` only
+  mentions picked from the menu get one; in a room every member's
+  handle, `@lead`, `@all` and `@everyone`.
+- **`/new` `@` menu:** Connections (search providers, GitHub, MCP
+  servers), Agents and workflows (saved ones that run by themselves),
+  Projects. Each group only when the member's role may use it
+  (`mention_rights` in `apps/web/src/lib/server/picks.ts`). Picks also
+  show as chips under the box, with the commands; a chip is the only
+  way to take a pick back (deleting the `@word` does not), so the
+  chips stay.
+- **`/new` commands:** `/agent`, `/workflow`, `/factory` (what is
+  made; the planner must obey), `/now` (start without shaping, as
+  "Just do it now"), `/schedule` (a picker of every hour, day or week
+  with the minute, hour and weekday;
+  `apps/web/src/lib/components/composer/schedule-pick.svelte`).
+- **Sent as data:** the picks are form fields beside the description
+  (`queue_run` in `apps/web/src/lib/runs.remote.ts`), never parsed out
+  of the text. The server checks each ID against the tenant and the
+  role (`resolve_picks` in `packages/core/src/picks.ts`), refuses a
+  team given a project, saved work or a schedule, and keeps them on
+  the run: `runs.picks`, and `runs.project_id` for the project.
+- **The planner:** every pick is read again by ID when the run starts
+  (`packages/runtime/src/run/picked.ts`) and becomes explicit lines in
+  its instructions (`picks_instructions` in
+  `packages/rules/src/picks.ts`), logged on the run as a `picked`
+  event. A mentioned search provider is preferred, not required: the
+  planner may use a better connected one and say so under Assumed.
+  Every other pick is firm, and a plan that leaves one out is sent
+  back (`picks_problems`). A picked schedule replaces the plan's.
+- **Project:** a mentioned project wins over the run's usual owner
+  (`run_owner` in `packages/db/src/projects.ts`): the run loads it
+  into `/work` and saves back to it, and so do later runs of the agent
+  or workflow it saved. See [projects](projects.md).
+- **Factory rooms:** `@` offers the members, `@lead` and `@all`
+  (`apps/web/src/lib/room-menu.ts`); picking one addresses that
+  member, as typing `@name` does. `/status` sends the lead a fixed
+  request for a report. `/stop` (the room page only, with permission
+  to stop runs) stops every queued, running or waiting turn of the
+  room and what they set off in rooms they opened, with no follow-up
+  turn, and says how many it stopped
+  ([factory rooms](factory-rooms.md)).
+
+Tested: unit tests for the menu, the ranges, the picks and the
+planner's lines; browser component tests for both composers
+(`composer.svelte.test.ts`, `message-composer.svelte.test.ts`,
+`start-conversation.svelte.test.ts`), including a picked mention drawn
+in a badge. In a browser on 2026-11-27 as the dev user with
+`gpt-5.6-luna`: on `/new`, `@tavily` and `@preview-test-static` picked
+with Enter and Tab, Escape on an unknown `@word`, `/now` picked with
+the arrows; the run was queued with those picks and `shape = false`,
+its `picked` event carried the Tavily and project lines, it planned
+with no questions, loaded the project's 2 files and saved a third back
+to the same project. In a factory room: the `@` menu picked a member
+and addressed it, `/status` sent the request to the lead, and `/stop`
+stopped two queued turns, then one running turn. Badges were checked
+lined up while typing, wrapping, at a narrow window, scrolled, and in
+light and dark.
+
+Not built or not checked:
+
+- In a real run: `/agent`, `/workflow`, `/factory`, `/schedule`, a
+  mentioned agent, workflow, GitHub or MCP connection (unit and
+  component tests only); a rerun of saved work going back to its
+  mentioned project.
+- The mentionable lists are read once per page load; saved agents,
+  workflows and projects are capped at 200 each, and the menu shows at
+  most 40 options.
+- "Start conversation" on a factory page has `@` and `/status`, not
+  `/stop` (nothing runs there yet). No other text box has mentions or
+  commands.
+
 tenant's saved description of a whole team, so the next factory starts
 from a shape that worked instead of the bare presets. The idea is the
 template → factory → back-port loop in the video transcribed in the

@@ -118,6 +118,14 @@ export async function check_new_tables(
 			can_delete: false,
 		},
 		{
+			name: 'project_previews',
+			insert:
+				"WITH made AS (INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture previews') RETURNING id) INSERT INTO project_previews (tenant_id, project_id, commit_id, expires_at) SELECT $1, id, 'fixture', now() + interval '1 hour' FROM made",
+			params: [],
+			can_update: true,
+			can_delete: false,
+		},
+		{
 			name: 'factory_starters',
 			insert:
 				"INSERT INTO factory_starters (tenant_id, name, members) VALUES ($1, 'Fixture', '[]')",

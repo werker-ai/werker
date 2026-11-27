@@ -56,6 +56,13 @@ export type Sandbox = {
 		max_bytes: number,
 	): Promise<{ path: string; content: Buffer }>;
 	/**
+	 * The address at the provider where what listens on `port` in the
+	 * sandbox can be opened from outside, good for at least `seconds`.
+	 * Whoever has the address can open it. Throws on an adapter without
+	 * `previews`.
+	 */
+	preview(port: number, seconds: number): Promise<string>;
+	/**
 	 * Stops the sandbox without deleting it: its files stay, and it
 	 * starts again on its next command.
 	 */
@@ -85,6 +92,11 @@ export type SandboxAdapter = {
 	 * reference and carries Git. Without it a sandbox has no keys at all.
 	 */
 	readonly key_references: boolean;
+	/**
+	 * Whether a sandbox's port can be opened from outside at an address
+	 * of the provider's own (`Sandbox.preview`).
+	 */
+	readonly previews: boolean;
 	open(input: {
 		host: SandboxHost;
 		run_id: string;

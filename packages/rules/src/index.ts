@@ -115,3 +115,9 @@ export {
 } from './score-evidence.ts';
 
 export { diff_lines, diff_versions } from './version-diff.ts';
+
+export {
+	preview_end,
+	type LivePreview,
+	type PreviewEnd,
+} from './previews.ts';

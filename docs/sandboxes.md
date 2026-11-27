@@ -337,9 +337,11 @@ itself, driven by a script, on image `node:22-alpine` with network
 - **No gateway, so no key references:** as on Daytona, sandboxes get
   no provider keys and no Git, and a plan that needs them waits with
   the reason `keys`.
+- **Published ports** (added 2026-11-27): `Sandbox.preview` publishes
+  a port (`POST /v1/sandboxes/<id>/ports`) and returns Docker's
+  address for it ([preview addresses](#preview-addresses)).
 - **Not built for Docker cloud:** private images, choosing a region,
-  Docker's volumes, snapshots and published ports, and Docker's local
-  `sbx` sandboxes.
+  Docker's volumes and snapshots, and Docker's local `sbx` sandboxes.
 - **Account limits** (from Docker's
   [limits page](https://docs.docker.com/ai/sandboxes-api/limits/), not
   tested): 10 sandboxes running at once and 50 stored, stopped ones
@@ -485,6 +487,39 @@ Tested on the cloud VM with `registry.npmjs.org` allowed:
 a request through a key reference got 200 from OpenAI's API, a wrong
 token got 403, and no key was in the sandbox's environment.
 
+## Preview addresses
+
+Added 2026-11-27, for
+[seeing a project running](projects.md#seeing-a-project-running).
+`SandboxAdapter.previews` says whether an adapter can give a sandbox's
+port an address of the provider's own, and
+`Sandbox.preview(port, seconds)` returns it
+(`packages/connections/src/sandbox/types.ts`).
+
+| Adapter            | `previews` | The address                                                              |
+| ------------------ | ---------- | ------------------------------------------------------------------------ |
+| Docker cloud       | yes        | A published port: `https://<port>-<id>.sbx.sandboxes-cloud.docker.com`   |
+| Daytona            | yes        | The SDK's `getSignedPreviewUrl`: the token is in the address and expires |
+| Docker with gVisor | no         | None. `preview` throws                                                   |
+
+- **Docker cloud** (`docker-cloud/ports.ts`): Docker's
+  [guide](https://docs.docker.com/ai/sandboxes-api/cookbook/expose-a-port-from-a-cloud-sandbox/)
+  says the address is for HTTP, is not guarded by Docker's sign-in,
+  and lasts until the sandbox is deleted. A port published twice gives
+  the address it has. Run against Docker: a Node server on port 8080
+  answered at the address 200, and the address returned 404 after the
+  sandbox was deleted.
+- **Daytona:** written from the installed SDK's types (`@daytona/sdk`
+  2.1.0, `Sandbox.getSignedPreviewUrl`). Not run against Daytona.
+- **Docker with gVisor: not available.** A container there has no
+  network, or only the gateway's internal one. Giving a port an
+  address would mean publishing it on the operator's Docker host (an
+  address Werker does not know, with no certificate, on the host's own
+  network), or passing the site through Werker's own address, where
+  agent-written pages would share Werker's cookies. Neither is done;
+  it needs a separate preview host name and a proxy on the operator's
+  side ([live previews](#live-previews-planned)).
+
 ## Sweep
 
 On start and every 10 minutes, a worker lists sandboxes on the
@@ -492,6 +527,14 @@ instance's sandbox host, Daytona account or Docker account and removes
 those whose run is finished or gone, with their grants. A run waiting
 for input (`needs_input`) keeps its sandbox: its files are the work so
 far. Tested by planting a sandbox labelled with a finished run.
+
+A [project preview](projects.md#seeing-a-project-running)'s sandbox is
+labelled with the preview's ID where a run's has its run's. The sweep
+keeps it while the preview is waiting, starting or running, and
+removes it once the preview has ended (`sweep_sandboxes` in
+`packages/runtime/src/sandbox/host.ts`). Tested 2026-11-27 on Docker
+cloud: a worker restarted while a preview ran left its sandbox, and a
+sandbox whose preview row was marked ended was removed.
 
 ## Files out of the sandbox
 
@@ -505,6 +548,12 @@ is an argument to the script, never part of it.
 **Not built.** Let a user open a dev server an agent is running inside
 its sandbox, inspect the result, and ask the agent for changes without
 deploying the generated app.
+
+What is built instead (2026-11-27) is narrower:
+[seeing a project running](projects.md#seeing-a-project-running)
+starts a saved version of a project in a sandbox of its own, on a
+hosted provider's address. It is not the run's sandbox, has no live
+reload from an agent's edits, and does not work on Docker with gVisor.
 
 ### User experience
 

@@ -68,6 +68,9 @@ export function deferred_sandbox(
 		async read_file(path, max_bytes) {
 			return (await used()).read_file(path, max_bytes);
 		},
+		async preview(port, seconds) {
+			return (await used()).preview(port, seconds);
+		},
 		async stop() {
 			// A sandbox never used by this worker has nothing to stop.
 			await inner?.stop();

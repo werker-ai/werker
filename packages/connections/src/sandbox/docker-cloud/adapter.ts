@@ -156,6 +156,11 @@ function open_sandbox(
 			);
 		},
 		async stop() {
+		// Docker's address for a published port has no time limit: it
+		// goes with the sandbox.
+		async preview(port) {
+			return publish_port(api(host), await running(), port);
+		},
 			// A sandbox never created has nothing to stop.
 			if (!ready) return;
 
@@ -196,6 +201,7 @@ export function docker_cloud_adapter(
 	return {
 		key_references: false,
 
+		previews: true,
 		open: (input) => open_sandbox(api, request, input),
 
 		async list(host) {

@@ -12,6 +12,9 @@ import * as v from 'valibot';
 const id = v.pipe(v.string(), v.uuid());
 
 const version = v.optional(
+	start_project_preview as core_start_project_preview,
+	stop_project_preview as core_stop_project_preview,
+	follow_project_preview,
 	v.pipe(v.string(), v.regex(/^[0-9a-f]{40,64}$/)),
 );
 
@@ -66,5 +69,94 @@ export const get_project_file = query(
 			text:
 				content && !content.includes(0) ? content.toString() : null,
 		};
+	},
+);
+
+/** A project as an audit event names it. */
+const project_entity = (project_id: string) =>
+	({
+		type: 'project',
+		id: project_id,
+		label: short(project_id),
+		role: 'primary',
+	}) as const;
+
+/**
+ * Whether a version of a project can be started in a sandbox here,
+ * and its newest preview, sent again whenever a preview of the
+ * project changes: a worker starts it, so this is how its progress
+ * and its address arrive.
+ */
+export const watch_project_preview = query.live(
+	v.object({ id, version }),
+	async function* (input) {
+		const { values } = permitted_feed(
+			'view:run',
+			(tenant_id, options) =>
+				follow_project_preview(
+					db,
+					tenant_id,
+					{ project_id: input.id, version: input.version },
+					options,
+				),
+		);
+
+		for await (const view of values) yield view;
+	},
+);
+
+/**
+ * Asks a worker to start a version of a project in a sandbox of its
+ * own. It returns at once: `watch_project_preview` shows how far the
+ * worker has got. A version already waiting, starting or running is
+ * not started twice.
+ */
+export const start_project_preview = command(
+	v.object({ id, version }),
+	async (input) => {
+		const membership = membership_for('run:workflow');
+
+		const asked = found(
+			await checked(() =>
+				core_start_project_preview(db, membership.tenant_id, {
+					project_id: input.id,
+					version: input.version,
+				}),
+			),
+		);
+
+		if (asked.created)
+			await audit(membership.tenant_id, {
+				action: 'project.preview_started',
+				message: `Started a preview of project ${short(input.id)}.`,
+				entities: [project_entity(input.id)],
+				data: {
+					preview_id: asked.preview.id,
+					version: asked.preview.commit_id,
+				},
+			});
+	},
+);
+
+/** Asks workers to stop a preview and delete its sandbox. */
+export const stop_project_preview = command(
+	id,
+	async (preview_id) => {
+		const membership = membership_for('run:workflow');
+
+		const stopped = found(
+			await core_stop_project_preview(
+				db,
+				membership.tenant_id,
+				preview_id,
+			),
+		);
+
+		await audit(membership.tenant_id, {
+			action: 'project.preview_stopped',
+			message: `Stopped a preview of project ${short(stopped.project_id)}.`,
+			entities: [project_entity(stopped.project_id)],
+			data: { preview_id, version: stopped.commit_id },
+		});
 	},
 );

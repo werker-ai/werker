@@ -37,6 +37,12 @@ export const policy_schema = v.object({
 	),
 });
 
+/** A port of a sandbox that Docker made reachable from outside. */
+export const port_schema = v.object({
+	number: v.optional(v.number()),
+	url: v.optional(v.string()),
+});
+
 export const credential_schema = v.object({
 	token: v.string(),
 	expireTime: v.optional(v.string()),
