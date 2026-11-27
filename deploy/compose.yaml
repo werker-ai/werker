@@ -63,12 +63,15 @@ services:
       ORIGIN: ${WERKER_ORIGIN:-http://localhost:5231}
       HOST: 0.0.0.0
       PORT: '3000'
+      WERKER_PROJECTS_DIR: /app/data/projects
     # Private by default. Access a remote installation through SSH, or
     # enable the `domain` profile below.
     ports:
       - '127.0.0.1:5231:3000'
     volumes:
       - secrets-web:/var/lib/werker/web:ro
+      # Projects are written by the worker; the web app only reads them.
+      - projects:/app/data/projects:ro
 
   worker:
     <<: *app
@@ -80,6 +83,7 @@ services:
     volumes:
       - secrets-worker:/var/lib/werker/worker:ro
       - runs:/app/data/runs
+      - projects:/app/data/projects
       # Only the trusted worker controls Docker, never agent containers.
       - /var/run/docker.sock:/var/run/docker.sock
 
@@ -109,4 +113,5 @@ volumes:
   secrets-worker:
   postgres:
   runs:
+  projects:
   caddy:
