@@ -1,20 +1,22 @@
 import type {
-	ListQuery,
 	RunFile,
 	StepAccount,
 	StepResult,
 	StepStatus,
-	TenantFile,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
-import { read_list_page } from './list-page.ts';
 
-/** A file to keep from a step, read out of the sandbox. */
+/**
+ * A file a step named in its result: where it was in the sandbox, and
+ * the version of the run's project that holds it.
+ */
 export type StepFileInput = {
 	path: string;
 	name: string;
 	media_type: string;
-	content: Buffer;
+	size: number;
+	project_id: string;
+	commit_id: string;
 };
 
 /**
@@ -41,7 +43,7 @@ export function save_step_report(
 	return db.with_tenant(tenant_id, async (client) => {
 		const key = [run_id, report.resume, report.position];
 		await client.query(
-			`DELETE FROM run_files
+			`DELETE FROM step_files
 			 WHERE run_id = $1 AND resume = $2 AND position = $3`,
 			key,
 		);
@@ -67,10 +69,10 @@ export function save_step_report(
 
 		for (const file of report.files) {
 			await client.query(
-				`INSERT INTO run_files
+				`INSERT INTO step_files
 				   (run_id, tenant_id, resume, position, path, name,
-				    media_type, size, content)
-				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+				    media_type, size, project_id, commit_id)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 				[
 					run_id,
 					tenant_id,
@@ -79,8 +81,9 @@ export function save_step_report(
 					file.path,
 					file.name,
 					file.media_type,
-					file.content.length,
-					file.content,
+					file.size,
+					file.project_id,
+					file.commit_id,
 				],
 			);
 		}
@@ -107,7 +110,7 @@ export function load_step_report(
 			        coalesce(array_agg(f.path ORDER BY f.created_at)
 			                 FILTER (WHERE f.id IS NOT NULL), '{}') AS paths
 			 FROM run_steps s
-			 LEFT JOIN run_files f ON f.run_id = s.run_id
+			 LEFT JOIN step_files f ON f.run_id = s.run_id
 			  AND f.resume = s.resume AND f.position = s.position
 			 WHERE s.run_id = $1 AND s.resume = $2 AND s.position = $3
 			 GROUP BY s.status, s.summary, s.reason, s.account`,
@@ -133,8 +136,9 @@ export function list_step_results(
 		);
 
 		const files = await client.query<RunFile>(
-			`SELECT id, position, resume, path, name, media_type, size
-			 FROM run_files WHERE run_id = $1 ORDER BY created_at, path`,
+			`SELECT id, position, resume, path, name, media_type,
+			        size::float8 AS size
+			 FROM step_files WHERE run_id = $1 ORDER BY created_at, path`,
 			[run_id],
 		);
 
@@ -150,55 +154,9 @@ export function list_step_results(
 }
 
 /**
- * One page of the tenant's files from every run, newest first unless
- * sorted, each with the run and step that made it. The search looks in
- * a file's name, path and type, its run's name and instructions, and
- * its step's name. Content is not read.
+ * One of a run's files and where its content is: the project and the
+ * version that hold it. Undefined if absent.
  */
-export function list_tenant_files_page(
-	db: Db,
-	tenant_id: string,
-	query: ListQuery,
-) {
-	return db.with_tenant(tenant_id, (client) =>
-		read_list_page<TenantFile>(
-			client,
-			{
-				select: `f.id, f.position, f.resume, f.path, f.name,
-				         f.media_type, f.size, f.created_at::text, f.run_id,
-				         coalesce(w.name, a.name) AS run_name,
-				         r.instructions AS run_instructions, s.name AS step_name`,
-				from: `run_files f
-				       JOIN runs r ON r.id = f.run_id
-				       LEFT JOIN workflows w ON w.id = r.workflow_id
-				       LEFT JOIN agents a ON a.id = r.agent_id
-				       LEFT JOIN run_steps s ON s.run_id = f.run_id
-				        AND s.resume = f.resume AND s.position = f.position`,
-				search: [
-					'f.name',
-					'f.path',
-					'f.media_type',
-					'w.name',
-					'a.name',
-					'r.instructions',
-					's.name',
-				],
-				filters: { type: 'f.media_type' },
-				sorts: {
-					name: 'lower(f.name)',
-					run: 'lower(coalesce(w.name, a.name, r.instructions))',
-					type: 'f.media_type',
-					size: 'f.size',
-					created: 'f.created_at',
-				},
-				order: 'f.created_at DESC, f.path, f.id',
-			},
-			query,
-		),
-	);
-}
-
-/** One of a run's files with its content; undefined if absent. */
 export function get_run_file(
 	db: Db,
 	tenant_id: string,
@@ -207,10 +165,11 @@ export function get_run_file(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<
-			RunFile & { content: Buffer }
+			RunFile & { project_id: string; commit_id: string }
 		>(
-			`SELECT id, position, resume, path, name, media_type, size, content
-			 FROM run_files WHERE run_id = $1 AND id = $2`,
+			`SELECT id, position, resume, path, name, media_type,
+			        size::float8 AS size, project_id, commit_id
+			 FROM step_files WHERE run_id = $1 AND id = $2`,
 			[run_id, file_id],
 		);
 

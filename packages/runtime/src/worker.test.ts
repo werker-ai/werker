@@ -229,6 +229,7 @@ afterEach(async () => {
 async function start() {
 	worker = await start_worker(db, {
 		runs_dir: '/tmp/werker-lifecycle-unit',
+		projects_dir: '/tmp/werker-lifecycle-unit-projects',
 		master_key: Buffer.alloc(32),
 		concurrency: 1,
 	});
@@ -312,6 +313,7 @@ test('a revoked factory model fails visibly before execution', async () => {
 	);
 	worker = await start_worker(db, {
 		runs_dir: '/tmp/werker-lifecycle-unit',
+		projects_dir: '/tmp/werker-lifecycle-unit-projects',
 		master_key: Buffer.alloc(32),
 		concurrency: 1,
 	});

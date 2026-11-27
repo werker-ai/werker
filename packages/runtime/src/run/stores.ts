@@ -1,4 +1,3 @@
-import type { Sandbox } from '@werkerai/connections';
 import {
 	list_agent_roles,
 	load_agent_equipment,
@@ -9,7 +8,7 @@ import {
 	save_generated_workflow,
 	save_step_report,
 } from '@werkerai/db';
-import { read_step_files } from '../files.ts';
+import { step_files, type SavedProject } from '../files.ts';
 import type {
 	EquipmentStore,
 	GeneratedWorkflowStore,
@@ -56,20 +55,37 @@ export function equipment_store(scope: RunScope): EquipmentStore {
 }
 
 /**
- * Where the run's step reports are kept, with the files each step
- * listed, copied out of `sandbox`. `resume` is which resume of the
+ * Where the run's step reports are kept. When a step finishes,
+ * `save_project` saves the sandbox's working folder as the next
+ * version of the run's project, and the files the step listed are
+ * recorded as files of that version. `resume` is which resume of the
  * run the steps belong to.
  */
 export function step_reports(
 	scope: RunScope,
-	sandbox: Sandbox | null,
+	save_project:
+		| ((
+				summary: string,
+				required: boolean,
+		  ) => Promise<SavedProject | null>)
+		| undefined,
 	resume: number,
 ): StepReports {
 	const { db, tenant_id, run_id } = scope;
 
 	return {
 		save: async (position, name, report, agent_id) => {
-			const files = await read_step_files(sandbox, report.files);
+			// What the step left in /work becomes the project's next
+			// version; the files it listed are files of that version.
+			const saved =
+				report.status === 'done' || report.files.length
+					? ((await save_project?.(
+							`${name}: ${report.summary}`,
+							report.files.length > 0,
+						)) ?? null)
+					: null;
+
+			const files = step_files(report.files, saved);
 
 			await save_step_report(db, tenant_id, run_id, {
 				resume,

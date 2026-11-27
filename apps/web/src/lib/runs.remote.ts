@@ -30,7 +30,6 @@ import {
 	restore_run as core_restore_run,
 	follow_decisions,
 	follow_runs,
-	list_files_page,
 	list_run_models,
 	list_runs_page,
 	list_step_results,
@@ -234,16 +233,6 @@ export const get_run_steps = query(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
 	return list_step_results(db, membership.tenant_id, id);
-});
-
-/**
- * One page of the active tenant's files from every run, searched,
- * filtered and sorted in the database.
- */
-export const get_files_page = query(list_query_schema, (list) => {
-	const membership = membership_for('view:run');
-
-	return list_files_page(db, membership.tenant_id, list);
 });
 
 /** What a run spent, per model; empty when nothing was recorded. */

@@ -8,7 +8,7 @@ export const app_copy = {
 	runs: 'Runs',
 	workflows: 'Workflows',
 	agents: 'Agents',
-	files: 'Files',
+	files: 'Projects',
 	settings: 'Settings',
 	admin: 'Admin',
 	search: 'Search…',
@@ -79,21 +79,39 @@ export const settings_copy = {
 	switch: 'Switch',
 } as const;
 
-export const files_copy = {
-	title: 'Files',
+export const projects_copy = {
+	title: 'Projects',
 	description:
-		'Files that runs in this tenant kept, newest first (up to 200).',
+		'The folder each workflow, agent and factory works in. A run starts with its project’s files and saves them back when a step finishes; a one-off run has a project of its own.',
 	empty:
-		'No files yet. A step keeps a file by listing it when it finishes.',
-	table_label: 'Files kept by runs in this tenant',
-	search_noun: 'files',
+		'No projects yet. A project is made the first time a run leaves files in its sandbox.',
+	table_label: 'Projects in this tenant',
+	search_noun: 'projects',
 	name: 'Name',
-	run: 'Run',
-	step: 'Step',
-	type: 'Type',
+	owner: 'Works in it',
+	owner_kind: {
+		workflow: 'Workflow',
+		agent: 'Agent',
+		factory: 'Factory',
+		run: 'Run',
+	},
+	no_owner: 'Deleted',
+	files: 'Files',
 	size: 'Size',
-	created: 'Kept',
-	open: 'Open',
-	download: 'Download',
-	open_run: 'Open its run',
+	saved: 'Last saved',
+	open: 'Browse files',
+	download: 'Download zip',
+	download_file: 'Download this file',
+	versions: 'Version',
+	newest: 'newest',
+	no_files: 'This version has no files.',
+	nothing_saved: 'Nothing has been saved to this project yet.',
+	choose_file: 'Choose a file to read it.',
+	not_shown:
+		'This file is not text, or is too large to show. Download it to open it.',
+	loading: 'Loading…',
+	failed: 'Could not read this project. Reload and try again.',
+	saved_by_run: 'Open the run that saved this version',
+	file_count: (count: number) =>
+		`${count} ${count === 1 ? 'file' : 'files'}`,
 } as const;

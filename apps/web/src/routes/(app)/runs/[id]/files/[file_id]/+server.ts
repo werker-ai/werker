@@ -1,5 +1,6 @@
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
+import { projects_dir } from '#lib/server/projects.js';
 import { error } from '@sveltejs/kit';
 import { get_run_file } from '@werkerai/core';
 import type { RequestHandler } from './$types';
@@ -21,7 +22,8 @@ const inline_types = new Set([
 ]);
 
 /**
- * A file a run's step produced. Files are written by agents, so they
+ * A file a run's step named, read from the run's project. Files are
+ * written by agents, so they
  * are served as untrusted: HTML is sent as plain text, the type is
  * never sniffed, and a sandboxing content security policy stops any
  * script in what is shown. `?download` always downloads.
@@ -35,6 +37,7 @@ export const GET: RequestHandler = async (event) => {
 
 	const file = await get_run_file(
 		db,
+		projects_dir,
 		tenant_id,
 		params.id,
 		params.file_id,

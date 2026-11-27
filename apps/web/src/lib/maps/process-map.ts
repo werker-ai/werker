@@ -202,9 +202,12 @@ export const process_stages = [
 		column: 1,
 		tools: ['finish_step'],
 		statuses: ['done', 'failed', 'needs_input'],
+		things: ['project'],
 		sources: [
 			'packages/runtime/src/workflow/step-tools.ts',
 			'packages/runtime/src/files.ts',
+			'packages/runtime/src/project.ts',
+			'docs/projects.md',
 		],
 	},
 	{

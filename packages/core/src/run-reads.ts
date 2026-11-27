@@ -1,3 +1,4 @@
+import { read_project_file } from '@werkerai/connections';
 import {
 	get_run as db_get_run,
 	get_run_file as db_get_run_file,
@@ -7,14 +8,17 @@ import {
 	list_runs_page as db_list_runs_page,
 	list_step_results as db_list_step_results,
 	read_run_events as db_read_run_events,
-	list_tenant_files_page,
 	load_run_plan,
 	load_run_workflow,
 	read_instance_settings,
 	read_run_overview,
 	read_usage_overview,
 } from '@werkerai/db';
-import type { ListQuery, RunStatus } from '@werkerai/domain';
+import {
+	project_path,
+	type ListQuery,
+	type RunStatus,
+} from '@werkerai/domain';
 import type { Database } from './database.ts';
 import { is_id } from './ids.ts';
 
@@ -114,15 +118,6 @@ export async function list_step_results(
 	return db_list_step_results(db, tenant_id, run_id);
 }
 
-/** One page of the tenant's files from every run, newest first unless sorted. */
-export function list_files_page(
-	db: Database,
-	tenant_id: string,
-	query: ListQuery,
-) {
-	return list_tenant_files_page(db, tenant_id, query);
-}
-
 /** One page of the tenant's runs that are not archived. */
 export function list_runs_page(
 	db: Database,
@@ -132,16 +127,35 @@ export function list_runs_page(
 	return db_list_runs_page(db, tenant_id, query);
 }
 
-/** One of a run's files with its content; undefined if absent. */
+/** The largest file of a run the web app serves. */
+const max_run_file_bytes = 50 * 1024 * 1024;
+
+/**
+ * One of a run's files with its content, read from the version of the
+ * run's project that holds it (`dir` is where projects are kept).
+ * Undefined if absent or too large to serve.
+ */
 export async function get_run_file(
 	db: Database,
+	dir: string,
 	tenant_id: string,
 	run_id: string,
 	file_id: string,
 ) {
 	if (!is_id(run_id) || !is_id(file_id)) return undefined;
 
-	return db_get_run_file(db, tenant_id, run_id, file_id);
+	const file = await db_get_run_file(db, tenant_id, run_id, file_id);
+
+	if (!file) return undefined;
+
+	const content = await read_project_file(
+		{ dir, tenant_id, project_id: file.project_id },
+		file.commit_id,
+		project_path(file.path) ?? '',
+		max_run_file_bytes,
+	);
+
+	return content ? { ...file, content } : undefined;
 }
 
 /**

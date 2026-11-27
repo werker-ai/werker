@@ -14,6 +14,7 @@ import {
 import type { InstanceSettingsView } from '@werkerai/domain';
 import { offered_images } from '@werkerai/rules';
 import { join } from 'node:path';
+import { sandbox_note, with_project } from '../project.ts';
 import { sandbox_target } from '../sandbox/host.ts';
 import { run_image_reader } from '../sandbox/images.ts';
 import { no_sandbox, open_sandbox } from '../sandbox/open.ts';
@@ -143,8 +144,10 @@ export async function set_up_run(
 	const connections = await load_connections(scope);
 	const settings = await read_instance_settings(db);
 
-	const { sandbox_settings, opened, images, image } =
-		await run_sandbox(scope, model, connections, settings);
+	const made = await run_sandbox(scope, model, connections, settings);
+	const { sandbox_settings, images, image } = made;
+	// The sandbox starts with the run's project in /work.
+	const opened = with_project(scope, made.opened);
 
 	held.sandbox = opened.sandbox;
 	claim.renews_with(opened.refresh_git_grants);
@@ -164,7 +167,7 @@ export async function set_up_run(
 		room: room ? run_room(scope, room) : undefined,
 		team: run_team(scope, run, tools.given, settings, images),
 		sandbox_note: sandbox_settings
-			? async () => (await image()).note
+			? async () => sandbox_note((await image()).note)
 			: undefined,
 		...creation_parts(scope, { run, planner }, tools.given, {
 			settings,
@@ -175,7 +178,7 @@ export async function set_up_run(
 		log: (kind, text, data) => scope.events.record(kind, text, data),
 		store: workflow_store(scope, saved_as),
 		equipment: equipment_store(scope),
-		reports: step_reports(scope, opened.sandbox, run.resumes),
+		reports: step_reports(scope, opened.save_project, run.resumes),
 		abilities: step_abilities(tools.given, sandbox_settings, images),
 		inspection: {
 			extensions: [tools.codemode, tools.capabilities],

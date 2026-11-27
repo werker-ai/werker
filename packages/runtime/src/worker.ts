@@ -51,6 +51,8 @@ function prune_page_views(db: Db) {
 export type WorkerOptions = {
 	/** Directory for each run's durable storage file. */
 	runs_dir: string;
+	/** Directory every project's files and history are kept under. */
+	projects_dir: string;
 	/** The install's master key, to open connection secrets. */
 	master_key: Buffer;
 	/**
@@ -196,6 +198,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 	}
 
 	mkdirSync(options.runs_dir, { recursive: true });
+	mkdirSync(options.projects_dir, { recursive: true });
 	const drain = claim_loop(db, options);
 	await db.listen(runs_queued_channel, () => void drain());
 

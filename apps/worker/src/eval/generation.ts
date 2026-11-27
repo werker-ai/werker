@@ -5,7 +5,6 @@ import {
 	connect_database,
 	delete_schedule,
 	get_run,
-	get_run_file,
 	get_run_plan,
 	get_run_workflow,
 	is_finished,
@@ -25,6 +24,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
+import { read_kept_file } from '../projects-dir.ts';
 import {
 	eval_cases,
 	judge_controls,
@@ -512,7 +512,7 @@ try {
 		// so they can be opened (a chart, a CSV) without the run page.
 		for (const step of steps) {
 			for (const kept of step.files) {
-				const read = await get_run_file(
+				const read = await read_kept_file(
 					db,
 					tenant_id,
 					outcome.run_id,

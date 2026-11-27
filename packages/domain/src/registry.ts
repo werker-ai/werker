@@ -174,7 +174,7 @@ export const things = {
 				'account',
 				'reported_at',
 			],
-			run_files: [
+			step_files: [
 				'id',
 				'run_id',
 				'tenant_id',
@@ -184,7 +184,8 @@ export const things = {
 				'name',
 				'media_type',
 				'size',
-				'content',
+				'project_id',
+				'commit_id',
 				'created_at',
 			],
 			factory_turns: [
@@ -255,6 +256,41 @@ export const things = {
 				'model_id',
 				'allowed_tools',
 				'updated_at',
+			],
+		},
+	},
+	project: {
+		status: 'built',
+		reason:
+			'Every run with a sandbox works in its project; the generator has nothing to choose (docs/projects.md).',
+		summary:
+			'The folder of files a workflow, agent or factory keeps between runs, with a version for each save.',
+		created_by: ['system'],
+		tables: {
+			projects: [
+				'id',
+				'tenant_id',
+				'name',
+				'workflow_id',
+				'agent_id',
+				'factory_id',
+				'run_id',
+				'head',
+				'file_count',
+				'size',
+				'created_at',
+				'updated_at',
+			],
+			project_saves: [
+				'id',
+				'tenant_id',
+				'project_id',
+				'run_id',
+				'commit_id',
+				'summary',
+				'file_count',
+				'size',
+				'created_at',
 			],
 		},
 	},

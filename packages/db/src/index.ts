@@ -99,6 +99,16 @@ export {
 } from './factory-starters.ts';
 
 export {
+	ensure_run_project,
+	find_run_project,
+	get_project,
+	list_project_saves,
+	list_projects,
+	record_project_save,
+	type RunProject,
+} from './projects.ts';
+
+export {
 	apply_team_setup,
 	get_team_setup,
 	load_team_setup,
@@ -122,7 +132,6 @@ export { read_run_overview } from './run-overview.ts';
 export {
 	get_run_file,
 	list_step_results,
-	list_tenant_files_page,
 	load_step_report,
 	save_step_report,
 	type StepFileInput,

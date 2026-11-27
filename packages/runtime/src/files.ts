@@ -1,9 +1,5 @@
-import type { Sandbox } from '@werkerai/connections';
 import type { StepFileInput } from '@werkerai/db';
-
-/** Most a step can keep: per file, and files per step. */
-export const max_file_bytes = 10 * 1024 * 1024;
-export const max_step_files = 20;
+import { project_path, type ProjectFile } from '@werkerai/domain';
 
 const media_types = new Map([
 	['csv', 'text/csv'],
@@ -42,41 +38,50 @@ export function media_type_for(name: string) {
 	return media_types.get(extension) ?? 'application/octet-stream';
 }
 
+/** The version of a run's project a step's files are read from. */
+export type SavedProject = {
+	project_id: string;
+	commit_id: string;
+	files: readonly ProjectFile[];
+};
+
 /**
- * Reads the files a step listed out of its run's sandbox. Throws a
- * message the model can act on: too many files, no sandbox, or a file
- * that is missing, outside /work or too large.
+ * The files a step listed, as files of the version of its project
+ * that was just saved. Throws a message the model can act on: no
+ * sandbox, or a file that is not in the project (missing, outside
+ * /work, or in a folder that is never saved).
  */
-export async function read_step_files(
-	sandbox: Sandbox | null,
+export function step_files(
 	paths: readonly string[],
-): Promise<StepFileInput[]> {
+	saved: SavedProject | null,
+): StepFileInput[] {
 	if (!paths.length) return [];
 
-	if (!sandbox) {
+	if (!saved) {
 		throw new Error(
-			'This run has no sandbox, so it has no files to keep. Put the result in the summary instead.',
+			'This run has no files in /work, so it has no files to keep. Put the result in the summary instead.',
 		);
 	}
 
-	if (paths.length > max_step_files) {
-		throw new Error(
-			`A step can keep at most ${max_step_files} files; ${paths.length} were listed.`,
-		);
-	}
+	return paths.map((path) => {
+		const inside = project_path(path);
+		const file = saved.files.find((entry) => entry.path === inside);
 
-	const files: StepFileInput[] = [];
+		if (!file) {
+			throw new Error(
+				`${path} is not a file under /work, or it is in a folder that is not saved (such as node_modules) or that .gitignore leaves out.`,
+			);
+		}
 
-	for (const path of paths) {
-		const read = await sandbox.read_file(path, max_file_bytes);
-		const name = read.path.split('/').at(-1) ?? read.path;
-		files.push({
-			path: read.path,
+		const name = file.path.split('/').at(-1) ?? file.path;
+
+		return {
+			path: `/work/${file.path}`,
 			name,
 			media_type: media_type_for(name),
-			content: read.content,
-		});
-	}
-
-	return files;
+			size: file.size,
+			project_id: saved.project_id,
+			commit_id: saved.commit_id,
+		};
+	});
 }

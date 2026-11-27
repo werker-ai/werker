@@ -9,6 +9,8 @@ export type RunScope = {
 	master_key: Buffer;
 	/** Directory for each run's durable storage file. */
 	runs_dir: string;
+	/** Directory every project's files and history are kept under. */
+	projects_dir: string;
 	tenant_id: string;
 	run_id: string;
 	/** Which claim of the run this is; database writes are checked against it. */

@@ -307,7 +307,7 @@ export function list_factory_messages(
 			 -- Files belong to the turn; show them on its report, not on what it asked.
 			 CASE WHEN EXISTS (SELECT 1 FROM factory_asks a WHERE a.message_id = m.id) THEN '[]'::jsonb
 			 ELSE COALESCE((SELECT jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'run_id', f.run_id) ORDER BY f.created_at, f.id)
-			                FROM run_files f WHERE f.run_id = m.run_id), '[]'::jsonb) END AS artifacts,
+			                FROM step_files f WHERE f.run_id = m.run_id), '[]'::jsonb) END AS artifacts,
 			 -- The room this message's turn opened, shown on what it reported here.
 			 (SELECT jsonb_build_object('id', th.id, 'subject', th.subject)
 			  FROM factory_asks a JOIN factory_messages am ON am.id = a.message_id

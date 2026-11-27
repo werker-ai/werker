@@ -51,6 +51,22 @@ export {
 	sandbox_key_context,
 } from './sandbox/adapters.ts';
 
+export {
+	advance_project,
+	list_project_files,
+	merge_project_versions,
+	pack_project,
+	read_project_file,
+	save_project_version,
+	type ProjectLocation,
+	type SavedVersion,
+} from './projects/store.ts';
+
+export {
+	read_sandbox_file,
+	write_sandbox_file,
+} from './sandbox/transfer.ts';
+
 export type {
 	Sandbox,
 	SandboxAdapter,

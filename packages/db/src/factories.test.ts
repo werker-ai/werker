@@ -110,7 +110,7 @@ test('thread messages include files from the producing run', async () => {
 		list_factory_messages(db, 'tenant', 'factory', 'thread'),
 	).resolves.toEqual([{ artifacts }]);
 	expect(query.mock.calls[0]?.[0]).toContain(
-		'FROM run_files f WHERE f.run_id = m.run_id',
+		'FROM step_files f WHERE f.run_id = m.run_id',
 	);
 });
 

@@ -79,6 +79,15 @@ export {
 } from './factory-starters.ts';
 
 export {
+	get_project,
+	get_project_file,
+	get_project_zip,
+	list_projects,
+	max_project_preview_bytes,
+	type ProjectDetail,
+} from './projects.ts';
+
+export {
 	follow_team_setup,
 	get_team_setup,
 	read_team_setup,
@@ -155,7 +164,6 @@ export {
 	instance_settings,
 	is_finished,
 	list_decisions,
-	list_files_page,
 	list_runs,
 	list_runs_page,
 	list_step_results,

@@ -208,7 +208,7 @@ export type RunOutcome = {
  */
 export type StepStatus = 'done' | 'failed' | 'needs_input';
 
-/** A file a step produced, copied out of the run's sandbox. */
+/** A file a step named in its result: a file of its run's project. */
 export type RunFile = {
 	readonly id: string;
 	/** Which step made it (0-based) and in which resume of the run. */
@@ -219,17 +219,6 @@ export type RunFile = {
 	readonly name: string;
 	readonly media_type: string;
 	readonly size: number;
-};
-
-/** A run's file in a list of every run's files. */
-export type TenantFile = RunFile & {
-	readonly created_at: string;
-	readonly run_id: string;
-	/** The run's saved workflow or agent; null when it has neither. */
-	readonly run_name: string | null;
-	readonly run_instructions: string;
-	/** The step that made it; null if its report is gone. */
-	readonly step_name: string | null;
 };
 
 /** What a finished step hands to the steps after it. */

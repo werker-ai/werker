@@ -15,6 +15,8 @@ import { take_turns } from './turns.ts';
 export type ExecuteOptions = {
 	/** Directory for each run's durable storage file. */
 	runs_dir: string;
+	/** Directory every project's files and history are kept under. */
+	projects_dir: string;
 	/** The install's master key, to open connection secrets. */
 	master_key: Buffer;
 };
@@ -37,6 +39,7 @@ export async function execute(
 		db,
 		master_key: options.master_key,
 		runs_dir: options.runs_dir,
+		projects_dir: options.projects_dir,
 		tenant_id,
 		run_id,
 		run_attempts,

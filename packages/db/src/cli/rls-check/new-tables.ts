@@ -102,6 +102,22 @@ export async function check_new_tables(
 
 	const tables: Table[] = [
 		{
+			name: 'projects',
+			insert:
+				"INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture')",
+			params: [],
+			can_update: true,
+			can_delete: true,
+		},
+		{
+			name: 'project_saves',
+			insert:
+				"WITH made AS (INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture saves') RETURNING id) INSERT INTO project_saves (tenant_id, project_id, commit_id) SELECT $1, id, 'fixture' FROM made",
+			params: [],
+			can_update: false,
+			can_delete: false,
+		},
+		{
 			name: 'factory_starters',
 			insert:
 				"INSERT INTO factory_starters (tenant_id, name, members) VALUES ($1, 'Fixture', '[]')",

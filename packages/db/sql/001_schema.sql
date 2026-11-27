@@ -729,7 +729,7 @@ GRANT EXECUTE ON FUNCTION connection_tenants() TO werker_app;
 -- Step results. Each workflow step ends by reporting what it did
 -- (`run_steps`): done with a markdown summary, failed with a reason,
 -- or blocked on something only the user can give (`needs`). Files it
--- names are copied out of the run's sandbox (`run_files`).
+-- names are files of its project (`step_files`, below `projects`).
 -- A run whose step needs input stops as `needs_input` with where it
 -- stopped in `pause`; the user's answer queues it again.
 
@@ -758,33 +758,11 @@ CREATE TABLE run_steps (
 	PRIMARY KEY (run_id, resume, position)
 );
 
-CREATE TABLE run_files (
-	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
-	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
-	resume integer NOT NULL DEFAULT 0,
-	position integer NOT NULL CHECK (position >= 0),
-	-- Where it was in the sandbox, such as /work/report.csv.
-	path text NOT NULL,
-	name text NOT NULL,
-	media_type text NOT NULL,
-	size integer NOT NULL CHECK (size >= 0),
-	content bytea NOT NULL,
-	created_at timestamptz NOT NULL DEFAULT now(),
-	UNIQUE (run_id, resume, position, path)
-);
-
-CREATE INDEX run_files_run_idx ON run_files (run_id, created_at);
-
 ALTER TABLE run_steps ENABLE ROW LEVEL SECURITY;
-ALTER TABLE run_files ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON run_steps
 	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-CREATE POLICY tenant_isolation ON run_files
-	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
-	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-GRANT SELECT, INSERT, UPDATE, DELETE ON run_steps, run_files TO werker_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON run_steps TO werker_app;
 
 -- Wake workers when an answered run is queued again.
 CREATE TRIGGER runs_notify_requeued
@@ -1931,3 +1909,88 @@ $$;
 
 REVOKE ALL ON FUNCTION runs_needing_totals(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION runs_needing_totals(integer) TO werker_app;
+
+-- Projects: the folder of files a piece of work keeps between runs.
+-- The files and their history are a Git repository on the worker's
+-- disk (docs/projects.md); these tables say which projects exist, what
+-- owns each one, which run saved which version, and which files of a
+-- version a step named in its result.
+
+CREATE TABLE projects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  name text NOT NULL CHECK (btrim(name) <> ''),
+  -- What works in it: at most one of these, and one project for each.
+  -- A run that belongs to no saved workflow, agent or factory has a
+  -- project of its own.
+  workflow_id uuid REFERENCES workflows(id) ON DELETE SET NULL,
+  agent_id uuid REFERENCES agents(id) ON DELETE SET NULL,
+  factory_id uuid REFERENCES factories(id) ON DELETE SET NULL,
+  run_id uuid REFERENCES runs(id) ON DELETE SET NULL,
+  -- The newest saved version; null until a run saves one.
+  head text,
+  file_count integer NOT NULL DEFAULT 0 CHECK (file_count >= 0),
+  size bigint NOT NULL DEFAULT 0 CHECK (size >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id),
+  CHECK (num_nonnulls(workflow_id, agent_id, factory_id, run_id) <= 1)
+);
+CREATE UNIQUE INDEX projects_workflow_idx ON projects (workflow_id) WHERE workflow_id IS NOT NULL;
+CREATE UNIQUE INDEX projects_agent_idx ON projects (agent_id) WHERE agent_id IS NOT NULL;
+CREATE UNIQUE INDEX projects_factory_idx ON projects (factory_id) WHERE factory_id IS NOT NULL;
+CREATE UNIQUE INDEX projects_run_idx ON projects (run_id) WHERE run_id IS NOT NULL;
+CREATE INDEX projects_tenant_idx ON projects (tenant_id, updated_at DESC);
+ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON projects
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON projects TO werker_app;
+
+-- One row for each version a run saved: the run's step and the commit.
+CREATE TABLE project_saves (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  project_id uuid NOT NULL,
+  run_id uuid REFERENCES runs(id) ON DELETE SET NULL,
+  commit_id text NOT NULL,
+  summary text NOT NULL DEFAULT '',
+  file_count integer NOT NULL DEFAULT 0 CHECK (file_count >= 0),
+  size bigint NOT NULL DEFAULT 0 CHECK (size >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (tenant_id, project_id) REFERENCES projects(tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX project_saves_project_idx ON project_saves (project_id, created_at DESC);
+CREATE INDEX project_saves_run_idx ON project_saves (run_id) WHERE run_id IS NOT NULL;
+ALTER TABLE project_saves ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON project_saves
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT ON project_saves TO werker_app;
+
+-- The files a step named in its result: each is a file of one version
+-- of the run's project, so nothing is stored twice.
+CREATE TABLE step_files (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  run_id uuid NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  resume integer NOT NULL DEFAULT 0,
+  position integer NOT NULL CHECK (position >= 0),
+  -- Where it was in the sandbox, such as /work/report.csv.
+  path text NOT NULL,
+  name text NOT NULL,
+  media_type text NOT NULL,
+  size bigint NOT NULL CHECK (size >= 0),
+  project_id uuid NOT NULL,
+  -- The version of the project that holds it.
+  commit_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (run_id, resume, position, path),
+  FOREIGN KEY (tenant_id, project_id) REFERENCES projects(tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX step_files_run_idx ON step_files (run_id, created_at);
+ALTER TABLE step_files ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON step_files
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON step_files TO werker_app;

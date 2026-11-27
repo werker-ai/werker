@@ -118,7 +118,6 @@ export type {
 	StepOutput,
 	StepResult,
 	StepStatus,
-	TenantFile,
 	TenantModel,
 	TenantModels,
 	UsageOverview,
@@ -297,3 +296,16 @@ export type {
 	WorkScopeKind,
 	WorkSummary,
 } from './work-metrics.ts';
+
+export {
+	max_project_bytes,
+	project_excluded_folders,
+	project_path,
+} from './projects.ts';
+
+export type {
+	Project,
+	ProjectFile,
+	ProjectOwner,
+	ProjectSave,
+} from './projects.ts';
