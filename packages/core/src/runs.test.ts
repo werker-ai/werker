@@ -21,6 +21,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	cancel_run: vi.fn(),
 	archive_runs: vi.fn(),
 	restore_run: vi.fn(),
+	read_picks: vi.fn(),
 }));
 
 vi.mock('./connections.ts', () => ({
@@ -224,4 +225,53 @@ test('restoring is tenant scoped and ignores what is not a run ID', async () => 
 	);
 	expect(await restore_run(db, 'tenant', 'not-an-id')).toBe(false);
 	expect(db_api.restore_run).toHaveBeenCalledTimes(1);
+});
+
+test('described work is queued with what the person picked, and /now is not shaped', async () => {
+	const project_id = '00000000-0000-4000-8000-000000000009';
+
+	vi.mocked(db_api.read_picks).mockResolvedValue({
+		connections: [],
+		agents: [],
+		workflows: [],
+		project: { id: project_id, name: 'todo-app', file_count: 2 },
+	});
+
+	await queue_run(db, 'tenant', {
+		model_id: 'model',
+		describe: 'add tags to @todo-app',
+		shape: true,
+		picks: { project_id, now: true },
+	});
+	expect(db_api.insert_run).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		expect.objectContaining({
+			generate: true,
+			shape: false,
+			project_id,
+			picks: expect.objectContaining({
+				project: { id: project_id, name: 'todo-app' },
+				now: true,
+			}),
+		}),
+	);
+});
+
+test('described work with nothing picked is shaped as before, with no project', async () => {
+	await queue_run(db, 'tenant', {
+		model_id: 'model',
+		describe: 'count the files',
+		shape: true,
+	});
+	expect(db_api.insert_run).toHaveBeenCalledWith(
+		db,
+		'tenant',
+		expect.objectContaining({
+			shape: true,
+			picks: null,
+			project_id: null,
+		}),
+	);
+	expect(db_api.read_picks).not.toHaveBeenCalled();
 });

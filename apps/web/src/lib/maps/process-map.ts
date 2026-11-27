@@ -97,10 +97,11 @@ export const process_stages = [
 		row: row('create'),
 		column: 3,
 		route: '/new',
-		tools: ['request_details'],
+		tools: ['request_details', 'propose_brief', 'look_up'],
 		statuses: ['needs_input'],
 		sources: [
 			'apps/web/src/lib/components/creation/creation-questions.svelte',
+			'apps/web/src/lib/components/creation/creation-brief.svelte',
 			'apps/web/src/lib/components/creation/creation-setup.svelte',
 		],
 	},

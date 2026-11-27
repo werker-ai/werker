@@ -135,10 +135,39 @@ validate this first-use experience.
   starts with it in `/work`, and `/files` browses and downloads it
   ([projects](projects.md)). The files a step names are files of its
   project's version; they are no longer copied into the database.
+- **Seeing a project running (2026-11-27):** Run it, in a project's
+  drawer on `/files`, starts a version in a sandbox of its own and
+  links to the site at the sandbox provider's address; it stops after
+  30 minutes or when stopped. Run on Docker Cloud Sandboxes; written
+  but not run for Daytona; not available on Docker with gVisor
+  ([projects](projects.md#seeing-a-project-running)).
 - **Saved agents and workflows:** generation saves the agents and
   workflow it makes, reusing a saved agent whose role fits; a saved
   workflow can be run again and its agents edited
   ([agents, workflows and factories](agents-workflows-factories.md)).
+- **Shaping on `/new`, first version (2026-11-27):** described work is
+  shaped with the person before it is saved: one card of questions
+  with recommended answers, a brief to approve (what is made, what
+  done means, what was assumed), "just do it now" at either, and a web
+  lookup when the description names something worth checking. The
+  brief's "done means" and "assumed" are saved with the work and given
+  to its steps. Run five times on a real model, two of them in a
+  browser; no eval covers it
+  ([shaping](ui.md#shaping-on-new-2026-11-27)).
+- **`@` mentions and `/` commands, first version (2026-11-27):** on
+  `/new`, `@` picks connections, saved agents and workflows, and a
+  project to work in, and `/agent`, `/workflow`, `/factory`, `/now`
+  and `/schedule` set what is made, skip shaping or set the schedule.
+  The picks travel as data, are checked against the tenant and role,
+  kept on the run (`runs.picks`, `runs.project_id`) and given to the
+  planner as instructions; a mentioned project is loaded and saved
+  back. In a factory room `@` addresses members, `/status` asks the
+  lead for a report and `/stop` stops the room's exchange. Mentions
+  show as badges in the text. One real `/new` run (a search provider,
+  a project and `/now`) and the room commands were checked in a
+  browser; the other commands and mention kinds have unit and
+  component tests only
+  ([mentions and commands](ui.md#-mentions-and--commands-2026-11-27)).
 - **Equipment, first version:** an agent's step can report the
   procedure it worked out; its later runs are given it
   ([equipment](agents-workflows-factories.md#equipment)).
@@ -260,8 +289,9 @@ validate this first-use experience.
    - instance model connections shared with tenants (for the cloud
      offering), and tenants bringing their own sandbox host;
    - [live previews](sandboxes.md#live-previews-planned) of dev
-     servers agents run inside sandboxes, so users can inspect and
-     give feedback;
+     servers agents run inside a run's sandbox, so users can inspect
+     and give feedback (a saved project can be started on its own:
+     [projects](projects.md#seeing-a-project-running));
    - credits and billing.
 7. **Little automated testing of the backend.** Row-level security,
    the worker, capabilities, sandboxes, schedules and the usage and

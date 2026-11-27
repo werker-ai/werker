@@ -1,27 +1,26 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { expect, test } from 'vitest';
 import { asked_details, request_details } from './request-details.ts';
 
 // SAFETY: request_details does not read the harness API.
-const api = {} as ToolExecutionApi<{
-	questions: {
-		label: string;
-		question: string;
-		example: string | null;
-	}[];
-}>;
+const api = {} as Parameters<typeof request_details.execute>[1];
 
 test('the details asked for are trimmed and kept in the result, which ends the run', async () => {
 	const result = await request_details.execute(
 		{
+			kind: 'agent',
 			details: [
 				{
 					label: ' Site ',
 					question: ' Which site should it check? ',
 					example: ' example.com ',
 				},
-				{ label: 'File', question: 'Which file holds the figures?' },
+				{
+					label: 'Depth',
+					question: 'How deep should it go?',
+					recommended: ' Top-level pages ',
+					options: [' Every page ', ' '],
+				},
 			],
 		},
 		api,
@@ -36,16 +35,21 @@ test('the details asked for are trimmed and kept in the result, which ends the r
 			},
 		],
 		details: {
+			kind: 'agent',
 			questions: [
 				{
 					label: 'Site',
 					question: 'Which site should it check?',
 					example: 'example.com',
+					recommended: null,
+					options: [],
 				},
 				{
-					label: 'File',
-					question: 'Which file holds the figures?',
+					label: 'Depth',
+					question: 'How deep should it go?',
 					example: null,
+					recommended: 'Top-level pages',
+					options: ['Every page'],
 				},
 			],
 		},
@@ -73,9 +77,18 @@ test('what the result keeps is what asked_details reads back', async () => {
 				],
 			},
 		]),
-	).toEqual([
-		{ label: 'Site', question: 'Which site?', example: null },
-	]);
+	).toEqual({
+		kind: null,
+		questions: [
+			{
+				label: 'Site',
+				question: 'Which site?',
+				example: null,
+				recommended: null,
+				options: [],
+			},
+		],
+	});
 });
 
 test('asking for nothing is refused with the problem', async () => {
@@ -111,5 +124,29 @@ test('the details asked for are read from the newest request_details result', ()
 			result('Second'),
 			result('Refused', true),
 		]),
-	).toEqual([{ label: 'Second', question: 'Which?', example: null }]);
+	).toEqual({
+		kind: null,
+		questions: [
+			{ label: 'Second', question: 'Which?', example: null },
+		],
+	});
+});
+
+test('offered answers with problems are refused', async () => {
+	await expect(
+		request_details.execute(
+			{
+				details: [
+					{
+						label: 'Depth',
+						question: 'How deep?',
+						recommended: 'Shallow',
+						options: ['shallow'],
+					},
+				],
+			},
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('offers the same answer twice');
 });

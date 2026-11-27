@@ -1,25 +1,40 @@
-import { obj, str } from '@earendil-works/pi-schema';
+import { arr, obj, opt, str } from '@earendil-works/pi-schema';
+import {
+	picked_kind_problem,
+	work_brief_problems,
+	work_brief_text,
+} from '@werkerai/rules';
 import { define_tool } from '../tool.ts';
+import { saved_brief } from './saved-brief.ts';
 import { end_task, type TaskRun } from './task.ts';
-import type {
-	FactoryCreation,
-	WorkflowDependencies,
-} from './types.ts';
+import type { WorkflowDependencies } from './types.ts';
 
-const parameters = obj({ name: str(), description: str() });
+const parameters = obj({
+	name: str(),
+	description: str(),
+	// What done means and what was assumed; kept from the approved
+	// brief when there is one.
+	done: opt(arr(str())),
+	assumed: opt(arr(str())),
+});
 
 /**
  * The generator's tool for work that is a team's: saves a factory
- * named `name` that works on `description`. `factories` is undefined
- * in a run that cannot make one, where the tool refuses.
+ * named `name` that works on `description`, with what done means and
+ * what was assumed written under it, so the team's members are
+ * written to them. `factories` is undefined in a run that cannot make
+ * one, where the tool refuses.
  */
-export function define_factory_tool(
-	factories: FactoryCreation | undefined,
-) {
+export function define_factory_tool({
+	factories,
+	shaped,
+	planning,
+}: Pick<WorkflowDependencies, 'factories' | 'shaped'> &
+	Partial<Pick<WorkflowDependencies, 'planning'>>) {
 	return define_tool({
 		name: 'define_factory',
 		description:
-			'Create a team (a factory) for work the person directs over many requests: a lead and specialists they talk with. Give a short name for the team and, in description, what the team works on.',
+			'Create a team (a factory) for work the person directs over many requests: a lead and specialists they talk with. Give a short name for the team and, in description, what the team works on. done is what "done" means for its work and assumed is what you decided without asking, as short lines.',
 		parameters,
 		// The model's own tool: a generator script cannot create a team.
 		callers: ['model'],
@@ -31,6 +46,14 @@ export function define_factory_tool(
 					'A team cannot be created here. Define an agent or workflow instead.',
 				);
 
+			// What the person picked decides what is made.
+			const refused = picked_kind_problem(
+				planning?.picked,
+				'factory',
+			);
+
+			if (refused) throw new Error(refused);
+
 			const name = args.name.trim();
 			const description = args.description.trim();
 
@@ -39,7 +62,15 @@ export function define_factory_tool(
 					'A team needs a name and a description of what it works on.',
 				);
 
-			await factories.create({ name, description });
+			const brief = saved_brief(shaped, args);
+			const problems = work_brief_problems(brief);
+
+			if (problems.length) throw new Error(problems.join(' '));
+
+			await factories.create({
+				name,
+				description: `${description}\n\n${work_brief_text(brief)}`,
+			});
 
 			return {
 				output: [{ type: 'text', text: `Created the team ${name}.` }],

@@ -1,5 +1,9 @@
 import { list_query_schema } from '#lib/list-query.js';
-import { runs_copy } from '#lib/messaging.js';
+import { picks_copy, runs_copy } from '#lib/messaging.js';
+import {
+	field_schedule,
+	schedule_field_pattern,
+} from '#lib/new-picks.js';
 import {
 	resumes_schema,
 	time_zone_schema,
@@ -13,11 +17,13 @@ import {
 	membership_for,
 } from '#lib/server/guards.js';
 import { permitted_feed } from '#lib/server/live.js';
+import { mention_rights, refused_picks } from '#lib/server/picks.js';
 import { command, form, query } from '$app/server';
 import { error, invalid, redirect } from '@sveltejs/kit';
 import {
 	answer_creation as core_answer_creation,
 	answer_run as core_answer_run,
+	approve_brief as core_approve_brief,
 	archive_runs as core_archive_runs,
 	cancel_run as core_cancel_run,
 	get_run as core_get_run,
@@ -28,8 +34,10 @@ import {
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
 	restore_run as core_restore_run,
+	start_creation as core_start_creation,
 	follow_decisions,
 	follow_runs,
+	list_mentionable,
 	list_run_models,
 	list_runs_page,
 	list_step_results,
@@ -127,28 +135,96 @@ export const get_capabilities = query(async () => {
 	return labels.toSorted();
 });
 
-/** Describes the work; generation chooses and saves an agent or workflow, then runs it. */
+/**
+ * What the description on /new can mention with `@`: the tenant's
+ * connected services, saved agents and workflows, and projects, each
+ * kind only when the member's role may use it.
+ */
+export const get_mentionable = query(async () => {
+	const membership = membership_for('run:workflow');
+	const rights = mention_rights(membership);
+	const all = await list_mentionable(db, membership.tenant_id);
+
+	return {
+		connections: rights.connections ? all.connections : [],
+		agents: rights.agents ? all.agents : [],
+		workflows: rights.workflows ? all.workflows : [],
+		projects: rights.projects ? all.projects : [],
+	};
+});
+
+const picked_ids = v.optional(
+	v.pipe(
+		v.array(v.pipe(v.string(), v.minLength(1))),
+		v.maxLength(50),
+	),
+	[],
+);
+
+/**
+ * Describes the work; generation chooses and saves an agent or
+ * workflow, then runs it. What was picked from the `@` and `/` menus
+ * comes as fields of its own, never read out of the description.
+ */
 export const queue_run = form(
 	v.object({
 		description: v.pipe(v.string(), v.trim(), v.minLength(1)),
 		model_id: v.pipe(v.string(), v.minLength(1)),
 		// The browser's zone, so "every morning" is the viewer's morning.
 		time_zone: v.optional(time_zone_schema),
+		connection_ids: picked_ids,
+		agent_ids: picked_ids,
+		workflow_ids: picked_ids,
+		project_id: v.optional(v.string()),
+		// /agent, /workflow or /factory.
+		kind: v.optional(v.picklist(['agent', 'workflow', 'factory'])),
+		// /now: any value means start without shaping.
+		now: v.optional(v.string()),
+		// /schedule, as `every:hour:minute:weekday`.
+		schedule: v.optional(
+			v.pipe(v.string(), v.regex(schedule_field_pattern)),
+		),
 	}),
-	async ({ description, model_id, time_zone }) => {
+	async ({ description, model_id, time_zone, ...picked }) => {
 		const membership = membership_for('run:workflow');
+
+		const picks = {
+			connection_ids: picked.connection_ids,
+			agent_ids: picked.agent_ids,
+			workflow_ids: picked.workflow_ids,
+			project_id: picked.project_id || undefined,
+			kind: picked.kind,
+			now: !!picked.now,
+			schedule: field_schedule(picked.schedule),
+		};
+
+		const [refused] = refused_picks(membership, picks);
+
+		if (refused) invalid(picks_copy.not_allowed[refused]);
 
 		const run_id = await checked_form(() =>
 			core_queue_run(db, membership.tenant_id, {
 				model_id,
 				describe: description,
+				// The person follows creation here, so it is shaped with
+				// them, unless they picked /now.
+				shape: true,
 				time_zone: time_zone ?? '',
+				picks,
 			}),
 		);
 
 		await audit_run(membership.tenant_id, run_id, 'run.queued', {
 			model_id,
 			from: 'description',
+			...(picks.project_id && { project_id: picks.project_id }),
+			...(picks.kind && { kind: picks.kind }),
+			...(picks.now && { now: true }),
+			...(picks.schedule && { schedule: picked.schedule ?? '' }),
+			mentioned:
+				picks.connection_ids.length +
+				picks.agent_ids.length +
+				picks.workflow_ids.length,
 		});
 
 		// Creation is followed on its own page until the work is saved.
@@ -269,16 +345,19 @@ export const answer_run = form(
 );
 
 /**
- * Gives creation the details it stopped to ask for, one answer per
- * question in the order asked; creation then carries on.
+ * Answers the questions creation asked while it shaped the work, one
+ * answer per question in the order asked (an empty one takes the
+ * recommended answer); creation then carries on. `decision` "start"
+ * is "just do it now": the work starts with no further stop.
  */
 export const answer_creation = form(
 	v.object({
 		run_id: v.pipe(v.string(), v.minLength(1)),
-		answers: v.array(v.pipe(v.string(), v.trim(), v.minLength(1))),
+		answers: v.optional(v.array(v.pipe(v.string(), v.trim())), []),
 		resumes: resumes_schema,
+		decision: v.optional(v.picklist(['answered', 'start'])),
 	}),
-	async ({ run_id, answers, resumes }) => {
+	async ({ run_id, answers, resumes, decision }) => {
 		const membership = membership_for('run:workflow');
 
 		const answered = await checked_form(() =>
@@ -288,11 +367,55 @@ export const answer_creation = form(
 				run_id,
 				answers,
 				resumes,
+				decision,
 			),
 		);
 
 		if (!answered) invalid(runs_copy.stale_answer);
 		await audit_run(membership.tenant_id, run_id, 'run.answered');
 		void get_run_interventions(run_id).refresh();
+	},
+);
+
+/** Approves the brief creation stopped with; the work is saved and starts. */
+export const approve_brief = form(
+	v.object({
+		run_id: v.pipe(v.string(), v.minLength(1)),
+		resumes: resumes_schema,
+	}),
+	async ({ run_id, resumes }) => {
+		const membership = membership_for('run:workflow');
+
+		const approved = await checked_form(() =>
+			core_approve_brief(db, membership.tenant_id, run_id, resumes),
+		);
+
+		if (!approved) invalid(runs_copy.stale_answer);
+		await audit_run(membership.tenant_id, run_id, 'run.answered');
+		void get_run_interventions(run_id).refresh();
+	},
+);
+
+/**
+ * "Just do it now" for a creation that is waiting: accepts every
+ * recommended answer, or approves the brief, and starts the work.
+ * False when it was not waiting for either.
+ */
+export const start_creation = command(
+	v.object({
+		run_id: v.pipe(v.string(), v.minLength(1)),
+		resumes: resumes_schema,
+	}),
+	async ({ run_id, resumes }) => {
+		const membership = membership_for('run:workflow');
+
+		const started = await checked(() =>
+			core_start_creation(db, membership.tenant_id, run_id, resumes),
+		);
+
+		if (started)
+			await audit_run(membership.tenant_id, run_id, 'run.answered');
+
+		return started;
 	},
 );

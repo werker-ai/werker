@@ -84,32 +84,57 @@ export function list_project_saves(
 }
 
 /**
- * What a run works for, the one that owns its project: its factory
- * when it is a member's turn, else its saved workflow, else its saved
- * agent, else the run itself, named after what it was asked.
+ * What a run works for, the one that owns its project, first match
+ * first: the project the person said to work in; its factory when it
+ * is a member's turn; the project picked for the run that made its
+ * saved workflow or agent; else that workflow, else that agent, else
+ * the run itself, named after what it was asked. `column` is `id`
+ * when the project is a picked one, which already exists.
  */
 async function run_owner(client: Queryable, run_id: string) {
 	const { rows } = await client.query<{
-		column: 'factory_id' | 'workflow_id' | 'agent_id' | 'run_id';
+		column:
+			| 'id'
+			| 'factory_id'
+			| 'workflow_id'
+			| 'agent_id'
+			| 'run_id';
 		id: string;
 		name: string;
 	}>(
-		`SELECT 'factory_id' AS column, f.id, f.name
+		`SELECT o.column, o.id, o.name FROM (
+		 SELECT 0 AS rank, 'id' AS column, p.id, p.name
+		 FROM runs r JOIN projects p ON p.id = r.project_id
+		 WHERE r.id = $1
+		 UNION ALL
+		 SELECT 1, 'factory_id', f.id, f.name
 		 FROM factory_turns t JOIN factories f ON f.id = t.factory_id
 		 WHERE t.run_id = $1
 		 UNION ALL
-		 SELECT 'workflow_id', w.id, w.name
+		 SELECT 2, 'id', p.id, p.name
+		 FROM runs r JOIN workflows w ON w.id = r.workflow_id
+		 JOIN runs made ON made.id = w.source_run_id
+		 JOIN projects p ON p.id = made.project_id
+		 WHERE r.id = $1
+		 UNION ALL
+		 SELECT 3, 'workflow_id', w.id, w.name
 		 FROM runs r JOIN workflows w ON w.id = r.workflow_id
 		 WHERE r.id = $1
 		 UNION ALL
-		 SELECT 'agent_id', a.id, a.name
+		 SELECT 4, 'id', p.id, p.name
+		 FROM runs r JOIN agents a ON a.id = r.agent_id
+		 JOIN runs made ON made.id = a.source_run_id
+		 JOIN projects p ON p.id = made.project_id
+		 WHERE r.id = $1
+		 UNION ALL
+		 SELECT 5, 'agent_id', a.id, a.name
 		 FROM runs r JOIN agents a ON a.id = r.agent_id
 		 WHERE r.id = $1
 		 UNION ALL
-		 SELECT 'run_id', r.id, coalesce(nullif(left(btrim(
+		 SELECT 6, 'run_id', r.id, coalesce(nullif(left(btrim(
 		   regexp_replace(r.instructions, '\\s+', ' ', 'g')), 80), ''), 'Run')
 		 FROM runs r WHERE r.id = $1
-		 LIMIT 1`,
+		 ) o ORDER BY o.rank LIMIT 1`,
 		[run_id],
 	);
 
@@ -156,6 +181,16 @@ export function ensure_run_project(
 		const owner = await run_owner(client, run_id);
 
 		if (!owner) return undefined;
+
+		// A picked project is there already; nothing is made.
+		if (owner.column === 'id') {
+			const { rows } = await client.query<RunProject>(
+				'SELECT id, head FROM projects WHERE id = $1',
+				[owner.id],
+			);
+
+			return rows[0];
+		}
 
 		// Two runs of one workflow may both be first: one row wins.
 		const { rows } = await client.query<RunProject>(

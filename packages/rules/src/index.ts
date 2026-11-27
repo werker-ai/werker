@@ -20,10 +20,41 @@ export {
 
 export {
 	answers_text,
+	most_options,
 	most_questions,
+	no_preference,
 	question_problems,
 	questions_text,
+	recommended_answers,
 } from './creation.ts';
+
+export {
+	lookup_request_problem,
+	lookup_sources,
+	type LookupSource,
+} from './lookups.ts';
+
+export {
+	is_search_service,
+	picked_kind_problem,
+	picks_instructions,
+	picks_problems,
+	schedule_words,
+	type PickedFacts,
+} from './picks.ts';
+
+export {
+	brief_problems,
+	brief_text,
+	may_ask,
+	most_brief_lines,
+	most_rounds,
+	next_shaping,
+	shaping_mode,
+	work_brief,
+	work_brief_problems,
+	work_brief_text,
+} from './shaping.ts';
 
 export {
 	adapter_tools,
@@ -31,6 +62,7 @@ export {
 	generation_tools,
 	ready_abilities,
 	run_tools,
+	shaping_tools,
 	tool_label,
 	type ToolFacts,
 } from './tools.ts';

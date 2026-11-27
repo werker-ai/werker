@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { expect, test, vi } from 'vitest';
 import { define_factory_tool } from './define-factory.ts';
 import { generate_instructions } from './generate-brief.ts';
-import type { FactoryCreation } from './types.ts';
+import type { FactoryCreation, Shaped } from './types.ts';
 
 type Execute = ReturnType<typeof define_factory_tool>['execute'];
 
@@ -23,15 +23,23 @@ const factories = () => {
 test('define_factory creates the team, trimmed, and ends creation', async () => {
 	const { store, create } = factories();
 
-	const result = await define_factory_tool(store).execute(
-		{ name: ' Briefings ', description: ' Research competitors. ' },
+	const result = await define_factory_tool({
+		factories: store,
+	}).execute(
+		{
+			name: ' Briefings ',
+			description: ' Research competitors. ',
+			done: [' A briefing names three competitors. '],
+			assumed: ['English only.'],
+		},
 		api,
 		BACKGROUND_CONTEXT,
 	);
 
 	expect(create).toHaveBeenCalledWith({
 		name: 'Briefings',
-		description: 'Research competitors.',
+		description:
+			'Research competitors.\n\nDone means:\n- A briefing names three competitors.\n\nAssumed:\n- English only.',
 	});
 	expect(result.control).toEqual({ terminate: true });
 });
@@ -40,7 +48,7 @@ test('define_factory refuses a team without a name or a description, and a run t
 	const { store, create } = factories();
 
 	await expect(
-		define_factory_tool(store).execute(
+		define_factory_tool({ factories: store }).execute(
 			{ name: 'Briefings', description: '  ' },
 			api,
 			BACKGROUND_CONTEXT,
@@ -48,7 +56,7 @@ test('define_factory refuses a team without a name or a description, and a run t
 	).rejects.toThrow('needs a name and a description');
 	expect(create).not.toHaveBeenCalled();
 	await expect(
-		define_factory_tool(undefined).execute(
+		define_factory_tool({}).execute(
 			{ name: 'Briefings', description: 'Research.' },
 			api,
 			BACKGROUND_CONTEXT,
@@ -56,21 +64,129 @@ test('define_factory refuses a team without a name or a description, and a run t
 	).rejects.toThrow('cannot be created here');
 });
 
-test('the brief offers a team only where the run can make one', () => {
-	const brief = (teams: boolean) =>
-		generate_instructions(
-			'- shell',
-			[],
-			{
-				time_zone: null,
-				connections: [],
-				readiness: () => [],
-				images: [],
-			},
-			{ extensions: [], tools: [] },
-			{ teams },
-		);
+test('a team keeps what done means from the brief the person approved', async () => {
+	const { store, create } = factories();
 
+	await define_factory_tool({
+		factories: store,
+		shaped: {
+			mode: 'start',
+			shaping: {
+				kind: 'factory',
+				rounds: 1,
+				decision: 'approved',
+				brief: {
+					kind: 'factory',
+					name: 'Briefings',
+					summary: 'A team that writes briefings.',
+					parts: ['Lead', 'Researcher'],
+					done: ['Each briefing cites its sources.'],
+					assumed: [],
+				},
+			},
+		},
+	}).execute(
+		{ name: 'Briefings', description: 'Research competitors.' },
+		api,
+		BACKGROUND_CONTEXT,
+	);
+
+	expect(create).toHaveBeenCalledWith({
+		name: 'Briefings',
+		description:
+			'Research competitors.\n\nDone means:\n- Each briefing cites its sources.',
+	});
+});
+
+test('a team without what done means is refused', async () => {
+	const { store, create } = factories();
+
+	await expect(
+		define_factory_tool({ factories: store }).execute(
+			{ name: 'Briefings', description: 'Research.' },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('Say what done means');
+	expect(create).not.toHaveBeenCalled();
+});
+
+const brief = (teams: boolean, shaped: Shaped = { mode: 'start' }) =>
+	generate_instructions(
+		'- shell',
+		[],
+		{
+			time_zone: null,
+			connections: [],
+			readiness: () => [],
+			images: [],
+		},
+		{ extensions: [], tools: [] },
+		{ teams, shaped, sources: [] },
+	);
+
+test('the brief offers a team only where the run can make one', () => {
 	expect(brief(true)).toContain('define_factory');
 	expect(brief(false)).not.toContain('define_factory');
+});
+
+test('a team is shaped like anything else: no rule to create it without asking', () => {
+	const shaping = brief(true, { mode: 'shape' });
+
+	expect(shaping).toContain('a workflow or a team (kind "factory")');
+	expect(shaping).toContain('request_details');
+	expect(shaping).toContain('propose_brief');
+	// Nothing is saved while the work is shaped.
+	expect(shaping).not.toContain('define_factory');
+	expect(brief(true)).not.toContain(
+		'do not call define_workflow or request_details',
+	);
+});
+
+test('define_factory refuses a team when the person picked something else, or something a team cannot take', async () => {
+	const { store, create } = factories();
+
+	const picked = {
+		connections: [],
+		agents: [],
+		workflows: [],
+		project: null,
+		kind: null,
+		schedule: null,
+	};
+
+	const team = {
+		name: 'Briefings',
+		description: 'Research.',
+		done: ['x'],
+	};
+
+	await expect(
+		define_factory_tool({
+			factories: store,
+			planning: {
+				time_zone: null,
+				connections: [],
+				images: [],
+				readiness: () => [],
+				picked: { ...picked, kind: 'workflow' },
+			},
+		}).execute(team, api, BACKGROUND_CONTEXT),
+	).rejects.toThrow('a workflow, not a team');
+	await expect(
+		define_factory_tool({
+			factories: store,
+			planning: {
+				time_zone: null,
+				connections: [],
+				images: [],
+				readiness: () => [],
+				picked: {
+					...picked,
+					project: { name: 'todo', file_count: 3 },
+				},
+			},
+		}).execute(team, api, BACKGROUND_CONTEXT),
+	).rejects.toThrow('which a team cannot take');
+	expect(create).not.toHaveBeenCalled();
 });

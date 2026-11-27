@@ -217,3 +217,209 @@ test('does not offer sending in an archived thread', async () => {
 		.element(page.getByRole('button', { name: 'Send message' }))
 		.not.toBeInTheDocument();
 });
+
+const team = [
+	{ id: 'lead', name: 'Factory lead', role: 'lead' },
+	{ id: 'specialist', name: 'Specialist A', role: 'member' },
+	{ id: 'writer', name: 'Writer', role: 'member' },
+];
+
+test('@ opens a menu of the members, the lead and everyone; picking one addresses it', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+	await render(MessageComposer, {
+		members: team,
+		default_recipients: ['lead'],
+		send,
+	});
+	await page.getByRole('textbox', { name: 'Message' }).click();
+	await userEvent.keyboard('@');
+
+	const menu = page.getByRole('listbox', {
+		name: 'Members to address',
+	});
+
+	await expect.element(menu).toBeVisible();
+	await expect
+		.element(page.getByRole('group', { name: 'Members' }))
+		.toBeVisible();
+	expect(
+		page
+			.getByRole('option')
+			.all()
+			.map((option) => option.element().textContent?.trim()),
+	).toEqual([
+		expect.stringContaining('Factory lead'),
+		expect.stringContaining('Specialist A'),
+		expect.stringContaining('Writer'),
+		expect.stringContaining('The lead'),
+		expect.stringContaining('Everyone'),
+	]);
+
+	// Typing filters; Enter picks and does not send.
+	await userEvent.keyboard('wr');
+	expect(page.getByRole('option').all()).toHaveLength(1);
+	await expect
+		.element(page.getByRole('combobox', { name: 'Message' }))
+		.toHaveAttribute(
+			'aria-activedescendant',
+			'factory-message-menu-member-writer',
+		);
+	await userEvent.keyboard('{Enter}');
+	await expect.element(menu).not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('textbox', { name: 'Message' }))
+		.toHaveValue('@writer ');
+	await expect
+		.element(page.getByRole('button', { name: /^To:/ }))
+		.toHaveTextContent('To: Factory lead, Writer');
+	expect(send).not.toHaveBeenCalled();
+
+	// Closed, Enter sends to who was picked.
+	await userEvent.keyboard('draft the post{Enter}');
+	await vi.waitFor(() =>
+		expect(send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				recipient_agent_ids: ['lead', 'writer'],
+				content: '@writer draft the post',
+			}),
+		),
+	);
+});
+
+test('Escape closes the member menu and leaves what was typed', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+	await render(MessageComposer, {
+		members: team,
+		default_recipients: ['lead'],
+		send,
+	});
+	await page.getByRole('textbox', { name: 'Message' }).click();
+	await userEvent.keyboard('hello @al');
+	await expect.element(page.getByRole('listbox')).toBeVisible();
+	await userEvent.keyboard('{Escape}');
+	await expect
+		.element(page.getByRole('listbox'))
+		.not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('textbox', { name: 'Message' }))
+		.toHaveValue('hello @al');
+	expect(send).not.toHaveBeenCalled();
+});
+
+test('/status sends the lead a fixed request and is not sent as text', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+	await render(MessageComposer, {
+		members: team,
+		default_recipients: ['specialist'],
+		send,
+	});
+	await page.getByRole('textbox', { name: 'Message' }).click();
+	await userEvent.keyboard('/');
+	await expect
+		.element(page.getByRole('listbox', { name: 'Commands' }))
+		.toBeVisible();
+	// Without a way to stop the room, /stop is not offered.
+	expect(page.getByRole('option').all()).toHaveLength(1);
+	await userEvent.keyboard('sta{Enter}');
+	await vi.waitFor(() =>
+		expect(send).toHaveBeenCalledExactlyOnceWith({
+			recipient_agent_ids: ['lead'],
+			content: expect.stringMatching(/^Status report, please/),
+			idempotency_key: expect.any(String),
+		}),
+	);
+	await expect
+		.element(page.getByRole('textbox', { name: 'Message' }))
+		.toHaveValue('');
+});
+
+test('/stop stops the room and says what was stopped', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+	const stop = vi.fn().mockResolvedValue({ here: 2, elsewhere: 1 });
+	await render(MessageComposer, {
+		members: team,
+		default_recipients: ['lead'],
+		send,
+		stop,
+	});
+	await page.getByRole('textbox', { name: 'Message' }).click();
+	await userEvent.keyboard('/sto');
+	await expect
+		.element(page.getByRole('option', { name: /\/stop/ }))
+		.toHaveAttribute('aria-selected', 'true');
+	await userEvent.keyboard('{Enter}');
+	await expect
+		.element(page.getByRole('status'))
+		.toHaveTextContent(
+			'Stopped 2 turns in this room, and 1 turn in rooms opened from it. No follow-up turn will start.',
+		);
+	expect(stop).toHaveBeenCalledOnce();
+	expect(send).not.toHaveBeenCalled();
+	await expect
+		.element(page.getByRole('textbox', { name: 'Message' }))
+		.toHaveValue('');
+});
+
+test('/stop with nothing running says so, and a failure is shown', async () => {
+	const stop = vi
+		.fn()
+		.mockResolvedValueOnce({ here: 0, elsewhere: 0 })
+		.mockRejectedValueOnce(new Error('Not found'));
+
+	await render(MessageComposer, {
+		members: team,
+		default_recipients: ['lead'],
+		send: vi.fn(),
+		stop,
+	});
+	await page.getByRole('textbox', { name: 'Message' }).click();
+	await userEvent.keyboard('/stop{Enter}');
+	await expect
+		.element(page.getByRole('status'))
+		.toHaveTextContent(
+			'Nothing to stop: no turn in this room is queued, running or waiting.',
+		);
+	await userEvent.keyboard('/stop{Enter}');
+	await expect
+		.element(page.getByRole('alert'))
+		.toHaveTextContent('Not found');
+});
+
+test('an unknown /word is sent as plain text', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+	await render(MessageComposer, {
+		members: team,
+		default_recipients: ['lead'],
+		send,
+	});
+	await page.getByRole('textbox', { name: 'Message' }).click();
+	await userEvent.keyboard('/deploy now{Enter}');
+	await vi.waitFor(() =>
+		expect(send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ content: '/deploy now' }),
+		),
+	);
+});
+
+test('a member mention shows as a badge behind its text', async () => {
+	await render(MessageComposer, {
+		members: [
+			{ id: 'lead', name: 'Lead', role: 'lead' },
+			{ id: 'member', name: 'Specialist A' },
+		],
+		send: vi.fn(),
+	});
+	await page
+		.getByRole('textbox', { name: 'Message' })
+		.fill('@specialist-a and @lead, not @nobody or me@lead');
+
+	await vi.waitFor(() =>
+		expect(
+			[
+				...document.querySelectorAll(
+					'[data-slot="mention-mirror"] [data-mention]',
+				),
+			].map((badge) => badge.textContent),
+		).toEqual(['@specialist-a', '@lead']),
+	);
+});

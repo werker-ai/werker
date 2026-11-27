@@ -12,6 +12,8 @@ export type Agent = {
 	readonly task: string;
 	readonly created_at: string;
 	readonly updated_at: string;
+	/** What done means and what was assumed, when it was shaped. */
+	readonly brief?: WorkBrief | null;
 };
 
 /**
@@ -72,6 +74,8 @@ export type Workflow = {
 	readonly source_run_id: string | null;
 	readonly created_at: string;
 	readonly updated_at: string;
+	/** What done means and what was assumed, when it was shaped. */
+	readonly brief?: WorkBrief | null;
 };
 
 export type WorkflowSummary = {
@@ -131,6 +135,16 @@ export type NeedState = PlanNeed & {
 };
 
 /**
+ * What stays with saved work from its brief: what "done" means and
+ * what was assumed, as short lines. The steps that do the work are
+ * given both.
+ */
+export type WorkBrief = {
+	readonly done: readonly string[];
+	readonly assumed: readonly string[];
+};
+
+/**
  * What a generated plan asked of the platform beyond its agents and
  * steps, and how that stands: the schedule it was given, each need
  * and whether it is ready, and what cannot be done.
@@ -147,6 +161,11 @@ export type PlanReport = {
 	 * Absent or null: the instance's default image.
 	 */
 	readonly sandbox_image?: string | null;
+	/**
+	 * What done means and what was assumed, from the brief the work was
+	 * shaped with. Absent on work saved before briefs.
+	 */
+	readonly brief?: WorkBrief | null;
 };
 
 /**

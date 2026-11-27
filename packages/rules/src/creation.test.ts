@@ -1,7 +1,10 @@
 import {
 	answers_text,
+	most_questions,
+	no_preference,
 	question_problems,
 	questions_text,
+	recommended_answers,
 } from '@werkerai/rules';
 import { expect, test } from 'vitest';
 
@@ -23,7 +26,7 @@ test('details that can be shown have no problems', () => {
 
 test('asking for nothing, too much, or the same thing twice is a problem', () => {
 	expect(question_problems([])).toEqual([
-		'Ask for at least one detail.',
+		'Ask at least one question.',
 	]);
 	expect(
 		question_problems(
@@ -34,7 +37,7 @@ test('asking for nothing, too much, or the same thing twice is a problem', () =>
 		),
 	).toHaveLength(1);
 	expect(question_problems([sites, sites])).toEqual([
-		'Detail 2 repeats the label "Pricing pages".',
+		'Question 2 repeats the label "Pricing pages".',
 	]);
 });
 
@@ -42,8 +45,8 @@ test('a detail needs a short label and a question', () => {
 	expect(
 		question_problems([{ label: '', question: '', example: null }]),
 	).toEqual([
-		'Detail 1 needs a label.',
-		'Detail 1 needs a question.',
+		'Question 1 needs a label.',
+		'Question 1 needs a question.',
 	]);
 	expect(
 		question_problems([{ ...sites, label: 'x'.repeat(61) }]),
@@ -66,4 +69,56 @@ test('every question needs an answer', () => {
 	expect(() => answers_text([sites, rates], ['a.com', '  '])).toThrow(
 		'Your rates: an answer is required.',
 	);
+});
+
+const depth = {
+	label: 'Depth',
+	question: 'How deep should it go?',
+	example: null,
+	recommended: 'Top-level pages',
+	options: ['Every page'],
+};
+
+test('one round asks at most four questions', () => {
+	expect(most_questions).toBe(4);
+	expect(
+		question_problems(
+			Array.from({ length: 5 }, (_, index) => ({
+				...depth,
+				label: `Thing ${index}`,
+			})),
+		),
+	).toEqual([
+		'Ask at most 4 questions: only what changes the work and only the person can say.',
+	]);
+});
+
+test('offered answers need a recommendation and no repeats', () => {
+	expect(question_problems([depth])).toEqual([]);
+	expect(
+		question_problems([{ ...depth, recommended: null }]),
+	).toEqual([
+		'Question 1: say which answer you recommend in recommended.',
+	]);
+	expect(
+		question_problems([{ ...depth, options: ['top-level pages'] }]),
+	).toEqual(['Question 1 offers the same answer twice.']);
+	expect(
+		question_problems([
+			{ ...depth, options: ['a', 'b', 'c', 'd', 'e'] },
+		]),
+	).toEqual(['Question 1: offer at most 4 other answers.']);
+});
+
+test('a recommendation is shown with what was asked', () => {
+	expect(questions_text([depth])).toBe(
+		'Depth: How deep should it go? (recommended: Top-level pages)',
+	);
+});
+
+test('just do it now accepts each recommendation, or leaves the choice open', () => {
+	expect(recommended_answers([depth, rates])).toEqual([
+		'Top-level pages',
+		no_preference,
+	]);
 });

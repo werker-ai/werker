@@ -1,4 +1,6 @@
-import type { NeedState, PlanReport } from './agents.ts';
+import type { NeedState, PlanReport, WorkBrief } from './agents.ts';
+import type { RunPicks } from './picks.ts';
+import type { CreationQuestion, Shaping } from './shaping.ts';
 
 /**
  * `needs_input`: a step is blocked on something only the user can
@@ -34,6 +36,11 @@ export type WorkflowStep = {
 /** The steps a run executes (`runs.workflow`). */
 export type WorkflowInput = {
 	readonly steps: readonly WorkflowStep[];
+	/**
+	 * What done means and what was assumed, from the brief the work was
+	 * shaped with; every step is given it.
+	 */
+	readonly brief?: WorkBrief | null;
 };
 
 export type RunSummary = {
@@ -151,19 +158,6 @@ export type UsageOverview = {
 	}[];
 };
 
-/**
- * Something creation needs from the person before it can save the
- * work: a missing detail only they can give, shown as one field.
- */
-export type CreationQuestion = {
-	/** A few words naming the missing thing, for the field's label. */
-	readonly label: string;
-	/** What is needed, as one question. */
-	readonly question: string;
-	/** An example of a good answer, for the field's placeholder. */
-	readonly example: string | null;
-};
-
 export type RunDetail = RunSummary & {
 	readonly resumes?: number;
 	readonly model_id: string;
@@ -183,6 +177,12 @@ export type RunDetail = RunSummary & {
 	 * run waits for that before anything is saved; null otherwise.
 	 */
 	readonly setup?: readonly NeedState[] | null;
+	/** Where shaping stands, for a described run that has stopped once. */
+	readonly shaping?: Shaping | null;
+	/** The work is shaped with the person before it is saved. */
+	readonly shape?: boolean;
+	/** What the person picked when they described the work, if anything. */
+	readonly picks?: RunPicks | null;
 };
 
 export type RunOutcome = {
@@ -198,6 +198,8 @@ export type RunOutcome = {
 	readonly questions?: readonly CreationQuestion[] | null;
 	/** Needs that are not set up, while the run waits for them. */
 	readonly setup?: readonly NeedState[] | null;
+	/** Where shaping stands, for a described run that has stopped once. */
+	readonly shaping?: Shaping | null;
 	readonly started_at: string | null;
 	readonly finished_at: string | null;
 };
@@ -244,6 +246,8 @@ export type RunPause = {
 	 * is saved, and creation plans again when the run is continued.
 	 */
 	readonly setup?: readonly NeedState[];
+	/** Where shaping stands, while creation shapes the work. */
+	readonly shaping?: Shaping;
 	readonly needs: string;
 	readonly outputs: readonly StepOutput[];
 	readonly answer?: string;
@@ -317,7 +321,9 @@ export type RunEventData =
 			/**
 			 * `thinking`: the generator's reasoning, as its model reports
 			 * it. `saying`: what the generator says it is doing. `looking`:
-			 * it is reading what is connected (`looked`). `asked`: it
+			 * it is reading what is connected (`looked`). `lookup`: it is
+			 * looking something up on the web; `text` says what. `brief`:
+			 * it stopped with a brief to approve. `asked`: it
 			 * stopped for details only the person can give; `text` is what
 			 * it asked. `setup`: it stopped because the work needs something
 			 * that is not set up; `text` says what. `refused`: the work cannot be created; `text` says
@@ -327,6 +333,8 @@ export type RunEventData =
 				| 'thinking'
 				| 'saying'
 				| 'looking'
+				| 'lookup'
+				| 'brief'
 				| 'asked'
 				| 'setup'
 				| 'refused';

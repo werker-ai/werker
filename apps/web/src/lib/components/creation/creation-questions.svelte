@@ -1,23 +1,46 @@
 <script lang="ts">
-	import { creation_copy } from '#lib/messaging.js';
+	import { shaping_copy } from '#lib/messaging.js';
 	import { answer_creation } from '#lib/runs.remote.js';
+	import {
+		chosen_answer,
+		initial_choice,
+		offered_answers,
+		other_pick,
+	} from '#lib/shaping.js';
 	import type { CreationQuestion } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
+	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';
 	import * as Field from '@werkerai/ui/field';
+	import { Label } from '@werkerai/ui/label';
+	import * as RadioGroup from '@werkerai/ui/radio-group';
 	import { Textarea } from '@werkerai/ui/textarea';
 
 	type Props = {
 		run_id: string;
-		/** What creation needs, one field each. */
+		/** What creation asks, one field each. */
 		questions: readonly CreationQuestion[];
 		resumes: number;
+		/** The form's id, so "just do it now" can submit it from outside. */
+		form_id: string;
+		/** Earlier answers, when the person came back from the brief. */
+		answers?: readonly string[] | undefined;
+		/** Leaves the card without answering, back to the brief. */
+		oncancel?: (() => void) | undefined;
 		/** Called once the answers are in and creation is queued again. */
 		onanswered: () => void;
 	};
 
-	let { run_id, questions, resumes, onanswered }: Props = $props();
+	let {
+		run_id,
+		questions,
+		resumes,
+		form_id,
+		answers,
+		oncancel,
+		onanswered,
+	}: Props = $props();
 
 	const instance = $derived(
 		answer_creation.for(`${run_id}-${resumes}`),
@@ -25,45 +48,101 @@
 
 	const fields = $derived(instance.fields);
 	const base_id = $derived(`creation-${run_id}-${resumes}`);
+
+	// The card is made anew for each stop, so its first state is enough.
+	const first_choices = () =>
+		questions.map((question, index) =>
+			initial_choice(question, answers?.[index]),
+		);
+
+	const choices = $state(first_choices());
 </script>
 
 <Card.Root class="gap-4 border-warning/50 py-5">
 	<Card.Header class="px-5">
 		<Card.Title class="text-base">
-			{creation_copy.questions_title}
+			{shaping_copy.questions_title}
 		</Card.Title>
 		<Card.Description>
-			{creation_copy.questions_description}
+			{shaping_copy.questions_description}
 		</Card.Description>
 	</Card.Header>
 	<Card.Content class="px-5">
 		<form
+			id={form_id}
 			{...instance.enhance(async ({ submit }) => {
 				await submit();
 				if (!fields.allIssues()?.length) onanswered();
 			})}
-			class="grid gap-5"
+			class="grid gap-6"
 		>
 			<input {...fields.run_id.as('hidden', run_id)} />
 			<input {...fields.resumes.as('hidden', String(resumes))} />
 			<Field.Group>
 				{#each questions as question, index (index)}
-					<Field.Field>
-						<Field.Label for={`${base_id}-${index}`}>
+					{@const offered = offered_answers(question)}
+					{@const choice = choices[index]!}
+					{@const id = `${base_id}-${index}`}
+					<Field.Set>
+						<Field.Legend variant="label">
 							{question.label}
-						</Field.Label>
-						<Textarea
-							id={`${base_id}-${index}`}
-							aria-describedby={`${base_id}-${index}-help`}
-							rows={2}
-							required
-							placeholder={question.example ?? ''}
-							{...fields.answers[index].as('text')}
+						</Field.Legend>
+						<Field.Description>{question.question}</Field.Description>
+						<input
+							{...fields.answers[index]!.as(
+								'hidden',
+								chosen_answer(question, choice),
+							)}
 						/>
-						<Field.Description id={`${base_id}-${index}-help`}>
-							{question.question}
-						</Field.Description>
-					</Field.Field>
+						{#if offered.length}
+							<RadioGroup.Root
+								bind:value={choice.pick}
+								aria-label={question.label}
+							>
+								{#each offered as answer, at (at)}
+									<div class="flex items-start gap-3">
+										<RadioGroup.Item
+											value={String(at)}
+											id={`${id}-${at}`}
+											class="mt-0.5"
+										/>
+										<Label
+											for={`${id}-${at}`}
+											class="flex flex-wrap items-center gap-2 font-normal"
+										>
+											<span>{answer}</span>
+											{#if at === 0 && question.recommended}
+												<Badge variant="secondary">
+													{shaping_copy.recommended}
+												</Badge>
+											{/if}
+										</Label>
+									</div>
+								{/each}
+								<div class="flex items-start gap-3">
+									<RadioGroup.Item
+										value={other_pick}
+										id={`${id}-other`}
+										class="mt-0.5"
+									/>
+									<Label for={`${id}-other`} class="font-normal">
+										{shaping_copy.other}
+									</Label>
+								</div>
+							</RadioGroup.Root>
+						{/if}
+						{#if choice.pick === other_pick}
+							<Textarea
+								id={`${id}-text`}
+								aria-label={shaping_copy.other_label(question.label)}
+								rows={2}
+								required
+								placeholder={question.example ??
+									shaping_copy.other_placeholder}
+								bind:value={choice.other}
+							/>
+						{/if}
+					</Field.Set>
 				{/each}
 			</Field.Group>
 			{#each fields.allIssues() ?? [] as issue, index (index)}
@@ -71,12 +150,17 @@
 					<Alert.Description>{issue.message}</Alert.Description>
 				</Alert.Root>
 			{/each}
-			<div>
+			<div class="flex flex-wrap items-center gap-2">
 				<Button type="submit" disabled={instance.pending > 0}>
 					{instance.pending > 0
-						? creation_copy.continuing
-						: creation_copy.continue}
+						? shaping_copy.continuing
+						: shaping_copy.continue}
 				</Button>
+				{#if oncancel}
+					<Button type="button" variant="ghost" onclick={oncancel}>
+						{shaping_copy.back_to_brief}
+					</Button>
+				{/if}
 			</div>
 		</form>
 	</Card.Content>

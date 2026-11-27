@@ -42,7 +42,7 @@ type Load = () => Promise<readonly RuntimeConnection[]>;
 type OnCall = ((call: ServiceCall) => void) | undefined;
 
 /** Runs a call to a service and reports it, however it ends. */
-async function reported<Value>(
+export async function reported<Value>(
 	on_call: OnCall,
 	call: Pick<ServiceCall, 'tool' | 'connection' | 'what'>,
 	work: () => Promise<Value>,
@@ -95,7 +95,7 @@ const output = (value: JsonValue) => {
 };
 
 /** The HTTP status of a service's reply, when it carries one. */
-function status_of(reply: JsonValue) {
+export function status_of(reply: JsonValue) {
 	const answered = v.safeParse(with_status, reply);
 
 	return answered.success ? answered.output.status : null;

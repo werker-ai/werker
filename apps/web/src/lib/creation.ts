@@ -7,6 +7,8 @@ export type CreationLine = {
 		| 'thinking'
 		| 'saying'
 		| 'looking'
+		| 'lookup'
+		| 'brief'
 		| 'asked'
 		| 'setup';
 	readonly text: string;

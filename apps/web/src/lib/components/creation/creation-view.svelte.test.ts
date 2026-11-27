@@ -20,89 +20,19 @@ vi.mock('$app/navigation', () => ({
 	invalidate: mocks.refresh_run,
 }));
 
-vi.mock('#lib/runs.remote.js', () => ({
-	cancel_run: vi.fn(),
-	rerun_run: vi.fn(),
-	answer_run: {
-		for: (key: string) => ({
-			fields: {
-				run_id: { as: () => ({ name: 'run_id' }) },
-				resumes: { as: () => ({ name: 'resumes' }) },
-				answer: {
-					as: (_type: string, value: string) => ({
-						name: 'answer',
-						value,
-					}),
-				},
-				allIssues: () => [],
-			},
-			pending: 0,
-			enhance: (
-				callback: (options: {
-					submit: () => Promise<void>;
-				}) => Promise<void>,
-			) => ({
-				onsubmit: (event: SubmitEvent) => {
-					event.preventDefault();
-					const form = event.currentTarget;
+vi.mock('#lib/runs.remote.js', async () => {
+	const { fake_form } =
+		await import('./creation-forms.test-fixture.ts');
 
-					if (!(form instanceof HTMLFormElement)) return;
-					void callback({
-						submit: async () => {
-							mocks.submitted(
-								key,
-								Object.fromEntries(new FormData(form)),
-							);
-						},
-					});
-				},
-			}),
-		}),
-	},
-	answer_creation: {
-		for: (key: string) => ({
-			fields: {
-				run_id: {
-					as: (_type: string, value: string) => ({
-						name: 'run_id',
-						value,
-					}),
-				},
-				resumes: {
-					as: (_type: string, value: string) => ({
-						name: 'resumes',
-						value,
-					}),
-				},
-				answers: [0, 1, 2, 3, 4].map((index) => ({
-					as: () => ({ name: `answers[${index}]` }),
-				})),
-				allIssues: () => [],
-			},
-			pending: 0,
-			enhance: (
-				callback: (options: {
-					submit: () => Promise<void>;
-				}) => Promise<void>,
-			) => ({
-				onsubmit: (event: SubmitEvent) => {
-					event.preventDefault();
-					const form = event.currentTarget;
-
-					if (!(form instanceof HTMLFormElement)) return;
-					void callback({
-						submit: async () => {
-							mocks.submitted(
-								key,
-								Object.fromEntries(new FormData(form)),
-							);
-						},
-					});
-				},
-			}),
-		}),
-	},
-}));
+	return {
+		cancel_run: vi.fn(),
+		rerun_run: vi.fn(),
+		start_creation: vi.fn(),
+		answer_run: fake_form(mocks.submitted),
+		answer_creation: fake_form(mocks.submitted),
+		approve_brief: fake_form(mocks.submitted),
+	};
+});
 
 vi.mock('#lib/admin.remote.js', () => ({
 	get_connections: vi.fn(async () => [
@@ -250,7 +180,7 @@ test('a line that grows is replaced in place, and what was looked at is named', 
 		.toBeVisible();
 });
 
-test('what creation asks is one field each, answered together', async () => {
+test('questions with nothing to recommend are free text, answered together', async () => {
 	await render(Fixture, {
 		run: {
 			...run,
@@ -272,13 +202,16 @@ test('what creation asks is one field each, answered together', async () => {
 		},
 	});
 	await expect
-		.element(
-			page.getByRole('heading', { name: 'A few details needed' }),
-		)
+		.element(page.getByRole('heading', { name: 'A few questions' }))
 		.toBeVisible();
 
-	const sites = page.getByRole('textbox', { name: 'Sites' });
-	const rates = page.getByRole('textbox', { name: 'Rates' });
+	const sites = page.getByRole('textbox', {
+		name: 'Sites: your answer',
+	});
+
+	const rates = page.getByRole('textbox', {
+		name: 'Rates: your answer',
+	});
 
 	await expect
 		.element(sites)

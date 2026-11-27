@@ -8,6 +8,7 @@ import {
 	list_factory_messages,
 	list_factory_thread_participants,
 	list_factory_turns,
+	stop_room,
 	type Db,
 } from '@werkerai/db';
 import {
@@ -43,6 +44,23 @@ export function archive_factory_thread(
 	return is_id(factory_id) && is_id(thread_id)
 		? db_archive_factory_thread(db, tenant_id, factory_id, thread_id)
 		: Promise.resolve(false);
+}
+
+/**
+ * Stops the team's work in a room: every turn of it that is queued,
+ * running or waiting, with what those set off in rooms they opened,
+ * and no follow-up turn. Returns the turns stopped; undefined when
+ * the factory has no such room.
+ */
+export function stop_factory_room(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	thread_id: string,
+) {
+	return is_id(factory_id) && is_id(thread_id)
+		? stop_room(db, tenant_id, factory_id, thread_id)
+		: Promise.resolve(undefined);
 }
 
 /** A room: its thread, who is in it, its messages and the turns taken. */

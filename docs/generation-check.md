@@ -69,6 +69,23 @@ that.
   Files the runs kept, such as a chart or a CSV, are saved beside the
   report in `data/evals/generation-<time>/<case>/`.
 
+## Shaping and this check
+
+The check queues its runs without shaping (`runs.shape` false), so
+they plan at once and never stop for a brief
+([shaping](ui.md#shaping-on-new-2026-11-27)). No case covers the
+questions, the brief or `look_up`.
+
+The generator's brief changed on 2026-11-27 and the check was not run
+again afterwards. What changed for these runs: `define_workflow` now
+refuses a plan without `done` (what done means), each step is told
+what done means and what was assumed, and asking is one round of at
+most four questions. Cases this could move: the ones that stop to ask
+(`broken-links-ask`, `meeting-notes-ask`, `setup-slack`), the
+impossible ones that may refuse at generation (support tickets,
+`private-sales-data`), and the plan cases (`plan-*`), which read the
+saved plan.
+
 ## Rendering check
 
 `pnpm eval:rendering` renders each finished run's result from the

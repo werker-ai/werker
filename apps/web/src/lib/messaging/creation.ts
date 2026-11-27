@@ -22,7 +22,7 @@ export const new_copy = {
 	title: 'New',
 	heading: 'Describe the work.',
 	placeholder:
-		'What should Werker do? It decides whether you need an agent, a workflow or a team, builds it, and runs it.',
+		'What should Werker do? It asks what it needs to, shows you a brief, then builds an agent, a workflow or a team and runs it.',
 	submit: 'Start',
 	tools: (count: number) =>
 		`${count} ${count === 1 ? 'tool' : 'tools'}`,

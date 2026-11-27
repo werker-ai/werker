@@ -42,7 +42,10 @@ const work = {
 	steps: [
 		{ name: ' Check ', agent: ' Checker ', instructions: ' Go. ' },
 	],
+	done: [' The site was checked. '],
 };
+
+const brief = { done: ['The site was checked.'], assumed: [] };
 
 const define = (plan: Planning, args: Parameters<Execute>[0]) => {
 	const store = fake_store();
@@ -79,6 +82,7 @@ test('what was defined is trimmed, given its defaults and saved', async () => {
 			needs: [],
 			unsupported: [],
 			sandbox_image: null,
+			brief,
 		},
 	);
 });
@@ -128,6 +132,7 @@ test('a schedule gets 09:00 on Monday in the viewer’s time zone, and starts sw
 			needs: [{ ...need, ready: true }],
 			unsupported,
 			sandbox_image: null,
+			brief,
 		},
 	);
 });
@@ -312,5 +317,68 @@ test('a run without a sandbox refuses any image', async () => {
 	});
 
 	await expect(result).rejects.toThrow('This run has no sandbox');
+	expect(store.save).not.toHaveBeenCalled();
+});
+
+const nothing_picked = {
+	connections: [],
+	agents: [],
+	workflows: [],
+	project: null,
+	kind: null,
+	schedule: null,
+};
+
+test('the schedule the person picked is the one saved, whatever the generator gave', async () => {
+	const schedule = {
+		every: 'day',
+		minute: 30,
+		hour: 7,
+		weekday: 1,
+		time_zone: 'Europe/London',
+	} as const;
+
+	const { store, result } = define(
+		{ ...planning(true), picked: { ...nothing_picked, schedule } },
+		{ ...work, schedule: { every: 'week', hour: 12 } },
+	);
+
+	await result;
+	expect(store.save).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ schedule }),
+		expect.objectContaining({
+			schedule: { ...schedule, enabled: true },
+		}),
+	);
+
+	// Also when the generator gave none.
+	const bare = define(
+		{ ...planning(true), picked: { ...nothing_picked, schedule } },
+		work,
+	);
+
+	await bare.result;
+	expect(bare.store.save).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ schedule }),
+		expect.anything(),
+	);
+});
+
+test('a plan that ignores what the person picked is refused and nothing is saved', async () => {
+	const picked = {
+		...nothing_picked,
+		kind: 'agent' as const,
+		agents: [{ name: 'Link Checker', instructions: 'Checks links.' }],
+		connections: [{ id: 'c-git', name: 'GitHub', search: false }],
+	};
+
+	const { store, result } = define(
+		{ ...planning(true), picked },
+		{ ...work, kind: 'workflow' },
+	);
+
+	await expect(result).rejects.toThrow(
+		/The person chose what is made: an agent.*saved agent "Link Checker".*connected service "GitHub"/s,
+	);
 	expect(store.save).not.toHaveBeenCalled();
 });

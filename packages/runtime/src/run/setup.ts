@@ -12,7 +12,7 @@ import {
 	type InstanceSettings,
 } from '@werkerai/db';
 import type { InstanceSettingsView } from '@werkerai/domain';
-import { offered_images } from '@werkerai/rules';
+import { offered_images, shaping_mode } from '@werkerai/rules';
 import { join } from 'node:path';
 import { sandbox_note, with_project } from '../project.ts';
 import { sandbox_target } from '../sandbox/host.ts';
@@ -28,6 +28,8 @@ import { answer_of, log } from './events.ts';
 import { creation_parts } from './factory.ts';
 import { usage_saver, type RunHeld } from './finish.ts';
 import { load_run, type RunModel } from './load.ts';
+import { run_lookups } from './lookups.ts';
+import { run_picked, started_now } from './picked.ts';
 import { load_planner, type Planner } from './planner.ts';
 import { run_planning, step_abilities } from './planning.ts';
 import { run_room } from './room.ts';
@@ -118,6 +120,30 @@ async function run_sandbox(
 	return { sandbox_settings, opened, images, image };
 }
 
+/**
+ * How a described run's creation plans, and what it may look up: with
+ * the person while `runs.shape` is set and they have not said to
+ * start, else at once. Nothing for a run that creates no work.
+ */
+function shaping_parts(
+	scope: RunScope,
+	run: RunModel['run'],
+	connections: RunConnections,
+) {
+	if (!run.generate) return {};
+
+	// Only a stop of creation itself carries where shaping stands.
+	const shaping = started_now(
+		run,
+		run.pause?.index === -1 ? run.pause.shaping : undefined,
+	);
+
+	return {
+		shaped: { mode: shaping_mode(run.shape, shaping), shaping },
+		lookups: run_lookups(scope, connections),
+	};
+}
+
 /** What the finishing message calls the run before anything is generated. */
 function first_kind(run: RunModel['run']) {
 	if (run.team_setup) return 'team setup';
@@ -173,6 +199,7 @@ export async function set_up_run(
 			settings,
 			saved_as,
 		}),
+		...shaping_parts(scope, run, connections),
 		harness: () => harness_ref!,
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),
@@ -184,13 +211,16 @@ export async function set_up_run(
 			extensions: [tools.codemode, tools.capabilities],
 			tools: tools.inspection,
 		},
-		planning: run_planning(
-			run.time_zone,
-			connections.services,
-			tools.given,
-			sandbox_settings,
-			images,
-		),
+		planning: {
+			...run_planning(
+				run.time_zone,
+				connections.services,
+				tools.given,
+				sandbox_settings,
+				images,
+			),
+			picked: await run_picked(scope, run),
+		},
 	});
 
 	tools.registry.install(workflow.extension);

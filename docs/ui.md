@@ -240,8 +240,11 @@ workflow and a team.
   for a standing team or an ongoing collaboration directed with many
   requests; work stated once is an agent or workflow, and repeating
   work is a schedule.
-- **How:** the generator calls `define_factory` with a name and what
-  the team works on
+- **How:** a team is [shaped](#shaping-on-new-2026-11-27) like
+  anything else: questions, then a brief. Once the person approves or
+  starts, the generator calls `define_factory` with a name, what the
+  team works on, and what done means and what was assumed, which are
+  written at the end of the factory's description
   (`packages/runtime/src/workflow/define-factory.ts`). The worker
   saves the factory with the lead and specialist presets on the model
   picked on `/new`, and queues the run that
@@ -329,9 +332,6 @@ Not built:
 - Ideas are a menu in the composer beside the tools, not cards under
   it. Both pages are `max-w-3xl`.
 
-### Starters (2026-11-24)
-
-Built at spike quality; not reviewed by the user. A starter is a
 ### Shaping on `/new` (2026-11-27)
 
 Built at spike quality. `/new/<run>` shapes described work with the
@@ -503,6 +503,9 @@ Not built or not checked:
   `/stop` (nothing runs there yet). No other text box has mentions or
   commands.
 
+### Starters (2026-11-24)
+
+Built at spike quality; not reviewed by the user. A starter is a
 tenant's saved description of a whole team, so the next factory starts
 from a shape that worked instead of the bare presets. The idea is the
 template → factory → back-port loop in the video transcribed in the

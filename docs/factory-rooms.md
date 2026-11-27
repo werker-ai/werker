@@ -42,8 +42,13 @@ Source: the room behaviour in the video recorded in
 - **The user.** The room page's composer addresses one member,
   several, or everyone, from the recipient control or by typing
   `@name` (the member's name with hyphens for spaces), `@lead` or
-  `@all` (`apps/web/src/lib/mentions.ts`). Starting a conversation
-  from a factory page works the same way; the lead is the default.
+  `@all` (`apps/web/src/lib/mentions.ts`). Typing `@` opens a menu of
+  the members, `@lead` and `@all`; a picked one is typed in and
+  addresses the member, and recognised mentions show as badges in the
+  text ([ui](ui.md#-mentions-and--commands-2026-11-27)). `/status`
+  sends the lead a fixed request for a report
+  (`apps/web/src/lib/room-menu.ts`). Starting a conversation from a
+  factory page works the same way; the lead is the default.
 - **Room links.** A message links to the room its turn opened, and
   that room links back. A factory's list of rooms updates live.
 
@@ -91,6 +96,16 @@ the team, and a factory created from it starts with them.
   follow-up; stop that too to end the exchange.
 - An ask recorded by an attempt that lost its lease is not sent by the
   attempt that replaces it.
+- **Stopping a room.** `/stop` in a room's composer (shown to a member
+  who may stop runs) stops every turn of the room that is queued,
+  running or waiting, and every such turn those set off in rooms they
+  opened, with no follow-up turn: the exchange ends there. Asks they
+  were waiting on are marked `factory_asks.stopped_at`. A member of
+  another room who asked for a stopped turn still gets its follow-up.
+  The composer says how many turns it stopped, here and elsewhere
+  (`stop_room` in `packages/db/src/room-stop.ts`). Checked in a
+  browser on 2026-11-27: two queued turns stopped, then one running
+  turn; no follow-up started. No database test covers it.
 
 ## Not built
 
@@ -99,7 +114,8 @@ the team, and a factory created from it starts with them.
   message.
 - A member cannot stay quiet without a turn: the quiet marker is a
   convention in the prompt, matched leniently, not a tool.
-- `@name` has no autocomplete.
+- `/stop` across rooms (the rooms opened from this one) has only been
+  read, not run: the browser check stopped turns in one room.
 
 ## Tests
 

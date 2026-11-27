@@ -75,7 +75,7 @@ export function list_workflows(db: Db, tenant_id: string) {
 async function read_workflow(client: Queryable, workflow_id: string) {
 	const { rows } = await client.query<Omit<Workflow, 'steps'>>(
 		`SELECT id, name, description, source_run_id, created_at::text,
-		        updated_at::text
+		        updated_at::text, plan->'brief' AS brief
 		 FROM workflows WHERE id = $1`,
 		[workflow_id],
 	);
@@ -158,6 +158,8 @@ export function workflow_snapshot(
 					instructions: step.agent_instructions,
 				},
 			})),
+			// What the work was shaped with goes to every run of it.
+			...(workflow.brief && { brief: workflow.brief }),
 		};
 
 		return {

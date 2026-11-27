@@ -1,4 +1,4 @@
-import { audit, short } from '#lib/server/audit.js';
+import { audit, audit_run, short } from '#lib/server/audit.js';
 import { author } from '#lib/server/author.js';
 import { db } from '#lib/server/db.js';
 import {
@@ -20,6 +20,7 @@ import {
 	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
 	set_factory_settings as core_set_factory_settings,
+	stop_factory_room as core_stop_factory_room,
 	update_factory_member as core_update_factory_member,
 	factory_conversation_prompt,
 	factory_default_turn_limit,
@@ -334,5 +335,45 @@ export const send_factory_message = command(
 			),
 		);
 		await get_factory_thread({ factory_id, thread_id }).refresh();
+	},
+);
+
+/**
+ * `/stop` in a room: stops every turn of it that is queued, running
+ * or waiting, and what those set off in rooms they opened, with no
+ * follow-up turn. Returns how many turns it stopped here and in those
+ * other rooms.
+ */
+export const stop_factory_room = command(
+	thread_key,
+	async ({ factory_id, thread_id }) => {
+		const membership = membership_for('update:run');
+
+		const stopped = found(
+			await core_stop_factory_room(
+				db,
+				membership.tenant_id,
+				factory_id,
+				thread_id,
+			),
+		);
+
+		for (const turn of stopped)
+			await audit_run(
+				membership.tenant_id,
+				turn.run_id,
+				'run.cancelled',
+				{
+					from: 'room',
+					thread_id,
+				},
+			);
+		await get_factory_thread({ factory_id, thread_id }).refresh();
+
+		const here = stopped.filter(
+			(turn) => turn.thread_id === thread_id,
+		).length;
+
+		return { here, elsewhere: stopped.length - here };
 	},
 );

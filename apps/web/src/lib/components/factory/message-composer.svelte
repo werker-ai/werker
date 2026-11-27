@@ -1,10 +1,22 @@
 <script lang="ts">
+	import MentionMirror from '#lib/components/composer/mention-mirror.svelte';
 	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
+	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
+	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
 	import {
 		mentioned_members,
 		with_new_mentions,
 	} from '#lib/mentions.js';
-	import { factory_threads_copy } from '#lib/messaging.js';
+	import {
+		factory_threads_copy,
+		room_menu_copy,
+	} from '#lib/messaging.js';
+	import {
+		member_groups,
+		member_handles,
+		room_command_groups,
+		type RoomOption,
+	} from '#lib/room-menu.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import { Button } from '@werkerai/ui/button';
@@ -14,6 +26,7 @@
 	let {
 		members,
 		send,
+		stop,
 		archived = false,
 		default_recipients = [],
 	}: {
@@ -23,6 +36,12 @@
 			content: string;
 			idempotency_key: string;
 		}) => Promise<void>;
+		/**
+		 * Stops the team's work in this room, for `/stop`: how many turns
+		 * it stopped here and in rooms opened from here. Without it the
+		 * command is not offered.
+		 */
+		stop?: () => Promise<{ here: number; elsewhere: number }>;
 		archived?: boolean;
 		/** Agent IDs addressed until the user picks others. */
 		default_recipients?: readonly string[];
@@ -47,7 +66,86 @@
 
 	let pending = $state(false);
 	let failure = $state('');
+
+	/** What a command did, said under the text box. */
+	let notice = $state('');
 	let textarea = $state<HTMLTextAreaElement | null>(null);
+
+	const lead = $derived(
+		members.find((member) => member.role === 'lead'),
+	);
+
+	const mentions = $derived(member_groups(members));
+	const handles = $derived(member_handles(members));
+
+	// How far the text box is scrolled, for the badges behind it.
+	let scroll_top = $state(0);
+
+	const commands = $derived(
+		room_command_groups({ status: !!lead, stop: !!stop }),
+	);
+
+	const menu = new TriggerMenu<RoomOption>({
+		id: 'factory-message',
+		groups: (kind) => (kind === 'mention' ? mentions : commands),
+		pick: (option) => {
+			if (option.action === 'mention') return `@${option.handle}`;
+
+			// Carried out once the command is out of the text box.
+			void tick().then(option.action === 'stop' ? stop_room : status);
+
+			return '';
+		},
+		write: (text) => {
+			content = text;
+			on_input();
+		},
+		element: () => textarea,
+	});
+
+	/** Runs a command: one at a time, with what it did or why it failed. */
+	async function command(work: () => Promise<string>) {
+		if (pending || archived) return;
+
+		pending = true;
+		failure = '';
+		notice = '';
+
+		try {
+			notice = await work();
+		} catch (error) {
+			failure =
+				error instanceof Error ? error.message : String(error);
+		} finally {
+			pending = false;
+			await tick();
+			textarea?.focus();
+		}
+	}
+
+	/** `/status`: a fixed request for a report, sent to the lead. */
+	const status = () =>
+		command(async () => {
+			if (!lead) throw new Error(room_menu_copy.no_lead);
+
+			await send({
+				recipient_agent_ids: [lead.id],
+				content: room_menu_copy.status_request,
+				idempotency_key: crypto.randomUUID(),
+			});
+
+			return '';
+		});
+
+	/** `/stop`: every turn of this room, and what they set off. */
+	const stop_room = () =>
+		command(async () => {
+			const stopped = await stop?.();
+
+			return stopped
+				? room_menu_copy.stopped(stopped.here, stopped.elsewhere)
+				: '';
+		});
 
 	const can_submit = $derived(
 		recipients.length > 0 &&
@@ -56,7 +154,10 @@
 			!archived,
 	);
 
+	// With the menu open, Enter picks from it instead of sending.
 	function on_keydown(event: KeyboardEvent) {
+		if (menu.keydown(event)) return;
+
 		if (event.key !== 'Enter' || event.shiftKey || event.isComposing)
 			return;
 		event.preventDefault();
@@ -74,6 +175,7 @@
 		if (pending || archived) return;
 
 		failure = '';
+		notice = '';
 
 		if (!recipients.length || !content.trim()) {
 			failure = factory_threads_copy.message_required;
@@ -135,18 +237,50 @@
 		<label class="sr-only" for="factory-message">
 			{factory_threads_copy.message}
 		</label>
-		<Textarea
-			id="factory-message"
-			bind:ref={textarea}
-			bind:value={content}
-			rows={3}
-			placeholder={factory_threads_copy.placeholder}
-			aria-describedby="factory-message-hint"
-			disabled={pending}
-			onkeydown={on_keydown}
-			oninput={on_input}
-			class="max-h-80 min-h-20 resize-none rounded-none border-0 px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent"
-		/>
+		<div class="relative">
+			<MentionMirror
+				text={content}
+				{handles}
+				{scroll_top}
+				class="px-4 pt-3 pb-2 text-base md:text-sm"
+			/>
+			<Textarea
+				id="factory-message"
+				bind:ref={textarea}
+				bind:value={content}
+				{...menu.props}
+				rows={3}
+				placeholder={factory_threads_copy.placeholder}
+				aria-describedby="factory-message-hint"
+				disabled={pending}
+				onkeydown={on_keydown}
+				onscroll={(event) =>
+					(scroll_top = event.currentTarget.scrollTop)}
+				oninput={() => {
+					menu.sync();
+					on_input();
+				}}
+				onkeyup={() => menu.sync()}
+				onclick={() => menu.sync()}
+				onblur={() => menu.close()}
+				class="relative max-h-80 min-h-20 resize-none scrollbar-gutter-stable rounded-none border-0 px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent"
+			/>
+			<TriggerMenuList
+				{menu}
+				side="top"
+				label={menu.kind === 'command'
+					? room_menu_copy.command_menu
+					: room_menu_copy.mention_menu}
+			/>
+		</div>
+		{#if notice}
+			<p
+				role="status"
+				class="px-4 pb-2 text-sm text-muted-foreground"
+			>
+				{notice}
+			</p>
+		{/if}
 		{#if failure}
 			<p role="alert" class="px-4 pb-2 text-sm text-destructive">
 				{failure}

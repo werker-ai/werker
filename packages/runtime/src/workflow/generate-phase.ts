@@ -4,9 +4,7 @@ import {
 	type Conversation,
 	type ConversationHandle,
 	type ConversationId,
-	type EntryRecord,
 	type Extension,
-	type SettledSubmissionRecord,
 } from '@earendil-works/pi-durable';
 import type {
 	PlanReport,
@@ -14,8 +12,9 @@ import type {
 	WorkflowInput,
 } from '@werkerai/domain';
 import {
-	questions_text,
-	setup_text,
+	may_ask,
+	picks_instructions,
+	shaping_tools,
 	workflow_step_problems,
 } from '@werkerai/rules';
 import { creation_feed } from '../creation-feed.ts';
@@ -23,18 +22,20 @@ import {
 	ended_with_factory,
 	type define_factory_tool,
 } from './define-factory.ts';
-import {
-	needed_setup,
-	type define_workflow_tool,
-} from './define-workflow.ts';
-import { failure_reason } from './failure.ts';
+import type { define_workflow_tool } from './define-workflow.ts';
 import {
 	creation_prompt,
 	generate_instructions,
 } from './generate-brief.ts';
-import { asked_details, request_details } from './request-details.ts';
-import { end_task, type Phase, type TaskRun } from './task.ts';
-import type { WorkflowDependencies } from './types.ts';
+import {
+	generation_failed,
+	nothing_defined,
+} from './generate-stops.ts';
+import type { look_up_tool } from './look-up.ts';
+import type { propose_brief_tool } from './propose-brief.ts';
+import { request_details } from './request-details.ts';
+import type { Phase, TaskRun } from './task.ts';
+import type { Shaped, WorkflowDependencies } from './types.ts';
 
 type Run = TaskRun<'generate'>;
 
@@ -42,8 +43,13 @@ type Run = TaskRun<'generate'>;
 export type GenerateTools = {
 	define_workflow: ReturnType<typeof define_workflow_tool>;
 	define_factory: ReturnType<typeof define_factory_tool>;
+	propose_brief: ReturnType<typeof propose_brief_tool>;
+	look_up: ReturnType<typeof look_up_tool>;
 	generate_extension: Extension;
 };
+
+/** A run queued without shaping plans at once. */
+const unshaped: Shaped = { mode: 'start' };
 
 /** A plan in a line or two, for the run's log. */
 export function plan_text(plan: PlanReport) {
@@ -80,12 +86,10 @@ async function generation_conversation(
 		planning,
 		factories,
 		planner,
+		lookups,
+		shaped = unshaped,
 	}: WorkflowDependencies,
-	{
-		define_workflow,
-		define_factory,
-		generate_extension,
-	}: GenerateTools,
+	{ generate_extension, ...own }: GenerateTools,
 	{ task, runtime, context }: Run,
 ): Promise<ConversationId> {
 	let conversation_id = task.state.checkpoint.conversation;
@@ -99,13 +103,30 @@ async function generation_conversation(
 	// Read once, before the conversation exists: its brief is
 	// then fixed for every replay.
 	const saved_agents = await store.agents();
+
+	// Its own tools for where shaping stands: while the work is shaped
+	// with the person, nothing that saves; once it starts, nothing
+	// that shows a brief.
+	const offered = [
+		own.define_workflow,
+		own.define_factory,
+		own.propose_brief,
+		own.look_up,
+		request_details,
+	];
+
+	const own_tools = shaping_tools(shaped.mode, {
+		asks: may_ask(shaped.shaping),
+		factories: !!factories,
+		lookups: !!lookups,
+	}).flatMap((name) => offered.filter((tool) => tool.name === name));
+
 	await runtime.commit(async (tx) => {
 		const created = await tx.createConversation({
 			ownership: { kind: 'task', taskId: task.id },
 		});
 
-		// define_workflow, define_factory (where a factory can be
-		// made), request_details and the generator's brief;
+		// Its own tools and the generator's brief;
 		// with something to look at, also Code Mode and the read-only
 		// tools, and no other tool of their extensions. Planning
 		// is where the reasoning goes: the generator thinks at a
@@ -118,18 +139,17 @@ async function generation_conversation(
 			extensions: inspection.tools.length
 				? [...inspection.extensions, generate_extension]
 				: [generate_extension],
-			tools: [
-				...inspection.tools,
-				define_workflow,
-				...(factories ? [define_factory] : []),
-				request_details,
-			],
+			tools: [...inspection.tools, ...own_tools],
 			instructions: generate_instructions(
 				abilities,
 				saved_agents,
 				planning,
 				inspection,
-				{ teams: !!factories },
+				{
+					shaped,
+					teams: !!factories,
+					sources: lookups?.sources ?? [],
+				},
 			),
 		});
 		conversation_id = created.id;
@@ -140,6 +160,12 @@ async function generation_conversation(
 		};
 	}, context);
 	log('step', 'generating work', { type: 'generating' });
+
+	// What the generator was told the person picked, word for word,
+	// so the run's log shows how a mention or a command was passed on.
+	const picked = picks_instructions(planning.picked).trim();
+
+	if (picked) log('picked', picked);
 
 	return conversation_id!;
 }
@@ -197,120 +223,6 @@ export async function follow(
 	return watch;
 }
 
-/**
- * Nothing saved, and the generator asked for details only the person
- * can give: the run waits for them. False when it did not ask.
- */
-async function paused_for_details(
-	run: Run,
-	{ segment, publish }: Lines,
-	entries: readonly EntryRecord[],
-) {
-	const questions = asked_details(entries);
-
-	if (!questions?.length) return false;
-
-	const needs = questions_text(questions);
-
-	publish({
-		type: 'creation',
-		line: `${segment}asked`,
-		kind: 'asked',
-		text: needs,
-		done: true,
-	});
-	await end_task(run, {
-		status: 'completed',
-		result: { outputs: [], paused: { index: -1, needs, questions } },
-	});
-
-	return true;
-}
-
-/**
- * Nothing saved, because something the work needs is not set up: the
- * run waits for that, and creation then plans again. False when
- * nothing was lacking.
- */
-async function paused_for_setup(
-	run: Run,
-	{ segment, publish }: Lines,
-	entries: readonly EntryRecord[],
-) {
-	const setup = needed_setup(entries);
-
-	if (!setup?.length) return false;
-
-	const needs = setup_text(setup);
-
-	publish({
-		type: 'creation',
-		line: `${segment}asked`,
-		kind: 'setup',
-		text: needs,
-		done: true,
-	});
-	await end_task(run, {
-		status: 'completed',
-		result: { outputs: [], paused: { index: -1, needs, setup } },
-	});
-
-	return true;
-}
-
-/**
- * Why the generator's run ended with nothing defined: the model call's
- * failure, or what the generator answered instead.
- */
-async function why_not_defined(
-	{ answer_of }: WorkflowDependencies,
-	generator: Conversation,
-	{ segment, publish, feed }: Lines,
-	settled: SettledSubmissionRecord,
-	context: Context,
-) {
-	// The model call itself failed: say why.
-	if (settled.status !== 'done' || settled.type !== 'input')
-		return [failure_reason(settled)];
-
-	// Without a workflow, the generator's answer says why.
-	const page = await generator.entries(
-		{ minEntryId: settled.answer, maxEntryId: settled.answer },
-		1,
-		undefined,
-		context,
-	);
-
-	const said = page.items[0] ? answer_of(page.items[0]) : '';
-
-	if (!said) return ['No workflow was defined.'];
-
-	// Its last words become the reason, in place.
-	publish({
-		type: 'creation',
-		line: feed.last_said() ?? `${segment}refused`,
-		kind: 'refused',
-		text: said,
-		done: true,
-	});
-
-	return [said];
-}
-
-async function generation_failed(
-	{ log }: WorkflowDependencies,
-	run: Run,
-	problems: readonly string[],
-) {
-	const reason = `Generation failed: ${problems.join(' ')}`;
-	log('step', reason);
-	await end_task(run, {
-		status: 'failed',
-		error: { message: reason },
-		result: { outputs: [] },
-	});
-}
-
 /** Gives the generator the description and waits for its run to end. */
 async function generator_run(
 	handle: ConversationHandle,
@@ -329,37 +241,6 @@ async function generator_run(
 	);
 
 	return submission.wait(context);
-}
-
-/**
- * The endings with nothing saved: paused for details, paused for
- * setup, or failed with the reason.
- */
-async function nothing_defined(
-	dependencies: WorkflowDependencies,
-	{
-		run,
-		lines,
-		generator,
-	}: { run: Run; lines: Lines; generator: Conversation },
-	settled: SettledSubmissionRecord,
-	entries: readonly EntryRecord[],
-) {
-	if (await paused_for_details(run, lines, entries)) return;
-
-	if (await paused_for_setup(run, lines, entries)) return;
-
-	await generation_failed(
-		dependencies,
-		run,
-		await why_not_defined(
-			dependencies,
-			generator,
-			lines,
-			settled,
-			run.context,
-		),
-	);
 }
 
 /** Logs what was generated: its agents, its steps and its plan. */

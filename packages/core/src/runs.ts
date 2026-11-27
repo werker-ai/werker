@@ -10,11 +10,11 @@ import {
 	load_run_workflow,
 	workflow_snapshot,
 } from '@werkerai/db';
-import type { WorkflowStep } from '@werkerai/domain';
-import { answers_text } from '@werkerai/rules';
+import type { RunPicksInput, WorkflowStep } from '@werkerai/domain';
 import { run_model_connection } from './connections.ts';
 import type { Database } from './database.ts';
 import { is_id } from './ids.ts';
+import { resolve_picks } from './picks.ts';
 import { known_time_zone } from './run-reads.ts';
 import { prepare_workflow_request } from './workflow-request.ts';
 
@@ -34,6 +34,12 @@ export async function queue_run(
 		steps?: readonly WorkflowStep[];
 		/** Generate the workflow's steps from this description. */
 		describe?: string;
+		/**
+		 * Shape described work with the person first: questions with
+		 * recommended answers, then a brief they approve. Without it the
+		 * work is planned from the description at once.
+		 */
+		shape?: boolean;
 		/** Run this saved workflow, with its agents as they are now. */
 		workflow_id?: string;
 		/** Run this saved agent with its current task and instructions. */
@@ -43,6 +49,12 @@ export async function queue_run(
 		 * that repeats gets a schedule in their own time.
 		 */
 		time_zone?: string;
+		/**
+		 * What the person picked beside the description: things to use,
+		 * what to make, whether to start without shaping, a schedule.
+		 * Checked against the tenant here; only described work takes it.
+		 */
+		picks?: RunPicksInput;
 	},
 ) {
 	if (input.workflow_id && input.agent_id)
@@ -76,10 +88,21 @@ export async function queue_run(
 	// Only a zone both the browser and Postgres know is kept.
 	const zone = input.time_zone?.trim();
 
+	const time_zone =
+		zone && known_time_zone(zone) === zone ? zone : null;
+
+	const picks = run.generate
+		? await resolve_picks(db, tenant_id, input.picks, time_zone)
+		: null;
+
 	return insert_run(db, tenant_id, {
 		...run,
+		// `/now` starts with the planner's defaults, without shaping.
+		shape: run.generate && !!input.shape && !picks?.now,
 		connection_id,
-		time_zone: zone && known_time_zone(zone) === zone ? zone : null,
+		time_zone,
+		picks,
+		project_id: picks?.project?.id ?? null,
 	});
 }
 
@@ -109,6 +132,8 @@ async function prepare_agent_run(
 		agent_id,
 		generate: false,
 		workflow: {
+			// What the agent was shaped with goes to every run of it.
+			...(agent.brief && { brief: agent.brief }),
 			steps: [
 				{
 					name: agent.name,
@@ -307,33 +332,4 @@ export async function answer_run(
 	if (!is_id(run_id)) return false;
 
 	return db_answer_run(db, tenant_id, run_id, text, resumes);
-}
-
-/**
- * Gives a run whose creation stopped for details the person's answers,
- * one per question in the order asked, and queues it again; creation
- * starts over with them. False when the run is not waiting for them.
- * Throws a TypeError when an answer is missing.
- */
-export async function answer_creation(
-	db: Database,
-	tenant_id: string,
-	run_id: string,
-	answers: readonly string[],
-	resumes: number,
-) {
-	if (!is_id(run_id)) return false;
-
-	const run = await db_get_run(db, tenant_id, run_id);
-
-	if (run?.status !== 'needs_input' || !run.questions?.length)
-		return false;
-
-	return db_answer_run(
-		db,
-		tenant_id,
-		run_id,
-		answers_text(run.questions, answers),
-		resumes,
-	);
 }

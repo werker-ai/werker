@@ -114,6 +114,8 @@ be met.
 - `finish_step`: provides ask_user, files
 - `define_workflow`: only in a generation
 - `request_details`: provides ask_user; only in a generation
+- `propose_brief`: only in a generation
+- `look_up`: only in a generation
 - `define_factory`: only in a generation
 - `define_team`: only in a team setup
 - `ask_members`: provides team; only in a factory turn

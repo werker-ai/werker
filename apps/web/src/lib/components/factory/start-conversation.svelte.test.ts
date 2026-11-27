@@ -247,3 +247,61 @@ test('while the team is being set up a message can be written but not sent, and 
 	);
 	expect(props.open).toHaveBeenCalledExactlyOnceWith('thread-1');
 });
+
+const team = () => ({
+	...callbacks(),
+	members: [
+		{ id: 'lead', name: 'Factory lead', role: 'lead' },
+		{ id: 'member', name: 'Researcher', role: 'member' },
+	],
+});
+
+test('@ opens the member menu; a pick addresses the member without starting', async () => {
+	const props = team();
+	await render(StartConversation, props);
+	await message_box().click();
+	await userEvent.keyboard('@res');
+	await expect
+		.element(
+			page.getByRole('listbox', { name: 'Members to address' }),
+		)
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('option', { name: /Researcher/ }))
+		.toHaveAttribute('aria-selected', 'true');
+	await userEvent.keyboard('{Enter}');
+	await expect.element(message_box()).toHaveValue('@researcher ');
+	await expect
+		.element(page.getByRole('button', { name: /^To:/ }))
+		.toHaveTextContent('To: Everyone');
+	expect(props.create).not.toHaveBeenCalled();
+
+	await userEvent.keyboard('find sources{Enter}');
+	await vi.waitFor(() =>
+		expect(props.send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				recipient_agent_ids: ['lead', 'member'],
+				content: '@researcher find sources',
+			}),
+		),
+	);
+});
+
+test('/status starts a conversation that asks the lead for a report; /stop is not offered', async () => {
+	const props = team();
+	await render(StartConversation, props);
+	await message_box().click();
+	await userEvent.keyboard('/');
+	expect(page.getByRole('option').all()).toHaveLength(1);
+	await userEvent.keyboard('{Enter}');
+	await vi.waitFor(() =>
+		expect(props.send).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				thread_id: 'thread-1',
+				recipient_agent_ids: ['lead'],
+				content: expect.stringMatching(/^Status report, please/),
+			}),
+		),
+	);
+	expect(props.open).toHaveBeenCalledWith('thread-1');
+});

@@ -3,6 +3,7 @@ import type {
 	ConversationWatch,
 } from '@earendil-works/pi-durable';
 import { pause_run } from '@werkerai/db';
+import { next_shaping } from '@werkerai/rules';
 import * as v from 'valibot';
 import { record_totals_after_run } from '../totals.ts';
 import {
@@ -65,7 +66,7 @@ async function wait_for_input(
 	{ outputs, paused }: Paused,
 ) {
 	const { db, tenant_id, run_id, run_attempts, events } = scope;
-	const { index, needs, questions, setup } = paused;
+	const { index, needs, questions, setup, brief, kind } = paused;
 
 	events.record('status', `needs input: ${needs}`);
 	await events.flushed();
@@ -77,12 +78,20 @@ async function wait_for_input(
 		db,
 		tenant_id,
 		run_id,
-		// Creation asked: its questions, one per field. Or it
-		// stopped for what is not set up.
+		// Creation asked: its questions, one per field. Or it stopped
+		// with a brief to approve, or for what is not set up. Where
+		// shaping stands is kept from one creation stop to the next.
 		{
 			...pause,
 			...(questions && { questions }),
 			...(setup && { setup }),
+			...(index === -1 && {
+				shaping: next_shaping(run.pause?.shaping, {
+					questions,
+					brief,
+					kind,
+				}),
+			}),
 		},
 		run_attempts,
 	);

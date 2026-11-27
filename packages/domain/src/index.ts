@@ -21,6 +21,7 @@ export type {
 	PlanUnsupported,
 	SavedWorkflowStep,
 	Schedule,
+	WorkBrief,
 	Workflow,
 	WorkflowSummary,
 } from './agents.ts';
@@ -50,6 +51,15 @@ export {
 	factory_presets,
 	factory_quiet_reply,
 } from './factories.ts';
+
+export { most_picks } from './picks.ts';
+
+export type {
+	PickedItem,
+	PickedSchedule,
+	RunPicks,
+	RunPicksInput,
+} from './picks.ts';
 
 export type { JsonValue } from './json.ts';
 
@@ -99,7 +109,14 @@ export type {
 } from './instance.ts';
 
 export type {
+	CreationBrief,
+	CreationOutcome,
 	CreationQuestion,
+	Shaping,
+	ShapingDecision,
+} from './shaping.ts';
+
+export type {
 	ModelCheckStatus,
 	RunDetail,
 	RunEvent,

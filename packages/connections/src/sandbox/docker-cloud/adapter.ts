@@ -1,4 +1,6 @@
 import { until_aborted } from '../abort.ts';
+import { check_file_result, check_file_script } from '../files.ts';
+import type { Sandbox, SandboxAdapter } from '../types.ts';
 import { docker_cloud_api, type DockerCloudApi } from './api.ts';
 import {
 	exec,
@@ -6,6 +8,7 @@ import {
 	sandbox_endpoint,
 	type Endpoint,
 } from './exec.ts';
+import { publish_port } from './ports.ts';
 import {
 	ensure_running,
 	listed_runs,
@@ -19,8 +22,6 @@ import {
 	type DockerCloudRequest,
 	type Remote,
 } from './wire.ts';
-import { check_file_result, check_file_script } from '../files.ts';
-import type { Sandbox, SandboxAdapter } from '../types.ts';
 
 export type { DockerCloudRequest } from './wire.ts';
 
@@ -155,12 +156,12 @@ function open_sandbox(
 				max_bytes,
 			);
 		},
-		async stop() {
 		// Docker's address for a published port has no time limit: it
 		// goes with the sandbox.
 		async preview(port) {
 			return publish_port(api(host), await running(), port);
 		},
+		async stop() {
 			// A sandbox never created has nothing to stop.
 			if (!ready) return;
 
@@ -200,8 +201,8 @@ export function docker_cloud_adapter(
 
 	return {
 		key_references: false,
-
 		previews: true,
+
 		open: (input) => open_sandbox(api, request, input),
 
 		async list(host) {

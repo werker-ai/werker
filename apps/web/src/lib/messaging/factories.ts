@@ -192,7 +192,7 @@ export const factory_threads_copy = {
 	message: 'Message',
 	placeholder: 'Describe the work or ask a follow-up…',
 	keyboard_hint:
-		'Enter to send · Shift+Enter for a new line · @name or @all to address members',
+		'Enter to send · Shift+Enter for a new line · @ to address members · / for commands',
 	send: 'Send message',
 	sending: 'Sending…',
 	run: 'View run',

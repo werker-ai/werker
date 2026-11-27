@@ -49,7 +49,7 @@ function current_step(
  * so a rerun of the phase finds it again.
  */
 async function step_conversation(
-	{ equipment, room, log, sandbox_note }: WorkflowDependencies,
+	{ equipment, room, log, sandbox_note, store }: WorkflowDependencies,
 	{ step_extension }: StepTools,
 	turn: Turn,
 ): Promise<ConversationId> {
@@ -75,6 +75,10 @@ async function step_conversation(
 	const image_note =
 		(await sandbox_note?.().catch(() => null)) ?? null;
 
+	// What was agreed in the brief the work was shaped with, read
+	// once too. Work saved without one has none.
+	const brief = (await store.load().catch(() => null))?.brief ?? null;
+
 	await runtime.commit(async (tx) => {
 		const created = await tx.createConversation({
 			ownership: { kind: 'task', taskId: task.id },
@@ -87,7 +91,12 @@ async function step_conversation(
 			extensions: { add: [step_extension] },
 			instructions:
 				(room ? `${room.instructions}\n\n` : '') +
-				step_instructions(step.agent, saved_procedure, image_note),
+				step_instructions(
+					step.agent,
+					saved_procedure,
+					image_note,
+					brief,
+				),
 		});
 		conversation_id = created.id;
 

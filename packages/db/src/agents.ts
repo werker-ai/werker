@@ -70,7 +70,8 @@ export function get_agent(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<Agent>(
-			`SELECT id, name, instructions, task, created_at::text, updated_at::text
+			`SELECT id, name, instructions, task, created_at::text, updated_at::text,
+			        plan->'brief' AS brief
 			 FROM agents WHERE id = $1`,
 			[agent_id],
 		);

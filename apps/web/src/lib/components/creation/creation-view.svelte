@@ -1,21 +1,31 @@
 <script lang="ts">
+	import CreationBrief from '#lib/components/creation/creation-brief.svelte';
+	import CreationLines from '#lib/components/creation/creation-lines.svelte';
 	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
+	import CreationRequest from '#lib/components/creation/creation-request.svelte';
 	import CreationSetup from '#lib/components/creation/creation-setup.svelte';
+	import ShapingProgress from '#lib/components/creation/shaping-progress.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import { creation_view, saved_page } from '#lib/creation.js';
-	import { creation_copy, product } from '#lib/messaging.js';
-	import { line_enter } from '#lib/motion.js';
+	import {
+		creation_copy,
+		product,
+		shaping_copy,
+	} from '#lib/messaging.js';
 	import type { RunPermissions } from '#lib/run/actions.js';
+	import {
+		answer_creation,
+		start_creation,
+	} from '#lib/runs.remote.js';
+	import { shaping_stage } from '#lib/shaping.js';
 	import { goto, invalidate } from '$app/navigation';
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
-	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import PlugIcon from '@lucide/svelte/icons/plug';
+	import ZapIcon from '@lucide/svelte/icons/zap';
 	import type {
 		RunDetail,
 		RunEvent,
 		RunOutcome,
+		ShapingDecision,
 	} from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';
@@ -43,24 +53,118 @@
 	const current = $derived<RunOutcome>(live ?? run);
 	const view = $derived(creation_view(events, current.status));
 
+	const waiting = $derived(current.status === 'needs_input');
+	const shaping = $derived(current.shaping ?? null);
+
 	const questions = $derived(
-		current.status === 'needs_input' ? (current.questions ?? []) : [],
+		waiting ? (current.questions ?? []) : [],
 	);
 
 	// What the work needs that is not set up, while creation waits for it.
-	const setup = $derived(
-		current.status === 'needs_input' ? (current.setup ?? []) : [],
+	const setup = $derived(waiting ? (current.setup ?? []) : []);
+
+	// The brief creation stopped with, until the person has decided.
+	const brief = $derived(
+		waiting &&
+			!questions.length &&
+			!setup.length &&
+			!shaping?.decision
+			? shaping?.brief
+			: undefined,
 	);
 
-	const answered = () => {
+	// The person went back from the brief to change their answers.
+	let changing = $state(false);
+
+	const stage = $derived(
+		shaping_stage(current.status, {
+			questions: questions.length,
+			shaping,
+			saved: view.stage === 'saved',
+		}),
+	);
+
+	const form_id = $derived(
+		`shaping-${run.id}-${current.resumes ?? 0}`,
+	);
+
+	// The question card's own form field for how the person continued,
+	// so "just do it now" beside the stages can submit that form.
+	const start_field = $derived(
+		answer_creation.for(`${run.id}-${current.resumes ?? 0}`).fields
+			.decision,
+	);
+
+	// "Just do it now" pressed while creation was working: it is sent
+	// as soon as creation stops for the person.
+	let start_queued = $state(false);
+
+	const can_start_now = $derived(
+		run.shape === true &&
+			permissions.run_workflow &&
+			stage < 4 &&
+			setup.length === 0 &&
+			(view.stage === 'queued' ||
+				view.stage === 'working' ||
+				view.stage === 'asking'),
+	);
+
+	// Bumped after an answer, to follow creation again from the start.
+	let stream = $state(0);
+
+	// "Just do it now" was what submitted the card's form.
+	let starting = false;
+
+	// Creation is queued again: the card goes, and its stream starts over.
+	const answered = (given?: ShapingDecision) => {
+		const decision = starting ? 'start' : given;
+
 		events = [];
-		live = undefined;
+		changing = false;
+		start_queued = false;
+		starting = false;
+
+		live = {
+			...current,
+			status: 'queued',
+			questions: null,
+			setup: null,
+			shaping:
+				decision && shaping ? { ...shaping, decision } : shaping,
+		};
 		void invalidate(`/runs/${run.id}`);
 		stream++;
 	};
 
-	// Bumped after an answer, to follow creation again from the start.
-	let stream = $state(0);
+	// Sends a queued "just do it now" once creation waits for the person.
+	const start_when_waiting = async (outcome: RunOutcome) => {
+		const stopped =
+			outcome.status === 'needs_input' &&
+			!outcome.setup?.length &&
+			(!!outcome.questions?.length || !!outcome.shaping?.brief);
+
+		if (!start_queued || !stopped || outcome.resumes === undefined)
+			return;
+		start_queued = false;
+
+		const started = await start_creation({
+			run_id: run.id,
+			resumes: String(outcome.resumes),
+		}).catch(() => false);
+
+		if (started) answered('start');
+	};
+
+	const heading = $derived.by(() => {
+		if (setup.length > 0) return creation_copy.setup_heading;
+
+		if (questions.length > 0 || (brief && changing))
+			return shaping_copy.questions_heading;
+
+		return brief
+			? shaping_copy.brief_heading
+			: creation_copy.heading[view.stage];
+	});
 
 	const edit_href = $derived(
 		`/new?q=${encodeURIComponent(run.instructions)}`,
@@ -93,9 +197,15 @@
 			}
 		});
 		source.addEventListener('run-status', (message) => {
-			live = JSON.parse(message.data);
+			const outcome: RunOutcome = JSON.parse(message.data);
 
-			if (live?.status === 'failed' || live?.status === 'cancelled')
+			live = outcome;
+			void start_when_waiting(outcome);
+
+			if (
+				outcome.status === 'failed' ||
+				outcome.status === 'cancelled'
+			)
 				source.close();
 		});
 
@@ -110,24 +220,6 @@
 	<title>{creation_copy.title} | {product.name}</title>
 </svelte:head>
 
-{#snippet marker(state: 'done' | 'live' | 'look' | 'ask')}
-	<span
-		class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground"
-	>
-		{#if state === 'live'}
-			<LoaderCircleIcon
-				class="size-3 animate-spin motion-reduce:animate-none"
-			/>
-		{:else if state === 'look'}
-			<PlugIcon class="size-3" />
-		{:else if state === 'ask'}
-			<MessageCircleQuestionMarkIcon class="size-3 text-warning" />
-		{:else}
-			<CheckIcon class="size-3 text-success" />
-		{/if}
-	</span>
-{/snippet}
-
 <div
 	class="flex flex-1 flex-col items-center px-4 py-10 md:py-16"
 	{@attach follow_creation}
@@ -137,9 +229,7 @@
 			<h1
 				class="creation-heading text-2xl font-semibold tracking-tight"
 			>
-				{setup.length > 0
-					? creation_copy.setup_heading
-					: creation_copy.heading[view.stage]}
+				{heading}
 			</h1>
 			{#if view.stage !== 'saved'}
 				<RunActions
@@ -156,19 +246,58 @@
 			{/if}
 		</header>
 
-		<section class="grid gap-2" aria-labelledby="creation-request">
-			<h2
-				id="creation-request"
-				class="text-xs font-medium text-muted-foreground"
-			>
-				{creation_copy.request}
-			</h2>
-			<p
-				class="creation-request rounded-xl border bg-card px-4 py-3 text-sm whitespace-pre-wrap"
-			>
-				{run.instructions}
-			</p>
-		</section>
+		<CreationRequest
+			instructions={run.instructions}
+			picks={run.picks}
+		/>
+
+		{#if run.shape}
+			<ShapingProgress kind={shaping?.kind ?? null} {stage}>
+				{#snippet action()}
+					{#if can_start_now}
+						{#if questions.length > 0 || (brief && changing)}
+							<!-- Submits the question card as it stands, to start. -->
+							<Button
+								{...start_field.as('submit', 'start')}
+								form={form_id}
+								formnovalidate
+								variant="outline"
+								size="sm"
+								title={shaping_copy.start_now_hint}
+								onclick={() => (starting = true)}
+							>
+								<ZapIcon />{shaping_copy.start_now}
+							</Button>
+						{:else if brief}
+							<!-- Approves the brief. -->
+							<Button
+								type="submit"
+								form={form_id}
+								variant="outline"
+								size="sm"
+								title={shaping_copy.start_now_hint}
+								onclick={() => (starting = true)}
+							>
+								<ZapIcon />{shaping_copy.start_now}
+							</Button>
+						{:else}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								aria-pressed={start_queued}
+								title={shaping_copy.start_now_hint}
+								onclick={() => (start_queued = !start_queued)}
+							>
+								<ZapIcon />{start_queued
+									? shaping_copy.start_queued
+									: shaping_copy.start_now}
+							</Button>
+						{/if}
+					{/if}
+				{/snippet}
+			</ShapingProgress>
+		{/if}
 
 		<section
 			class="creation-rest grid gap-3"
@@ -180,105 +309,7 @@
 			>
 				{creation_copy.progress}
 			</h2>
-			<ol class="grid gap-3 text-sm" aria-live="polite">
-				{#if !view.started}
-					{#if view.stage === 'queued'}
-						<li in:line_enter class="flex items-start gap-3">
-							{@render marker('live')}
-							<span>{creation_copy.waiting}</span>
-						</li>
-					{/if}
-				{:else}
-					<li in:line_enter class="flex items-start gap-3">
-						{@render marker('done')}
-						<span>{creation_copy.read}</span>
-					</li>
-				{/if}
-
-				{#each view.lines as line (line.line)}
-					<li in:line_enter class="flex items-start gap-3">
-						{#if line.kind === 'looking'}
-							{@render marker(line.live ? 'live' : 'look')}
-							<div class="grid min-w-0 gap-0.5">
-								{#each line.looked as connection, index (index)}
-									<span>{creation_copy.looked(connection)}</span>
-								{:else}
-									<span>{creation_copy.looking}</span>
-								{/each}
-							</div>
-						{:else if line.kind === 'asked' || line.kind === 'setup'}
-							{@render marker('ask')}
-							<div class="grid min-w-0 gap-0.5">
-								<span>
-									{line.kind === 'setup'
-										? creation_copy.setup_stopped
-										: creation_copy.asked}
-								</span>
-								<!-- While it waits, the fields below say what was asked. -->
-								<span
-									hidden={view.stage === 'asking'}
-									class="text-xs whitespace-pre-wrap text-muted-foreground"
-								>
-									{line.text}
-								</span>
-							</div>
-						{:else}
-							{@render marker(line.live ? 'live' : 'done')}
-							<p
-								class={[
-									'min-w-0 wrap-anywhere whitespace-pre-wrap',
-									line.kind === 'thinking' && 'text-muted-foreground',
-									line.kind === 'thinking' &&
-										!line.live &&
-										'line-clamp-3',
-								]}
-							>
-								{#if line.text}
-									{line.text}
-								{:else}
-									{creation_copy.thinking}
-								{/if}
-								{#if line.live}
-									<span
-										class="ms-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-foreground/60 motion-reduce:animate-none"
-										aria-hidden="true"
-									></span>
-								{/if}
-							</p>
-						{/if}
-					</li>
-				{/each}
-
-				{#if view.stage === 'queued' && view.started}
-					<li
-						in:line_enter
-						class="flex items-start gap-3 text-muted-foreground"
-					>
-						{@render marker('live')}
-						<span>{creation_copy.waiting}</span>
-					</li>
-				{:else if view.stage === 'working' && !view.lines.some((line) => line.live)}
-					<li
-						in:line_enter
-						class="flex items-start gap-3 text-muted-foreground"
-					>
-						{@render marker('live')}
-						<span>{creation_copy.working}</span>
-					</li>
-				{:else if view.stage === 'saved'}
-					<li
-						in:line_enter
-						class="flex items-start gap-3 font-medium"
-					>
-						{@render marker('done')}
-						<span>
-							{view.factory
-								? creation_copy.team_created(view.factory.name)
-								: creation_copy.saved(view.saved_steps ?? 0)}
-						</span>
-					</li>
-				{/if}
-			</ol>
+			<CreationLines {view} />
 		</section>
 
 		{#if view.stage === 'asking' && questions.length > 0 && current.resumes !== undefined}
@@ -287,7 +318,33 @@
 					run_id={run.id}
 					{questions}
 					resumes={current.resumes}
-					onanswered={answered}
+					{form_id}
+					onanswered={() => answered('answered')}
+				/>
+			{/if}
+		{:else if view.stage === 'asking' && brief && current.resumes !== undefined}
+			{#if changing && shaping?.answered && permissions.run_workflow}
+				<CreationQuestions
+					run_id={run.id}
+					questions={shaping.answered.questions}
+					answers={shaping.answered.answers}
+					resumes={current.resumes}
+					{form_id}
+					oncancel={() => (changing = false)}
+					onanswered={() => answered('changed')}
+				/>
+			{:else}
+				<CreationBrief
+					run_id={run.id}
+					{brief}
+					resumes={current.resumes}
+					{form_id}
+					can_approve={permissions.run_workflow}
+					onchange={shaping?.answered && permissions.run_workflow
+						? () => (changing = true)
+						: undefined}
+					{edit_href}
+					onapproved={() => answered('approved')}
 				/>
 			{/if}
 		{:else if view.stage === 'asking' && setup.length > 0 && current.resumes !== undefined}
@@ -298,7 +355,7 @@
 				{can_admin}
 				{instance_admin}
 				can_continue={permissions.run_workflow}
-				onanswered={answered}
+				onanswered={() => answered()}
 			/>
 		{:else if view.stage === 'failed' || view.stage === 'stopped'}
 			<Alert.Root

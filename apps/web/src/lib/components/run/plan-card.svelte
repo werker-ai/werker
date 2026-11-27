@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { plan_copy } from '#lib/messaging.js';
+	import { plan_copy, shaping_copy } from '#lib/messaging.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -96,6 +96,22 @@
 				</div>
 			</div>
 		{/if}
+
+		<!-- What was agreed in the brief the work was shaped with. -->
+		{#each [{ title: shaping_copy.done, lines: plan.brief?.done ?? [] }, { title: shaping_copy.assumed, lines: plan.brief?.assumed ?? [] }] as list (list.title)}
+			{#if list.lines.length > 0}
+				<div class="grid gap-2">
+					<h3 class="text-xs font-medium text-muted-foreground">
+						{list.title}
+					</h3>
+					<ul class="grid list-disc gap-1 ps-5">
+						{#each list.lines as line, index (index)}
+							<li class="wrap-anywhere">{line}</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+		{/each}
 
 		{#if plan.unsupported.length > 0}
 			<div class="grid gap-2">

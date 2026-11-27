@@ -15,6 +15,9 @@ const { values, positionals } = parseArgs({
 		step: { type: 'string', multiple: true, default: [] },
 		// Generate the workflow's steps from this description.
 		describe: { type: 'string' },
+		// Shape the described work first, as /new does: it stops for
+		// questions and a brief, answered on its page.
+		shape: { type: 'boolean', default: false },
 	},
 });
 
@@ -42,6 +45,7 @@ try {
 		instructions: positionals.join(' '),
 		steps,
 		describe: values.describe,
+		shape: values.shape,
 	});
 
 	await record_script_run(

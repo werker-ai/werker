@@ -6,6 +6,8 @@ import { define_factory_tool } from './workflow/define-factory.ts';
 import { define_team_tool } from './workflow/define-team.ts';
 import { define_workflow_tool } from './workflow/define-workflow.ts';
 import { generate_phase } from './workflow/generate-phase.ts';
+import { look_up_tool } from './workflow/look-up.ts';
+import { propose_brief_tool } from './workflow/propose-brief.ts';
 import { request_details } from './workflow/request-details.ts';
 import { step_phase } from './workflow/step-phase.ts';
 import { step_tools } from './workflow/step-tools.ts';
@@ -26,7 +28,9 @@ export type {
 	FactoryCreation,
 	GeneratedWorkflowStore,
 	Inspection,
+	Lookups,
 	Planning,
+	Shaped,
 	SpanHooks,
 	StepReport,
 	StepReports,
@@ -51,7 +55,14 @@ export function workflow_extension(
 	const steps = step_tools(dependencies);
 	const define_workflow = define_workflow_tool(dependencies);
 
-	const define_factory = define_factory_tool(dependencies.factories);
+	const define_factory = define_factory_tool(dependencies);
+
+	const propose_brief = propose_brief_tool(
+		!!dependencies.factories,
+		dependencies.planning.picked,
+	);
+
+	const look_up = look_up_tool(dependencies.lookups);
 	const define_team = define_team_tool(dependencies.team);
 
 	// Each generator conversation is configured with its own tools of
@@ -62,6 +73,8 @@ export function workflow_extension(
 			define_workflow,
 			define_factory,
 			request_details,
+			propose_brief,
+			look_up,
 			define_team,
 		],
 	});
@@ -78,6 +91,8 @@ export function workflow_extension(
 			generate: generate_phase(dependencies, {
 				define_workflow,
 				define_factory,
+				propose_brief,
+				look_up,
 				generate_extension,
 			}),
 			step: step_phase(dependencies, steps),

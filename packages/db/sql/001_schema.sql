@@ -1995,6 +1995,12 @@ CREATE POLICY tenant_isolation ON step_files
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON step_files TO werker_app;
 
+-- Shape described work with the person before it is saved: questions
+-- with recommended answers, then a brief they approve. False for a
+-- run queued where nobody follows creation (a check, the command
+-- line): it plans from the description at once.
+ALTER TABLE runs ADD COLUMN shape boolean NOT NULL DEFAULT false;
+
 -- Previews: a project's version started in a sandbox of its own, so a
 -- person can open what was built (docs/projects.md). The web app asks
 -- by inserting a row; a worker claims it, starts the sandbox and
@@ -2090,3 +2096,21 @@ $$;
 REVOKE ALL ON FUNCTION live_project_previews() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION live_project_previews() TO werker_app;
 
+-- What the person picked when they described the work on /new
+-- (docs/ui.md): `@` mentions and `/` commands, sent as data, never
+-- parsed out of the description. `project_id` is the project they
+-- said to work in: the run loads it and saves back to it, whatever
+-- the run turns out to belong to. `picks` holds the rest: the
+-- connections, agents and workflows to use, what to make, whether to
+-- start without shaping, and the schedule to save. Null when nothing
+-- was picked.
+ALTER TABLE runs ADD COLUMN project_id uuid;
+ALTER TABLE runs ADD COLUMN picks jsonb;
+ALTER TABLE runs ADD CONSTRAINT runs_project
+	FOREIGN KEY (tenant_id, project_id) REFERENCES projects (tenant_id, id)
+	ON DELETE SET NULL (project_id);
+CREATE INDEX runs_project_idx ON runs (project_id) WHERE project_id IS NOT NULL;
+
+-- A room was stopped (docs/factory-rooms.md) while this ask waited
+-- for replies: the member who asked gets no follow-up turn for it.
+ALTER TABLE factory_asks ADD COLUMN stopped_at timestamptz;

@@ -1,22 +1,31 @@
-import { arr, obj, opt, str } from '@earendil-works/pi-schema';
-import type { CreationQuestion } from '@werkerai/domain';
+import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
+import type {
+	CreationOutcome,
+	CreationQuestion,
+} from '@werkerai/domain';
 import { question_problems } from '@werkerai/rules';
 import * as v from 'valibot';
 import { define_tool } from '../tool.ts';
 
+const outcomes = ['agent', 'workflow', 'factory'] as const;
+
 /**
- * The generator's way to stop creation and ask the person. It keeps no
+ * The generator's way to stop creation and ask the person: one card
+ * of questions, each with the answer it recommends. It keeps no
  * state, so every run shares it.
  */
 export const request_details = define_tool({
 	name: 'request_details',
 	description:
-		'Ask the person for what the work cannot be done without and only they can give. Nothing is saved; creation stops until they answer, then starts again with their answers. One entry per missing thing: a label of a few words, the question, and an example answer when it helps.',
+		'Ask the person one round of questions, shown as one card. Nothing is saved; creation stops until they answer, then starts again with their answers. kind is what you expect to make. One entry per question: a label of a few words, the question, recommended (the answer you would choose; it is selected for them), options (other answers worth offering), and an example for a free-text answer when it helps.',
 	parameters: obj({
+		kind: opt(oneOf(outcomes)),
 		details: arr(
 			obj({
 				label: str(),
 				question: str(),
+				recommended: opt(str()),
+				options: opt(arr(str())),
 				example: opt(str()),
 			}),
 		),
@@ -30,6 +39,10 @@ export const request_details = define_tool({
 			label: detail.label.trim(),
 			question: detail.question.trim(),
 			example: detail.example?.trim() || null,
+			recommended: detail.recommended?.trim() || null,
+			options: (detail.options ?? []).flatMap((option) =>
+				option.trim() ? [option.trim()] : [],
+			),
 		}));
 
 		const problems = question_problems(questions);
@@ -44,7 +57,7 @@ export const request_details = define_tool({
 				},
 			],
 			// Read back by the generate phase once this run has ended.
-			details: { questions },
+			details: { questions, kind: args.kind ?? null },
 			control: { terminate: true },
 		};
 	},
@@ -57,27 +70,40 @@ const asked_schema = v.object({
 	toolName: v.literal('request_details'),
 	isError: v.literal(false),
 	details: v.object({
+		kind: v.optional(v.nullable(v.picklist(outcomes))),
 		questions: v.array(
 			v.object({
 				label: v.string(),
 				question: v.string(),
 				example: v.nullable(v.string()),
+				recommended: v.optional(v.nullable(v.string())),
+				options: v.optional(v.array(v.string())),
 			}),
 		),
 	}),
 });
 
-/** The details the generator last asked for, from its conversation's entries. */
+/** What the generator last asked, with what it said it is shaping. */
+export type Asked = {
+	questions: CreationQuestion[];
+	kind: CreationOutcome | null;
+};
+
+/** The questions the generator last asked, from its conversation's entries. */
 export function asked_details(
 	entries: readonly { readonly model?: readonly object[] }[],
-): CreationQuestion[] | undefined {
+): Asked | undefined {
 	const results = entries.flatMap((entry) =>
 		(entry.model ?? []).flatMap((message) => {
 			const parsed = v.safeParse(asked_schema, message);
 
-			return parsed.success ? [parsed.output.details.questions] : [];
+			return parsed.success ? [parsed.output.details] : [];
 		}),
 	);
 
-	return results.at(-1);
+	const last = results.at(-1);
+
+	return last
+		? { questions: last.questions, kind: last.kind ?? null }
+		: undefined;
 }

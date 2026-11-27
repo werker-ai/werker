@@ -7,12 +7,16 @@ import type {
 	ToolRegistration,
 } from '@earendil-works/pi-durable';
 import type {
+	CreationBrief,
+	CreationOutcome,
 	CreationQuestion,
 	GeneratedWorkflow,
+	JsonValue,
 	NeedState,
 	PlanNeed,
 	PlanReport,
 	RunEventData,
+	Shaping,
 	StepAccount,
 	StepOutput,
 	StepStatus,
@@ -21,7 +25,11 @@ import type {
 	WorkflowInput,
 	WorkflowStep,
 } from '@werkerai/domain';
-import type { OfferedImage } from '@werkerai/rules';
+import type {
+	LookupSource,
+	OfferedImage,
+	PickedFacts,
+} from '@werkerai/rules';
 
 /**
  * Either the steps to run, or a description to generate them from.
@@ -54,9 +62,9 @@ export type WorkflowTaskInput = {
 
 /**
  * The outputs of the steps that finished. `paused` when a step stopped
- * for input: which one, and what it needs. When creation stopped for
- * details, before any step exists, `index` is -1 and `questions` holds
- * what it asked.
+ * for input: which one, and what it needs. When creation stopped
+ * while shaping, before any step exists, `index` is -1 and `questions`
+ * holds what it asked, or `brief` the brief to approve.
  */
 export type WorkflowResult = {
 	outputs: readonly StepOutput[];
@@ -64,6 +72,10 @@ export type WorkflowResult = {
 		index: number;
 		needs: string;
 		questions?: readonly CreationQuestion[];
+		/** The brief creation stopped with, for the person to approve. */
+		brief?: CreationBrief;
+		/** What is being shaped, when creation said. */
+		kind?: CreationOutcome | null;
 		/** What the work needs that is not set up; nothing was saved. */
 		setup?: readonly NeedState[];
 	};
@@ -170,6 +182,12 @@ export type Planning = {
 	}[];
 	/** Each need with whether this run's setup meets it. */
 	readiness(needs: readonly PlanNeed[]): NeedState[];
+	/**
+	 * What the person picked beside the description: things to use,
+	 * what to make, the schedule to save. The planner is told each as
+	 * an instruction, and its tools refuse a plan that ignores them.
+	 */
+	picked?: PickedFacts | undefined;
 };
 
 /**
@@ -182,6 +200,53 @@ export type Inspection = {
 	extensions: readonly Extension[];
 	/** Code Mode first, then the tools its scripts may call. */
 	tools: readonly ToolRegistration[];
+};
+
+/**
+ * What creation may look up while it shapes the work: the connected
+ * services that search the web, read a page or answer over MCP, and
+ * the calls to them. Each call is recorded in the audit log.
+ */
+export type Lookups = {
+	sources: readonly LookupSource[];
+	/**
+	 * Why a request to an HTTP source is not one of its lookups, for
+	 * the generator; null when it is.
+	 */
+	request_problem(
+		connection_id: string,
+		method: string,
+		path: string,
+	): string | null;
+	/** A search or page-reading request to an HTTP source. */
+	request(
+		connection_id: string,
+		request: { method: string; path: string; body?: unknown },
+		signal?: AbortSignal,
+	): Promise<JsonValue>;
+	/** The tools an MCP source lists. */
+	mcp_tools(
+		connection_id: string,
+		signal?: AbortSignal,
+	): Promise<JsonValue>;
+	/** A call to one of an MCP source's tools. */
+	mcp_call(
+		connection_id: string,
+		tool: string,
+		// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- Tool arguments are the MCP server's to define.
+		args: Record<string, unknown>,
+		signal?: AbortSignal,
+	): Promise<JsonValue>;
+};
+
+/**
+ * How this run's creation plans, from where shaping stands
+ * (`runs.shape` and `runs.pause.shaping`): with the person, or at
+ * once.
+ */
+export type Shaped = {
+	mode: 'shape' | 'start';
+	shaping?: Shaping | undefined;
 };
 
 /** A factory turn's room: what to tell the member and how it asks others. */
@@ -229,7 +294,11 @@ export type FactoryCreation = {
 	 * run that writes the team from `description`. Done once: a second
 	 * call for the same run changes nothing.
 	 */
-	create(input: { name: string; description: string }): Promise<void>;
+	create(input: {
+		name: string;
+		/** What the team works on, with what done means and what was assumed. */
+		description: string;
+	}): Promise<void>;
 	/** The factory this run created; null when it made none. */
 	created(): Promise<{ id: string; name: string } | null>;
 };
@@ -256,6 +325,10 @@ export type WorkflowDependencies = {
 	 * than the run's own. Steps always run on the run's model.
 	 */
 	planner?: ModelRef | undefined;
+	/** How creation plans: shaped with the person, or at once. */
+	shaped?: Shaped | undefined;
+	/** What creation may look up while it shapes; absent when nothing can. */
+	lookups?: Lookups | undefined;
 	/** Where creation makes a factory; without it, it cannot make one. */
 	factories?: FactoryCreation | undefined;
 	/** The factory whose team this run writes, when it is a team setup. */

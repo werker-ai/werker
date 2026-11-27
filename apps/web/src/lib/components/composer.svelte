@@ -1,7 +1,27 @@
 <script lang="ts">
+	import MentionMirror from '#lib/components/composer/mention-mirror.svelte';
+	import PickedChips from '#lib/components/composer/picked-chips.svelte';
+	import SchedulePick from '#lib/components/composer/schedule-pick.svelte';
 	import DictationButton from '#lib/components/dictation-button.svelte';
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import { new_copy } from '#lib/messaging.js';
+	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
+	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
+	import { new_copy, picks_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
+	import {
+		command_groups,
+		mention_groups,
+		no_picks,
+		picked_chips,
+		picked_handles,
+		schedule_field,
+		with_pick,
+		with_schedule,
+		without_chip,
+		type Mentionable,
+		type PickOption,
+		type Picks,
+	} from '#lib/new-picks.js';
 	import type { queue_run } from '#lib/runs.remote.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
@@ -11,7 +31,7 @@
 	import { Button } from '@werkerai/ui/button';
 	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
 	import * as Popover from '@werkerai/ui/popover';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 
 	let {
 		form,
@@ -19,6 +39,12 @@
 		capabilities = [],
 		ideas = [],
 		dictation = false,
+		mentionable = {
+			connections: [],
+			agents: [],
+			workflows: [],
+			projects: [],
+		},
 	}: {
 		/** The remote form; it holds the description and model. */
 		form: typeof queue_run;
@@ -29,6 +55,8 @@
 		ideas?: readonly string[];
 		/** Whether the tenant has a dictation model: shows the microphone. */
 		dictation?: boolean;
+		/** What `@` offers: what the tenant has that the person may use. */
+		mentionable?: Mentionable;
 	} = $props();
 
 	let textarea = $state<HTMLTextAreaElement | null>(null);
@@ -66,8 +94,46 @@
 			!listening,
 	);
 
-	// Enter submits; Shift+Enter adds a new line.
+	// What was picked from the @ and / menus. It is sent as fields of
+	// its own; the description is never read for it.
+	let picks = $state<Picks>(no_picks);
+
+	/** The /schedule picker is open. */
+	let scheduling = $state(false);
+
+	const mentions = $derived(mention_groups(mentionable));
+	const chips = $derived(picked_chips(picks));
+	const handles = $derived(picked_handles(picks));
+
+	// How far the text box is scrolled, for the badges behind it.
+	let scroll_top = $state(0);
+
+	const menu = new TriggerMenu<PickOption>({
+		id: 'new',
+		groups: (kind) =>
+			kind === 'mention' ? mentions : command_groups,
+		pick: (option, kind) => {
+			if (option.pick.type === 'schedule') scheduling = true;
+			else picks = with_pick(picks, option.pick);
+
+			// A mention stays in the sentence; a command is not part of it.
+			return kind === 'mention' ? `@${option.handle}` : '';
+		},
+		write: (text) => fields.description.set(text),
+		element: () => textarea,
+	});
+
+	async function close_schedule() {
+		scheduling = false;
+		await tick();
+		textarea?.focus();
+	}
+
+	// Enter submits; Shift+Enter adds a new line. With the menu open,
+	// Enter picks from it instead.
 	function on_keydown(event: KeyboardEvent) {
+		if (menu.keydown(event)) return;
+
 		if (event.key !== 'Enter' || event.shiftKey || event.isComposing)
 			return;
 		event.preventDefault();
@@ -86,15 +152,38 @@
 	class="rounded-xl border bg-card shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
 >
 	<label class="sr-only" for="description">{new_copy.heading}</label>
-	<textarea
-		bind:this={textarea}
-		{...fields.description.as('text')}
-		id="description"
-		rows="3"
-		placeholder={new_copy.placeholder}
-		readonly={listening}
-		class="block field-sizing-content max-h-80 min-h-20 w-full resize-none bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
-		onkeydown={on_keydown}></textarea>
+	<div class="relative">
+		<MentionMirror
+			text={description}
+			{handles}
+			{scroll_top}
+			class="px-4 pt-3 text-base md:text-sm"
+		/>
+		<textarea
+			bind:this={textarea}
+			{...fields.description.as('text')}
+			{...menu.props}
+			id="description"
+			rows="3"
+			placeholder={new_copy.placeholder}
+			aria-describedby="description-hint"
+			readonly={listening}
+			class="relative block field-sizing-content max-h-80 min-h-20 w-full resize-none scrollbar-gutter-stable bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+			onkeydown={on_keydown}
+			onscroll={(event) =>
+				(scroll_top = event.currentTarget.scrollTop)}
+			oninput={() => menu.sync()}
+			onkeyup={() => menu.sync()}
+			onclick={() => menu.sync()}
+			onblur={() => menu.close()}></textarea>
+		<TriggerMenuList
+			{menu}
+			label={menu.kind === 'command'
+				? picks_copy.command_menu
+				: picks_copy.mention_menu}
+		/>
+	</div>
+	<p id="description-hint" class="sr-only">{picks_copy.hint}</p>
 	{#each issues as issue, index (index)}
 		<p class="px-4 pt-1 text-sm text-destructive" role="alert">
 			{issue.message}
@@ -102,6 +191,55 @@
 	{/each}
 	<input {...fields.model_id.as('hidden', model_id)} />
 	<input {...fields.time_zone.as('hidden', time_zone)} />
+	{#each picks.connections as item, index (item.id)}
+		<input {...fields.connection_ids[index]!.as('hidden', item.id)} />
+	{/each}
+	{#each picks.agents as item, index (item.id)}
+		<input {...fields.agent_ids[index]!.as('hidden', item.id)} />
+	{/each}
+	{#each picks.workflows as item, index (item.id)}
+		<input {...fields.workflow_ids[index]!.as('hidden', item.id)} />
+	{/each}
+	{#if picks.project}
+		<input {...fields.project_id.as('hidden', picks.project.id)} />
+	{/if}
+	{#if picks.kind}
+		<input {...fields.kind.as('hidden', picks.kind)} />
+	{/if}
+	{#if picks.now}
+		<input {...fields.now.as('hidden', 'on')} />
+	{/if}
+	{#if picks.schedule}
+		<input
+			{...fields.schedule.as(
+				'hidden',
+				schedule_field(picks.schedule),
+			)}
+		/>
+	{/if}
+	{#if scheduling || chips.length > 0}
+		<!-- Slides open and shut, so the box changes height smoothly. -->
+		<div class="grid gap-2 px-3 pt-1 pb-2" transition:slide_open>
+			{#if scheduling}
+				<SchedulePick
+					schedule={picks.schedule}
+					{time_zone}
+					onset={(schedule) => {
+						picks = with_schedule(picks, schedule);
+						void close_schedule();
+					}}
+					oncancel={close_schedule}
+				/>
+			{/if}
+			<PickedChips
+				{chips}
+				onremove={(key) => {
+					picks = without_chip(picks, key);
+					textarea?.focus();
+				}}
+			/>
+		</div>
+	{/if}
 
 	<div class="flex items-center gap-1 px-2 pb-2">
 		<ModelPicker

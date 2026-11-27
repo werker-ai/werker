@@ -1,10 +1,53 @@
 import type { CreationQuestion } from '@werkerai/domain';
 
-/** The most details creation may ask for at once. */
-export const most_questions = 5;
+/** The most questions creation may ask in one round. */
+export const most_questions = 4;
+
+/** The most answers a question may offer beside the recommended one. */
+export const most_options = 4;
 
 const label_length = 60;
 const text_length = 500;
+const answer_length = 300;
+
+/** What stands for an answer when a question recommends none. */
+export const no_preference =
+	'No preference: choose a sensible default.';
+
+/** What is wrong with the answers one question offers. */
+function offered_problems(
+	at: string,
+	{ recommended, options = [] }: CreationQuestion,
+) {
+	const problems: string[] = [];
+	const offered = [...(recommended ? [recommended] : []), ...options];
+
+	if (options.length > most_options)
+		problems.push(
+			`${at}: offer at most ${most_options} other answers.`,
+		);
+
+	if (options.length && !recommended)
+		problems.push(
+			`${at}: say which answer you recommend in recommended.`,
+		);
+
+	if (offered.some((answer) => !answer.trim()))
+		problems.push(`${at}: an offered answer is empty.`);
+
+	if (offered.some((answer) => answer.length > answer_length))
+		problems.push(
+			`${at}: keep each offered answer under ${answer_length} characters.`,
+		);
+
+	if (
+		new Set(offered.map((answer) => answer.toLowerCase())).size !==
+		offered.length
+	)
+		problems.push(`${at} offers the same answer twice.`);
+
+	return problems;
+}
 
 /**
  * What is wrong with the details creation wants to ask for, as
@@ -15,21 +58,18 @@ export function question_problems(
 ) {
 	const problems: string[] = [];
 
-	if (!questions.length)
-		problems.push('Ask for at least one detail.');
+	if (!questions.length) problems.push('Ask at least one question.');
 
 	if (questions.length > most_questions)
 		problems.push(
-			`Ask for at most ${most_questions} details: only what the work cannot be done without.`,
+			`Ask at most ${most_questions} questions: only what changes the work and only the person can say.`,
 		);
 
 	const labels = new Set<string>();
 
-	for (const [
-		index,
-		{ label, question, example },
-	] of questions.entries()) {
-		const at = `Detail ${index + 1}`;
+	for (const [index, asked] of questions.entries()) {
+		const { label, question, example } = asked;
+		const at = `Question ${index + 1}`;
 
 		if (!label) problems.push(`${at} needs a label.`);
 
@@ -51,6 +91,7 @@ export function question_problems(
 		if (labels.has(label.toLowerCase()))
 			problems.push(`${at} repeats the label "${label}".`);
 		labels.add(label.toLowerCase());
+		problems.push(...offered_problems(at, asked));
 	}
 
 	return problems;
@@ -61,8 +102,25 @@ export function questions_text(
 	questions: readonly CreationQuestion[],
 ) {
 	return questions
-		.map(({ label, question }) => `${label}: ${question}`)
+		.map(({ label, question, recommended }) =>
+			recommended
+				? `${label}: ${question} (recommended: ${recommended})`
+				: `${label}: ${question}`,
+		)
 		.join('\n');
+}
+
+/**
+ * The answer each question recommends, in order: what "just do it
+ * now" accepts. A question that recommends none leaves the choice to
+ * creation.
+ */
+export function recommended_answers(
+	questions: readonly CreationQuestion[],
+) {
+	return questions.map(
+		(question) => question.recommended?.trim() || no_preference,
+	);
 }
 
 /**

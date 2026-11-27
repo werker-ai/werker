@@ -64,6 +64,8 @@ export function team_instructions(
 
 Write this team for this work, not a generic one. ${count_rule(context)}
 
+When the brief ends with "Done means" and "Assumed" lists, the person agreed them before the team was made. Write the lead's instructions so it works to them: it checks a result against what done means before it reports, and it does not ask the person again for anything those lists settle. Give each specialist the lines that concern its part.
+
 For the lead and for each specialist, give:
 - name: a short role name for its job in this team (two to four words, for example "Competitor researcher"), at most ${team_limits.name} characters. Not a person's name. Each member's name is different.
 - responsibilities: one or two sentences on one line saying what this member owns, at most ${team_limits.responsibilities} characters. The lead reads them to choose who to ask, and the person reads them to see who is on the team.

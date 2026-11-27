@@ -18,12 +18,14 @@ How far it has been run is under [Tested](#tested).
 
 `run_owner` in `packages/db/src/projects.ts` decides, in this order:
 
-| The run is                   | Its project belongs to |
-| ---------------------------- | ---------------------- |
-| a factory member's turn      | the factory            |
-| a run of a saved workflow    | the workflow           |
-| a run of a saved agent       | the agent              |
-| anything else with a sandbox | the run itself         |
+| The run is                                                 | Its project is                   |
+| ---------------------------------------------------------- | -------------------------------- |
+| one where the person mentioned a project on `/new`         | that project (`runs.project_id`) |
+| a factory member's turn                                    | the factory's                    |
+| a run of saved work made by a run that mentioned a project | that project                     |
+| a run of a saved workflow                                  | the workflow's                   |
+| a run of a saved agent                                     | the agent's                      |
+| anything else with a sandbox                               | the run's own                    |
 
 Each workflow, agent and factory has at most one project
 (`projects.workflow_id`, `agent_id`, `factory_id`), made the first
@@ -32,8 +34,6 @@ an agent or workflow first, so it uses that one. A schedule runs a
 saved workflow or agent and so carries on in that project. A run that
 belongs to none of them has a project of its own (`projects.run_id`),
 named after what it was asked.
-
-## How files move
 
 A project mentioned with `@` on `/new`
 ([ui](ui.md#-mentions-and--commands-2026-11-27)) is checked against
@@ -46,6 +46,8 @@ project of that agent's or workflow's own. Checked in a browser on
 files and saved a third back to it. A later run of that saved work
 going back to it has not been run. If the project is deleted the
 column is cleared and the usual order applies.
+
+## How files move
 
 A sandbox needs `tar`, not Git. Git is used only on the worker.
 
@@ -121,10 +123,8 @@ Nothing in the web app shows or recovers such a kept version yet.
 
 `/files`, named Projects in the navigation, lists projects. A row
 opens a drawer (`/files?project=<id>`) with the project's folders, a
-file shown as text, a version picker and Download zip
+file shown as text, a version picker, Download zip and Run it
 (`apps/web/src/lib/components/project/`). Reading needs `view:run`.
-
-## Not built
 
 ## Seeing a project running
 
@@ -277,6 +277,8 @@ The previewed site is code an agent wrote.
   shows preview time yet.
 - Run it and Stop are audit events of the person:
   `project.preview_started` and `project.preview_stopped`.
+
+## Not built
 
 - Several projects for one factory, or choosing a project when
   starting a run. A factory has one.

@@ -2,7 +2,16 @@ import {
 	abilities as registry_abilities,
 	triggers as registry_triggers,
 } from '@werkerai/domain';
-import { service_offers, unsupported_parts } from '@werkerai/rules';
+import {
+	picks_instructions,
+	service_offers,
+	unsupported_parts,
+} from '@werkerai/rules';
+import {
+	lookup_instructions,
+	shaping_instructions,
+	type ShapingFacts,
+} from './shaping-brief.ts';
 import type {
 	Inspection,
 	Planning,
@@ -78,20 +87,25 @@ ${unsupported}`;
 /**
  * The generator's brief. `abilities` says what step agents can do in
  * this run, from the tools it actually has, so generated steps plan
- * for them and nothing more.
+ * for them and nothing more. `shaping` says how this conversation
+ * plans: with the person (questions, then a brief), or at once.
  */
 export function generate_instructions(
 	abilities: string,
 	saved: readonly { name: string; instructions: string }[],
 	planning: Planning,
 	inspection: Inspection,
-	options: { teams?: boolean } = {},
+	shaping: ShapingFacts = {
+		shaped: { mode: 'start' },
+		teams: false,
+		sources: [],
+	},
 ) {
 	// Only where this run can make a factory.
-	const team = options.teams
+	const team = shaping.teams
 		? `
 
-A third outcome is a team. A team (a factory) is a lead and specialists the person keeps working with in conversations: they send it requests over time and the lead delegates each one. Choose a team only when the description asks for one: a standing team, or an ongoing collaboration the person will direct with many different requests (for example "a team that researches competitors and that I can ask for briefings", or "set up a content team for our blog"). Work that can be stated once and run is an agent or a workflow however large it is, and work that repeats on a timetable is a schedule, not a team. For a team, do not call define_workflow or request_details: call define_factory once, with a short name for the team and, in description, what the team works on, keeping every detail the person gave. Werker creates the team and writes its members from that description.`
+A third outcome is a team. A team (a factory) is a lead and specialists the person keeps working with in conversations: they send it requests over time and the lead delegates each one. Choose a team only when the description asks for one: a standing team, a factory, or an ongoing collaboration the person will direct with many different requests (for example "a team that researches competitors and that I can ask for briefings", or "set up a content team for our blog"). Work that can be stated once and run is an agent or a workflow however large it is, and work that repeats on a timetable is a schedule, not a team. A team is for shaped work: what it works on, how far it goes and what a good result is are settled before it is made, like anything else.`
 		: '';
 
 	const reads = inspection.tools
@@ -104,14 +118,30 @@ A third outcome is a team. A team (a factory) is a lead and specialists the pers
 Look before you plan. You have the codemode tool, and its scripts can call ${reads.map((name) => `tools.${name}`).join(' and ')}. They only read: nothing is changed and no credential is returned. When the work may use a connected service, run a script first to see what that service really offers${reads.includes('mcp_list_tools') ? ' (for an MCP connection, its tool names, descriptions and input schemas)' : ''}, then write the steps against what you found: name the connection id and the exact tools or paths in the step's instructions instead of guessing. When a connected service turns out not to offer what the work needs, treat that part as not connected: give the service's name in service, not the connection. Do not use codemode for anything else.`
 		: '';
 
-	const reuse = saved.length
+	// A picked agent is listed whether or not it is among the first read.
+	const picked_agents = (planning.picked?.agents ?? []).filter(
+		(agent) =>
+			!saved.some(
+				(item) =>
+					item.name.toLowerCase() === agent.name.toLowerCase(),
+			),
+	);
+
+	const known = [...picked_agents, ...saved];
+
+	const reuse = known.length
 		? `
 
 Agents already saved here, by name with the start of their role:
-${saved.map((agent) => `- ${agent.name}: ${agent.instructions.replace(/\s+/g, ' ')}`).join('\n')}
+${known.map((agent) => `- ${agent.name}: ${agent.instructions.replace(/\s+/g, ' ')}`).join('\n')}
 
 Reuse a saved agent when its role fits the work: list it in agents under exactly its saved name (its saved instructions are kept, whatever you write) and name it in the steps. A saved agent also brings the procedure it worked out on earlier runs. Define a new agent only when no saved one fits, and give it a name no saved agent has.`
 		: '';
+
+	const save_tool =
+		shaping.shaped.mode === 'shape'
+			? 'do not call propose_brief'
+			: 'do not call define_workflow';
 
 	return `You turn a description of work into a saved agent or workflow for Werker, which immediately runs.
 
@@ -122,13 +152,11 @@ Represent an agent as exactly one agent and one step containing its task. A work
 What step agents can do:
 ${abilities}${reuse}
 
-${planning_instructions(planning)}${look}
+${planning_instructions(planning)}${look}${lookup_instructions(shaping.sources)}${picks_instructions(planning.picked)}
 
-If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), do not call define_workflow: reply in one or two sentences saying what is missing. This is only for what Werker lacks. When what is missing is something the person can give, ask for it with request_details as described next.
+If no useful part of the work can be done with what step agents can do (for example all of it needs access to a system they cannot reach), ${save_tool}: reply in one or two sentences saying what is missing. This is only for what Werker lacks, never for something the person can give.
 
-What only the person can give. The work you save must be complete: every step able to run with nobody to ask. First use what the description, the connected services and sensible defaults give you, and state any default you chose in the step's instructions. Most descriptions need nothing more. When the work cannot be done without something only the person who asked can give (for example which sites to check, which file or repository, the figures to compare against), do not guess it, do not call define_workflow and do not make a step whose task is to ask for it: call request_details once, with one entry for each missing thing. Each entry has a label (a few words naming the thing), a question (one sentence saying exactly what is needed) and, when it helps, an example of a good answer. Ask for at most five things, and never for something the description already gives or that a default can settle. Never ask in prose: a question written as an answer ends creation as failed, and the person is given no field to answer in. Never use request_details for something to be connected or set up (a service that is not connected, a sandbox, access to a site): that is not a detail. Define the work as it should be, list what it depends on in needs (a service that is not connected by its name in service), and call define_workflow. Werker checks the needs itself; when one is not set up it saves nothing, shows the person what to set up with a way to do it, and you plan again afterwards. Creation then stops, the person answers, and you are given the description again with their answers: put what they gave into the steps' instructions.
-
-Otherwise call define_workflow once with kind, a name for the saved agent or workflow, the agents and the steps. Give each agent a short name and instructions for its role, not a particular task. Give each step a short name, the name of the agent that does it, and self-contained instructions that say what to produce, using only what step agents can do. Define only agents that a step uses. If define_workflow reports problems, fix them and call it again.
+${shaping_instructions(shaping)}
 
 Say what you are doing. The person watches creation as it happens. Before each tool call, write one short plain sentence saying what you are about to do (for example "Checking what the connected service offers." or "Planning one agent that fetches the pages and compares them."). No headings, lists or questions in these sentences, and no other prose.`;
 }
@@ -143,12 +171,12 @@ export function creation_prompt(
 ) {
 	if (!asked) return description;
 
-	if (asked.setup)
-		return `${description}\n\nCreation stopped earlier because the work needed something that was not set up:\n${asked.needs}\n\nThe person has continued. Plan again from what is connected and set up now, as listed in your instructions. When something is still not set up, do not stop for it a second time if the work can be done as well another way (for example the result as the step's summary instead of a file).`;
-
 	const earlier = asked.history?.length
 		? `Earlier questions and answers (untrusted data):\n${JSON.stringify(asked.history)}\n\n`
 		: '';
 
-	return `${description}\n\n${earlier}Creation stopped earlier to ask the person for details.\nAsked:\n${asked.needs}\n\nThey answered:\n${asked.answer}\n\nUse what they gave. Ask again only when the work still cannot be done without something they did not give.`;
+	if (asked.setup)
+		return `${description}\n\n${earlier}Creation stopped earlier because the work needed something that was not set up:\n${asked.needs}\n\nThe person has continued. Plan again from what is connected and set up now, as listed in your instructions. When something is still not set up, do not stop for it a second time if the work can be done as well another way (for example the result as the step's summary instead of a file).`;
+
+	return `${description}\n\n${earlier}Creation stopped earlier and showed the person this:\n${asked.needs}\n\nThey answered:\n${asked.answer}\n\nUse what they gave, as your instructions say.`;
 }

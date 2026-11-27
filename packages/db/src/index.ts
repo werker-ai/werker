@@ -343,3 +343,12 @@ export {
 	type ScoreCounts,
 	type ScoreJob,
 } from './scores.ts';
+
+export {
+	list_pickable,
+	read_picks,
+	type PickedThings,
+	type PickIds,
+} from './picks.ts';
+
+export { stop_room, type StoppedTurn } from './room-stop.ts';

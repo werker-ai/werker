@@ -28,6 +28,8 @@ export * from './messaging/admin.ts';
 
 export * from './messaging/creation.ts';
 
+export * from './messaging/shaping.ts';
+
 export * from './messaging/table.ts';
 
 export * from './messaging/observability.ts';

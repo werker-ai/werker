@@ -7,6 +7,7 @@
 		get_factory,
 		get_factory_thread,
 		send_factory_message,
+		stop_factory_room,
 	} from '#lib/factories.remote.js';
 	import { live_events } from '#lib/live-events.js';
 	import { factory_threads_copy, product } from '#lib/messaging.js';
@@ -220,6 +221,9 @@
 					send={async (input) => {
 						await send_factory_message({ ...key, ...input });
 					}}
+					stop={page.data.run_permissions.stop
+						? () => stop_factory_room(key)
+						: undefined}
 				/>
 			</div>
 		{/key}

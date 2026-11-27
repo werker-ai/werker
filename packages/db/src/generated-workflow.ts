@@ -60,7 +60,7 @@ export function save_generated_workflow(
 			run_instructions: run.instructions,
 		});
 
-		const snapshot = snapshot_of(generated, agents);
+		const snapshot = snapshot_of(generated, agents, plan);
 		const first = snapshot.steps[0]!.agent!;
 		const agent = { id: first.id!, name: first.name };
 		const schedule = { tenant_id, model_id: run.model_id, plan };
@@ -206,8 +206,11 @@ async function insert_new_agents(
 function snapshot_of(
 	generated: GeneratedWorkflow,
 	agents: Map<string, SavedAgent>,
+	plan: PlanReport | null,
 ): WorkflowInput {
 	return {
+		// What the work was shaped with: every step is given it.
+		...(plan?.brief && { brief: plan.brief }),
 		steps: generated.steps.map((step) => {
 			const agent = agents.get(step.agent.toLowerCase());
 

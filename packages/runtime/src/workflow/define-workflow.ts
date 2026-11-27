@@ -16,12 +16,15 @@ import {
 	is_offered_ability,
 	offered_abilities,
 	picked_image,
+	picks_problems,
 	plan_problems,
 	unsupported_parts,
 	web_readers,
+	work_brief_problems,
 } from '@werkerai/rules';
 import * as v from 'valibot';
 import { define_tool } from '../tool.ts';
+import { saved_brief } from './saved-brief.ts';
 import type { Planning, WorkflowDependencies } from './types.ts';
 
 /** The hour a schedule gets when the description names none. */
@@ -58,6 +61,11 @@ const parameters = obj({
 	),
 	// One of the images the brief lists; left out for the default.
 	sandbox_image: opt(str()),
+	// What done means and what was assumed; kept from the approved
+	// brief when there is one. Optional for replaying generations
+	// started before briefs.
+	done: opt(arr(str())),
+	assumed: opt(arr(str())),
 });
 
 type Defined = Static<typeof parameters>;
@@ -178,11 +186,12 @@ function lacking_needs(states: readonly NeedState[]) {
 export function define_workflow_tool({
 	planning,
 	store,
-}: Pick<WorkflowDependencies, 'planning' | 'store'>) {
+	shaped,
+}: Pick<WorkflowDependencies, 'planning' | 'store' | 'shaped'>) {
 	return define_tool({
 		name: 'define_workflow',
 		description:
-			'Save an agent or workflow and start its work. Choose kind agent for one coherent job (one agent and one task); workflow for useful staged coordination. Supply its name, agents with standing instructions, and tasks as ordered steps. sandbox_image is the listed image its sandbox starts from, when not the default.',
+			'Save an agent or workflow and start its work. Choose kind agent for one coherent job (one agent and one task); workflow for useful staged coordination. Supply its name, agents with standing instructions, and tasks as ordered steps. sandbox_image is the listed image its sandbox starts from, when not the default. done is what "done" means and assumed is what you decided without asking, as short lines; every step is given both.',
 		parameters,
 		// The model's own tool: a generator script cannot save a plan.
 		callers: ['model'],
@@ -197,16 +206,26 @@ export function define_workflow_tool({
 				planning.images,
 			);
 
-			const workflow = defined_workflow(
+			const defined = defined_workflow(
 				args,
 				needs,
 				planning.time_zone,
 				picked.image,
 			);
 
+			// A schedule the person picked is the one saved, whatever
+			// the generator gave.
+			const workflow = planning.picked?.schedule
+				? { ...defined, schedule: planning.picked.schedule }
+				: defined;
+
+			const brief = saved_brief(shaped, args);
+
 			const problems = [
 				...plan_problems(workflow, planning.connections),
+				...picks_problems(planning.picked, workflow),
 				...(picked.problem ? [picked.problem] : []),
+				...work_brief_problems(brief),
 			];
 
 			if (problems.length) throw new Error(problems.join(' '));
@@ -242,6 +261,7 @@ export function define_workflow_tool({
 				needs: states,
 				unsupported: workflow.unsupported ?? [],
 				sandbox_image: picked.image,
+				brief,
 			});
 
 			return {

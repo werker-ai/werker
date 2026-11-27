@@ -1,15 +1,17 @@
 import type {
 	RunEventData,
 	RunPause,
+	RunPicks,
+	Shaping,
 	WorkflowInput,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
-import { is_team_setup_run } from './factory-team.ts';
 import {
 	commit_factory_ask,
 	notify_factory_turn,
 	settle_factory_turn,
 } from './factory-rooms.ts';
+import { is_team_setup_run } from './factory-team.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
@@ -40,6 +42,8 @@ export type RunForExecution = {
 	instructions: string;
 	workflow: WorkflowInput | null;
 	generate: boolean;
+	/** Shape the work with the person before it is saved. */
+	shape: boolean;
 	factory_run: boolean;
 	/** The run writes a factory's team from its brief. */
 	team_setup: boolean;
@@ -49,6 +53,10 @@ export type RunForExecution = {
 	resumes: number;
 	/** The viewer's time zone when the work was described, if known. */
 	time_zone: string | null;
+	/** What the person picked when they described the work, if anything. */
+	picks: RunPicks | null;
+	/** The project they said to work in, while the tenant has it. */
+	project_id: string | null;
 	adapter: string;
 	base_url: string | null;
 	secret_id: string | null;
@@ -81,7 +89,7 @@ export function get_run_for_execution(
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
-			        r.pause, r.resumes, r.time_zone,
+			        r.shape, r.pause, r.resumes, r.time_zone, r.picks, r.project_id,
 			        EXISTS (SELECT 1 FROM factory_turns t WHERE t.run_id = r.id) AS factory_run,
 			        ${is_team_setup_run('r')} AS team_setup,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
@@ -264,7 +272,8 @@ export function restore_run(
 
 /**
  * Gives a waiting run the user's answer and queues it again. False
- * when the run is not waiting for input.
+ * when the run is not waiting for input. `shaping` replaces where
+ * shaping stands, when creation was answered while it shaped the work.
  */
 export function answer_run(
 	db: Db,
@@ -272,14 +281,21 @@ export function answer_run(
 	run_id: string,
 	answer: string,
 	resumes: number,
+	shaping?: Shaping,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const updated = await client.query(
 			`UPDATE runs SET status = 'queued',
-			        pause = pause || jsonb_build_object('answer', $2::text),
+			        pause = pause || jsonb_build_object('answer', $2::text)
+			                || $4::jsonb,
 			        resumes = resumes + 1
 			 WHERE id = $1 AND status = 'needs_input' AND resumes = $3`,
-			[run_id, answer, resumes],
+			[
+				run_id,
+				answer,
+				resumes,
+				JSON.stringify(shaping ? { shaping } : {}),
+			],
 		);
 
 		if (updated.rowCount === 1)
@@ -316,11 +332,17 @@ export function insert_run(
 		workflow: WorkflowInput | null;
 		/** Generate the workflow from the instructions before running. */
 		generate?: boolean;
+		/** Shape the generated work with the person before it is saved. */
+		shape?: boolean;
 		/** The saved workflow `workflow` is a snapshot of. */
 		workflow_id?: string | null;
 		agent_id?: string | null;
 		/** The viewer's IANA time zone, for generated schedules. */
 		time_zone?: string | null;
+		/** What the person picked beside the description, once checked. */
+		picks?: RunPicks | null;
+		/** The project they said to work in; it must be the tenant's. */
+		project_id?: string | null;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
@@ -360,8 +382,9 @@ export function insert_run(
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO runs (tenant_id, connection_id, model_id,
 			                   instructions, workflow, generate, workflow_id, agent_id,
-			                   time_zone)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+			                   time_zone, shape, picks, project_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+			 RETURNING id`,
 			[
 				tenant_id,
 				run.connection_id,
@@ -372,6 +395,9 @@ export function insert_run(
 				run.workflow_id ?? null,
 				run.agent_id ?? null,
 				run.time_zone ?? null,
+				(run.generate && run.shape) ?? false,
+				run.picks ?? null,
+				run.project_id ?? null,
 			],
 		);
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+	brief_note,
 	output_text,
 	prompt_for,
 	step_instructions,
@@ -112,5 +113,29 @@ test('what the sandbox image has comes after the role and any procedure, before 
 	).toContain(`1. curl the page\n\n${note}\n\nWhen the task is done`);
 	expect(step_instructions(undefined, null, note)).toMatch(
 		/^You do one step of a Werker workflow\.\n\nYour sandbox started from the image python:3\.13-slim\./,
+	);
+});
+
+test('a step is given what the brief settled, after its role, and told not to ask for it', () => {
+	const brief = {
+		done: ['The app builds.'],
+		assumed: ['Tasks are kept in the browser.'],
+	};
+
+	const text = step_instructions(agent, '1. build', null, brief);
+
+	expect(text).toContain(
+		'Find the pages.\n\nAgreed with the person before this work started. Work to it. Do not ask them for anything it already settles; ask only for something it leaves open and you cannot do the task without.\n\nDone means:\n- The app builds.\n\nAssumed:\n- Tasks are kept in the browser.\n\nSaved procedure',
+	);
+	expect(step_instructions(undefined, null, null, brief)).toContain(
+		'Done means:\n- The app builds.',
+	);
+});
+
+test('work saved without a brief tells its steps nothing more', () => {
+	expect(brief_note(null)).toBe('');
+	expect(brief_note({ done: [], assumed: [] })).toBe('');
+	expect(step_instructions(agent, null, null, null)).toBe(
+		step_instructions(agent, null),
 	);
 });

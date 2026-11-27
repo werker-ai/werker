@@ -54,14 +54,19 @@ interrupted workflow continues from its last completed step.
   which follows creation until the work is saved, then opens the run
   (`apps/web/src/lib/components/creation/creation-view.svelte`). It
   shows what the generator thinks, says and looks at as `creation` run
-  events (`packages/runtime/src/creation-feed.ts`). When the work
-  cannot be done without something only the person can give, the
-  generator calls `request_details`: nothing is saved, the run waits
-  as `needs_input` with one field per question
-  (`runs.pause.questions`), and the answers (`answer_creation`) start
-  creation again with them. A request that cannot be created fails
-  with the generator's reason and nothing saved. `/runs/<id>`
-  redirects to `/new/<id>` until the work is saved.
+  events (`packages/runtime/src/creation-feed.ts`). A run queued from
+  `/new` is shaped first (`runs.shape`): the generator may ask one
+  round of questions with `request_details`, each with a recommended
+  answer (`runs.pause.questions`), and then stops with a brief
+  (`propose_brief`, `runs.pause.shaping.brief`). Nothing is saved
+  until the person approves the brief (`approve_brief`) or presses
+  "just do it now" (`start_creation`); each answer starts creation
+  again with what was asked and answered
+  ([shaping](ui.md#shaping-on-new-2026-11-27)). A run queued without
+  shaping plans at once and asks only for what the work cannot be done
+  without. A request that cannot be created fails with the generator's
+  reason and nothing saved. `/runs/<id>` redirects to `/new/<id>`
+  until the work is saved.
 - **Not ready:** when the work needs something that is not set up (no
   sandbox, a service not connected), `define_workflow` saves nothing.
   The run waits as `needs_input` with those needs in
@@ -76,6 +81,18 @@ interrupted workflow continues from its last completed step.
   saves an agent linked through `runs.agent_id`, or agents and a
   workflow linked through `runs.workflow_id`, then executes the work
   without a review gate.
+- **Brief:** `define_workflow` keeps what done means and what was
+  assumed (`WorkBrief` in `packages/domain/src/agents.ts`): from the
+  approved brief, else as the generator gives them. They are saved in
+  the plan (`runs.plan`, and `plan` on the workflow or agent the run
+  created) and in the run's steps (`runs.workflow.brief`), and every
+  step's instructions carry them with "do not ask for anything it
+  already settles" (`brief_note` in
+  `packages/runtime/src/workflow/step-brief.ts`). A later run of the
+  saved workflow or agent gets them from its plan. A factory keeps
+  them at the end of its description, and the team's generator is told
+  to write the lead to them
+  (`packages/runtime/src/workflow/team-brief.ts`).
 - **Plan:** `define_workflow` also takes what the description asks of
   the platform (`PlanReport` in `packages/domain/src/agents.ts`):
   - `schedule`: work that repeats ("every morning") is saved as the

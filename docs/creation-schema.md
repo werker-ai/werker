@@ -30,6 +30,13 @@ Status, 2026-11-23:
   Work that needs something not set up is not saved: creation stops,
   says what is missing (`runs.pause.setup`) and plans again when
   continued.
+- Built 2026-11-27, run five times on a real model, two of them in a
+  browser: shaping. A run queued from `/new` asks its questions with
+  recommended answers, then stops with a brief (`propose_brief`) that
+  the person approves; what done means and what was assumed are saved
+  in the plan (`PlanReport.brief`) and given to every step. The
+  generator can look something up through a connected search service
+  (`look_up`) ([shaping](ui.md#shaping-on-new-2026-11-27)).
 - Built, tried with Firecrawl on 2026-11-23: web services. The
   registry lists Tavily, Brave Search, Kagi, Firecrawl, Exa and Linkup
   (`services` in `packages/domain/src/registry.ts`) with what each

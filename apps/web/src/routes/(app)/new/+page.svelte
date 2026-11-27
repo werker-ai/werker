@@ -4,17 +4,19 @@
 	import { new_copy, product } from '#lib/messaging.js';
 	import {
 		get_capabilities,
+		get_mentionable,
 		get_run_models,
 		queue_run,
 	} from '#lib/runs.remote.js';
 	import { page } from '$app/state';
 
 	// One await for all, so none waits for another.
-	const [models, capabilities, dictation] = $derived(
+	const [models, capabilities, dictation, mentionable] = $derived(
 		await Promise.all([
 			get_run_models(),
 			get_capabilities(),
 			get_dictation_ready(),
+			get_mentionable(),
 		]),
 	);
 
@@ -44,6 +46,7 @@
 				{models}
 				{capabilities}
 				{dictation}
+				{mentionable}
 				ideas={new_copy.idea_list}
 			/>
 		</div>

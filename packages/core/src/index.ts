@@ -110,7 +110,10 @@ export {
 	get_factory_thread,
 	list_factory_threads,
 	send_factory_message,
+	stop_factory_room,
 } from './factory-threads.ts';
+
+export { list_mentionable, resolve_picks } from './picks.ts';
 
 export type {
 	Factory,
@@ -146,6 +149,11 @@ export {
 
 export {
 	answer_creation,
+	approve_brief,
+	start_creation,
+} from './shaping.ts';
+
+export {
 	answer_run,
 	archive_runs,
 	cancel_run,

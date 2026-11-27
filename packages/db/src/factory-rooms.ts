@@ -119,7 +119,7 @@ async function lock_factory(client: Queryable, factory_id: string) {
 	);
 }
 
-function notify_thread(client: Queryable, thread_id: string) {
+export function notify_thread(client: Queryable, thread_id: string) {
 	return client.query(
 		"SELECT pg_notify('factory_messages_changed', $1)",
 		[thread_id],
@@ -820,7 +820,7 @@ async function send_ask(
  * Gives the asker a follow-up turn once every member it asked has
  * finished, including any members those members asked in turn.
  */
-async function join_asker(
+export async function join_asker(
 	client: Queryable,
 	tenant_id: string,
 	asker_run_id: string | null,
@@ -834,7 +834,7 @@ async function join_asker(
 		 WHERE c.parent_run_id = $1 AND (
 		   r.status IN ${active_statuses}
 		   OR EXISTS (SELECT 1 FROM factory_asks a WHERE a.run_id = c.run_id
-		              AND a.message_id IS NOT NULL AND a.followup_run_id IS NULL)
+		              AND a.message_id IS NOT NULL AND a.followup_run_id IS NULL AND a.stopped_at IS NULL)
 		 ) LIMIT 1`,
 		[asker_run_id],
 	);
@@ -846,7 +846,7 @@ async function join_asker(
 		followup_run_id: string | null;
 	}>(
 		`SELECT message_id, followup_run_id FROM factory_asks
-		 WHERE run_id = $1 AND message_id IS NOT NULL FOR UPDATE`,
+		 WHERE run_id = $1 AND message_id IS NOT NULL AND stopped_at IS NULL FOR UPDATE`,
 		[asker_run_id],
 	);
 

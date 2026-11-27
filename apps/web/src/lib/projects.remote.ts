@@ -1,20 +1,26 @@
+import { audit, short } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
-import { found, membership_for } from '#lib/server/guards.js';
+import {
+	checked,
+	found,
+	membership_for,
+} from '#lib/server/guards.js';
+import { permitted_feed } from '#lib/server/live.js';
 import { projects_dir } from '#lib/server/projects.js';
-import { query } from '$app/server';
+import { command, query } from '$app/server';
 import {
 	get_project as core_get_project,
 	get_project_file as core_get_project_file,
 	list_projects as core_list_projects,
+	start_project_preview as core_start_project_preview,
+	stop_project_preview as core_stop_project_preview,
+	follow_project_preview,
 } from '@werkerai/core';
 import * as v from 'valibot';
 
 const id = v.pipe(v.string(), v.uuid());
 
 const version = v.optional(
-	start_project_preview as core_start_project_preview,
-	stop_project_preview as core_stop_project_preview,
-	follow_project_preview,
 	v.pipe(v.string(), v.regex(/^[0-9a-f]{40,64}$/)),
 );
 

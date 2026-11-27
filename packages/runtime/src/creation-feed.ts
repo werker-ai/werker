@@ -28,6 +28,10 @@ const part_schema = v.object({
 	redacted: v.optional(v.boolean()),
 	id: v.optional(v.string()),
 	name: v.optional(v.string()),
+	// A tool call's arguments, as far as a lookup's line reads them.
+	arguments: v.optional(
+		v.looseObject({ about: v.optional(v.string()) }),
+	),
 });
 
 const nested_call_schema = v.object({
@@ -73,6 +77,9 @@ type LiveState = v.InferOutput<typeof live_schema>;
 
 /** The tool whose calls are the generator looking at what is connected. */
 const looking_tool = 'codemode';
+
+/** The tool whose calls are the generator looking something up on the web. */
+const lookup_tool = 'look_up';
 
 /** Longest text one line carries; the end is kept, as it is the newest. */
 const text_limit = 4000;
@@ -209,6 +216,8 @@ const unique = (items: readonly Looked[]) =>
 type Looks = {
 	readonly finished: ReadonlyMap<string, Looked[]>;
 	readonly memory: ReadonlyMap<string, Looked[]>;
+	/** The tool calls that have a result. */
+	readonly ended: ReadonlySet<string>;
 };
 
 /** The line one part of an answer gives, if it gives one. */
@@ -252,12 +261,28 @@ function part_lines(
 		];
 	}
 
+	if (
+		part.type === 'toolCall' &&
+		part.name === lookup_tool &&
+		part.id
+	)
+		return [
+			{
+				line,
+				kind: 'lookup',
+				// What it is looking up, in the generator's words.
+				text: clipped(part.arguments?.about ?? ''),
+				done: looks.ended.has(part.id),
+			},
+		];
+
 	return [];
 }
 
 /**
  * The lines of a generation conversation: what its model thought and
- * said, and each time it looked at what is connected, in order. A
+ * said, each time it looked at what is connected, and each thing it
+ * looked up on the web, in order. A
  * line's id is its place in the conversation (`prefix`, the model
  * answer's number, the part's number), so the line a partial answer
  * starts is the line its finished answer completes.
@@ -277,6 +302,14 @@ export function creation_lines(
 	const state: LiveState = live.success ? live.output : {};
 	const finished = finished_looks(messages, names);
 
+	const ended = new Set(
+		messages.flatMap((message) =>
+			message.role === 'toolResult' && message.toolCallId
+				? [message.toolCallId]
+				: [],
+		),
+	);
+
 	remember_running(state.nestedTools ?? [], names, memory);
 
 	return answers_of(messages, state.generation?.message).flatMap(
@@ -291,7 +324,7 @@ export function creation_lines(
 					`${prefix}${turn}.${index}`,
 					// A part is complete once the answer is, or a later part began.
 					done || index < parts.length - 1,
-					{ finished, memory },
+					{ finished, memory, ended },
 				),
 			);
 		},

@@ -110,20 +110,33 @@ async function load_project({
 	if (await shell(sandbox, `cat ${marker} 2>/dev/null || true`))
 		return;
 
-	const archive = await pack_project(
+	const bytes = await unpack_version(
+		sandbox,
 		location(project.id),
 		project.head,
-		'tar.gz',
 	);
+
+	say(`Loaded the project into /work (${bytes} bytes packed).`);
+}
+
+/**
+ * Unpacks one version of a project into a sandbox's /work and records
+ * there which version it is. Returns the packed size in bytes.
+ */
+export async function unpack_version(
+	sandbox: Sandbox,
+	at: ProjectLocation,
+	version: string,
+) {
+	const archive = await pack_project(at, version, 'tar.gz');
 
 	await write_sandbox_file(sandbox, `${own}/in.tgz`, archive);
 	await shell(
 		sandbox,
-		`cd /work && tar -xzf ${own}/in.tgz && rm ${own}/in.tgz && printf '%s' ${project.head} > ${marker}`,
+		`cd /work && tar -xzf ${own}/in.tgz && rm ${own}/in.tgz && printf '%s' ${version} > ${marker}`,
 	);
-	say(
-		`Loaded the project into /work (${archive.length} bytes packed).`,
-	);
+
+	return archive.length;
 }
 
 /** /work packed, and the version it was loaded from (null: none). */
@@ -311,6 +324,7 @@ export function project_sandbox(
 
 				return sandbox.read_file(path, max_bytes);
 			},
+			preview: (port, seconds) => sandbox.preview(port, seconds),
 			stop: () => sandbox.stop(),
 			destroy: () => sandbox.destroy(),
 		},
@@ -324,7 +338,6 @@ export function project_sandbox(
 
 			return saving.catch((cause: unknown) => {
 				run.say(`The project could not be saved: ${reason(cause)}`);
-			preview: (port, seconds) => sandbox.preview(port, seconds),
 
 				return null;
 			});

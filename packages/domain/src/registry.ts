@@ -161,6 +161,9 @@ export const things = {
 				'time_zone',
 				'plan',
 				'archived_at',
+				'shape',
+				'project_id',
+				'picks',
 			],
 			run_steps: [
 				'run_id',
@@ -292,9 +295,6 @@ export const things = {
 				'size',
 				'created_at',
 			],
-		},
-	},
-	factory_starter: {
 			project_previews: [
 				'id',
 				'tenant_id',
@@ -312,6 +312,9 @@ export const things = {
 				'expires_at',
 				'ended_at',
 			],
+		},
+	},
+	factory_starter: {
 		status: 'built',
 		reason: not_designed,
 		summary:
@@ -385,6 +388,7 @@ export const things = {
 				'listeners',
 				'message_id',
 				'followup_run_id',
+				'stopped_at',
 			],
 		},
 	},
@@ -908,6 +912,8 @@ export const tools = {
 	finish_step: { provides: ['ask_user', 'files'] },
 	define_workflow: { provides: [], only: 'generation' },
 	request_details: { provides: ['ask_user'], only: 'generation' },
+	propose_brief: { provides: [], only: 'generation' },
+	look_up: { provides: [], only: 'generation' },
 	define_factory: { provides: [], only: 'generation' },
 	define_team: { provides: [], only: 'team_setup' },
 	ask_members: { provides: ['team'], only: 'factory_turn' },

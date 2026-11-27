@@ -54,6 +54,28 @@ function readable_version(
 }
 
 /**
+ * The version of a tenant's project that `version` names, or its
+ * newest when none is named. Null when the tenant has no such
+ * project, it has no such version, or nothing is saved yet.
+ */
+export async function project_version(
+	db: Db,
+	tenant_id: string,
+	project_id: string,
+	version?: string,
+): Promise<string | null> {
+	const project = await db_get_project(db, tenant_id, project_id);
+
+	if (!project) return null;
+
+	return readable_version(
+		project,
+		await list_project_saves(db, tenant_id, project_id),
+		version,
+	);
+}
+
+/**
  * A project with its versions and the files of one of them (the
  * newest unless `version` names another). `dir` is where projects are
  * kept on disk. Undefined when the tenant has no such project.

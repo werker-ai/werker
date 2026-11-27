@@ -97,7 +97,9 @@ export function run_tools(facts: ToolFacts): ToolName[] {
  * was given: define_workflow to save the work and request_details to
  * ask for what only the person can give. With a tool the registry
  * lets the generator read with, it also gets Code Mode and those
- * tools, to look at what is connected.
+ * tools, to look at what is connected. Which of its own tools a
+ * conversation has also depends on where shaping stands
+ * (`shaping_tools`).
  */
 export function generation_tools(
 	given: readonly ToolName[],
@@ -182,4 +184,26 @@ export function ready_abilities(
 	return ability_ids.filter((id) =>
 		ready[id](has, gateway, offered, keys),
 	);
+}
+
+/**
+ * The generator's own tools for one planning conversation, by where
+ * shaping stands. While the work is shaped with the person: questions
+ * (while a round is left) and the brief, and nothing that saves.
+ * Once it starts: the tools that save, and questions only while a
+ * round is left. `factories`: the run can make a team. `lookups`: a
+ * connected service can look something up.
+ */
+export function shaping_tools(
+	mode: 'shape' | 'start',
+	facts: { asks: boolean; factories: boolean; lookups: boolean },
+): ToolName[] {
+	const ask: ToolName[] = facts.asks ? ['request_details'] : [];
+	const look: ToolName[] = facts.lookups ? ['look_up'] : [];
+
+	if (mode === 'shape') return [...look, ...ask, 'propose_brief'];
+
+	const team: ToolName[] = facts.factories ? ['define_factory'] : [];
+
+	return [...look, 'define_workflow', ...team, ...ask];
 }
