@@ -86,7 +86,7 @@ export function factory_creation(
 	const id = run_factory_id(run_id);
 
 	return {
-		create: async ({ name, description }) => {
+		create: async ({ name, description, brief }) => {
 			saved_as('factory');
 
 			// A replay finds the factory made and makes nothing more.
@@ -96,6 +96,7 @@ export function factory_creation(
 				id,
 				name,
 				description,
+				brief,
 				members: starting_team(
 					await list_factory_presets(db, tenant_id),
 					run.model_id,

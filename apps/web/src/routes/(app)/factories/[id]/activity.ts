@@ -1,5 +1,7 @@
 import { browser } from '$app/env';
+import { local_midnight } from '#lib/factory/status.js';
 import type {
+	FactoryStatus,
 	FactoryTeamSetup,
 	FactoryThread,
 	RunEvent,
@@ -9,6 +11,7 @@ import { readable } from 'svelte/store';
 type Activity = {
 	team?: { setup: FactoryTeamSetup | null; events: RunEvent[] };
 	threads?: FactoryThread[];
+	status?: FactoryStatus;
 	disconnected?: boolean;
 };
 
@@ -17,8 +20,9 @@ export function factory_activity(id: string) {
 	return readable<Activity>({}, (_set, update) => {
 		if (!browser) return;
 
+		// Today's cost counts from midnight where the page is.
 		const source = new EventSource(
-			`/factories/${encodeURIComponent(id)}/activity`,
+			`/factories/${encodeURIComponent(id)}/activity?since=${encodeURIComponent(local_midnight())}`,
 		);
 
 		source.addEventListener('team', (event: MessageEvent<string>) => {
@@ -30,6 +34,13 @@ export function factory_activity(id: string) {
 			(event: MessageEvent<string>) => {
 				const threads: FactoryThread[] = JSON.parse(event.data);
 				update((state) => ({ ...state, threads }));
+			},
+		);
+		source.addEventListener(
+			'status',
+			(event: MessageEvent<string>) => {
+				const status: FactoryStatus = JSON.parse(event.data);
+				update((state) => ({ ...state, status }));
 			},
 		);
 		source.onerror = () =>

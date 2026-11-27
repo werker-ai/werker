@@ -90,8 +90,11 @@ interrupted workflow continues from its last completed step.
   already settles" (`brief_note` in
   `packages/runtime/src/workflow/step-brief.ts`). A later run of the
   saved workflow or agent gets them from its plan. A factory keeps
-  them at the end of its description, and the team's generator is told
-  to write the lead to them
+  them in `factories.brief` (`{ done, assumed }`, since 2026-11-27;
+  before that they were appended to its description), and the run that
+  writes its team is given them after the description as "Done means"
+  and "Assumed" lists (`packages/runtime/src/run/team.ts`); the team's
+  generator is told to write the lead to them
   (`packages/runtime/src/workflow/team-brief.ts`).
 - **Plan:** `define_workflow` also takes what the description asks of
   the platform (`PlanReport` in `packages/domain/src/agents.ts`):

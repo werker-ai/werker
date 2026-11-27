@@ -2,7 +2,6 @@ import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import {
 	picked_kind_problem,
 	work_brief_problems,
-	work_brief_text,
 } from '@werkerai/rules';
 import { define_tool } from '../tool.ts';
 import { saved_brief } from './saved-brief.ts';
@@ -21,7 +20,7 @@ const parameters = obj({
 /**
  * The generator's tool for work that is a team's: saves a factory
  * named `name` that works on `description`, with what done means and
- * what was assumed written under it, so the team's members are
+ * what was assumed kept as its brief, so the team's members are
  * written to them. `factories` is undefined in a run that cannot make
  * one, where the tool refuses.
  */
@@ -67,10 +66,7 @@ export function define_factory_tool({
 
 			if (problems.length) throw new Error(problems.join(' '));
 
-			await factories.create({
-				name,
-				description: `${description}\n\n${work_brief_text(brief)}`,
-			});
+			await factories.create({ name, description, brief });
 
 			return {
 				output: [{ type: 'text', text: `Created the team ${name}.` }],

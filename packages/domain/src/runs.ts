@@ -60,6 +60,8 @@ export type RunSummary = {
 	 * the factory's page sets the team up again.
 	 */
 	readonly is_team_setup?: boolean;
+	/** The room a factory member's turn is in; null for any other run. */
+	readonly thread_id?: string | null;
 	readonly workflow_id: string | null;
 	readonly workflow_name: string | null;
 	readonly agent_id: string | null;

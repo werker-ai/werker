@@ -2114,3 +2114,25 @@ CREATE INDEX runs_project_idx ON runs (project_id) WHERE project_id IS NOT NULL;
 -- A room was stopped (docs/factory-rooms.md) while this ask waited
 -- for replies: the member who asked gets no follow-up turn for it.
 ALTER TABLE factory_asks ADD COLUMN stopped_at timestamptz;
+
+-- A factory's brief, kept apart from what it works on (docs/ui.md):
+-- `{ done: string[], assumed: string[] }`, what "done" means and what
+-- was assumed when shaping approved it; null when it has none.
+-- `description` stays the purpose. Factories saved before this kept
+-- both lists at the end of their description, as "Done means:" and
+-- "Assumed:" with a line per item; this moves them here once.
+ALTER TABLE factories ADD COLUMN brief jsonb
+  CHECK (brief IS NULL OR (jsonb_typeof(brief -> 'done') = 'array'
+    AND jsonb_typeof(brief -> 'assumed') = 'array'));
+UPDATE factories f SET
+  description = regexp_replace(f.description, '\n\n(Done means|Assumed):\n- .*$', ''),
+  brief = jsonb_build_object(
+    'done', (SELECT coalesce(jsonb_agg(substr(line, 3)), '[]'::jsonb)
+             FROM regexp_split_to_table(coalesce(substring(f.description
+               FROM '\n\nDone means:\n((?:- [^\n]*\n?)+)'), ''), '\n') line
+             WHERE line LIKE '- %'),
+    'assumed', (SELECT coalesce(jsonb_agg(substr(line, 3)), '[]'::jsonb)
+                FROM regexp_split_to_table(coalesce(substring(f.description
+                  FROM '\n\nAssumed:\n((?:- [^\n]*\n?)+)'), ''), '\n') line
+                WHERE line LIKE '- %'))
+WHERE f.brief IS NULL AND f.description ~ '\n\n(Done means|Assumed):\n- ';

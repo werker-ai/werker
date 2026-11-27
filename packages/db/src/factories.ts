@@ -168,8 +168,8 @@ export function insert_factory(
 	return db.with_tenant(tenant_id, async (client) => {
 		// With a chosen ID, saving it a second time changes nothing.
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factories (id, tenant_id, name, description, starter_id, conversation_prompt, turn_limit, listen)
-			 VALUES (coalesce($8, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7)
+			`INSERT INTO factories (id, tenant_id, name, description, starter_id, conversation_prompt, turn_limit, listen, brief)
+			 VALUES (coalesce($8, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $9)
 			 ON CONFLICT (id) DO NOTHING RETURNING id`,
 			[
 				tenant_id,
@@ -180,6 +180,7 @@ export function insert_factory(
 				input.settings?.turn_limit ?? null,
 				input.settings?.listen ?? true,
 				input.id ?? null,
+				input.brief ? JSON.stringify(input.brief) : null,
 			],
 		);
 
@@ -218,7 +219,7 @@ export function insert_factory(
 
 // The correlated member lookup uses the (factory_id, agent_id) index.
 // Both reads return the same shape, from one tenant-scoped statement.
-const factory_select = `SELECT f.id, f.name, f.description, f.conversation_prompt, f.turn_limit, f.listen,
+const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.conversation_prompt, f.turn_limit, f.listen,
        CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter,
        COALESCE((SELECT jsonb_agg(team ORDER BY team.role, team.id) FROM (
            SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools, m.sandbox_image
@@ -331,8 +332,8 @@ export function list_factory_turns(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<FactoryTurn>(
-			`SELECT t.run_id, t.agent_id, t.message_id, t.parent_run_id, t.listening, r.status,
-			        r.pause->>'needs' AS needs, r.resumes
+			`SELECT t.run_id, t.agent_id, t.message_id, t.parent_run_id, t.continues_run_id,
+			        t.listening, r.status, r.started_at::text, r.pause->>'needs' AS needs, r.resumes
 			 FROM factory_turns t JOIN runs r ON r.id = t.run_id
 			 WHERE t.factory_id = $1 AND t.thread_id = $2 ORDER BY r.queued_at, t.run_id`,
 			[factory_id, thread_id],

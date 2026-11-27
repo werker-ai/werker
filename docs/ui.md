@@ -189,6 +189,9 @@ idempotency key for retry. Team inspection and member editing live in
 a secondary sheet. Threads use a compact recipient control, readable
 agent Markdown and separate run/artifact links.
 
+The page as it is now is described under
+[factory page and room redesign](#factory-page-and-room-redesign-2026-11-27).
+
 Factories expand in the app sidebar to show saved teams, with the
 current factory selected on its detail and thread routes. Factory and
 thread names replace IDs in breadcrumbs. This is presentation and
@@ -243,8 +246,9 @@ workflow and a team.
 - **How:** a team is [shaped](#shaping-on-new-2026-11-27) like
   anything else: questions, then a brief. Once the person approves or
   starts, the generator calls `define_factory` with a name, what the
-  team works on, and what done means and what was assumed, which are
-  written at the end of the factory's description
+  team works on, and what done means and what was assumed. What it
+  works on is saved as the factory's description and the two lists as
+  `factories.brief`
   (`packages/runtime/src/workflow/define-factory.ts`). The worker
   saves the factory with the lead and specialist presets on the model
   picked on `/new`, and queues the run that
@@ -632,10 +636,123 @@ Not built:
 ### Rooms (2026-11-17)
 
 The room page lists who is in the room, shows who each message
-addresses, and shows a member's turn under the message it answers
-while it is working, waiting for an answer, or after it failed. The
-composer's recipient control addresses one member, several, or
-everyone. See [factory rooms](factory-rooms.md).
+addresses, and the composer's recipient control addresses one member,
+several, or everyone. Its 2026-11-27 layout is below. See
+[factory rooms](factory-rooms.md).
+
+### Factory page and room redesign (2026-11-27)
+
+Built from the owner's approved mock-up (two screens, "Factory page"
+and "Conversation"). Everything shown is read from the database; the
+status is followed live.
+
+**Factory page**
+(`apps/web/src/routes/(app)/factories/[id]/+page.svelte`):
+
+- **Header:** the name, one line of purpose (the description's first
+  paragraph, clamped to one line, all of it on hover), History and
+  Team (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`).
+- **Brief:** folded by default; "Done means" and "Assumed" as lists
+  from `factories.brief`, and the whole description under "What it
+  works on" when one line cannot hold it
+  (`components/factory/factory-brief.svelte`).
+- **Status strip:** each member with its colour and mark, its state
+  and one line of what it is doing (working for how long and on what,
+  waiting for whom or to start, waiting for your answer, idle), then
+  "N waiting on you" and "Today $x"
+  (`components/factory/status-strip.svelte`, `member-state.svelte`,
+  rules in `lib/factory/status.ts`). Today is from the page's own
+  midnight; `*` marks a cost whose sandbox or service part is not
+  counted yet.
+- **Tabs:** Work (default) and Metrics. Metrics holds the existing
+  `FactoryWork` metrics and rooms table unchanged. There is no Team
+  tab: the header's Team button opens the existing team sheet.
+- **Work tab:** left, the start-conversation composer and the
+  conversations, newest first, each with its subject, a state pill
+  (working, waiting on you, answered) and its latest message to or
+  from the person with its author
+  (`components/factory/conversation-list.svelte`). Right
+  (`factory-rail.svelte`): a "Waiting on you" card per open question,
+  answered in place with the same `answer_run` form /decisions leads
+  to (`waiting-card.svelte`), and the project card: name, version
+  number and time, the files the newest version changed (files in
+  hidden folders such as `.svelte-kit/` last, `lib/factory/files.ts`),
+  file count, Browse files (`/files?project=<id>`) and Run it, which
+  starts the existing preview and shows `project-preview.svelte` under
+  it (`project-card.svelte`). Without a project it says so in one
+  line.
+
+**Room**
+(`apps/web/src/routes/(app)/factories/[id]/threads/[thread_id]/+page.svelte`):
+
+- **Layout like a chat:** the room fills the space under the app's
+  header and the page does not scroll. Its header stays at the top,
+  the composer at the bottom, and only the feed scrolls between them
+  (`followed-feed.svelte`); the side panel scrolls on its own. Below
+  `lg` the panel is behind a "Team and project" button that opens it
+  in a sheet, and the participant badges are hidden.
+- **Member colours and marks:** each member has a chart token
+  (`chart-1` to `chart-5`, by member order, lead first) and a
+  two-letter mark, the same in messages, the strip, the panel and the
+  recipient control (`lib/factory/marks.ts`, `member-mark.svelte`).
+- **Bubbles:** the person's messages sit in a plain muted bubble on
+  the right; a member's message to the person sits in a plain bubble
+  on the left, with a very faint tint of the member's colour, and its
+  mark, name, "→ you" or recipients, time and View run above it. All
+  four corners have the same radius; there is no tail and no coloured
+  edge (`message-bubble.svelte`).
+- **Fold:** messages between members fold into one line, "Team worked
+  for X · N messages between members" with the members' marks; opened,
+  each is one compact line "TL → SD: text" linking to its run
+  (`room-fold.svelte`). The rule is in
+  [factory rooms](factory-rooms.md#what-the-room-shows).
+- **Live rows:** each turn queued or running shows at the end of the
+  feed with who, on what, for how long and View run; a question
+  waiting for the person shows there as a card with the answer form
+  (`room-live.svelte`).
+- **Following:** the feed opens at its bottom and follows new content
+  while the person is within 80px of the bottom; scrolled up, it stays
+  put and shows "New messages ↓", which scrolls down and goes once
+  they are at the bottom. Only messages and live rows count as new: a
+  fold the person opens does not (`followed-feed.svelte`, rule in
+  `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
+  motion.
+- **Side panel** (`room-panel.svelte`): Team (each member's state),
+  Waiting on you (each open question; Answer jumps to the card in this
+  room or opens the other room), Project (the project card, compact)
+  and This conversation (turns, cost, started, and `/stop` as a button
+  for a role that may stop runs).
+- **No toasts for this room:** while a room is open, the "Run
+  finished/failed/waiting" notices for its own turns are not shown;
+  runs elsewhere, including the factory's other rooms, still are
+  (`toasts_here` in `lib/run/feed.ts`, used by
+  `components/run/run-watch.svelte`).
+- **Motion:** the brief, the fold, the live rows and the cards use
+  `slide_open`, new feed items `line_enter`.
+
+**Tested:** unit tests for the fold rule (`lib/factory/fold.test.ts`),
+marks and colours (`marks.test.ts`), member state, room pill and times
+(`status.test.ts`), the purpose line (`purpose.test.ts`), the follow
+rule (`follow.test.ts`), hidden files last (`files.test.ts`), room
+messages (`room-view.test.ts`) and the toast rule
+(`lib/run/feed.test.ts`); browser component tests for the strip
+(`status-strip.svelte.test.ts`), the fold and bubbles
+(`thread-messages.svelte.test.ts`), the waiting card
+(`waiting-card.svelte.test.ts`), following
+(`followed-feed.svelte.test.ts`) and the room page. Checked in a
+browser on 2026-11-27 on the local "SvelteKit To-Do Factory": both
+screens in light and dark at 1440px and at 400px; the brief folds; the
+strip showed members working, waiting for another member and idle, and
+changed live; Run it started a preview and gave its link; the room
+folded member-to-member messages and showed replies to the person in
+full; live rows appeared while turns ran and went when they finished;
+the feed followed new messages at the bottom and stayed put with "New
+messages" shown when scrolled up; the composer stayed at the bottom;
+no toast appeared for the room's own turns.
+
+**Not checked:** a question waiting for the person (no turn was in
+`needs_input` during the check, so the waiting card and its answer
+were only tested as components), and `/stop` from the panel button.
 
 ### Direction for the corrective design
 

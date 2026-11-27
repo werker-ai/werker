@@ -9,6 +9,7 @@ import { permitted_feed } from '#lib/server/live.js';
 import { projects_dir } from '#lib/server/projects.js';
 import { command, query } from '$app/server';
 import {
+	get_factory_project as core_get_factory_project,
 	get_project as core_get_project,
 	get_project_file as core_get_project_file,
 	list_projects as core_list_projects,
@@ -22,6 +23,25 @@ const id = v.pipe(v.string(), v.uuid());
 
 const version = v.optional(
 	v.pipe(v.string(), v.regex(/^[0-9a-f]{40,64}$/)),
+);
+
+/**
+ * A factory's project for its project card: the newest version, how
+ * many there are and what the newest changed. `head` is only there so
+ * a new version reads it again; null when there is no such project.
+ */
+export const get_factory_project = query(
+	v.object({ id, head: v.nullable(v.string()) }),
+	(input) => {
+		const membership = membership_for('view:run');
+
+		return core_get_factory_project(
+			db,
+			projects_dir,
+			membership.tenant_id,
+			input.id,
+		);
+	},
 );
 
 /** The active tenant's projects, the most recently saved first. */

@@ -38,8 +38,11 @@ test('define_factory creates the team, trimmed, and ends creation', async () => 
 
 	expect(create).toHaveBeenCalledWith({
 		name: 'Briefings',
-		description:
-			'Research competitors.\n\nDone means:\n- A briefing names three competitors.\n\nAssumed:\n- English only.',
+		description: 'Research competitors.',
+		brief: {
+			done: ['A briefing names three competitors.'],
+			assumed: ['English only.'],
+		},
 	});
 	expect(result.control).toEqual({ terminate: true });
 });
@@ -93,8 +96,11 @@ test('a team keeps what done means from the brief the person approved', async ()
 
 	expect(create).toHaveBeenCalledWith({
 		name: 'Briefings',
-		description:
-			'Research competitors.\n\nDone means:\n- Each briefing cites its sources.',
+		description: 'Research competitors.',
+		brief: {
+			done: ['Each briefing cites its sources.'],
+			assumed: [],
+		},
 	});
 });
 

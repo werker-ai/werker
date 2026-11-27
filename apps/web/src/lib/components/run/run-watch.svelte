@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { runs_copy } from '#lib/messaging.js';
-	import { run_notices, run_title } from '#lib/run/feed.js';
+	import {
+		run_notices,
+		run_title,
+		toasts_here,
+	} from '#lib/run/feed.js';
 	import { watch_runs } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -19,13 +23,9 @@
 		for (const { kind, run } of run_notices(before, after)) {
 			const href = `/runs/${run.id}`;
 
-			// The run's own page, or its creation page, already shows what
-			// happened.
-			if (
-				page.url.pathname === href ||
-				page.url.pathname === `/new/${run.id}`
-			)
-				continue;
+			// Its own page, its creation page or its room already shows
+			// what happened.
+			if (!toasts_here(run, page.url.pathname)) continue;
 
 			const options = {
 				id: `run-${run.id}`,

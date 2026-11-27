@@ -56,6 +56,42 @@ The tools are in `packages/runtime/src/workflow/step-tools.ts`;
 dispatch, the join and the follow-up are in
 `packages/db/src/factory-rooms.ts`.
 
+## What the room shows
+
+Built 2026-11-27
+([the room page](ui.md#factory-page-and-room-redesign-2026-11-27)).
+
+- **The person's messages, in full:** a message is the person's when
+  they wrote it, or when a member wrote it to them. A member's message
+  is to the person when it addresses nobody (a reply to a member who
+  asked addresses that member, `settle_factory_turn` in
+  `packages/db/src/factory-rooms.ts`) and the first turn of its
+  member's chain answered the person's message. A follow-up turn
+  continues an earlier turn of the same member
+  (`factory_turns.continues_run_id`), so a member's final report back
+  to the person after asking others is shown in full too.
+- **Between members, folded:** everything else (asks, replies to an
+  ask, and a member reading along who speaks up about an ask). Runs of
+  such messages that come one after another fold into one line, "Team
+  worked for X · N messages between members", where X runs from the
+  message shown before the fold to the last folded one. A final report
+  between two folds splits them.
+- **Where:** `room_feed` and `is_for_person` in
+  `apps/web/src/lib/factory/fold.ts` (unit tests in `fold.test.ts`).
+  The factory page's conversation list picks each room's latest
+  message to or from the person with the same rule in SQL
+  (`room_states` in `packages/db/src/team-status.ts`).
+- **Work in progress:** turns queued or running are live rows at the
+  end of the feed; a turn waiting for the person's answer is a card
+  with the answer form there. A turn that ended with nothing posted
+  (failed, stopped, finished without replying) still shows under the
+  message it answers.
+- **Live:** the room's stream re-reads on a message in the room and on
+  any run of the tenant changing status (`follow_factory_thread` in
+  `packages/core/src/factory-threads.ts`), and also sends the
+  factory's status for the side panel (`follow_factory_status` in
+  `packages/core/src/factory-status.ts`).
+
 ## Settings
 
 Each factory sets these under Team → Rooms
@@ -109,6 +145,10 @@ the team, and a factory created from it starts with them.
 
 ## Not built
 
+- A listening member's "quiet" reply that does not open with the
+  marker (for example "Exactly (quiet)") is posted and shows as a
+  reply to the person (`is_quiet` in
+  `packages/db/src/factory-rooms.ts`).
 - Members do not read each other's replies as they arrive, only the
   user's messages and what members ask. In the video they read every
   message.

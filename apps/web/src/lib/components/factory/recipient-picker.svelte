@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { member_marks } from '#lib/factory/marks.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { Button } from '@werkerai/ui/button';
 	import { Checkbox } from '@werkerai/ui/checkbox';
 	import * as Popover from '@werkerai/ui/popover';
+	import MemberMark from './member-mark.svelte';
 
 	let {
 		members,
@@ -22,6 +24,17 @@
 	} = $props();
 
 	const id = $props.id();
+
+	// The same marks and colours as the room's messages: members come
+	// in the team's order, the lead first.
+	const marks = $derived(
+		member_marks(
+			members.map((member) => ({
+				agent_id: member.id,
+				name: member.name,
+			})),
+		),
+	);
 
 	const everyone = $derived(
 		members.length > 1 &&
@@ -87,8 +100,16 @@
 						onCheckedChange={(checked) =>
 							onchange(toggled(member.id, checked))}
 					/>
-					<label class="min-w-0 truncate" for="{id}-{member.id}">
-						{member.name}
+					<label
+						class="flex min-w-0 items-center gap-1.5"
+						for="{id}-{member.id}"
+					>
+						<MemberMark member={marks.get(member.id)} size="sm" />
+						<span
+							class={['truncate', marks.get(member.id)?.tone.text]}
+						>
+							{member.name}
+						</span>
 					</label>
 				</div>
 			{/each}

@@ -175,7 +175,11 @@ export type {
 } from './factories.ts';
 
 export type {
+	FactoryActiveTurn,
 	FactoryMessage,
+	FactoryOpenAsk,
+	FactoryRoomState,
+	FactoryStatus,
 	FactoryTurn,
 } from './factory-messages.ts';
 

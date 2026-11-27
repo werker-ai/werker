@@ -5,6 +5,7 @@ import {
 	run_notices,
 	run_progress,
 	run_title,
+	toasts_here,
 } from './feed.ts';
 
 const run = (change: Partial<RunSummary> = {}): RunSummary => ({
@@ -114,4 +115,20 @@ test('progress is shown only while a workflow is under way', () => {
 			run({ status: 'done', steps_total: 4, steps_done: 4 }),
 		),
 	).toBeNull();
+});
+
+test('a turn in the room on screen is not toasted; one in another room is', () => {
+	const turn = { id: 'run-1', thread_id: 'room-a' };
+	const room = (id: string) => `/factories/f/threads/${id}`;
+
+	expect(toasts_here(turn, room('room-a'))).toBe(false);
+	expect(toasts_here(turn, room('room-b'))).toBe(true);
+	expect(toasts_here(turn, '/factories/f')).toBe(true);
+	expect(toasts_here(turn, '/runs/run-1')).toBe(false);
+	expect(
+		toasts_here({ id: 'run-2', thread_id: null }, '/new/run-2'),
+	).toBe(false);
+	expect(
+		toasts_here({ id: 'run-2', thread_id: null }, room('room-a')),
+	).toBe(true);
 });

@@ -53,11 +53,13 @@ export {
 
 export {
 	advance_project,
+	changed_project_files,
 	list_project_files,
 	merge_project_versions,
 	pack_project,
 	read_project_file,
 	save_project_version,
+	type ChangedFile,
 	type ProjectLocation,
 	type SavedVersion,
 } from './projects/store.ts';

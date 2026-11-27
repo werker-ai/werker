@@ -35,6 +35,7 @@ const source: TeamSetupSource = {
 	factory_id: 'factory',
 	factory_name: 'Briefings',
 	brief: 'Write briefings.',
+	work_brief: { done: ['Each briefing cites sources.'], assumed: [] },
 	applied: false,
 	members: [
 		member('lead', 'Factory lead', ['shell']),
@@ -91,7 +92,8 @@ test('members may be given only the tools the tenant has in this run', async () 
 	]).context();
 
 	expect(context).toMatchObject({
-		brief: 'Write briefings.',
+		brief:
+			'Write briefings.\n\nDone means:\n- Each briefing cites sources.',
 		lead: { tools: [] },
 		specialists: [{ tools: ['classify'] }],
 		added_tools: ['classify'],

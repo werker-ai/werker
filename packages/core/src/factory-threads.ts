@@ -8,7 +8,9 @@ import {
 	list_factory_messages,
 	list_factory_thread_participants,
 	list_factory_turns,
+	read_room_cost,
 	stop_room,
+	tenant_runs_channel,
 	type Db,
 } from '@werkerai/db';
 import {
@@ -78,7 +80,7 @@ export async function get_factory_thread(
 
 	if (!thread) return undefined;
 
-	const [participants, messages, turns, opened_from] =
+	const [participants, messages, turns, opened_from, cost] =
 		await Promise.all([
 			list_factory_thread_participants(
 				db,
@@ -89,12 +91,17 @@ export async function get_factory_thread(
 			list_factory_messages(db, tenant_id, factory_id, thread_id),
 			list_factory_turns(db, tenant_id, factory_id, thread_id),
 			factory_thread_origin(db, tenant_id, factory_id, thread_id),
+			read_room_cost(db, tenant_id, thread_id),
 		]);
 
-	return { thread, participants, messages, turns, opened_from };
+	return { thread, participants, messages, turns, opened_from, cost };
 }
 
-/** Follow committed product messages; notifications are only wakeups. */
+/**
+ * Follow committed product messages, and the turns' runs as they start
+ * and end (any run of the tenant wakes it); notifications are only
+ * wakeups.
+ */
 export async function* follow_factory_thread(
 	db: Db,
 	tenant_id: string,
@@ -107,8 +114,15 @@ export async function* follow_factory_thread(
 
 	const changes = wakes(
 		(wake) =>
-			db.listen('factory_messages_changed', (payload) => {
-				if (payload === undefined || payload === thread_id) wake();
+			Promise.all([
+				db.listen('factory_messages_changed', (payload) => {
+					if (payload === undefined || payload === thread_id) wake();
+				}),
+				db.listen(tenant_runs_channel, (payload) => {
+					if (payload === undefined || payload === tenant_id) wake();
+				}),
+			]).then((stops) => () => {
+				for (const stop of stops) stop();
 			}),
 		options,
 	);

@@ -113,6 +113,13 @@ export {
 	stop_factory_room,
 } from './factory-threads.ts';
 
+export {
+	follow_factory_status,
+	get_factory_project,
+	status_since,
+	type FactoryProject,
+} from './factory-status.ts';
+
 export { list_mentionable, resolve_picks } from './picks.ts';
 
 export type {

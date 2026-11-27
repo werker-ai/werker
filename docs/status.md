@@ -226,6 +226,20 @@ validate this first-use experience.
   and failing runs in Observability → Scores, verdicts on the run page
   ([scores](scores.md)). No real judge call has been made; not seen in
   a browser.
+- **Factory page and room redesign (2026-11-27):** the factory page
+  has a one-line purpose, a folded brief (`factories.brief`), a live
+  status strip (each member's state, what waits on the person, cost
+  today), Work and Metrics tabs, conversations with state and last
+  message, a "Waiting on you" card answered in place and a project
+  card with Run it. A room is laid out like a chat (only the feed
+  scrolls, composer pinned), with member colours and marks, bubbles,
+  messages between members folded into one line, live rows, a side
+  panel and no toasts for its own turns
+  ([ui](ui.md#factory-page-and-room-redesign-2026-11-27),
+  [factory rooms](factory-rooms.md#what-the-room-shows)). Unit and
+  component tested; checked in a browser on the local factory, light
+  and dark, wide and 400px. Not checked: a question waiting for the
+  person in a real run, and `/stop` from the panel.
 - **A factory's team from its brief (2026-11-24):** a new factory's
   members are written by one run from the description
   ([team from the brief](ui.md#team-from-the-brief-2026-11-24),

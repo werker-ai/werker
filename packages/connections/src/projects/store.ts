@@ -352,3 +352,47 @@ export async function read_project_file(
 
 	return git(repo, ['cat-file', 'blob', `${version}:${path}`]);
 }
+
+/** How a file differs in a version from the one before it. */
+export type ChangedFile = {
+	path: string;
+	change: 'added' | 'modified' | 'deleted';
+};
+
+const changes = new Map<string, ChangedFile['change']>([
+	['A', 'added'],
+	['D', 'deleted'],
+]);
+
+/**
+ * The files a version added, changed or removed against the version
+ * before it; every file when it is the first. Renames show as a file
+ * removed and one added.
+ */
+export async function changed_project_files(
+	location: ProjectLocation,
+	version: string,
+): Promise<ChangedFile[]> {
+	const out = await git(repository(location), [
+		'diff-tree',
+		'-r',
+		'--root',
+		'--no-commit-id',
+		'--no-renames',
+		'--name-status',
+		'-z',
+		checked(version),
+	]);
+
+	const fields = out.toString().split('\0').filter(Boolean);
+	const files: ChangedFile[] = [];
+
+	for (let index = 0; index + 1 < fields.length; index += 2) {
+		const status = fields[index]!.charAt(0);
+		const path = fields[index + 1]!;
+
+		files.push({ path, change: changes.get(status) ?? 'modified' });
+	}
+
+	return files;
+}

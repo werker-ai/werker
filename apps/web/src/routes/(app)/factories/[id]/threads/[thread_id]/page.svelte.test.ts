@@ -39,7 +39,12 @@ function set_feed(
 	} = {},
 ) {
 	mocks.get_factory_thread.mockResolvedValue({
-		thread: { subject: 'Investigate the launch', status },
+		thread: {
+			subject: 'Investigate the launch',
+			status,
+			created_at: '2026-11-27T18:00:00Z',
+		},
+		cost: { cost: 0.09, complete: true },
 		participants: ['lead', 'member'],
 		opened_from: room.opened_from ?? null,
 		messages: room.messages ?? [],
@@ -78,7 +83,8 @@ test('links back to the factory and sends to the lead in the watched thread', as
 		.element(
 			page
 				.getByRole('list', { name: 'In this room' })
-				.getByText('Researcher'),
+				.getByRole('listitem')
+				.filter({ hasText: 'Researcher' }),
 		)
 		.toBeVisible();
 	await page
@@ -94,12 +100,14 @@ test('links back to the factory and sends to the lead in the watched thread', as
 		}),
 	);
 	expect(mocks.live_events).toHaveBeenCalledWith(
-		'/factories/factory-1/threads/thread-1/activity',
-		['thread'],
+		expect.stringMatching(
+			/^\/factories\/factory-1\/threads\/thread-1\/activity\?since=/,
+		),
+		['thread', 'status'],
 	);
 });
 
-test('shows who a message addresses and the turns still answering it', async () => {
+test('shows who a message addresses, and a question waiting for the person as a card with its answer form', async () => {
 	const message = (
 		id: string,
 		extra: {
@@ -124,9 +132,11 @@ test('shows who a message addresses and the turns still answering it', async () 
 		agent_id: 'member',
 		message_id: 'ask',
 		parent_run_id: 'lead-run',
+		continues_run_id: null,
 		listening: false,
 		status,
-		needs: null,
+		started_at: null,
+		needs: status === 'needs_input' ? 'Which sources count?' : null,
 		resumes: 0,
 	});
 
@@ -151,24 +161,25 @@ test('shows who a message addresses and the turns still answering it', async () 
 		],
 	});
 	await render(ThreadPage);
+
+	// Both messages are between members: one line, opened to read them.
+	await page
+		.getByRole('button', { name: /2 messages between members/ })
+		.click();
 	await expect
 		.element(
 			page
-				.getByRole('article', { name: 'Lead' })
-				.getByText('To: Researcher'),
+				.getByRole('list', { name: 'Messages between members' })
+				.getByText('Found three'),
 		)
 		.toBeVisible();
-
-	const statuses = page
-		.getByRole('article', { name: 'Lead' })
-		.getByRole('status');
-
 	await expect
 		.element(
-			statuses.getByText('Researcher is waiting for your answer'),
+			page
+				.getByRole('article', { name: 'Which sources count?' })
+				.getByText('From Researcher · Investigate the launch'),
 		)
 		.toBeVisible();
-	await expect.element(page.getByText('Found three')).toBeVisible();
 });
 
 test('a room opened from another links back to it', async () => {

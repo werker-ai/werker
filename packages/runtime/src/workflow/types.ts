@@ -22,6 +22,7 @@ import type {
 	StepStatus,
 	TeamDraft,
 	TeamSetupContext,
+	WorkBrief,
 	WorkflowInput,
 	WorkflowStep,
 } from '@werkerai/domain';
@@ -296,8 +297,10 @@ export type FactoryCreation = {
 	 */
 	create(input: {
 		name: string;
-		/** What the team works on, with what done means and what was assumed. */
+		/** What the team works on. */
 		description: string;
+		/** What done means and what was assumed, kept apart from it. */
+		brief: WorkBrief;
 	}): Promise<void>;
 	/** The factory this run created; null when it made none. */
 	created(): Promise<{ id: string; name: string } | null>;

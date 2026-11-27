@@ -118,6 +118,16 @@ a query under the tenant's row-level security returned:
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
 
+- **A factory's status** (`follow_factory_status` in
+  `packages/core/src/factory-status.ts`, sent as `status` on a
+  factory's and a room's activity stream). Woken by `tenant_runs`,
+  `factory_messages_changed` and `factory_threads_changed`; re-reads
+  the factory's turns queued, running or waiting, open asks, each
+  room's state, today's cost and its project (`read_factory_status` in
+  `packages/db/src/team-status.ts`). A room's own stream also wakes on
+  `tenant_runs`, so its turns' states change as their runs start and
+  end.
+
 ### Which kind of stream a page uses
 
 A browser allows six connections to one host over HTTP/1.1, shared by

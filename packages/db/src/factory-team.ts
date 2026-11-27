@@ -4,6 +4,7 @@ import type {
 	FactoryTeamSetup,
 	TeamDraft,
 	TeamMemberDraft,
+	WorkBrief,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
 import {
@@ -183,7 +184,10 @@ export function get_team_setup(
 export type TeamSetupSource = {
 	factory_id: string;
 	factory_name: string;
+	/** What the team works on: the factory's description. */
 	brief: string;
+	/** What done means and what was assumed; null without a brief. */
+	work_brief: WorkBrief | null;
 	/** The team was already written: a retried run has nothing to do. */
 	applied: boolean;
 	/** The lead, then the specialists in the order they are written back. */
@@ -208,10 +212,12 @@ export function load_team_setup(
 			factory_id: string;
 			factory_name: string;
 			brief: string;
+			work_brief: WorkBrief | null;
 			applied: boolean;
 			preset_tools: string[] | null;
 		}>(
 			`SELECT s.factory_id, f.name AS factory_name, f.description AS brief,
+			        f.brief AS work_brief,
 			        s.applied_at IS NOT NULL AS applied,
 			        (SELECT p.allowed_tools FROM factory_presets p
 			         WHERE p.tenant_id = s.tenant_id AND p.role = 'member') AS preset_tools

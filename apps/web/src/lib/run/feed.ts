@@ -84,3 +84,24 @@ export function run_progress(
 		total: run.steps_total,
 	};
 }
+
+/**
+ * Whether a run's notice is worth a toast on the page the person is
+ * on: not on the run's own page or its creation page, and not in the
+ * factory room its turn belongs to, where the reply shows in the chat.
+ * A turn in another room, even of the same factory, is announced.
+ */
+export function toasts_here(
+	run: Pick<RunSummary, 'id' | 'thread_id'>,
+	pathname: string,
+) {
+	if (pathname === `/runs/${run.id}` || pathname === `/new/${run.id}`)
+		return false;
+
+	return !(
+		run.thread_id &&
+		/^\/factories\/[^/]+\/threads\/([^/]+)\/?$/.exec(
+			pathname,
+		)?.[1] === run.thread_id
+	);
+}

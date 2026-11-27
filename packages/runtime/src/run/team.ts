@@ -10,6 +10,7 @@ import {
 	member_tools_offered,
 	team_setup_context,
 	team_summary,
+	work_brief_text,
 } from '@werkerai/rules';
 import type { TeamSetup } from '../workflow.ts';
 import { audit, run_entity } from './audit.ts';
@@ -109,7 +110,14 @@ export function team_setup_store(
 
 			const context = team_setup_context({
 				factory_name: source.factory_name,
-				brief: source.brief,
+				// The purpose, then what done means and what was assumed,
+				// as the generator reads them (team_instructions).
+				brief: [
+					source.brief.trim(),
+					work_brief_text(source.work_brief),
+				]
+					.filter(Boolean)
+					.join('\n\n'),
 				members: source.members,
 				offered,
 				preset_tools: source.preset_tools,

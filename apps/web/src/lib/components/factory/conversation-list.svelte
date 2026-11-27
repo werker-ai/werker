@@ -1,8 +1,16 @@
 <script lang="ts">
-	import { factory_detail_copy } from '#lib/messaging.js';
-	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import type { MemberMark } from '#lib/factory/marks.js';
+	import { at_time, room_pill, short } from '#lib/factory/status.js';
+	import {
+		factory_detail_copy,
+		factory_page_copy,
+	} from '#lib/messaging.js';
+	import { line_enter } from '#lib/motion.js';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
-	import type { FactoryThread } from '@werkerai/domain';
+	import type {
+		FactoryRoomState,
+		FactoryThread,
+	} from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Empty from '@werkerai/ui/empty';
 
@@ -10,11 +18,29 @@
 		factory_id,
 		threads,
 		can_start,
+		rooms = [],
+		marks = new Map(),
 	}: {
 		factory_id: string;
 		threads: readonly FactoryThread[];
 		can_start: boolean;
+		/** Where each room stands, from the factory's status. */
+		rooms?: readonly FactoryRoomState[];
+		marks?: ReadonlyMap<string, MemberMark>;
 	} = $props();
+
+	const state_of = $derived(
+		new Map(rooms.map((room) => [room.thread_id, room])),
+	);
+
+	// The newest first: that is where the work is.
+	const ordered = $derived([...threads].reverse());
+
+	const pill_class = {
+		working: 'border-info text-info',
+		waiting: 'border-warning text-warning',
+		answered: 'border-success text-success',
+	} as const;
 </script>
 
 <section
@@ -25,29 +51,49 @@
 		{factory_detail_copy.conversations}
 	</h2>
 	{#if threads.length > 0}
-		<ul class="divide-y rounded-xl border">
-			{#each threads as thread (thread.id)}
-				<li>
+		<ul class="divide-y rounded-xl border bg-card">
+			{#each ordered as thread (thread.id)}
+				{@const room = state_of.get(thread.id)}
+				{@const pill = room_pill(room)}
+				{@const author = room?.last?.author_agent_id
+					? marks.get(room.last.author_agent_id)
+					: undefined}
+				<li in:line_enter>
 					<a
-						class="flex min-w-0 items-center gap-3 rounded-lg px-4 py-4 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+						class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-lg px-4 py-3 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 						href={`/factories/${factory_id}/threads/${thread.id}`}
 					>
-						<MessagesSquareIcon
-							class="size-4 shrink-0 text-muted-foreground"
-						/>
-						<span
-							class="min-w-0 flex-1 text-sm font-medium wrap-break-word"
-						>
+						<span class="min-w-0 truncate text-sm font-medium">
 							{thread.subject}
 						</span>
-						{#if thread.status === 'archived'}
-							<Badge variant="secondary" class="shrink-0">
-								{factory_detail_copy.archived}
-							</Badge>
+						<span
+							class="row-span-2 flex flex-col items-end gap-1 text-xs text-muted-foreground"
+						>
+							{#if thread.status === 'archived'}
+								<Badge variant="secondary">
+									{factory_detail_copy.archived}
+								</Badge>
+							{:else if pill}
+								<Badge variant="outline" class={pill_class[pill]}>
+									{factory_page_copy.pill[pill]}
+								</Badge>
+							{/if}
+							{#if room?.last}
+								<span class="tabular-nums">
+									{at_time(room.last.created_at)}
+								</span>
+							{/if}
+						</span>
+						{#if room?.last}
+							<span
+								class="min-w-0 truncate text-xs text-muted-foreground"
+							>
+								<span class={['font-medium', author?.tone.text]}>
+									{author?.name ?? factory_page_copy.last_by_you}:
+								</span>
+								{short(room.last.excerpt, 140)}
+							</span>
 						{/if}
-						<ChevronRightIcon
-							class="size-4 shrink-0 text-muted-foreground"
-						/>
 					</a>
 				</li>
 			{/each}

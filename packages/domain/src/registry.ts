@@ -221,6 +221,7 @@ export const things = {
 				'listen',
 				'created_at',
 				'starter_id',
+				'brief',
 			],
 		},
 	},

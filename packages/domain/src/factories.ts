@@ -1,3 +1,5 @@
+import type { WorkBrief } from './agents.ts';
+
 export const factory_presets = {
 	'preset:lead': {
 		role: 'lead',
@@ -96,7 +98,13 @@ export type FactoryMember = {
 export type Factory = {
 	id: string;
 	name: string;
+	/** What the team works on: its purpose. */
 	description: string;
+	/**
+	 * What "done" means and what was assumed, as shaping approved them;
+	 * null when the factory was made without a brief.
+	 */
+	brief: WorkBrief | null;
 	/** The factory's own conversation prompt; null means the built-in. */
 	conversation_prompt: string | null;
 	/** Turns one user message may set off; null means the built-in limit. */
@@ -178,6 +186,8 @@ export type FactoryInput = {
 	id?: string;
 	name: string;
 	description: string;
+	/** What "done" means and what was assumed; none without a brief. */
+	brief?: WorkBrief | null;
 	members: readonly FactoryMemberInput[];
 	/** Room settings to start with; without them, the built-ins. */
 	settings?: FactoryRoomSettings;

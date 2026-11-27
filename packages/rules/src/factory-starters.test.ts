@@ -28,6 +28,7 @@ const factory: Factory = {
 	id: 'factory',
 	name: 'Briefings',
 	description: 'Weekly briefings',
+	brief: null,
 	conversation_prompt: 'Be brief.',
 	turn_limit: 6,
 	listen: false,

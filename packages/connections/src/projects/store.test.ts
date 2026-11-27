@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import {
 	advance_project,
+	changed_project_files,
 	list_project_files,
 	merge_project_versions,
 	pack_project,
@@ -236,4 +237,27 @@ test('names that are not IDs or versions are refused', async () => {
 	await expect(
 		list_project_files(location, 'main; rm -rf /'),
 	).rejects.toThrow('Not a project version');
+});
+
+test('a version lists the files it added, changed and removed', async () => {
+	const first = await save(packed({ 'a.txt': 'a', 'b.txt': 'b' }));
+
+	const second = await save(
+		packed({ 'a.txt': 'a2', 'c.txt': 'c' }),
+		first.commit_id,
+	);
+
+	expect(
+		await changed_project_files(location, first.commit_id),
+	).toEqual([
+		{ path: 'a.txt', change: 'added' },
+		{ path: 'b.txt', change: 'added' },
+	]);
+	expect(
+		await changed_project_files(location, second.commit_id),
+	).toEqual([
+		{ path: 'a.txt', change: 'modified' },
+		{ path: 'b.txt', change: 'deleted' },
+		{ path: 'c.txt', change: 'added' },
+	]);
 });

@@ -47,8 +47,10 @@ const turn = (
 	agent_id,
 	message_id,
 	parent_run_id,
+	continues_run_id: null,
 	listening,
 	status,
+	started_at: null,
 	needs: null,
 	resumes: 0,
 });

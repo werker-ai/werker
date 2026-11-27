@@ -1,6 +1,9 @@
 <script lang="ts">
 	import ConversationList from '#lib/components/factory/conversation-list.svelte';
+	import FactoryBrief from '#lib/components/factory/factory-brief.svelte';
+	import FactoryRail from '#lib/components/factory/factory-rail.svelte';
 	import StartConversation from '#lib/components/factory/start-conversation.svelte';
+	import StatusStrip from '#lib/components/factory/status-strip.svelte';
 	import TeamSettings from '#lib/components/factory/team-settings.svelte';
 	import TeamSetupLive from '#lib/components/factory/team-setup-live.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
@@ -11,9 +14,12 @@
 		get_factory,
 		send_factory_message,
 	} from '#lib/factories.remote.js';
+	import { member_marks } from '#lib/factory/marks.js';
+	import { purpose } from '#lib/factory/purpose.js';
 	import {
 		factories_copy,
 		factory_detail_copy,
+		factory_page_copy,
 		factory_team_copy,
 		product,
 	} from '#lib/messaging.js';
@@ -22,6 +28,7 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { Button } from '@werkerai/ui/button';
 	import * as Sheet from '@werkerai/ui/sheet';
+	import * as Tabs from '@werkerai/ui/tabs';
 	import { fromStore } from 'svelte/store';
 	import { factory_activity } from './activity.js';
 
@@ -49,18 +56,38 @@
 	const can_start = $derived(
 		page.data.run_permissions.run_agent && !!lead,
 	);
+
+	// The lead first, then the specialists as the factory lists them.
+	const marks = $derived(
+		member_marks(
+			[...factory.members].sort(
+				(a, b) =>
+					Number(b.role === 'lead') - Number(a.role === 'lead'),
+			),
+		),
+	);
+
+	const told = $derived(purpose(factory.description));
+
+	// Under Brief: the whole description when one line cannot hold it.
+	const more = $derived(
+		told.rest || told.line.length > 120 ? factory.description : '',
+	);
+
+	let tab = $state('work');
 </script>
 
 <svelte:head>
 	<title>{factory.name} | {product.name}</title>
 </svelte:head>
 
-<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
+<div class="flex w-full min-w-0 flex-col gap-4 p-4 md:p-6">
 	{#key factory_id}
 		<Sheet.Root>
 			<PageHeader
 				title={factory.name}
-				description={factory.description}
+				description={told.line}
+				one_line
 			>
 				{#snippet actions()}
 					<div class="flex flex-wrap items-center gap-2">
@@ -94,6 +121,10 @@
 		</Sheet.Root>
 	{/key}
 
+	<FactoryBrief brief={factory.brief} {more} />
+
+	<StatusStrip {marks} status={activity.status} />
+
 	{#key factory_id}
 		{#if activity.team}
 			<TeamSetupLive
@@ -112,39 +143,63 @@
 		{/if}
 	{/key}
 
-	{#if can_start && lead}
-		{#key factory_id}
-			<StartConversation
-				{hold}
-				members={factory.members.map((member) => ({
-					id: member.agent_id,
-					name: member.name,
-					role: member.role,
-				}))}
-				default_recipients={[lead.agent_id]}
-				create={(subject) =>
-					create_factory_thread({ factory_id, subject })}
-				send={(input) =>
-					send_factory_message({ factory_id, ...input })}
-				open={(thread_id) =>
-					goto(`/factories/${factory_id}/threads/${thread_id}`)}
-			/>
-		{/key}
-	{/if}
+	<Tabs.Root bind:value={tab} class="gap-4">
+		<Tabs.List aria-label={factory_page_copy.tabs}>
+			<Tabs.Trigger value="work"
+				>{factory_page_copy.work}</Tabs.Trigger
+			>
+			<Tabs.Trigger value="metrics">
+				{factory_page_copy.metrics}
+			</Tabs.Trigger>
+		</Tabs.List>
+		<Tabs.Content value="work">
+			<div
+				class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]"
+			>
+				<div class="grid min-w-0 gap-4">
+					{#if can_start && lead}
+						{#key factory_id}
+							<StartConversation
+								{hold}
+								members={factory.members.map((member) => ({
+									id: member.agent_id,
+									name: member.name,
+									role: member.role,
+								}))}
+								default_recipients={[lead.agent_id]}
+								create={(subject) =>
+									create_factory_thread({ factory_id, subject })}
+								send={(input) =>
+									send_factory_message({ factory_id, ...input })}
+								open={(thread_id) =>
+									goto(
+										`/factories/${factory_id}/threads/${thread_id}`,
+									)}
+							/>
+						{/key}
+					{/if}
 
-	{#if activity.threads}
-		<ConversationList
-			{factory_id}
-			threads={activity.threads}
-			{can_start}
-		/>
-	{:else}
-		<p role="status" class="text-muted-foreground">
-			{factory_detail_copy.loading_conversations}
-		</p>
-	{/if}
-
-	{#key factory_id}
-		<FactoryWork {factory_id} />
-	{/key}
+					{#if activity.threads}
+						<ConversationList
+							{factory_id}
+							threads={activity.threads}
+							{can_start}
+							rooms={activity.status?.rooms}
+							{marks}
+						/>
+					{:else}
+						<p role="status" class="text-muted-foreground">
+							{factory_detail_copy.loading_conversations}
+						</p>
+					{/if}
+				</div>
+				<FactoryRail {factory_id} {marks} status={activity.status} />
+			</div>
+		</Tabs.Content>
+		<Tabs.Content value="metrics" class="grid gap-6">
+			{#key factory_id}
+				<FactoryWork {factory_id} />
+			{/key}
+		</Tabs.Content>
+	</Tabs.Root>
 </div>

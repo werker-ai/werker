@@ -64,6 +64,11 @@ export {
 } from './factories.ts';
 
 export {
+	read_factory_status,
+	read_room_cost,
+} from './team-status.ts';
+
+export {
 	get_run_factory,
 	run_factory_id,
 } from './created-factory.ts';
