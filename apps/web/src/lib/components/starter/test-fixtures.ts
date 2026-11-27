@@ -28,6 +28,7 @@ export const starter: StarterOverview = {
 	conversation_prompt: null,
 	turn_limit: null,
 	listen: true,
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [
 		{
 			...member,
@@ -38,6 +39,7 @@ export const starter: StarterOverview = {
 		{
 			...member,
 			role: 'member',
+			team: 'Team',
 			name: 'Reviewer',
 			responsibilities: 'Check facts',
 		},

@@ -83,3 +83,100 @@ test('before the first status arrives it says it is checking', async () => {
 		.element(page.getByText(/waiting on you/))
 		.not.toBeInTheDocument();
 });
+
+const shape = {
+	teams: [
+		{ id: 'fe', name: 'Frontend' },
+		{ id: 'be', name: 'Backend' },
+	],
+	members: [
+		{
+			agent_id: 'head',
+			name: 'Factory Lead',
+			role: 'lead',
+			team_id: null,
+		},
+		{
+			agent_id: 'fl',
+			name: 'Frontend Lead',
+			role: 'team_lead',
+			team_id: 'fe',
+		},
+		{
+			agent_id: 'sd',
+			name: 'Storefront Developer',
+			role: 'member',
+			team_id: 'fe',
+		},
+		{
+			agent_id: 'bl',
+			name: 'Backend Lead',
+			role: 'team_lead',
+			team_id: 'be',
+		},
+		{
+			agent_id: 'oa',
+			name: 'Orders API Developer',
+			role: 'member',
+			team_id: 'be',
+		},
+	],
+};
+
+const team_marks = member_marks(shape.members, shape.teams);
+
+test('with teams the strip has the factory row, one row per team and the totals', async () => {
+	await render(StatusStrip, {
+		marks: team_marks,
+		shape,
+		status: {
+			...status,
+			turns: [turn('sd', 'running'), turn('bl', 'needs_input')],
+			asks: [],
+		},
+	});
+
+	const strip = page.getByRole('region', { name: 'Team now' });
+	const rows = strip.getByTestId('strip-row');
+
+	const row = (index: number, text: string) =>
+		expect
+			.element(
+				rows.nth(index).getByText(text, { exact: true }).first(),
+			)
+			.toBeVisible();
+
+	await row(0, 'Factory');
+	await row(0, 'Factory Lead');
+	await row(1, 'Frontend');
+	await row(1, 'Frontend Lead');
+	await row(1, 'SD');
+	await expect
+		.element(rows.nth(1).getByText(/^Working 2m/))
+		.toBeVisible();
+	await row(2, 'Backend');
+	await row(2, 'BL');
+	await row(2, 'Waiting for your answer');
+	expect(rows.elements()).toHaveLength(3);
+	await expect.element(strip.getByText('1 working')).toBeVisible();
+	await expect
+		.element(strip.getByText('1 waiting on you'))
+		.toBeVisible();
+	await expect.element(strip.getByText('Today $0.42')).toBeVisible();
+});
+
+test('with one team the strip stays one cell per member', async () => {
+	await render(StatusStrip, {
+		marks,
+		status,
+		shape: {
+			teams: [{ id: 'team', name: 'Team' }],
+			members: [],
+		},
+	});
+
+	await expect
+		.element(page.getByTestId('strip-row'))
+		.not.toBeInTheDocument();
+	await expect.element(page.getByText('UX Designer')).toBeVisible();
+});

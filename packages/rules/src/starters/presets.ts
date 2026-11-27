@@ -1,7 +1,8 @@
-import type {
-	FactoryPreset,
-	FactoryStarterContent,
-	FactoryStarterMember,
+import {
+	factory_default_team_name,
+	type FactoryPreset,
+	type FactoryStarterContent,
+	type FactoryStarterMember,
 } from '@werkerai/domain';
 import type { ProposalOffer } from './proposal.ts';
 
@@ -10,7 +11,7 @@ import type { ProposalOffer } from './proposal.ts';
  * works on: the lead, then the specialist. A preset's defaults are
  * resolved as a new factory resolves them: no model means the first
  * the tenant offers; no tools means none for a lead and every offered
- * tool for a specialist. Room settings are the built-ins.
+ * tool for a specialist. One team; room settings are the built-ins.
  */
 export function presets_content(
 	presets: readonly FactoryPreset[],
@@ -37,6 +38,7 @@ export function presets_content(
 	};
 
 	return {
+		teams: [{ name: factory_default_team_name, purpose: '' }],
 		members: [member('lead'), member('member')],
 		conversation_prompt: null,
 		turn_limit: null,

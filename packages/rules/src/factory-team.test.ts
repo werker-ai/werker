@@ -296,3 +296,206 @@ test('the saved team is trimmed, with responsibilities on one line', () => {
 		'- **Briefing editor** (lead): Plans the week. Reports to you.\n- **Researcher**: Researcher owns its part.',
 	);
 });
+
+const team = (
+	name: string,
+	lead: string,
+	members: string[],
+): NonNullable<TeamDraft['teams']>[number] => ({
+	name,
+	purpose: `${name} does its part.`,
+	lead: member(lead, ['shell']),
+	members: members.map((item) => member(item, ['shell'])),
+});
+
+const teamed = (
+	teams: NonNullable<TeamDraft['teams']>,
+): TeamDraft => ({
+	lead: member('Editor'),
+	specialists: [],
+	teams,
+});
+
+const shell_context: TeamSetupContext = {
+	...context,
+	added_tools: ['shell'],
+};
+
+test('a draft of two teams within the limits has no problems', () => {
+	expect(
+		team_problems(
+			teamed([
+				team('Research', 'Research lead', ['Researcher']),
+				team('Writing', 'Writing lead', ['Writer', 'Checker']),
+			]),
+			shell_context,
+		),
+	).toEqual([]);
+});
+
+test('five teams, or five members in a team, are refused with the limits', () => {
+	const five = ['A', 'B', 'C', 'D', 'E'].map((name) =>
+		team(`Team ${name}`, `${name} lead`, [`${name} member`]),
+	);
+
+	expect(team_problems(teamed(five), shell_context)).toContain(
+		'A factory has at most 4 teams; this has 5. Merge or remove one.',
+	);
+	expect(
+		team_problems(
+			teamed([
+				team('Research', 'Research lead', [
+					'R1',
+					'R2',
+					'R3',
+					'R4',
+					'R5',
+				]),
+				team('Writing', 'Writing lead', ['Writer']),
+			]),
+			shell_context,
+		),
+	).toContain(
+		'Research has 5 members; a team has at most 4 besides its lead. Move one to another team or remove it.',
+	);
+});
+
+test('one team given as teams, or a team without a purpose, is a problem', () => {
+	expect(
+		team_problems(
+			teamed([team('Research', 'Research lead', ['Researcher'])]),
+			shell_context,
+		),
+	).toContain(
+		'Give 2 to 4 teams, or for one team leave teams out and give specialists.',
+	);
+	expect(
+		team_problems(
+			teamed([
+				{ ...team('Research', 'Research lead', []), purpose: ' ' },
+				team('Writing', 'Writing lead', []),
+			]),
+			shell_context,
+		),
+	).toEqual(['Give the team "Research" a purpose of one line.']);
+});
+
+test('a draft with teams keeps every member the factory has', () => {
+	expect(
+		team_problems(
+			teamed([
+				team('Research', 'Research lead', []),
+				team('Writing', 'Writing lead', []),
+			]),
+			{ ...shell_context, min_specialists: 3 },
+		),
+	).toEqual([
+		'Give at least 3 members besides the factory lead in all, as no member is removed; you gave 2.',
+	]);
+});
+
+test('a one-team draft is unchanged by teams', () => {
+	const one = draft([member('Researcher', ['shell'])]);
+
+	expect(team_problems(one, context)).toEqual([]);
+	expect(resolved_team(one, context)).toEqual({
+		lead: member('Editor'),
+		specialists: [member('Researcher', ['shell'])],
+	});
+});
+
+test('a factory with teams now is told when one team cannot hold its members', () => {
+	expect(
+		team_problems(
+			draft(['A', 'B', 'C', 'D', 'E'].map((name) => member(name))),
+			{
+				...context,
+				teams: [
+					{ name: 'Research', purpose: '' },
+					{ name: 'Writing', purpose: '' },
+				],
+				min_specialists: 5,
+				max_specialists: 5,
+			},
+		),
+	).toEqual([
+		'This factory has 5 members besides its lead, more than one team holds (4): keep them in 2 to 4 teams.',
+	]);
+});
+
+test('the context of a factory with teams has them, and each seat its role and team', () => {
+	const built = team_setup_context({
+		factory_name: 'Briefings',
+		brief: 'x',
+		teams: [
+			{ id: 't1', name: 'Research', purpose: 'Finds.' },
+			{ id: 't2', name: 'Writing', purpose: 'Writes.' },
+		],
+		members: [
+			{
+				...context.lead,
+				role: 'lead',
+				allowed_tools: [],
+				team_id: null,
+			},
+			{
+				...member('R'),
+				role: 'team_lead',
+				allowed_tools: [],
+				team_id: 't1',
+			},
+			{
+				...member('W'),
+				role: 'member',
+				allowed_tools: [],
+				team_id: 't2',
+			},
+		],
+		offered: [],
+		preset_tools: null,
+	});
+
+	expect(built?.teams).toEqual([
+		{ name: 'Research', purpose: 'Finds.' },
+		{ name: 'Writing', purpose: 'Writes.' },
+	]);
+	expect(
+		built?.specialists.map(({ name, role, team: of }) => [
+			name,
+			role,
+			of,
+		]),
+	).toEqual([
+		['R', 'team_lead', 'Research'],
+		['W', 'member', 'Writing'],
+	]);
+	expect(built?.min_specialists).toBe(2);
+});
+
+test('a saved draft with teams is trimmed and summed up team by team', () => {
+	const saved = resolved_team(
+		teamed([
+			{
+				...team('  Research ', 'Research lead', []),
+				purpose: ' Finds\n facts. ',
+			},
+			team('Writing', 'Writing lead', ['Writer']),
+		]),
+		shell_context,
+	);
+
+	expect(saved.teams?.[0]).toMatchObject({
+		name: 'Research',
+		purpose: 'Finds facts.',
+	});
+	expect(team_summary(saved)).toBe(
+		[
+			'- **Editor** (factory lead): Editor owns its part.',
+			'- **Research**: Finds facts.',
+			'  - **Research lead** (team lead): Research lead owns its part.',
+			'- **Writing**: Writing does its part.',
+			'  - **Writing lead** (team lead): Writing lead owns its part.',
+			'  - **Writer**: Writer owns its part.',
+		].join('\n'),
+	);
+});

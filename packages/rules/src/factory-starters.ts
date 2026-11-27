@@ -1,9 +1,12 @@
-import type {
-	Factory,
-	FactoryMemberInput,
-	FactoryStarterContent,
-	FactoryStarterMember,
+import {
+	factory_default_team_name,
+	type Factory,
+	type FactoryMemberInput,
+	type FactoryStarterContent,
+	type FactoryStarterMember,
+	type FactoryStarterTeam,
 } from '@werkerai/domain';
+import { team_plan_problems } from './teams/limits.ts';
 
 /**
  * What a starter saves of a factory as it is now: each member's role,
@@ -13,16 +16,32 @@ import type {
 export function starter_content(
 	factory: Factory,
 ): FactoryStarterContent {
-	const members = factory.members.map((member) => ({
-		role: member.role,
-		name: member.name,
-		instructions: member.instructions,
-		responsibilities: member.responsibilities,
-		model_id: member.model_id,
-		allowed_tools: [...member.allowed_tools],
-	}));
+	const team_name = (team_id: string | null) =>
+		factory.teams.find((team) => team.id === team_id)?.name;
+
+	const members = factory.members.map((member) => {
+		const saved: FactoryStarterMember = {
+			role: member.role,
+			name: member.name,
+			instructions: member.instructions,
+			responsibilities: member.responsibilities,
+			model_id: member.model_id,
+			allowed_tools: [...member.allowed_tools],
+		};
+
+		const team = team_name(member.team_id);
+
+		// The factory lead is in no team.
+		if (member.role !== 'lead' && team) saved.team = team;
+
+		return saved;
+	});
 
 	return {
+		teams: factory.teams.map(({ name, purpose }) => ({
+			name,
+			purpose,
+		})),
 		members: [
 			...members.filter((member) => member.role === 'lead'),
 			...members.filter((member) => member.role !== 'lead'),
@@ -33,16 +52,36 @@ export function starter_content(
 	};
 }
 
-/** Why a starter's members cannot make a team; empty when they can. */
+/** A starter's teams: its own, or one team for content saved before teams. */
+export const starter_teams = (content: {
+	readonly teams?: readonly FactoryStarterTeam[] | undefined;
+}): FactoryStarterTeam[] =>
+	content.teams?.length
+		? content.teams.map(({ name, purpose }) => ({ name, purpose }))
+		: [{ name: factory_default_team_name, purpose: '' }];
+
+/** What the starter sentence below already says. */
+const said_by_starter = new Set([
+	'A factory needs exactly one factory lead.',
+	'The team needs at least one member besides the lead.',
+]);
+
+/**
+ * Why a starter's members and teams cannot make a factory; empty when
+ * they can. Without `teams`, one team. The teams' limits are
+ * `team_plan_problems`'s.
+ */
 export function starter_problems(
 	members: readonly FactoryStarterMember[],
+	teams?: readonly FactoryStarterTeam[],
 ): string[] {
 	const problems: string[] = [];
 
-	if (
+	const unled =
 		members.filter((member) => member.role === 'lead').length !== 1 ||
-		members.length < 2
-	)
+		members.length < 2;
+
+	if (unled)
 		problems.push(
 			'A starter needs one lead and at least one member.',
 		);
@@ -59,7 +98,17 @@ export function starter_problems(
 			'Each member of a starter needs a name, instructions and responsibilities.',
 		);
 
-	return problems;
+	const team_problems = team_plan_problems({
+		teams: starter_teams({ teams }),
+		members,
+	});
+
+	return [
+		...problems,
+		...team_problems.filter(
+			(problem) => !(unled && said_by_starter.has(problem)),
+		),
+	];
 }
 
 /** What a tenant offers a new factory when it is created. */
@@ -84,10 +133,23 @@ export type StarterOffer = {
 export function resolve_starter_members(
 	members: readonly FactoryStarterMember[],
 	offer: StarterOffer,
+	/** The starter's teams; a member's team becomes its index in them. */
+	teams: readonly { name: string }[] = [],
 ): FactoryMemberInput[] {
+	const team_index = (member: FactoryStarterMember) =>
+		Math.max(
+			0,
+			teams.findIndex(
+				(team) =>
+					team.name.trim().toLowerCase() ===
+					(member.team ?? '').trim().toLowerCase(),
+			),
+		);
+
 	return members.map((member) => ({
 		agent: { name: member.name, instructions: member.instructions },
 		role: member.role,
+		team: team_index(member),
 		responsibilities: member.responsibilities,
 		model_id:
 			offer.model_id ||

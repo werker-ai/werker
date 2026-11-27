@@ -60,3 +60,23 @@ export async function guard_factory_member_work(
 
 	if (working.rowCount) refuse();
 }
+
+/**
+ * Refuses a change to a factory's teams while it has turns queued,
+ * running or waiting, or is being set up from its brief, as a member
+ * edit is refused. The caller holds the factory's row lock.
+ */
+export async function guard_factory_work(
+	client: Queryable,
+	factory_id: string,
+) {
+	const working = await client.query(
+		`SELECT 1 WHERE EXISTS (
+		   SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
+		   WHERE t.factory_id = $1::uuid AND r.status IN ${active})
+		 OR ${team_setup_under_way('$1::uuid')}`,
+		[factory_id],
+	);
+
+	if (working.rowCount) refuse();
+}

@@ -13,6 +13,7 @@
 	} from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Empty from '@werkerai/ui/empty';
+	import RoomBadge from './conversation-team.svelte';
 
 	let {
 		factory_id,
@@ -20,6 +21,7 @@
 		can_start,
 		rooms = [],
 		marks = new Map(),
+		teams = [],
 	}: {
 		factory_id: string;
 		threads: readonly FactoryThread[];
@@ -27,7 +29,17 @@
 		/** Where each room stands, from the factory's status. */
 		rooms?: readonly FactoryRoomState[];
 		marks?: ReadonlyMap<string, MemberMark>;
+		/** The factory's teams; with two or more each row shows its team. */
+		teams?: readonly { id: string; name: string }[];
 	} = $props();
+
+	const team_name = $derived(
+		new Map(teams.map((team) => [team.id, team.name])),
+	);
+
+	// A room of a team that is gone again is the leads' room.
+	const room_of = (team_id: string | null) =>
+		team_id !== null && team_name.has(team_id) ? team_id : null;
 
 	const state_of = $derived(
 		new Map(rooms.map((room) => [room.thread_id, room])),
@@ -63,8 +75,14 @@
 						class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-lg px-4 py-3 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 						href={`/factories/${factory_id}/threads/${thread.id}`}
 					>
-						<span class="min-w-0 truncate text-sm font-medium">
-							{thread.subject}
+						<span class="flex min-w-0 items-center gap-2">
+							{#if teams.length > 1}
+								{@const team_id = room_of(thread.team_id)}
+								<RoomBadge {teams} {team_id} />
+							{/if}
+							<span class="min-w-0 truncate text-sm font-medium">
+								{thread.subject}
+							</span>
 						</span>
 						<span
 							class="row-span-2 flex flex-col items-end gap-1 text-xs text-muted-foreground"

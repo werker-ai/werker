@@ -54,6 +54,9 @@ says why.
 - thing `factory_member`: An agent in a factory, with a role, a model
   and allowed tools. Why: Creating a factory from a description is not
   designed (docs/ui.md).
+- thing `factory_team`: A team inside a factory: a name, one line of
+  purpose, a lead and its members. Why: Creating a factory from a
+  description is not designed (docs/ui.md).
 - thing `factory_preset`: A tenant’s starting values for a lead or a
   member. Why: Creating a factory from a description is not designed
   (docs/ui.md).

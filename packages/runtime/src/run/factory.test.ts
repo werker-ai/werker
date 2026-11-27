@@ -88,6 +88,7 @@ const starter: FactoryStarter = {
 	conversation_prompt: 'Keep it short.',
 	turn_limit: 6,
 	listen: false,
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [
 		{
 			role: 'lead',
@@ -104,6 +105,7 @@ const starter: FactoryStarter = {
 			responsibilities: 'Drafts.',
 			model_id: 'gone/model',
 			allowed_tools: ['shell', 'classify'],
+			team: 'Team',
 		},
 	],
 };
@@ -149,6 +151,7 @@ test('a picked starter gives the team, its room settings and itself', async () =
 			{
 				agent: { name: 'Editor', instructions: 'Plan it.' },
 				role: 'lead',
+				team: 0,
 				responsibilities: 'Plans.',
 				model_id: 'anthropic/sol',
 				allowed_tools: [],
@@ -156,6 +159,7 @@ test('a picked starter gives the team, its room settings and itself', async () =
 			{
 				agent: { name: 'Writer', instructions: 'Write it.' },
 				role: 'member',
+				team: 0,
 				responsibilities: 'Drafts.',
 				// A model the tenant no longer offers becomes the run's.
 				model_id: 'openai/luna',
@@ -163,6 +167,7 @@ test('a picked starter gives the team, its room settings and itself', async () =
 				allowed_tools: ['shell'],
 			},
 		],
+		teams: [{ name: 'Team', purpose: '' }],
 		settings: {
 			conversation_prompt: 'Keep it short.',
 			turn_limit: 6,
@@ -172,6 +177,42 @@ test('a picked starter gives the team, its room settings and itself', async () =
 		starter: { id: 'starter', name: 'Briefings' },
 	});
 	expect(db_api.list_factory_presets).not.toHaveBeenCalled();
+});
+
+test('a picked starter with teams gives them, and each member its team', async () => {
+	vi.mocked(db_api.get_factory_starter).mockResolvedValue({
+		...starter,
+		teams: [
+			{ name: 'Research', purpose: 'Finds the facts.' },
+			{ name: 'Writing', purpose: 'Writes them up.' },
+		],
+		members: [
+			starter.members[0]!,
+			{ ...starter.members[1]!, role: 'team_lead', team: 'Research' },
+			{ ...starter.members[1]!, name: 'Scribe', team: 'Writing' },
+			{
+				...starter.members[1]!,
+				name: 'Scribe Lead',
+				role: 'team_lead',
+				team: 'Writing',
+			},
+		],
+	});
+
+	const team = await created_team(scope, picked, ['shell']);
+
+	expect(team.teams).toEqual([
+		{ name: 'Research', purpose: 'Finds the facts.' },
+		{ name: 'Writing', purpose: 'Writes them up.' },
+	]);
+	expect(
+		team.members.map(({ role, team: index }) => [role, index]),
+	).toEqual([
+		['lead', 0],
+		['team_lead', 0],
+		['member', 1],
+		['team_lead', 1],
+	]);
 });
 
 test('without a starter, or one deleted since, the starting team', async () => {

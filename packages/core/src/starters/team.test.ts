@@ -77,6 +77,7 @@ const starter: FactoryStarter = {
 	id: id(1),
 	name: 'Docs team',
 	description: '',
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [member('Lead', 'lead'), member('Writer')],
 	conversation_prompt: null,
 	turn_limit: null,
@@ -148,6 +149,7 @@ test('the team is checked against the starter rules before it is saved', async (
 			't',
 			id(1),
 			{
+				teams: starter.teams,
 				members,
 				updated_at: starter.updated_at,
 				reason: 'Added Tester',
@@ -189,6 +191,65 @@ test('the team is checked against the starter rules before it is saved', async (
 	expect(call[5]).toBe(starter.updated_at);
 });
 
+test('a starter’s teams are saved with each member’s team and role', async () => {
+	const teams = [
+		{ name: ' Backend ', purpose: 'APIs.' },
+		{ name: 'Frontend', purpose: '' },
+	];
+
+	const edit = (members: FactoryStarterMember[]) =>
+		edit_starter_team(
+			db,
+			't',
+			id(1),
+			{
+				teams,
+				members,
+				updated_at: starter.updated_at,
+				reason: 'Split in two',
+			},
+			get_models,
+		);
+
+	// With two teams each needs its own lead.
+	await expect(
+		edit([
+			member('Lead', 'lead'),
+			{ ...member('Bea'), team: 'Backend' },
+			{ ...member('Fay'), role: 'team_lead', team: 'Frontend' },
+		]),
+	).rejects.toThrow('Backend needs a lead');
+	expect(
+		db_api.update_factory_starter_content,
+	).not.toHaveBeenCalled();
+
+	await edit([
+		{ ...member('Lead', 'lead'), team: 'Backend' },
+		{ ...member('Bea'), role: 'team_lead', team: 'Backend ' },
+		{ ...member('Fay'), role: 'team_lead', team: 'Frontend' },
+	]);
+
+	const [, , , content] = vi.mocked(
+		db_api.update_factory_starter_content,
+	).mock.calls[0]!;
+
+	expect(content.teams).toEqual([
+		{ name: 'Backend', purpose: 'APIs.' },
+		{ name: 'Frontend', purpose: '' },
+	]);
+	expect(
+		content.members.map(({ name, role, team }) => ({
+			name,
+			role,
+			team,
+		})),
+	).toEqual([
+		{ name: 'Lead', role: 'lead', team: undefined },
+		{ name: 'Bea', role: 'team_lead', team: 'Backend' },
+		{ name: 'Fay', role: 'team_lead', team: 'Frontend' },
+	]);
+});
+
 test('a team written since the page read it is not overwritten', async () => {
 	vi.mocked(db_api.update_factory_starter_content).mockResolvedValue(
 		false,
@@ -200,6 +261,7 @@ test('a team written since the page read it is not overwritten', async () => {
 			't',
 			id(1),
 			{
+				teams: starter.teams,
 				members: starter.members,
 				updated_at: 'earlier',
 				reason: 'Moved Writer',
@@ -217,6 +279,7 @@ const proposal_row = (instructions: string) => ({
 	status: 'proposed' as const,
 	proposal: {
 		content: {
+			teams: [{ name: 'Team', purpose: '' }],
 			members: [
 				{ ...member('Lead', 'lead'), instructions: 'Do it.' },
 				{
@@ -236,6 +299,7 @@ const proposal_row = (instructions: string) => ({
 	requested_by: 'me',
 	created_at: '2026-11-27',
 	base: {
+		teams: [{ name: 'Team', purpose: '' }],
 		members: [
 			{ ...member('Lead', 'lead'), allowed_tools: [] },
 			{ ...member('Specialist'), allowed_tools: ['shell'] },

@@ -3,7 +3,10 @@
 	import { clock } from '#lib/clock.svelte.js';
 	import { format_duration, parse_time } from '#lib/duration.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
-	import type { MemberState } from '#lib/factory/status.js';
+	import {
+		state_dot,
+		type MemberState,
+	} from '#lib/factory/status.js';
 	import { member_state_copy as copy } from '#lib/messaging.js';
 
 	let {
@@ -52,14 +55,7 @@
 >
 	<span
 		aria-hidden="true"
-		class={[
-			'size-2 shrink-0 rounded-full',
-			state.kind === 'working' &&
-				'animate-pulse bg-info motion-reduce:animate-none',
-			state.kind === 'needs_input' && 'bg-warning',
-			state.kind === 'waiting' && 'bg-warning/60',
-			state.kind === 'idle' && 'bg-muted-foreground/50',
-		]}
+		class={['size-2 shrink-0 rounded-full', state_dot[state.kind]]}
 	></span>
 	<span class="min-w-0 truncate" title={line}>{line}</span>
 </span>

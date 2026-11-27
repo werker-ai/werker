@@ -26,6 +26,7 @@ const writer = {
 };
 
 const current: FactoryStarterContent = {
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [lead, writer],
 	conversation_prompt: null,
 	turn_limit: null,
@@ -113,6 +114,7 @@ test('settling drops tools and falls back to the model the member has', () => {
 	const settled = settle_starter_proposal(
 		current,
 		{
+			teams: current.teams,
 			conversation_prompt: '  ',
 			turn_limit: 500,
 			listen: false,
@@ -135,14 +137,16 @@ test('settling drops tools and falls back to the model the member has', () => {
 	);
 
 	expect(settled).toEqual({
+		teams: current.teams,
 		conversation_prompt: null,
 		turn_limit: most_proposed_turns,
 		listen: false,
 		members: [
 			{ ...lead, model_id: 'old/model' },
-			{ ...writer, allowed_tools: ['shell'] },
+			{ ...writer, team: 'Team', allowed_tools: ['shell'] },
 			{
 				...writer,
+				team: 'Team',
 				name: 'Reviewer',
 				model_id: 'a/one',
 				allowed_tools: [],
@@ -165,5 +169,108 @@ test('room settings are bounded', () => {
 		}),
 	).toEqual([
 		'The conversation prompt is longer than 20000 characters.',
+	]);
+});
+
+const backend = (
+	name: string,
+	role: 'team_lead' | 'member',
+	team: string,
+) => ({
+	...writer,
+	name,
+	role,
+	team,
+});
+
+const split: FactoryStarterContent = {
+	...current,
+	teams: [
+		{ name: ' API ', purpose: ' Serves requests. ' },
+		{ name: 'Data', purpose: 'Keeps the data.' },
+	],
+	members: [
+		backend('Schema Designer', 'member', 'data'),
+		lead,
+		backend('API Lead', 'team_lead', 'API'),
+		backend('Data Lead', 'team_lead', 'Data'),
+		backend('Endpoint Writer', 'member', 'API'),
+	],
+};
+
+test('a proposal that splits one team into two has no problems and settles by team', () => {
+	expect(starter_proposal_problems(current, split, offer)).toEqual(
+		[],
+	);
+
+	const settled = settle_starter_proposal(current, split, offer);
+
+	expect(settled.teams).toEqual([
+		{ name: 'API', purpose: 'Serves requests.' },
+		{ name: 'Data', purpose: 'Keeps the data.' },
+	]);
+	expect(
+		settled.members.map((member) => [
+			member.name,
+			member.role,
+			member.team,
+		]),
+	).toEqual([
+		['Editor', 'lead', undefined],
+		['API Lead', 'team_lead', 'API'],
+		['Endpoint Writer', 'member', 'API'],
+		['Data Lead', 'team_lead', 'Data'],
+		['Schema Designer', 'member', 'Data'],
+	]);
+});
+
+test('a proposal with teams is held to the team limits', () => {
+	const problems = starter_proposal_problems(
+		current,
+		{
+			...split,
+			members: [
+				lead,
+				backend('API Lead', 'team_lead', 'API'),
+				backend('Other Lead', 'team_lead', 'API'),
+				...[1, 2, 3, 4, 5].map((index) =>
+					backend(`Writer ${index}`, 'member', 'API'),
+				),
+			],
+		},
+		offer,
+	);
+
+	expect(problems).toContain('API has 2 leads; a team has one.');
+	expect(problems).toContain(
+		'Data needs a lead: make one of its members its lead.',
+	);
+	expect(problems).toContain(
+		'API has 5 members; a team has at most 4 besides its lead. Move one to another team or remove it.',
+	);
+	expect(problems).not.toContain(
+		'Give at most 4 members besides the lead.',
+	);
+});
+
+test('with one team a proposed team lead becomes a member', () => {
+	const settled = settle_starter_proposal(
+		current,
+		{ ...current, members: [lead, { ...writer, role: 'team_lead' }] },
+		offer,
+	);
+
+	expect(settled.members[1]?.role).toBe('member');
+	expect(
+		starter_proposal_problems(
+			current,
+			{
+				...current,
+				members: [lead, { ...writer, role: 'team_lead' }],
+			},
+			offer,
+		),
+	).toEqual([
+		'With one team the factory lead leads it, so Writer cannot be a team lead: make it a member or add a second team.',
 	]);
 });

@@ -252,7 +252,10 @@ export async function apply_starter_change(
 	if (!change) return undefined;
 
 	const [problem] = change.proposal
-		? starter_problems(change.proposal.content.members)
+		? starter_problems(
+				change.proposal.content.members,
+				change.proposal.content.teams,
+			)
 		: [];
 
 	if (problem) throw new TypeError(problem);

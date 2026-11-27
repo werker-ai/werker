@@ -78,6 +78,7 @@ test('settling keeps models, tools and room settings, and takes the text', () =>
 	);
 
 	const settled = settle_preset_proposal(current, {
+		teams: current.teams,
 		members: [
 			{
 				...current.members[1]!,

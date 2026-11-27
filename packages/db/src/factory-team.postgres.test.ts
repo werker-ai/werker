@@ -127,7 +127,8 @@ integration(
 
 			const members = async () =>
 				(await get_factory(db, tenant, factory_id))!.members.map(
-					({ id: _id, agent_id: _agent, ...rest }) => rest,
+					({ id: _id, agent_id: _agent, team_id: _team, ...rest }) =>
+						rest,
 				);
 
 			const preset_team = await members();
@@ -441,6 +442,264 @@ integration(
 			await owner.end();
 			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
 			await server.end();
+		}
+	},
+	30_000,
+);
+
+/** A fresh database with the schema, a tenant and a connection. */
+async function fresh_database() {
+	const name = `factory_teams_${randomUUID().replaceAll('-', '')}`;
+
+	const server = new pg.Pool({
+		connectionString: database_url(local_owner_url(port), 'postgres'),
+	});
+
+	await server.query(`CREATE DATABASE "${name}"`);
+
+	const owner = new pg.Pool({
+		connectionString: database_url(local_owner_url(port), name),
+	});
+
+	const db = create_db(database_url(local_app_url(port), name));
+
+	await owner.query(schema);
+
+	const tenant = randomUUID();
+
+	await owner.query(
+		`INSERT INTO auth.organization (id, name, slug, "createdAt")
+		 VALUES ($1::uuid, 'One', $1::text, now())`,
+		[tenant],
+	);
+
+	const connection = (
+		await owner.query<{ id: string }>(
+			"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'test') RETURNING id",
+			[tenant],
+		)
+	).rows[0]!.id;
+
+	return {
+		db,
+		owner,
+		tenant,
+		connection,
+		close: async () => {
+			await db.close();
+			await owner.end();
+			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+			await server.end();
+		},
+	};
+}
+
+integration(
+	'a team setup writes teams: renamed, added, members moved and led, and folded back into one',
+	async () => {
+		const { db, tenant, connection, close } = await fresh_database();
+
+		try {
+			const factory_id = await insert_factory(db, tenant, {
+				name: 'Product',
+				description: 'Build and document a product.',
+				members: [
+					{
+						agent: { name: 'Factory lead', instructions: 'Lead.' },
+						role: 'lead',
+						responsibilities: 'Coordinate.',
+						model_id: 'big',
+						allowed_tools: [],
+					},
+					...['First', 'Second'].map((name) => ({
+						agent: { name, instructions: 'Work.' },
+						role: 'member' as const,
+						responsibilities: 'Do the work.',
+						model_id: 'small',
+						allowed_tools: ['shell'],
+					})),
+				],
+			});
+
+			const setup = async () => {
+				const queued = await queue_team_setup(db, tenant, {
+					factory_id,
+					connection_id: connection,
+					model_id: 'big',
+				});
+
+				const claimed = (await claim_next_run(db, '1 minute'))!;
+
+				expect(claimed.run_id).toBe(queued!.run_id);
+
+				return claimed;
+			};
+
+			const finish = (run: {
+				run_id: string;
+				run_attempts: number;
+			}) =>
+				finish_run(
+					db,
+					tenant,
+					run.run_id,
+					{ status: 'done', result: 'Team written.', error: null },
+					run.run_attempts,
+				);
+
+			const shape = async () => {
+				const factory = (await get_factory(db, tenant, factory_id))!;
+
+				return {
+					teams: factory.teams.map(({ name, purpose }) => [
+						name,
+						purpose,
+					]),
+					members: factory.members.map((item) => [
+						item.name,
+						item.role,
+						factory.teams.find((team) => team.id === item.team_id)
+							?.name ?? null,
+					]),
+				};
+			};
+
+			const first_room = (await insert_factory_thread(
+				db,
+				tenant,
+				factory_id,
+				'Plan',
+			))!;
+
+			const split = await setup();
+
+			const into_teams = {
+				lead: member('Head'),
+				specialists: [],
+				teams: [
+					{
+						name: 'Build',
+						purpose: 'Builds it.',
+						lead: member('Build lead', ['shell']),
+						members: [member('Builder', ['shell'])],
+					},
+					{
+						name: 'Docs',
+						purpose: 'Documents it.',
+						lead: member('Docs lead', ['shell']),
+						members: [member('Writer')],
+					},
+				],
+			};
+
+			expect(
+				await apply_team_setup(
+					db,
+					tenant,
+					split.run_id,
+					split.run_attempts,
+					into_teams,
+				),
+			).toBe(true);
+
+			// The members it had take the first places; the rest are added.
+			expect(await shape()).toEqual({
+				teams: [
+					['Build', 'Builds it.'],
+					['Docs', 'Documents it.'],
+				],
+				members: [
+					['Head', 'lead', null],
+					['Build lead', 'team_lead', 'Build'],
+					['Builder', 'member', 'Build'],
+					['Docs lead', 'team_lead', 'Docs'],
+					['Writer', 'member', 'Docs'],
+				],
+			});
+
+			const source = (await load_team_setup(
+				db,
+				tenant,
+				split.run_id,
+			))!;
+
+			expect(source.teams.map((team) => team.name)).toEqual([
+				'Build',
+				'Docs',
+			]);
+			expect(source.members.map((item) => item.role)).toEqual([
+				'lead',
+				'team_lead',
+				'member',
+				'team_lead',
+				'member',
+			]);
+
+			// The room of the one team is now the renamed first team's.
+			const docs = (await get_factory(db, tenant, factory_id))!
+				.teams[1]!;
+
+			const docs_room = (await insert_factory_thread(
+				db,
+				tenant,
+				factory_id,
+				'Docs plan',
+				docs.id,
+			))!;
+
+			await finish(split);
+
+			// Shaped again as one team: the first team stays, the team
+			// leads become members, and the removed team's room the leads'.
+			const fold = await setup();
+
+			expect(
+				await apply_team_setup(
+					db,
+					tenant,
+					fold.run_id,
+					fold.run_attempts,
+					{
+						lead: member('Head'),
+						specialists: ['A', 'B', 'C', 'D'].map((name) =>
+							member(name),
+						),
+					},
+				),
+			).toBe(true);
+
+			const folded = await shape();
+
+			// Members of one team are in the order they joined (by ID).
+			expect(folded.teams).toEqual([['Build', 'Builds it.']]);
+			expect(folded.members[0]).toEqual(['Head', 'lead', null]);
+			expect(
+				folded.members
+					.slice(1)
+					.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+			).toEqual([
+				['A', 'member', 'Build'],
+				['B', 'member', 'Build'],
+				['C', 'member', 'Build'],
+				['D', 'member', 'Build'],
+			]);
+
+			const rooms = await db.with_tenant(tenant, (client) =>
+				client.query<{ id: string; team_id: string | null }>(
+					'SELECT id, team_id FROM factory_threads WHERE factory_id = $1',
+					[factory_id],
+				),
+			);
+
+			const team_of_room = (id: string) =>
+				rooms.rows.find((row) => row.id === id)?.team_id;
+
+			expect(team_of_room(first_room)).toBe(
+				(await get_factory(db, tenant, factory_id))!.teams[0]!.id,
+			);
+			expect(team_of_room(docs_room)).toBeNull();
+		} finally {
+			await close();
 		}
 	},
 	30_000,

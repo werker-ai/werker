@@ -89,3 +89,39 @@ test('the images a member’s sandbox can start from are listed with how to pick
 test('a team is told of no images where there are no sandboxes', () => {
 	expect(team_instructions(context)).not.toContain('sandbox_image');
 });
+
+test('the brief says when to split into teams, with the limits', () => {
+	const brief = team_instructions(context);
+
+	expect(brief).toContain(
+		'Small work keeps one team: give specialists and no teams.',
+	);
+	expect(brief).toContain('give instead from 2 to 4 teams');
+	expect(brief).toContain(
+		'members: at most 4 members besides its lead.',
+	);
+	expect(brief).toContain('at most 40 characters');
+	expect(brief).not.toContain('The factory has these teams now');
+});
+
+test('a factory with teams now is told them, and each member its team', () => {
+	const brief = team_instructions({
+		...context,
+		teams: [
+			{ name: 'Research', purpose: 'Finds.' },
+			{ name: 'Writing', purpose: 'Writes.' },
+		],
+		specialists: [
+			{
+				...context.specialists[0]!,
+				role: 'team_lead',
+				team: 'Research',
+			},
+		],
+	});
+
+	expect(brief).toContain(
+		'every member stays: [{"name":"Research","purpose":"Finds."},{"name":"Writing","purpose":"Writes."}]',
+	);
+	expect(brief).toContain('"now":"team_lead","team":"Research"');
+});

@@ -266,16 +266,27 @@ export async function apply_preset_change(
 			JSON.stringify(content.members[index]),
 	);
 
-	for (const member of changed)
-		await upsert_factory_preset(db, tenant_id, member.role, member, {
-			source: by?.source ?? 'system',
-			actor_user_id: by?.actor_user_id ?? null,
-			actor_label: by?.actor_label ?? null,
-			reason: decided.request,
-			run_id: decided.run_id,
-		});
+	// Presets are for the factory lead and a member; a team lead is made
+	// from the lead's preset.
+	const role_of = (member: (typeof changed)[number]) =>
+		member.role === 'member' ? 'member' : 'lead';
 
-	return { roles: changed.map((member) => member.role) };
+	for (const member of changed)
+		await upsert_factory_preset(
+			db,
+			tenant_id,
+			role_of(member),
+			member,
+			{
+				source: by?.source ?? 'system',
+				actor_user_id: by?.actor_user_id ?? null,
+				actor_label: by?.actor_label ?? null,
+				reason: decided.request,
+				run_id: decided.run_id,
+			},
+		);
+
+	return { roles: changed.map(role_of) };
 }
 
 /** Discards a waiting presets proposal; nothing is written. */

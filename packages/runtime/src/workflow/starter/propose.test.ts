@@ -35,6 +35,7 @@ const context: StarterChangeContext = {
 	starter_description: 'Weekly competitor briefings.',
 	request: 'Add a fact checker.',
 	content: {
+		teams: [{ name: 'Team', purpose: '' }],
 		members: [member('lead', 'Editor'), member('member', 'Writer')],
 		conversation_prompt: null,
 		turn_limit: null,
@@ -160,4 +161,76 @@ test('a run that changes no starter refuses the tool', async () => {
 			BACKGROUND_CONTEXT,
 		),
 	).rejects.toThrow('This run does not change a starter.');
+});
+
+test('a proposal with teams is saved with them; one without keeps the first team', async () => {
+	const starter = fake_starter();
+	const tool = propose_starter_change_tool(starter);
+
+	const teams = [
+		{ name: 'Research', purpose: 'Finds the facts.' },
+		{ name: 'Writing', purpose: 'Writes them up.' },
+	];
+
+	const split = [
+		member('lead', 'Editor'),
+		{ ...member('team_lead', 'Research lead'), team: 'Research' },
+		{ ...member('member', 'Writer'), team: 'Research' },
+		{ ...member('team_lead', 'Writing lead'), team: 'Writing' },
+	];
+
+	await tool.execute(
+		{ ...args(split), teams },
+		api,
+		BACKGROUND_CONTEXT,
+	);
+	expect(starter.save).toHaveBeenLastCalledWith({
+		content: { ...context.content, teams, members: split },
+		summary: 'Added a fact checker who reviews drafts.',
+	});
+
+	starter.context.mockResolvedValue({
+		...context,
+		content: {
+			...context.content,
+			teams: [{ name: 'Briefing', purpose: 'Weekly.' }],
+		},
+	});
+	await tool.execute(args(added), api, BACKGROUND_CONTEXT);
+	expect(starter.save).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			content: expect.objectContaining({
+				teams: [{ name: 'Briefing', purpose: 'Weekly.' }],
+			}),
+		}),
+	);
+});
+
+test('a proposal with five members in a team is refused with the limit', async () => {
+	const starter = fake_starter();
+
+	const crowded = [
+		member('lead', 'Editor'),
+		{ ...member('team_lead', 'Research lead'), team: 'Research' },
+		...['A', 'B', 'C', 'D', 'E'].map((name) => ({
+			...member('member', name),
+			team: 'Research',
+		})),
+		{ ...member('team_lead', 'Writing lead'), team: 'Writing' },
+	];
+
+	await expect(
+		propose_starter_change_tool(starter).execute(
+			{
+				...args(crowded),
+				teams: [
+					{ name: 'Research', purpose: 'Finds.' },
+					{ name: 'Writing', purpose: 'Writes.' },
+				],
+			},
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('a team has at most 4 besides its lead');
+	expect(starter.save).not.toHaveBeenCalled();
 });

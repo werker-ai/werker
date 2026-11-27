@@ -24,6 +24,10 @@ import {
 	list_tenant_models,
 	preview_starter_copy,
 } from '@werkerai/core';
+import {
+	factory_max_team_members,
+	factory_max_teams,
+} from '@werkerai/domain';
 import * as v from 'valibot';
 
 const id = v.pipe(v.string(), v.minLength(1));
@@ -290,8 +294,14 @@ export const delete_factory_starter = command(
 	},
 );
 
+/** The most agents a factory has: its lead and full teams. */
+const most_members =
+	1 + factory_max_teams * (1 + factory_max_team_members);
+
 const member_schema = v.object({
-	role: v.picklist(['lead', 'member']),
+	role: v.picklist(['lead', 'team_lead', 'member']),
+	/** The member's team by name; absent for the factory lead. */
+	team: v.optional(v.pipe(v.string(), v.maxLength(200))),
 	name: v.string(),
 	instructions: v.string(),
 	responsibilities: v.string(),
@@ -328,8 +338,9 @@ export const create_starter = command(
 );
 
 /**
- * Replaces who is in a starter's team: a member added, removed or
- * moved, or a new lead. Refused over a starter written since the page
+ * Replaces a starter's teams and who is in them: a team or member
+ * added, removed, renamed or moved, or a new lead. A member's `team` is
+ * a team's name. Refused over a starter written since the page
  * read it (`updated_at`).
  */
 export const edit_starter_team = command(
@@ -337,7 +348,20 @@ export const edit_starter_team = command(
 		starter_id: id,
 		updated_at: id,
 		reason: v.pipe(v.string(), v.maxLength(200)),
-		members: v.pipe(v.array(member_schema), v.maxLength(20)),
+		teams: v.pipe(
+			v.array(
+				v.object({
+					name: v.pipe(v.string(), v.maxLength(200)),
+					purpose: v.pipe(v.string(), v.maxLength(1000)),
+				}),
+			),
+			v.minLength(1),
+			v.maxLength(factory_max_teams),
+		),
+		members: v.pipe(
+			v.array(member_schema),
+			v.maxLength(most_members),
+		),
 	}),
 	async ({ starter_id, ...input }) => {
 		const { tenant_id } = membership_for('update:agent');

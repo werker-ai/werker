@@ -137,3 +137,29 @@ test('a member message without its turn shows when it addresses nobody', () => {
 
 	expect(shape(room_feed(messages, []))).toEqual(['note']);
 });
+
+test('messages between leads of different teams fold like any between members', () => {
+	const messages = [
+		message('task', null, ['fe-lead']),
+		message('fe-ack', 'fe-lead', [], 'r-fe'),
+		message('ask-be', 'fe-lead', ['be-lead'], 'r-fe'),
+		message('be-answer', 'be-lead', [], 'r-be'),
+		message('ask-factory', 'be-lead', ['factory-lead'], 'r-be'),
+		message('factory-reply', 'factory-lead', ['be-lead'], 'r-head'),
+		message('fe-report', 'fe-lead', [], 'r-fe-2'),
+	];
+
+	const turns = [
+		turn('r-fe', 'task'),
+		turn('r-be', 'ask-be'),
+		turn('r-head', 'ask-factory'),
+		turn('r-fe-2', 'be-answer', 'r-fe'),
+	];
+
+	expect(shape(room_feed(messages, turns))).toEqual([
+		'task',
+		'fe-ack',
+		['ask-be', 'be-answer', 'ask-factory', 'factory-reply'],
+		'fe-report',
+	]);
+});

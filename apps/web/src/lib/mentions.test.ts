@@ -61,3 +61,58 @@ test('new mentions are added in team order; removed ones stay addressed', () => 
 		'l',
 	]);
 });
+
+test('with a team room scope, @backend goes to its lead, @all to the room and @factory to the factory lead', async () => {
+	const { room_mentions } = await import('./factory/teams.ts');
+
+	const shape = {
+		teams: [
+			{ id: 'fe', name: 'Frontend' },
+			{ id: 'be', name: 'Backend' },
+		],
+		members: [
+			{
+				agent_id: 'h',
+				name: 'Factory Lead',
+				role: 'lead',
+				team_id: null,
+			},
+			{
+				agent_id: 'f',
+				name: 'Frontend Lead',
+				role: 'team_lead',
+				team_id: 'fe',
+			},
+			{ agent_id: 'd', name: 'Dev', role: 'member', team_id: 'fe' },
+			{
+				agent_id: 'b',
+				name: 'Backend Lead',
+				role: 'team_lead',
+				team_id: 'be',
+			},
+		],
+	};
+
+	const people = shape.members.map((member) => ({
+		id: member.agent_id,
+		name: member.name,
+		role: member.role,
+	}));
+
+	const scope = room_mentions(shape, 'fe');
+
+	expect(mentioned_members('ask @backend', people, scope)).toEqual([
+		'b',
+	]);
+	expect(mentioned_members('@all go', people, scope)).toEqual([
+		'f',
+		'd',
+	]);
+	expect(mentioned_members('@lead?', people, scope)).toEqual(['f']);
+	expect(mentioned_members('@factory fyi', people, scope)).toEqual([
+		'h',
+	]);
+	expect(
+		mentioned_members('@all', people, room_mentions(shape, null)),
+	).toEqual(['h', 'f', 'b']);
+});

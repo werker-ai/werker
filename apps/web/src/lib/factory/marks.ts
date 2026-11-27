@@ -1,9 +1,12 @@
 /**
  * Each member's colour and two-letter mark, the same on the factory
- * page, in its rooms and in the recipient control. Colours are the
- * theme's chart tokens (`packages/ui/src/theme.css`), given by member
- * order: the lead first, then the specialists as the factory lists
- * them, round again after five.
+ * page, in its rooms, in the recipient control and on the team board.
+ * Colours are the theme's chart tokens (`packages/ui/src/theme.css`).
+ * With two or more teams a member takes its team's colour (the teams
+ * in order, round again after five) and the factory lead the primary
+ * colour; members of one team are told apart by their marks. With one
+ * team, as before teams, by member order: the lead first, then the
+ * specialists as the factory lists them.
  */
 
 /** The classes of one chart colour, written out so Tailwind finds them. */
@@ -35,7 +38,28 @@ export const tones = [
 	},
 ] as const;
 
-export type Tone = (typeof tones)[number];
+/** The factory lead's colour when there are teams. */
+export const lead_tone = {
+	mark: 'bg-primary text-primary-foreground',
+	text: 'text-primary',
+	bubble: 'bg-primary/8',
+} as const;
+
+export type Tone = (typeof tones)[number] | typeof lead_tone;
+
+/** The colour of the team at `position` in the factory's order. */
+export const team_tone = (position: number): Tone =>
+	tones[Math.max(0, position) % tones.length]!;
+
+/** A room's colour: its team's, or the factory lead's for the leads' room. */
+export function room_tone(
+	teams: readonly { id: string }[],
+	team_id: string | null,
+): Tone {
+	if (team_id === null) return lead_tone;
+
+	return team_tone(teams.findIndex((team) => team.id === team_id));
+}
 
 export type MemberMark = {
 	agent_id: string;
@@ -44,6 +68,21 @@ export type MemberMark = {
 	mark: string;
 	tone: Tone;
 };
+
+/** A member's colour: by team when there are teams, else by place. */
+function tone_of(
+	member: { role?: string; team_id?: string | null },
+	index: number,
+	teams: readonly { id: string }[],
+): Tone {
+	if (teams.length < 2) return tones[index % tones.length]!;
+
+	if (member.role === 'lead') return lead_tone;
+
+	return team_tone(
+		teams.findIndex((team) => team.id === member.team_id),
+	);
+}
 
 const words_of = (name: string) =>
 	name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -75,7 +114,14 @@ function candidates(name: string) {
  * one; when a name has none left it is its first letter and a number.
  */
 export function member_marks(
-	members: readonly { agent_id: string; name: string }[],
+	members: readonly {
+		agent_id: string;
+		name: string;
+		role?: string;
+		team_id?: string | null;
+	}[],
+	/** The factory's teams in order; with two or more, colour by team. */
+	teams: readonly { id: string }[] = [],
 ) {
 	const taken = new Set<string>();
 	const marks = new Map<string, MemberMark>();
@@ -94,7 +140,7 @@ export function member_marks(
 			agent_id: member.agent_id,
 			name: member.name,
 			mark,
-			tone: tones[index % tones.length]!,
+			tone: tone_of(member, index, teams),
 		});
 	});
 

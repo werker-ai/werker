@@ -12,7 +12,7 @@ import {
 const starter_entity = (id: string) =>
 	({ type: 'factory_starter', id }) as const;
 
-const columns = `id, name, description, members, conversation_prompt,
+const columns = `id, name, description, teams, members, conversation_prompt,
 	turn_limit, listen, updated_at::text`;
 
 /** A tenant's starters, by name. */
@@ -63,8 +63,8 @@ export function insert_factory_starter(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factory_starters (tenant_id, name, description, members, conversation_prompt, turn_limit, listen)
-			 VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7) RETURNING id`,
+			`INSERT INTO factory_starters (tenant_id, name, description, members, conversation_prompt, turn_limit, listen, teams)
+			 VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8::jsonb) RETURNING id`,
 			[
 				tenant_id,
 				input.name,
@@ -73,6 +73,7 @@ export function insert_factory_starter(
 				input.content.conversation_prompt,
 				input.content.turn_limit,
 				input.content.listen,
+				JSON.stringify(input.content.teams),
 			],
 		);
 
@@ -116,7 +117,7 @@ export function update_factory_starter_content(
 
 		const result = await client.query(
 			`UPDATE factory_starters SET members = $3::jsonb, conversation_prompt = $4,
-			 turn_limit = $5, listen = $6, updated_at = clock_timestamp()
+			 turn_limit = $5, listen = $6, teams = $8::jsonb, updated_at = clock_timestamp()
 			 WHERE tenant_id = $1 AND id = $2
 			 AND ($7::timestamptz IS NULL OR updated_at = $7::timestamptz)`,
 			[
@@ -127,6 +128,7 @@ export function update_factory_starter_content(
 				content.turn_limit,
 				content.listen,
 				if_updated_at ?? null,
+				JSON.stringify(content.teams),
 			],
 		);
 

@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
-import { member_marks, tones } from './marks.ts';
+import {
+	lead_tone,
+	member_marks,
+	room_tone,
+	team_tone,
+	tones,
+} from './marks.ts';
 
 const member = (agent_id: string, name: string) => ({
 	agent_id,
@@ -54,4 +60,58 @@ test('a one-word name takes its first two letters, or a number when those are ta
 
 	expect(marks.get('a')?.mark).toBe('RE');
 	expect(marks.get('b')?.mark).toBe('R2');
+});
+
+test('with two teams a member takes its team colour and the factory lead the primary', () => {
+	const teams = [{ id: 'fe' }, { id: 'be' }];
+
+	const marks = member_marks(
+		[
+			{
+				agent_id: 'h',
+				name: 'Factory Lead',
+				role: 'lead',
+				team_id: null,
+			},
+			{
+				agent_id: 'f',
+				name: 'Frontend Lead',
+				role: 'team_lead',
+				team_id: 'fe',
+			},
+			{
+				agent_id: 'd',
+				name: 'Storefront Dev',
+				role: 'member',
+				team_id: 'fe',
+			},
+			{
+				agent_id: 'b',
+				name: 'Backend Lead',
+				role: 'team_lead',
+				team_id: 'be',
+			},
+		],
+		teams,
+	);
+
+	expect(marks.get('h')?.tone).toBe(lead_tone);
+	expect(marks.get('f')?.tone).toBe(team_tone(0));
+	expect(marks.get('d')?.tone).toBe(team_tone(0));
+	expect(marks.get('b')?.tone).toBe(team_tone(1));
+	expect(room_tone(teams, 'be')).toBe(tones[1]);
+	expect(room_tone(teams, null)).toBe(lead_tone);
+});
+
+test('with one team the colours stay by member order', () => {
+	const marks = member_marks(
+		[
+			{ agent_id: 'h', name: 'Lead', role: 'lead', team_id: null },
+			{ agent_id: 'a', name: 'One', role: 'member', team_id: 't' },
+		],
+		[{ id: 't' }],
+	);
+
+	expect(marks.get('h')?.tone).toBe(tones[0]);
+	expect(marks.get('a')?.tone).toBe(tones[1]);
 });

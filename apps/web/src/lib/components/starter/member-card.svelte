@@ -12,10 +12,12 @@
 		mark,
 		models,
 		badge,
+		role_label,
+		handle,
 		actions,
 	}: {
 		member: {
-			role: 'lead' | 'member';
+			role: 'lead' | 'team_lead' | 'member';
 			name: string;
 			responsibilities: string;
 			model_id: string;
@@ -25,6 +27,10 @@
 		models: readonly RunModel[];
 		/** Beside the role, such as Built-in or Edited for a preset. */
 		badge?: string;
+		/** Instead of Lead or Specialist, such as Head on a team board. */
+		role_label?: string;
+		/** Before the mark: a team board's drag handle. */
+		handle?: Snippet;
 		actions?: Snippet;
 	} = $props();
 
@@ -41,11 +47,16 @@
 	]}
 >
 	<div class="flex min-w-0 items-center gap-2">
+		{@render handle?.()}
 		<MemberMark member={mark} />
-		<h3 class="min-w-0 truncate font-medium">{member.name}</h3>
-		<Badge variant="secondary" class="shrink-0">
-			{member.role === 'lead' ? copy.lead : copy.member}
-		</Badge>
+		<h3 class="min-w-12 truncate font-medium">{member.name}</h3>
+		<!-- An empty label leaves the role to where the card is: a team column. -->
+		{#if role_label !== ''}
+			<Badge variant="secondary" class="shrink-0">
+				{role_label ??
+					(member.role === 'member' ? copy.member : copy.lead)}
+			</Badge>
+		{/if}
 		{#if badge}
 			<Badge variant="outline" class="shrink-0">{badge}</Badge>
 		{/if}

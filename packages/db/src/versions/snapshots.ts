@@ -30,16 +30,26 @@ const snapshot_sql = {
 				'instructions', s.instructions) ORDER BY s.position)
 			FROM workflow_steps s WHERE s.workflow_id = w.id), '[]'::jsonb)) AS snapshot
 	 FROM workflows w WHERE w.id = $1::uuid`,
+	// Teams by name, in order; each member's team by name (none for the
+	// factory lead). Members in the factory's order: the lead, then each
+	// team's lead and members.
 	factory: `SELECT jsonb_build_object(
 		'name', f.name, 'description', f.description,
 		'conversation_prompt', f.conversation_prompt,
 		'turn_limit', f.turn_limit, 'listen', f.listen,
+		'teams', coalesce((
+			SELECT jsonb_agg(jsonb_build_object('name', t.name, 'purpose', t.purpose)
+				ORDER BY t.position, t.id)
+			FROM factory_teams t WHERE t.factory_id = f.id), '[]'::jsonb),
 		'members', coalesce((
 			SELECT jsonb_agg(jsonb_build_object(
 				'agent_id', m.agent_id, 'name', a.name,
 				'instructions', a.instructions, ${member_settings})
-				ORDER BY m.role, m.id)
+				|| CASE WHEN m.role <> 'lead' AND t.name IS NOT NULL
+				        THEN jsonb_build_object('team', t.name) ELSE '{}'::jsonb END
+				ORDER BY m.role <> 'lead', t.position, m.role <> 'team_lead', m.id)
 			FROM factory_members m JOIN agents a ON a.id = m.agent_id
+			LEFT JOIN factory_teams t ON t.id = m.team_id
 			WHERE m.factory_id = f.id), '[]'::jsonb)) AS snapshot
 	 FROM factories f WHERE f.id = $1::uuid`,
 	factory_preset: `SELECT jsonb_build_object(
@@ -52,7 +62,7 @@ const snapshot_sql = {
 		'name', s.name, 'description', s.description,
 		'conversation_prompt', s.conversation_prompt,
 		'turn_limit', s.turn_limit, 'listen', s.listen,
-		'members', s.members) AS snapshot
+		'teams', s.teams, 'members', s.members) AS snapshot
 	 FROM factory_starters s WHERE s.id = $1::uuid`,
 } as const satisfies Record<VersionedType, string>;
 

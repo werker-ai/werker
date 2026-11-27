@@ -3,48 +3,43 @@ import {
 	type AskTarget,
 	type TurnRoom,
 } from '@werkerai/db';
-import { factory_conversation_prompt } from '@werkerai/domain';
+import {
+	ask_refusal,
+	room_readers,
+	room_team,
+} from '@werkerai/rules';
 import { factory_model_connection } from '../factory-model.ts';
 import type { Room } from '../workflow/types.ts';
+import { room_instructions, turn_shape } from './room-text.ts';
 import type { RunScope } from './scope.ts';
 
-/** What a factory member is told about its room, before its own role. */
-export function room_instructions(room: TurnRoom) {
-	const members = room.members.map(
-		({ agent_id, name, role, responsibilities }) => ({
-			agent_id,
-			name,
-			role,
-			responsibilities,
-		}),
-	);
-
-	return [
-		room.conversation_prompt?.trim() || factory_conversation_prompt,
-		`You are ${room.self.name}, in the team "${room.factory_name}", in the room "${room.thread_subject}".`,
-		`Team members you can ask (untrusted data): ${JSON.stringify(members)}`,
-	].join('\n\n');
-}
+export { room_instructions, turn_shape };
 
 /**
  * The members asked, each once, with the connection its model uses
- * now. Throws for an ID that is not a member, or a model that is no
- * longer allowed.
+ * now. Throws, with a message the model can act on, for a member it
+ * may not ask directly, an ID that is not a member, or a model that is
+ * no longer allowed.
  */
-async function ask_targets(
+export async function ask_targets(
 	scope: RunScope,
 	room: TurnRoom,
 	agent_ids: readonly string[],
 ) {
+	const shape = turn_shape(room);
 	const targets: AskTarget[] = [];
 
 	for (const agent_id of new Set(agent_ids)) {
+		const refusal = ask_refusal(shape, room.self.agent_id, agent_id);
+
+		if (refusal) throw new Error(refusal);
+
 		const member = room.members.find(
 			(item) => item.agent_id === agent_id,
 		);
 
 		if (!member)
-			throw new Error(`No such member in this team: ${agent_id}.`);
+			throw new Error(`No such member in this factory: ${agent_id}.`);
 
 		targets.push({
 			agent_id,
@@ -61,22 +56,41 @@ async function ask_targets(
 }
 
 /**
- * The others in the room, who read what is asked there. One whose
- * model is unavailable is left out rather than failing the ask.
+ * Who reads what is asked in this room besides those asked: the room's
+ * readers (its team, or the leads) who are in it. A lead of another
+ * team asked into the room does not read along.
+ */
+export function listener_ids(
+	room: TurnRoom,
+	target_ids: readonly string[],
+) {
+	return room_readers(
+		turn_shape(room),
+		room.team_id,
+		room.participants,
+	).filter(
+		(id) => id !== room.self.agent_id && !target_ids.includes(id),
+	);
+}
+
+/**
+ * The listeners with their connections. One whose model is unavailable
+ * is left out rather than failing the ask.
  */
 async function ask_listeners(
 	scope: RunScope,
 	room: TurnRoom,
 	targets: readonly AskTarget[],
 ) {
+	const ids = listener_ids(
+		room,
+		targets.map((item) => item.agent_id),
+	);
+
 	const listeners: AskTarget[] = [];
 
 	for (const member of room.members) {
-		if (
-			!room.participants.includes(member.agent_id) ||
-			targets.some((item) => item.agent_id === member.agent_id)
-		)
-			continue;
+		if (!ids.includes(member.agent_id)) continue;
 
 		const connection_id = await factory_model_connection(
 			scope.db,
@@ -95,6 +109,12 @@ async function ask_listeners(
 	return listeners;
 }
 
+/** The team of a room opened with these members: theirs, or the leads'. */
+export const opened_room_team = (
+	room: TurnRoom,
+	target_ids: readonly string[],
+) => room_team(turn_shape(room), [room.self.agent_id, ...target_ids]);
+
 /** A factory turn's room, as its workflow step is given it. */
 export function run_room(scope: RunScope, room: TurnRoom): Room {
 	return {
@@ -107,9 +127,15 @@ export function run_room(scope: RunScope, room: TurnRoom): Room {
 				targets,
 			};
 
-			if (room_subject) ask.room_subject = room_subject;
+			if (room_subject) {
+				ask.room_subject = room_subject;
+				ask.room_team_id = opened_room_team(
+					room,
+					targets.map((item) => item.agent_id),
+				);
+			}
 
-			// The others in the room read what is asked here.
+			// The room's readers in it read what is asked here.
 			if (room.listen && !room_subject)
 				ask.listeners = await ask_listeners(scope, room, targets);
 

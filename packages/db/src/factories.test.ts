@@ -53,6 +53,8 @@ function fake_db(responses: unknown[]) {
 test('presets create independent agents for each factory member', async () => {
 	const { db, query } = fake_db([
 		{ rows: [{ id: 'factory' }] },
+		// Its one team.
+		{ rows: [{ id: 'team' }] },
 		{ rows: [{ id: 'lead' }] },
 		{ rows: [] },
 		{ rows: [{ id: 'member' }] },
@@ -82,8 +84,11 @@ test('presets create independent agents for each factory member', async () => {
 			],
 		}),
 	).resolves.toBe('factory');
-	expect(query.mock.calls[2]?.[1]?.[2]).toBe('lead');
-	expect(query.mock.calls[4]?.[1]?.[2]).toBe('member');
+	expect(query.mock.calls[3]?.[1]?.[2]).toBe('lead');
+	expect(query.mock.calls[5]?.[1]?.[2]).toBe('member');
+	// The lead is in no team; the member in the one team.
+	expect(query.mock.calls[3]?.[1]?.[7]).toBeNull();
+	expect(query.mock.calls[5]?.[1]?.[7]).toBe('team');
 });
 
 test('member configuration is scoped by tenant and factory', async () => {

@@ -7,6 +7,9 @@ import {
 } from '@earendil-works/pi-schema';
 import type { TeamDraft, TeamMemberDraft } from '@werkerai/domain';
 import {
+	draft_places,
+	drafts_teams,
+	map_draft,
 	picked_image,
 	resolved_team,
 	team_problems,
@@ -27,25 +30,21 @@ const member = obj({
 type Member = Static<typeof member>;
 
 /**
- * The image each member named, the lead first, with a sentence to
- * fix for one that is not listed.
+ * The image each member named, in its place (the lead first), with a
+ * sentence to fix for one that is not listed.
  */
 function picked_images(
-	members: readonly Member[],
+	members: readonly { written: Member; who: string }[],
 	images: TeamSetup['images'],
 ) {
-	const picks = members.map((written) =>
+	const picks = members.map(({ written }) =>
 		picked_image(written.sandbox_image, images),
 	);
 
 	return {
 		images: picks.map((pick) => pick.image),
 		problems: picks.flatMap((pick, index) =>
-			pick.problem
-				? [
-						`${index ? `Specialist ${index}` : 'The lead'}: ${pick.problem}`,
-					]
-				: [],
+			pick.problem ? [`${members[index]!.who}: ${pick.problem}`] : [],
 		),
 	};
 }
@@ -59,23 +58,82 @@ function with_images(
 	team: TeamDraft,
 	images: readonly (string | null)[],
 ): TeamDraft {
-	const placed = (written: TeamMemberDraft, index: number) => {
-		const image = images[index];
+	return map_draft(team, (written, place) => {
+		const image = images[place];
 
 		return image && written.tools.includes('shell')
 			? { ...written, sandbox_image: image }
 			: written;
+	});
+}
+
+const team = obj({
+	name: str(),
+	// One line: what the team is for.
+	purpose: str(),
+	lead: member,
+	members: arr(member),
+});
+
+const parameters = obj({
+	lead: member,
+	specialists: arr(member),
+	// Two to four teams instead of specialists, for separate streams.
+	teams: opt(arr(team)),
+});
+
+type Args = Static<typeof parameters>;
+
+const drafted = (written: Member): TeamMemberDraft => ({
+	name: written.name,
+	responsibilities: written.responsibilities,
+	instructions: written.instructions,
+	tools: written.tools ?? [],
+});
+
+/** The draft the arguments give, and each written member with its label. */
+function draft_of(args: Args) {
+	const teams = args.teams ?? [];
+
+	const draft: TeamDraft = {
+		lead: drafted(args.lead),
+		specialists: args.specialists.map(drafted),
+		...(teams.length && {
+			teams: teams.map((item) => ({
+				name: item.name,
+				purpose: item.purpose,
+				lead: drafted(item.lead),
+				members: item.members.map(drafted),
+			})),
+		}),
 	};
 
+	const written = teams.length
+		? teams.flatMap((item) => [
+				{ written: item.lead, who: `The lead of ${item.name}` },
+				...item.members.map((one, index) => ({
+					written: one,
+					who: `Member ${index + 1} of ${item.name}`,
+				})),
+			])
+		: args.specialists.map((one, index) => ({
+				written: one,
+				who: `Specialist ${index + 1}`,
+			}));
+
 	return {
-		lead: placed(team.lead, 0),
-		specialists: team.specialists.map((written, index) =>
-			placed(written, index + 1),
-		),
+		draft,
+		members: [{ written: args.lead, who: 'The lead' }, ...written],
 	};
 }
 
-const parameters = obj({ lead: member, specialists: arr(member) });
+/** What the generator is told was saved. */
+function saved_text(team: TeamDraft) {
+	if (!drafts_teams(team))
+		return `Saved the lead and ${team.specialists.length} specialists.`;
+
+	return `Saved the factory lead and ${team.teams?.length ?? 0} teams of ${draft_places(team).length} members in all.`;
+}
 
 /**
  * The team generator's tool: saves the lead and the specialists it
@@ -87,7 +145,7 @@ export function define_team_tool(team: TeamSetup | undefined) {
 	return define_tool({
 		name: 'define_team',
 		description:
-			'Save the team for this work: the lead, then the specialists. Give each a short role name, its responsibilities in one or two sentences, standing instructions for its role, the tools it needs from those it may have, and for a member with the shell the listed image its sandbox starts from, when not the default.',
+			'Save the team for this work: the lead, then the specialists. Give each a short role name, its responsibilities in one or two sentences, standing instructions for its role, the tools it needs from those it may have, and for a member with the shell the listed image its sandbox starts from, when not the default. Only when the work has separate streams that each need their own owner, give instead 2 to 4 teams, each with a name, a one-line purpose, its lead and at most 4 members, and leave specialists empty; the lead is then the factory lead, who talks to the team leads.',
 		parameters,
 		// The model's own tool: a script cannot write a team.
 		callers: ['model'],
@@ -98,23 +156,10 @@ export function define_team_tool(team: TeamSetup | undefined) {
 
 			const context = await team.context();
 
-			const drafted = (written: Member): TeamMemberDraft => ({
-				name: written.name,
-				responsibilities: written.responsibilities,
-				instructions: written.instructions,
-				tools: written.tools ?? [],
-			});
-
-			const draft: TeamDraft = {
-				lead: drafted(args.lead),
-				specialists: args.specialists.map(drafted),
-			};
+			const { draft, members } = draft_of(args);
 
 			// An image that is not listed is refused, never started.
-			const picks = picked_images(
-				[args.lead, ...args.specialists],
-				team.images,
-			);
+			const picks = picked_images(members, team.images);
 
 			// Sentences the generator can fix before calling again.
 			const problems = [
@@ -135,7 +180,7 @@ export function define_team_tool(team: TeamSetup | undefined) {
 				output: [
 					{
 						type: 'text',
-						text: `Saved the lead and ${written.specialists.length} specialists.`,
+						text: saved_text(written),
 					},
 				],
 				details: { team: team_summary(written) },

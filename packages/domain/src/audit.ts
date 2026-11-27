@@ -37,6 +37,7 @@ export const audit_actions = [
 	'schedule.deleted',
 	'factory.saved',
 	'factory.member_changed',
+	'factory.teams_changed',
 	'factory.preset_saved',
 	'factory.preset_reset',
 	'factory.starter_created',

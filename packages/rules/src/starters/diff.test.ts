@@ -30,6 +30,7 @@ const writer = {
 };
 
 const starter: FactoryStarterContent = {
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [lead, writer],
 	conversation_prompt: null,
 	turn_limit: null,
@@ -51,6 +52,7 @@ test('the same team has no changes', () => {
 
 test('room settings come first, then members by name', () => {
 	const changes = diff_starter_content(starter, {
+		teams: starter.teams,
 		members: [lead, { ...writer, model_id: 'a/two' }],
 		conversation_prompt: 'Be brief.',
 		turn_limit: 8,
@@ -156,14 +158,16 @@ test('drift is from the starter to the factory now', () => {
 		turn_limit: 5,
 		listen: true,
 		starter: { id: 's', name: 'Docs team' },
+		teams: [{ id: 't1', name: 'Team', purpose: '', position: 0 }],
 		members: [
 			{
 				id: 'm2',
 				agent_id: 'a2',
 				...writer,
+				team_id: 't1',
 				instructions: 'Write short pages.',
 			},
-			{ id: 'm1', agent_id: 'a1', ...lead },
+			{ id: 'm1', agent_id: 'a1', ...lead, team_id: null },
 		],
 	};
 

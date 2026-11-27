@@ -2209,3 +2209,74 @@ ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
 CREATE INDEX starter_changes_presets ON starter_changes(tenant_id, created_at)
   WHERE target = 'presets';
 -- End of role presets by asking.
+
+-- Teams inside a factory (docs/factory-rooms.md "Teams"). A factory
+-- has one factory lead (`factory_members.role = 'lead'`, in no team)
+-- and one to four teams. With one team the factory lead leads it;
+-- with more, each team has one `team_lead`. A room belongs to one
+-- team (`factory_threads.team_id`), or to none: the leads' room.
+-- Starters keep their teams as JSON (`factory_starters.teams`, members
+-- name theirs in `team`). Every factory and starter saved before this
+-- becomes one team called "Team".
+CREATE TABLE factory_teams (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  factory_id uuid NOT NULL,
+  name text NOT NULL CHECK (btrim(name) <> ''),
+  purpose text NOT NULL DEFAULT '',
+  position integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
+  UNIQUE (tenant_id, factory_id, id)
+);
+CREATE UNIQUE INDEX factory_teams_name ON factory_teams(factory_id, lower(btrim(name)));
+ALTER TABLE factory_teams ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON factory_teams
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE, DELETE ON factory_teams TO werker_app;
+
+ALTER TABLE factory_members ADD COLUMN team_id uuid;
+ALTER TABLE factory_members ADD CONSTRAINT factory_members_team
+  FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES factory_teams(tenant_id, factory_id, id);
+ALTER TABLE factory_members DROP CONSTRAINT factory_members_role_check;
+ALTER TABLE factory_members ADD CONSTRAINT factory_members_role_check
+  CHECK (role IN ('lead', 'team_lead', 'member'));
+CREATE UNIQUE INDEX factory_one_team_lead ON factory_members(team_id) WHERE role = 'team_lead';
+
+ALTER TABLE factory_threads ADD COLUMN team_id uuid;
+ALTER TABLE factory_threads ADD CONSTRAINT factory_threads_team
+  FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES factory_teams(tenant_id, factory_id, id)
+  ON DELETE SET NULL (team_id);
+
+ALTER TABLE factory_starters ADD COLUMN teams jsonb NOT NULL
+  DEFAULT '[{"name": "Team", "purpose": ""}]'
+  CHECK (jsonb_typeof(teams) = 'array' AND jsonb_array_length(teams) > 0);
+
+-- Factories and their rooms so far: one team, holding every member
+-- but the lead and every room.
+INSERT INTO factory_teams (tenant_id, factory_id, name, position)
+SELECT f.tenant_id, f.id, 'Team', 0 FROM factories f
+WHERE NOT EXISTS (SELECT 1 FROM factory_teams t WHERE t.factory_id = f.id);
+UPDATE factory_members m SET team_id = t.id
+FROM factory_teams t
+WHERE t.factory_id = m.factory_id AND m.role <> 'lead' AND m.team_id IS NULL;
+UPDATE factory_threads th SET team_id = t.id
+FROM factory_teams t
+WHERE t.factory_id = th.factory_id AND th.team_id IS NULL;
+-- Starters so far: their members are in the one team.
+UPDATE factory_starters s SET members = (
+  SELECT coalesce(jsonb_agg(CASE WHEN m ->> 'role' = 'lead' THEN m
+                                 ELSE m || '{"team": "Team"}' END ORDER BY ord), '[]'::jsonb)
+  FROM jsonb_array_elements(s.members) WITH ORDINALITY AS e(m, ord))
+WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s.members) m WHERE m ? 'team');
+
+ALTER TABLE factory_members ADD CONSTRAINT factory_members_lead_has_no_team
+  CHECK ((role = 'lead') = (team_id IS NULL));
+-- End of teams inside a factory.
+
+-- The team of the room an ask opens (`room_subject`), as the asker's
+-- runtime chose it from who is in it; null for the leads' room. Not a
+-- foreign key: a team removed before the ask is sent makes the room
+-- the leads' one (`send_ask` in packages/db/src/factory-rooms.ts).
+ALTER TABLE factory_asks ADD COLUMN room_team_id uuid;

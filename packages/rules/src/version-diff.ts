@@ -8,6 +8,7 @@ import type {
 	WorkflowSnapshot,
 } from '@werkerai/domain';
 import { starter_snapshot_changes } from './starters/diff.ts';
+import { team_diff } from './starters/team-diff.ts';
 import {
 	field_changes,
 	value_change,
@@ -145,19 +146,25 @@ function factory_changes(
 		after.members.map((member) => member.agent_id),
 	);
 
+	const teams = team_diff(before, after);
+
 	return [
 		...field_changes(null, before, after, {
 			values: ['name', 'turn_limit', 'listen'],
 			texts: ['description', 'conversation_prompt'],
 		}),
+		...teams.changes,
 		...after.members.flatMap((member) => {
 			const was = earlier.get(member.agent_id);
 
 			return was
-				? field_changes(part(member), was, member, {
-						values: ['name', ...member_fields.values],
-						texts: ['instructions', ...member_fields.texts],
-					})
+				? [
+						...field_changes(part(member), was, member, {
+							values: ['name', ...member_fields.values],
+							texts: ['instructions', ...member_fields.texts],
+						}),
+						...teams.moved(was, member),
+					]
 				: [whole(part(member), 'added', member.responsibilities)];
 		}),
 		...before.members.flatMap((member) =>

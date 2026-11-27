@@ -8,6 +8,7 @@ import {
 import type {
 	ChangeAuthor,
 	FactoryStarterMember,
+	FactoryStarterTeam,
 	TenantModels,
 } from '@werkerai/domain';
 import {
@@ -60,19 +61,23 @@ export async function create_starter(
 }
 
 /**
- * Replaces who is in a starter's team: members added, removed,
- * reordered or a new lead, as the page made them from the starter it
- * read (`updated_at`). The rules of a starter apply: one lead, at least
- * one specialist, no more than `factory_max_specialists` (or as many as
- * it has), different names, models the tenant offers or the member's
- * own, and tools the tenant has or the team has now. A starter written
- * since is not overwritten. Undefined when there is no such starter.
+ * Replaces a starter's teams and who is in them: teams added, renamed
+ * or removed, members added, removed, moved or reordered, or a new
+ * lead, as the page made them from the starter it read (`updated_at`).
+ * The rules of a starter apply (`starter_proposal_problems`, which
+ * includes `team_plan_problems`): one factory lead, teams within their
+ * limits, each member in one of them, different names, models the
+ * tenant offers or the member's own, and tools the tenant has or the
+ * team has now. A member's `team` is a team's name; the factory lead
+ * has none. A starter written since is not overwritten. Undefined when
+ * there is no such starter.
  */
 export async function edit_starter_team(
 	db: Db,
 	tenant_id: string,
 	starter_id: string,
 	input: {
+		teams: readonly FactoryStarterTeam[];
 		members: readonly FactoryStarterMember[];
 		updated_at: string;
 		/** What changed, in a few words, for the change log. */
@@ -87,20 +92,34 @@ export async function edit_starter_team(
 
 	if (!starter) return undefined;
 
-	const members = input.members.map((member) => ({
-		role: member.role,
-		name: member.name.trim(),
-		instructions: member.instructions.trim(),
-		responsibilities: member.responsibilities.trim(),
-		model_id: member.model_id.trim(),
-		allowed_tools: [...new Set(member.allowed_tools)],
+	const teams = input.teams.map((team) => ({
+		name: team.name.trim(),
+		purpose: team.purpose.trim(),
 	}));
+
+	const members = input.members.map((member) => {
+		const saved: FactoryStarterMember = {
+			role: member.role,
+			name: member.name.trim(),
+			instructions: member.instructions.trim(),
+			responsibilities: member.responsibilities.trim(),
+			model_id: member.model_id.trim(),
+			allowed_tools: [...new Set(member.allowed_tools)],
+		};
+
+		const team = member.team?.trim();
+
+		// The factory lead is in no team.
+		if (member.role !== 'lead' && team) saved.team = team;
+
+		return saved;
+	});
 
 	const offer = await starter_offer(db, tenant_id, get_models);
 
 	const [problem] = starter_proposal_problems(
 		{ ...starter, turn_limit: null },
-		{ ...starter, members, turn_limit: null },
+		{ ...starter, teams, members, turn_limit: null },
 		{
 			models: offer.models,
 			tools: [
@@ -118,7 +137,7 @@ export async function edit_starter_team(
 		db,
 		tenant_id,
 		starter.id,
-		{ ...starter, members },
+		{ ...starter, teams, members },
 		with_reason(
 			by,
 			input.reason.trim().slice(0, 200) || 'Edited the team',

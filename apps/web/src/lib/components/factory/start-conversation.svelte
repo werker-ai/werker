@@ -3,6 +3,14 @@
 	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
 	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
 	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
+	import { room_tone } from '#lib/factory/marks.js';
+	import {
+		composer_scope,
+		has_teams,
+		shape_of,
+		type PickMember,
+		type ShapeTeam,
+	} from '#lib/factory/teams.js';
 	import {
 		mentioned_members,
 		with_new_mentions,
@@ -10,6 +18,7 @@
 	import {
 		factory_detail_copy,
 		room_menu_copy,
+		team_rooms_copy,
 	} from '#lib/messaging.js';
 	import {
 		member_groups,
@@ -20,6 +29,7 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import { Button } from '@werkerai/ui/button';
+	import * as Select from '@werkerai/ui/select';
 	import { Textarea } from '@werkerai/ui/textarea';
 	import { tick, untrack } from 'svelte';
 
@@ -30,11 +40,19 @@
 		send,
 		open,
 		hold = '',
+		teams = [],
 	}: {
-		members: readonly { id: string; name: string; role?: string }[];
+		members: readonly PickMember[];
 		/** Agent IDs addressed until the user picks others: the lead. */
 		default_recipients: readonly string[];
-		create: (subject: string) => Promise<string>;
+		/**
+		 * Opens the conversation. With teams, `team_id` is the room's team
+		 * (null for the leads' room); with one, it is not passed.
+		 */
+		create: (
+			subject: string,
+			team_id?: string | null,
+		) => Promise<string>;
 		send: (input: {
 			thread_id: string;
 			recipient_agent_ids: string[];
@@ -47,9 +65,42 @@
 		 * The message can still be written, and is kept until it can.
 		 */
 		hold?: string;
+		/** The factory's teams; with two or more the room's team is chosen. */
+		teams?: readonly ShapeTeam[];
 	} = $props();
 
 	const id = $props.id();
+
+	const teamed = $derived(has_teams(shape_of(teams, members)));
+
+	/** The room's team: a team's ID, or `leads` for the leads' room. */
+	let room = $state('leads');
+
+	const room_team_id = $derived(room === 'leads' ? null : room);
+
+	const scope = $derived(
+		composer_scope(teams, members, room_team_id),
+	);
+
+	const room_name = (value: string) =>
+		teams.find((team) => team.id === value)?.name ??
+		team_rooms_copy.leads_room;
+
+	// A new room is addressed to its lead until the person picks others.
+	function choose_room(value: string) {
+		room = value;
+
+		const lead = composer_scope(
+			teams,
+			members,
+			value === 'leads' ? null : value,
+		)?.lead;
+
+		recipients = lead ? [lead] : [];
+		mentioned = [];
+		on_input();
+	}
+
 	let message = $state('');
 	let recipients = $state(untrack(() => [...default_recipients]));
 	let pending = $state(false);
@@ -57,7 +108,7 @@
 
 	// Typing @name addresses that member, as ticking it would.
 	function on_input() {
-		const now = mentioned_members(message, members);
+		const now = mentioned_members(message, members, scope);
 
 		recipients = with_new_mentions(
 			recipients,
@@ -71,12 +122,15 @@
 	let failure = $state('');
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 
+	// The room's lead: its team's lead, or the factory lead.
 	const lead = $derived(
-		members.find((member) => member.role === 'lead'),
+		members.find((member) =>
+			scope ? member.id === scope.lead : member.role === 'lead',
+		),
 	);
 
-	const mentions = $derived(member_groups(members));
-	const handles = $derived(member_handles(members));
+	const mentions = $derived(member_groups(members, scope));
+	const handles = $derived(member_handles(members, scope));
 
 	// How far the text box is scrolled, for the badges behind it.
 	let scroll_top = $state(0);
@@ -155,7 +209,9 @@
 				const subject =
 					brief.length > 80 ? `${brief.slice(0, 79)}…` : brief;
 
-				const thread_id = await create(subject);
+				const thread_id = teamed
+					? await create(subject, room_team_id)
+					: await create(subject);
 
 				attempt = {
 					thread_id,
@@ -277,8 +333,41 @@
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 px-3 pb-3"
 	>
+		{#if teamed}
+			<Select.Root
+				type="single"
+				value={room}
+				onValueChange={choose_room}
+				disabled={pending || attempt !== null}
+			>
+				<Select.Trigger
+					size="sm"
+					class="max-w-56 border-0 shadow-none"
+					aria-label={`${team_rooms_copy.room}: ${room_name(room)}`}
+				>
+					<span
+						aria-hidden="true"
+						class={[
+							'size-2 rounded-xs',
+							room_tone(teams, room_team_id).mark,
+						]}
+					></span>
+					<span class="truncate">{room_name(room)}</span>
+				</Select.Trigger>
+				<Select.Content>
+					<Select.Item
+						value="leads"
+						label={team_rooms_copy.leads_room}
+					/>
+					{#each teams as team (team.id)}
+						<Select.Item value={team.id} label={team.name} />
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		{/if}
 		<RecipientPicker
 			{members}
+			{teams}
 			value={recipients}
 			onchange={(value) => (recipients = value)}
 			disabled={pending || attempt !== null}

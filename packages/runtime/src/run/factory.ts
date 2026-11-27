@@ -104,7 +104,10 @@ export async function created_team(
 	run: CreatingRun,
 	offered: readonly string[],
 ): Promise<
-	Pick<FactoryInput, 'members' | 'settings' | 'starter_id'> & {
+	Pick<
+		FactoryInput,
+		'members' | 'teams' | 'settings' | 'starter_id'
+	> & {
 		starter?: { id: string; name: string };
 	}
 > {
@@ -126,14 +129,19 @@ export async function created_team(
 	const models = await usable_model_ids(db, tenant_id);
 
 	return {
-		members: resolve_starter_members(starter.members, {
-			// The run's model first: the one a gone model falls back to.
-			models: [
-				run.model_id,
-				...models.filter((id) => id !== run.model_id),
-			],
-			tools: offered,
-		}),
+		members: resolve_starter_members(
+			starter.members,
+			{
+				// The run's model first: the one a gone model falls back to.
+				models: [
+					run.model_id,
+					...models.filter((id) => id !== run.model_id),
+				],
+				tools: offered,
+			},
+			starter.teams,
+		),
+		teams: starter.teams,
 		settings: {
 			conversation_prompt: starter.conversation_prompt,
 			turn_limit: starter.turn_limit,

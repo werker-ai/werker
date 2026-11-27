@@ -95,41 +95,54 @@ async function insert_definition(fx: Fixture) {
 	return rows[0]!.id;
 }
 
+/** The project tables checked, which point at no fixture. */
+const project_tables = (): Table[] => [
+	{
+		name: 'projects',
+		insert:
+			"INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture')",
+		params: [],
+		can_update: true,
+		can_delete: true,
+	},
+	{
+		name: 'project_saves',
+		insert:
+			"WITH made AS (INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture saves') RETURNING id) INSERT INTO project_saves (tenant_id, project_id, commit_id) SELECT $1, id, 'fixture' FROM made",
+		params: [],
+		can_update: false,
+		can_delete: false,
+	},
+	{
+		name: 'project_previews',
+		insert:
+			"WITH made AS (INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture previews') RETURNING id) INSERT INTO project_previews (tenant_id, project_id, commit_id, expires_at) SELECT $1, id, 'fixture', now() + interval '1 hour' FROM made",
+		params: [],
+		can_update: true,
+		can_delete: false,
+	},
+];
+
 /** Each table checked, inserting rows that point at the fixtures. */
 function new_tables(
 	factory: FactoryFixture,
 	definition_id: string,
 ): Table[] {
 	return [
-		{
-			name: 'projects',
-			insert:
-				"INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture')",
-			params: [],
-			can_update: true,
-			can_delete: true,
-		},
-		{
-			name: 'project_saves',
-			insert:
-				"WITH made AS (INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture saves') RETURNING id) INSERT INTO project_saves (tenant_id, project_id, commit_id) SELECT $1, id, 'fixture' FROM made",
-			params: [],
-			can_update: false,
-			can_delete: false,
-		},
-		{
-			name: 'project_previews',
-			insert:
-				"WITH made AS (INSERT INTO projects (tenant_id, name) VALUES ($1, 'Fixture previews') RETURNING id) INSERT INTO project_previews (tenant_id, project_id, commit_id, expires_at) SELECT $1, id, 'fixture', now() + interval '1 hour' FROM made",
-			params: [],
-			can_update: true,
-			can_delete: false,
-		},
+		...project_tables(),
 		{
 			name: 'factory_starters',
 			insert:
 				"INSERT INTO factory_starters (tenant_id, name, members) VALUES ($1, 'Fixture', '[]')",
 			params: [],
+			can_update: true,
+			can_delete: true,
+		},
+		{
+			name: 'factory_teams',
+			insert:
+				"INSERT INTO factory_teams (tenant_id, factory_id, name, position) VALUES ($1, $2, 'Fixture team', 9)",
+			params: [factory.factory_id],
 			can_update: true,
 			can_delete: true,
 		},

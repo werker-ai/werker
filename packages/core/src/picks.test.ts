@@ -52,7 +52,7 @@ test('what can be mentioned marks the connections that search', async () => {
 		agents: [],
 		workflows: [],
 		projects: [{ id: id(4), name: 'todo-app' }],
-		starters: [{ id: id(6), name: 'Docs team' }],
+		starters: [{ id: id(6), name: 'Docs team', teams: ['Team'] }],
 	});
 
 	expect(await list_mentionable(db, 'tenant')).toEqual({
@@ -63,7 +63,7 @@ test('what can be mentioned marks the connections that search', async () => {
 		agents: [],
 		workflows: [],
 		projects: [{ id: id(4), name: 'todo-app' }],
-		starters: [{ id: id(6), name: 'Docs team' }],
+		starters: [{ id: id(6), name: 'Docs team', teams: ['Team'] }],
 	});
 });
 

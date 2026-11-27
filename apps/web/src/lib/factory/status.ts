@@ -1,4 +1,5 @@
 import { parse_time } from '#lib/duration.js';
+import type { TeamGroup } from '#lib/factory/teams.js';
 import type {
 	FactoryActiveTurn,
 	FactoryRoomState,
@@ -121,6 +122,62 @@ export function member_state(
 
 	return { kind: 'idle' };
 }
+
+/** The dot of each state, the same in the strip, its marks and the panel. */
+export const state_dot = {
+	working: 'animate-pulse bg-info motion-reduce:animate-none',
+	needs_input: 'bg-warning',
+	waiting: 'bg-warning/60',
+	idle: 'bg-muted-foreground/50',
+} as const satisfies Record<MemberState['kind'], string>;
+
+/** One row of the status strip of a factory with several teams. */
+export type StripRow = {
+	/** Null for the factory lead's own row. */
+	team_id: string | null;
+	name: string;
+	/** The name of whoever leads the row. */
+	lead: string;
+	/** Agent IDs, the lead first. */
+	members: string[];
+};
+
+export const strip_rows = (
+	groups: readonly TeamGroup[],
+): StripRow[] =>
+	groups.map((group) => ({
+		team_id: group.team_id,
+		name: group.name,
+		lead: group.members[0]?.name ?? '',
+		members: group.members.map((member) => member.agent_id),
+	}));
+
+/**
+ * Who a strip row says something about: its members that work or wait
+ * on the person, at most `most`; its lead when none does.
+ */
+export function busy_members(
+	members: readonly string[],
+	status: Pick<FactoryStatus, 'turns' | 'asks'>,
+	most = 2,
+) {
+	const busy = members.filter((agent_id) =>
+		['working', 'needs_input'].includes(
+			member_state(agent_id, status).kind,
+		),
+	);
+
+	return busy.length ? busy.slice(0, most) : members.slice(0, 1);
+}
+
+/** How many of the members are working now. */
+export const working_count = (
+	members: readonly string[],
+	status: Pick<FactoryStatus, 'turns' | 'asks'>,
+) =>
+	members.filter(
+		(agent_id) => member_state(agent_id, status).kind === 'working',
+	).length;
 
 /** The turns that wait for the person's answer, oldest first. */
 export function open_questions(status: Pick<FactoryStatus, 'turns'>) {

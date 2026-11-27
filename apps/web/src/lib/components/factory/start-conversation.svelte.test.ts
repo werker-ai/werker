@@ -305,3 +305,58 @@ test('/status starts a conversation that asks the lead for a report; /stop is no
 	);
 	expect(props.open).toHaveBeenCalledWith('thread-1');
 });
+
+test('with teams the person picks the room’s team, its lead is addressed, and create gets the team', async () => {
+	const create = vi.fn().mockResolvedValue('thread-1');
+
+	await render(StartConversation, {
+		members: [
+			{
+				id: 'head',
+				name: 'Factory Lead',
+				role: 'lead',
+				team_id: null,
+			},
+			{
+				id: 'fl',
+				name: 'Frontend Lead',
+				role: 'team_lead',
+				team_id: 'fe',
+			},
+			{
+				id: 'bl',
+				name: 'Backend Lead',
+				role: 'team_lead',
+				team_id: 'be',
+			},
+		],
+		teams: [
+			{ id: 'fe', name: 'Frontend' },
+			{ id: 'be', name: 'Backend' },
+		],
+		default_recipients: ['head'],
+		create,
+		send: vi.fn().mockResolvedValue(undefined),
+		open: vi.fn().mockResolvedValue(undefined),
+	});
+
+	const room = page.getByRole('combobox', {
+		name: /^Conversation for/,
+	});
+
+	await expect
+		.element(room)
+		.toHaveTextContent('Whole factory (leads)');
+	await room.click();
+	await page.getByRole('option', { name: 'Backend' }).click();
+	await expect
+		.element(page.getByRole('button', { name: /^To:/ }))
+		.toHaveTextContent('To: Backend (via Backend Lead)');
+	await message_box().fill('Build the orders API');
+	await page
+		.getByRole('button', { name: 'Start conversation' })
+		.click();
+	await vi.waitFor(() =>
+		expect(create).toHaveBeenCalledWith('Build the orders API', 'be'),
+	);
+});

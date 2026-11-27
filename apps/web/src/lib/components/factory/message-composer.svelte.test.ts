@@ -423,3 +423,87 @@ test('a member mention shows as a badge behind its text', async () => {
 		).toEqual(['@specialist-a', '@lead']),
 	);
 });
+
+const team_members = [
+	{ id: 'head', name: 'Factory Lead', role: 'lead', team_id: null },
+	{
+		id: 'fl',
+		name: 'Frontend Lead',
+		role: 'team_lead',
+		team_id: 'fe',
+	},
+	{
+		id: 'sd',
+		name: 'Storefront Developer',
+		role: 'member',
+		team_id: 'fe',
+	},
+	{
+		id: 'bl',
+		name: 'Backend Lead',
+		role: 'team_lead',
+		team_id: 'be',
+	},
+];
+
+const teams = [
+	{ id: 'fe', name: 'Frontend' },
+	{ id: 'be', name: 'Backend' },
+];
+
+test('in a team room, typing @backend addresses Backend through its lead', async () => {
+	const send = vi.fn().mockResolvedValue(undefined);
+
+	await render(MessageComposer, {
+		members: team_members,
+		teams,
+		room_team_id: 'fe',
+		default_recipients: ['fl'],
+		placeholder: 'Message Frontend…',
+		send,
+	});
+
+	const to = page.getByRole('button', { name: /^To:/ });
+	const input = page.getByRole('textbox', { name: 'Message' });
+
+	await expect
+		.element(to)
+		.toHaveTextContent('To: Frontend (via Frontend Lead)');
+	await input.fill('@all start');
+	await expect
+		.element(to)
+		.toHaveTextContent('To: Frontend Lead, Storefront Developer');
+	await input.fill('ask @backend about the cart');
+	await userEvent.keyboard('{Enter}');
+	await vi.waitFor(() =>
+		expect(send).toHaveBeenCalledWith(
+			expect.objectContaining({
+				recipient_agent_ids: ['fl', 'sd', 'bl'],
+			}),
+		),
+	);
+});
+
+test('in a team room the @ menu offers the room, then the teams', async () => {
+	await render(MessageComposer, {
+		members: team_members,
+		teams,
+		room_team_id: 'fe',
+		send: vi.fn(),
+	});
+
+	await page.getByRole('textbox', { name: 'Message' }).fill('@');
+	await expect
+		.element(
+			page.getByRole('option', { name: /Backend.*via Backend Lead/ }),
+		)
+		.toBeVisible();
+	await expect
+		.element(
+			page.getByRole('option', { name: /Storefront Developer/ }),
+		)
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('option', { name: /^Backend Lead/ }))
+		.not.toBeInTheDocument();
+});

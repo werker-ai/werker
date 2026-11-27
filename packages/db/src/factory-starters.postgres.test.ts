@@ -55,6 +55,7 @@ const writer = {
 };
 
 const content = {
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [lead, writer],
 	conversation_prompt: 'Be brief.',
 	turn_limit: 6,
@@ -192,10 +193,17 @@ integration(
 						id: _id,
 						agent_id: _agent,
 						sandbox_image: _image,
+						team_id: _team,
 						...m
 					}) => m,
 				),
 			).toEqual([lead, writer]);
+			// Its one team is the starter's; the lead is in none.
+			expect(factory?.teams).toMatchObject([{ name: 'Team' }]);
+			expect(factory?.members.map((m) => m.team_id)).toEqual([
+				null,
+				factory?.teams[0]?.id,
+			]);
 
 			// Updating the starter changes it, not the factory made from it.
 			const improved = {

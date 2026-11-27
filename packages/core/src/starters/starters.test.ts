@@ -70,6 +70,7 @@ const starter: FactoryStarter = {
 	id: id(1),
 	name: 'Docs team',
 	description: 'Writes docs.',
+	teams: [{ name: 'Team', purpose: '' }],
 	members: [lead, writer],
 	conversation_prompt: null,
 	turn_limit: null,
@@ -317,9 +318,10 @@ const factory = (
 	turn_limit: null,
 	listen: true,
 	starter: { id: starter.id, name: starter.name },
+	teams: [{ id: 'team1', name: 'Team', purpose: '', position: 0 }],
 	members: [
-		{ id: 'm1', agent_id: 'a1', ...lead },
-		{ id: 'm2', agent_id: 'a2', ...writer },
+		{ id: 'm1', agent_id: 'a1', team_id: null, ...lead },
+		{ id: 'm2', agent_id: 'a2', team_id: 'team1', ...writer },
 	],
 	...overrides,
 });
@@ -446,6 +448,7 @@ test('an edit over a starter written since is refused', async () => {
 		vi.mocked(db_api.update_factory_starter_content).mock
 			.calls[0]?.[3],
 	).toEqual({
+		teams: starter.teams,
 		members: starter.members,
 		conversation_prompt: null,
 		turn_limit: 6,

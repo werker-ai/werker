@@ -39,6 +39,7 @@ const context: StarterChangeContext = {
 	starter_description: 'Weekly competitor briefings.',
 	request: 'Add a fact checker.',
 	content: {
+		teams: [{ name: 'Team', purpose: '' }],
 		members: [member('lead', 'Editor'), member('member', 'Writer')],
 		conversation_prompt: null,
 		turn_limit: null,
@@ -203,6 +204,7 @@ test('the generator proposes the change and the run ends with its summary', asyn
 	});
 	expect(starter.save).toHaveBeenCalledExactlyOnceWith({
 		content: {
+			teams: [{ name: 'Team', purpose: '' }],
 			members: good.members,
 			conversation_prompt: null,
 			turn_limit: null,

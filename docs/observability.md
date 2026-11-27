@@ -78,6 +78,7 @@ The lists of actions and entity types are in
 | `workflow.saved`                                                              | user   | Web app                          |
 | `schedule.saved`, `schedule.deleted`                                          | user   | Web app                          |
 | `factory.saved`, `factory.member_changed`                                     | user   | Web app                          |
+| `factory.teams_changed`                                                       | user   | Web app                          |
 | `factory.preset_saved`, `factory.preset_reset`                                | user   | Web app                          |
 | `factory.starter_created`, `factory.starter_updated`                          | user   | Web app                          |
 | `factory.starter_deleted`                                                     | user   | Web app                          |

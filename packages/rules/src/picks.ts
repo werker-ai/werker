@@ -1,5 +1,6 @@
 import type {
 	CreationOutcome,
+	FactoryRole,
 	GeneratedWorkflow,
 	PlanSchedule,
 } from '@werkerai/domain';
@@ -36,8 +37,15 @@ export type PickedFacts = {
 	/** A saved starter the team is made from, with its members. */
 	readonly starter: {
 		readonly name: string;
+		/** Its teams in order; absent or one: the factory lead leads the one team. */
+		readonly teams?: readonly {
+			readonly name: string;
+			readonly purpose: string;
+		}[];
 		readonly members: readonly {
-			readonly role: 'lead' | 'member';
+			readonly role: FactoryRole;
+			/** The member's team by name; absent for the lead or the first team. */
+			readonly team?: string | undefined;
 			readonly name: string;
 			readonly responsibilities: string;
 		}[];
@@ -187,14 +195,60 @@ function workflow_line(workflow: PickedFacts['workflows'][number]) {
 	return `- Reuse the saved workflow "${workflow.name}". Start from its steps, listing each of its agents under exactly its saved name, and change only what the description asks. Its steps:\n${steps || '  (it has no steps yet)'}`;
 }
 
+/** One line per member of a picked starter, for the planner. */
+const member_line = (
+	member: NonNullable<PickedFacts['starter']>['members'][number],
+	indent: string,
+) => {
+	const mark = {
+		lead: ' (lead)',
+		team_lead: ' (team lead)',
+		member: '',
+	}[member.role];
+
+	return `${indent}- ${member.name}${mark}: ${member.responsibilities.replace(/\s+/g, ' ').slice(0, 300)}`;
+};
+
+/**
+ * The members of a picked starter, for the planner: as a list with one
+ * team; with more, the lead and then each team with its purpose.
+ */
+function starter_members(
+	starter: NonNullable<PickedFacts['starter']>,
+) {
+	const teams = starter.teams ?? [];
+
+	if (teams.length < 2)
+		return starter.members
+			.map((member) => member_line(member, '  '))
+			.join('\n');
+
+	const key = (name: string | undefined) =>
+		(name ?? '').trim().toLowerCase();
+
+	return [
+		...starter.members
+			.filter((member) => member.role === 'lead')
+			.map((member) => member_line(member, '  ')),
+		...teams.map((team, index) =>
+			[
+				`  - Team ${team.name}${team.purpose ? ` (${team.purpose})` : ''}:`,
+				...starter.members
+					.filter(
+						(member) =>
+							member.role !== 'lead' &&
+							(key(member.team) === key(team.name) ||
+								(index === 0 && !member.team)),
+					)
+					.map((member) => member_line(member, '    ')),
+			].join('\n'),
+		),
+	].join('\n');
+}
+
 /** One line of the planner's instructions for a picked starter. */
 function starter_line(starter: NonNullable<PickedFacts['starter']>) {
-	const members = starter.members
-		.map(
-			(member) =>
-				`  - ${member.name}${member.role === 'lead' ? ' (lead)' : ''}: ${member.responsibilities.replace(/\s+/g, ' ').slice(0, 300)}`,
-		)
-		.join('\n');
+	const members = starter_members(starter);
 
 	return `- Make a team with define_factory from the saved starter "${starter.name}". Its members are set by the starter and are not written from the description: do not describe another team or its members, and do not make an agent or a workflow. Give the team a name and, in description, what it works on. Its members:\n${members || '  (it has no members)'}`;
 }

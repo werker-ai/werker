@@ -193,3 +193,30 @@ test('a schedule goes through the form as one field and comes back', () => {
 	expect(field_schedule('month:1:1:1')).toBeUndefined();
 	expect(field_schedule(undefined)).toBeUndefined();
 });
+
+test('a starter of several teams shows its teams beside it', () => {
+	const groups = mention_groups({
+		...mentionable,
+		starters: [
+			{
+				id: 's2',
+				name: 'Shop',
+				teams: ['Frontend', 'Backend', 'QA'],
+			},
+			{ ...briefing, teams: ['Team'] },
+		],
+	});
+
+	const starters = groups
+		.flatMap((group) => group.options)
+		.filter((option) => option.pick.type === 'starter');
+
+	expect(starters?.map((option) => option.hint)).toEqual([
+		'Frontend · Backend · QA',
+		'Make a team from this starter',
+	]);
+	expect(starters?.[0]?.pick).toEqual({
+		type: 'starter',
+		item: { id: 's2', name: 'Shop' },
+	});
+});

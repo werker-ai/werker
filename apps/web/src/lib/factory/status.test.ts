@@ -2,11 +2,13 @@ import type { FactoryActiveTurn } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {
 	at_time,
+	busy_members,
 	local_midnight,
 	member_state,
 	open_questions,
 	room_pill,
 	short,
+	working_count,
 } from './status.ts';
 
 const turn = (
@@ -157,4 +159,20 @@ test('a time today is hours and minutes; another day adds the date', () => {
 		at_time(today, now).length,
 	);
 	expect(at_time('not a time', now)).toBe('not a time');
+});
+
+test('a strip row tells about its busy members, or its lead when none is', () => {
+	const status = {
+		turns: [turn('dev', 'running'), turn('qa', 'needs_input')],
+		asks: [
+			{ agent_id: 'lead', thread_id: 'room', waiting_on: ['dev'] },
+		],
+	};
+
+	expect(busy_members(['lead', 'dev', 'qa', 'ux'], status)).toEqual([
+		'dev',
+		'qa',
+	]);
+	expect(busy_members(['lead', 'ux'], status)).toEqual(['lead']);
+	expect(working_count(['lead', 'dev', 'qa'], status)).toBe(1);
 });

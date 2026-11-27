@@ -12,11 +12,14 @@
 	let {
 		drift,
 		marks,
+		teams = [],
 		editable,
 		copy_in,
 	}: {
 		drift: readonly StarterDrift[];
 		marks: readonly MemberMark[];
+		/** The starter's teams, for each team's colour. */
+		teams?: readonly { name: string }[];
 		editable: boolean;
 		/** Copies the factory's team into the starter. */
 		copy_in: (factory: StarterDrift) => Promise<void>;
@@ -96,7 +99,11 @@
 										class="grid gap-4 border-t p-4"
 										transition:slide_open
 									>
-										<Changes changes={factory.changes} {marks} />
+										<Changes
+											changes={factory.changes}
+											{marks}
+											{teams}
+										/>
 										{#if editable}
 											<div class="grid gap-2">
 												<p class="text-xs text-muted-foreground">

@@ -1,5 +1,4 @@
-import { starter_marks } from '#lib/factory/starter.js';
-import type { FactoryStarterMember } from '@werkerai/domain';
+import type { FactoryStarterContent } from '@werkerai/domain';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -18,13 +17,15 @@ const preset = {
 	allowed_tools: ['shell'],
 };
 
+type Content = Pick<FactoryStarterContent, 'teams' | 'members'>;
+
 const props = (overrides = {}) => ({
+	teams: starter.teams,
 	members: starter.members,
-	marks: starter_marks(starter.members),
 	models,
 	tools: ['shell', 'classify'],
 	prompt: 'Be brief.',
-	preset,
+	presets: { lead: { ...preset, name: 'Lead' }, member: preset },
 	editable: true,
 	save: vi.fn(async () => {}),
 	change_team: vi.fn(async () => {}),
@@ -50,7 +51,7 @@ test('each member is a card with its mark, role and responsibilities', async () 
 
 test('Add member saves the team with a new specialist from the preset', async () => {
 	const change_team = vi.fn(
-		async (_members: FactoryStarterMember[], _reason: string) => {},
+		async (_content: Content, _reason: string) => {},
 	);
 
 	await render(Members, props({ change_team }));
@@ -58,7 +59,7 @@ test('Add member saves the team with a new specialist from the preset', async ()
 
 	expect(change_team).toHaveBeenCalledOnce();
 
-	const [members, reason] = change_team.mock.calls[0]!;
+	const [{ members }, reason] = change_team.mock.calls[0]!;
 
 	expect(members.map((each) => `${each.role}:${each.name}`)).toEqual([
 		'lead:Team Lead',
@@ -70,7 +71,7 @@ test('Add member saves the team with a new specialist from the preset', async ()
 
 test('Make lead puts the specialist first as the lead', async () => {
 	const change_team = vi.fn(
-		async (_members: FactoryStarterMember[], _reason: string) => {},
+		async (_content: Content, _reason: string) => {},
 	);
 
 	await render(Members, props({ change_team }));
@@ -79,7 +80,7 @@ test('Make lead puts the specialist first as the lead', async () => {
 		.click();
 	await page.getByRole('menuitem', { name: 'Make lead' }).click();
 
-	const [members] = change_team.mock.calls[0]!;
+	const [{ members }] = change_team.mock.calls[0]!;
 
 	expect(members.map((each) => `${each.role}:${each.name}`)).toEqual([
 		'lead:Reviewer',

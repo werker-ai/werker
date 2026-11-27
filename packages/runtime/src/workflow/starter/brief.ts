@@ -1,3 +1,9 @@
+import {
+	factory_max_specialists,
+	factory_max_team_members,
+	factory_max_teams,
+} from '@werkerai/domain';
+import { team_text_limits } from '@werkerai/rules';
 import type { StarterChangeContext } from '../types.ts';
 
 const listed = (items: readonly string[]) =>
@@ -15,14 +21,16 @@ export function starter_instructions(context: StarterChangeContext) {
 
 Change only what the request needs. Keep every other member, field and setting exactly as it is, word for word: the same names, instructions, responsibilities, models and tools, in the same order. Do not tidy, reword or improve anything the request does not ask about.
 
-The starter keeps exactly one lead (role "lead"); every other member has role "member". Each member has a name different from the others, responsibilities in one or two sentences on one line, and standing instructions written to it as "you".
+The starter keeps exactly one lead (role "lead"); every other member has role "member", or "team_lead" as Teams says. Each member has a name different from the others, responsibilities in one or two sentences on one line, and standing instructions written to it as "you".
+
+Teams: a starter has 1 to ${factory_max_teams} teams, in order, each with a name (at most ${team_text_limits.name} characters, different from every other team and member, and not lead, all, everyone or factory) and a purpose of one line (at most ${team_text_limits.purpose} characters). Give teams exactly as the starter has them unless the request changes them. Each member but the lead names its team in "team". With one team the lead leads it, so it has no "team_lead"; it may have at most ${factory_max_specialists} members besides the lead. With 2 or more teams each team has exactly one member with role "team_lead" and at most ${factory_max_team_members} members besides it; the lead then talks to the team leads, a team lead to its members, the lead and the other team leads, and a member only within its team. To add a team, add its team lead too; when only one team is left, its team lead becomes a member. Teams left out means one team.
 
 Models a member may have: ${listed(context.offered_models)}. Keep a member's model unless the request asks to change it, and then pick only from these.
 Tools a member may be allowed: ${listed(context.offered_tools)}. Name no other tool.
 
 Room settings: conversation_prompt is the room's own prompt (null for the built-in), turn_limit how many turns one message may set off (null for the built-in), and listen whether members not addressed read each message.
 
-Call propose_starter_change once with every member and the room settings as they should be after the change, and a summary of one or two sentences saying what you changed and why. If it reports problems, fix them and call it again. Nothing is saved to the starter until the person applies your proposal, so do not ask questions: when the request cannot be done, say why in one sentence instead of calling the tool.
+Call propose_starter_change once with the teams, every member and the room settings as they should be after the change, and a summary of one or two sentences saying what you changed and why. If it reports problems, fix them and call it again. Nothing is saved to the starter until the person applies your proposal, so do not ask questions: when the request cannot be done, say why in one sentence instead of calling the tool.
 
 Say what you are doing. The person watches the change being made. Before the tool call, write one short plain sentence saying what you are about to do (for example "Adding a fact checker who reviews the writer's drafts."). No headings, lists or questions.`;
 }

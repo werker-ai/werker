@@ -154,6 +154,7 @@ test('a picked starter is read again, as who is on its team', async () => {
 		conversation_prompt: null,
 		turn_limit: null,
 		listen: true,
+		teams: [{ name: 'Team', purpose: '' }],
 		members: [
 			{
 				role: 'lead',
@@ -192,6 +193,7 @@ test('a picked starter is read again, as who is on its team', async () => {
 	);
 	expect(picked?.starter).toEqual({
 		name: 'Briefings (renamed)',
+		teams: [{ name: 'Team', purpose: '' }],
 		members: [
 			{ role: 'lead', name: 'Editor', responsibilities: 'Plans.' },
 			{ role: 'member', name: 'Writer', responsibilities: 'Drafts.' },

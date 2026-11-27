@@ -405,12 +405,17 @@ Not built or not checked:
 
 ### Starters
 
-A starter is a tenant's saved team: name, a one-paragraph purpose,
-each member (role, name, instructions, responsibilities, model, tools)
-and the room settings. One row in `factory_starters`, members as JSON.
-It follows the template, factory, back-port loop in the video listed
-under [sources](#sources). Built 2026-11-27 at spike quality; the page
-is `/factories/presets`, titled Teams.
+A starter is a tenant's saved team: name, a one-paragraph purpose, its
+teams (`factory_starters.teams`: name and purpose, at least one), each
+member (role, team by name, name, instructions, responsibilities,
+model, tools) and the room settings. One row in `factory_starters`,
+members as JSON. With two or more [teams](factory-rooms.md#teams) a
+factory created from it gets the same teams, leads and members
+(`starter_team` in `packages/core/src/factory-starters.ts`; a picked
+starter on `/new` in `packages/runtime/src/run/picked.ts`). It follows
+the template, factory, back-port loop in the video listed under
+[sources](#sources). Built 2026-11-27 at spike quality; the page is
+`/factories/presets`, titled Teams.
 
 What is built:
 
@@ -436,6 +441,18 @@ What is built:
   searchable model picker, tools as toggles with what each does, "How
   this member will be told", Save only once something changed); room
   settings; outcomes; Try it; Rename; Delete; History.
+- **Teams on the board** (built 2026-11-27): the members section is
+  the team board (`apps/web/src/lib/components/teams/`, operations in
+  `apps/web/src/lib/factory/board/ops.ts`): add a team (created with
+  its lead; going from one team to two gives the first team a lead
+  too), rename it or change its purpose, remove it, move members
+  between teams, make a member its team's lead. Each change saves the
+  whole starter with `edit_starter_team` and a reason for the change
+  log ("Added team QA", "Moved X to Backend"). The proposal, drift and
+  change log diffs show teams renamed, added and removed and members
+  moved ("→ X moves Backend → Data"; `team_diff` in
+  `packages/rules/src/starters/team-diff.ts`; teams matched by name,
+  then lead, then place).
 - **Change by asking:** the request box (with `@` for members) queues
   a run on the tenant's planning model (else the lead's) that calls
   `propose_starter_change` with the team as it should be
@@ -444,11 +461,11 @@ What is built:
   live and shows the proposal as a diff per member before anything is
   saved; Apply writes it as the next version with the request as the
   reason and the run linked, Discard drops it. It may add, remove or
-  change members; models and tools only from what the tenant offered
-  when asked (`starter_proposal_problems`, `settle_starter_proposal`
-  in `packages/rules/src/starters/proposal.ts`). A proposal made
-  before the starter changed cannot be applied. Rows:
-  `starter_changes`.
+  change members and teams (1 to 4, the same limits as the board);
+  models and tools only from what the tenant offered when asked
+  (`starter_proposal_problems`, `settle_starter_proposal` in
+  `packages/rules/src/starters/proposal.ts`). A proposal made before
+  the starter changed cannot be applied. Rows: `starter_changes`.
 - **Drift and copy back:** a factory with `starter_id` whose members
   or room settings differ from the starter is listed with its diff
   (`starter_drift`, `packages/rules/src/starters/diff.ts`) and "Copy
@@ -541,7 +558,14 @@ What the person sees:
   responsibilities on one line and standing instructions. The
   generator chooses 1 to 4 specialists (`factory_max_specialists`),
   never fewer than the factory has: a member is not removed, as it may
-  have conversations.
+  have conversations. When the brief has separate streams of work it
+  may instead propose 2 to 4 [teams](factory-rooms.md#teams), each
+  with a name, a one-line purpose, a lead and at most 4 members; small
+  work keeps one team (`define-team.ts`, checked with
+  `team_plan_problems`, written by `apply_team_setup` with
+  `packages/db/src/teams/setup.ts`). Set up again, it is given the
+  current teams and may rename, add, remove or move. Not run on a real
+  model with teams.
 - **What is not its choice:** models. A member keeps its model, and an
   added specialist gets the first specialist's. Tools are only ever
   narrowed: a member may be given those it has now that the tenant

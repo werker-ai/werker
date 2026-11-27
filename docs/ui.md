@@ -87,6 +87,17 @@ Component and form guidance is in
   is built and changed member by member, or by asking with a diff
   shown before anything is saved. See
   [starters](agents-workflows-factories.md#starters).
+- Teams inside a factory share one board, on a starter's page and on a
+  factory's Teams page (`apps/web/src/lib/components/teams/`): the
+  factory lead above, a column per team with its lead first, "+ Add
+  team" last, the board scrolling sideways in its own container. A
+  member moves by dragging its handle, by keyboard (focus the handle,
+  Space, arrows, Space; Escape cancels; each step is announced) or by
+  "Move to team" in its menu. A limit is shown where it bites: a full
+  team's Add member and a fifth team are refused with the reason. One
+  team keeps the plain member list. Each team has one chart colour,
+  the factory lead the primary; marks tell members apart. See
+  [teams](factory-rooms.md#teams).
 
 ## Lists
 

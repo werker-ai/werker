@@ -16,15 +16,18 @@
 	} from '#lib/factories.remote.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose } from '#lib/factory/purpose.js';
+	import { has_teams } from '#lib/factory/teams.js';
 	import {
 		factories_copy,
 		factory_detail_copy,
 		factory_page_copy,
 		factory_team_copy,
 		product,
+		team_rooms_copy,
 	} from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import NetworkIcon from '@lucide/svelte/icons/network';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { Button } from '@werkerai/ui/button';
 	import * as Sheet from '@werkerai/ui/sheet';
@@ -57,15 +60,19 @@
 		page.data.run_permissions.run_agent && !!lead,
 	);
 
-	// The lead first, then the specialists as the factory lists them.
+	// The lead first, then the specialists as the factory lists them
+	// (with teams: by team, each team's lead first).
 	const marks = $derived(
 		member_marks(
 			[...factory.members].sort(
 				(a, b) =>
 					Number(b.role === 'lead') - Number(a.role === 'lead'),
 			),
+			factory.teams,
 		),
 	);
+
+	const teamed = $derived(has_teams(factory));
 
 	const told = $derived(purpose(factory.description));
 
@@ -96,6 +103,27 @@
 							id={factory_id}
 							can_restore={page.data.edit_permissions.agent}
 						/>
+						<Button
+							variant="outline"
+							size="sm"
+							href={`/factories/${factory_id}/teams`}
+							aria-label={teamed
+								? team_rooms_copy.teams_label(
+										factory.teams.length,
+										factory.members.length,
+									)
+								: undefined}
+						>
+							<NetworkIcon />{team_rooms_copy.teams}
+							{#if teamed}
+								<span class="text-muted-foreground">
+									{team_rooms_copy.teams_count(
+										factory.teams.length,
+										factory.members.length,
+									)}
+								</span>
+							{/if}
+						</Button>
 						<Sheet.Trigger>
 							{#snippet child({ props })}
 								<Button {...props} variant="outline" size="sm">
@@ -123,7 +151,7 @@
 
 	<FactoryBrief brief={factory.brief} {more} />
 
-	<StatusStrip {marks} status={activity.status} />
+	<StatusStrip {marks} status={activity.status} shape={factory} />
 
 	{#key factory_id}
 		{#if activity.team}
@@ -165,10 +193,16 @@
 									id: member.agent_id,
 									name: member.name,
 									role: member.role,
+									team_id: member.team_id,
 								}))}
+								teams={factory.teams}
 								default_recipients={[lead.agent_id]}
-								create={(subject) =>
-									create_factory_thread({ factory_id, subject })}
+								create={(subject, team_id) =>
+									create_factory_thread(
+										team_id === undefined
+											? { factory_id, subject }
+											: { factory_id, subject, team_id },
+									)}
 								send={(input) =>
 									send_factory_message({ factory_id, ...input })}
 								open={(thread_id) =>
@@ -186,6 +220,7 @@
 							{can_start}
 							rooms={activity.status?.rooms}
 							{marks}
+							teams={factory.teams}
 						/>
 					{:else}
 						<p role="status" class="text-muted-foreground">

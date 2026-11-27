@@ -4,7 +4,11 @@
  * `VersionChange[]` (packages/domain/src/starter-changes.ts).
  */
 
-import { member_marks, type MemberMark } from '#lib/factory/marks.js';
+import {
+	member_marks,
+	team_tone,
+	type MemberMark,
+} from '#lib/factory/marks.js';
 import { format_cost } from '#lib/numbers.js';
 import type {
 	StarterOutcomes,
@@ -13,23 +17,32 @@ import type {
 
 /**
  * Each member's mark and colour, in the starter's order (lead first),
- * as a factory made from it would show them. A starter's members have
- * no IDs, so each is keyed by its place.
+ * as a factory made from it would show them: by team with two or more
+ * teams. A starter's members have no IDs, so each is keyed by its
+ * place, and a team by its name.
  */
 export function starter_marks(
-	members: readonly { name: string }[],
+	members: readonly { name: string; role?: string; team?: string }[],
+	teams: readonly { name: string }[] = [],
 ): MemberMark[] {
 	const marks = member_marks(
 		members.map((member, index) => ({
 			agent_id: String(index),
 			name: member.name,
+			role: member.role,
+			team_id: team_id(teams, member.team),
 		})),
+		teams.map((team) => ({ id: team.name.trim().toLowerCase() })),
 	);
 
 	return members.flatMap(
 		(_member, index) => marks.get(String(index)) ?? [],
 	);
 }
+
+/** A team's key in `starter_marks`: its name; absent, the first team. */
+const team_id = (teams: readonly { name: string }[], team?: string) =>
+	(team ?? teams[0]?.name ?? '').trim().toLowerCase();
 
 /** The changes to one member, or to the room settings (`member` null). */
 export type ChangeGroup = {
@@ -62,6 +75,78 @@ export function change_groups(
 	}
 
 	return [...groups].map(([key, group]) => ({ key, ...group }));
+}
+
+/** One line of a diff about teams, as the team board's diff shows it. */
+export type TeamLine =
+	| { kind: 'renamed'; before: string; after: string }
+	| { kind: 'purpose'; team: string; purpose: string }
+	| { kind: 'added' | 'removed'; team: string; purpose: string }
+	| { kind: 'moved'; member: string; before: string; after: string };
+
+const text = (value: VersionChange['after']) =>
+	value === null ? '' : String(value);
+
+/** A change as a team line, or null when it is not about teams. */
+function team_line(change: VersionChange): TeamLine | null {
+	if (change.part?.kind === 'member' && change.field === 'team')
+		return {
+			kind: 'moved',
+			member: change.part.label,
+			before: text(change.before),
+			after: text(change.after),
+		};
+
+	if (change.part?.kind !== 'team') return null;
+
+	const team = change.part.label;
+
+	if (change.field === 'name')
+		return {
+			kind: 'renamed',
+			before: text(change.before),
+			after: text(change.after) || team,
+		};
+
+	if (change.field === 'purpose')
+		return { kind: 'purpose', team, purpose: text(change.after) };
+
+	if (change.kind === 'added')
+		return { kind: 'added', team, purpose: text(change.after) };
+
+	return { kind: 'removed', team, purpose: text(change.before) };
+}
+
+/**
+ * A diff's changes to teams (renamed, new, removed, a new purpose) and
+ * members moving between them, as lines; the rest as they were.
+ */
+export function team_lines(changes: readonly VersionChange[]) {
+	const lines: TeamLine[] = [];
+	const rest: VersionChange[] = [];
+
+	for (const change of changes) {
+		const line = team_line(change);
+
+		if (line) lines.push(line);
+		else rest.push(change);
+	}
+
+	return { lines, rest };
+}
+
+/** A team's colour by its name in `teams`, as the board shows it. */
+export function team_tone_of(
+	teams: readonly { name: string }[],
+	name: string,
+) {
+	const key = name.trim().toLowerCase();
+
+	const at = teams.findIndex(
+		(team) => team.name.trim().toLowerCase() === key,
+	);
+
+	return at < 0 ? undefined : team_tone(at);
 }
 
 /** A starter's outcome figures as they are shown; null where none. */

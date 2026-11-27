@@ -6,6 +6,7 @@
  */
 
 import type {
+	FactoryRole,
 	FactoryStarter,
 	FactoryStarterContent,
 } from './factories.ts';
@@ -130,7 +131,7 @@ export type StarterCandidate = {
 	/** The lead first, as the factory lists them. */
 	readonly members: readonly {
 		readonly name: string;
-		readonly role: 'lead' | 'member';
+		readonly role: FactoryRole;
 	}[];
 	/** Requests the factory has finished, over all time. */
 	readonly finished: number;

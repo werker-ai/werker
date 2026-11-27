@@ -28,6 +28,8 @@ const member = (
 	responsibilities: `${name} owns its part.`,
 	model_id: 'openai/luna',
 	allowed_tools,
+	// Settled, a member names its team.
+	...(role !== 'lead' && { team: 'Team' }),
 });
 
 const source: StarterChangeSource = {
@@ -38,6 +40,7 @@ const source: StarterChangeSource = {
 	starter_description: 'Weekly competitor briefings.',
 	request: 'Add a fact checker.',
 	content: {
+		teams: [{ name: 'Team', purpose: '' }],
 		members: [member('lead', 'Editor'), member('member', 'Writer')],
 		conversation_prompt: null,
 		turn_limit: null,

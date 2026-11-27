@@ -19,6 +19,7 @@ import {
 	starter_content,
 	starter_problems,
 	starter_purpose,
+	starter_teams,
 } from '@werkerai/rules';
 import {
 	list_tenant_tools,
@@ -66,7 +67,8 @@ export function get_factory_starters(db: Db, tenant_id: string) {
 }
 
 /**
- * A starter's team as a new factory is given it now: models the tenant
+ * A starter's teams and members as a new factory is given them now,
+ * each member's team as an index into the teams: models the tenant
  * no longer offers fall back to the first it does, and tools it does
  * not have are dropped.
  */
@@ -77,7 +79,7 @@ export async function starter_team(
 	get_models: () => Promise<TenantModels>,
 	model_id?: string,
 ): Promise<
-	Pick<FactoryInput, 'members' | 'settings' | 'starter_id'>
+	Pick<FactoryInput, 'members' | 'settings' | 'starter_id' | 'teams'>
 > {
 	const starter = is_id(starter_id)
 		? await get_factory_starter(db, tenant_id, starter_id)
@@ -86,12 +88,15 @@ export async function starter_team(
 	if (!starter) throw new TypeError('No such starter.');
 
 	const offer = await starter_offer(db, tenant_id, get_models);
+	const teams = starter_teams(starter);
 
 	return {
-		members: resolve_starter_members(starter.members, {
-			...offer,
-			model_id: model_id?.trim() ?? '',
-		}),
+		teams,
+		members: resolve_starter_members(
+			starter.members,
+			{ ...offer, model_id: model_id?.trim() ?? '' },
+			teams,
+		),
 		settings: {
 			conversation_prompt: starter.conversation_prompt,
 			turn_limit: starter.turn_limit,
@@ -104,7 +109,7 @@ export async function starter_team(
 /** The content a factory would save, or an error when it cannot. */
 function saved_content(factory: Factory) {
 	const content = starter_content(factory);
-	const [problem] = starter_problems(content.members);
+	const [problem] = starter_problems(content.members, content.teams);
 
 	if (problem) throw new TypeError(problem);
 

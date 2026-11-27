@@ -42,6 +42,7 @@ function set_feed(
 		thread: {
 			subject: 'Investigate the launch',
 			status,
+			team_id: 'team',
 			created_at: '2026-11-27T18:00:00Z',
 		},
 		cost: { cost: 0.09, complete: true },
@@ -58,9 +59,15 @@ beforeEach(() => {
 	mocks.page.data.run_permissions.run_agent = true;
 	mocks.get_factory.mockResolvedValue({
 		name: 'Launch team',
+		teams: [{ id: 'team', name: 'Team', purpose: '', position: 0 }],
 		members: [
-			{ agent_id: 'lead', name: 'Lead', role: 'lead' },
-			{ agent_id: 'member', name: 'Researcher', role: 'member' },
+			{ agent_id: 'lead', name: 'Lead', role: 'lead', team_id: null },
+			{
+				agent_id: 'member',
+				name: 'Researcher',
+				role: 'member',
+				team_id: 'team',
+			},
 		],
 	});
 	set_feed();

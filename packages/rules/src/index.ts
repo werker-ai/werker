@@ -72,6 +72,7 @@ export {
 	starter_content,
 	starter_problems,
 	starter_purpose,
+	starter_teams,
 	type StarterOffer,
 } from './factory-starters.ts';
 
@@ -102,7 +103,42 @@ export {
 } from './starters/outcomes.ts';
 
 export {
+	ask_refusal,
+	askable,
+	factory_lead_of,
+	has_teams,
+	leads_of,
+	mentioned_ids,
+	reserved_handles,
+	room_mentions,
+	room_readers,
+	room_scope,
+	room_team,
+	team_handle,
+	team_lead_of,
+	team_members,
+	team_of,
+	type ShapeMember,
+	type ShapeTeam,
+	type TeamMention,
+	type TeamShape,
+} from './teams/shape.ts';
+
+export {
+	factory_max_agents,
+	plan_team,
+	plan_team_members,
+	team_plan_problems,
+	team_text_limits,
+	type PlanMember,
+	type TeamPlan,
+} from './teams/limits.ts';
+
+export {
+	draft_places,
+	drafts_teams,
 	is_default_team,
+	map_draft,
 	member_tools_offered,
 	resolved_team,
 	specialises_at_creation,
@@ -112,6 +148,7 @@ export {
 	team_problems,
 	team_setup_context,
 	team_summary,
+	type DraftPlace,
 } from './factory-team.ts';
 
 export {

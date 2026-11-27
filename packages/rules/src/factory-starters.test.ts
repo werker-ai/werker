@@ -5,6 +5,7 @@ import {
 	starter_content,
 	starter_problems,
 	starter_purpose,
+	starter_teams,
 } from './factory-starters.ts';
 
 const lead = {
@@ -34,15 +35,17 @@ const factory: Factory = {
 	turn_limit: 6,
 	listen: false,
 	starter: null,
+	teams: [{ id: 't1', name: 'Team', purpose: '', position: 0 }],
 	members: [
-		{ ...writer, id: 'm2', agent_id: 'a2' },
-		{ ...lead, id: 'm1', agent_id: 'a1' },
+		{ ...writer, id: 'm2', agent_id: 'a2', team_id: 't1' },
+		{ ...lead, id: 'm1', agent_id: 'a1', team_id: null },
 	],
 };
 
 test('a starter saves the members and room settings, lead first, and nothing else', () => {
 	expect(starter_content(factory)).toEqual({
-		members: [lead, writer],
+		teams: [{ name: 'Team', purpose: '' }],
+		members: [lead, { ...writer, team: 'Team' }],
 		conversation_prompt: 'Be brief.',
 		turn_limit: 6,
 		listen: false,
@@ -115,4 +118,70 @@ test('a starter saved from a factory says what it is for in one paragraph', () =
 		),
 	).toBe('Builds a to-do app.');
 	expect(starter_purpose('')).toBe('');
+});
+
+test('a starter saved before teams reads as one team, and a one-team factory round-trips', () => {
+	expect(starter_teams({})).toEqual([{ name: 'Team', purpose: '' }]);
+	expect(starter_problems([lead, writer], [])).toEqual([]);
+
+	const content = starter_content(factory);
+
+	const [, member] = resolve_starter_members(
+		content.members,
+		{ models: ['big'], tools: [] },
+		content.teams,
+	);
+
+	expect(content.teams).toEqual([{ name: 'Team', purpose: '' }]);
+	expect(member?.team).toBe(0);
+	expect(
+		resolve_starter_members([lead, writer], {
+			models: [],
+			tools: [],
+		})[1]?.team,
+	).toBe(0);
+});
+
+test('a starter of three teams gives each member its team index', () => {
+	const teams = ['API', 'Data', 'Docs'].map((name) => ({
+		name,
+		purpose: '',
+	}));
+
+	const members = [
+		lead,
+		...teams.flatMap((team) => [
+			{
+				...writer,
+				role: 'team_lead' as const,
+				name: `${team.name} Lead`,
+				team: team.name,
+			},
+			{
+				...writer,
+				name: `${team.name} Writer`,
+				team: team.name.toLowerCase(),
+			},
+		]),
+	];
+
+	expect(starter_problems(members, teams)).toEqual([]);
+	expect(
+		resolve_starter_members(
+			members,
+			{ models: ['big'], tools: [] },
+			teams,
+		).map((member) => member.team),
+	).toEqual([0, 0, 0, 1, 1, 2, 2]);
+});
+
+test('a starter is held to the team limits with their sentences', () => {
+	expect(
+		starter_problems(
+			[lead, { ...writer, team: 'Ghost' }],
+			[{ name: 'Team', purpose: '' }],
+		),
+	).toEqual([
+		'Writer is in a team the factory does not have: Ghost.',
+	]);
 });

@@ -1,12 +1,19 @@
 import type {
 	ChangeAuthor,
 	FactoryMember,
+	FactoryTeam,
 	FactoryTeamSetup,
 	TeamDraft,
-	TeamMemberDraft,
 	WorkBrief,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
+import {
+	add_member,
+	rewrite_member,
+	teams_now,
+	write_teams,
+	written_places,
+} from './teams/setup.ts';
 import {
 	record_baseline,
 	record_factory_versions,
@@ -190,16 +197,23 @@ export type TeamSetupSource = {
 	work_brief: WorkBrief | null;
 	/** The team was already written: a retried run has nothing to do. */
 	applied: boolean;
-	/** The lead, then the specialists in the order they are written back. */
+	/**
+	 * The factory lead, then the others in the places they are written
+	 * back: team by team, each team's lead first.
+	 */
 	members: FactoryMember[];
+	/** The factory's teams now, in order. */
+	teams: FactoryTeam[];
 	/** The tenant's specialist preset's tools; null when it has none saved. */
 	preset_tools: string[] | null;
 };
 
 const members_in_order = `SELECT m.id, m.agent_id, a.name, a.instructions, m.role,
-	        m.responsibilities, m.model_id, m.allowed_tools
+	        m.team_id, m.responsibilities, m.model_id, m.allowed_tools
 	 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
-	 WHERE m.factory_id = $1 ORDER BY m.role, m.id`;
+	 LEFT JOIN factory_teams t ON t.id = m.team_id
+	 WHERE m.factory_id = $1
+	 ORDER BY m.role <> 'lead', t.position, m.role <> 'team_lead', m.id`;
 
 /** The factory a run sets up the team of; null when the run is not one. */
 export function load_team_setup(
@@ -235,82 +249,76 @@ export function load_team_setup(
 			[row.factory_id],
 		);
 
-		return { ...row, members: members.rows };
+		return {
+			...row,
+			members: members.rows,
+			teams: await teams_now(client, row.factory_id),
+		};
 	});
 }
 
-/** Rewrites one existing member as the generator wrote it. */
-async function rewrite_member(
-	client: Queryable,
-	member: FactoryMember,
-	written: TeamMemberDraft,
-) {
-	await client.query(
-		`UPDATE agents SET name = $2, instructions = $3, updated_at = now()
-		 WHERE id = $1`,
-		[member.agent_id, written.name, written.instructions],
-	);
-
-	// A procedure worked out for the old role may no longer fit.
-	if (member.instructions !== written.instructions)
-		await client.query(
-			`UPDATE agent_equipment
-			 SET status = 'stale', stale_reason = 'agent edited'
-			 WHERE agent_id = $1 AND status = 'active'`,
-			[member.agent_id],
-		);
-
-	await client.query(
-		`UPDATE factory_members
-		 SET responsibilities = $2, allowed_tools = $3, sandbox_image = $4
-		 WHERE id = $1`,
-		[
-			member.id,
-			written.responsibilities,
-			// Only ever narrowed from what the member has.
-			written.tools.filter((tool) =>
-				member.allowed_tools.includes(tool),
-			),
-			written.sandbox_image ?? null,
-		],
-	);
-}
-
-/** Adds a specialist the generator wrote beyond those the factory had. */
-async function add_specialist(
+/**
+ * Writes the members of a written team and its teams. Team leads are
+ * made members first, so a team never has two leads on the way.
+ */
+async function write_members(
 	client: Queryable,
 	tenant_id: string,
 	factory_id: string,
-	written: TeamMemberDraft,
-	model_id: string,
+	team: TeamDraft,
+	now: { lead: FactoryMember; specialists: FactoryMember[] },
 ) {
-	const agent = await client.query<{ id: string }>(
-		`INSERT INTO agents (tenant_id, name, instructions, task)
-		 VALUES ($1, $2, $3, '') RETURNING id`,
-		[tenant_id, written.name, written.instructions],
+	const teams = await write_teams(
+		client,
+		tenant_id,
+		factory_id,
+		team,
 	);
 
 	await client.query(
-		`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, sandbox_image)
-		 VALUES ($1, $2, $3, 'member', $4, $5, $6, $7)`,
-		[
-			tenant_id,
-			factory_id,
-			agent.rows[0]!.id,
-			written.responsibilities,
-			model_id,
-			written.tools,
-			written.sandbox_image ?? null,
-		],
+		`UPDATE factory_members SET role = 'member'
+		 WHERE factory_id = $1 AND role = 'team_lead'`,
+		[factory_id],
 	);
+	await rewrite_member(client, now.lead, team.lead);
+
+	for (const [index, place] of written_places(team).entries()) {
+		const member = now.specialists[index];
+
+		const placed = {
+			role: place.role,
+			team_id: teams.ids[place.team] ?? teams.ids[0]!,
+		};
+
+		if (member)
+			await rewrite_member(client, member, place.member, placed);
+		else
+			await add_member(
+				client,
+				tenant_id,
+				factory_id,
+				place.member,
+				(now.specialists[0] ?? now.lead).model_id,
+				placed,
+			);
+	}
+
+	// Their rooms become the leads' (factory_threads.team_id SET NULL).
+	if (teams.unused.length)
+		await client.query(
+			'DELETE FROM factory_teams WHERE id = ANY($1::uuid[])',
+			[teams.unused],
+		);
 }
 
 /**
  * Writes the team a setup run's generator defined, in one transaction:
- * every existing member is rewritten in place (its model kept, its
- * tools only narrowed), specialists beyond those are added on the
+ * its teams (renamed, reordered, added, and those no longer wanted
+ * deleted, their rooms becoming the leads'), every existing member
+ * rewritten in place and moved to its place's team and role (its model
+ * kept, its tools only narrowed), members beyond those added on the
  * first specialist's model, and one version of the factory and of each
- * member's agent is recorded.
+ * member's agent recorded.
  *
  * Written once: a second call for the same setup, from a retried or
  * re-claimed run, changes nothing and returns false. An attempt that
@@ -364,9 +372,10 @@ export function apply_team_setup(
 		);
 
 		const lead = members.find((member) => member.role === 'lead');
-		const specialists = members.filter((m) => m.role === 'member');
+		const specialists = members.filter((m) => m.role !== 'lead');
+		const places = written_places(team);
 
-		if (!lead || team.specialists.length < specialists.length)
+		if (!lead || places.length < specialists.length)
 			throw new Error(
 				'The team changed while it was being set up. Nothing was written.',
 			);
@@ -382,21 +391,10 @@ export function apply_team_setup(
 				id: member.agent_id,
 			});
 
-		await rewrite_member(client, lead, team.lead);
-
-		for (const [index, written] of team.specialists.entries()) {
-			const member = specialists[index];
-
-			if (member) await rewrite_member(client, member, written);
-			else
-				await add_specialist(
-					client,
-					tenant_id,
-					row.factory_id,
-					written,
-					(specialists[0] ?? lead).model_id,
-				);
-		}
+		await write_members(client, tenant_id, row.factory_id, team, {
+			lead,
+			specialists,
+		});
 
 		// One version of each member's agent and one of the factory.
 		await record_factory_versions(

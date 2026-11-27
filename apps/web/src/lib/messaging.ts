@@ -51,3 +51,7 @@ export * from './messaging/mentions.ts';
 export * from './messaging/starters.ts';
 
 export * from './messaging/teams.ts';
+
+export * from './messaging/team-board.ts';
+
+export * from './messaging/team-rooms.ts';

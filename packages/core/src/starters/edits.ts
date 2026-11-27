@@ -58,7 +58,7 @@ async function write_edit(
 
 /**
  * Changes one member of a starter, the one at `input.index` in its
- * members (the lead first); its role stays. The member's model must be one the tenant
+ * members (the lead first); its role and team stay. The member's model must be one the tenant
  * offers or the one it has now, and its tools ones the tenant has or
  * the starter's members have now. Undefined when there is no such
  * starter or member.
@@ -67,7 +67,9 @@ export async function edit_starter_member(
 	db: Db,
 	tenant_id: string,
 	starter_id: string,
-	input: Omit<FactoryStarterMember, 'role'> & { index: number },
+	input: Omit<FactoryStarterMember, 'role' | 'team'> & {
+		index: number;
+	},
 	get_models: () => Promise<TenantModels>,
 	by?: ChangeAuthor,
 ) {
@@ -85,6 +87,8 @@ export async function edit_starter_member(
 		model_id: input.model_id.trim(),
 		allowed_tools: [...new Set(input.allowed_tools)],
 	};
+
+	if (before.team !== undefined) member.team = before.team;
 
 	const members = starter.members.map((each, at) =>
 		at === index ? member : each,
@@ -143,6 +147,7 @@ export async function edit_starter_settings(
 		tenant_id,
 		starter,
 		{
+			teams: starter.teams,
 			members: starter.members,
 			conversation_prompt:
 				settings.conversation_prompt?.trim() || null,

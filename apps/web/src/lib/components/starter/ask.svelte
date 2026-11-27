@@ -16,6 +16,7 @@
 		current,
 		members,
 		marks,
+		teams = [],
 		editable,
 		ask,
 		apply,
@@ -26,6 +27,8 @@
 		current: StarterChangeState;
 		members: readonly { name: string }[];
 		marks: readonly MemberMark[];
+		/** The starter's teams, for each team's colour in a proposal. */
+		teams?: readonly { name: string }[];
 		editable: boolean;
 		ask: (request: string) => Promise<void>;
 		apply: (change_id: string) => Promise<void>;
@@ -176,7 +179,11 @@
 				{/if}
 			</div>
 			{#if change.changes.length > 0}
-				<Changes changes={change.changes} {marks} />
+				<Changes
+					changes={change.changes}
+					{marks}
+					teams={change.proposal?.content.teams ?? teams}
+				/>
 			{:else}
 				<p class="text-muted-foreground">{copy.no_changes}</p>
 			{/if}

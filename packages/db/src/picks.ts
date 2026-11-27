@@ -137,8 +137,15 @@ export function list_pickable(db: Db, tenant_id: string) {
 			 ORDER BY p.updated_at DESC, p.id LIMIT 200`,
 		);
 
-		const starters = await client.query<{ id: string; name: string }>(
-			`SELECT s.id, s.name FROM factory_starters s
+		// Its teams' names in order, for the hint beside a starter.
+		const starters = await client.query<{
+			id: string;
+			name: string;
+			teams: string[];
+		}>(
+			`SELECT s.id, s.name,
+			        ARRAY(SELECT t ->> 'name' FROM jsonb_array_elements(s.teams) t) AS teams
+			 FROM factory_starters s
 			 ORDER BY lower(s.name), s.created_at, s.id LIMIT 200`,
 		);
 

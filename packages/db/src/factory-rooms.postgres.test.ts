@@ -20,6 +20,7 @@ import {
 	factory_turn_room,
 	request_factory_ask,
 } from './factory-rooms.ts';
+import { list_decisions } from './run-reads.ts';
 import {
 	cancel_run,
 	claim_next_run,
@@ -27,7 +28,6 @@ import {
 	insert_run,
 	pause_run,
 } from './runs.ts';
-import { list_decisions } from './run-reads.ts';
 
 // Opt in only against an isolated, freshly migrated disposable database on this port.
 const integration =
@@ -71,10 +71,15 @@ integration(
 			const ada = await agent('Ada');
 			const bo = await agent('Bo');
 
+			const team = await one(
+				"INSERT INTO factory_teams (tenant_id, factory_id, name, position) VALUES ($1, $2, 'Team', 0) RETURNING id",
+				[tenant, factory],
+			);
+
 			await owner.query(
-				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools)
-				 VALUES ($1,$2,$3,'lead','Lead','model','{}'), ($1,$2,$4,'member','Ada','model','{shell}'), ($1,$2,$5,'member','Bo','model','{}')`,
-				[tenant, factory, lead, ada, bo],
+				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, team_id)
+				 VALUES ($1,$2,$3,'lead','Lead','model','{}',NULL), ($1,$2,$4,'member','Ada','model','{shell}',$6), ($1,$2,$5,'member','Bo','model','{}',$6)`,
+				[tenant, factory, lead, ada, bo, team],
 			);
 
 			const thread = (await insert_factory_thread(

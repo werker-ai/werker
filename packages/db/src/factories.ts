@@ -10,6 +10,7 @@ import type {
 import { factory_preset } from '@werkerai/domain';
 import { guard_factory_member_work } from './agent-work-guard.ts';
 import type { Db, Queryable } from './client.ts';
+import { insert_teams } from './teams/insert.ts';
 import {
 	record_agent_versions,
 	record_baseline,
@@ -106,7 +107,7 @@ export function update_factory_member(
  * full (a starter's member), from the role preset, or as a copy of a
  * saved agent with its active equipment.
  */
-async function insert_member_agent(
+export async function insert_member_agent(
 	client: Queryable,
 	tenant_id: string,
 	member: FactoryMemberInput,
@@ -188,6 +189,8 @@ export function insert_factory(
 
 		if (!id) return input.id!;
 
+		const team_ids = await insert_teams(client, tenant_id, id, input);
+
 		for (const member of input.members) {
 			const agent_id = await insert_member_agent(
 				client,
@@ -196,8 +199,8 @@ export function insert_factory(
 			);
 
 			await client.query(
-				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools)
-				 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, team_id)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 				[
 					tenant_id,
 					id,
@@ -206,6 +209,9 @@ export function insert_factory(
 					member.responsibilities,
 					member.model_id,
 					member.allowed_tools ?? [],
+					member.role === 'lead'
+						? null
+						: (team_ids[member.team ?? 0] ?? team_ids[0]),
 				],
 			);
 		}
@@ -219,11 +225,18 @@ export function insert_factory(
 
 // The correlated member lookup uses the (factory_id, agent_id) index.
 // Both reads return the same shape, from one tenant-scoped statement.
+// Members: the factory lead, then each team's lead and members in the
+// teams' order, each in the order it joined.
 export const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.conversation_prompt, f.turn_limit, f.listen,
        CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter,
-       COALESCE((SELECT jsonb_agg(team ORDER BY team.role, team.id) FROM (
-           SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools, m.sandbox_image
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'purpose', t.purpose, 'position', t.position)
+                 ORDER BY t.position, t.id)
+                 FROM factory_teams t WHERE t.factory_id = f.id), '[]'::jsonb) AS teams,
+       COALESCE((SELECT jsonb_agg(to_jsonb(team) - 'team_position' ORDER BY team.role <> 'lead', team.team_position, team.role <> 'team_lead', team.id) FROM (
+           SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.team_id, m.responsibilities, m.model_id, m.allowed_tools, m.sandbox_image,
+                  t.position AS team_position
            FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
+           LEFT JOIN factory_teams t ON t.id = m.team_id
            WHERE m.factory_id = f.id
        ) team), '[]'::jsonb) AS members
  FROM factories f LEFT JOIN factory_starters s ON s.id = f.starter_id`;
@@ -256,17 +269,30 @@ export function get_factory(
 	});
 }
 
+/**
+ * Opens a room. `team_id` is the team it belongs to; null opens a room
+ * of the leads. Without it the room is the factory's first team's.
+ */
 export function insert_factory_thread(
 	db: Db,
 	tenant_id: string,
 	factory_id: string,
 	subject: string,
+	team_id?: string | null,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factory_threads (tenant_id, factory_id, subject)
-			 SELECT $1, id, $3 FROM factories WHERE id = $2 RETURNING id`,
-			[tenant_id, factory_id, subject],
+			`INSERT INTO factory_threads (tenant_id, factory_id, subject, team_id)
+			 SELECT $1, f.id, $3, CASE WHEN $4::boolean THEN $5::uuid ELSE (
+			   SELECT t.id FROM factory_teams t WHERE t.factory_id = f.id ORDER BY t.position, t.id LIMIT 1) END
+			 FROM factories f WHERE f.id = $2 RETURNING id`,
+			[
+				tenant_id,
+				factory_id,
+				subject,
+				team_id !== undefined,
+				team_id ?? null,
+			],
 		);
 
 		return rows[0]?.id;
@@ -432,7 +458,7 @@ export function list_factory_threads(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<FactoryThread>(
-			`SELECT id, factory_id, subject, status, created_at::text FROM factory_threads
+			`SELECT id, factory_id, subject, status, team_id, created_at::text FROM factory_threads
 			 WHERE factory_id = $1 ORDER BY created_at, id`,
 			[factory_id],
 		);

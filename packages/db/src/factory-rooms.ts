@@ -3,113 +3,18 @@ import {
 	factory_quiet_reply,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
+import type { AskTarget } from './rooms/turn-room.ts';
+
+export {
+	factory_run_allowed_tools,
+	factory_turn_room,
+	type AskTarget,
+	type RoomMember,
+	type RoomTeam,
+	type TurnRoom,
+} from './rooms/turn-room.ts';
 
 const active_statuses = `('queued', 'running', 'needs_input')`;
-
-export type RoomMember = {
-	agent_id: string;
-	name: string;
-	role: 'lead' | 'member';
-	responsibilities: string;
-	model_id: string;
-};
-
-export type TurnRoom = {
-	factory_name: string;
-	thread_subject: string;
-	/** The factory's own conversation prompt; null means the built-in. */
-	conversation_prompt: string | null;
-	self: { agent_id: string; name: string };
-	/** The other members of the factory, whether or not they are in the room. */
-	members: RoomMember[];
-	/** Agent IDs of the members in the room, this one included. */
-	participants: string[];
-	/** Whether members in the room who are not addressed read each message. */
-	listen: boolean;
-};
-
-export type AskTarget = {
-	agent_id: string;
-	model_id: string;
-	connection_id: string;
-};
-
-/** The room a factory turn runs in; null when the run is not a turn. */
-export function factory_turn_room(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-): Promise<TurnRoom | null> {
-	return db.with_tenant(tenant_id, async (client) => {
-		const turn = await client.query<{
-			factory_id: string;
-			thread_id: string;
-			agent_id: string;
-			name: string;
-			factory_name: string;
-			thread_subject: string;
-			conversation_prompt: string | null;
-			listen: boolean;
-		}>(
-			`SELECT t.factory_id, t.thread_id, t.agent_id, a.name, f.name AS factory_name,
-			        th.subject AS thread_subject, f.conversation_prompt, f.listen
-			 FROM factory_turns t
-			 JOIN factories f ON f.id = t.factory_id
-			 JOIN factory_threads th ON th.id = t.thread_id
-			 JOIN agents a ON a.id = t.agent_id
-			 WHERE t.run_id = $1`,
-			[run_id],
-		);
-
-		const row = turn.rows[0];
-
-		if (!row) return null;
-
-		const members = await client.query<RoomMember>(
-			`SELECT m.agent_id, a.name, m.role, m.responsibilities, m.model_id
-			 FROM factory_members m JOIN agents a ON a.id = m.agent_id
-			 WHERE m.factory_id = $1 AND m.agent_id <> $2
-			 ORDER BY m.role, a.name, m.agent_id`,
-			[row.factory_id, row.agent_id],
-		);
-
-		const participants = await client.query<{ agent_id: string }>(
-			'SELECT agent_id FROM factory_thread_participants WHERE thread_id = $1',
-			[row.thread_id],
-		);
-
-		return {
-			factory_name: row.factory_name,
-			thread_subject: row.thread_subject,
-			conversation_prompt: row.conversation_prompt,
-			self: { agent_id: row.agent_id, name: row.name },
-			members: members.rows,
-			participants: participants.rows.map((item) => item.agent_id),
-			listen: row.listen,
-		};
-	});
-}
-
-/** Null means a non-factory run; a missing member fails closed. */
-export function factory_run_allowed_tools(
-	db: Db,
-	tenant_id: string,
-	run_id: string,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			allowed_tools: string[] | null;
-		}>(
-			`SELECT m.allowed_tools FROM factory_turns t
-			 LEFT JOIN factory_members m ON m.tenant_id = t.tenant_id
-			 AND m.factory_id = t.factory_id AND m.agent_id = t.agent_id
-			 WHERE t.run_id = $1`,
-			[run_id],
-		);
-
-		return rows.length ? (rows[0]!.allowed_tools ?? []) : null;
-	});
-}
 
 /** Dispatch and member configuration serialise on the factory row. */
 async function lock_factory(client: Queryable, factory_id: string) {
@@ -457,6 +362,46 @@ export function enqueue_factory_message(
 }
 
 /**
+ * Saves a turn's ask for its attempt, unless one already sent or
+ * paused, or of a later attempt, holds it. The new room's team is kept
+ * only with a room to open.
+ */
+async function save_ask(
+	client: Queryable,
+	tenant_id: string,
+	run_id: string,
+	attempt: number,
+	ask: {
+		content: string;
+		targets: readonly AskTarget[];
+		listeners: readonly AskTarget[];
+		room_subject: string | null;
+		room_team_id?: string | null;
+	},
+) {
+	await client.query(
+		`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, room_subject, targets, listeners, room_team_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		 ON CONFLICT (run_id) DO UPDATE SET attempt = EXCLUDED.attempt,
+		 content = EXCLUDED.content, room_subject = EXCLUDED.room_subject,
+		 targets = EXCLUDED.targets, listeners = EXCLUDED.listeners,
+		 room_team_id = EXCLUDED.room_team_id
+		 WHERE factory_asks.message_id IS NULL AND NOT factory_asks.pause_committed
+		 AND factory_asks.attempt < EXCLUDED.attempt`,
+		[
+			run_id,
+			tenant_id,
+			attempt,
+			ask.content,
+			ask.room_subject,
+			JSON.stringify(ask.targets),
+			JSON.stringify(ask.listeners),
+			(ask.room_subject && ask.room_team_id) || null,
+		],
+	);
+}
+
+/**
  * Records what a running turn asks of other members. Nothing is sent
  * until the turn finishes. Safe on replay: the same ask from the same
  * attempt is accepted again, and a retried attempt replaces an ask the
@@ -474,6 +419,8 @@ export function request_factory_ask(
 		listeners?: readonly AskTarget[];
 		/** Opens a new room with this subject instead of asking here. */
 		room_subject?: string;
+		/** The new room's team; null for the leads' room. */
+		room_team_id?: string | null;
 	},
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
@@ -599,24 +546,11 @@ export function request_factory_ask(
 		if (!still_live.rowCount)
 			throw new Error('This turn is no longer active.');
 
-		await client.query(
-			`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, room_subject, targets, listeners)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7)
-			 ON CONFLICT (run_id) DO UPDATE SET attempt = EXCLUDED.attempt,
-			 content = EXCLUDED.content, room_subject = EXCLUDED.room_subject,
-			 targets = EXCLUDED.targets, listeners = EXCLUDED.listeners
-			 WHERE factory_asks.message_id IS NULL AND NOT factory_asks.pause_committed
-			 AND factory_asks.attempt < EXCLUDED.attempt`,
-			[
-				run_id,
-				tenant_id,
-				attempt,
-				input.content,
-				room_subject,
-				JSON.stringify(input.targets),
-				JSON.stringify(listeners),
-			],
-		);
+		await save_ask(client, tenant_id, run_id, attempt, {
+			...input,
+			room_subject,
+			listeners,
+		});
 	});
 }
 
@@ -709,10 +643,11 @@ export async function settle_factory_turn(
 		? await client.query<{
 				content: string;
 				room_subject: string | null;
+				room_team_id: string | null;
 				targets: AskTarget[];
 				listeners: AskTarget[];
 			}>(
-				`SELECT content, room_subject, targets, listeners FROM factory_asks
+				`SELECT content, room_subject, room_team_id, targets, listeners FROM factory_asks
 				 WHERE run_id = $1 AND message_id IS NULL
 				 AND (pause_committed OR attempt = $2) FOR UPDATE`,
 				[run_id, turn.attempts],
@@ -736,6 +671,7 @@ async function send_ask(
 	ask: {
 		content: string;
 		room_subject: string | null;
+		room_team_id: string | null;
 		targets: AskTarget[];
 		listeners: AskTarget[];
 	},
@@ -743,10 +679,20 @@ async function send_ask(
 	let thread_id = turn.thread_id;
 
 	if (ask.room_subject) {
+		// The team the asker chose, if it still exists; with one team,
+		// that team (an ask from before teams has none).
 		const room = await client.query<{ id: string }>(
-			`INSERT INTO factory_threads (tenant_id, factory_id, subject)
-			 VALUES ($1, $2, $3) RETURNING id`,
-			[tenant_id, turn.factory_id, ask.room_subject],
+			`INSERT INTO factory_threads (tenant_id, factory_id, subject, team_id)
+			 VALUES ($1, $2, $3, coalesce(
+			   (SELECT t.id FROM factory_teams t WHERE t.id = $4::uuid AND t.factory_id = $2),
+			   (SELECT min(t.id::text)::uuid FROM factory_teams t WHERE t.factory_id = $2 HAVING count(*) = 1)))
+			 RETURNING id`,
+			[
+				tenant_id,
+				turn.factory_id,
+				ask.room_subject,
+				ask.room_team_id,
+			],
 		);
 
 		thread_id = room.rows[0]!.id;

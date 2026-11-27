@@ -148,6 +148,15 @@ export {
 	stop_factory_room,
 } from './factory-threads.ts';
 
+export { edit_factory_teams } from './teams/edit.ts';
+
+export {
+	factory_teams_problems,
+	type FactoryTeamsInput,
+	type FactoryTeamsInputMember,
+	type FactoryTeamsInputTeam,
+} from './teams/plan.ts';
+
 export {
 	follow_factory_status,
 	get_factory_project,

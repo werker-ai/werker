@@ -17,7 +17,10 @@ import {
 	type FactoryPreset,
 	type TenantModels,
 } from '@werkerai/domain';
-import { specialises_at_creation } from '@werkerai/rules';
+import {
+	specialises_at_creation,
+	team_plan_problems,
+} from '@werkerai/rules';
 import * as v from 'valibot';
 import {
 	list_tenant_models,
@@ -48,7 +51,10 @@ export type FactoryRequest = {
 	specialise?: boolean | undefined;
 };
 
-type Team = Pick<FactoryInput, 'members' | 'settings' | 'starter_id'>;
+type Team = Pick<
+	FactoryInput,
+	'members' | 'settings' | 'starter_id' | 'teams'
+>;
 
 /**
  * The team a new factory is saved with. This is the one place the
@@ -76,6 +82,35 @@ async function resolve_team(
 	return { members: input.members ?? [] };
 }
 
+/** The role preset a member starts from: a team lead's is the lead's. */
+const preset_role = (member: FactoryInput['members'][number]) =>
+	member.role === 'member' ? 'member' : 'lead';
+
+/**
+ * Throws unless the teams a new factory is given can stand
+ * (`team_plan_problems`); without teams it has one and is not checked
+ * here. Members name their team by index.
+ */
+function check_teams(team: Team) {
+	if (!team.teams?.length) return;
+
+	const teams = team.teams;
+
+	const [problem] = team_plan_problems({
+		teams,
+		members: team.members.map((member, index) => ({
+			name:
+				member.agent?.name ??
+				factory_preset(member.agent_id ?? '')?.name ??
+				`Member ${index + 1}`,
+			role: member.role,
+			team: teams[member.team ?? 0]?.name ?? '',
+		})),
+	});
+
+	if (problem) throw new TypeError(problem);
+}
+
 /** Throws unless a resolved member can be saved and run. */
 function check_member(member: FactoryInput['members'][number]) {
 	const preset = factory_preset(member.agent_id ?? '');
@@ -86,10 +121,12 @@ function check_member(member: FactoryInput['members'][number]) {
 
 	if (
 		!has_agent ||
-		(!member.agent && preset && preset.role !== member.role) ||
+		(!member.agent &&
+			preset &&
+			preset.role !== preset_role(member)) ||
 		!member.model_id.trim() ||
 		!member.responsibilities.trim() ||
-		!['lead', 'member'].includes(member.role)
+		!['lead', 'team_lead', 'member'].includes(member.role)
 	)
 		throw new TypeError(
 			'Each member needs a template, role, model and responsibilities.',
@@ -130,6 +167,8 @@ export async function create_factory(
 		throw new TypeError(
 			'A factory needs one lead and at least one member.',
 		);
+
+	check_teams(team);
 
 	for (const member of team.members) check_member(member);
 	const { models } = await get_models();

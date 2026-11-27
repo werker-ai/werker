@@ -38,6 +38,11 @@ Creating work
   first, show how their factories did and which drifted, keep a change
   log, and can be picked on `/new`
   ([starters](agents-workflows-factories.md#starters)).
+- **Teams inside a factory:** a factory lead and up to 4 teams of a
+  lead and up to 4 members, built on a board for starters and
+  factories, with rooms per team, a leads' room and who-may-ask-whom
+  enforced in the tools; spike quality
+  ([teams](factory-rooms.md#teams)).
 - **Schedules, equipment (first version) and step results**
   ([agents, workflows and factories](agents-workflows-factories.md)).
 - **Versions, history and restore**

@@ -15,7 +15,10 @@ const lead_first = (members: Members) => [
 ];
 
 /** A name no member has yet: the base, or the base with a number. */
-export function free_name(members: Members, base: string) {
+export function free_name(
+	members: readonly { name: string }[],
+	base: string,
+) {
 	const taken = new Set(
 		members.map((member) => member.name.trim().toLowerCase()),
 	);

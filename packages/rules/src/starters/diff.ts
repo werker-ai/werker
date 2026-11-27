@@ -7,8 +7,14 @@ import type {
 } from '@werkerai/domain';
 import { starter_content } from '../factory-starters.ts';
 import { field_changes, whole } from '../version-fields.ts';
+import { team_diff } from './team-diff.ts';
 
 type Member = Readonly<FactoryStarterMember>;
+
+/** A starter's content as compared: saved before teams, it has none (one team). */
+type Content = Omit<FactoryStarterContent, 'teams'> & {
+	readonly teams?: FactoryStarterContent['teams'] | undefined;
+};
 
 const key = (member: Member) => member.name.trim().toLowerCase();
 
@@ -67,35 +73,42 @@ const member_fields = {
 
 /**
  * What differs between two versions of a starter's team: the room
- * settings first (`part: null`), then each member, matched by name and
- * then by place within its role (`part` is the member, by its name
+ * settings first (`part: null`), then its teams (`team_diff`: matched
+ * by name, then lead, then place), then each member, matched by name
+ * and then by place within its role (`part` is the member, by its name
  * after). A member only one side has is field `member`, added or
- * removed. Empty when they are the same.
+ * removed; one in another team is field `team`. Empty when they are
+ * the same.
  */
 export function diff_starter_content(
-	before: FactoryStarterContent,
-	after: FactoryStarterContent,
+	before: Content,
+	after: Content,
 ): VersionChange[] {
 	const part = (member: Member) =>
 		({ kind: 'member', label: member.name }) as const;
 
 	const matches = match_members(before.members, after.members);
+	const teams = team_diff(before, after);
 
 	return [
 		...field_changes(null, before, after, {
 			values: ['turn_limit', 'listen'],
 			texts: ['conversation_prompt'],
 		}),
+		...teams.changes,
 		...after.members.flatMap((member, index) => {
 			const was = before.members[matches[index] ?? -1];
 
 			return was
-				? field_changes(
-						part(member),
-						compared(was),
-						compared(member),
-						member_fields,
-					)
+				? [
+						...field_changes(
+							part(member),
+							compared(was),
+							compared(member),
+							member_fields,
+						),
+						...teams.moved(was, member),
+					]
 				: [whole(part(member), 'added', member.responsibilities)];
 		}),
 		...before.members.flatMap((member, index) =>

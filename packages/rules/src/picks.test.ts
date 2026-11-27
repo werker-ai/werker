@@ -215,6 +215,51 @@ test('a picked starter tells the planner to make a team from it', () => {
 	);
 });
 
+test('a picked starter with teams shows each team with its members', () => {
+	const text = picks_instructions({
+		...nothing,
+		starter: {
+			name: 'Shop',
+			teams: [
+				{ name: 'Backend', purpose: 'APIs' },
+				{ name: 'Frontend', purpose: '' },
+			],
+			members: [
+				{ role: 'lead', name: 'Head', responsibilities: 'Leads.' },
+				{
+					role: 'team_lead',
+					team: 'Backend',
+					name: 'Bea',
+					responsibilities: 'APIs.',
+				},
+				{
+					role: 'member',
+					team: 'Backend',
+					name: 'Bob',
+					responsibilities: 'Code.',
+				},
+				{
+					role: 'team_lead',
+					team: 'Frontend',
+					name: 'Fay',
+					responsibilities: 'Pages.',
+				},
+			],
+		},
+	});
+
+	expect(text).toContain(
+		[
+			'  - Head (lead): Leads.',
+			'  - Team Backend (APIs):',
+			'    - Bea (team lead): APIs.',
+			'    - Bob: Code.',
+			'  - Team Frontend:',
+			'    - Fay (team lead): Pages.',
+		].join('\n'),
+	);
+});
+
 test('with a starter, only a team is made', () => {
 	const picked = { ...nothing, starter: docs_team };
 

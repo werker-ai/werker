@@ -93,6 +93,11 @@ export const room_menu_copy = {
 	lead_hint: 'Whoever leads the team',
 	all: 'Everyone',
 	all_hint: 'Every member',
+	teams: 'Teams',
+	room: 'This room',
+	factory: 'The factory lead',
+	via: (handle: string, lead: string) =>
+		lead ? `@${handle} · via ${lead}` : `@${handle}`,
 	commands: 'Commands',
 	status: 'Ask the lead for a status report',
 	stop: 'Stop the team’s work in this room',

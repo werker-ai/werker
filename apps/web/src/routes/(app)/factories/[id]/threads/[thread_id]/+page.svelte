@@ -2,6 +2,7 @@
 	import FollowedFeed from '#lib/components/factory/followed-feed.svelte';
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
 	import MessageComposer from '#lib/components/factory/message-composer.svelte';
+	import RoomBadge from '#lib/components/factory/conversation-team.svelte';
 	import RoomLive from '#lib/components/factory/room-live.svelte';
 	import RoomPanel from '#lib/components/factory/room-panel.svelte';
 	import ThreadMessages from '#lib/components/factory/thread-messages.svelte';
@@ -17,11 +18,17 @@
 	import { member_marks } from '#lib/factory/marks.js';
 	import { room_messages } from '#lib/factory/room-view.js';
 	import { local_midnight } from '#lib/factory/status.js';
+	import {
+		has_teams,
+		room_mentions,
+		room_scope,
+	} from '#lib/factory/teams.js';
 	import { live_events } from '#lib/live-events.js';
 	import {
 		factory_threads_copy,
 		product,
 		room_copy,
+		team_rooms_copy,
 	} from '#lib/messaging.js';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
@@ -82,7 +89,48 @@
 		),
 	);
 
-	const marks = $derived(member_marks(ordered));
+	const marks = $derived(member_marks(ordered, factory.teams));
+
+	const teamed = $derived(has_teams(factory));
+
+	// The room's team, or null for the leads' room (and for a room
+	// whose team is gone).
+	const room_team_id = $derived(
+		factory.teams.some((team) => team.id === detail.thread.team_id)
+			? detail.thread.team_id
+			: null,
+	);
+
+	const room_name = $derived(
+		factory.teams.find((team) => team.id === room_team_id)?.name ??
+			team_rooms_copy.leads_room,
+	);
+
+	// With teams: the room's members in the panel, the other teams
+	// through their leads; with one team, every member as before.
+	const scope = $derived(
+		teamed ? room_mentions(factory, room_team_id) : undefined,
+	);
+
+	const room_members = $derived(
+		teamed
+			? room_scope(factory, room_team_id).map(
+					(member) => member.agent_id,
+				)
+			: undefined,
+	);
+
+	const panel_heading = $derived(
+		room_team_id === null
+			? team_rooms_copy.leads_room
+			: team_rooms_copy.team_heading(room_name),
+	);
+
+	const message_placeholder = $derived(
+		room_team_id === null
+			? team_rooms_copy.message_leads
+			: team_rooms_copy.message_room(room_name),
+	);
 
 	const feed = $derived(
 		room_feed(
@@ -99,8 +147,11 @@
 			).length,
 	);
 
+	// Who a message goes to until the person picks others: the room's lead.
 	const lead = $derived(
-		factory.members.find((member) => member.role === 'lead'),
+		factory.members.find((member) =>
+			scope ? member.agent_id === scope.lead : member.role === 'lead',
+		),
 	);
 </script>
 
@@ -125,6 +176,9 @@
 					>
 						{detail.thread.subject}
 					</h1>
+					{#if teamed}
+						<RoomBadge teams={factory.teams} team_id={room_team_id} />
+					{/if}
 					{#if detail.thread.status === 'archived'}
 						<Badge variant="secondary">
 							{factory_threads_copy.archived_label}
@@ -230,7 +284,11 @@
 							id: member.agent_id,
 							name: member.name,
 							role: member.role,
+							team_id: member.team_id,
 						}))}
+						teams={factory.teams}
+						{room_team_id}
+						placeholder={teamed ? message_placeholder : undefined}
 						archived={detail.thread.status === 'archived'}
 						send={async (input) => {
 							await send_factory_message({ ...key, ...input });
@@ -253,6 +311,12 @@
 		{factory_id}
 		{thread_id}
 		{marks}
+		members={room_members}
+		heading={teamed ? panel_heading : undefined}
+		others={scope?.teams.filter(
+			(team) => team.team_id !== room_team_id,
+		)}
+		factory_lead={scope?.factory ?? undefined}
 		status={live.current.status}
 		room={{
 			turns: detail.turns.length,

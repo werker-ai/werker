@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { RunScope } from './scope.ts';
 import {
 	run_team,
+	source_team,
 	team_set_up,
 	team_setup_failed,
 	team_setup_store,
@@ -23,6 +24,7 @@ const member = (
 ) => ({
 	id: name,
 	agent_id: `agent-${name}`,
+	team_id: role === 'lead' ? null : 'team-1',
 	name,
 	instructions: `You are ${name}.`,
 	role,
@@ -42,6 +44,7 @@ const source: TeamSetupSource = {
 		member('member', 'Unassigned specialist', ['shell', 'classify']),
 	],
 	preset_tools: null,
+	teams: [{ id: 'team-1', name: 'Team', purpose: '', position: 0 }],
 };
 
 // SAFETY: the store reads only these fields of the scope.
@@ -143,7 +146,7 @@ test('a written team is read back as who each member is', async () => {
 });
 
 test('the audit events name the factory and the run, as the system', () => {
-	expect(team_set_up(source, 'run-12345678', 1)).toEqual({
+	expect(team_set_up(source, 'run-12345678', team)).toEqual({
 		action: 'factory.team_set_up',
 		source: 'system',
 		message:
@@ -167,4 +170,70 @@ test('the audit events name the factory and the run, as the system', () => {
 		level: 'warning',
 		data: { reason: 'model error' },
 	});
+});
+
+const teamed_source: TeamSetupSource = {
+	...source,
+	applied: true,
+	teams: [
+		{
+			id: 'team-1',
+			name: 'Research',
+			purpose: 'Finds.',
+			position: 0,
+		},
+		{
+			id: 'team-2',
+			name: 'Writing',
+			purpose: 'Writes.',
+			position: 1,
+		},
+	],
+	members: [
+		member('lead', 'Head', []),
+		{ ...member('member', 'Research lead', []), role: 'team_lead' },
+		{ ...member('member', 'Researcher', []), team_id: 'team-1' },
+		{
+			...member('member', 'Writing lead', []),
+			role: 'team_lead',
+			team_id: 'team-2',
+		},
+	],
+};
+
+test('a team setup with teams is told them, and its audit names them', async () => {
+	vi.mocked(db_api.load_team_setup).mockResolvedValue(teamed_source);
+
+	const store = team_setup_store(scope, []);
+	const context = await store.context();
+
+	expect(context.teams).toEqual([
+		{ name: 'Research', purpose: 'Finds.' },
+		{ name: 'Writing', purpose: 'Writes.' },
+	]);
+	expect(context.specialists.map((seat) => seat.team)).toEqual([
+		'Research',
+		'Research',
+		'Writing',
+	]);
+
+	const written = source_team(teamed_source)!;
+
+	expect(
+		team_set_up(teamed_source, 'run-12345678', written),
+	).toMatchObject({
+		message:
+			'Set up the team of Briefings from its brief: a lead and 2 teams: Research (a lead and 1 member), Writing (a lead and 0 members).',
+		data: { specialists: 3, members_before: 4, teams: 2 },
+	});
+	expect(await store.saved()).toBe(
+		[
+			'- **Head** (factory lead): Head owns its part.',
+			'- **Research**: Finds.',
+			'  - **Research lead** (team lead): Research lead owns its part.',
+			'  - **Researcher**: Researcher owns its part.',
+			'- **Writing**: Writes.',
+			'  - **Writing lead** (team lead): Writing lead owns its part.',
+		].join('\n'),
+	);
 });

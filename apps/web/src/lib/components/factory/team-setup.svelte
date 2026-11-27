@@ -26,7 +26,7 @@
 		members: readonly {
 			id: string;
 			name: string;
-			role: 'lead' | 'member';
+			role: 'lead' | 'team_lead' | 'member';
 			responsibilities: string;
 		}[];
 		/** Whether a finished setup still shows who is on the team. */

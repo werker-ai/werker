@@ -290,6 +290,7 @@ export const process_stages = [
 		things: [
 			'factory',
 			'factory_member',
+			'factory_team',
 			'factory_preset',
 			'factory_starter',
 		],

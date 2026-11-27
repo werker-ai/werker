@@ -20,6 +20,7 @@
 		rename_factory_starter,
 		update_factory_starter,
 	} from '#lib/factory-starters.remote.js';
+	import { preset_fields } from '#lib/factory/board/convert.js';
 	import { purpose } from '#lib/factory/purpose.js';
 	import { starter_marks } from '#lib/factory/starter.js';
 	import { member_tools } from '#lib/factory/team.js';
@@ -78,22 +79,23 @@
 
 	const tools = $derived(member_tools(capabilities));
 
-	// What an added member starts as: the specialist preset, resolved.
-	const preset = $derived.by(() => {
-		const specialist = presets.find((each) => each.role === 'member');
+	// What an added lead and member start as: the role presets, resolved.
+	const board_presets = $derived.by(() => {
+		const model =
+			starter.members.find((each) => each.role === 'member')
+				?.model_id ??
+			models[0]?.id ??
+			'';
 
-		return {
-			name: specialist?.name ?? '',
-			instructions: specialist?.instructions ?? '',
-			responsibilities: specialist?.responsibilities ?? '',
-			model_id:
-				specialist?.model_id ??
-				starter.members.find((each) => each.role === 'member')
-					?.model_id ??
-				models[0]?.id ??
-				'',
-			allowed_tools: [...(specialist?.allowed_tools ?? tools)],
-		};
+		const preset_of = (role: 'lead' | 'member') =>
+			preset_fields(
+				presets.find((each) => each.role === role),
+				role,
+				model,
+				tools,
+			);
+
+		return { lead: preset_of('lead'), member: preset_of('member') };
 	});
 
 	const prompt = $derived(
@@ -101,7 +103,11 @@
 	);
 
 	const editable = $derived(page.data.edit_permissions.agent);
-	const marks = $derived(starter_marks(starter.members));
+
+	const marks = $derived(
+		starter_marks(starter.members, starter.teams),
+	);
+
 	let history_open = $state(false);
 
 	// The change by asking is live; the stream closes when the page is left.
@@ -204,6 +210,7 @@
 				current={change}
 				members={starter.members}
 				{marks}
+				teams={starter.teams}
 				{editable}
 				ask={async (request) => {
 					await ask_starter_change({ starter_id, request });
@@ -215,21 +222,21 @@
 					done(discard_starter_change(change_id), copy.discarded)}
 			/>
 			<Members
+				teams={starter.teams}
 				members={starter.members}
-				{marks}
 				{models}
 				{tools}
 				{prompt}
-				{preset}
+				presets={board_presets}
 				{editable}
-				change_team={(members, reason) =>
+				change_team={(content, reason) =>
 					attempt(
 						() =>
 							edit_starter_team({
 								starter_id,
 								updated_at: starter.updated_at,
 								reason,
-								members,
+								...content,
 							}),
 						reason,
 					)}
@@ -260,6 +267,7 @@
 			<Drift
 				drift={starter.drift}
 				{marks}
+				teams={starter.teams}
 				{editable}
 				copy_in={(factory) =>
 					done(

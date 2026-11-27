@@ -178,6 +178,92 @@ live.
   preview and shows `project-preview.svelte` under it
   (`project-card.svelte`). Without a project it says so in one line.
 
+## Teams
+
+Built 2026-11-27 at spike quality. A factory has one factory lead
+(`factory_members.role = 'lead'`, in no team) and 1 to 4 teams
+(`factory_teams`: name, one line of purpose, position).
+
+- **One team:** the factory lead leads it and it has no lead of its
+  own. Such a factory looks and behaves as before teams: one strip,
+  every member in every room, `@lead` and `@all` as before. Every
+  factory and starter saved before teams became one team called "Team"
+  (migration at the end of `packages/db/sql/001_schema.sql`).
+- **Two or more:** each team has exactly one team lead
+  (`role = 'team_lead'`) and at most 4 members besides it.
+- **Limits** are rules in `packages/rules/src/teams/limits.ts`
+  (`team_plan_problems`, constants `factory_max_teams`,
+  `factory_max_team_members` in `packages/domain/src/factories.ts`):
+  at most 4 teams, one lead each, at most 4 members, names of at most
+  40 characters that differ from each other, from members' names and
+  from `lead`, `all`, `everyone` and `factory`. The board, the server,
+  starter proposals and `define_team` all check them and show the
+  sentence where it bites.
+
+Who may ask whom (`ask_refusal` in
+`packages/rules/src/teams/shape.ts`, enforced in `ask_targets`,
+`packages/runtime/src/run/room.ts`, so a refused `ask_members` or
+`open_room` fails with that sentence):
+
+- The factory lead asks team leads only.
+- A team lead asks its own members, the factory lead and the other
+  team leads.
+- A member asks its own team (its lead included).
+- With one team anyone may ask anyone. The person may address anyone
+  from any room.
+
+Rooms:
+
+- Each room belongs to a team (`factory_threads.team_id`) or, with
+  null, is the leads' room, shown as "Whole factory (leads)". A room
+  `open_room` opens belongs to the team of everyone in it, else it is
+  a leads' room (`room_team`; `factory_asks.room_team_id`).
+- **Reading along** applies only to the room's readers who are in it:
+  its team's members in a team room, the leads in the leads' room
+  (`room_readers`). A lead of another team asked into a room answers
+  but does not read along, so a message in a team room never wakes
+  another team (`send_factory_message` in
+  `packages/core/src/factory-threads.ts`, `listener_ids` in the
+  runtime).
+- **Mentions** (`room_mentions`, `mentioned_ids`; the web app's
+  `mentioned_members` with a scope): `@<team>` (its name with hyphens)
+  addresses that team's lead; `@lead` is the room's lead (the team
+  lead in a team room, the factory lead in the leads' room); `@all` is
+  the team in a team room and the leads in the leads' room; `@factory`
+  is the factory lead. The server resolves mentions in the text too.
+- **Turns per message** count as before, across teams.
+- **Fold:** a message between leads of different teams folds like one
+  between members; only messages to or from the person stay unfolded
+  (`apps/web/src/lib/factory/fold.ts`).
+
+What the person sees (two or more teams):
+
+- **Factory page:** "Teams 3 · 7" (teams · agents) in the header opens
+  the Teams page; with one team it reads "Teams". The status strip has
+  a Factory row and one row per team (name in its colour, lead, each
+  member's mark and state dot, what the busy member is doing) and the
+  totals at the right (`status-strip.svelte`, `strip-rows.svelte`).
+  Each conversation carries its team's badge or "Whole factory
+  (leads)" (`conversation-team.svelte`). Start conversation picks the
+  room's team or the leads' room and addresses that room's lead.
+- **Room page:** the team badge by the title; the placeholder "Message
+  Frontend… (@ for a member or a team, / for commands)"; the `@` menu
+  lists the room's members, the teams via their leads, `@lead`, `@all`
+  and `@factory`; the recipient control is grouped by team and reads
+  "To: Frontend (via Team Lead)"; the side panel shows the room's team
+  with states and "Other teams, through their leads".
+- **Colours:** each team one chart colour (`chart-1` to `chart-5` by
+  position), the factory lead the primary colour, members told apart
+  by their two-letter marks (`member_marks`, `lib/factory/marks.ts`).
+- **Teams page** (`/factories/<id>/teams`): set up again from the
+  brief (`team-setup-again.svelte`) and the
+  [team board](agents-workflows-factories.md#starters), saved with
+  `edit_factory_teams` (`packages/core/src/teams/edit.ts`,
+  `packages/db/src/teams/edit.ts`) as one transaction and one factory
+  version; audit `factory.teams_changed`. A factory never drops a
+  member there; a removed team's rooms become leads' rooms. Changes
+  apply to new turns.
+
 ## Settings
 
 Each factory sets these under Team → Rooms
@@ -243,6 +329,10 @@ them.
   convention in the prompt, matched leniently, not a tool.
 - `/stop` across rooms (the rooms opened from this one) has only been
   read, not run: the browser check stopped turns in one room.
+- Teams: restoring a factory version does not restore its teams, roles
+  or who is in which team; a team lead asking across teams and the
+  leads' room have not been run on a real model; drag and drop by
+  pointer has no test (keyboard moves and the menu have).
 
 ## Tests
 
@@ -273,6 +363,28 @@ them.
   tests only), and `/stop` from the panel button. No database test
   covers `/stop`.
 
+- Teams, unit: limits, who may ask whom, readers, mentions, room team
+  (`packages/rules/src/teams/*.test.ts`); the team diff
+  (`packages/rules/src/starters/team-diff.test.ts`); `@backend`
+  reaching Backend's lead and no listener from another team
+  (`packages/core/src/teams/teams.test.ts`); refused cross-team asks,
+  listeners and room instructions
+  (`packages/runtime/src/run/room.test.ts`); board operations and
+  keyboard moves (`apps/web/src/lib/factory/board/`,
+  `components/teams/keyboard.test.ts`); browser components for the
+  board (add team, move by keyboard), the per-team strip, the team
+  badge and `@backend` in a team room. On Postgres
+  (`packages/db/src/teams/teams.postgres.test.ts`): the one-team
+  migration on old-shape data, and team edits. Same switches as the
+  starters test.
+- Teams, in Chrome on 2026-11-27 (real model runs): built starter
+  "Shop rebuild" with Frontend, Backend and QA on the board (add team,
+  rename, keyboard move), Try it made a factory with the three teams;
+  a Frontend room message with `@backend` was answered by Backend Lead
+  (and Team Lead, the room's default recipient), and no other team
+  took a turn; the per-team strip, badges and a keyboard move on the
+  factory's Teams page; light, dark and 400px. SvelteKit To-Do Factory
+  (one team) looked as before, with a Teams link added.
 - `packages/db/src/factory-rooms.postgres.test.ts`: the whole flow
   against a real database. It only runs with
   `WERKER_FACTORY_PG_TEST=1` and a disposable database on port 55439.

@@ -1,9 +1,10 @@
-import type {
-	AgentSnapshot,
-	ChangeAuthor,
-	FactorySnapshot,
-	MemberSettings,
-	StarterSnapshot,
+import {
+	factory_default_team_name,
+	type AgentSnapshot,
+	type ChangeAuthor,
+	type FactorySnapshot,
+	type MemberSettings,
+	type StarterSnapshot,
 } from '@werkerai/domain';
 import { guard_factory_team_setup } from '../agent-work-guard.ts';
 import { lock_agent, write_agent } from '../agents.ts';
@@ -90,13 +91,24 @@ export function restore_agent(
 
 type Member = FactorySnapshot['members'][number];
 
-const same = (a: Member, b: Member) =>
-	JSON.stringify(a) === JSON.stringify(b);
+/** What a restore sets back of a member: all but its role and team. */
+const restored_part = ({
+	role: _role,
+	team: _team,
+	...rest
+}: Member) =>
+	JSON.stringify(
+		Object.fromEntries(
+			Object.entries(rest).sort(([a], [b]) => a.localeCompare(b)),
+		),
+	);
 
 /**
  * The snapshot's members a restore would change: those still in the
- * team as it is `now` that differ from it. A role never changes (a
- * team keeps its one lead), and members are not added or removed.
+ * team as it is `now` that differ from it. A restore never changes a
+ * member's role or team, nor the factory's teams (a factory keeps its
+ * one lead and each team its lead; teams are changed by editing them),
+ * and members are not added or removed.
  */
 export function members_to_restore(
 	now: FactorySnapshot | undefined,
@@ -108,7 +120,7 @@ export function members_to_restore(
 		);
 
 		return (
-			current && !same({ ...member, role: current.role }, current)
+			current && restored_part(member) !== restored_part(current)
 		);
 	});
 }
@@ -138,7 +150,8 @@ export function list_members_to_restore(
  * Sets a factory back to a snapshot in one transaction, and records
  * that as its next version: its name, description and room settings,
  * and each member still in the team (its agent's name and
- * instructions, and its settings). Members are not added or removed.
+ * instructions, and its settings). Members are not added or removed,
+ * and the teams, and each member's role and team, stay as they are.
  * Refused while the team is being set up from its brief, and a change
  * to a member is refused while the team is working, as an edit is.
  * Undefined when the factory is gone.
@@ -216,8 +229,9 @@ export function restore_factory(
 
 /**
  * Sets a starter back to a snapshot in one transaction, and records
- * that as its next version: its name, description, members and room
- * settings. Factories made from it are not changed. Undefined when the
+ * that as its next version: its name, description, teams, members and
+ * room settings (a version saved before teams is one team). Factories
+ * made from it are not changed. Undefined when the
  * starter is gone.
  */
 export function restore_starter(
@@ -235,7 +249,8 @@ export function restore_starter(
 		const result = await client.query(
 			`UPDATE factory_starters SET name = $2, description = $3,
 			        members = $4::jsonb, conversation_prompt = $5,
-			        turn_limit = $6, listen = $7, updated_at = clock_timestamp()
+			        turn_limit = $6, listen = $7, teams = $8::jsonb,
+			        updated_at = clock_timestamp()
 			 WHERE id = $1`,
 			[
 				starter_id,
@@ -245,6 +260,11 @@ export function restore_starter(
 				snapshot.conversation_prompt,
 				snapshot.turn_limit,
 				snapshot.listen,
+				JSON.stringify(
+					snapshot.teams?.length
+						? snapshot.teams
+						: [{ name: factory_default_team_name, purpose: '' }],
+				),
 			],
 		);
 

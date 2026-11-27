@@ -27,7 +27,9 @@ export type VersionedEntity = {
 
 /** What a factory holds about one of its members, beside the agent. */
 export type MemberSettings = {
-	role: 'lead' | 'member';
+	role: 'lead' | 'team_lead' | 'member';
+	/** The member's team by name; absent for the factory lead and in versions saved before teams. */
+	team?: string;
 	responsibilities: string;
 	model_id: string;
 	allowed_tools: string[];
@@ -53,6 +55,8 @@ export type FactorySnapshot = {
 	conversation_prompt: string | null;
 	turn_limit: number | null;
 	listen: boolean;
+	/** Absent in versions saved before teams: one team. */
+	teams?: { name: string; purpose: string }[];
 	members: (MemberSettings & {
 		agent_id: string;
 		name: string;
@@ -77,8 +81,11 @@ export type StarterSnapshot = {
 	conversation_prompt: string | null;
 	turn_limit: number | null;
 	listen: boolean;
+	/** Absent in versions saved before teams: one team. */
+	teams?: { name: string; purpose: string }[];
 	members: {
-		role: 'lead' | 'member';
+		role: 'lead' | 'team_lead' | 'member';
+		team?: string;
 		name: string;
 		instructions: string;
 		responsibilities: string;
@@ -145,10 +152,15 @@ export type VersionValue =
 export type VersionChange = {
 	/** The step or member the field belongs to; null for the definition itself. */
 	readonly part: {
-		readonly kind: 'step' | 'member';
+		readonly kind: 'step' | 'member' | 'team';
 		readonly label: string;
 	} | null;
-	/** A snapshot field, or `step` or `member` for one added or removed whole. */
+	/**
+	 * A snapshot field, or `step`, `member` or `team` for one added or
+	 * removed whole. A team renamed is part `team` (its name after),
+	 * field `name`; a member moved between teams is its part with field
+	 * `team`, before and after the team names.
+	 */
 	readonly field: string;
 	readonly kind: 'changed' | 'added' | 'removed';
 	readonly before: VersionValue;

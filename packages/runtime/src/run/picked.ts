@@ -59,8 +59,10 @@ export async function run_picked(
 		starter: starter
 			? {
 					name: starter.name,
+					teams: starter.teams,
 					members: starter.members.map((member) => ({
 						role: member.role,
+						team: member.team,
 						name: member.name,
 						responsibilities: member.responsibilities,
 					})),

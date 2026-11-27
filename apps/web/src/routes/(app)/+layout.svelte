@@ -13,7 +13,11 @@
 		get_factory_thread,
 	} from '#lib/factories.remote.js';
 	import { get_starter_overview } from '#lib/factory-starters.remote.js';
-	import { app_copy, factories_copy } from '#lib/messaging.js';
+	import {
+		app_copy,
+		factories_copy,
+		team_board_copy,
+	} from '#lib/messaging.js';
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
@@ -63,6 +67,7 @@
 			(item) => [item.href.slice(1), item.title] as const,
 		),
 		['presets', factories_copy.presets] as const,
+		['teams', team_board_copy.page_title] as const,
 	]);
 
 	const on_starter = $derived(

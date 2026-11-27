@@ -1,13 +1,20 @@
 import {
 	factory_max_specialists,
+	factory_max_team_members,
+	factory_max_teams,
 	tools as registry_tools,
 	type FactoryMember,
 	type FactoryMemberInput,
+	type FactoryStarterTeam,
 	type TeamDraft,
 	type TeamMemberDraft,
 	type TeamSeat,
 	type TeamSetupContext,
 } from '@werkerai/domain';
+import {
+	team_plan_problems,
+	type PlanMember,
+} from './teams/limits.ts';
 
 /** The longest each part of a generated member may be, in characters. */
 export const team_limits = {
@@ -93,42 +100,59 @@ export function member_tools_offered(
  * its model; its tools can only be narrowed from those it has now that
  * the tenant still offers. A specialist added beyond those gets, at
  * most, the specialist preset's tools the tenant offers (every offered
- * tool when the preset names none).
+ * tool when the preset names none). With two or more teams now, the
+ * context has them, and each seat its role and team.
  */
 export function team_setup_context(input: {
 	factory_name: string;
 	brief: string;
-	/** The factory's members as they are now. */
-	members: readonly Pick<
+	/** The factory's members as they are now, in their places. */
+	members: readonly (Pick<
 		FactoryMember,
 		| 'role'
 		| 'name'
 		| 'responsibilities'
 		| 'instructions'
 		| 'allowed_tools'
-	>[];
+	> & { team_id?: string | null })[];
+	/** The factory's teams now, in order; absent means one. */
+	teams?: readonly (FactoryStarterTeam & { id: string })[];
 	/** Member tools the tenant's setup has now. */
 	offered: readonly string[];
 	/** The specialist preset's tools; null when it names none. */
 	preset_tools: readonly string[] | null;
 }): TeamSetupContext | undefined {
-	const seat = (
-		member: (typeof input.members)[number],
-	): TeamSeat => ({
-		name: member.name,
-		responsibilities: member.responsibilities,
-		instructions: member.instructions,
-		tools: member.allowed_tools.filter((tool) =>
-			input.offered.includes(tool),
-		),
-	});
+	const teams = input.teams ?? [];
+	const several = teams.length > 1;
+
+	const seat = (member: (typeof input.members)[number]): TeamSeat => {
+		const placed: TeamSeat = {
+			name: member.name,
+			responsibilities: member.responsibilities,
+			instructions: member.instructions,
+			tools: member.allowed_tools.filter((tool) =>
+				input.offered.includes(tool),
+			),
+		};
+
+		const team = teams.find((item) => item.id === member.team_id);
+
+		if (several && member.role !== 'lead') {
+			placed.role =
+				member.role === 'team_lead' ? 'team_lead' : 'member';
+
+			if (team) placed.team = team.name;
+		}
+
+		return placed;
+	};
 
 	const lead = input.members.find((member) => member.role === 'lead');
 
 	if (!lead) return undefined;
 
 	const specialists = input.members.filter(
-		(member) => member.role === 'member',
+		(member) => member.role !== 'lead',
 	);
 
 	const bounds = team_bounds(specialists.length);
@@ -143,6 +167,75 @@ export function team_setup_context(input: {
 		),
 		min_specialists: bounds.min,
 		max_specialists: bounds.max,
+		...(several && {
+			teams: teams.map(({ name, purpose }) => ({ name, purpose })),
+		}),
+	};
+}
+
+/** One member of a draft besides the factory lead, in its place. */
+export type DraftPlace = {
+	member: TeamMemberDraft;
+	role: 'team_lead' | 'member';
+	/** Its team's index in the draft's teams; 0 with one team. */
+	team: number;
+};
+
+/** Whether a draft splits the work into teams. */
+export const drafts_teams = (draft: TeamDraft) =>
+	(draft.teams?.length ?? 0) > 0;
+
+/**
+ * The members of a draft besides the factory lead, in the places they
+ * take: one team's specialists, or each team's lead and then its
+ * members, team by team.
+ */
+export function draft_places(draft: TeamDraft): DraftPlace[] {
+	if (!drafts_teams(draft))
+		return draft.specialists.map((member) => ({
+			member,
+			role: 'member',
+			team: 0,
+		}));
+
+	return (draft.teams ?? []).flatMap((team, index) => [
+		{ member: team.lead, role: 'team_lead' as const, team: index },
+		...team.members.map((member) => ({
+			member,
+			role: 'member' as const,
+			team: index,
+		})),
+	]);
+}
+
+/**
+ * The draft with each member replaced by `change(member, place)`:
+ * place 0 is the factory lead, then each place `draft_places` gives.
+ */
+export function map_draft(
+	draft: TeamDraft,
+	change: (member: TeamMemberDraft, place: number) => TeamMemberDraft,
+): TeamDraft {
+	if (!drafts_teams(draft))
+		return {
+			lead: change(draft.lead, 0),
+			specialists: draft.specialists.map((member, index) =>
+				change(member, index + 1),
+			),
+		};
+
+	let place = 0;
+	const next = () => (place += 1);
+
+	return {
+		lead: change(draft.lead, 0),
+		specialists: [],
+		teams: (draft.teams ?? []).map((team) => ({
+			name: team.name,
+			purpose: team.purpose,
+			lead: change(team.lead, next()),
+			members: team.members.map((member) => change(member, next())),
+		})),
 	};
 }
 
@@ -199,91 +292,189 @@ function member_problems(
 	return problems;
 }
 
+/** Who a place's member is, as a sentence names it. */
+function place_label(
+	draft: TeamDraft,
+	place: DraftPlace,
+	index: number,
+) {
+	if (!drafts_teams(draft)) return `Specialist ${index + 1}`;
+
+	const team = draft.teams?.[place.team];
+	const name = team?.name.trim() || `team ${place.team + 1}`;
+
+	if (place.role === 'team_lead') return `The lead of ${name}`;
+
+	const of_team = team?.members.indexOf(place.member) ?? 0;
+
+	return `Member ${of_team + 1} of ${name}`;
+}
+
+/** Why a one-team draft has the wrong number of specialists. */
+function count_problems(draft: TeamDraft, context: TeamSetupContext) {
+	const { min_specialists: min, max_specialists: max } = context;
+	const count = draft_places(draft).length;
+
+	if (drafts_teams(draft))
+		return count < min
+			? [
+					`Give at least ${min} members besides the factory lead in all, as no member is removed; you gave ${count}.`,
+				]
+			: [];
+
+	if (
+		(context.teams?.length ?? 0) > 1 &&
+		min > factory_max_team_members
+	)
+		return [
+			`This factory has ${min} members besides its lead, more than one team holds (${factory_max_team_members}): keep them in 2 to ${factory_max_teams} teams.`,
+		];
+
+	if (count >= min && count <= max) return [];
+
+	return [
+		min === max
+			? `Give exactly ${min} specialists; you gave ${count}.`
+			: `Give between ${min} and ${max} specialists; you gave ${count}.`,
+	];
+}
+
+/** Why a draft's teams cannot stand, as sentences; none for one team. */
+function teams_problems(draft: TeamDraft) {
+	const teams = draft.teams ?? [];
+
+	if (!teams.length) return [];
+
+	const problems: string[] = [];
+
+	if (teams.length === 1)
+		problems.push(
+			'Give 2 to 4 teams, or for one team leave teams out and give specialists.',
+		);
+
+	if (draft.specialists.length)
+		problems.push(
+			'With teams, give each member in its team and leave specialists empty.',
+		);
+
+	for (const team of teams)
+		if (!team.purpose.trim())
+			problems.push(
+				`Give the team "${team.name.trim()}" a purpose of one line.`,
+			);
+
+	const members: PlanMember[] = [
+		{ name: draft.lead.name, role: 'lead' },
+		...draft_places(draft).map((place) => ({
+			name: place.member.name,
+			role: place.role,
+			team: teams[place.team]?.name ?? '',
+		})),
+	];
+
+	problems.push(...team_plan_problems({ teams, members }));
+
+	return problems;
+}
+
 /**
  * Why the team the generator wrote cannot be saved, as sentences it
- * can fix; empty when it can. Checked against the number of
- * specialists allowed and the tools each member may have: a tool the
- * member or the tenant does not have is refused, never granted.
+ * can fix; empty when it can. Checked against the number of members
+ * allowed (never fewer than now; with teams, the team limits) and the
+ * tools each member may have: a tool the member or the tenant does
+ * not have is refused, never granted.
  */
 export function team_problems(
 	draft: TeamDraft,
 	context: TeamSetupContext,
 ): string[] {
-	const { min_specialists: min, max_specialists: max } = context;
-	const count = draft.specialists.length;
-	const problems: string[] = [];
+	const places = draft_places(draft);
 
-	if (count < min || count > max)
-		problems.push(
-			min === max
-				? `Give exactly ${min} specialists; you gave ${count}.`
-				: `Give between ${min} and ${max} specialists; you gave ${count}.`,
-		);
-
-	problems.push(
+	const problems = [
+		...count_problems(draft, context),
+		...teams_problems(draft),
 		...member_problems('The lead', draft.lead, context.lead.tools),
-		...draft.specialists.flatMap((member, index) =>
+		...places.flatMap((place, index) =>
 			member_problems(
-				`Specialist ${index + 1}`,
-				member,
+				place_label(draft, place, index),
+				place.member,
 				specialist_tools(context, index),
 			),
 		),
-	);
+	];
 
-	const names = [draft.lead, ...draft.specialists].flatMap(
-		(member) => {
-			const name = member.name.trim().toLowerCase();
+	const names = [
+		draft.lead,
+		...places.map((place) => place.member),
+	].flatMap((member) => {
+		const name = member.name.trim().toLowerCase();
 
-			return name ? [name] : [];
-		},
-	);
+		return name ? [name] : [];
+	});
 
 	if (new Set(names).size !== names.length)
 		problems.push('Give each member a different name.');
 
-	return problems;
+	return [...new Set(problems)];
 }
 
 const one_line = (text: string) => text.trim().replace(/\s+/g, ' ');
 
 /**
- * The team as it is saved: text trimmed, responsibilities on one
- * line, and each member's tools narrowed to those it may have, each
- * once. Call it on a team `team_problems` found nothing wrong with;
- * the narrowing is repeated here so a tool is never granted by a
- * caller that skipped the check.
+ * The team as it is saved: text trimmed, responsibilities and team
+ * purposes on one line, and each member's tools narrowed to those it
+ * may have, each once. Call it on a team `team_problems` found nothing
+ * wrong with; the narrowing is repeated here so a tool is never
+ * granted by a caller that skipped the check.
  */
 export function resolved_team(
 	draft: TeamDraft,
 	context: TeamSetupContext,
 ): TeamDraft {
-	const resolved = (
-		member: TeamMemberDraft,
-		allowed: readonly string[],
-	): TeamMemberDraft => ({
-		name: one_line(member.name),
-		responsibilities: one_line(member.responsibilities),
-		instructions: member.instructions.trim(),
-		tools: allowed.filter((tool) =>
-			member.tools.map(tool_name).includes(tool),
-		),
+	const resolved = map_draft(draft, (member, place) => {
+		const allowed = place
+			? specialist_tools(context, place - 1)
+			: context.lead.tools;
+
+		return {
+			name: one_line(member.name),
+			responsibilities: one_line(member.responsibilities),
+			instructions: member.instructions.trim(),
+			tools: allowed.filter((tool) =>
+				member.tools.map(tool_name).includes(tool),
+			),
+		};
 	});
 
+	if (!resolved.teams) return resolved;
+
 	return {
-		lead: resolved(draft.lead, context.lead.tools),
-		specialists: draft.specialists.map((member, index) =>
-			resolved(member, specialist_tools(context, index)),
-		),
+		...resolved,
+		teams: resolved.teams.map((team) => ({
+			...team,
+			name: one_line(team.name),
+			purpose: one_line(team.purpose),
+		})),
 	};
 }
 
-/** The team in a few markdown lines: who each member is. */
+/** The team in a few markdown lines: who each member is, team by team. */
 export function team_summary(team: TeamDraft) {
+	const line = (member: TeamMemberDraft, role?: string) =>
+		`**${member.name}**${role ? ` (${role})` : ''}: ${member.responsibilities}`;
+
+	if (!drafts_teams(team))
+		return [
+			`- ${line(team.lead, 'lead')}`,
+			...team.specialists.map((member) => `- ${line(member)}`),
+		].join('\n');
+
 	return [
-		`- **${team.lead.name}** (lead): ${team.lead.responsibilities}`,
-		...team.specialists.map(
-			(member) => `- **${member.name}**: ${member.responsibilities}`,
-		),
+		`- ${line(team.lead, 'factory lead')}`,
+		...(team.teams ?? []).flatMap((item) => [
+			`- **${item.name}**: ${item.purpose}`,
+			`  - ${line(item.lead, 'team lead')}`,
+			...item.members.map((member) => `  - ${line(member)}`),
+		]),
 	].join('\n');
 }

@@ -5,10 +5,15 @@ import {
 	nullable,
 	obj,
 	oneOf,
+	opt,
 	str,
 	type Static,
 } from '@earendil-works/pi-schema';
-import type { StarterProposal } from '@werkerai/domain';
+import {
+	factory_default_team_name,
+	type FactoryStarterContent,
+	type StarterProposal,
+} from '@werkerai/domain';
 import {
 	preset_proposal_problems,
 	starter_proposal_problems,
@@ -17,7 +22,9 @@ import { define_tool } from '../../tool.ts';
 import type { StarterChangeRun } from '../types.ts';
 
 const member = obj({
-	role: oneOf(['lead', 'member'] as const),
+	role: oneOf(['lead', 'team_lead', 'member'] as const),
+	// The name of its team; left out for the lead, or for the first team.
+	team: opt(str()),
 	name: str(),
 	instructions: str(),
 	responsibilities: str(),
@@ -26,6 +33,8 @@ const member = obj({
 });
 
 const parameters = obj({
+	// The teams in order; left out for one team.
+	teams: opt(arr(obj({ name: str(), purpose: str() }))),
 	members: arr(member),
 	conversation_prompt: nullable(str()),
 	turn_limit: nullable(int()),
@@ -33,14 +42,29 @@ const parameters = obj({
 	summary: str(),
 });
 
-/** The proposal as the tool's arguments give it. */
+/**
+ * The proposal as the tool's arguments give it. Without teams it keeps
+ * one team: the starter's first, as it is named now.
+ */
 export function proposal_of(
 	args: Static<typeof parameters>,
+	current?: Pick<FactoryStarterContent, 'teams'>,
 ): StarterProposal {
+	const teams = args.teams?.length
+		? args.teams
+		: [
+				current?.teams[0] ?? {
+					name: factory_default_team_name,
+					purpose: '',
+				},
+			];
+
 	return {
 		content: {
+			teams: teams.map(({ name, purpose }) => ({ name, purpose })),
 			members: args.members.map((written) => ({
 				role: written.role,
+				...(written.team !== undefined && { team: written.team }),
 				name: written.name,
 				instructions: written.instructions,
 				responsibilities: written.responsibilities,
@@ -67,7 +91,7 @@ export function propose_starter_change_tool(
 	return define_tool({
 		name: 'propose_starter_change',
 		description:
-			'Propose the starter as it should be after the request: every member (role, name, instructions, responsibilities, model_id, allowed_tools) and the room settings, with what the request does not ask about kept exactly as it is, and a summary of one or two sentences. The person applies or discards it.',
+			'Propose the starter as it should be after the request: its teams (name, one-line purpose; 1 to 4, left out for one team), every member (role lead, team_lead or member, team by name, name, instructions, responsibilities, model_id, allowed_tools; with 2 or more teams each team has one team_lead and at most 4 members besides it) and the room settings, with what the request does not ask about kept exactly as it is, and a summary of one or two sentences. The person applies or discards it.',
 		parameters,
 		// The model's own tool: a script cannot propose a change.
 		callers: ['model'],
@@ -78,7 +102,7 @@ export function propose_starter_change_tool(
 				throw new Error('This run does not change a starter.');
 
 			const context = await starter.context();
-			const proposal = proposal_of(args);
+			const proposal = proposal_of(args, context.content);
 
 			// Sentences the generator can fix before calling again.
 			const problems = [

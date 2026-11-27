@@ -280,9 +280,17 @@ export const set_factory_settings = command(
 	},
 );
 
+/**
+ * Opens a room. `team_id`: absent for the factory's first team, null
+ * for the leads' room ("Whole factory (leads)"), else one of its teams.
+ */
 export const create_factory_thread = command(
-	v.object({ factory_id: id, subject: id }),
-	async ({ factory_id, subject }) => {
+	v.object({
+		factory_id: id,
+		subject: id,
+		team_id: v.optional(v.nullable(id)),
+	}),
+	async ({ factory_id, subject, team_id }) => {
 		const membership = membership_for('run:agent');
 
 		return found(
@@ -291,7 +299,7 @@ export const create_factory_thread = command(
 					db,
 					membership.tenant_id,
 					factory_id,
-					{ subject },
+					{ subject, team_id },
 				),
 			),
 		);

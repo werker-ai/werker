@@ -64,6 +64,13 @@ export {
 } from './factories.ts';
 
 export {
+	update_factory_teams,
+	type TeamsEdit,
+	type TeamsEditMember,
+	type TeamsEditTeam,
+} from './teams/edit.ts';
+
+export {
 	read_factory_status,
 	read_room_cost,
 } from './team-status.ts';

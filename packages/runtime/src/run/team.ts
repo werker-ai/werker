@@ -5,8 +5,10 @@ import {
 	type RunForExecution,
 	type TeamSetupSource,
 } from '@werkerai/db';
-import type { AuditEventInput } from '@werkerai/domain';
+import type { AuditEventInput, TeamDraft } from '@werkerai/domain';
 import {
+	draft_places,
+	drafts_teams,
 	member_tools_offered,
 	team_setup_context,
 	team_summary,
@@ -29,18 +31,40 @@ function entities(source: TeamSetupSource, run_id: string) {
 	] as const;
 }
 
+const counted = (count: number, one: string, many: string) =>
+	`${count} ${count === 1 ? one : many}`;
+
+/** What a written team is, as the audit message says it. */
+export function written_words(team: TeamDraft) {
+	if (!drafts_teams(team))
+		return `a lead and ${counted(team.specialists.length, 'specialist', 'specialists')}`;
+
+	const teams = (team.teams ?? []).map(
+		(item) =>
+			`${item.name} (a lead and ${counted(item.members.length, 'member', 'members')})`,
+	);
+
+	return `a lead and ${teams.length} teams: ${teams.join(', ')}`;
+}
+
 /** The team of a factory was written from its brief. */
 export function team_set_up(
 	source: TeamSetupSource,
 	run_id: string,
-	specialists: number,
+	team: TeamDraft,
 ): AuditEventInput {
+	const specialists = draft_places(team).length;
+
 	return {
 		action: 'factory.team_set_up',
 		source: 'system',
-		message: `Set up the team of ${source.factory_name} from its brief: a lead and ${specialists} ${specialists === 1 ? 'specialist' : 'specialists'}.`,
+		message: `Set up the team of ${source.factory_name} from its brief: ${written_words(team)}.`,
 		entities: entities(source, run_id),
-		data: { specialists, members_before: source.members.length },
+		data: {
+			specialists,
+			members_before: source.members.length,
+			...(drafts_teams(team) && { teams: team.teams?.length }),
+		},
 	};
 }
 
@@ -60,8 +84,10 @@ export function team_setup_failed(
 	};
 }
 
-/** The members of a written team, in a few markdown lines. */
-function written_summary(source: TeamSetupSource) {
+/** The team a source has now, as a draft: its members team by team. */
+export function source_team(
+	source: TeamSetupSource,
+): TeamDraft | null {
 	const seat = (member: TeamSetupSource['members'][number]) => ({
 		name: member.name,
 		responsibilities: member.responsibilities,
@@ -73,14 +99,46 @@ function written_summary(source: TeamSetupSource) {
 		(member) => member.role === 'lead',
 	);
 
-	if (!lead) return 'The team was written.';
+	if (!lead) return null;
 
-	return team_summary({
-		lead: seat(lead),
-		specialists: source.members
-			.filter((member) => member.role === 'member')
-			.map(seat),
+	const others = source.members.filter(
+		(member) => member.role !== 'lead',
+	);
+
+	if (source.teams.length < 2)
+		return { lead: seat(lead), specialists: others.map(seat) };
+
+	const teams = source.teams.flatMap((team) => {
+		const of_team = others.filter(
+			(member) => member.team_id === team.id,
+		);
+
+		const team_lead = of_team.find(
+			(member) => member.role === 'team_lead',
+		);
+
+		if (!team_lead) return [];
+
+		return [
+			{
+				name: team.name,
+				purpose: team.purpose,
+				lead: seat(team_lead),
+				members: of_team
+					.filter((member) => member.role === 'member')
+					.map(seat),
+			},
+		];
 	});
+
+	return { lead: seat(lead), specialists: [], teams };
+}
+
+/** The members of a written team, in a few markdown lines. */
+function written_summary(source: TeamSetupSource) {
+	const team = source_team(source);
+
+	return team ? team_summary(team) : 'The team was written.';
 }
 
 /**
@@ -119,6 +177,7 @@ export function team_setup_store(
 					.filter(Boolean)
 					.join('\n\n'),
 				members: source.members,
+				teams: source.teams,
 				offered,
 				preset_tools: source.preset_tools,
 			});
@@ -138,11 +197,7 @@ export function team_setup_store(
 				team,
 			);
 
-			if (written)
-				audit(
-					scope,
-					team_set_up(source, run_id, team.specialists.length),
-				);
+			if (written) audit(scope, team_set_up(source, run_id, team));
 		},
 		saved: async () => {
 			const source = await load();

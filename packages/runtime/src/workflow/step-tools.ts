@@ -126,7 +126,7 @@ export function step_tools({
 	const ask_members = define_tool({
 		name: 'ask_members',
 		description:
-			'Post one message in this room addressed to other team members, by agent_id. Each of them replies in the room. You may ask once per turn; finish this step after asking.',
+			'Post one message in this room addressed to members you can ask (listed in your instructions), by agent_id. Each of them replies in the room. You may ask once per turn; finish this step after asking.',
 		parameters: obj({ agent_ids: arr(str()), message: str() }),
 		replay: 'safe',
 		execute: async ({ agent_ids, message }) => {
@@ -140,7 +140,7 @@ export function step_tools({
 	const open_room = define_tool({
 		name: 'open_room',
 		description:
-			'Open a new room with the named team members and post one message to them there, instead of asking in this room. Use it for work that only concerns them. You may ask once per turn; finish this step after asking.',
+			'Open a new room with members you can ask, by agent_id, and post one message to them there, instead of asking in this room. Use it for work that only concerns them. You may ask once per turn; finish this step after asking.',
 		parameters: obj({
 			subject: str(),
 			agent_ids: arr(str()),

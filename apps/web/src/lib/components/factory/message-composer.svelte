@@ -4,6 +4,11 @@
 	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
 	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
 	import {
+		composer_scope,
+		type PickMember,
+		type ShapeTeam,
+	} from '#lib/factory/teams.js';
+	import {
 		mentioned_members,
 		with_new_mentions,
 	} from '#lib/mentions.js';
@@ -29,8 +34,11 @@
 		stop,
 		archived = false,
 		default_recipients = [],
+		teams = [],
+		room_team_id = null,
+		placeholder = factory_threads_copy.placeholder,
 	}: {
-		members: { id: string; name: string; role?: string }[];
+		members: PickMember[];
 		send: (input: {
 			recipient_agent_ids: string[];
 			content: string;
@@ -45,7 +53,16 @@
 		archived?: boolean;
 		/** Agent IDs addressed until the user picks others. */
 		default_recipients?: readonly string[];
+		/** The factory's teams; with two or more, `@` knows them. */
+		teams?: readonly ShapeTeam[];
+		/** The room's team; null for the leads' room. */
+		room_team_id?: string | null;
+		placeholder?: string;
 	} = $props();
+
+	const scope = $derived(
+		composer_scope(teams, members, room_team_id),
+	);
 
 	let recipients = $state(untrack(() => [...default_recipients]));
 	let content = $state('');
@@ -53,7 +70,7 @@
 
 	// Typing @name addresses that member, as ticking it would.
 	function on_input() {
-		const now = mentioned_members(content, members);
+		const now = mentioned_members(content, members, scope);
 
 		recipients = with_new_mentions(
 			recipients,
@@ -71,12 +88,15 @@
 	let notice = $state('');
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 
+	// The room's lead: its team's lead, or the factory lead.
 	const lead = $derived(
-		members.find((member) => member.role === 'lead'),
+		members.find((member) =>
+			scope ? member.id === scope.lead : member.role === 'lead',
+		),
 	);
 
-	const mentions = $derived(member_groups(members));
-	const handles = $derived(member_handles(members));
+	const mentions = $derived(member_groups(members, scope));
+	const handles = $derived(member_handles(members, scope));
 
 	// How far the text box is scrolled, for the badges behind it.
 	let scroll_top = $state(0);
@@ -250,7 +270,7 @@
 				bind:value={content}
 				{...menu.props}
 				rows={3}
-				placeholder={factory_threads_copy.placeholder}
+				{placeholder}
 				aria-describedby="factory-message-hint"
 				disabled={pending}
 				onkeydown={on_keydown}
@@ -289,6 +309,7 @@
 		<div class="flex items-center gap-2 px-2 pb-2">
 			<RecipientPicker
 				{members}
+				{teams}
 				value={recipients}
 				onchange={(value) => (recipients = value)}
 				disabled={pending}

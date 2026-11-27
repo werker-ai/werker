@@ -24,8 +24,13 @@ export type Mentionable = {
 	readonly agents: readonly PickedItem[];
 	readonly workflows: readonly PickedItem[];
 	readonly projects: readonly PickedItem[];
-	/** Starters a team can be made from; empty when the role may not. */
-	readonly starters: readonly PickedItem[];
+	/**
+	 * Starters a team can be made from; empty when the role may not.
+	 * `teams`: its teams' names, shown beside it when there are two or more.
+	 */
+	readonly starters: readonly (PickedItem & {
+		readonly teams?: readonly string[];
+	})[];
 };
 
 /** What one menu option stands for. */
@@ -109,7 +114,13 @@ export function mention_groups(
 		{
 			heading: starters_copy.pick_group,
 			options: mentionable.starters.map((item) =>
-				thing('starter', item, starters_copy.pick_hint),
+				thing(
+					'starter',
+					{ id: item.id, name: item.name },
+					(item.teams?.length ?? 0) > 1
+						? (item.teams ?? []).join(' · ')
+						: starters_copy.pick_hint,
+				),
 			),
 		},
 		{

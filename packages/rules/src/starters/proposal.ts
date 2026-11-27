@@ -3,7 +3,10 @@ import {
 	type FactoryStarterContent,
 	type FactoryStarterMember,
 } from '@werkerai/domain';
-import { starter_problems } from '../factory-starters.ts';
+import {
+	starter_problems,
+	starter_teams,
+} from '../factory-starters.ts';
 import { team_limits } from '../factory-team.ts';
 import { match_members } from './diff.ts';
 
@@ -114,11 +117,13 @@ export function starter_settings_problems(
 /**
  * Why a proposed starter team cannot be saved, as sentences the model
  * can act on; empty when it can. It needs one lead and at least one
- * member, each with a name, instructions and responsibilities; at
- * most `factory_max_specialists` members besides the lead (or as many
- * as it has now); each member's model offered by the tenant or the one
- * it has now; tools only from those the tenant has; names different;
- * and a turn limit from 1 to `most_proposed_turns`.
+ * member, each with a name, instructions and responsibilities; teams
+ * within `team_plan_problems`'s limits; with one team at most
+ * `factory_max_specialists` members besides the lead (or as many as it
+ * has now), with more at most `factory_max_team_members` in each; each
+ * member's model offered by the tenant or the one it has now; tools
+ * only from those the tenant has; names different; and a turn limit
+ * from 1 to `most_proposed_turns`.
  */
 export function starter_proposal_problems(
 	current: FactoryStarterContent,
@@ -140,9 +145,19 @@ export function starter_proposal_problems(
 		.map((member) => member.name.trim().toLowerCase())
 		.filter(Boolean);
 
+	const one_team = starter_teams(proposal).length === 1;
+
+	// With one team its size is checked below, as before teams.
+	const team_problems = starter_problems(
+		proposal.members,
+		starter_teams(proposal),
+	).filter(
+		(problem) => !(one_team && problem.includes('besides its lead')),
+	);
+
 	return [
-		...starter_problems(proposal.members),
-		...(specialists(proposal) > most
+		...team_problems,
+		...(one_team && specialists(proposal) > most
 			? [`Give at most ${most} members besides the lead.`]
 			: []),
 		...(new Set(names).size === names.length
@@ -155,13 +170,47 @@ export function starter_proposal_problems(
 	];
 }
 
+/** A proposal's teams as saved: trimmed; one when it gives none. */
+const settled_teams = (proposal: {
+	teams?: FactoryStarterContent['teams'];
+}) =>
+	starter_teams(proposal).map((team) => ({
+		name: team.name.trim(),
+		purpose: team.purpose.trim(),
+	}));
+
+/**
+ * A proposed member's role and team as saved: the factory lead in no
+ * team; others in the team they name as the starter spells it, else
+ * the first; with one team no team lead (the factory lead leads it).
+ */
+function settled_place(
+	teams: readonly { name: string }[],
+	member: FactoryStarterMember,
+): Pick<FactoryStarterMember, 'role' | 'team'> {
+	if (member.role === 'lead') return { role: 'lead' };
+
+	const named = teams.find(
+		(team) =>
+			team.name.toLowerCase() ===
+			(member.team ?? '').trim().toLowerCase(),
+	);
+
+	return {
+		role: teams.length > 1 ? member.role : 'member',
+		team: (named ?? teams[0])?.name ?? '',
+	};
+}
+
 /**
  * A proposal as it is saved: text trimmed, each member's tools only
  * those the tenant has (each once), and a model the tenant does not
  * offer replaced by the one the member has now, else the first
  * offered. The same rules as `starter_proposal_problems`, applied by
  * filtering, so a tool or model is never granted by a caller that
- * skipped the check. The lead comes first.
+ * skipped the check. Teams and team places are settled as
+ * `settled_place` says. The lead comes first, then each team's lead and
+ * members in the teams' order.
  */
 export function settle_starter_proposal(
 	current: FactoryStarterContent,
@@ -169,6 +218,7 @@ export function settle_starter_proposal(
 	offer: ProposalOffer,
 ): FactoryStarterContent {
 	const models = current_models(current, proposal);
+	const teams = settled_teams(proposal);
 
 	const members = proposal.members.map((member, index) => {
 		const kept = models[index];
@@ -180,7 +230,7 @@ export function settle_starter_proposal(
 				: (kept ?? offer.models[0] ?? member.model_id);
 
 		return {
-			role: member.role,
+			...settled_place(teams, member),
 			name: member.name.trim(),
 			instructions: member.instructions.trim(),
 			responsibilities: member.responsibilities.trim(),
@@ -194,9 +244,17 @@ export function settle_starter_proposal(
 	const prompt = proposal.conversation_prompt?.trim() ?? '';
 
 	return {
+		teams,
 		members: [
 			...members.filter((member) => member.role === 'lead'),
-			...members.filter((member) => member.role !== 'lead'),
+			...teams.flatMap((team) =>
+				['team_lead', 'member'].flatMap((role) =>
+					members.filter(
+						(member) =>
+							member.role === role && member.team === team.name,
+					),
+				),
+			),
 		],
 		conversation_prompt: prompt || null,
 		turn_limit:

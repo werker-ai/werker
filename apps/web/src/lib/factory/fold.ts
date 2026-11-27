@@ -10,7 +10,9 @@
  * the person's too. Everything else is between members: asks, replies
  * to an ask, and what a member reading along said about an ask.
  * Messages between members that come one after another fold into one
- * line.
+ * line. With several teams, leads asking each other or the factory
+ * lead are members like any other: only what is to or from the person
+ * stays unfolded.
  */
 
 export type FoldMessage = {

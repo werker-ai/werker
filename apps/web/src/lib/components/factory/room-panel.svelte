@@ -7,15 +7,18 @@
 		open_questions,
 		short,
 	} from '#lib/factory/status.js';
+	import type { TeamMention } from '#lib/factory/teams.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import {
 		factory_page_copy,
 		room_copy,
 		room_menu_copy,
+		team_rooms_copy,
 	} from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 	import SquareIcon from '@lucide/svelte/icons/square';
 	import type { FactoryStatus } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import MemberMarkView from './member-mark.svelte';
 	import MemberState from './member-state.svelte';
@@ -29,6 +32,10 @@
 		room,
 		can_run,
 		stop,
+		members,
+		heading,
+		others = [],
+		factory_lead,
 	}: {
 		factory_id: string;
 		thread_id: string;
@@ -39,7 +46,33 @@
 		can_run: boolean;
 		/** Stops the room's work; undefined for a role that may not. */
 		stop?: () => Promise<{ here: number; elsewhere: number }>;
+		/** The room's members (agent IDs); every member when absent. */
+		members?: readonly string[];
+		/** What the room's members are, with teams: "Frontend team". */
+		heading?: string;
+		/** The other teams, addressed through their leads. */
+		others?: readonly TeamMention[];
+		/** The factory lead's agent ID, for `@factory`, with teams. */
+		factory_lead?: string;
 	} = $props();
+
+	const shown = $derived(
+		members
+			? members.flatMap((agent_id) => marks.get(agent_id) ?? [])
+			: [...marks.values()],
+	);
+
+	// `@factory` is for rooms the factory lead is not a member of.
+	const reach = $derived([
+		...others.flatMap((team) =>
+			team.lead_agent_id
+				? [{ handle: team.handle, agent_id: team.lead_agent_id }]
+				: [],
+		),
+		...(factory_lead && !members?.includes(factory_lead)
+			? [{ handle: 'factory', agent_id: factory_lead }]
+			: []),
+	]);
 
 	const questions = $derived(status ? open_questions(status) : []);
 
@@ -62,7 +95,7 @@
 		}
 	}
 
-	const heading = 'text-xs font-semibold text-muted-foreground';
+	const label = 'text-xs font-semibold text-muted-foreground';
 </script>
 
 <aside
@@ -70,9 +103,16 @@
 	class="grid min-w-0 content-start gap-6 rounded-xl border bg-card p-4 text-sm"
 >
 	<section class="grid gap-2">
-		<h2 class={heading}>{room_copy.team}</h2>
+		<div class="flex items-baseline justify-between gap-2">
+			<h2 class={label}>{heading ?? room_copy.team}</h2>
+			{#if heading}
+				<span class="text-xs text-muted-foreground">
+					{team_rooms_copy.member_count(shown.length)}
+				</span>
+			{/if}
+		</div>
 		<ul class="grid gap-2.5">
-			{#each [...marks.values()] as member (member.agent_id)}
+			{#each shown as member (member.agent_id)}
 				<li
 					class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5"
 				>
@@ -97,8 +137,28 @@
 		</ul>
 	</section>
 
+	{#if reach.length}
+		<section class="grid gap-2">
+			<h2 class={label}>{team_rooms_copy.other_teams}</h2>
+			<ul class="flex flex-wrap gap-1.5">
+				{#each reach as entry (entry.handle)}
+					{@const member = marks.get(entry.agent_id)}
+					<li>
+						<Badge
+							variant="outline"
+							class={['gap-1.5 ps-1', member?.tone.text]}
+							title={member?.name}
+						>
+							<MemberMarkView {member} size="sm" />@{entry.handle}
+						</Badge>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
 	<section class="grid gap-2">
-		<h2 class={[heading, questions.length && 'text-warning']}>
+		<h2 class={[label, questions.length && 'text-warning']}>
 			{factory_page_copy.questions}
 		</h2>
 		{#each questions as question (question.run_id)}
@@ -138,7 +198,7 @@
 	{/if}
 
 	<section class="grid gap-2">
-		<h2 class={heading}>{room_copy.this_room}</h2>
+		<h2 class={label}>{room_copy.this_room}</h2>
 		<p class="text-xs text-muted-foreground tabular-nums">
 			{room_copy.room_facts(
 				room.turns,

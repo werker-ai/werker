@@ -13,6 +13,7 @@ import {
 	tenant_runs_channel,
 	type Db,
 } from '@werkerai/db';
+import type { Factory, TenantModels } from '@werkerai/domain';
 import {
 	list_tenant_models,
 	model_connection,
@@ -20,21 +21,66 @@ import {
 } from './connections.ts';
 import { refuse_during_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
+import {
+	message_listeners,
+	message_recipients,
+	room_team_problem,
+} from './teams/routing.ts';
 import { wakes } from './wakes.ts';
 
+/**
+ * Opens a room in a factory. `team_id` is the team it belongs to:
+ * absent for the first team, null for the leads' room (only with two
+ * or more teams), else one of the factory's teams. Undefined when there
+ * is no such factory.
+ */
 export function create_factory_thread(
 	db: Db,
 	tenant_id: string,
 	factory_id: string,
-	input: { subject: string },
+	input: { subject: string; team_id?: string | null | undefined },
 ) {
 	const subject = input.subject.trim();
 
 	if (!subject) throw new TypeError('A thread needs a subject.');
 
-	return is_id(factory_id)
-		? insert_factory_thread(db, tenant_id, factory_id, subject)
-		: Promise.resolve(undefined);
+	if (!is_id(factory_id)) return Promise.resolve(undefined);
+
+	if (input.team_id === undefined)
+		return insert_factory_thread(db, tenant_id, factory_id, subject);
+
+	return insert_team_thread(
+		db,
+		tenant_id,
+		factory_id,
+		subject,
+		input.team_id,
+	);
+}
+
+/** Opens a room in one team, or the leads' room, once that is allowed. */
+async function insert_team_thread(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	subject: string,
+	team_id: string | null,
+) {
+	const factory = await db_get_factory(db, tenant_id, factory_id);
+
+	if (!factory) return undefined;
+
+	const problem = room_team_problem(factory, team_id);
+
+	if (problem) throw new TypeError(problem);
+
+	return insert_factory_thread(
+		db,
+		tenant_id,
+		factory_id,
+		subject,
+		team_id,
+	);
 }
 
 export function archive_factory_thread(
@@ -145,8 +191,59 @@ export async function* follow_factory_thread(
 }
 
 /**
- * Posts the user's message to a room. Every member it addresses is
- * given a turn; nobody else is.
+ * Who reads a message in a room without being addressed: the others
+ * there who read along (`message_listeners`). One whose model is
+ * unavailable is left out rather than failing the send.
+ */
+async function room_listeners(
+	db: Db,
+	tenant_id: string,
+	factory: Factory,
+	thread_id: string,
+	room: {
+		room_team_id: string | null;
+		addressed: readonly string[];
+		models: TenantModels['models'];
+	},
+) {
+	const present = await list_factory_thread_participants(
+		db,
+		tenant_id,
+		factory.id,
+		thread_id,
+	);
+
+	const reading = message_listeners(
+		factory,
+		room.room_team_id,
+		present,
+		room.addressed,
+	);
+
+	return factory.members.flatMap((member) => {
+		const connection_id = room.models.find(
+			(model) =>
+				model.id === member.model_id && usable_run_model(model),
+		)?.connection_id;
+
+		return reading.includes(member.agent_id) && connection_id
+			? [
+					{
+						agent_id: member.agent_id,
+						model_id: member.model_id,
+						connection_id,
+					},
+				]
+			: [];
+	});
+}
+
+/**
+ * Posts the user's message to a room. Every member it addresses, picked
+ * or by `@` in the content as the room understands it, is given a turn;
+ * nobody else is. The user may address anyone. With listening on, the
+ * others in the room who read along there (`room_readers`) read it: a
+ * message in one team's room never wakes another team.
  */
 export async function send_factory_message(
 	db: Db,
@@ -178,9 +275,25 @@ export async function send_factory_message(
 
 	await refuse_during_team_setup(db, tenant_id, factory_id);
 
-	const factory = await db_get_factory(db, tenant_id, factory_id);
+	const [factory, threads] = await Promise.all([
+		db_get_factory(db, tenant_id, factory_id),
+		db_list_factory_threads(db, tenant_id, factory_id),
+	]);
 
-	const members = recipient_ids.map((agent_id) => {
+	const room_team_id =
+		threads.find((thread) => thread.id === thread_id)?.team_id ??
+		null;
+
+	const addressed = factory
+		? message_recipients(
+				factory,
+				room_team_id,
+				content,
+				recipient_ids,
+			)
+		: recipient_ids;
+
+	const members = addressed.map((agent_id) => {
 		const member = factory?.members.find(
 			(item) => item.agent_id === agent_id,
 		);
@@ -198,38 +311,13 @@ export async function send_factory_message(
 		connection_id: model_connection(models, model_id),
 	}));
 
-	// The others already in the room read the message. One whose model
-	// is unavailable is left out rather than failing the send.
-	const listeners = [];
-
-	if (factory?.listen) {
-		const present = await list_factory_thread_participants(
-			db,
-			tenant_id,
-			factory_id,
-			thread_id,
-		);
-
-		for (const member of factory.members) {
-			if (
-				!present.includes(member.agent_id) ||
-				recipient_ids.includes(member.agent_id)
-			)
-				continue;
-
-			const connection_id = models.find(
-				(model) =>
-					model.id === member.model_id && usable_run_model(model),
-			)?.connection_id;
-
-			if (connection_id)
-				listeners.push({
-					agent_id: member.agent_id,
-					model_id: member.model_id,
-					connection_id,
-				});
-		}
-	}
+	const listeners = factory?.listen
+		? await room_listeners(db, tenant_id, factory, thread_id, {
+				room_team_id,
+				addressed,
+				models,
+			})
+		: [];
 
 	return enqueue_factory_message(
 		db,
