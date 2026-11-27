@@ -4,6 +4,7 @@ import {
 	resolve_starter_members,
 	starter_content,
 	starter_problems,
+	starter_purpose,
 } from './factory-starters.ts';
 
 const lead = {
@@ -105,4 +106,13 @@ test('a starter needs one lead, a specialist and complete members', () => {
 	).toEqual([
 		'Each member of a starter needs a name, instructions and responsibilities.',
 	]);
+});
+
+test('a starter saved from a factory says what it is for in one paragraph', () => {
+	expect(
+		starter_purpose(
+			'  Builds a to-do app.\n\nMembers:\n- Lead: plans.',
+		),
+	).toBe('Builds a to-do app.');
+	expect(starter_purpose('')).toBe('');
 });

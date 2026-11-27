@@ -580,6 +580,29 @@ export const record_tables = {
 			'created_at',
 		],
 	},
+	starter_changes: {
+		reason:
+			'Each change to a starter, or to the role presets, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded.',
+		columns: [
+			'id',
+			'tenant_id',
+			'starter_id',
+			'run_id',
+			'request',
+			'proposal',
+			'base_updated_at',
+			'offered_models',
+			'offered_tools',
+			'error',
+			'requested_by_user_id',
+			'requested_by_label',
+			'applied_at',
+			'discarded_at',
+			'created_at',
+			'target',
+			'base',
+		],
+	},
 	audit_events: {
 		reason:
 			'What people, the system and agents did, written as it happens.',
@@ -630,7 +653,7 @@ export const record_tables = {
 	},
 	definition_versions: {
 		reason:
-			'A snapshot of an agent, workflow, factory or role preset each time it changes, written with the change.',
+			'A snapshot of an agent, workflow, factory, role preset or starter each time it changes, written with the change, and the run that made it when there was one.',
 		columns: [
 			'id',
 			'tenant_id',
@@ -643,6 +666,7 @@ export const record_tables = {
 			'actor_label',
 			'reason',
 			'created_at',
+			'run_id',
 		],
 	},
 	run_events: {
@@ -917,6 +941,7 @@ export const tools = {
 	look_up: { provides: [], only: 'generation' },
 	define_factory: { provides: [], only: 'generation' },
 	define_team: { provides: [], only: 'team_setup' },
+	propose_starter_change: { provides: [], only: 'team_setup' },
 	ask_members: { provides: ['team'], only: 'factory_turn' },
 	open_room: { provides: ['team'], only: 'factory_turn' },
 	classify: { provides: ['classify'], member_selectable: true },

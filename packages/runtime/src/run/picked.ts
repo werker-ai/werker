@@ -1,4 +1,8 @@
-import { read_picks, type RunForExecution } from '@werkerai/db';
+import {
+	get_factory_starter,
+	read_picks,
+	type RunForExecution,
+} from '@werkerai/db';
 import type { Shaping } from '@werkerai/domain';
 import { is_search_service, type PickedFacts } from '@werkerai/rules';
 import type { RunScope } from './scope.ts';
@@ -18,13 +22,21 @@ export async function run_picked(
 
 	if (!run.generate || !picks) return undefined;
 
-	const found = await read_picks(db, tenant_id, {
-		connection_ids: picks.connections.map((item) => item.id),
-		agent_ids: picks.agents.map((item) => item.id),
-		workflow_ids: picks.workflows.map((item) => item.id),
-		// The column, not the copy in picks: it is cleared with the project.
-		project_id: run.project_id,
-	});
+	const [found, starter] = await Promise.all([
+		read_picks(db, tenant_id, {
+			connection_ids: picks.connections.map((item) => item.id),
+			agent_ids: picks.agents.map((item) => item.id),
+			workflow_ids: picks.workflows.map((item) => item.id),
+			// The column, not the copy in picks: it is cleared with the project.
+			project_id: run.project_id,
+			// Read whole below: the planner is told who is on its team.
+			starter_id: null,
+		}),
+		// Runs queued before starters could be picked have none.
+		picks.starter
+			? get_factory_starter(db, tenant_id, picks.starter.id)
+			: undefined,
+	]);
 
 	return {
 		connections: found.connections.map((connection) => ({
@@ -44,6 +56,16 @@ export async function run_picked(
 			name: found.project.name,
 			file_count: found.project.file_count,
 		},
+		starter: starter
+			? {
+					name: starter.name,
+					members: starter.members.map((member) => ({
+						role: member.role,
+						name: member.name,
+						responsibilities: member.responsibilities,
+					})),
+				}
+			: null,
 		kind: picks.kind,
 		schedule: picks.schedule,
 	};

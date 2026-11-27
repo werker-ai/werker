@@ -9,6 +9,8 @@ import { generate_phase } from './workflow/generate-phase.ts';
 import { look_up_tool } from './workflow/look-up.ts';
 import { propose_brief_tool } from './workflow/propose-brief.ts';
 import { request_details } from './workflow/request-details.ts';
+import { starter_phase } from './workflow/starter/phase.ts';
+import { propose_starter_change_tool } from './workflow/starter/propose.ts';
 import { step_phase } from './workflow/step-phase.ts';
 import { step_tools } from './workflow/step-tools.ts';
 import {
@@ -32,6 +34,8 @@ export type {
 	Planning,
 	Shaped,
 	SpanHooks,
+	StarterChangeContext,
+	StarterChangeRun,
 	StepReport,
 	StepReports,
 	TeamSetup,
@@ -47,7 +51,8 @@ export const workflow_task_kind = 'werker.workflow';
  * conversation the task owns. The checkpoint holds the steps, the step
  * index and the outputs so far, so a restart resumes where it was. A
  * run that sets up a factory's team has one phase instead, which
- * writes the team from the brief.
+ * writes the team from the brief; a run that changes a starter by
+ * asking has one that proposes the change.
  */
 export function workflow_extension(
 	dependencies: WorkflowDependencies,
@@ -65,8 +70,13 @@ export function workflow_extension(
 	const look_up = look_up_tool(dependencies.lookups);
 	const define_team = define_team_tool(dependencies.team);
 
+	const propose_starter_change = propose_starter_change_tool(
+		dependencies.starter,
+	);
+
 	// Each generator conversation is configured with its own tools of
-	// these: creation never has define_team, nor a team setup the others.
+	// these: creation never has define_team or propose_starter_change,
+	// nor a team setup or a starter change the others.
 	const generate_extension = defineExtension({
 		name: 'werker-generate',
 		tools: [
@@ -76,6 +86,7 @@ export function workflow_extension(
 			propose_brief,
 			look_up,
 			define_team,
+			propose_starter_change,
 		],
 	});
 
@@ -98,6 +109,10 @@ export function workflow_extension(
 			step: step_phase(dependencies, steps),
 			team: team_phase(dependencies, {
 				define_team,
+				generate_extension,
+			}),
+			starter: starter_phase(dependencies, {
+				propose_starter_change,
 				generate_extension,
 			}),
 		},

@@ -12,6 +12,7 @@
 		get_factory,
 		get_factory_thread,
 	} from '#lib/factories.remote.js';
+	import { get_starter_overview } from '#lib/factory-starters.remote.js';
 	import { app_copy, factories_copy } from '#lib/messaging.js';
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
@@ -64,9 +65,23 @@
 		['presets', factories_copy.presets] as const,
 	]);
 
+	const on_starter = $derived(
+		page.url.pathname.startsWith('/factories/presets/'),
+	);
+
 	const factory_id = $derived(
-		page.url.pathname.startsWith('/factories/')
+		page.url.pathname.startsWith('/factories/') && !on_starter
 			? page.params.id
+			: undefined,
+	);
+
+	const starter_id = $derived(
+		on_starter ? page.params.id : undefined,
+	);
+
+	const starter = $derived(
+		data.membership && starter_id
+			? get_starter_overview(starter_id)
 			: undefined,
 	);
 
@@ -95,6 +110,9 @@
 				label:
 					(segment === factory_id
 						? factory?.current?.name
+						: undefined) ??
+					(segment === starter_id
+						? starter?.current?.name
 						: undefined) ??
 					(segment === page.params.thread_id
 						? thread?.current?.thread.subject

@@ -9,6 +9,7 @@ import {
 	type Db,
 } from '@werkerai/db';
 import type {
+	ChangeAuthor,
 	Factory,
 	FactoryInput,
 	TenantModels,
@@ -17,6 +18,7 @@ import {
 	resolve_starter_members,
 	starter_content,
 	starter_problems,
+	starter_purpose,
 } from '@werkerai/rules';
 import {
 	list_tenant_tools,
@@ -24,8 +26,39 @@ import {
 } from './connections.ts';
 import { is_id } from './ids.ts';
 
+/** Who made a starter change, with why; Werker's own when nobody is named. */
+export const with_reason = (
+	by: ChangeAuthor | undefined,
+	reason: string,
+): ChangeAuthor => ({
+	...by,
+	source: by?.source ?? 'system',
+	reason,
+});
+
 /** The tools a factory member can be allowed, of those a tenant has. */
 const member_tools: readonly string[] = ['shell', 'classify'];
+
+/**
+ * What a starter's members may be given in a tenant now: the IDs of
+ * the models a run can use, in offered order, and the member tools the
+ * tenant's setup has.
+ */
+export async function starter_offer(
+	db: Db,
+	tenant_id: string,
+	get_models: () => Promise<TenantModels>,
+) {
+	const [{ models }, { tools }] = await Promise.all([
+		get_models(),
+		list_tenant_tools(db, tenant_id),
+	]);
+
+	return {
+		models: models.filter(usable_run_model).map((model) => model.id),
+		tools: tools.filter((tool) => member_tools.includes(tool)),
+	};
+}
 
 /** The saved teams new factories can be created from, by name. */
 export function get_factory_starters(db: Db, tenant_id: string) {
@@ -52,17 +85,11 @@ export async function starter_team(
 
 	if (!starter) throw new TypeError('No such starter.');
 
-	const [{ models }, { tools }] = await Promise.all([
-		get_models(),
-		list_tenant_tools(db, tenant_id),
-	]);
+	const offer = await starter_offer(db, tenant_id, get_models);
 
 	return {
 		members: resolve_starter_members(starter.members, {
-			models: models
-				.filter(usable_run_model)
-				.map((model) => model.id),
-			tools: tools.filter((tool) => member_tools.includes(tool)),
+			...offer,
 			model_id: model_id?.trim() ?? '',
 		}),
 		settings: {
@@ -94,6 +121,7 @@ export async function save_factory_as_starter(
 	tenant_id: string,
 	factory_id: string,
 	input: { name?: string; description?: string } = {},
+	by?: ChangeAuthor,
 ) {
 	const factory = is_id(factory_id)
 		? await db_get_factory(db, tenant_id, factory_id)
@@ -103,12 +131,19 @@ export async function save_factory_as_starter(
 
 	const name = input.name?.trim() || factory.name;
 
-	const id = await insert_factory_starter(db, tenant_id, {
-		name,
-		description: (input.description ?? factory.description).trim(),
-		content: saved_content(factory),
-		factory_id,
-	});
+	const id = await insert_factory_starter(
+		db,
+		tenant_id,
+		{
+			name,
+			description: (
+				input.description ?? starter_purpose(factory.description)
+			).trim(),
+			content: saved_content(factory),
+			factory_id,
+		},
+		with_reason(by, `Saved from factory ${factory.name}`),
+	);
 
 	return { id, name };
 }
@@ -122,6 +157,7 @@ export async function update_starter_from_factory(
 	db: Db,
 	tenant_id: string,
 	factory_id: string,
+	by?: ChangeAuthor,
 ) {
 	const factory = is_id(factory_id)
 		? await db_get_factory(db, tenant_id, factory_id)
@@ -137,6 +173,7 @@ export async function update_starter_from_factory(
 		tenant_id,
 		factory.starter.id,
 		saved_content(factory),
+		with_reason(by, `Copied from ${factory.name}`),
 	);
 
 	return updated ? factory.starter : undefined;
@@ -148,6 +185,7 @@ export async function rename_factory_starter(
 	tenant_id: string,
 	starter_id: string,
 	input: { name: string; description: string },
+	by?: ChangeAuthor,
 ) {
 	const name = input.name.trim();
 
@@ -157,10 +195,13 @@ export async function rename_factory_starter(
 		throw new TypeError('The name or description is too long.');
 
 	return is_id(starter_id)
-		? db_rename_factory_starter(db, tenant_id, starter_id, {
-				name,
-				description: input.description.trim(),
-			})
+		? db_rename_factory_starter(
+				db,
+				tenant_id,
+				starter_id,
+				{ name, description: input.description.trim() },
+				with_reason(by, 'Renamed'),
+			)
 		: false;
 }
 

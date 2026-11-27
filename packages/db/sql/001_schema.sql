@@ -2136,3 +2136,76 @@ UPDATE factories f SET
                   FROM '\n\nAssumed:\n((?:- [^\n]*\n?)+)'), ''), '\n') line
                 WHERE line LIKE '- %'))
 WHERE f.brief IS NULL AND f.description ~ '\n\n(Done means|Assumed):\n- ';
+
+-- Starters as they evolve (docs/ui.md "Starters"). Every write to a
+-- starter records a `factory_starter` version, and a version can name
+-- the run that made or motivated it (`run_id`; no foreign key, as
+-- versions outlive what they name).
+ALTER TABLE definition_versions DROP CONSTRAINT definition_versions_entity_type_check;
+ALTER TABLE definition_versions ADD CONSTRAINT definition_versions_entity_type_check
+  CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_preset', 'factory_starter'));
+ALTER TABLE definition_versions ADD COLUMN run_id uuid;
+
+-- A change to a starter asked for in words: the run that proposes the
+-- starter's team after it (`run_id`, null when it could not be queued,
+-- with why in `error`), and the proposal it saved. `base_updated_at`
+-- is the starter's `updated_at` when it was asked; the proposal is
+-- stale once that differs. `offered_models` and `offered_tools` are
+-- what the proposal may use, decided when it was queued. It is applied
+-- (`applied_at`) or discarded (`discarded_at`) by a person, never both.
+CREATE TABLE starter_changes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  starter_id uuid NOT NULL,
+  run_id uuid UNIQUE,
+  request text NOT NULL CHECK (btrim(request) <> ''),
+  proposal jsonb,
+  base_updated_at timestamptz NOT NULL,
+  offered_models text[] NOT NULL DEFAULT '{}',
+  offered_tools text[] NOT NULL DEFAULT '{}',
+  error text,
+  requested_by_user_id uuid,
+  requested_by_label text,
+  applied_at timestamptz,
+  discarded_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  CHECK (run_id IS NOT NULL OR error IS NOT NULL),
+  CHECK (applied_at IS NULL OR discarded_at IS NULL),
+  FOREIGN KEY (tenant_id, starter_id) REFERENCES factory_starters(tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id)
+);
+CREATE INDEX starter_changes_starter ON starter_changes(starter_id, created_at);
+ALTER TABLE starter_changes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON starter_changes
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON starter_changes TO werker_app;
+
+-- Wake the pages that follow starters when one or a change to one is
+-- written.
+CREATE FUNCTION notify_starters_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_notify('starters_changed', COALESCE(NEW.tenant_id, OLD.tenant_id)::text);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER starter_change_changed AFTER INSERT OR UPDATE ON starter_changes
+  FOR EACH ROW EXECUTE FUNCTION notify_starters_changed();
+CREATE TRIGGER factory_starter_changed AFTER INSERT OR UPDATE OR DELETE ON factory_starters
+  FOR EACH ROW EXECUTE FUNCTION notify_starters_changed();
+-- End of starters as they evolve.
+
+-- A change to the tenant's role presets by asking uses the same rows
+-- and run as a starter's: `target` says which, and `base` keeps the
+-- presets as they were when asked, so a proposal made before an edit
+-- is not applied over it.
+ALTER TABLE starter_changes ALTER COLUMN starter_id DROP NOT NULL;
+ALTER TABLE starter_changes ADD COLUMN target text NOT NULL DEFAULT 'starter'
+  CHECK (target IN ('starter', 'presets'));
+ALTER TABLE starter_changes ADD COLUMN base jsonb;
+ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
+  CHECK ((target = 'presets') = (starter_id IS NULL)
+     AND (target = 'presets') = (base IS NOT NULL));
+CREATE INDEX starter_changes_presets ON starter_changes(tenant_id, created_at)
+  WHERE target = 'presets';
+-- End of role presets by asking.

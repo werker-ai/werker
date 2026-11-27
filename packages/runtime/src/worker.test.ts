@@ -62,6 +62,7 @@ vi.mock('@earendil-works/pi-durable/storage/sqlite/node', () => ({
 
 vi.mock('./factory-model.ts', () => ({
 	factory_model_connection: vi.fn(async () => 'connection'),
+	usable_model_ids: vi.fn(async () => ['model']),
 }));
 
 vi.mock('./model-check.ts', () => ({
@@ -169,6 +170,7 @@ beforeEach(() => {
 		shape: false,
 		factory_run: false,
 		team_setup: false,
+		starter_change: false,
 		pause: null,
 		resumes: 0,
 		time_zone: null,

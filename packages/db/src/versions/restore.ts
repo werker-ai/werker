@@ -3,6 +3,7 @@ import type {
 	ChangeAuthor,
 	FactorySnapshot,
 	MemberSettings,
+	StarterSnapshot,
 } from '@werkerai/domain';
 import { guard_factory_team_setup } from '../agent-work-guard.ts';
 import { lock_agent, write_agent } from '../agents.ts';
@@ -11,6 +12,7 @@ import {
 	record_agent_versions,
 	record_baseline,
 	record_factory_versions,
+	record_version,
 } from './record.ts';
 import { read_snapshot } from './snapshots.ts';
 
@@ -207,6 +209,49 @@ export function restore_factory(
 				by,
 				{ ...by, reason: linked_reason },
 			),
+			name: snapshot.name,
+		};
+	});
+}
+
+/**
+ * Sets a starter back to a snapshot in one transaction, and records
+ * that as its next version: its name, description, members and room
+ * settings. Factories made from it are not changed. Undefined when the
+ * starter is gone.
+ */
+export function restore_starter(
+	db: Db,
+	tenant_id: string,
+	starter_id: string,
+	snapshot: StarterSnapshot,
+	by: ChangeAuthor,
+): Promise<Restored | undefined> {
+	const entity = { type: 'factory_starter', id: starter_id } as const;
+
+	return db.with_tenant(tenant_id, async (client) => {
+		await record_baseline(client, tenant_id, entity);
+
+		const result = await client.query(
+			`UPDATE factory_starters SET name = $2, description = $3,
+			        members = $4::jsonb, conversation_prompt = $5,
+			        turn_limit = $6, listen = $7, updated_at = clock_timestamp()
+			 WHERE id = $1`,
+			[
+				starter_id,
+				snapshot.name,
+				snapshot.description,
+				JSON.stringify(snapshot.members),
+				snapshot.conversation_prompt,
+				snapshot.turn_limit,
+				snapshot.listen,
+			],
+		);
+
+		if (result.rowCount !== 1) return undefined;
+
+		return {
+			version: await record_version(client, tenant_id, entity, by),
 			name: snapshot.name,
 		};
 	});

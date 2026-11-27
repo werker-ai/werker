@@ -7,6 +7,7 @@ export type PickIds = {
 	agent_ids: readonly string[];
 	workflow_ids: readonly string[];
 	project_id: string | null;
+	starter_id: string | null;
 };
 
 /** What of the picked things the tenant has now. */
@@ -27,6 +28,7 @@ export type PickedThings = {
 		steps: { name: string; agent: string; instructions: string }[];
 	}[];
 	project: { id: string; name: string; file_count: number } | null;
+	starter: { id: string; name: string } | null;
 };
 
 /**
@@ -83,11 +85,19 @@ export function read_picks(
 				)
 			: undefined;
 
+		const starter = ids.starter_id
+			? await client.query<NonNullable<PickedThings['starter']>>(
+					'SELECT id, name FROM factory_starters WHERE id = $1',
+					[ids.starter_id],
+				)
+			: undefined;
+
 		return {
 			connections: connections.rows,
 			agents: agents.rows,
 			workflows: workflows.rows,
 			project: project?.rows[0] ?? null,
+			starter: starter?.rows[0] ?? null,
 		};
 	});
 }
@@ -127,11 +137,17 @@ export function list_pickable(db: Db, tenant_id: string) {
 			 ORDER BY p.updated_at DESC, p.id LIMIT 200`,
 		);
 
+		const starters = await client.query<{ id: string; name: string }>(
+			`SELECT s.id, s.name FROM factory_starters s
+			 ORDER BY lower(s.name), s.created_at, s.id LIMIT 200`,
+		);
+
 		return {
 			connections: connections.rows,
 			agents: agents.rows,
 			workflows: workflows.rows,
 			projects: projects.rows,
+			starters: starters.rows,
 		};
 	});
 }

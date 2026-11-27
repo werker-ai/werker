@@ -5,7 +5,7 @@ import type {
 import type { Db } from '../client.ts';
 
 const version_columns = `id, entity_type, entity_id, version, snapshot,
-	source, actor_user_id, actor_label, reason, created_at::text`;
+	source, actor_user_id, actor_label, reason, run_id, created_at::text`;
 
 /**
  * A definition's versions, newest first, and the current names of the

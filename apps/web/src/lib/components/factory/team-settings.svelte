@@ -9,6 +9,7 @@
 		set_factory_settings,
 	} from '#lib/factories.remote.js';
 	import {
+		get_starter_copy_preview,
 		save_factory_as_starter,
 		update_factory_starter,
 	} from '#lib/factory-starters.remote.js';
@@ -140,6 +141,7 @@
 		<StarterActions
 			starter={factory.starter}
 			save_as={() => save_factory_as_starter(factory_id)}
+			preview={() => get_starter_copy_preview(factory_id)}
 			update={() => update_factory_starter(factory_id)}
 		/>
 	{/if}

@@ -14,6 +14,7 @@ const nothing: PickedFacts = {
 	agents: [],
 	workflows: [],
 	project: null,
+	starter: null,
 	kind: null,
 	schedule: null,
 };
@@ -81,6 +82,7 @@ test('each pick is an explicit line of the instructions', () => {
 			},
 		],
 		project: { name: 'todo-app', file_count: 12 },
+		starter: null,
 		kind: 'workflow',
 		schedule: {
 			every: 'day',
@@ -189,4 +191,51 @@ test('a plan that leaves a preferred search service out has no problem', () => {
 		picks_problems({ ...nothing, connections: [tavily] }, plan),
 	).toEqual([]);
 	expect(picks_problems(undefined, plan)).toEqual([]);
+});
+
+const docs_team: NonNullable<PickedFacts['starter']> = {
+	name: 'Docs team',
+	members: [
+		{ role: 'lead', name: 'Editor', responsibilities: 'Plans.' },
+		{ role: 'member', name: 'Writer', responsibilities: 'Writes.' },
+	],
+};
+
+test('a picked starter tells the planner to make a team from it', () => {
+	const text = picks_instructions({ ...nothing, starter: docs_team });
+
+	expect(text).toContain(
+		'- Make a team with define_factory from the saved starter "Docs team"',
+	);
+	expect(text).toContain('do not describe another team');
+	expect(text).toContain('  - Editor (lead): Plans.');
+	expect(text).toContain('  - Writer: Writes.');
+	expect(text).not.toContain(
+		'Make an agent or a workflow, not a team',
+	);
+});
+
+test('with a starter, only a team is made', () => {
+	const picked = { ...nothing, starter: docs_team };
+
+	expect(picked_kind_problem(picked, 'factory')).toBeNull();
+	expect(picked_kind_problem(picked, 'workflow')).toContain(
+		'Make a team with define_factory',
+	);
+	expect(picks_problems(picked, plan)[0]).toContain(
+		'the starter "Docs team"',
+	);
+});
+
+test('a starter refuses what a team cannot take', () => {
+	expect(
+		picked_kind_problem(
+			{
+				...nothing,
+				starter: docs_team,
+				project: { name: 'todo-app', file_count: 1 },
+			},
+			'factory',
+		),
+	).toContain('a project to work in, which a team cannot take');
 });

@@ -33,6 +33,15 @@ export type PickedFacts = {
 		readonly name: string;
 		readonly file_count: number;
 	} | null;
+	/** A saved starter the team is made from, with its members. */
+	readonly starter: {
+		readonly name: string;
+		readonly members: readonly {
+			readonly role: 'lead' | 'member';
+			readonly name: string;
+			readonly responsibilities: string;
+		}[];
+	} | null;
 	readonly kind: CreationOutcome | null;
 	readonly schedule: PlanSchedule | null;
 };
@@ -99,6 +108,12 @@ export function picked_kind_problem(
 		return `The person chose what is made: ${kind_words[picked.kind]}, not ${kind_words[kind]}. Make ${kind_words[picked.kind]}.`;
 
 	const refused = not_for_a_team(picked);
+
+	if (picked.starter && kind !== 'factory')
+		return `The person picked the starter "${picked.starter.name}", so a team is made from it, not ${kind_words[kind]}. Make a team with define_factory.`;
+
+	if (picked.starter && refused.length)
+		return `The person picked the starter "${picked.starter.name}" and ${refused.join(' and ')}, which a team cannot take. Ask them to remove one.`;
 
 	if (kind === 'factory' && refused.length)
 		return `The person picked ${refused.join(' and ')}, which a team cannot take. Make an agent or a workflow.`;
@@ -172,6 +187,18 @@ function workflow_line(workflow: PickedFacts['workflows'][number]) {
 	return `- Reuse the saved workflow "${workflow.name}". Start from its steps, listing each of its agents under exactly its saved name, and change only what the description asks. Its steps:\n${steps || '  (it has no steps yet)'}`;
 }
 
+/** One line of the planner's instructions for a picked starter. */
+function starter_line(starter: NonNullable<PickedFacts['starter']>) {
+	const members = starter.members
+		.map(
+			(member) =>
+				`  - ${member.name}${member.role === 'lead' ? ' (lead)' : ''}: ${member.responsibilities.replace(/\s+/g, ' ').slice(0, 300)}`,
+		)
+		.join('\n');
+
+	return `- Make a team with define_factory from the saved starter "${starter.name}". Its members are set by the starter and are not written from the description: do not describe another team or its members, and do not make an agent or a workflow. Give the team a name and, in description, what it works on. Its members:\n${members || '  (it has no members)'}`;
+}
+
 /**
  * The part of the planner's instructions that says what the person
  * picked; empty when they picked nothing the planner acts on.
@@ -191,13 +218,14 @@ export function picks_instructions(picked: PickedFacts | undefined) {
 				`- Reuse the saved agent "${agent.name}": list it in agents under exactly that name and give it a step.`,
 		),
 		...picked.workflows.map(workflow_line),
+		picked.starter ? starter_line(picked.starter) : '',
 		project
 			? `- Work in the existing project "${project.name}" (${project.file_count} ${project.file_count === 1 ? 'file' : 'files'}). Its files are in /work when each step starts, and what the steps leave in /work is saved back to it as its next version. Plan the work as a change to that project: a step reads what is there first, and never starts again from nothing or in another folder. The work needs the shell and files.`
 			: '',
 		schedule
 			? `- The schedule is ${schedule_words(schedule)} (${schedule.time_zone}). It is saved as picked whatever the description says about timing; leave the timing out of the agents' and steps' instructions.`
 			: '',
-		not_for_a_team(picked).length && !picked.kind
+		not_for_a_team(picked).length && !picked.kind && !picked.starter
 			? '- Make an agent or a workflow, not a team: a team cannot take what was picked.'
 			: '',
 	].filter(Boolean);

@@ -8,6 +8,7 @@ import type { RunScope } from './scope.ts';
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	read_picks: vi.fn(),
+	get_factory_starter: vi.fn(),
 }));
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
@@ -21,6 +22,7 @@ const picks: RunPicks = {
 	agents: [{ id: 'a1', name: 'Old name' }],
 	workflows: [],
 	project: { id: 'p1', name: 'todo-app' },
+	starter: null,
 	kind: 'agent',
 	now: true,
 	schedule: null,
@@ -59,6 +61,7 @@ test('picks are read again by ID, as the tenant has them now', async () => {
 		],
 		workflows: [],
 		project: { id: 'p1', name: 'todo-app', file_count: 7 },
+		starter: null,
 	});
 
 	const picked = await run_picked(scope, {
@@ -72,15 +75,18 @@ test('picks are read again by ID, as the tenant has them now', async () => {
 		agent_ids: ['a1'],
 		workflow_ids: [],
 		project_id: 'p1',
+		starter_id: null,
 	});
 	expect(picked).toEqual({
 		connections: [{ id: 'c-search', name: 'Tavily', search: true }],
 		agents: [{ name: 'New name', instructions: 'Checks links.' }],
 		workflows: [],
 		project: { name: 'todo-app', file_count: 7 },
+		starter: null,
 		kind: 'agent',
 		schedule: null,
 	});
+	expect(db_api.get_factory_starter).not.toHaveBeenCalled();
 
 	// And they are lines of the planner's instructions.
 	const instructions = generate_instructions(
@@ -130,4 +136,77 @@ test('/now is the person saying start, until creation is told otherwise', () => 
 		started_now({ picks: { ...picks, now: false } }, undefined),
 	).toBeUndefined();
 	expect(started_now({ picks: null }, undefined)).toBeUndefined();
+});
+
+test('a picked starter is read again, as who is on its team', async () => {
+	vi.mocked(db_api.read_picks).mockResolvedValue({
+		connections: [],
+		agents: [],
+		workflows: [],
+		project: null,
+		starter: null,
+	});
+	vi.mocked(db_api.get_factory_starter).mockResolvedValue({
+		id: 's1',
+		name: 'Briefings (renamed)',
+		description: 'Weekly briefings.',
+		updated_at: '2026-11-01T00:00:00Z',
+		conversation_prompt: null,
+		turn_limit: null,
+		listen: true,
+		members: [
+			{
+				role: 'lead',
+				name: 'Editor',
+				instructions: 'SECRET-INSTRUCTIONS',
+				responsibilities: 'Plans.',
+				model_id: 'model',
+				allowed_tools: [],
+			},
+			{
+				role: 'member',
+				name: 'Writer',
+				instructions: 'Write it.',
+				responsibilities: 'Drafts.',
+				model_id: 'model',
+				allowed_tools: ['shell'],
+			},
+		],
+	});
+
+	const picked = await run_picked(scope, {
+		generate: true,
+		picks: {
+			...picks,
+			project: null,
+			starter: { id: 's1', name: 'Briefings' },
+			kind: 'factory',
+		},
+		project_id: null,
+	});
+
+	expect(db_api.get_factory_starter).toHaveBeenCalledWith(
+		scope.db,
+		'tenant',
+		's1',
+	);
+	expect(picked?.starter).toEqual({
+		name: 'Briefings (renamed)',
+		members: [
+			{ role: 'lead', name: 'Editor', responsibilities: 'Plans.' },
+			{ role: 'member', name: 'Writer', responsibilities: 'Drafts.' },
+		],
+	});
+
+	// A starter deleted since is left out.
+	vi.mocked(db_api.get_factory_starter).mockResolvedValue(undefined);
+	expect(
+		(
+			await run_picked(scope, {
+				generate: true,
+				picks: { ...picks, starter: { id: 's1', name: 'Briefings' } },
+				project_id: null,
+			})
+		)?.starter,
+	).toBeNull();
 });

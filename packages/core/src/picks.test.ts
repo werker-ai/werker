@@ -27,6 +27,7 @@ const found = {
 	],
 	workflows: [{ id: id(3), name: 'Report', steps: [] }],
 	project: { id: id(4), name: 'todo-app', file_count: 3 },
+	starter: null,
 };
 
 const nothing = {
@@ -34,6 +35,7 @@ const nothing = {
 	agents: [],
 	workflows: [],
 	project: null,
+	starter: null,
 };
 
 beforeEach(() => {
@@ -50,6 +52,7 @@ test('what can be mentioned marks the connections that search', async () => {
 		agents: [],
 		workflows: [],
 		projects: [{ id: id(4), name: 'todo-app' }],
+		starters: [{ id: id(6), name: 'Docs team' }],
 	});
 
 	expect(await list_mentionable(db, 'tenant')).toEqual({
@@ -60,6 +63,7 @@ test('what can be mentioned marks the connections that search', async () => {
 		agents: [],
 		workflows: [],
 		projects: [{ id: id(4), name: 'todo-app' }],
+		starters: [{ id: id(6), name: 'Docs team' }],
 	});
 });
 
@@ -97,12 +101,14 @@ test('picks are kept with the names the tenant has, and the schedule in the pers
 		agent_ids: [id(2)],
 		workflow_ids: [id(3)],
 		project_id: id(4),
+		starter_id: null,
 	});
 	expect(picks).toEqual({
 		connections: [{ id: id(1), name: 'Tavily', search: true }],
 		agents: [{ id: id(2), name: 'Link Checker' }],
 		workflows: [{ id: id(3), name: 'Report' }],
 		project: { id: id(4), name: 'todo-app' },
+		starter: null,
 		kind: 'workflow',
 		now: true,
 		schedule: {
@@ -189,4 +195,47 @@ test('a team cannot be given a project, saved work or a schedule', async () => {
 			null,
 		),
 	).toMatchObject({ kind: 'factory' });
+});
+
+test('a starter is kept as picked and makes a team', async () => {
+	const starter = { id: id(6), name: 'Docs team' };
+
+	vi.mocked(db_api.read_picks).mockResolvedValue({
+		...nothing,
+		starter,
+	});
+
+	expect(
+		await resolve_picks(db, 'tenant', { starter_id: id(6) }, null),
+	).toMatchObject({ starter, kind: null });
+	await expect(
+		resolve_picks(
+			db,
+			'tenant',
+			{ starter_id: id(6), kind: 'workflow' },
+			null,
+		),
+	).rejects.toThrow('A starter makes a team.');
+
+	vi.mocked(db_api.read_picks).mockResolvedValue({
+		...nothing,
+		starter,
+		project: found.project,
+	});
+	await expect(
+		resolve_picks(
+			db,
+			'tenant',
+			{ starter_id: id(6), project_id: id(4) },
+			null,
+		),
+	).rejects.toThrow('A team made from a starter cannot be given');
+
+	vi.mocked(db_api.read_picks).mockResolvedValue(nothing);
+	await expect(
+		resolve_picks(db, 'tenant', { starter_id: id(6) }, null),
+	).rejects.toThrow('starter mentioned no longer exists');
+	await expect(
+		resolve_picks(db, 'tenant', { starter_id: 'docs' }, null),
+	).rejects.toThrow('starter mentioned is not known');
 });

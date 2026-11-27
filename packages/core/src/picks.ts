@@ -15,7 +15,8 @@ import { is_id } from './ids.ts';
  * What a description on /new can mention with `@`: the tenant's
  * connected services (`search` marks one that searches the web, which
  * a mention prefers and does not require), the saved agents that run
- * by themselves, the saved workflows and the projects.
+ * by themselves, the saved workflows, the projects and the starters
+ * a team can be made from.
  */
 export async function list_mentionable(
 	db: Database,
@@ -54,6 +55,30 @@ const named = (items: readonly { id: string; name: string }[]) =>
 	items.map(({ id, name }) => ({ id, name }));
 
 /**
+ * Throws when a team is asked for, by `/factory` or a starter, with
+ * something a team cannot take, or a starter with another kind.
+ */
+function refuse_for_a_team(picks: RunPicks) {
+	if (picks.starter && picks.kind && picks.kind !== 'factory')
+		throw new TypeError(
+			'A starter makes a team. Remove the starter or /agent and /workflow.',
+		);
+
+	if (
+		(picks.kind === 'factory' || picks.starter) &&
+		(picks.project ||
+			picks.agents.length ||
+			picks.workflows.length ||
+			picks.schedule)
+	)
+		throw new TypeError(
+			picks.starter
+				? 'A team made from a starter cannot be given a project, a saved agent or workflow, or a schedule. Remove the starter or those.'
+				: 'A team cannot be given a project, a saved agent or workflow, or a schedule. Remove /factory or those.',
+		);
+}
+
+/**
  * Checks what a person picked beside a description against what the
  * tenant has, and returns it as it is kept on the run; null when they
  * picked nothing. Throws a TypeError for anything the tenant does not
@@ -74,10 +99,14 @@ export async function resolve_picks(
 		agent_ids: picked_ids(input.agent_ids, 'agents'),
 		workflow_ids: picked_ids(input.workflow_ids, 'workflows'),
 		project_id: input.project_id ?? null,
+		starter_id: input.starter_id ?? null,
 	};
 
 	if (ids.project_id && !is_id(ids.project_id))
 		throw new TypeError('The project mentioned is not known.');
+
+	if (ids.starter_id && !is_id(ids.starter_id))
+		throw new TypeError('The starter mentioned is not known.');
 
 	const found = await read_picks(db, tenant_id, ids);
 
@@ -96,6 +125,9 @@ export async function resolve_picks(
 
 	if (ids.project_id && !found.project)
 		throw new TypeError('The project mentioned no longer exists.');
+
+	if (ids.starter_id && !found.starter)
+		throw new TypeError('The starter mentioned no longer exists.');
 
 	const schedule = input.schedule
 		? { ...input.schedule, time_zone: time_zone ?? 'UTC' }
@@ -117,27 +149,23 @@ export async function resolve_picks(
 			id: found.project.id,
 			name: found.project.name,
 		},
+		starter: found.starter && {
+			id: found.starter.id,
+			name: found.starter.name,
+		},
 		kind: input.kind ?? null,
 		now: !!input.now,
 		schedule,
 	};
 
-	if (
-		picks.kind === 'factory' &&
-		(picks.project ||
-			picks.agents.length ||
-			picks.workflows.length ||
-			picks.schedule)
-	)
-		throw new TypeError(
-			'A team cannot be given a project, a saved agent or workflow, or a schedule. Remove /factory or those.',
-		);
+	refuse_for_a_team(picks);
 
 	const empty =
 		!picks.connections.length &&
 		!picks.agents.length &&
 		!picks.workflows.length &&
 		!picks.project &&
+		!picks.starter &&
 		!picks.kind &&
 		!picks.now &&
 		!picks.schedule;

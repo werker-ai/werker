@@ -24,19 +24,21 @@ One row of `definition_versions` (`packages/db/sql/001_schema.sql`):
 the tenant, the kind and ID of the definition, a version number that
 counts up from 1 for that definition, the snapshot as JSON, `source`
 (`user`, `system` or `agent`, as in the audit log), the user's ID and
-email as it was then, an optional reason and the time. The app role
-can add and read rows, never change or delete them; row-level security
-keeps a tenant to its own. There is no foreign key to the definition,
-so versions outlive it.
+email as it was then, an optional reason, `run_id` (the run that made
+or motivated the change, set by a change asked for in words) and the
+time. The app role can add and read rows, never change or delete them;
+row-level security keeps a tenant to its own. There is no foreign key
+to the definition, so versions outlive it.
 
 The snapshot types are in `packages/domain/src/versions.ts`:
 
-| Kind             | Snapshot                                                                                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agent`          | Name, role (instructions), default task, and for a factory member its factory, position, responsibilities, model and allowed tools.                                               |
-| `workflow`       | Name, description and the ordered steps: name, agent ID and task.                                                                                                                 |
-| `factory`        | Name, description, room settings (conversation prompt, turn limit, whether everyone reads every message) and each member: agent name and role, responsibilities, model and tools. |
-| `factory_preset` | The tenant's version of a role preset, or the built-in one (`customised: false`). Its ID is the role, `lead` or `member`.                                                         |
+| Kind              | Snapshot                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent`           | Name, role (instructions), default task, and for a factory member its factory, position, responsibilities, model and allowed tools.                                               |
+| `workflow`        | Name, description and the ordered steps: name, agent ID and task.                                                                                                                 |
+| `factory`         | Name, description, room settings (conversation prompt, turn limit, whether everyone reads every message) and each member: agent name and role, responsibilities, model and tools. |
+| `factory_preset`  | The tenant's version of a role preset, or the built-in one (`customised: false`). Its ID is the role, `lead` or `member`.                                                         |
+| `factory_starter` | Name, description, room settings and each member: role, name, instructions, responsibilities, model and tools.                                                                    |
 
 Not in a snapshot: an agent's equipment, schedules, the plan a
 definition was generated from, and the starter a factory came from.

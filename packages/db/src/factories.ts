@@ -219,7 +219,7 @@ export function insert_factory(
 
 // The correlated member lookup uses the (factory_id, agent_id) index.
 // Both reads return the same shape, from one tenant-scoped statement.
-const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.conversation_prompt, f.turn_limit, f.listen,
+export const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.conversation_prompt, f.turn_limit, f.listen,
        CASE WHEN s.id IS NOT NULL THEN jsonb_build_object('id', s.id, 'name', s.name) END AS starter,
        COALESCE((SELECT jsonb_agg(team ORDER BY team.role, team.id) FROM (
            SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.responsibilities, m.model_id, m.allowed_tools, m.sandbox_image

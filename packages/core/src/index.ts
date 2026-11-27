@@ -75,8 +75,43 @@ export {
 	get_factory_starters,
 	rename_factory_starter,
 	save_factory_as_starter,
+	starter_offer,
 	update_starter_from_factory,
 } from './factory-starters.ts';
+
+export {
+	apply_starter_change,
+	ask_starter_change,
+	discard_starter_change,
+	follow_starter_change,
+	read_starter_change,
+	starter_request_limit,
+} from './starters/changes.ts';
+
+export {
+	edit_starter_member,
+	edit_starter_settings,
+} from './starters/edits.ts';
+
+export {
+	create_starter,
+	edit_starter_team,
+} from './starters/team.ts';
+
+export {
+	apply_preset_change,
+	ask_preset_change,
+	discard_preset_change,
+	follow_preset_change,
+	read_preset_change,
+} from './starters/presets.ts';
+
+export {
+	get_starter_overview,
+	list_starter_candidates,
+	list_starter_overviews,
+	preview_starter_copy,
+} from './starters/overviews.ts';
 
 export {
 	follow_project_preview,

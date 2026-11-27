@@ -9,6 +9,7 @@ import {
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
 import { is_team_setup_run } from './factory-team.ts';
+import { is_starter_change_run } from './starters/changes.ts';
 
 /** Channel notified when runs are put up for scoring. */
 export const run_scores_queued_channel = 'run_scores_queued';
@@ -39,7 +40,8 @@ const in_scope = `(
 /**
  * Whether run `r` can be scored: finished as done or failed, not a
  * factory member's turn that only read a message it was not sent, and
- * not the run that wrote a factory's team from its brief.
+ * not the run that wrote a factory's team from its brief or proposed
+ * a change to a starter.
  */
 const scorable = `(
 	r.status IN ('done', 'failed')
@@ -47,6 +49,7 @@ const scorable = `(
 		SELECT 1 FROM factory_turns ft
 		WHERE ft.run_id = r.id AND ft.listening)
 	AND NOT ${is_team_setup_run('r')}
+	AND NOT ${is_starter_change_run('r')}
 )`;
 
 /** Gives the tenant each built-in definition it does not have yet. */

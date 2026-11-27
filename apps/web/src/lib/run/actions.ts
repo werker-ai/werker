@@ -18,11 +18,15 @@ export type RunPermissions = {
 export function can_rerun_run(
 	run: Pick<
 		RunSummary,
-		'is_generating' | 'is_workflow' | 'is_team_setup'
+		| 'is_generating'
+		| 'is_workflow'
+		| 'is_team_setup'
+		| 'is_starter_change'
 	>,
 	permissions: RunPermissions,
 ) {
-	if (run.is_generating || run.is_team_setup) return false;
+	if (run.is_generating || run.is_team_setup || run.is_starter_change)
+		return false;
 
 	return run.is_workflow
 		? permissions.run_workflow

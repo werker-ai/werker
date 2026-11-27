@@ -60,6 +60,11 @@ export type RunSummary = {
 	 * the factory's page sets the team up again.
 	 */
 	readonly is_team_setup?: boolean;
+	/**
+	 * It proposed a change to a starter. It is not run again: the
+	 * starter's page asks again.
+	 */
+	readonly is_starter_change?: boolean;
 	/** The room a factory member's turn is in; null for any other run. */
 	readonly thread_id?: string | null;
 	readonly workflow_id: string | null;

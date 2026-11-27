@@ -1,6 +1,7 @@
 import type {
 	ChangeAuthor,
 	DefinitionVersion,
+	FactorySnapshot,
 	VersionedEntity,
 } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
@@ -431,9 +432,14 @@ integration(
 
 			if (
 				!('task' in first.snapshot) ||
-				!('listen' in original.snapshot)
+				!('listen' in original.snapshot) ||
+				'customised' in original.snapshot
 			)
 				throw new Error('Expected an agent and a factory snapshot.');
+
+			// SAFETY: `original` is a version of the factory entity, so its
+			// snapshot is a factory's.
+			const team = original.snapshot as FactorySnapshot;
 
 			await expect(
 				restore_agent(
@@ -450,7 +456,7 @@ integration(
 					db,
 					tenant,
 					factory_id,
-					original.snapshot,
+					team,
 					restoring,
 					'Team Docs team restored to its version 1',
 				),
@@ -494,7 +500,7 @@ integration(
 					db,
 					tenant,
 					factory_id,
-					original.snapshot,
+					team,
 					restoring,
 					'Team Docs team restored to its version 1',
 				),
@@ -509,7 +515,7 @@ integration(
 					db,
 					tenant,
 					factory_id,
-					original.snapshot,
+					team,
 					restoring,
 					'Team Docs team restored to its version 1',
 				),

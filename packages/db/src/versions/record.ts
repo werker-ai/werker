@@ -36,9 +36,9 @@ export async function record_version(
 		 )
 		 INSERT INTO definition_versions
 		   (tenant_id, entity_type, entity_id, version, snapshot, source,
-		    actor_user_id, actor_label, reason)
+		    actor_user_id, actor_label, reason, run_id)
 		 SELECT $1, $2, $3, coalesce((SELECT version FROM latest), 0) + 1,
-		        $4::jsonb, $5, $6, $7, $8
+		        $4::jsonb, $5, $6, $7, $8, $9::uuid
 		 WHERE NOT EXISTS (
 		   SELECT 1 FROM latest WHERE latest.snapshot = $4::jsonb)
 		 RETURNING version`,
@@ -51,6 +51,7 @@ export async function record_version(
 			by.actor_user_id ?? null,
 			by.actor_label ?? null,
 			by.reason?.trim() || null,
+			by.run_id ?? null,
 		],
 	);
 

@@ -10,6 +10,7 @@ import type {
 	CreationBrief,
 	CreationOutcome,
 	CreationQuestion,
+	FactoryStarterContent,
 	GeneratedWorkflow,
 	JsonValue,
 	NeedState,
@@ -17,6 +18,7 @@ import type {
 	PlanReport,
 	RunEventData,
 	Shaping,
+	StarterProposal,
 	StepAccount,
 	StepOutput,
 	StepStatus,
@@ -59,6 +61,8 @@ export type WorkflowTaskInput = {
 	segment?: number;
 	/** Write a factory's team from its brief instead of running steps. */
 	team?: boolean;
+	/** Propose a change to a starter from a request, instead of steps. */
+	starter?: boolean;
 };
 
 /**
@@ -286,14 +290,56 @@ export type TeamSetup = {
 };
 
 /**
+ * A request to change a starter, as its generator reads it: the
+ * starter now and what a proposal may use. Text from the person and
+ * the starter is untrusted data.
+ */
+export type StarterChangeContext = {
+	/**
+	 * A starter, or the tenant's two role presets as a team of two,
+	 * where only names, instructions and responsibilities change.
+	 */
+	target: 'starter' | 'presets';
+	starter_name: string;
+	starter_description: string;
+	/** What the person asked for, as typed. */
+	request: string;
+	/** The starter's members and room settings now. */
+	content: FactoryStarterContent;
+	/** IDs of the models a proposed member may be given. */
+	offered_models: readonly string[];
+	/** Names of the tools a proposed member may be allowed. */
+	offered_tools: readonly string[];
+};
+
+/**
+ * A run that proposes a change to a starter: what the generator works
+ * from, and where the proposal is saved. Nothing changes the starter
+ * until the person applies the proposal.
+ */
+export type StarterChangeRun = {
+	context(): Promise<StarterChangeContext>;
+	/**
+	 * Saves the proposal, settled against what the request may use.
+	 * Saved once: a second save for the same request changes nothing.
+	 */
+	save(proposal: StarterProposal): Promise<void>;
+	/** What the saved proposal says, in markdown; null until saved. */
+	saved(): Promise<string | null>;
+	/** Records that no proposal was made, and why. */
+	failed(reason: string): void;
+};
+
+/**
  * Where creation makes a factory when it decides the work is a
  * team's. The team itself is written afterwards, by a run of its own.
  */
 export type FactoryCreation = {
 	/**
 	 * Saves the factory with the tenant's starting team and queues the
-	 * run that writes the team from `description`. Done once: a second
-	 * call for the same run changes nothing.
+	 * run that writes the team from `description`; with a starter
+	 * picked, saves it with the starter's team and queues nothing.
+	 * Done once: a second call for the same run changes nothing.
 	 */
 	create(input: {
 		name: string;
@@ -336,6 +382,8 @@ export type WorkflowDependencies = {
 	factories?: FactoryCreation | undefined;
 	/** The factory whose team this run writes, when it is a team setup. */
 	team?: TeamSetup | undefined;
+	/** The starter this run proposes a change to, when it does. */
+	starter?: StarterChangeRun | undefined;
 	/** Run traces: where each conversation sits, and when it ended. */
 	spans?: SpanHooks | undefined;
 	/**

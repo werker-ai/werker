@@ -1,5 +1,5 @@
 import { mention_handle } from '#lib/mentions.js';
-import { picks_copy } from '#lib/messaging.js';
+import { picks_copy, starters_copy } from '#lib/messaging.js';
 import type { MenuGroup, MenuOption } from '#lib/trigger-menu.js';
 import type {
 	CreationOutcome,
@@ -24,12 +24,17 @@ export type Mentionable = {
 	readonly agents: readonly PickedItem[];
 	readonly workflows: readonly PickedItem[];
 	readonly projects: readonly PickedItem[];
+	/** Starters a team can be made from; empty when the role may not. */
+	readonly starters: readonly PickedItem[];
 };
 
 /** What one menu option stands for. */
 export type PickAction =
 	| { type: 'connection'; item: PickedConnection }
-	| { type: 'agent' | 'workflow' | 'project'; item: PickedItem }
+	| {
+			type: 'agent' | 'workflow' | 'project' | 'starter';
+			item: PickedItem;
+	  }
 	| { type: 'kind'; kind: CreationOutcome }
 	| { type: 'now' }
 	/** Opens the schedule picker; the schedule is set from there. */
@@ -43,6 +48,8 @@ export type Picks = {
 	readonly agents: readonly PickedItem[];
 	readonly workflows: readonly PickedItem[];
 	readonly project: PickedItem | null;
+	/** The starter the team is made from; it implies a team. */
+	readonly starter: PickedItem | null;
 	readonly kind: CreationOutcome | null;
 	readonly now: boolean;
 	readonly schedule: PickedSchedule | null;
@@ -53,13 +60,14 @@ export const no_picks: Picks = {
 	agents: [],
 	workflows: [],
 	project: null,
+	starter: null,
 	kind: null,
 	now: false,
 	schedule: null,
 };
 
 const thing = (
-	type: 'connection' | 'agent' | 'workflow' | 'project',
+	type: 'connection' | 'agent' | 'workflow' | 'project' | 'starter',
 	item: PickedConnection,
 	hint: string,
 ): PickOption => ({
@@ -97,6 +105,12 @@ export function mention_groups(
 					thing('workflow', item, hints.workflow),
 				),
 			],
+		},
+		{
+			heading: starters_copy.pick_group,
+			options: mentionable.starters.map((item) =>
+				thing('starter', item, starters_copy.pick_hint),
+			),
 		},
 		{
 			heading: groups.projects,
@@ -148,8 +162,8 @@ const added = <Item extends PickedItem>(
 
 /**
  * The picks with one more. A team takes no schedule, so picking
- * `/factory` drops the schedule; the server refuses the other things
- * a team cannot take, and says so.
+ * `/factory` or a starter drops the schedule; the server refuses the
+ * other things a team cannot take, and says so.
  */
 export function with_pick(picks: Picks, pick: PickAction): Picks {
 	switch (pick.type) {
@@ -168,6 +182,9 @@ export function with_pick(picks: Picks, pick: PickAction): Picks {
 		case 'project':
 			// One project: the newest pick replaces the one before.
 			return { ...picks, project: pick.item };
+		case 'starter':
+			// One starter, and it makes a team: no schedule.
+			return { ...picks, starter: pick.item, schedule: null };
 		case 'kind':
 			return {
 				...picks,
@@ -181,7 +198,10 @@ export function with_pick(picks: Picks, pick: PickAction): Picks {
 	}
 }
 
-/** The picks with a schedule; a team picked before becomes the planner's choice. */
+/**
+ * The picks with a schedule; a team picked before becomes the
+ * planner's choice, and a starter picked before is dropped.
+ */
 export function with_schedule(
 	picks: Picks,
 	schedule: PickedSchedule,
@@ -190,6 +210,7 @@ export function with_schedule(
 		...picks,
 		schedule,
 		kind: picks.kind === 'factory' ? null : picks.kind,
+		starter: null,
 	};
 }
 
@@ -217,6 +238,14 @@ export function picked_chips(picks: Picks): Chip[] {
 		...(picks.project
 			? [{ key: 'project', label: chips.project(picks.project.name) }]
 			: []),
+		...(picks.starter
+			? [
+					{
+						key: 'starter',
+						label: starters_copy.pick_chip(picks.starter.name),
+					},
+				]
+			: []),
 		...(picks.kind
 			? [{ key: 'kind', label: chips.kind(picks.kind) }]
 			: []),
@@ -238,6 +267,7 @@ export function picked_handles(picks: Picks): string[] {
 		...picks.agents,
 		...picks.workflows,
 		...(picks.project ? [picks.project] : []),
+		...(picks.starter ? [picks.starter] : []),
 	].map((item) => mention_handle(item.name));
 }
 
@@ -253,6 +283,7 @@ export function without_chip(picks: Picks, key: string): Picks {
 		agents: kept('agent', picks.agents),
 		workflows: kept('workflow', picks.workflows),
 		project: key === 'project' ? null : picks.project,
+		starter: key === 'starter' ? null : picks.starter,
 		kind: key === 'kind' ? null : picks.kind,
 		now: key === 'now' ? false : picks.now,
 		schedule: key === 'schedule' ? null : picks.schedule,

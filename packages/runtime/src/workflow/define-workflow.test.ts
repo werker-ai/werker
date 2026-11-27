@@ -325,6 +325,7 @@ const nothing_picked = {
 	agents: [],
 	workflows: [],
 	project: null,
+	starter: null,
 	kind: null,
 	schedule: null,
 };

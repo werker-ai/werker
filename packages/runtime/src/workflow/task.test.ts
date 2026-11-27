@@ -47,3 +47,9 @@ test('a task that sets up a team starts at the team', () => {
 		phase: 'team',
 	});
 });
+
+test('a task that changes a starter starts at the starter', () => {
+	expect(initial_checkpoint({ starter: true, segment: 0 })).toEqual({
+		phase: 'starter',
+	});
+});

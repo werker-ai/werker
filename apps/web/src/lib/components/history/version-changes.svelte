@@ -8,9 +8,14 @@
 	const field_labels: Record<string, string> = copy.fields;
 	const step_labels: Record<string, string> = copy.step_fields;
 
+	const member_labels: Record<string, string> = copy.member_fields;
+
 	const label = (change: VersionChange) =>
 		(change.part?.kind === 'step'
 			? step_labels[change.field]
+			: undefined) ??
+		(change.part?.kind === 'member'
+			? member_labels[change.field]
 			: undefined) ??
 		field_labels[change.field] ??
 		change.field;

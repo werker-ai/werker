@@ -6,6 +6,7 @@ import {
 	replace_workflow,
 	restore_agent,
 	restore_factory,
+	restore_starter,
 	upsert_factory_preset,
 	type Db,
 } from '@werkerai/db';
@@ -165,6 +166,36 @@ export const linked_restore_reason = (
 ) => `${restored} ${name} restored to its version ${version}`;
 
 /**
+ * Sets a factory back. Only the members it would change must have a
+ * model still offered: one that is as it was, or has left the team,
+ * keeps whatever model it has.
+ */
+async function restore_team(
+	db: Db,
+	tenant_id: string,
+	about: { id: string; version: number },
+	snapshot: SnapshotOf['factory'],
+	by: ChangeAuthor,
+) {
+	for (const member of await list_members_to_restore(
+		db,
+		tenant_id,
+		about.id,
+		snapshot,
+	))
+		await run_model_connection(db, tenant_id, member.model_id);
+
+	return restore_factory(
+		db,
+		tenant_id,
+		about.id,
+		snapshot,
+		by,
+		linked_restore_reason('Team', snapshot.name, about.version),
+	);
+}
+
+/**
  * Sets a definition back to one of its versions, which is recorded as
  * a new version with the reason "Restored version N". A factory an
  * agent is a member of, and a factory's member agents, change with it
@@ -236,30 +267,24 @@ export async function restore_version(
 			by,
 		);
 
-	if (is_version(version, 'factory')) {
-		// Only members it would change: one that is as it was, or has
-		// left the team, keeps whatever model it has.
-		for (const member of await list_members_to_restore(
+	if (is_version(version, 'factory'))
+		return restore_team(
 			db,
 			tenant_id,
-			entity.id,
+			{ id: entity.id, version: about.version },
 			version.snapshot,
-		))
-			await run_model_connection(db, tenant_id, member.model_id);
+			by,
+		);
 
-		return restore_factory(
+	// A starter's models and tools are resolved when a factory is made from it.
+	if (is_version(version, 'factory_starter'))
+		return restore_starter(
 			db,
 			tenant_id,
 			entity.id,
 			version.snapshot,
 			by,
-			linked_restore_reason(
-				'Team',
-				version.snapshot.name,
-				about.version,
-			),
 		);
-	}
 
 	if (is_version(version, 'factory_preset'))
 		return restore_preset(

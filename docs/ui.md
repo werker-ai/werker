@@ -82,6 +82,11 @@ Component and form guidance is in
   Werker does not invent a provider or grant a tool silently.
 - The factory page and room layout follow the chat conventions in
   [factory rooms](factory-rooms.md#the-factory-page).
+- `/factories/presets` (Teams) leads with the saved teams as cards and
+  puts the role presets under them as "New members start as…": a team
+  is built and changed member by member, or by asking with a diff
+  shown before anything is saved. See
+  [starters](agents-workflows-factories.md#starters).
 
 ## Lists
 

@@ -341,15 +341,31 @@ are edited afterwards in one form in the Team sheet.
 
 ### Role presets
 
-`/factories/presets` edits what a new lead and a new specialist start
-with, per tenant: name, instructions, responsibilities, model and
-allowed tools. The built-in presets are in
-`packages/domain/src/factories.ts`; a tenant's edited version is a row
-in `factory_presets` (one per role), and Reset deletes it. Until a
-preset is edited, its model is the first the tenant offers, a lead has
-no tools and a specialist has every tool the tenant has. Editing a
-preset changes factories created afterwards only; members are
-independent copies.
+What a new lead or a new specialist starts as, per tenant: name,
+instructions, responsibilities, model and allowed tools. They are used
+when a factory is created without a starter, when a team is created
+with New team, and when a member is added to a team. The built-in
+presets are in `packages/domain/src/factories.ts`; a tenant's edited
+version is a row in `factory_presets` (one per role). Until a preset
+is edited, its model is the first the tenant offers, a lead has no
+tools and a specialist has every tool the tenant has. Editing a preset
+changes members created afterwards only.
+
+On `/factories/presets` they are the "New members start as…" section
+under the teams
+(`apps/web/src/lib/components/starter/presets.svelte`): two member
+cards, each with Edit (the member editor below, with Reset to
+built-in), History, and a request box that changes them by asking. A
+change by asking uses the same rows, run and diff as a starter's
+(below), with `starter_changes.target = 'presets'` and the presets as
+they were in `base`. The model may change only names, instructions and
+responsibilities; models, tools and the two roles are kept
+(`settle_preset_proposal`, `preset_proposal_problems` in
+`packages/rules/src/starters/presets.ts`). Applying writes each
+changed preset as its next version with the request as the reason and
+the run (`apply_preset_change`,
+`packages/core/src/starters/presets.ts`). It is refused once the
+presets were edited after the request.
 
 ### A team from `/new`
 
@@ -386,65 +402,120 @@ Not built or not checked:
   never gets a workflow of its own.
 - Whether the generator picks a team too often or too rarely:
   `pnpm eval:generation` has no team case.
-- The `/new` composer offers no starter to begin a team from.
 
 ### Starters
 
-A starter is a tenant's saved description of a whole team, so the next
-factory starts from a shape that worked instead of the bare presets.
+A starter is a tenant's saved team: name, a one-paragraph purpose,
+each member (role, name, instructions, responsibilities, model, tools)
+and the room settings. One row in `factory_starters`, members as JSON.
 It follows the template, factory, back-port loop in the video listed
-under [sources](#sources); the video's UI and its "meta factory agent"
-are not copied.
+under [sources](#sources). Built 2026-11-27 at spike quality; the page
+is `/factories/presets`, titled Teams.
 
-- **What it holds:** a name and description, each member's role, name,
-  instructions, responsibilities, model and allowed tools, and the
-  room settings (conversation prompt, turn limit, reading along). No
-  conversations, runs or equipment. One row in `factory_starters`;
-  members are a JSON column.
-- **Save as starter:** Team → Starter on a factory page
-  (`apps/web/src/lib/components/factory/starter-actions.svelte`). One
-  click; the starter takes the factory's name and description.
-- **Update starter (the back-port):** offered on a factory that has a
-  starter. It replaces that starter's members and room settings with
-  the factory's as they are now. Factories that already exist are not
-  changed: members are independent copies, as with presets.
-- **Which starter a factory has:** `factories.starter_id` is the
-  starter it was created from. A factory created without one is linked
-  to the first starter saved from it. Deleting a starter clears the
-  link and leaves its factories alone.
-- **New factory:** once the tenant has a starter, the dialog shows a
-  "Start from" control beside the model picker; the default is still
-  the presets and still asks only for a name and what the team works
-  on. With a starter chosen the Team control becomes a count, and a
-  model is sent only when the person picks one (then it applies to the
-  whole team).
+What is built:
+
+- **The page** (`apps/web/src/routes/(app)/factories/presets/`): a
+  card per starter with its members' colours and two-letter marks (as
+  in the factory chat), its purpose, how many factories use it, their
+  requests finished, % succeeded and typical cost over all time
+  (`read_starter_work` in `packages/db/src/starters/outcomes.ts`, "too
+  little to go on" below 3 finished requests), and "N factories have
+  changed since this was saved". With no starters, the tenant's
+  factories that have none are shown as cards with Save as starter.
+- **New team:** a dialog for a name and purpose; the team starts as a
+  lead and a specialist from the role presets (`create_starter`,
+  `packages/core/src/starters/team.ts`).
+- **A starter's page** (`/factories/presets/<id>`): members as cards
+  (mark, name, role, one line of responsibilities, model and tools);
+  Add member (from the specialist preset), Remove, Make lead, Move up
+  and down, each saved whole and checked against the starter rules
+  (one lead, at least one specialist, at most
+  `factory_max_specialists`, different names, offered models, the
+  tenant's tools; `edit_starter_team`); Edit opens the member editor
+  (`components/starter/member-editor.svelte`: auto-growing text,
+  searchable model picker, tools as toggles with what each does, "How
+  this member will be told", Save only once something changed); room
+  settings; outcomes; Try it; Rename; Delete; History.
+- **Change by asking:** the request box (with `@` for members) queues
+  a run on the tenant's planning model (else the lead's) that calls
+  `propose_starter_change` with the team as it should be
+  (`packages/runtime/src/workflow/starter/`,
+  `packages/runtime/src/run/starter-change.ts`). The page follows it
+  live and shows the proposal as a diff per member before anything is
+  saved; Apply writes it as the next version with the request as the
+  reason and the run linked, Discard drops it. It may add, remove or
+  change members; models and tools only from what the tenant offered
+  when asked (`starter_proposal_problems`, `settle_starter_proposal`
+  in `packages/rules/src/starters/proposal.ts`). A proposal made
+  before the starter changed cannot be applied. Rows:
+  `starter_changes`.
+- **Drift and copy back:** a factory with `starter_id` whose members
+  or room settings differ from the starter is listed with its diff
+  (`starter_drift`, `packages/rules/src/starters/diff.ts`) and "Copy
+  into starter". Update starter on a factory's Team sheet shows the
+  same diff before saving.
+- **Change log:** every write records a `factory_starter` version
+  ([versions](definition-versions.md)) with a reason (Saved from
+  factory X, the request, Copied from X, Edited X, Added X, Renamed)
+  and `definition_versions.run_id` for the run that made it. The page
+  shows the newest five with a link to the run.
+- **From a factory:** Team → Save as starter takes the factory's name
+  and the first paragraph of its description (`starter_purpose`).
+- **New factory dialog:** once the tenant has a starter, a "Start
+  from" control beside the model picker
+  (`components/factory/create-factory.svelte`).
+- **In `/new`:** Try it opens `/new?starter=<id>` with the starter
+  picked; `@` offers a Starters group. A picked starter makes the run
+  a team: the factory gets the starter's members (resolved against the
+  tenant's models and tools), room settings and `starter_id`, and no
+  team is written from the brief
+  (`packages/runtime/src/run/factory.ts`).
 - **Resolving at creation:** `resolve_starter_members`
-  (`packages/rules/src/factory-starters.ts`) checks each member
-  against what the tenant offers now. A model it no longer offers
-  becomes the first it does, as a preset's does; a tool it does not
-  have is dropped, never granted. `resolve_team` in
-  `packages/core/src/factories.ts` is the one place a new factory's
-  member list is decided before it is saved.
-- **Managing:** `/factories/presets` lists starters under the role
-  presets, with Rename and Delete.
-- **Permissions and audit:** reading needs `view:agent`; saving,
-  updating, renaming and deleting need `update:agent`, as presets do.
-  They record `factory.starter_created`, `factory.starter_updated` and
-  `factory.starter_deleted`.
+  (`packages/rules/src/factory-starters.ts`) replaces a model the
+  tenant no longer offers and drops a tool it does not have.
+- **Permissions and audit:** reading needs `view:agent`, changing
+  `update:agent`. Audit: `factory.starter_created`,
+  `factory.starter_updated`, `factory.starter_deleted`,
+  `factory.starter_change_queued`, `factory.starter_change_proposed`,
+  `factory.starter_change_failed`, `factory.starter_changed`,
+  `factory.starter_change_discarded`. Run again is refused for a
+  starter-change run.
 
-Not built:
+Tested:
 
-- Editing a starter's members directly: change a factory and update
-  the starter from it.
+- Unit: diffs, drift, proposal rules and settling, outcomes, preset
+  proposals, the purpose line
+  (`packages/rules/src/starters/*.test.ts`,
+  `factory-starters.test.ts`); core with the database mocked
+  (`packages/core/src/starters/*.test.ts`); the run, tool and brief
+  (`packages/runtime/src/workflow/starter/*.test.ts`,
+  `run/starter-change.test.ts`); team edits
+  (`apps/web/src/lib/factory/team.test.ts`).
+- Browser components: starter card, diff, ask states, member cards and
+  team actions, member editor, factory cards with Save as starter
+  (`apps/web/src/lib/components/starter/*.svelte.test.ts`).
+- In Chrome on 2026-11-27 (dev tenant, real model runs): saved
+  "SvelteKit To-Do Factory" as a starter; asked "Make the reviewer
+  also check keyboard accessibility", saw the diff, applied it and saw
+  it in the change log with its run; changed the factory's turn limit,
+  saw the drift notice and diff, copied it back; asked the presets
+  "Make the specialist write tests first", saw the diff, discarded it;
+  built "Release notes team" with three members (added, edited, made a
+  new lead); Try it on it created a factory from it with its three
+  members and no team setup. Light, dark and 400px wide.
+
+Not built or not checked:
+
+- The Postgres tests for the new tables were not written; the db
+  functions were run once against local Postgres in a rolled-back
+  transaction.
+- The empty state with factory cards was checked only as a component:
+  the tenant had starters by then.
+- Applying a presets proposal writes each preset in its own
+  transaction, not one.
 - Telling the person which models were replaced or tools dropped when
-  a factory is created from a starter.
-- Sharing starters between tenants, built-in starters, and any
-  catalogue of them.
-- Version history for starters.
-- Writing a starter's team from the brief at creation: a starter is
-  copied as saved. Team → Set up from the brief does it afterwards.
-- Where starters fit in `/new` and the command palette without a
-  second way to create work.
+  a factory is created from a starter; sharing starters between
+  tenants; built-in starters.
 
 ### A factory's team from its brief
 

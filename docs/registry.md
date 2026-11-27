@@ -118,6 +118,7 @@ be met.
 - `look_up`: only in a generation
 - `define_factory`: only in a generation
 - `define_team`: only in a team setup
+- `propose_starter_change`: only in a team setup
 - `ask_members`: provides team; only in a factory turn
 - `open_room`: provides team; only in a factory turn
 - `classify`: provides classify; a factory member can be allowed it
@@ -172,6 +173,9 @@ what the connection can do.
 
 - `factory_team_setups`: Each time a factory’s team was written from
   its brief: the run that did it and whether it was applied.
+- `starter_changes`: Each change to a starter, or to the role presets,
+  asked for in words: the run that proposed it, the proposal and
+  whether it was applied or discarded.
 - `audit_events`: What people, the system and agents did, written as
   it happens.
 - `page_views`: Visitor analytics: one row per page view, written by
@@ -179,8 +183,9 @@ what the connection can do.
 - `page_view_salt`: Today's random salt for visitor hashes, replaced
   each UTC day.
 - `audit_event_entities`: The things each audit event touched.
-- `definition_versions`: A snapshot of an agent, workflow, factory or
-  role preset each time it changes, written with the change.
+- `definition_versions`: A snapshot of an agent, workflow, factory,
+  role preset or starter each time it changes, written with the
+  change, and the run that made it when there was one.
 - `run_events`: What a run did, written by the worker.
 - `run_usage`: Tokens and cost of a run, written by the worker.
 - `run_spans`: Each model turn and tool call of a run, written by the

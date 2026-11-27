@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { refused, use_tenant, type Fixture } from './context.ts';
 import type { FactoryFixture } from './factory-fixtures.ts';
 
-// Factory starters, team setups, definition versions, score
-// definitions, run scores and run totals: each is one tenant's, and
-// the app role may change only what the schema's grants allow.
+// Factory starters, team setups, starter changes, definition
+// versions, score definitions, run scores and run totals: each is one
+// tenant's, and the app role may change only what the schema's grants
+// allow.
 
 type Table = {
 	name: string;
@@ -94,13 +95,12 @@ async function insert_definition(fx: Fixture) {
 	return rows[0]!.id;
 }
 
-export async function check_new_tables(
-	fx: Fixture,
+/** Each table checked, inserting rows that point at the fixtures. */
+function new_tables(
 	factory: FactoryFixture,
-) {
-	const definition_id = await insert_definition(fx);
-
-	const tables: Table[] = [
+	definition_id: string,
+): Table[] {
+	return [
 		{
 			name: 'projects',
 			insert:
@@ -138,6 +138,14 @@ export async function check_new_tables(
 			insert:
 				"INSERT INTO factory_team_setups (tenant_id, factory_id, error) VALUES ($1, $2, 'Fixture')",
 			params: [factory.factory_id],
+			can_update: true,
+			can_delete: false,
+		},
+		{
+			name: 'starter_changes',
+			insert:
+				"WITH made AS (INSERT INTO factory_starters (tenant_id, name, members) VALUES ($1, 'Fixture changes', '[]') RETURNING id) INSERT INTO starter_changes (tenant_id, starter_id, request, base_updated_at, error) SELECT $1, id, 'Fixture', now(), 'Fixture' FROM made",
+			params: [],
 			can_update: true,
 			can_delete: false,
 		},
@@ -183,13 +191,20 @@ export async function check_new_tables(
 			can_delete: true,
 		},
 	];
+}
 
-	for (const table of tables) {
+export async function check_new_tables(
+	fx: Fixture,
+	factory: FactoryFixture,
+) {
+	const definition_id = await insert_definition(fx);
+
+	for (const table of new_tables(factory, definition_id)) {
 		await check_isolated(fx, table);
 		await check_grants(fx, table);
 	}
 
 	console.log(
-		'starters, team setups, versions, scores and run totals are scoped to their tenant, and the app role cannot change what its grants withhold',
+		'starters, team setups, starter changes, versions, scores and run totals are scoped to their tenant, and the app role cannot change what its grants withhold',
 	);
 }

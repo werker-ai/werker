@@ -157,6 +157,7 @@ test('define_factory refuses a team when the person picked something else, or so
 		agents: [],
 		workflows: [],
 		project: null,
+		starter: null,
 		kind: null,
 		schedule: null,
 	};

@@ -95,6 +95,7 @@ test('a brief for something other than what the person chose is refused', async 
 		agents: [],
 		workflows: [],
 		project: null,
+		starter: null,
 		kind: 'agent' as const,
 		schedule: null,
 	};

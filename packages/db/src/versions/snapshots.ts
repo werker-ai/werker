@@ -48,6 +48,12 @@ const snapshot_sql = {
 		'responsibilities', p.responsibilities, 'model_id', p.model_id,
 		'allowed_tools', to_jsonb(p.allowed_tools)) AS snapshot
 	 FROM factory_presets p WHERE p.role = $1`,
+	factory_starter: `SELECT jsonb_build_object(
+		'name', s.name, 'description', s.description,
+		'conversation_prompt', s.conversation_prompt,
+		'turn_limit', s.turn_limit, 'listen', s.listen,
+		'members', s.members) AS snapshot
+	 FROM factory_starters s WHERE s.id = $1::uuid`,
 } as const satisfies Record<VersionedType, string>;
 
 /** The built-in preset of a role, as a snapshot; undefined for no such role. */

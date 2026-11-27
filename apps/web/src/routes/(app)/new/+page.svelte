@@ -2,6 +2,7 @@
 	import Composer from '#lib/components/composer.svelte';
 	import { get_dictation_ready } from '#lib/dictation.remote.js';
 	import { new_copy, product } from '#lib/messaging.js';
+	import { no_picks } from '#lib/new-picks.js';
 	import {
 		get_capabilities,
 		get_mentionable,
@@ -24,6 +25,17 @@
 	const typed = page.url.searchParams.get('q');
 
 	if (typed) queue_run.fields.description.set(typed);
+
+	// A starter's Try it opens /new?starter=… with it already picked.
+	const starter_id = page.url.searchParams.get('starter');
+
+	const starter = $derived(
+		mentionable.starters.find((item) => item.id === starter_id),
+	);
+
+	const picked = $derived(
+		starter ? { ...no_picks, starter } : no_picks,
+	);
 </script>
 
 <svelte:head>
@@ -41,14 +53,18 @@
 		</h1>
 
 		<div class="creation-request">
-			<Composer
-				form={queue_run}
-				{models}
-				{capabilities}
-				{dictation}
-				{mentionable}
-				ideas={new_copy.idea_list}
-			/>
+			<!-- Opened again with another starter, it starts from that one. -->
+			{#key starter?.id}
+				<Composer
+					form={queue_run}
+					{models}
+					{capabilities}
+					{dictation}
+					{mentionable}
+					{picked}
+					ideas={new_copy.idea_list}
+				/>
+			{/key}
 		</div>
 	</div>
 	<p class="mt-10 text-xs text-muted-foreground">

@@ -10,6 +10,8 @@ export const history_copy = {
 			'Each saved change to this factory, its room settings and its members, newest first. Restoring a version saves it as a new one.',
 		factory_preset:
 			'Each saved change to this preset, newest first. Restoring a version saves it as a new one.',
+		factory_starter:
+			'Each saved change to this starter, its room settings and its members, newest first. Restoring a version saves it as a new one.',
 	},
 	list_label: 'Versions',
 	empty:
@@ -55,5 +57,6 @@ export const history_copy = {
 	},
 	// A workflow step's instructions are its task.
 	step_fields: { instructions: 'Task' },
+	member_fields: { instructions: 'Instructions' },
 	values: { none: 'None', yes: 'Yes', no: 'No' },
 } as const;

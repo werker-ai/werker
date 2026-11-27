@@ -300,11 +300,14 @@ export const process_stages = [
 		kind: 'worker',
 		row: row('factories'),
 		column: 1,
-		tools: ['define_team'],
-		tables: ['factory_team_setups'],
+		tools: ['define_team', 'propose_starter_change'],
+		// A starter changed by asking is written by a model the same way.
+		tables: ['factory_team_setups', 'starter_changes'],
 		sources: [
 			'packages/core/src/factory-team.ts',
+			'packages/core/src/starters/changes.ts',
 			'packages/runtime/src/workflow/team-phase.ts',
+			'packages/runtime/src/workflow/starter/phase.ts',
 		],
 	},
 	{

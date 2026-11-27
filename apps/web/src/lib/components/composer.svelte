@@ -31,7 +31,7 @@
 	import { Button } from '@werkerai/ui/button';
 	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
 	import * as Popover from '@werkerai/ui/popover';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 
 	let {
 		form,
@@ -44,7 +44,9 @@
 			agents: [],
 			workflows: [],
 			projects: [],
+			starters: [],
 		},
+		picked = no_picks,
 	}: {
 		/** The remote form; it holds the description and model. */
 		form: typeof queue_run;
@@ -57,6 +59,8 @@
 		dictation?: boolean;
 		/** What `@` offers: what the tenant has that the person may use. */
 		mentionable?: Mentionable;
+		/** What is picked when the page opens, such as `/new?starter=`. */
+		picked?: Picks;
 	} = $props();
 
 	let textarea = $state<HTMLTextAreaElement | null>(null);
@@ -96,7 +100,7 @@
 
 	// What was picked from the @ and / menus. It is sent as fields of
 	// its own; the description is never read for it.
-	let picks = $state<Picks>(no_picks);
+	let picks = $state<Picks>(untrack(() => picked));
 
 	/** The /schedule picker is open. */
 	let scheduling = $state(false);
@@ -202,6 +206,9 @@
 	{/each}
 	{#if picks.project}
 		<input {...fields.project_id.as('hidden', picks.project.id)} />
+	{/if}
+	{#if picks.starter}
+		<input {...fields.starter_id.as('hidden', picks.starter.id)} />
 	{/if}
 	{#if picks.kind}
 		<input {...fields.kind.as('hidden', picks.kind)} />

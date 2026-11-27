@@ -10,6 +10,7 @@ import type {
 import type { Db } from './client.ts';
 import { is_team_setup_run } from './factory-team.ts';
 import { read_list_page } from './list-page.ts';
+import { is_starter_change_run } from './starters/changes.ts';
 
 // What every list and detail of runs selects (RunSummary).
 const run_summary_columns = `r.id, r.status, r.instructions, r.attempts,
@@ -17,6 +18,7 @@ const run_summary_columns = `r.id, r.status, r.instructions, r.attempts,
 	(r.generate AND r.workflow IS NULL) AS is_generating,
 	(r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
 	${is_team_setup_run('r')} AS is_team_setup,
+	${is_starter_change_run('r')} AS is_starter_change,
 	(SELECT ft.thread_id::text FROM factory_turns ft WHERE ft.run_id = r.id) AS thread_id,
 	r.workflow_id, w.name AS workflow_name, r.agent_id, a.name AS agent_name,
 	coalesce(jsonb_array_length(r.workflow->'steps'), 0) AS steps_total,

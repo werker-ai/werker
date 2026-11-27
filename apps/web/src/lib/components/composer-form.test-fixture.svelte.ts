@@ -44,6 +44,7 @@ export function fake_queue_run(submitted: (data: Submitted) => void) {
 		agent_ids: list('agent_ids'),
 		workflow_ids: list('workflow_ids'),
 		project_id: hidden('project_id'),
+		starter_id: hidden('starter_id'),
 		kind: hidden('kind'),
 		now: hidden('now'),
 		schedule: hidden('schedule'),

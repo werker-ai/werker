@@ -167,6 +167,11 @@ export async function rerun_run(
 			'This run set up a team. Set the team up again from its page.',
 		);
 
+	if (run.is_starter_change)
+		throw new TypeError(
+			'This run proposed a change to a starter. Ask for the change again on the starter’s page.',
+		);
+
 	if (run.agent_id)
 		return queue_run(db, tenant_id, {
 			model_id: run.model_id,

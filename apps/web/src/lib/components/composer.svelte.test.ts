@@ -1,3 +1,4 @@
+import { no_picks } from '#lib/new-picks.js';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -27,6 +28,7 @@ const mentionable = {
 		{ id: 'p-todo', name: 'todo app' },
 		{ id: 'p-notes', name: 'notes' },
 	],
+	starters: [],
 };
 
 const box = () =>
@@ -328,4 +330,40 @@ test('Enter during IME composition neither picks nor sends', async () => {
 		.element(page.getByRole('combobox'))
 		.toHaveValue('@tav');
 	expect(submitted).not.toHaveBeenCalled();
+});
+
+test('a starter is picked from @, shows as a chip and goes as its field', async () => {
+	const briefing = { id: 's-briefing', name: 'Briefing team' };
+
+	await render(Fixture, {
+		mentionable: { ...mentionable, starters: [briefing] },
+	});
+	await box().fill('');
+	await box().click();
+	await userEvent.keyboard('weekly news from @brief');
+	await expect
+		.element(page.getByRole('group', { name: 'Starters' }))
+		.toBeVisible();
+	await userEvent.keyboard('{Enter}');
+	await expect
+		.element(page.getByText('Team from starter Briefing team'))
+		.toBeVisible();
+	await userEvent.keyboard('{Enter}');
+	await vi.waitFor(() =>
+		expect(mocks.submitted).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ starter_id: 's-briefing' }),
+		),
+	);
+});
+
+test('a starter picked before the page opens is already a chip', async () => {
+	const briefing = { id: 's-briefing', name: 'Briefing team' };
+
+	await render(Fixture, {
+		mentionable: { ...mentionable, starters: [briefing] },
+		picked: { ...no_picks, starter: briefing },
+	});
+	await expect
+		.element(page.getByText('Team from starter Briefing team'))
+		.toBeVisible();
 });

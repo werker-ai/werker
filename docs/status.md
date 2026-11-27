@@ -33,7 +33,11 @@ Creating work
 - **Shaping, `@` mentions and `/` commands on `/new`** ([ui](ui.md)).
 - **Factories:** saved teams, rooms, an inbox for paused runs,
   starters, a team written from the brief
-  ([factory rooms](factory-rooms.md), [ui](ui.md)).
+  ([factory rooms](factory-rooms.md), [ui](ui.md)). Starters are built
+  and changed on the Teams page, by hand or by asking with a diff
+  first, show how their factories did and which drifted, keep a change
+  log, and can be picked on `/new`
+  ([starters](agents-workflows-factories.md#starters)).
 - **Schedules, equipment (first version) and step results**
   ([agents, workflows and factories](agents-workflows-factories.md)).
 - **Versions, history and restore**

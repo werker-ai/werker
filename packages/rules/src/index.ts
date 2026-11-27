@@ -71,8 +71,35 @@ export {
 	resolve_starter_members,
 	starter_content,
 	starter_problems,
+	starter_purpose,
 	type StarterOffer,
 } from './factory-starters.ts';
+
+export {
+	diff_starter_content,
+	match_members,
+	starter_drift,
+} from './starters/diff.ts';
+
+export {
+	conversation_prompt_limit,
+	most_proposed_turns,
+	settle_starter_proposal,
+	starter_proposal_problems,
+	starter_settings_problems,
+	type ProposalOffer,
+} from './starters/proposal.ts';
+
+export {
+	preset_proposal_problems,
+	presets_content,
+	settle_preset_proposal,
+} from './starters/presets.ts';
+
+export {
+	starter_outcomes,
+	starter_outcomes_minimum,
+} from './starters/outcomes.ts';
 
 export {
 	is_default_team,

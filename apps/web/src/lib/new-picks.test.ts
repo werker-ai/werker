@@ -5,6 +5,7 @@ import {
 	mention_groups,
 	no_picks,
 	picked_chips,
+	picked_handles,
 	schedule_field,
 	with_pick,
 	with_schedule,
@@ -14,12 +15,14 @@ import {
 const tavily = { id: 'c1', name: 'Tavily', search: true };
 const github = { id: 'c2', name: 'GitHub', search: false };
 const todo = { id: 'p1', name: 'todo app' };
+const briefing = { id: 's1', name: 'Briefing team' };
 
 const mentionable = {
 	connections: [tavily, github],
 	agents: [{ id: 'a1', name: 'Link Checker' }],
 	workflows: [{ id: 'w1', name: 'Weekly report' }],
 	projects: [todo],
+	starters: [briefing],
 };
 
 test('the @ menu groups what the tenant has, with handles to type', () => {
@@ -28,6 +31,7 @@ test('the @ menu groups what the tenant has, with handles to type', () => {
 	expect(groups.map((group) => group.heading)).toEqual([
 		'Connections',
 		'Agents and workflows',
+		'Starters',
 		'Projects',
 	]);
 	expect(groups[0]?.options.map((option) => option.hint)).toEqual([
@@ -39,6 +43,11 @@ test('the @ menu groups what the tenant has, with handles to type', () => {
 		'weekly-report',
 	]);
 	expect(groups[2]?.options[0]).toMatchObject({
+		handle: 'briefing-team',
+		hint: 'Make a team from this starter',
+		pick: { type: 'starter', item: briefing },
+	});
+	expect(groups[3]?.options[0]).toMatchObject({
 		handle: 'todo-app',
 		pick: { type: 'project', item: todo },
 	});
@@ -51,6 +60,7 @@ test('a kind the tenant has nothing of, or the role may not use, has no group', 
 			connections: [],
 			agents: [],
 			workflows: [],
+			starters: [],
 		}).map((group) => group.heading),
 	).toEqual(['Projects']);
 });
@@ -103,12 +113,41 @@ test('a team takes no schedule: each of the two drops the other', () => {
 	expect(with_pick(no_picks, { type: 'schedule' })).toBe(no_picks);
 });
 
+test('a starter makes a team: one at a time, and no schedule with it', () => {
+	const daily = {
+		every: 'day',
+		hour: 9,
+		minute: 0,
+		weekday: 1,
+	} as const;
+
+	const picked = with_pick(with_schedule(no_picks, daily), {
+		type: 'starter',
+		item: briefing,
+	});
+
+	expect(picked).toMatchObject({ starter: briefing, schedule: null });
+	expect(
+		with_pick(picked, {
+			type: 'starter',
+			item: { id: 's2', name: 'Review team' },
+		}).starter?.id,
+	).toBe('s2');
+	expect(with_schedule(picked, daily).starter).toBeNull();
+	expect(picked_chips(picked)).toEqual([
+		{ key: 'starter', label: 'Team from starter Briefing team' },
+	]);
+	expect(picked_handles(picked)).toEqual(['briefing-team']);
+	expect(without_chip(picked, 'starter').starter).toBeNull();
+});
+
 test('chips say what each pick means, and removing one takes only it back', () => {
 	const picks = {
 		connections: [tavily, github],
 		agents: [{ id: 'a1', name: 'Link Checker' }],
 		workflows: [],
 		project: todo,
+		starter: null,
 		kind: 'agent',
 		now: true,
 		schedule: { every: 'week', hour: 8, minute: 5, weekday: 3 },

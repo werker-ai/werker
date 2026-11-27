@@ -1,9 +1,11 @@
+<!-- A starter page's header actions: Try it on New, Rename, Delete and History. -->
 <script lang="ts">
+	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import {
-		factories_copy,
+		starters_copy as copy,
 		factory_starters_copy,
 	} from '#lib/messaging.js';
-	import type { FactoryStarter } from '@werkerai/domain';
+	import PlayIcon from '@lucide/svelte/icons/play';
 	import * as AlertDialog from '@werkerai/ui/alert-dialog';
 	import { Button } from '@werkerai/ui/button';
 	import * as Dialog from '@werkerai/ui/dialog';
@@ -11,57 +13,52 @@
 	import { Input } from '@werkerai/ui/input';
 	import { Textarea } from '@werkerai/ui/textarea';
 
-	type Starter = Pick<
-		FactoryStarter,
-		'id' | 'name' | 'description' | 'members'
-	>;
-
 	let {
-		starters,
+		starter,
 		editable,
+		history_open = $bindable(false),
 		rename,
 		remove,
 	}: {
-		starters: readonly Starter[];
+		starter: { id: string; name: string; description: string };
 		editable: boolean;
+		history_open?: boolean;
 		rename: (input: {
-			starter_id: string;
 			name: string;
 			description: string;
 		}) => Promise<void>;
-		remove: (starter_id: string) => Promise<void>;
+		remove: () => Promise<void>;
 	} = $props();
 
 	const id = $props.id();
-	let renaming = $state<Starter>();
-	let removing = $state<Starter>();
+	let renaming = $state(false);
+	let removing = $state(false);
 	let name = $state('');
 	let description = $state('');
 	let pending = $state(false);
 	let failure = $state('');
 
-	function start_rename(starter: Starter) {
+	function start_rename() {
 		name = starter.name;
 		description = starter.description;
 		failure = '';
-		renaming = starter;
+		renaming = true;
 	}
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 
-		if (!renaming || !name.trim()) return;
+		if (!name.trim()) return;
 
 		pending = true;
 		failure = '';
 
 		try {
 			await rename({
-				starter_id: renaming.id,
 				name: name.trim(),
 				description: description.trim(),
 			});
-			renaming = undefined;
+			renaming = false;
 		} catch (error) {
 			failure =
 				error instanceof Error ? error.message : String(error);
@@ -71,66 +68,43 @@
 	}
 </script>
 
-{#if starters.length === 0}
-	<p class="text-sm text-muted-foreground">
-		{factory_starters_copy.empty}
-	</p>
-{:else}
-	<ul
-		class="divide-y rounded-xl border bg-card"
-		aria-label={factory_starters_copy.list_label}
+<div class="flex flex-wrap items-center gap-2">
+	<Button
+		size="sm"
+		href={`/new?starter=${encodeURIComponent(starter.id)}`}
+		title={copy.try_hint}
 	>
-		{#each starters as starter (starter.id)}
-			<li class="flex flex-wrap items-start gap-x-4 gap-y-2 p-4">
-				<div class="grid min-w-0 flex-1 gap-1 text-sm">
-					<span class="truncate font-medium">{starter.name}</span>
-					{#if starter.description}
-						<span class="line-clamp-2 text-muted-foreground">
-							{starter.description}
-						</span>
-					{/if}
-					<span class="text-muted-foreground">
-						{factories_copy.team_summary(starter.members.length - 1)}:
-						{starter.members.map((member) => member.name).join(', ')}
-					</span>
-				</div>
-				{#if editable}
-					<div class="flex shrink-0 gap-1">
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							aria-label={`${factory_starters_copy.rename}: ${starter.name}`}
-							onclick={() => start_rename(starter)}
-						>
-							{factory_starters_copy.rename}
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							class="text-muted-foreground"
-							aria-label={`${factory_starters_copy.remove}: ${starter.name}`}
-							onclick={() => (removing = starter)}
-						>
-							{factory_starters_copy.remove}
-						</Button>
-					</div>
-				{/if}
-			</li>
-		{/each}
-	</ul>
-{/if}
+		<PlayIcon />{copy.try_it}
+	</Button>
+	{#if editable}
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			onclick={start_rename}
+		>
+			{factory_starters_copy.rename}
+		</Button>
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			class="text-muted-foreground"
+			onclick={() => (removing = true)}
+		>
+			{factory_starters_copy.remove}
+		</Button>
+	{/if}
+	<HistorySheet
+		type="factory_starter"
+		id={starter.id}
+		can_restore={editable}
+		bind:open={history_open}
+	/>
+</div>
 
-<Dialog.Root
-	bind:open={
-		() => renaming !== undefined,
-		(open) => {
-			if (!open) renaming = undefined;
-		}
-	}
->
-	<Dialog.Content class="sm:max-w-md">
+<Dialog.Root bind:open={renaming}>
+	<Dialog.Content>
 		<Dialog.Header>
 			<Dialog.Title>
 				{factory_starters_copy.rename_title}
@@ -139,7 +113,7 @@
 				{factory_starters_copy.rename_description}
 			</Dialog.Description>
 		</Dialog.Header>
-		<form onsubmit={submit} novalidate class="grid gap-4">
+		<form onsubmit={submit} novalidate class="grid min-w-0 gap-4">
 			<Field.Field>
 				<Field.Label for="{id}-name">
 					{factory_starters_copy.name}
@@ -152,7 +126,7 @@
 				</Field.Label>
 				<Textarea
 					id="{id}-about"
-					class="min-h-20 text-sm"
+					class="field-sizing-fixed h-28 max-h-48 resize-y overflow-y-auto text-sm"
 					bind:value={description}
 				/>
 			</Field.Field>
@@ -163,7 +137,7 @@
 				<Button
 					type="button"
 					variant="outline"
-					onclick={() => (renaming = undefined)}
+					onclick={() => (renaming = false)}
 				>
 					{factory_starters_copy.cancel}
 				</Button>
@@ -175,18 +149,11 @@
 	</Dialog.Content>
 </Dialog.Root>
 
-<AlertDialog.Root
-	bind:open={
-		() => removing !== undefined,
-		(open) => {
-			if (!open) removing = undefined;
-		}
-	}
->
+<AlertDialog.Root bind:open={removing}>
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>
-				{factory_starters_copy.remove_title(removing?.name ?? '')}
+				{factory_starters_copy.remove_title(starter.name)}
 			</AlertDialog.Title>
 			<AlertDialog.Description>
 				{factory_starters_copy.remove_description}
@@ -198,8 +165,8 @@
 			</AlertDialog.Cancel>
 			<AlertDialog.Action
 				onclick={() => {
-					if (removing) void remove(removing.id);
-					removing = undefined;
+					removing = false;
+					void remove();
 				}}
 			>
 				{#snippet child({ props })}

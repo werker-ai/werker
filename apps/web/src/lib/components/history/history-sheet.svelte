@@ -14,10 +14,14 @@
 		type,
 		id,
 		can_restore,
-	}: { type: VersionedType; id: string; can_restore: boolean } =
-		$props();
-
-	let open = $state(false);
+		open = $bindable(false),
+	}: {
+		type: VersionedType;
+		id: string;
+		can_restore: boolean;
+		/** Whether the sheet is open; bind it to open it from elsewhere. */
+		open?: boolean;
+	} = $props();
 </script>
 
 <Sheet.Root bind:open>

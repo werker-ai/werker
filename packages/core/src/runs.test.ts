@@ -235,6 +235,7 @@ test('described work is queued with what the person picked, and /now is not shap
 		agents: [],
 		workflows: [],
 		project: { id: project_id, name: 'todo-app', file_count: 2 },
+		starter: null,
 	});
 
 	await queue_run(db, 'tenant', {

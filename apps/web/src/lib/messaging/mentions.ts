@@ -80,6 +80,7 @@ export const picks_copy = {
 		agents: 'Your role cannot run saved agents.',
 		workflows: 'Your role cannot run saved workflows.',
 		projects: 'Your role cannot open projects.',
+		starters: 'Your role cannot make a team from a starter.',
 	},
 } as const;
 

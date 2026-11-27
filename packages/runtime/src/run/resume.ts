@@ -19,6 +19,9 @@ export function task_input(
 	// Writing a team never stops for input, so it has one segment.
 	if (run.team_setup) return { team: true, segment };
 
+	// Nor does proposing a change to a starter.
+	if (run.starter_change) return { starter: true, segment };
+
 	if (segment === 0) {
 		return run.generate
 			? { description: run.instructions, segment }

@@ -4,7 +4,8 @@ import type { Membership, RunPicksInput } from '@werkerai/domain';
 /**
  * Which kinds of thing a member's role may mention on /new: a
  * connection needs to be visible to them, saved work has to be theirs
- * to run, and a project theirs to open.
+ * to run, a project theirs to open, and a starter needs them to be
+ * able to create a factory.
  */
 export function mention_rights(membership: Membership) {
 	const may = (
@@ -19,6 +20,8 @@ export function mention_rights(membership: Membership) {
 		agents: may('view:agent', 'run:agent'),
 		workflows: may('view:workflow', 'run:workflow'),
 		projects: may('view:run'),
+		// A starter makes a factory, as the new factory dialog does.
+		starters: may('view:agent', 'create:agent'),
 	};
 }
 
@@ -37,9 +40,16 @@ export function refused_picks(
 		agents: !!picks.agent_ids?.length,
 		workflows: !!picks.workflow_ids?.length,
 		projects: !!picks.project_id,
+		starters: !!picks.starter_id,
 	};
 
 	return (
-		['connections', 'agents', 'workflows', 'projects'] as const
+		[
+			'connections',
+			'agents',
+			'workflows',
+			'projects',
+			'starters',
+		] as const
 	).filter((kind) => sent[kind] && !rights[kind]);
 }

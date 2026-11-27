@@ -34,6 +34,7 @@ import { load_planner, type Planner } from './planner.ts';
 import { run_planning, step_abilities } from './planning.ts';
 import { run_room } from './room.ts';
 import type { RunScope } from './scope.ts';
+import { run_starter_change } from './starter-change.ts';
 import {
 	equipment_store,
 	step_reports,
@@ -66,11 +67,17 @@ function harness_options(
 	};
 }
 
-/** Whether the run gets a sandbox: writing a team runs no commands. */
+/**
+ * Whether the run gets a sandbox: writing a team or proposing a
+ * starter change runs no commands.
+ */
 const has_shell = (
 	run: RunModel['run'],
 	connections: Pick<RunConnections, 'permits'>,
-) => !run.team_setup && connections.permits('shell');
+) =>
+	!run.team_setup &&
+	!run.starter_change &&
+	connections.permits('shell');
 
 /**
  * The run's sandbox and what the run is told about images: the
@@ -144,9 +151,28 @@ function shaping_parts(
 	};
 }
 
+/**
+ * What a run that writes a team or proposes a starter change works
+ * on; each is undefined for any other run.
+ */
+function team_parts(
+	scope: RunScope,
+	run: RunModel['run'],
+	given: readonly string[],
+	settings: InstanceSettingsView,
+	images: Parameters<typeof run_team>[4],
+) {
+	return {
+		team: run_team(scope, run, given, settings, images),
+		starter: run_starter_change(scope, run),
+	};
+}
+
 /** What the finishing message calls the run before anything is generated. */
 function first_kind(run: RunModel['run']) {
 	if (run.team_setup) return 'team setup';
+
+	if (run.starter_change) return 'starter change';
 
 	return run.agent_id ? 'agent' : 'workflow';
 }
@@ -191,7 +217,7 @@ export async function set_up_run(
 	const workflow = workflow_extension({
 		spans: trace.hooks,
 		room: room ? run_room(scope, room) : undefined,
-		team: run_team(scope, run, tools.given, settings, images),
+		...team_parts(scope, run, tools.given, settings, images),
 		sandbox_note: sandbox_settings
 			? async () => sandbox_note((await image()).note)
 			: undefined,

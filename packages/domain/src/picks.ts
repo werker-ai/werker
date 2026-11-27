@@ -27,6 +27,8 @@ export type RunPicksInput = {
 	readonly agent_ids?: readonly string[] | undefined;
 	readonly workflow_ids?: readonly string[] | undefined;
 	readonly project_id?: string | undefined;
+	/** A starter to make the team from; it implies a team. */
+	readonly starter_id?: string | undefined;
 	/** `/agent`, `/workflow` or `/factory`. */
 	readonly kind?: CreationOutcome | undefined;
 	/** `/now`: start without shaping. */
@@ -50,6 +52,11 @@ export type RunPicks = {
 	readonly workflows: readonly PickedItem[];
 	/** The project to work in; its ID is also `runs.project_id`. */
 	readonly project: PickedItem | null;
+	/**
+	 * The starter the team is made from: the factory gets its members
+	 * and room settings, and the planner does not write a team.
+	 */
+	readonly starter: PickedItem | null;
 	/** What must be made; null leaves it to the planner. */
 	readonly kind: CreationOutcome | null;
 	/** Start with the planner's own defaults, without shaping. */

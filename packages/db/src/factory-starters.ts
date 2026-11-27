@@ -1,8 +1,16 @@
 import type {
+	ChangeAuthor,
 	FactoryStarter,
 	FactoryStarterContent,
 } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import {
+	record_baseline,
+	record_version,
+} from './versions/record.ts';
+
+const starter_entity = (id: string) =>
+	({ type: 'factory_starter', id }) as const;
 
 const columns = `id, name, description, members, conversation_prompt,
 	turn_limit, listen, updated_at::text`;
@@ -38,8 +46,9 @@ export function get_factory_starter(
 }
 
 /**
- * Saves a new starter. With `factory_id`, a factory that has no
- * starter yet is linked to this one, so it can update it later.
+ * Saves a new starter, and records it as its version 1 with `by`.
+ * With `factory_id`, a factory that has no starter yet is linked to
+ * this one, so it can update it later.
  */
 export function insert_factory_starter(
 	db: Db,
@@ -50,6 +59,7 @@ export function insert_factory_starter(
 		content: FactoryStarterContent;
 		factory_id?: string;
 	},
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
@@ -75,25 +85,40 @@ export function insert_factory_starter(
 				[tenant_id, input.factory_id, id],
 			);
 
+		await record_version(client, tenant_id, starter_entity(id), by);
+
 		return id;
 	});
 }
 
 /**
- * Replaces what a starter saves of a team; its name and description
- * stay. Factories already created from it are not changed.
+ * Replaces what a starter saves of a team, and records that as its
+ * next version with `by`; its name and description stay. Factories
+ * already created from it are not changed. With `if_updated_at`, only
+ * a starter last written then is changed, so an edit made from what a
+ * page showed does not overwrite a later one. False when nothing was
+ * written.
  */
 export function update_factory_starter_content(
 	db: Db,
 	tenant_id: string,
 	starter_id: string,
 	content: FactoryStarterContent,
+	by?: ChangeAuthor,
+	if_updated_at?: string,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
+		await record_baseline(
+			client,
+			tenant_id,
+			starter_entity(starter_id),
+		);
+
 		const result = await client.query(
 			`UPDATE factory_starters SET members = $3::jsonb, conversation_prompt = $4,
-			 turn_limit = $5, listen = $6, updated_at = now()
-			 WHERE tenant_id = $1 AND id = $2`,
+			 turn_limit = $5, listen = $6, updated_at = clock_timestamp()
+			 WHERE tenant_id = $1 AND id = $2
+			 AND ($7::timestamptz IS NULL OR updated_at = $7::timestamptz)`,
 			[
 				tenant_id,
 				starter_id,
@@ -101,27 +126,54 @@ export function update_factory_starter_content(
 				content.conversation_prompt,
 				content.turn_limit,
 				content.listen,
+				if_updated_at ?? null,
 			],
 		);
 
-		return result.rowCount === 1;
+		if (result.rowCount !== 1) return false;
+
+		await record_version(
+			client,
+			tenant_id,
+			starter_entity(starter_id),
+			by,
+		);
+
+		return true;
 	});
 }
 
+/** Renames a starter and records its next version; false when there is none. */
 export function rename_factory_starter(
 	db: Db,
 	tenant_id: string,
 	starter_id: string,
 	input: { name: string; description: string },
+	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
+		await record_baseline(
+			client,
+			tenant_id,
+			starter_entity(starter_id),
+		);
+
 		const result = await client.query(
-			`UPDATE factory_starters SET name = $3, description = $4, updated_at = now()
+			`UPDATE factory_starters SET name = $3, description = $4, updated_at = clock_timestamp()
 			 WHERE tenant_id = $1 AND id = $2`,
 			[tenant_id, starter_id, input.name, input.description],
 		);
 
-		return result.rowCount === 1;
+		if (result.rowCount !== 1) return false;
+
+		await record_version(
+			client,
+			tenant_id,
+			starter_entity(starter_id),
+			by,
+		);
+
+		return true;
 	});
 }
 

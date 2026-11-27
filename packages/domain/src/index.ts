@@ -54,6 +54,20 @@ export {
 
 export { most_picks } from './picks.ts';
 
+export { starter_change_statuses } from './starter-changes.ts';
+
+export type {
+	StarterCandidate,
+	StarterChange,
+	StarterChangeState,
+	StarterChangeStatus,
+	StarterCopyPreview,
+	StarterDrift,
+	StarterOutcomes,
+	StarterOverview,
+	StarterProposal,
+} from './starter-changes.ts';
+
 export type {
 	PickedItem,
 	PickedSchedule,
@@ -259,6 +273,7 @@ export type {
 	MemberSettings,
 	PresetSnapshot,
 	SnapshotOf,
+	StarterSnapshot,
 	VersionChange,
 	VersionedEntity,
 	VersionedType,

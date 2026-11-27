@@ -1,7 +1,10 @@
 import type { Db } from '@werkerai/db';
 import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { factory_model_connection } from './factory-model.ts';
+import {
+	factory_model_connection,
+	usable_model_ids,
+} from './factory-model.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
@@ -64,4 +67,29 @@ test('rejects a model reported unavailable by the connection', async () => {
 	await expect(
 		factory_model_connection(db, 'tenant', 'model'),
 	).rejects.toThrow('No available connection');
+});
+
+test('the usable models are offered, not known unavailable, and allowed', async () => {
+	vi.mocked(db_api.list_connection_models).mockResolvedValue([
+		{
+			id: 'checked',
+			adapter: 'fixture',
+			created_at: '',
+			models_checked_at: null,
+			models_check_error: null,
+			model_ids: ['other'],
+		},
+		{
+			id: 'unchecked',
+			adapter: 'fixture',
+			created_at: '',
+			models_checked_at: null,
+			models_check_error: null,
+			model_ids: [],
+		},
+	]);
+	expect(await usable_model_ids(db, 'tenant')).toEqual(['model']);
+
+	vi.mocked(db_api.list_allowed_models).mockResolvedValue(['other']);
+	expect(await usable_model_ids(db, 'tenant')).toEqual([]);
 });

@@ -99,3 +99,18 @@ export function resolve_starter_members(
 		),
 	}));
 }
+
+/**
+ * What a starter saved from a factory says it is for: the first
+ * paragraph of the factory's description, as the factory page's
+ * purpose line shows it. The rest (members, scope, deliverables) is
+ * the factory's own brief, not the starter's.
+ */
+export function starter_purpose(description: string) {
+	return (
+		description
+			.split(/\n\s*\n/)
+			.map((part) => part.trim())
+			.find(Boolean) ?? ''
+	);
+}

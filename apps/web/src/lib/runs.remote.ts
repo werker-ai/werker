@@ -137,8 +137,8 @@ export const get_capabilities = query(async () => {
 
 /**
  * What the description on /new can mention with `@`: the tenant's
- * connected services, saved agents and workflows, and projects, each
- * kind only when the member's role may use it.
+ * connected services, saved agents and workflows, projects and
+ * starters, each kind only when the member's role may use it.
  */
 export const get_mentionable = query(async () => {
 	const membership = membership_for('run:workflow');
@@ -150,6 +150,7 @@ export const get_mentionable = query(async () => {
 		agents: rights.agents ? all.agents : [],
 		workflows: rights.workflows ? all.workflows : [],
 		projects: rights.projects ? all.projects : [],
+		starters: rights.starters ? all.starters : [],
 	};
 });
 
@@ -176,6 +177,8 @@ export const queue_run = form(
 		agent_ids: picked_ids,
 		workflow_ids: picked_ids,
 		project_id: v.optional(v.string()),
+		// A starter to make the team from.
+		starter_id: v.optional(v.string()),
 		// /agent, /workflow or /factory.
 		kind: v.optional(v.picklist(['agent', 'workflow', 'factory'])),
 		// /now: any value means start without shaping.
@@ -193,6 +196,7 @@ export const queue_run = form(
 			agent_ids: picked.agent_ids,
 			workflow_ids: picked.workflow_ids,
 			project_id: picked.project_id || undefined,
+			starter_id: picked.starter_id || undefined,
 			kind: picked.kind,
 			now: !!picked.now,
 			schedule: field_schedule(picked.schedule),
@@ -218,6 +222,7 @@ export const queue_run = form(
 			model_id,
 			from: 'description',
 			...(picks.project_id && { project_id: picks.project_id }),
+			...(picks.starter_id && { starter_id: picks.starter_id }),
 			...(picks.kind && { kind: picks.kind }),
 			...(picks.now && { now: true }),
 			...(picks.schedule && { schedule: picked.schedule ?? '' }),

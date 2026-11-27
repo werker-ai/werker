@@ -14,6 +14,7 @@ export const versioned_types = [
 	'workflow',
 	'factory',
 	'factory_preset',
+	'factory_starter',
 ] as const;
 
 export type VersionedType = (typeof versioned_types)[number];
@@ -69,11 +70,29 @@ export type PresetSnapshot = {
 	allowed_tools: string[] | null;
 };
 
+/** A starter: its name, description, members and room settings. */
+export type StarterSnapshot = {
+	name: string;
+	description: string;
+	conversation_prompt: string | null;
+	turn_limit: number | null;
+	listen: boolean;
+	members: {
+		role: 'lead' | 'member';
+		name: string;
+		instructions: string;
+		responsibilities: string;
+		model_id: string;
+		allowed_tools: string[];
+	}[];
+};
+
 export type SnapshotOf = {
 	agent: AgentSnapshot;
 	workflow: WorkflowSnapshot;
 	factory: FactorySnapshot;
 	factory_preset: PresetSnapshot;
+	factory_starter: StarterSnapshot;
 };
 
 export type DefinitionSnapshot = SnapshotOf[VersionedType];
@@ -88,6 +107,8 @@ export type ChangeAuthor = {
 	/** The person's email as it was then, or an agent's name. */
 	readonly actor_label?: string | null;
 	readonly reason?: string | null;
+	/** The run that made or motivated the change, when there is one. */
+	readonly run_id?: string | null;
 };
 
 /** One saved version, as it is read back. */
@@ -102,6 +123,8 @@ export type DefinitionVersion = {
 	readonly actor_user_id: string | null;
 	readonly actor_label: string | null;
 	readonly reason: string | null;
+	/** The run that made or motivated the change; null when none. */
+	readonly run_id: string | null;
 	readonly created_at: string;
 };
 

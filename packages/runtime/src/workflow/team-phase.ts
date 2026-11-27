@@ -75,14 +75,16 @@ async function team_conversation(
 }
 
 /**
- * Why the generator's run ended with no team written: the model call's
- * failure, or what the generator answered instead.
+ * Why the generator's run ended with nothing written: the model call's
+ * failure, or what the generator answered instead (`nothing` when it
+ * said nothing).
  */
-async function why_not_written(
-	{ answer_of }: WorkflowDependencies,
+export async function why_not_written(
+	{ answer_of }: Pick<WorkflowDependencies, 'answer_of'>,
 	generator: Conversation,
 	settled: SettledSubmissionRecord,
 	context: Context,
+	nothing = 'No team was written.',
 ) {
 	if (settled.status !== 'done' || settled.type !== 'input')
 		return failure_reason(settled);
@@ -96,7 +98,7 @@ async function why_not_written(
 
 	const said = page.items[0] ? answer_of(page.items[0]) : '';
 
-	return said || 'No team was written.';
+	return said || nothing;
 }
 
 /** Ends the task with the team as written: the run's result. */

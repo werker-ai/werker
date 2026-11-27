@@ -39,3 +39,29 @@ export async function factory_model_connection(
 
 	return connection.id;
 }
+
+/**
+ * The IDs of the models a run in the tenant can use, as core lists
+ * them: offered by a connection, not known unavailable to its key, and
+ * allowed by the tenant. Oldest connection first.
+ */
+export async function usable_model_ids(db: Db, tenant_id: string) {
+	const [connections, allowed] = await Promise.all([
+		list_connection_models(db, tenant_id),
+		list_allowed_models(db, tenant_id),
+	]);
+
+	const usable = connections.flatMap((connection) =>
+		adapter_chat_models(connection.adapter)
+			.map((model) => model.id)
+			.filter(
+				(id) =>
+					// No models from a check: availability is not known.
+					(!connection.model_ids.length ||
+						connection.model_ids.includes(id)) &&
+					(!allowed.length || allowed.includes(id)),
+			),
+	);
+
+	return [...new Set(usable)];
+}

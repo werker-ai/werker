@@ -18,7 +18,7 @@ export const factories_copy = {
 		'What will this team work on? For example: research competitors and write a weekly briefing.',
 	team_summary: (specialists: number) =>
 		`Lead + ${specialists} ${specialists === 1 ? 'specialist' : 'specialists'}`,
-	presets: 'Presets',
+	presets: 'Teams',
 	presets_title: 'Factory presets',
 	presets_description:
 		'What a new lead and a new specialist start with. Changes apply to factories created afterwards; existing teams keep their own settings.',

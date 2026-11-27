@@ -329,8 +329,44 @@ export {
 	list_members_to_restore,
 	restore_agent,
 	restore_factory,
+	restore_starter,
 	type Restored,
 } from './versions/restore.ts';
+
+export {
+	get_latest_starter_change,
+	get_starter_change,
+	is_starter_change_run,
+	queue_starter_change,
+	record_starter_change_failure,
+	starters_channel,
+	type StarterChangeInput,
+	type StarterChangeRow,
+} from './starters/changes.ts';
+
+export {
+	decide_preset_change,
+	get_latest_preset_change,
+	get_preset_change,
+	queue_preset_change,
+	type PresetChangeInput,
+	type PresetChangeRow,
+} from './starters/presets.ts';
+
+export {
+	apply_starter_proposal,
+	discard_starter_proposal,
+	load_starter_change,
+	save_starter_proposal,
+	type StarterChangeSource,
+} from './starters/proposals.ts';
+
+export {
+	list_starter_factories,
+	read_factory_requests,
+	read_starter_work,
+	type StarterWork,
+} from './starters/outcomes.ts';
 
 export {
 	claim_next_run_score,
