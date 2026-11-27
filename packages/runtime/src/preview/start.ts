@@ -30,11 +30,14 @@ import {
 	type SandboxTarget,
 } from '../sandbox/host.ts';
 import { preview_sandbox_changed } from './audit.ts';
+import { PreviewFailure } from './failure.ts';
+import { choose_ports, start_proxy } from './launch-proxy.ts';
 import {
 	plan_preview,
 	preview_source_files,
 	type PreviewSources,
 } from './plan.ts';
+import { without_proxy, type PreviewPorts } from './proxy.ts';
 import {
 	install_command,
 	launch_command,
@@ -68,17 +71,6 @@ const reach_timeout_ms = 30_000;
 
 /** The largest file read to decide how a project is started. */
 const max_source_bytes = 256 * 1024;
-
-/** Why a preview could not be started, with what was printed. */
-class PreviewFailure extends Error {
-	readonly output: string | null;
-
-	constructor(message: string, output: string | null = null) {
-		super(message);
-		this.name = 'PreviewFailure';
-		this.output = output;
-	}
-}
 
 const reason = (cause: unknown) =>
 	cause instanceof Error ? cause.message : String(cause);
@@ -273,10 +265,10 @@ async function launch(
 	);
 }
 
-/** The provider's address for the project's port. */
-function preview_address(sandbox: Sandbox, plan: PreviewPlan) {
+/** The provider's address for the published port. */
+function preview_address(sandbox: Sandbox, ports: PreviewPorts) {
 	return sandbox.preview(
-		plan.port,
+		ports.published,
 		Math.ceil(preview_lifetime_ms / 1000) + 300,
 	);
 }
@@ -411,11 +403,17 @@ export async function start_preview(
 		await install(sandbox, plan, stop);
 
 		if (plan.install) await report({ status: 'starting' });
+
+		const ports = await choose_ports(sandbox, plan);
+
+		if (ports.proxy === null)
+			await report({ plan: without_proxy(plan) });
 		// Asked for before the project starts, so it can be told the
 		// host name it will be reached at.
-		const address = await preview_address(sandbox, plan);
+		const address = await preview_address(sandbox, ports);
 
 		await launch(sandbox, plan, address, stop);
+		await start_proxy(sandbox, plan, ports, stop);
 
 		const url = await reachable_address(address, plan, stop, request);
 

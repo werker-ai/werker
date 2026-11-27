@@ -163,7 +163,9 @@ saved with the project.
 ```
 
 - `start` (required): a command run in `/work` that keeps running. It
-  must listen on `0.0.0.0` and accept any host name.
+  must listen on `127.0.0.1` (`0.0.0.0` covers it); without node in
+  the sandbox it must listen on `0.0.0.0` and accept any host name
+  (see the proxy below).
 - `port` (required): the port it listens on, 1 to 65535.
 - `install` (optional): run once in `/work` before `start`.
 - `HOST=0.0.0.0` and `PORT=<port>` are set for `start`.
@@ -201,11 +203,32 @@ A worker (`packages/runtime/src/preview/`):
 3. opens a sandbox from the image the run that saved the version
    worked in, else the default image, and unpacks the version into
    `/work`;
-4. runs the install (at most 10 minutes), starts the project and waits
-   up to 180 seconds for something to listen on the port;
-5. asks the adapter for the port's address (`Sandbox.preview`) and
-   requests it once, with no cookie or key, to see that it answers;
-6. records the address. The row is then `running`.
+4. runs the install (at most 10 minutes);
+5. looks for `node` in the sandbox and asks the adapter for the
+   address of the port it will publish (`Sandbox.preview`): the
+   proxy's port, 47381 (`proxy_port` in
+   `packages/runtime/src/preview/proxy.ts`), when node is there, else
+   the project's own port;
+6. starts the project, with `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`
+   set to the address's host name (read by Vite 6 and later, not by
+   Vite 5), and waits up to 180 seconds for something to listen on the
+   project's port;
+7. with node, starts the proxy and waits up to 20 seconds for it to
+   listen (`packages/runtime/src/preview/launch-proxy.ts`);
+8. requests the address once, with no cookie or key, to see that it
+   answers, and records it. The row is then `running`.
+
+The proxy is a script in plain Node (`http` and `net` only), written
+to `/work/.werker/preview-proxy.cjs`, which is never saved to the
+project. It listens on `0.0.0.0:47381` and forwards every request,
+WebSocket upgrades included, to `127.0.0.1:<port>` in the same
+sandbox, with `Host` set to `localhost:<port>` and `Origin`, when
+sent, to `http://localhost:<port>`. Dev servers that refuse unknown
+host names (Vite since 5.4.12) then answer the provider's address.
+Bodies are streamed. A redirect to `http://localhost:<port>` is made
+relative. Without node, the project's port is published as it is and
+the drawer's "assumed" note says a host check may refuse the address
+(`without_proxy`).
 
 Two previews are started at once by one worker (`starting_at_once`). A
 preview does not count towards "Sandboxes at once" in Admin →
@@ -254,6 +277,9 @@ The previewed site is code an agent wrote.
   Werker's cookies.
 - **No keys:** the sandbox is opened with no grant: no connection keys
   and no Git, on every adapter and network setting.
+- **The proxy** forwards only to `127.0.0.1` in the preview's own
+  sandbox. It changes which host name the project sees, not who can
+  reach it: the site is still served only from the provider's address.
 - **Network:** the instance's sandbox network setting
   (`instance_settings.sandbox_network`), the same as a run's. A
   preview does not widen what agent-written code can reach, and an
@@ -285,8 +311,11 @@ The previewed site is code an agent wrote.
 - For previews: a preview on Docker with gVisor; an idle timeout;
   extending a preview's time; opening a preview from a run's page; a
   list of running previews; preview time on a cost page; pnpm, yarn or
-  bun for a `package.json` (always `npm`); a Vite dev server's allowed
-  hosts (a project sets that itself, or the request is refused).
+  bun for a `package.json` (always `npm`); a host check in a sandbox
+  without node (no proxy then, so Vite 5.4.12 and later refuse the
+  address); a project that listens only on `::1` (the proxy forwards
+  to `127.0.0.1`); absolute URLs in a page that name
+  `localhost:<port>` (only a redirect's `Location` is rewritten).
 - Renaming or deleting a project, and restoring an older version.
 - A project named after the work: a run from `/new` that reuses a
   saved agent saves into that agent's project, under the agent's name.
@@ -326,9 +355,21 @@ The previewed site is code an agent wrote.
   - a worker restarted while starting a preview: marked failed after
     96 s;
   - afterwards the Docker account listed no sandboxes of this install.
-- Previews not run: on Daytona; the 30 minutes passing for real (the
-  time was set to the past); a Python project; a Vite, Astro or Next
-  project; network `none` or `gateway`.
+- 2026-11-27, the proxy, on Docker Cloud Sandboxes with network
+  `open`, through the running worker and `start_project_preview`: the
+  owner's "SvelteKit To-Do Factory" project (Vite 5.4.21,
+  `werker.preview.json`, port 5173) was running in 26 s at the proxy's
+  port. The address returned SvelteKit's page, not Vite's "Blocked
+  request"; `/@vite/client` returned 200; a Vite HMR WebSocket upgrade
+  with Vite's token returned 101. The page is SvelteKit's 500: the
+  project's `+page.svelte` uses `lang="ts"` with no preprocessor in
+  `svelte.config.js` (Vite logged the parse error when the same
+  version ran locally in `node:22-alpine`, where the project's own
+  port answered 403 to a foreign host name and the proxy's answered).
+- Previews not run: on Daytona; a sandbox without node; the 30 minutes
+  passing for real (the time was set to the past); a Python project; a
+  Vite project without a preview file; an Astro or Next project;
+  network `none` or `gateway`.
 - `pnpm db:rls-check` was not run for `project_previews`: the local
   database has one tenant and the check needs two. Isolation and
   grants were checked by hand as the app role.
@@ -348,6 +389,11 @@ The previewed site is code an agent wrote.
   and `project_previews`.
 - `packages/runtime/src/preview/plan.test.ts`: the preview file, what
   is assumed without it, and nothing to start.
+- `packages/runtime/src/preview/proxy.test.ts`: which port is
+  published, the note without node, the proxy script passes
+  `node --check`, and the running proxy gets a request and a WebSocket
+  upgrade with a foreign host name past a server that answers only
+  `localhost:<port>`.
 - `packages/rules/src/previews.test.ts`: when a preview ends.
 - `packages/domain/src/previews.test.ts`: which addresses are shown as
   a link.

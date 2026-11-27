@@ -48,11 +48,16 @@ export type WaitOutcome = 'ready' | 'exited' | 'timeout';
 
 /**
  * Waits until something accepts connections on `port` in the sandbox,
- * for at most `seconds`. Prints `ready`, `exited` (the project's
- * process ended first) or `timeout`. It connects with whichever of
- * node, python3 and nc the image has.
+ * for at most `seconds`. Prints `ready`, `exited` (the process whose
+ * ID is in `pid`, the project's by default, ended first) or
+ * `timeout`. It connects with whichever of node, python3 and nc the
+ * image has.
  */
-export function wait_command(port: number, seconds: number) {
+export function wait_command(
+	port: number,
+	seconds: number,
+	pid: string = preview_paths.pid,
+) {
 	return [
 		'probe() {',
 		`  if command -v node >/dev/null 2>&1; then node -e 'require("net").connect(${port},"127.0.0.1").on("connect",()=>process.exit(0)).on("error",()=>process.exit(1))'`,
@@ -63,7 +68,7 @@ export function wait_command(port: number, seconds: number) {
 		'i=0',
 		`while [ "$i" -lt ${seconds} ]; do`,
 		'  if probe >/dev/null 2>&1; then echo ready; exit 0; fi',
-		`  if ! kill -0 "$(cat ${preview_paths.pid} 2>/dev/null)" 2>/dev/null; then`,
+		`  if ! kill -0 "$(cat ${pid} 2>/dev/null)" 2>/dev/null; then`,
 		'    sleep 1',
 		'    if probe >/dev/null 2>&1; then echo ready; exit 0; fi',
 		'    echo exited; exit 0',
