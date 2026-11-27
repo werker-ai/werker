@@ -45,6 +45,9 @@ already works.
   `packages/ui/src/components/ui/` (`@werkerai/ui/<name>`); the theme
   tokens are in `packages/ui/src/theme.css`. Add a missing one with
   `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
+- Something that appears or goes and changes the layout gets a
+  transition from `apps/web/src/lib/motion.ts`, so the page does not
+  jump. See `.agents/skills/ui-motion/SKILL.md`.
 - `/how-it-works` maps the product and the code from the registry and
   the boundary policy ([maps](docs/maps.md)). After changing
   `tools/checks/policy.ts` run `pnpm docs:maps`; a new registry entry
