@@ -57,6 +57,10 @@ says why.
 - thing `factory_preset`: A tenant’s starting values for a lead or a
   member. Why: Creating a factory from a description is not designed
   (docs/ui.md).
+- thing `project`: The folder of files a workflow, agent or factory
+  keeps between runs, with a version for each save. Why: Every run
+  with a sandbox works in its project; the generator has nothing to
+  choose (docs/projects.md).
 - thing `factory_starter`: A saved team (members and room settings)
   new factories start from. Why: Creating a factory from a description
   is not designed (docs/ui.md).

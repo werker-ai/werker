@@ -130,6 +130,11 @@ validate this first-use experience.
   Daytona, not on Docker with gVisor
   ([sandboxes](sandboxes.md#images),
   [check](generation-check.md#sandbox-image-check)).
+- **Projects (2026-11-27):** each workflow, agent and factory keeps a
+  folder of files between runs, with a version for each save; a run
+  starts with it in `/work`, and `/files` browses and downloads it
+  ([projects](projects.md)). The files a step names are files of its
+  project's version; they are no longer copied into the database.
 - **Saved agents and workflows:** generation saves the agents and
   workflow it makes, reusing a saved agent whose role fits; a saved
   workflow can be run again and its agents edited
@@ -204,7 +209,8 @@ validate this first-use experience.
   recorded by the app ([public site](site-plan.md)). Built and
   screenshotted locally; not deployed, and the pages' text has not
   been reviewed.
-- **Files page:** every file runs kept, across runs (`/files`).
+- **Projects page:** every project, with its files and versions
+  (`/files`; [projects](projects.md)).
 - **Visitor analytics:** page views without IP addresses or cookies,
   shown to instance admins in Admin → Analytics
   ([visitor analytics](observability.md#visitor-analytics)).

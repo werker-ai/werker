@@ -107,7 +107,7 @@ Every registry entry has a `status`:
 | workflow           | workflows, workflow_steps                    | user, generator                   | offered                                                                   |
 | schedule           | schedules                                    | user                              | offered (new)                                                             |
 | equipment          | agent_equipment                              | running agent, factory copy       | built: learned on a run                                                   |
-| run                | runs, run_steps, run_files, factory_turns    | user, scheduler, CLI, factory     | built: a run is the result, not a part                                    |
+| run                | runs, run_steps, step_files, factory_turns   | user, scheduler, CLI, factory     | built: a run is the result, not a part                                    |
 | factory            | factories                                    | user                              | built: creation from a description is not designed (`docs/ui.md:113-118`) |
 | factory_member     | factory_members                              | user, with the factory            | built: same                                                               |
 | factory_preset     | factory_presets                              | user                              | built: same                                                               |
@@ -142,7 +142,7 @@ listed with a reason: `run_events`, `run_usage`, `connection_models`,
 | ask_user       | always in a step (`finish_step` status `needs_input`)                           | offered                   |
 | classify       | `classify@1` bound to an adapter that has an implementation                     | offered                   |
 | shell          | `instance_settings.sandbox_host` set                                            | offered                   |
-| files          | shell ready; 20 files a step, 10 MB each (`packages/runtime/src/files.ts:5-6`)  | offered                   |
+| files          | shell ready; named files are files of the run's project (`docs/projects.md`)    | offered                   |
 | web            | shell ready, network `gateway`, host matches `sandbox_allowed_hosts`            | offered                   |
 | provider_api   | shell ready, network `gateway` (`packages/runtime/src/sandbox/open.ts:150-163`) | offered                   |
 | http_service   | a saved `http` or `github` connection                                           | offered                   |

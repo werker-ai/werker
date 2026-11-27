@@ -86,8 +86,8 @@ Built 2026-11-24. Every table is
 `apps/web/src/lib/components/data-table/`. It works in one of two
 ways:
 
-- **Paged by the database:** runs, files, agents, workflows and the
-  audit log. The page asks for one page of rows (`ListQuery` in
+- **Paged by the database:** runs, agents, workflows and the audit
+  log. The page asks for one page of rows (`ListQuery` in
   `packages/domain/src/lists.ts`: search words, chosen filter values,
   sort column, page, rows per page) and `read_list_page` in
   `packages/db/src/list-page.ts` searches, filters and sorts in SQL,

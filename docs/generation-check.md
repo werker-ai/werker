@@ -86,8 +86,9 @@ calls no model and needs no worker. Per run it checks:
 Across the report it checks that at least one run that kept files
 shows one with a `::file` directive, which is what the step prompt
 asks for. Reports saved before 2026-11-24 have no file list
-(`run_files`), so that check fails on them: run `pnpm eval:generation`
-again first. It is not part of `pnpm test` or CI.
+(`run_files` in the report), so that check fails on them: run
+`pnpm eval:generation` again first. It is not part of `pnpm test` or
+CI.
 
 ## Factory coverage
 

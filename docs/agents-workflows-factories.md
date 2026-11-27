@@ -125,10 +125,12 @@ Each step ends by calling `finish_step`
 statuses:
 
 - **done:** a markdown summary, plus paths of files under `/work` to
-  keep. The worker copies those files out of the sandbox into
-  `run_files` (at most 20 files of 10 MB each per step,
-  `packages/runtime/src/files.ts`). The next step gets the summary and
-  the file paths. The run's result is the last step's summary.
+  show with the result. The worker saves `/work` as the next version
+  of the run's [project](projects.md) and records each named file as a
+  file of that version (`step_files`,
+  `packages/runtime/src/files.ts`); nothing is copied twice. The next
+  step gets the summary and the file paths. The run's result is the
+  last step's summary.
 - **needs_input:** a question only the person who asked can answer.
   The run stops as `needs_input` with where it stopped in
   `runs.pause`; its sandbox is kept. The answer (`answer_run`) queues
