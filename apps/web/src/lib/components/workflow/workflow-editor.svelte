@@ -3,7 +3,10 @@
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { agent_tone } from '#lib/workflow-canvas.js';
-	import { save_workflow } from '#lib/workflows.remote.js';
+	import {
+		rename_workflow,
+		save_workflow,
+	} from '#lib/workflows.remote.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import BotIcon from '@lucide/svelte/icons/bot';
@@ -97,6 +100,19 @@
 		selected = null;
 	}
 
+	/** Saves the name and description alone; other edits stay in the draft. */
+	async function rename(next: { name: string; description: string }) {
+		problem = null;
+
+		try {
+			await rename_workflow({ workflow_id: workflow.id, ...next });
+			draft.name = next.name;
+			draft.description = next.description;
+		} catch (failure) {
+			problem = failure_message(failure);
+		}
+	}
+
 	async function save() {
 		saving = true;
 		problem = null;
@@ -117,24 +133,21 @@
 >
 	<header class="flex flex-wrap items-start justify-between gap-4">
 		<div class="grid min-w-0 flex-1 gap-1">
-			<!-- Click-to-edit like other names; Save below keeps it. -->
 			<EditableTitle
-				value={draft.name}
+				value={workflow.name}
 				label={workflows_copy.workflow_name}
 				required
 				class="text-2xl font-semibold tracking-tight"
-				save={(name) => {
-					draft.name = name;
-				}}
+				save={(name) =>
+					rename({ name, description: workflow.description })}
 			/>
 			<EditableTitle
-				value={draft.description}
+				value={workflow.description}
 				label={workflows_copy.workflow_description}
 				placeholder={workflows_copy.workflow_description}
 				class="text-sm text-muted-foreground"
-				save={(description) => {
-					draft.description = description;
-				}}
+				save={(description) =>
+					rename({ name: workflow.name, description })}
 			/>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">

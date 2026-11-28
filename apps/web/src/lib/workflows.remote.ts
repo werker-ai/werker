@@ -418,6 +418,48 @@ export const save_workflow = command(
 	},
 );
 
+/** Renames a workflow; its steps stay as saved. */
+export const rename_workflow = command(
+	v.object({
+		workflow_id: v.string(),
+		name: v.pipe(v.string(), v.trim(), v.minLength(1)),
+		description: v.pipe(v.string(), v.trim()),
+	}),
+	async ({ workflow_id, name, description }) => {
+		const membership = membership_for('update:workflow');
+
+		const saved = found(
+			await core_get_workflow(db, membership.tenant_id, workflow_id),
+		);
+
+		found(
+			await checked(() =>
+				core_save_workflow(
+					db,
+					membership.tenant_id,
+					workflow_id,
+					{ name, description, steps: saved.steps },
+					author(),
+				),
+			),
+		);
+		await audit(membership.tenant_id, {
+			action: 'workflow.saved',
+			message: `Renamed workflow ${saved.name} to ${name}.`,
+			entities: [
+				{
+					type: 'workflow',
+					id: workflow_id,
+					label: name,
+					role: 'primary',
+				},
+			],
+			data: { created: false, steps: saved.steps.length },
+		});
+		await get_workflow(workflow_id).refresh();
+	},
+);
+
 /** Creates an agent from the editor's picker; returns it. */
 export const create_agent = command(
 	v.object({ name: v.string(), instructions: v.string() }),

@@ -1,5 +1,6 @@
 import {
 	create_agent,
+	rename_workflow,
 	save_workflow,
 } from '#lib/workflows.remote.js';
 import type { AgentSummary, Workflow } from '@werkerai/domain';
@@ -11,6 +12,7 @@ import Fixture from './workflow-editor.test-fixture.svelte';
 vi.mock('#lib/workflows.remote.js', () => ({
 	create_agent: Object.assign(vi.fn(), { pending: 0 }),
 	save_workflow: vi.fn(),
+	rename_workflow: vi.fn(),
 }));
 
 const agent = (id: string, name: string): AgentSummary => ({
@@ -59,6 +61,7 @@ const run = () => page.getByTestId('run');
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(save_workflow).mockResolvedValue(undefined);
+	vi.mocked(rename_workflow).mockResolvedValue(undefined);
 });
 
 test('nothing to save until the workflow is edited, and discarding puts it back', async () => {
@@ -72,11 +75,8 @@ test('nothing to save until the workflow is edited, and discarding puts it back'
 		)
 		.toBeVisible();
 
-	await page.getByRole('button', { name: 'Weekly report' }).click();
-	await page
-		.getByRole('textbox', { name: 'Workflow name' })
-		.fill('Monthly report');
-	await userEvent.keyboard('{Enter}');
+	await page.getByText('Collect', { exact: true }).click();
+	await page.getByRole('textbox', { name: 'Name' }).fill('Gather');
 
 	await expect.element(run()).toHaveTextContent('Run: unsaved');
 	await expect
@@ -85,10 +85,24 @@ test('nothing to save until the workflow is edited, and discarding puts it back'
 
 	await button('Discard changes').click();
 
-	await expect
-		.element(page.getByRole('button', { name: 'Weekly report' }))
-		.toBeVisible();
 	await expect.element(run()).toHaveTextContent('Run: saved');
+	expect(save_workflow).not.toHaveBeenCalled();
+});
+
+test('clicking the name renames the workflow on its own, without its unsaved steps', async () => {
+	await render(Fixture, { workflow, agents });
+
+	await page.getByRole('button', { name: 'Weekly report' }).click();
+	await page
+		.getByRole('textbox', { name: 'Workflow name' })
+		.fill('Monthly report');
+	await userEvent.keyboard('{Enter}');
+
+	expect(rename_workflow).toHaveBeenCalledExactlyOnceWith({
+		workflow_id: 'workflow-1',
+		name: 'Monthly report',
+		description: 'Collect the numbers and write them up',
+	});
 	expect(save_workflow).not.toHaveBeenCalled();
 });
 
