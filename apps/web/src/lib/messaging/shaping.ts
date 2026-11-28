@@ -50,7 +50,7 @@ export const shaping_copy = {
 	parts: {
 		agent: 'What it does',
 		workflow: 'Steps',
-		factory: 'Members',
+		factory: 'Members and teams',
 	} satisfies Record<CreationOutcome, string>,
 	done: 'Done means',
 	assumed: 'Assumed',

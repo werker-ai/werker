@@ -43,7 +43,7 @@ test('a brief needs a name, a summary, parts and what done means', () => {
 	).toEqual([
 		'The brief needs a name.',
 		'The brief needs a summary of what will be made.',
-		'List in parts the steps, or the team\u2019s members, in plain words.',
+		'List in parts the steps, or the team\u2019s members or teams, in plain words.',
 		'Say what done means: at least one line in done that can be checked.',
 	]);
 });

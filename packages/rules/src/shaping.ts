@@ -80,7 +80,7 @@ export function brief_problems(brief: CreationBrief) {
 
 	if (!brief.parts.length)
 		problems.push(
-			'List in parts the steps, or the team\u2019s members, in plain words.',
+			'List in parts the steps, or the team\u2019s members or teams, in plain words.',
 		);
 
 	return [
