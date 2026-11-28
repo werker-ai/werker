@@ -2,6 +2,7 @@ import {
 	active_run_statuses,
 	finished_run_statuses,
 	run_statuses,
+	sandbox_adapter_names,
 	working_run_statuses,
 } from '@werkerai/domain';
 import { readFileSync } from 'node:fs';
@@ -47,4 +48,19 @@ test("the schema's run status lists are domain's groups", () => {
 	expect(lists.length).toBeGreaterThan(5);
 
 	for (const list of lists) expect(groups).toContain(sorted(list));
+});
+
+test("the schema's sandbox provider checks list domain's providers", () => {
+	const lists = [
+		...schema.matchAll(/(?:sandbox_)?adapter IN \(([^)]*)\)/g),
+	].map((match) =>
+		[...(match[1] ?? '').matchAll(/'([a-z-]+)'/g)].map(
+			(word) => word[1] ?? '',
+		),
+	);
+
+	expect(lists).toHaveLength(2);
+
+	for (const list of lists)
+		expect(sorted(list)).toBe(sorted(sandbox_adapter_names));
 });
