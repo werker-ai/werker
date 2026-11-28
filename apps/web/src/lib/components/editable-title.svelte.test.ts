@@ -1,3 +1,4 @@
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -13,7 +14,9 @@ const props = (save = vi.fn()) => ({
 test('clicking the text edits it; Enter saves the trimmed text', async () => {
 	const save = vi.fn();
 
-	await render(EditableTitle, props(save));
+	await render(EditableTitle, props(save), {
+		wrapper: Tooltip.Provider,
+	});
 	await page.getByRole('button', { name: 'Briefing' }).click();
 	await page
 		.getByRole('textbox', { name: 'Rename' })
@@ -28,7 +31,9 @@ test('clicking the text edits it; Enter saves the trimmed text', async () => {
 test('Escape cancels, and an unchanged or empty name is not saved', async () => {
 	const save = vi.fn();
 
-	await render(EditableTitle, props(save));
+	await render(EditableTitle, props(save), {
+		wrapper: Tooltip.Provider,
+	});
 	await page.getByRole('button', { name: 'Briefing' }).click();
 	await page.getByRole('textbox', { name: 'Rename' }).fill('Other');
 	await userEvent.keyboard('{Escape}');
@@ -46,7 +51,9 @@ test('Escape cancels, and an unchanged or empty name is not saved', async () => 
 test('leaving the input saves', async () => {
 	const save = vi.fn();
 
-	await render(EditableTitle, props(save));
+	await render(EditableTitle, props(save), {
+		wrapper: Tooltip.Provider,
+	});
 	await page.getByRole('button', { name: 'Briefing' }).click();
 	await page.getByRole('textbox', { name: 'Rename' }).fill('Weekly');
 	await userEvent.tab();
@@ -55,7 +62,11 @@ test('leaving the input saves', async () => {
 });
 
 test('without editable it is plain text', async () => {
-	await render(EditableTitle, { ...props(), editable: false });
+	await render(
+		EditableTitle,
+		{ ...props(), editable: false },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect.element(page.getByText('Briefing')).toBeVisible();
 	await expect

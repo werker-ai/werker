@@ -1,3 +1,4 @@
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -17,7 +18,11 @@ const factory = {
 test('a factory with no starter offers Save as starter', async () => {
 	const save = vi.fn(async () => {});
 
-	await render(Candidate, { factory, editable: true, save });
+	await render(
+		Candidate,
+		{ factory, editable: true, save },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const members = page.getByRole('list', { name: 'Members' });
 
@@ -36,11 +41,15 @@ test('a factory with no starter offers Save as starter', async () => {
 });
 
 test('without permission there is nothing to save', async () => {
-	await render(Candidate, {
-		factory: { ...factory, finished: 0 },
-		editable: false,
-		save: vi.fn(async () => {}),
-	});
+	await render(
+		Candidate,
+		{
+			factory: { ...factory, finished: 0 },
+			editable: false,
+			save: vi.fn(async () => {}),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('No requests finished yet'))

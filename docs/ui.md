@@ -65,6 +65,10 @@ Rules:
   containers.
 - Use the established responsive patterns, labelled controls and
   keyboard behaviour. Check narrow layouts, not only desktop.
+- Use `Hint` on the existing control or truncated text for optional
+  explanations on hover and keyboard focus. Keep an icon button's
+  accessible name, and show reasons for disabled actions without
+  requiring a tooltip. Chart data uses the chart's own tooltips.
 - Product copy lives in `apps/web/src/lib/messaging/`, one file per
   area, re-exported by `apps/web/src/lib/messaging.ts`.
 

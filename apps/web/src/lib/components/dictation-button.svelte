@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { start_dictation } from '#lib/dictation.remote.js';
 	import {
 		connect_openai_dictation,
@@ -11,6 +12,7 @@
 	} from '#lib/dictation/transcript.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { new_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MicIcon from '@lucide/svelte/icons/mic';
 	import SquareIcon from '@lucide/svelte/icons/square';
@@ -150,29 +152,48 @@
 </script>
 
 {#if supported}
-	<Button
-		type="button"
-		variant={phase === 'live' ? 'secondary' : 'ghost'}
-		size="icon-sm"
-		class={phase === 'live'
-			? 'rounded-full text-destructive'
-			: 'rounded-full text-muted-foreground'}
-		disabled={phase === 'starting' || phase === 'stopping'}
-		aria-pressed={phase === 'live'}
-		aria-label={label}
-		title={label}
-		onclick={() => (phase === 'live' ? stop() : start())}
-	>
-		{#if phase === 'live'}
-			<SquareIcon class="fill-current motion-safe:animate-pulse" />
-		{:else if phase === 'starting' || phase === 'stopping'}
-			<LoaderCircleIcon
-				class="animate-spin motion-reduce:animate-none"
-			/>
-		{:else}
-			<MicIcon />
-		{/if}
-	</Button>
+	<Hint text={label}>
+		{#snippet child(props)}
+			<Button
+				{...props}
+				type="button"
+				variant={phase === 'live' ? 'secondary' : 'ghost'}
+				size="icon-sm"
+				class={phase === 'live'
+					? 'rounded-full text-destructive'
+					: 'rounded-full text-muted-foreground'}
+				disabled={phase === 'starting' || phase === 'stopping'}
+				aria-pressed={phase === 'live'}
+				aria-label={label}
+				onclick={(event) => {
+					props.onclick?.(event);
+					if (phase === 'live') void stop();
+					else void start();
+				}}
+			>
+				{#if phase === 'live'}
+					<SquareIcon
+						class="fill-current motion-safe:animate-pulse"
+					/>
+				{:else if phase === 'starting' || phase === 'stopping'}
+					<LoaderCircleIcon
+						class="animate-spin motion-reduce:animate-none"
+					/>
+				{:else}
+					<MicIcon />
+				{/if}
+			</Button>
+		{/snippet}
+	</Hint>
+	{#if phase === 'starting' || phase === 'stopping'}
+		<span
+			class="text-xs text-muted-foreground"
+			aria-hidden="true"
+			transition:slide_open={{ axis: 'x' }}
+		>
+			{status}
+		</span>
+	{/if}
 	<span class="sr-only" role="status">
 		{status}
 	</span>

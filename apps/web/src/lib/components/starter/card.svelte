@@ -1,6 +1,7 @@
 <!-- One starter on /factories/teams: its members as the factory chat marks them, what it is for, how its factories have done, and whether any changed since. Opens the starter's page. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
+	import Hint from '#lib/components/hint.svelte';
 	import { starter_marks } from '#lib/factory/starter.js';
 	import { starters_copy as copy } from '#lib/messaging.js';
 	import GitCompareArrowsIcon from '@lucide/svelte/icons/git-compare-arrows';
@@ -19,19 +20,21 @@
 	<Card.Header class="gap-2 px-4">
 		<Card.Title class="min-w-0">
 			<!-- The whole card is the link; the title names it. -->
-			<a
-				href={`/factories/teams/${encodeURIComponent(starter.id)}`}
-				class="truncate outline-none after:absolute after:inset-0 after:rounded-xl"
-				aria-label={copy.open(starter.name)}
-			>
-				{starter.name}
-			</a>
+			<Hint text={starter.description}>
+				{#snippet child(props)}
+					<a
+						{...props}
+						href={`/factories/teams/${encodeURIComponent(starter.id)}`}
+						class="truncate outline-none after:absolute after:inset-0 after:rounded-xl"
+						aria-label={copy.open(starter.name)}
+					>
+						{starter.name}
+					</a>
+				{/snippet}
+			</Hint>
 		</Card.Title>
 		{#if starter.description}
-			<Card.Description
-				class="line-clamp-1"
-				title={starter.description}
-			>
+			<Card.Description class="line-clamp-1">
 				{starter.description}
 			</Card.Description>
 		{/if}

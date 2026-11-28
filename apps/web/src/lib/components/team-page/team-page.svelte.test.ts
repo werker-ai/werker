@@ -1,4 +1,5 @@
 import { starter_board } from '#lib/factory/board/convert.js';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -69,7 +70,11 @@ const factory = (
 });
 
 test('a saved team says so, and has Try it, a name to click and how its factories did', async () => {
-	await render(TeamPage, { source: saved_team() });
+	await render(
+		TeamPage,
+		{ source: saved_team() },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect.element(page.getByText('Saved team')).toBeVisible();
 	await expect
@@ -93,7 +98,11 @@ test('a saved team says so, and has Try it, a name to click and how its factorie
 });
 
 test('a factory has the same ask, board and room, with saving as a saved team instead', async () => {
-	await render(TeamPage, { source: factory() });
+	await render(
+		TeamPage,
+		{ source: factory() },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByRole('heading', { level: 1 }))
@@ -133,7 +142,11 @@ test('a factory has the same ask, board and room, with saving as a saved team in
 test("clicking a saved team's name renames it and keeps its description", async () => {
 	const rename = vi.fn(async () => {});
 
-	await render(TeamPage, { source: saved_team({ rename }) });
+	await render(
+		TeamPage,
+		{ source: saved_team({ rename }) },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await page.getByRole('button', { name: 'Briefing team' }).click();
 	await page
@@ -151,7 +164,11 @@ test('deleting a factory asks first, then deletes it and opens Factories', async
 	const remove = vi.fn(async () => {});
 
 	goto.mockClear();
-	await render(TeamPage, { source: factory({ remove }) });
+	await render(
+		TeamPage,
+		{ source: factory({ remove }) },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Delete' }).click();
 
 	await expect
@@ -173,7 +190,11 @@ test('deleting a factory asks first, then deletes it and opens Factories', async
 });
 
 test('a factory that may not be deleted has no Delete', async () => {
-	await render(TeamPage, { source: factory({ deletable: false }) });
+	await render(
+		TeamPage,
+		{ source: factory({ deletable: false }) },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByRole('button', { name: 'Delete' }))

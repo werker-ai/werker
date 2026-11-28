@@ -4,6 +4,7 @@ import type {
 	RunEventData,
 	RunOutcome,
 } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -121,7 +122,7 @@ afterEach(() => {
 });
 
 test('a line that grows is replaced in place, and what was looked at is named', async () => {
-	await render(Fixture, { run });
+	await render(Fixture, { run }, { wrapper: Tooltip.Provider });
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 	expect(sources[0].url).toBe('/runs/creating/events');
 
@@ -181,26 +182,30 @@ test('a line that grows is replaced in place, and what was looked at is named', 
 });
 
 test('questions with nothing to recommend are free text, answered together', async () => {
-	await render(Fixture, {
-		run: {
-			...run,
-			status: 'needs_input',
-			needs: 'Sites: Which sites?\nRates: What are your rates?',
-			questions: [
-				{
-					label: 'Sites',
-					question: 'Which five pricing pages?',
-					example: 'https://example.com/pricing',
-				},
-				{
-					label: 'Rates',
-					question: 'What are your current rates?',
-					example: null,
-				},
-			],
-			resumes: 1,
+	await render(
+		Fixture,
+		{
+			run: {
+				...run,
+				status: 'needs_input',
+				needs: 'Sites: Which sites?\nRates: What are your rates?',
+				questions: [
+					{
+						label: 'Sites',
+						question: 'Which five pricing pages?',
+						example: 'https://example.com/pricing',
+					},
+					{
+						label: 'Rates',
+						question: 'What are your current rates?',
+						example: null,
+					},
+				],
+				resumes: 1,
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('heading', { name: 'A few questions' }))
 		.toBeVisible();
@@ -234,7 +239,7 @@ test('questions with nothing to recommend are free text, answered together', asy
 });
 
 test('a refusal says why, saves nothing and offers the request back', async () => {
-	await render(Fixture, { run });
+	await render(Fixture, { run }, { wrapper: Tooltip.Provider });
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 
 	const source = sources[0];
@@ -277,7 +282,7 @@ test('a refusal says why, saves nothing and offers the request back', async () =
 });
 
 test('saved work opens its run page after a moment', async () => {
-	await render(Fixture, { run });
+	await render(Fixture, { run }, { wrapper: Tooltip.Provider });
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 	sources[0].emit(
 		'run-event',
@@ -317,7 +322,11 @@ const waiting_for_web: RunDetail = {
 };
 
 test('what is not set up is named, with the services that would meet it', async () => {
-	await render(Fixture, { run: waiting_for_web, can_admin: true });
+	await render(
+		Fixture,
+		{ run: waiting_for_web, can_admin: true },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('heading', { name: 'Not set up yet' }))
 		.toBeVisible();
@@ -359,7 +368,11 @@ test('what is not set up is named, with the services that would meet it', async 
 });
 
 test('someone who cannot set it up is told an admin must', async () => {
-	await render(Fixture, { run: waiting_for_web });
+	await render(
+		Fixture,
+		{ run: waiting_for_web },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('An admin needs to set this up.'))
 		.toBeVisible();

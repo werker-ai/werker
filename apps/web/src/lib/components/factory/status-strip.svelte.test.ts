@@ -3,6 +3,7 @@ import type {
 	FactoryActiveTurn,
 	FactoryStatus,
 } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -49,7 +50,11 @@ const status: FactoryStatus = {
 };
 
 test('each member shows its colour, its state and what it is doing', async () => {
-	await render(StatusStrip, { marks, status });
+	await render(
+		StatusStrip,
+		{ marks, status },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const strip = page.getByRole('region', { name: 'Team now' });
 
@@ -72,7 +77,11 @@ test('each member shows its colour, its state and what it is doing', async () =>
 });
 
 test('before the first status arrives it says it is checking', async () => {
-	await render(StatusStrip, { marks, status: undefined });
+	await render(
+		StatusStrip,
+		{ marks, status: undefined },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(
@@ -126,15 +135,19 @@ const shape = {
 const team_marks = member_marks(shape.members, shape.teams);
 
 test('with teams the strip has the factory row, one row per team and the totals', async () => {
-	await render(StatusStrip, {
-		marks: team_marks,
-		shape,
-		status: {
-			...status,
-			turns: [turn('sd', 'running'), turn('bl', 'needs_input')],
-			asks: [],
+	await render(
+		StatusStrip,
+		{
+			marks: team_marks,
+			shape,
+			status: {
+				...status,
+				turns: [turn('sd', 'running'), turn('bl', 'needs_input')],
+				asks: [],
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const strip = page.getByRole('region', { name: 'Team now' });
 	const rows = strip.getByTestId('strip-row');
@@ -166,14 +179,18 @@ test('with teams the strip has the factory row, one row per team and the totals'
 });
 
 test('with one team the strip stays one cell per member', async () => {
-	await render(StatusStrip, {
-		marks,
-		status,
-		shape: {
-			teams: [{ id: 'team', name: 'Team' }],
-			members: [],
+	await render(
+		StatusStrip,
+		{
+			marks,
+			status,
+			shape: {
+				teams: [{ id: 'team', name: 'Team' }],
+				members: [],
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByTestId('strip-row'))

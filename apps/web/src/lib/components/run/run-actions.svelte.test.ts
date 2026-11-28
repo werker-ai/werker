@@ -6,6 +6,7 @@ import {
 } from '#lib/runs.remote.js';
 import { goto } from '$app/navigation';
 import type { RunSummary } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -60,7 +61,11 @@ beforeEach(() => {
 
 test('waiting agents offer edit, rerun and stop; stop acts on this execution', async () => {
 	const onstopped = vi.fn();
-	await render(RunActions, { run, permissions, onstopped });
+	await render(
+		RunActions,
+		{ run, permissions, onstopped },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('link', { name: 'Edit agent' }))
 		.toHaveAttribute('href', '/agents/agent');
@@ -72,18 +77,26 @@ test('waiting agents offer edit, rerun and stop; stop acts on this execution', a
 
 test('run again executes the definition and navigates to the new execution, not New', async () => {
 	vi.mocked(rerun_run).mockResolvedValue('next-run');
-	await render(RunActions, { run, permissions, onstopped: vi.fn() });
+	await render(
+		RunActions,
+		{ run, permissions, onstopped: vi.fn() },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Run again' }).click();
 	expect(rerun_run).toHaveBeenCalledWith('run');
 	expect(goto).toHaveBeenCalledWith('/runs/next-run');
 });
 
 test('stopped runs cannot be stopped again but their definition can still be edited', async () => {
-	await render(RunActions, {
-		run: { ...run, status: 'cancelled' },
-		permissions,
-		onstopped: vi.fn(),
-	});
+	await render(
+		RunActions,
+		{
+			run: { ...run, status: 'cancelled' },
+			permissions,
+			onstopped: vi.fn(),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('button', { name: 'Stop run' }))
 		.not.toBeInTheDocument();
@@ -97,7 +110,11 @@ test('failed stop requests remain visible and do not pretend the run stopped', a
 	vi.mocked(cancel_run).mockRejectedValue(
 		new Error('No longer active'),
 	);
-	await render(RunActions, { run, permissions, onstopped });
+	await render(
+		RunActions,
+		{ run, permissions, onstopped },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Stop run' }).click();
 	await confirm_stop();
 	await expect
@@ -107,7 +124,11 @@ test('failed stop requests remain visible and do not pretend the run stopped', a
 });
 
 test('stop asks first; cancelling the confirmation leaves the run alone', async () => {
-	await render(RunActions, { run, permissions, onstopped: vi.fn() });
+	await render(
+		RunActions,
+		{ run, permissions, onstopped: vi.fn() },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Stop run' }).click();
 	await page
 		.getByRole('alertdialog')
@@ -117,16 +138,20 @@ test('stop asks first; cancelling the confirmation leaves the run alone', async 
 });
 
 test("actions follow the member's permissions", async () => {
-	await render(RunActions, {
-		run,
-		permissions: {
-			stop: false,
-			archive: false,
-			run_agent: false,
-			run_workflow: true,
+	await render(
+		RunActions,
+		{
+			run,
+			permissions: {
+				stop: false,
+				archive: false,
+				run_agent: false,
+				run_workflow: true,
+			},
+			onstopped: vi.fn(),
 		},
-		onstopped: vi.fn(),
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('link', { name: 'Edit agent' }))
 		.toBeVisible();
@@ -139,11 +164,15 @@ test("actions follow the member's permissions", async () => {
 });
 
 test('a finished run is archived after confirming, then leaves for the list', async () => {
-	await render(RunActions, {
-		run: { ...run, status: 'done' },
-		permissions,
-		onstopped: vi.fn(),
-	});
+	await render(
+		RunActions,
+		{
+			run: { ...run, status: 'done' },
+			permissions,
+			onstopped: vi.fn(),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Archive' }).click();
 	await page
 		.getByRole('alertdialog')
@@ -154,22 +183,30 @@ test('a finished run is archived after confirming, then leaves for the list', as
 });
 
 test('a run still going cannot be archived; an archived one is restored', async () => {
-	const going = await render(RunActions, {
-		run,
-		permissions,
-		onstopped: vi.fn(),
-	});
+	const going = await render(
+		RunActions,
+		{
+			run,
+			permissions,
+			onstopped: vi.fn(),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByRole('button', { name: 'Archive' }))
 		.not.toBeInTheDocument();
 	await going.unmount();
-	await render(RunActions, {
-		run: { ...run, status: 'done' },
-		permissions,
-		archived: true,
-		onstopped: vi.fn(),
-	});
+	await render(
+		RunActions,
+		{
+			run: { ...run, status: 'done' },
+			permissions,
+			archived: true,
+			onstopped: vi.fn(),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('button', { name: 'Archive' }))
 		.not.toBeInTheDocument();

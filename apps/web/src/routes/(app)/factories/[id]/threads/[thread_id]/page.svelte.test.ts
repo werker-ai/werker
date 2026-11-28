@@ -1,3 +1,4 @@
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { readable } from 'svelte/store';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -74,7 +75,7 @@ beforeEach(() => {
 });
 
 test('links back to the factory and sends to the lead in the watched thread', async () => {
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 	await expect
 		.element(
 			page.getByRole('heading', { name: 'Investigate the launch' }),
@@ -167,7 +168,7 @@ test('shows who a message addresses, and a question waiting for the person as a 
 			turn('waiting', 'needs_input'),
 		],
 	});
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 
 	// Both messages are between members: one line, opened to read them.
 	await page
@@ -193,7 +194,7 @@ test('a room opened from another links back to it', async () => {
 	set_feed('open', true, {
 		opened_from: { id: 'main', subject: 'Launch plan' },
 	});
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 	await expect
 		.element(page.getByRole('link', { name: 'Launch plan' }))
 		.toHaveAttribute('href', '/factories/factory-1/threads/main');
@@ -201,7 +202,7 @@ test('a room opened from another links back to it', async () => {
 
 test('keeps reconnect status visible without removing the conversation', async () => {
 	set_feed('open', false);
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 	await expect
 		.element(page.getByRole('status'))
 		.toHaveTextContent('Reconnecting…');
@@ -215,7 +216,7 @@ test('keeps reconnect status visible without removing the conversation', async (
 
 test('hides write controls from readers', async () => {
 	mocks.page.data.run_permissions.run_agent = false;
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 	await expect
 		.element(
 			page.getByRole('heading', { name: 'Investigate the launch' }),
@@ -231,7 +232,7 @@ test('hides write controls from readers', async () => {
 
 test('marks archived threads and removes send and archive actions', async () => {
 	set_feed('archived');
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 	await expect
 		.element(page.getByText('Archived', { exact: true }))
 		.toBeVisible();
@@ -249,7 +250,7 @@ test('marks archived threads and removes send and archive actions', async () => 
 test('disables archive while pending and reports failures without hiding the draft', async () => {
 	const completion = Promise.withResolvers<void>();
 	mocks.archive_factory_thread.mockReturnValue(completion.promise);
-	await render(ThreadPage);
+	await render(ThreadPage, {}, { wrapper: Tooltip.Provider });
 	await page
 		.getByRole('textbox', { name: 'Message' })
 		.fill('Keep this draft');

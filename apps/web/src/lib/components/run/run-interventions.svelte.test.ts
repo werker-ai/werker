@@ -1,3 +1,4 @@
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -19,7 +20,11 @@ test('says how many times a person stepped in, and how', async () => {
 		stops: 1,
 		reruns: 0,
 	});
-	await render(RunInterventions, { run_id: 'run-a' });
+	await render(
+		RunInterventions,
+		{ run_id: 'run-a' },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('Stepped in', { exact: true }))
@@ -39,7 +44,11 @@ test('a rerun after a failure is named as one', async () => {
 		stops: 0,
 		reruns: 1,
 	});
-	await render(RunInterventions, { run_id: 'run-b' });
+	await render(
+		RunInterventions,
+		{ run_id: 'run-b' },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('1 time', { exact: true }))
@@ -57,7 +66,11 @@ test('a run nobody touched says so', async () => {
 		stops: 0,
 		reruns: 0,
 	});
-	await render(RunInterventions, { run_id: 'run-c' });
+	await render(
+		RunInterventions,
+		{ run_id: 'run-c' },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('Nobody', { exact: true }))

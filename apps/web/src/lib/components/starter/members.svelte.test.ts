@@ -3,6 +3,7 @@ import {
 	starter_plan,
 } from '#lib/factory/board/convert.js';
 import type { Board } from '#lib/factory/board/types.js';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -35,7 +36,7 @@ const props = (overrides = {}) => ({
 });
 
 test('each member is a card with its mark, role and responsibilities', async () => {
-	await render(Members, props());
+	await render(Members, props(), { wrapper: Tooltip.Provider });
 
 	await expect.element(page.getByText('Team Lead')).toBeVisible();
 	const reviewer = page.getByRole('article').nth(1);
@@ -56,7 +57,9 @@ test('Add member saves the team with a new specialist from the preset', async ()
 		async (_next: Board, _reason: string) => {},
 	);
 
-	await render(Members, props({ change_team }));
+	await render(Members, props({ change_team }), {
+		wrapper: Tooltip.Provider,
+	});
 	await page.getByRole('button', { name: 'Add member' }).click();
 
 	expect(change_team).toHaveBeenCalledOnce();
@@ -77,7 +80,9 @@ test('Make lead puts the specialist first as the lead', async () => {
 		async (_next: Board, _reason: string) => {},
 	);
 
-	await render(Members, props({ change_team }));
+	await render(Members, props({ change_team }), {
+		wrapper: Tooltip.Provider,
+	});
 	await page
 		.getByRole('button', { name: 'More for Reviewer' })
 		.click();
@@ -92,7 +97,7 @@ test('Make lead puts the specialist first as the lead', async () => {
 });
 
 test('the only specialist cannot be removed', async () => {
-	await render(Members, props());
+	await render(Members, props(), { wrapper: Tooltip.Provider });
 	await page
 		.getByRole('button', { name: 'More for Reviewer' })
 		.click();
@@ -103,7 +108,9 @@ test('the only specialist cannot be removed', async () => {
 });
 
 test('a role that cannot edit sees no actions', async () => {
-	await render(Members, props({ editable: false }));
+	await render(Members, props({ editable: false }), {
+		wrapper: Tooltip.Provider,
+	});
 
 	await expect
 		.element(page.getByRole('button', { name: 'Add member' }))
@@ -116,6 +123,7 @@ test('a factory member is removed after a confirm that says its messages stay', 
 	await render(
 		Members,
 		props({ kind: 'factory', remove, board: two_members() }),
+		{ wrapper: Tooltip.Provider },
 	);
 	await page
 		.getByRole('button', { name: 'More for Reviewer' })
@@ -144,6 +152,7 @@ test('a refused removal shows why, in the confirm', async () => {
 	await render(
 		Members,
 		props({ kind: 'factory', remove, board: two_members() }),
+		{ wrapper: Tooltip.Provider },
 	);
 	await page
 		.getByRole('button', { name: 'More for Reviewer' })
@@ -157,7 +166,9 @@ test('a refused removal shows why, in the confirm', async () => {
 });
 
 test('Edit opens the member editor in a sheet', async () => {
-	await render(Members, props({ kind: 'factory' }));
+	await render(Members, props({ kind: 'factory' }), {
+		wrapper: Tooltip.Provider,
+	});
 	await page.getByRole('button', { name: 'Edit Reviewer' }).click();
 
 	await expect

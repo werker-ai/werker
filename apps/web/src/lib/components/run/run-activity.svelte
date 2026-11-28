@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
@@ -91,43 +92,48 @@
 
 {#if waiting.length > 0 || working.length > 0}
 	<Popover.Root bind:open>
-		<Popover.Trigger>
-			{#snippet child({ props })}
-				<Button
-					variant="outline"
-					size="sm"
-					class="gap-3 px-2.5 tabular-nums"
-					aria-label={runs_copy.activity_label}
-					{...props}
-				>
-					{#if waiting.length > 0}
-						<span
-							class="flex items-center gap-1.5 text-warning"
-							title={runs_copy.waiting_count(waiting.length)}
+		<Hint
+			text={[
+				waiting.length && runs_copy.waiting_count(waiting.length),
+				working.length && runs_copy.active_count(working.length),
+			]
+				.filter(Boolean)
+				.join(' · ')}
+		>
+			{#snippet child(hint_props)}
+				<Popover.Trigger {...hint_props}>
+					{#snippet child({ props })}
+						<Button
+							variant="outline"
+							size="sm"
+							class="gap-3 px-2.5 tabular-nums"
+							aria-label={runs_copy.activity_label}
+							{...props}
 						>
-							<MessageCircleQuestionMarkIcon />
-							{waiting.length}
-						</span>
-					{/if}
-					{#if working.length > 0}
-						<span
-							class="flex items-center gap-1.5"
-							title={runs_copy.active_count(working.length)}
-						>
-							<span class="relative flex size-2">
-								<span
-									class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden"
-								></span>
-								<span
-									class="relative inline-flex size-2 rounded-full bg-success"
-								></span>
-							</span>
-							{working.length}
-						</span>
-					{/if}
-				</Button>
+							{#if waiting.length > 0}
+								<span class="flex items-center gap-1.5 text-warning">
+									<MessageCircleQuestionMarkIcon />
+									{waiting.length}
+								</span>
+							{/if}
+							{#if working.length > 0}
+								<span class="flex items-center gap-1.5">
+									<span class="relative flex size-2">
+										<span
+											class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden"
+										></span>
+										<span
+											class="relative inline-flex size-2 rounded-full bg-success"
+										></span>
+									</span>
+									{working.length}
+								</span>
+							{/if}
+						</Button>
+					{/snippet}
+				</Popover.Trigger>
 			{/snippet}
-		</Popover.Trigger>
+		</Hint>
 		<Popover.Content align="end" class="grid w-80 gap-4">
 			{@render group(runs_copy.activity_waiting, waiting, true)}
 			{@render group(runs_copy.activity_working, working, false)}

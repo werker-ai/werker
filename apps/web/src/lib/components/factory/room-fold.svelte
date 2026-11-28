@@ -1,5 +1,6 @@
 <!-- Messages members sent each other, folded into one line; opened, one compact line each ("TL → SD: text"). -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { format_duration, parse_time } from '#lib/duration.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import type { RoomMessage } from '#lib/factory/room-view.js';
@@ -80,15 +81,26 @@
 										<b>{room_copy.everyone}</b>
 									{/each}
 								</span>
-								<a
-									href={message.run_id
-										? `/runs/${message.run_id}`
-										: undefined}
-									class="line-clamp-3 min-w-0 wrap-anywhere text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-									title={message.content}
-								>
-									{message.content}
-								</a>
+								{#if message.run_id}
+									<Hint text={message.content}>
+										{#snippet child(props)}
+											<a
+												{...props}
+												href={`/runs/${message.run_id}`}
+												class="line-clamp-3 min-w-0 wrap-anywhere text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+											>
+												{message.content}
+											</a>
+										{/snippet}
+									</Hint>
+								{:else}
+									<Hint
+										text={message.content}
+										class="line-clamp-3 min-w-0 wrap-anywhere text-muted-foreground"
+									>
+										{message.content}
+									</Hint>
+								{/if}
 							</li>
 						{/each}
 					</ul>

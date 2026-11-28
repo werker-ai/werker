@@ -1,8 +1,10 @@
 <!-- One of the five metrics per piece of work, with how it moved from the period before. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import ArrowDownRightIcon from '@lucide/svelte/icons/arrow-down-right';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import * as Card from '@werkerai/ui/card';
+	import { cn } from '@werkerai/ui/utils';
 
 	let {
 		label,
@@ -31,9 +33,9 @@
 
 <Card.Root class="gap-1 py-4">
 	<Card.Header class="px-4">
-		<Card.Description class="text-xs" {title}
-			>{label}</Card.Description
-		>
+		<Card.Description class="text-xs">
+			<Hint text={title}>{label}</Hint>
+		</Card.Description>
 	</Card.Header>
 	<Card.Content class="px-4">
 		<p class="flex items-baseline gap-2">
@@ -43,14 +45,14 @@
 				{value}
 			</span>
 			{#if change}
-				<span
-					class={[
+				<Hint
+					text={change.title}
+					class={cn(
 						'inline-flex items-center gap-0.5 text-xs font-medium tabular-nums',
 						change.tone === 'good' && 'text-success',
 						change.tone === 'bad' && 'text-destructive',
 						change.tone === 'neutral' && 'text-muted-foreground',
-					]}
-					title={change.title}
+					)}
 				>
 					{#if change.up}
 						<ArrowUpRightIcon class="size-3" aria-hidden="true" />
@@ -58,7 +60,7 @@
 						<ArrowDownRightIcon class="size-3" aria-hidden="true" />
 					{/if}
 					{change.text}
-				</span>
+				</Hint>
 			{/if}
 		</p>
 		{#if detail}

@@ -1,11 +1,12 @@
 import { things } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import Page from './+page.svelte';
 
 test('a stage opens in the side panel, said in full from the registry', async () => {
-	await render(Page);
+	await render(Page, {}, { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(
@@ -35,7 +36,7 @@ test('a stage opens in the side panel, said in full from the registry', async ()
 });
 
 test('a stage that nothing starts yet is marked planned', async () => {
-	await render(Page);
+	await render(Page, {}, { wrapper: Tooltip.Provider });
 
 	await page
 		.getByRole('button', { name: 'Incoming work', exact: true })
@@ -52,7 +53,7 @@ test('a stage that nothing starts yet is marked planned', async () => {
 });
 
 test('the code map lists what each workspace may import', async () => {
-	await render(Page);
+	await render(Page, {}, { wrapper: Tooltip.Provider });
 
 	await page.getByRole('tab', { name: 'How the code fits' }).click();
 

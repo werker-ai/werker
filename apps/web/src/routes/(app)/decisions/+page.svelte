@@ -4,6 +4,7 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
+	import Hint from '#lib/components/hint.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { date_time } from '#lib/observability-format.js';
@@ -169,12 +170,12 @@
 			>
 				{#snippet cell(row, column)}
 					{#if column === 'request'}
-						<span
+						<Hint
 							class="line-clamp-2 wrap-anywhere"
-							title={row.request}
+							text={row.request}
 						>
 							{row.request}
-						</span>
+						</Hint>
 					{:else}
 						<a
 							href={row.href}

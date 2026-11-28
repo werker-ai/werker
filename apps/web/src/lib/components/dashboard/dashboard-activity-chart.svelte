@@ -9,6 +9,7 @@
 		activity_points,
 		type ActivityPoint,
 	} from '#lib/components/dashboard/dashboard-stats.js';
+	import Hint from '#lib/components/hint.svelte';
 	import { dashboard_copy } from '#lib/messaging.js';
 	import ChartAreaIcon from '@lucide/svelte/icons/chart-area';
 	import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
@@ -108,20 +109,28 @@
 				onValueChange={choose_chart_kind}
 				aria-label={dashboard_copy.chart_kind}
 			>
-				<ToggleGroup.Item
-					value="area"
-					aria-label={dashboard_copy.chart_area}
-					title={dashboard_copy.chart_area}
-				>
-					<ChartAreaIcon />
-				</ToggleGroup.Item>
-				<ToggleGroup.Item
-					value="bars"
-					aria-label={dashboard_copy.chart_bars}
-					title={dashboard_copy.chart_bars}
-				>
-					<ChartColumnIcon />
-				</ToggleGroup.Item>
+				<Hint text={dashboard_copy.chart_area}>
+					{#snippet child(props)}
+						<ToggleGroup.Item
+							{...props}
+							value="area"
+							aria-label={dashboard_copy.chart_area}
+						>
+							<ChartAreaIcon />
+						</ToggleGroup.Item>
+					{/snippet}
+				</Hint>
+				<Hint text={dashboard_copy.chart_bars}>
+					{#snippet child(props)}
+						<ToggleGroup.Item
+							{...props}
+							value="bars"
+							aria-label={dashboard_copy.chart_bars}
+						>
+							<ChartColumnIcon />
+						</ToggleGroup.Item>
+					{/snippet}
+				</Hint>
 			</ToggleGroup.Root>
 			<Button variant="outline" size="sm" href="/runs">
 				{dashboard_copy.view_runs}

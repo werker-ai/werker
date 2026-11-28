@@ -5,6 +5,7 @@ import type {
 	RunEvent,
 	RunOutcome,
 } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -156,7 +157,7 @@ afterEach(() => {
 });
 
 test('shaping starts at step 1 and says what it looks up', async () => {
-	await render(Fixture, { run });
+	await render(Fixture, { run }, { wrapper: Tooltip.Provider });
 	await expect
 		.element(page.getByTestId('shaping-kind'))
 		.toHaveTextContent('Shaping your work');
@@ -192,7 +193,11 @@ test('shaping starts at step 1 and says what it looks up', async () => {
 });
 
 test('the question card has each recommendation picked, and any answer can be changed', async () => {
-	await render(Fixture, { run: asking });
+	await render(
+		Fixture,
+		{ run: asking },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByTestId('shaping-kind'))
 		.toHaveTextContent('Shaping a factory');
@@ -231,7 +236,11 @@ test('the question card has each recommendation picked, and any answer can be ch
 });
 
 test('just do it now sends the recommended answers and starts', async () => {
-	await render(Fixture, { run: asking });
+	await render(
+		Fixture,
+		{ run: asking },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Just do it now' }).click();
 	expect(mocks.submitted).toHaveBeenCalledWith('shaping-1', {
 		run_id: 'shaping',
@@ -249,7 +258,11 @@ test('just do it now sends the recommended answers and starts', async () => {
 });
 
 test('the brief says what is made, what done means and what was assumed, and is approved with one button', async () => {
-	await render(Fixture, { run: briefed });
+	await render(
+		Fixture,
+		{ run: briefed },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('heading', { name: 'Check the brief' }))
 		.toBeVisible();
@@ -279,7 +292,11 @@ test('the brief says what is made, what done means and what was assumed, and is 
 });
 
 test('just do it now at the brief approves it', async () => {
-	await render(Fixture, { run: briefed });
+	await render(
+		Fixture,
+		{ run: briefed },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Just do it now' }).click();
 	expect(mocks.submitted).toHaveBeenCalledWith(
 		'shaping-2',
@@ -291,7 +308,11 @@ test('just do it now at the brief approves it', async () => {
 });
 
 test('from the brief the answers can be changed, with the earlier ones picked', async () => {
-	await render(Fixture, { run: briefed });
+	await render(
+		Fixture,
+		{ run: briefed },
+		{ wrapper: Tooltip.Provider },
+	);
 	await press('Change answers');
 	await expect
 		.element(page.getByRole('radio', { name: 'In a database' }))
@@ -308,7 +329,7 @@ test('from the brief the answers can be changed, with the earlier ones picked', 
 
 test('just do it now pressed while creation works is sent when it stops', async () => {
 	mocks.start_creation.mockResolvedValue(true);
-	await render(Fixture, { run });
+	await render(Fixture, { run }, { wrapper: Tooltip.Provider });
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 	await page.getByRole('button', { name: 'Just do it now' }).click();
 	await expect
@@ -340,7 +361,11 @@ test('just do it now pressed while creation works is sent when it stops', async 
 });
 
 test('a run queued without shaping shows no stages', async () => {
-	await render(Fixture, { run: { ...run, shape: false } });
+	await render(
+		Fixture,
+		{ run: { ...run, shape: false } },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('Read your request'))
 		.not.toBeInTheDocument();

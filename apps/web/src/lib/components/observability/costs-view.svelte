@@ -4,6 +4,7 @@
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
+	import Hint from '#lib/components/hint.svelte';
 	import CostDetail from '#lib/components/observability/costs/detail.svelte';
 	import {
 		calls,
@@ -166,8 +167,8 @@
 			{row.name}
 		</a>
 	{:else if key === 'total'}
-		<span title={priced(row) ? undefined : copy.partly_priced}>
+		<Hint text={priced(row) ? undefined : copy.partly_priced}>
 			{money(row.total)}{priced(row) ? '' : '*'}
-		</span>
+		</Hint>
 	{/if}
 {/snippet}

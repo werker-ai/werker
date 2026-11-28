@@ -1,6 +1,7 @@
 <!-- What one member is doing now, as a dot and a short line (lib/factory/status.ts). -->
 <script lang="ts">
 	import { clock } from '#lib/clock.svelte.js';
+	import Hint from '#lib/components/hint.svelte';
 	import { format_duration, parse_time } from '#lib/duration.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import {
@@ -57,5 +58,5 @@
 		aria-hidden="true"
 		class={['size-2 shrink-0 rounded-full', state_dot[state.kind]]}
 	></span>
-	<span class="min-w-0 truncate" title={line}>{line}</span>
+	<Hint text={line} class="min-w-0 truncate">{line}</Hint>
 </span>

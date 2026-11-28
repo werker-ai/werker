@@ -1,5 +1,6 @@
 import type { RunScore } from '@werkerai/domain';
 import { expect, test } from 'vitest';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import RunVerdicts from './run-verdicts.svelte';
@@ -22,33 +23,37 @@ const score = (change: Partial<RunScore>): RunScore => ({
 });
 
 test('a run shows each verdict with the judge’s reason and who judged', async () => {
-	await render(RunVerdicts, {
-		scores: [
-			score({}),
-			score({
-				definition_id: 'd2',
-				definition_name: 'Reported its problems',
-				status: 'fail',
-				reason: 'A tool failed and the run carried on. (8% yes)',
-			}),
-			score({
-				definition_id: 'd3',
-				definition_name: 'Result is grounded',
-				status: 'not_scored',
-				reason: 'Not scored: no judge available.',
-				judge: null,
-				cost_usd: null,
-			}),
-			score({
-				definition_id: 'd4',
-				definition_name: 'Counted',
-				status: 'queued',
-				reason: null,
-				judge: null,
-				cost_usd: null,
-			}),
-		],
-	});
+	await render(
+		RunVerdicts,
+		{
+			scores: [
+				score({}),
+				score({
+					definition_id: 'd2',
+					definition_name: 'Reported its problems',
+					status: 'fail',
+					reason: 'A tool failed and the run carried on. (8% yes)',
+				}),
+				score({
+					definition_id: 'd3',
+					definition_name: 'Result is grounded',
+					status: 'not_scored',
+					reason: 'Not scored: no judge available.',
+					judge: null,
+					cost_usd: null,
+				}),
+				score({
+					definition_id: 'd4',
+					definition_name: 'Counted',
+					status: 'queued',
+					reason: null,
+					judge: null,
+					cost_usd: null,
+				}),
+			],
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const items = page.getByRole('listitem');
 
@@ -88,7 +93,11 @@ test('a run shows each verdict with the judge’s reason and who judged', async 
 });
 
 test('a run without scores shows nothing', async () => {
-	const { container } = await render(RunVerdicts, { scores: [] });
+	const { container } = await render(
+		RunVerdicts,
+		{ scores: [] },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	expect(container.textContent?.trim()).toBe('');
 });

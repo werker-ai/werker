@@ -4,6 +4,7 @@ import {
 	save_workflow,
 } from '#lib/workflows.remote.js';
 import type { AgentSummary, Workflow } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -65,7 +66,11 @@ beforeEach(() => {
 });
 
 test('nothing to save until the workflow is edited, and discarding puts it back', async () => {
-	await render(Fixture, { workflow, agents });
+	await render(
+		Fixture,
+		{ workflow, agents },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect.element(run()).toHaveTextContent('Run: saved');
 	await expect.element(button('Save')).not.toBeInTheDocument();
@@ -90,7 +95,11 @@ test('nothing to save until the workflow is edited, and discarding puts it back'
 });
 
 test('clicking the name renames the workflow on its own, without its unsaved steps', async () => {
-	await render(Fixture, { workflow, agents });
+	await render(
+		Fixture,
+		{ workflow, agents },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await page.getByRole('button', { name: 'Weekly report' }).click();
 	await page
@@ -107,7 +116,11 @@ test('clicking the name renames the workflow on its own, without its unsaved ste
 });
 
 test('a selected step is edited, moved and saved without its key', async () => {
-	await render(Fixture, { workflow, agents });
+	await render(
+		Fixture,
+		{ workflow, agents },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await page.getByText('Collect', { exact: true }).click();
 
@@ -149,7 +162,11 @@ test('a selected step is edited, moved and saved without its key', async () => {
 });
 
 test('a step is removed, and one is added for an agent from the picker', async () => {
-	await render(Fixture, { workflow, agents });
+	await render(
+		Fixture,
+		{ workflow, agents },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await page.getByText('Write', { exact: true }).click();
 	await button('Remove step').click();
@@ -191,7 +208,11 @@ test('a new agent is created from the picker and added as a step', async () => {
 	vi.mocked(create_agent).mockResolvedValue(
 		agent('agent-c', 'Reviewer'),
 	);
-	await render(Fixture, { workflow, agents });
+	await render(
+		Fixture,
+		{ workflow, agents },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await button('Add a step…').click();
 	await page.getByRole('option', { name: 'New agent' }).click();
@@ -224,7 +245,11 @@ test('a failure to create an agent is shown and the dialog keeps what was typed'
 	vi.mocked(create_agent).mockRejectedValue({
 		body: { message: 'That name is taken' },
 	});
-	await render(Fixture, { workflow, agents });
+	await render(
+		Fixture,
+		{ workflow, agents },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await button('Add a step…').click();
 	await page.getByRole('option', { name: 'New agent' }).click();

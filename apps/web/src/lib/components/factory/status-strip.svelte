@@ -1,5 +1,6 @@
 <!-- What each member of a factory is doing now, what waits on the person, and what today cost. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import {
 		member_state,
@@ -114,13 +115,13 @@
 		</Badge>
 	{/if}
 	{#if status}
-		<span
+		<Hint
 			class="text-xs text-muted-foreground tabular-nums"
-			title={status.cost_complete ? undefined : copy.cost_partial}
+			text={status.cost_complete ? undefined : copy.cost_partial}
 		>
 			{copy.cost_today(money(status.cost))}{status.cost_complete
 				? ''
 				: '*'}
-		</span>
+		</Hint>
 	{/if}
 {/snippet}

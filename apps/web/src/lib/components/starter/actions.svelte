@@ -1,5 +1,6 @@
 <!-- A team page's header actions: a saved team's Try it, and for both a saved team and a factory Delete (after a confirm) and History. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import {
 		starters_copy as copy,
@@ -48,9 +49,13 @@
 
 <div class="flex flex-wrap items-center gap-2">
 	{#if try_href}
-		<Button size="sm" href={try_href} title={copy.try_hint}>
-			<PlayIcon />{copy.try_it}
-		</Button>
+		<Hint text={copy.try_hint}>
+			{#snippet child(props)}
+				<Button {...props} size="sm" href={try_href}>
+					<PlayIcon />{copy.try_it}
+				</Button>
+			{/snippet}
+		</Hint>
 	{/if}
 	{#if can_delete}
 		<Button

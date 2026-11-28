@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { table_copy } from '#lib/messaging.js';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
@@ -99,17 +100,24 @@
 			{table_copy.rows_shown(first, last, total, noun)}
 		</span>
 		{#each steps as step (step.label)}
-			<Button
-				variant="ghost"
-				size="icon"
-				class="size-7"
-				aria-label={step.label}
-				title={step.label}
-				disabled={step.disabled}
-				onclick={() => onpage(step.to)}
-			>
-				<step.icon aria-hidden="true" />
-			</Button>
+			<Hint text={step.label}>
+				{#snippet child(props)}
+					<Button
+						{...props}
+						variant="ghost"
+						size="icon"
+						class="size-7"
+						aria-label={step.label}
+						disabled={step.disabled}
+						onclick={(event) => {
+							props.onclick?.(event);
+							onpage(step.to);
+						}}
+					>
+						<step.icon aria-hidden="true" />
+					</Button>
+				{/snippet}
+			</Hint>
 		{/each}
 	</div>
 </div>

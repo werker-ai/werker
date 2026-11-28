@@ -1,4 +1,5 @@
 import { no_picks } from '#lib/new-picks.js';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -35,7 +36,11 @@ const box = () =>
 	page.getByRole('textbox', { name: 'Describe the work.' });
 
 async function composer() {
-	await render(Fixture, { mentionable });
+	await render(
+		Fixture,
+		{ mentionable },
+		{ wrapper: Tooltip.Provider },
+	);
 	// One form serves every test: start each with an empty box.
 	await box().fill('');
 	await box().click();
@@ -335,9 +340,13 @@ test('Enter during IME composition neither picks nor sends', async () => {
 test('a starter is picked from @, shows as a chip and goes as its field', async () => {
 	const briefing = { id: 's-briefing', name: 'Briefing team' };
 
-	await render(Fixture, {
-		mentionable: { ...mentionable, starters: [briefing] },
-	});
+	await render(
+		Fixture,
+		{
+			mentionable: { ...mentionable, starters: [briefing] },
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await box().fill('');
 	await box().click();
 	await userEvent.keyboard('weekly news from @brief');
@@ -359,10 +368,14 @@ test('a starter is picked from @, shows as a chip and goes as its field', async 
 test('a starter picked before the page opens is already a chip', async () => {
 	const briefing = { id: 's-briefing', name: 'Briefing team' };
 
-	await render(Fixture, {
-		mentionable: { ...mentionable, starters: [briefing] },
-		picked: { ...no_picks, starter: briefing },
-	});
+	await render(
+		Fixture,
+		{
+			mentionable: { ...mentionable, starters: [briefing] },
+			picked: { ...no_picks, starter: briefing },
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('Team from starter Briefing team'))
 		.toBeVisible();

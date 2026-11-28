@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { workflows_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import { run_agent, run_workflow } from '#lib/workflows.remote.js';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { RunModel } from '@werkerai/domain';
@@ -31,6 +32,8 @@
 			? run_agent.for(agent_id)
 			: run_workflow.for(workflow_id ?? ''),
 	);
+
+	const dirty_reason_id = $props.id();
 
 	const fields = $derived(run_form.fields);
 
@@ -66,7 +69,7 @@
 	<Button
 		type="submit"
 		size="sm"
-		title={dirty ? workflows_copy.save_before_run : undefined}
+		aria-describedby={dirty ? dirty_reason_id : undefined}
 		disabled={dirty ||
 			!model ||
 			step_count === 0 ||
@@ -77,6 +80,15 @@
 			? workflows_copy.running
 			: workflows_copy.run}
 	</Button>
+	{#if dirty}
+		<p
+			id={dirty_reason_id}
+			class="basis-full text-sm text-muted-foreground"
+			transition:slide_open
+		>
+			{workflows_copy.save_before_run}
+		</p>
+	{/if}
 </form>
 {#if models.length === 0}
 	<Alert.Root class="basis-full">

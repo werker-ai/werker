@@ -1,5 +1,6 @@
 <!-- A factory's project: its newest version, what that changed, Browse files and Run it (the project preview). -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import ProjectPreview from '#lib/components/project/project-preview.svelte';
 	import { readable_first } from '#lib/factory/files.js';
 	import { at_time } from '#lib/factory/status.js';
@@ -93,9 +94,9 @@
 			<ul class="grid gap-0.5 font-mono text-xs">
 				{#each listed as file (file.path)}
 					<li class="flex min-w-0 justify-between gap-2">
-						<span class="min-w-0 truncate" title={file.path}>
+						<Hint text={file.path} class="min-w-0 truncate">
 							{file.path}
-						</span>
+						</Hint>
 						<span class="shrink-0 text-muted-foreground">
 							{copy.change[file.change]}
 						</span>
@@ -128,6 +129,11 @@
 			</Button>
 		{/if}
 	</div>
+	{#if project.head && !running && !can_run}
+		<p class="text-xs text-muted-foreground" transition:slide_open>
+			{preview_copy.not_allowed}
+		</p>
+	{/if}
 	{#if failure}
 		<p role="alert" class="text-sm text-destructive">{failure}</p>
 	{/if}

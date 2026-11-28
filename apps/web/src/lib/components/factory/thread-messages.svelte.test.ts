@@ -2,6 +2,7 @@ import { room_feed } from '#lib/factory/fold.js';
 import { member_marks } from '#lib/factory/marks.js';
 import { room_messages } from '#lib/factory/room-view.js';
 import type { FactoryMessage, FactoryTurn } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -57,11 +58,15 @@ function shown(
 	messages: FactoryMessage[],
 	turns: FactoryTurn[] = [],
 ) {
-	return render(ThreadMessages, {
-		feed: room_feed(room_messages(messages, turns, marks), turns),
-		marks,
-		factory_id: 'f',
-	});
+	return render(
+		ThreadMessages,
+		{
+			feed: room_feed(room_messages(messages, turns, marks), turns),
+			marks,
+			factory_id: 'f',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 }
 
 test('shows an empty conversation', async () => {

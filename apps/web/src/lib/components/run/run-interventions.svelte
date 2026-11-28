@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import {
 		intervention_count,
@@ -23,21 +24,26 @@
 	);
 </script>
 
-<dt
-	class="text-muted-foreground"
-	title={runs_copy.interventions_title}
->
-	{runs_copy.interventions}
-</dt>
-<dd title={runs_copy.interventions_title}>
-	{#if count === 0}
-		<span class="text-muted-foreground">
-			{runs_copy.interventions_none}
-		</span>
-	{:else}
-		<span class="tabular-nums">
-			{runs_copy.interventions_times(count)}
-		</span>
-		<span class="text-muted-foreground">({parts})</span>
-	{/if}
-</dd>
+<Hint text={runs_copy.interventions_title}>
+	{#snippet child(props)}
+		<dt {...props} class="text-muted-foreground">
+			{runs_copy.interventions}
+		</dt>
+	{/snippet}
+</Hint>
+<Hint text={runs_copy.interventions_title}>
+	{#snippet child(props)}
+		<dd {...props}>
+			{#if count === 0}
+				<span class="text-muted-foreground">
+					{runs_copy.interventions_none}
+				</span>
+			{:else}
+				<span class="tabular-nums">
+					{runs_copy.interventions_times(count)}
+				</span>
+				<span class="text-muted-foreground">({parts})</span>
+			{/if}
+		</dd>
+	{/snippet}
+</Hint>

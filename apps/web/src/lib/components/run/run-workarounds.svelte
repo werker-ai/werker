@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { Badge } from '@werkerai/ui/badge';
@@ -12,12 +13,16 @@
 </script>
 
 {#if count}
-	<Badge
-		variant="outline"
-		class="border-warning/60 text-warning"
-		title={runs_copy.worked_around_title}
-	>
-		<TriangleAlertIcon aria-hidden="true" />
-		{runs_copy.worked_around(count)}
-	</Badge>
+	<Hint text={runs_copy.worked_around_title}>
+		{#snippet child(props)}
+			<Badge
+				variant="outline"
+				class="border-warning/60 text-warning"
+				{...props}
+			>
+				<TriangleAlertIcon aria-hidden="true" />
+				{runs_copy.worked_around(count)}
+			</Badge>
+		{/snippet}
+	</Hint>
 {/if}

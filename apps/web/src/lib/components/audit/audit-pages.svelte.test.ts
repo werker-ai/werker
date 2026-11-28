@@ -1,5 +1,6 @@
 import { get_audit_page } from '#lib/admin.remote.js';
 import { first_page, type AuditEvent } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -46,10 +47,14 @@ test('asks for the next page of the log when it is opened', async () => {
 	vi.mocked(get_audit_page)
 		.mockResolvedValueOnce(log(0, 50, 250))
 		.mockResolvedValueOnce(log(50, 50, 250));
-	await render(AuditPages, {
-		label: 'Audit events',
-		empty_text: 'Nothing recorded yet.',
-	});
+	await render(
+		AuditPages,
+		{
+			label: 'Audit events',
+			empty_text: 'Nothing recorded yet.',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('1–50 of 250 events'))
 		.toBeVisible();
@@ -66,12 +71,16 @@ test('asks for the next page of the log when it is opened', async () => {
 
 test("a run's events leave out the run column and need no paging", async () => {
 	vi.mocked(get_audit_page).mockResolvedValueOnce(log(0, 3, 3));
-	await render(AuditPages, {
-		entity: { type: 'run', id: 'run-id' },
-		label: 'Audit events of this run',
-		empty_text: 'Nothing recorded for this run yet.',
-		in_run: true,
-	});
+	await render(
+		AuditPages,
+		{
+			entity: { type: 'run', id: 'run-id' },
+			label: 'Audit events of this run',
+			empty_text: 'Nothing recorded for this run yet.',
+			in_run: true,
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('Ran command 2.'))
 		.toBeVisible();

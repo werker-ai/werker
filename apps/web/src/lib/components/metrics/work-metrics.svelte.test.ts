@@ -1,4 +1,5 @@
 import type { WorkMetrics, WorkSummary } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -50,9 +51,13 @@ beforeEach(() => {
 
 test('a workflow’s runs show the five metrics and how each moved', async () => {
 	mocks.metrics.mockResolvedValue(summary({}));
-	await render(WorkMetricsStrip, {
-		scope: { kind: 'workflow', id: 'w1' },
-	});
+	await render(
+		WorkMetricsStrip,
+		{
+			scope: { kind: 'workflow', id: 'w1' },
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const strip = page.getByRole('region', {
 		name: 'Runs, last 30 days',
@@ -113,10 +118,14 @@ test('with too little work to compare, no change is shown and it says why', asyn
 			},
 		}),
 	);
-	await render(WorkMetricsStrip, {
-		scope: { kind: 'factory', id: 'f1' },
-		range: '7d',
-	});
+	await render(
+		WorkMetricsStrip,
+		{
+			scope: { kind: 'factory', id: 'f1' },
+			range: '7d',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(
@@ -137,7 +146,11 @@ test('a part with no price marks the typical cost', async () => {
 	mocks.metrics.mockResolvedValue(
 		summary({ current: metrics({ complete: false }) }),
 	);
-	await render(WorkMetricsStrip, { scope: { kind: 'tenant' } });
+	await render(
+		WorkMetricsStrip,
+		{ scope: { kind: 'tenant' } },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('$0.10*', { exact: true }))
@@ -165,9 +178,13 @@ test('no work in either period says so', async () => {
 			},
 		}),
 	);
-	await render(WorkMetricsStrip, {
-		scope: { kind: 'agent', id: 'a1' },
-	});
+	await render(
+		WorkMetricsStrip,
+		{
+			scope: { kind: 'agent', id: 'a1' },
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('No runs in the last 30 days.'))

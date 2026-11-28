@@ -1,5 +1,6 @@
 <!-- Ported from my-pi's pi-observability (views/session/tools-tab.svelte). Werker records no progress updates, so the Updates column is left out; a row opens its span in the trace. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		clock,
@@ -71,23 +72,28 @@
 				<Table.Cell class="tabular-nums"
 					>{clock(tool.start_ts)}</Table.Cell
 				>
-				<Table.Cell
-					class="max-w-72 truncate font-mono text-xs"
-					title={tool.tool_name ?? ''}
-				>
-					<button
-						type="button"
-						class="truncate text-left after:absolute after:inset-0 hover:underline"
-						onclick={() => on_open(tool.span_id)}
-					>
-						{#if tool.parent_tool_call_id}
-							<CornerDownRightIcon
-								class="inline-block size-3 align-middle"
-								aria-hidden="true"
-							/>
-						{/if}
-						{tool_label(tool.tool_name ?? 'unknown')}
-					</button>
+				<Table.Cell class="max-w-72 truncate font-mono text-xs">
+					<Hint text={tool.tool_name}>
+						{#snippet child(props)}
+							<button
+								{...props}
+								type="button"
+								class="truncate text-left after:absolute after:inset-0 hover:underline"
+								onclick={(event) => {
+									props.onclick?.(event);
+									on_open(tool.span_id);
+								}}
+							>
+								{#if tool.parent_tool_call_id}
+									<CornerDownRightIcon
+										class="inline-block size-3 align-middle"
+										aria-hidden="true"
+									/>
+								{/if}
+								{tool_label(tool.tool_name ?? 'unknown')}
+							</button>
+						{/snippet}
+					</Hint>
 				</Table.Cell>
 				<Table.Cell class="text-right tabular-nums"
 					>{duration(tool.duration_ms)}</Table.Cell

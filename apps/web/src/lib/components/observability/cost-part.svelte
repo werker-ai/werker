@@ -1,5 +1,6 @@
 <!-- Werker: one part of a cost, as money, or as time or calls when it has no price. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 
@@ -14,9 +15,9 @@
 </script>
 
 {#if cost === null}
-	<span class="text-muted-foreground" title={copy.no_price}>
+	<Hint class="text-muted-foreground" text={copy.no_price}>
 		{amount} · {copy.no_price}
-	</span>
+	</Hint>
 {:else}
 	{money(cost)}
 	{#if amount}

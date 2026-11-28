@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AppSidebar from '#lib/components/app-sidebar.svelte';
 	import CommandPalette from '#lib/components/command-palette.svelte';
+	import Hint from '#lib/components/hint.svelte';
 	import {
 		account_nav,
 		help_nav,
@@ -155,7 +156,11 @@
 		<header
 			class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6"
 		>
-			<Sidebar.Trigger class="-ms-1" />
+			<Hint text={app_copy.toggle_sidebar}>
+				{#snippet child(props)}
+					<Sidebar.Trigger {...props} class="-ms-1" />
+				{/snippet}
+			</Hint>
 			<Separator
 				orientation="vertical"
 				class="me-2 data-[orientation=vertical]:h-4"
@@ -170,19 +175,27 @@
 								index === 0 && crumbs.length > 1 && 'shrink-0',
 							]}
 						>
-							{#if crumb.is_last}
-								<Breadcrumb.Page class="truncate" title={crumb.label}>
-									{crumb.label}
-								</Breadcrumb.Page>
-							{:else}
-								<Breadcrumb.Link
-									class="truncate"
-									title={crumb.label}
-									href={crumb.href}
-								>
-									{crumb.label}
-								</Breadcrumb.Link>
-							{/if}
+							<Hint text={crumb.label}>
+								{#snippet child(props)}
+									{#if crumb.is_last}
+										<Breadcrumb.Page
+											{...props}
+											class="truncate"
+											tabindex={0}
+										>
+											{crumb.label}
+										</Breadcrumb.Page>
+									{:else}
+										<Breadcrumb.Link
+											{...props}
+											class="truncate"
+											href={crumb.href}
+										>
+											{crumb.label}
+										</Breadcrumb.Link>
+									{/if}
+								{/snippet}
+							</Hint>
 						</Breadcrumb.Item>
 						{#if !crumb.is_last}
 							<Breadcrumb.Separator class="hidden sm:block" />

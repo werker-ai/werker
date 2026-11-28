@@ -1,6 +1,7 @@
 <!-- One member of a team or a role preset, as the factory chat marks it: its mark and colour, name, role, one line of responsibilities, and its model and tools as chips. Actions go in the corner. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
+	import Hint from '#lib/components/hint.svelte';
 	import type { MemberMark as Mark } from '#lib/factory/marks.js';
 	import { teams_copy as copy } from '#lib/messaging.js';
 	import type { RunModel } from '@werkerai/domain';
@@ -66,11 +67,13 @@
 			</div>
 		{/if}
 	</div>
-	<p
-		class="line-clamp-1 wrap-anywhere text-muted-foreground"
-		title={member.responsibilities}
-	>
-		{member.responsibilities}
+	<p class="text-muted-foreground">
+		<Hint
+			text={member.responsibilities}
+			class="line-clamp-1 wrap-anywhere"
+		>
+			{member.responsibilities}
+		</Hint>
 	</p>
 	<ul class="flex flex-wrap gap-1.5 text-xs" aria-label={copy.tools}>
 		{#if model}

@@ -1,3 +1,4 @@
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -5,7 +6,7 @@ import Card from './card.svelte';
 import { reviewer_change, starter } from './test-fixtures.ts';
 
 test('a starter card shows its members, what it is for and how it has done', async () => {
-	await render(Card, { starter });
+	await render(Card, { starter }, { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(
@@ -43,18 +44,22 @@ test('a starter card shows its members, what it is for and how it has done', asy
 });
 
 test('with too little data it says so instead of giving figures', async () => {
-	await render(Card, {
-		starter: {
-			...starter,
-			outcomes: {
-				...starter.outcomes,
-				finished: 1,
-				done: 1,
-				succeeded: 1,
-				enough: false,
+	await render(
+		Card,
+		{
+			starter: {
+				...starter,
+				outcomes: {
+					...starter.outcomes,
+					finished: 1,
+					done: 1,
+					succeeded: 1,
+					enough: false,
+				},
 			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(
@@ -69,23 +74,27 @@ test('with too little data it says so instead of giving figures', async () => {
 });
 
 test('factories that changed since it was saved are counted', async () => {
-	await render(Card, {
-		starter: {
-			...starter,
-			drift: [
-				{
-					factory_id: 'f1',
-					factory_name: 'Monday briefing',
-					changes: [reviewer_change],
-				},
-				{
-					factory_id: 'f2',
-					factory_name: 'Friday briefing',
-					changes: [reviewer_change],
-				},
-			],
+	await render(
+		Card,
+		{
+			starter: {
+				...starter,
+				drift: [
+					{
+						factory_id: 'f1',
+						factory_name: 'Monday briefing',
+						changes: [reviewer_change],
+					},
+					{
+						factory_id: 'f2',
+						factory_name: 'Friday briefing',
+						changes: [reviewer_change],
+					},
+				],
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(

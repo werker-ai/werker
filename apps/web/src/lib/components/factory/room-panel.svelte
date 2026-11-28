@@ -1,5 +1,6 @@
 <!-- A room's side panel: each member's state, what waits on the person, the project, and this conversation's facts and /stop. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import {
 		at_time,
@@ -144,13 +145,18 @@
 				{#each reach as entry (entry.handle)}
 					{@const member = marks.get(entry.agent_id)}
 					<li>
-						<Badge
-							variant="outline"
-							class={['gap-1.5 ps-1', member?.tone.text]}
-							title={member?.name}
-						>
-							<MemberMarkView {member} size="sm" />@{entry.handle}
-						</Badge>
+						<Hint text={member?.name}>
+							{#snippet child(props)}
+								<Badge
+									{...props}
+									tabindex={member?.name ? 0 : undefined}
+									variant="outline"
+									class={['gap-1.5 ps-1', member?.tone.text]}
+								>
+									<MemberMarkView {member} size="sm" />@{entry.handle}
+								</Badge>
+							{/snippet}
+						</Hint>
 					</li>
 				{/each}
 			</ul>

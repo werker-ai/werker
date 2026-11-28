@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EditableTitle from '#lib/components/editable-title.svelte';
+	import Hint from '#lib/components/hint.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import WorkBreakdown from '#lib/components/metrics/work-breakdown.svelte';
@@ -192,17 +193,24 @@
 			>
 			{#if agent.equipment && page.data.edit_permissions.agent}
 				<Card.Action>
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={discarding}
-						title={equipment_copy.discard_note}
-						onclick={discard}
-					>
-						{discarding
-							? equipment_copy.discarding
-							: equipment_copy.discard}
-					</Button>
+					<Hint text={equipment_copy.discard_note}>
+						{#snippet child(props)}
+							<Button
+								{...props}
+								variant="outline"
+								size="sm"
+								disabled={discarding}
+								onclick={(event) => {
+									props.onclick?.(event);
+									void discard();
+								}}
+							>
+								{discarding
+									? equipment_copy.discarding
+									: equipment_copy.discard}
+							</Button>
+						{/snippet}
+					</Hint>
 				</Card.Action>
 			{/if}
 		</Card.Header>

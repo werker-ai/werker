@@ -1,4 +1,5 @@
 import type { StepResult } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -36,10 +37,14 @@ test('the account is shown under the result, part by part, with workarounds mark
 			},
 		}),
 	]);
-	await render(RunResults, {
-		run_id: 'run-a',
-		result: 'The result.',
-	});
+	await render(
+		RunResults,
+		{
+			run_id: 'run-a',
+			result: 'The result.',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('The agent’s account', { exact: true }))
@@ -61,10 +66,14 @@ test('the account is shown under the result, part by part, with workarounds mark
 
 test('a run whose steps gave no account shows none', async () => {
 	mocks.steps.mockResolvedValue([step({})]);
-	await render(RunResults, {
-		run_id: 'run-b',
-		result: 'The result.',
-	});
+	await render(
+		RunResults,
+		{
+			run_id: 'run-b',
+			result: 'The result.',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('The result.', { exact: true }))
@@ -87,10 +96,14 @@ test('an account without workarounds has no workaround mark, and empty parts are
 			},
 		}),
 	]);
-	await render(RunResults, {
-		run_id: 'run-c',
-		result: 'The result.',
-	});
+	await render(
+		RunResults,
+		{
+			run_id: 'run-c',
+			result: 'The result.',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(

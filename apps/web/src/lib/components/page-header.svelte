@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -11,7 +12,7 @@
 	}: {
 		title: string;
 		description?: string;
-		/** Keep the description to one line; all of it shows on hover. */
+		/** Keep the description to one line; show the full text on hover or focus. */
 		one_line?: boolean;
 		actions?: Snippet;
 		/** Shown in place of the title, such as to edit it. */
@@ -40,14 +41,13 @@
 				{@render edit_description()}
 			</p>
 		{:else if description}
-			<p
-				class={[
-					'text-sm text-muted-foreground',
-					one_line && 'line-clamp-1 max-w-[70ch]',
-				]}
-				title={one_line ? description : undefined}
-			>
-				{description}
+			<p class="text-sm text-muted-foreground">
+				<Hint
+					text={one_line ? description : null}
+					class={one_line ? 'line-clamp-1 max-w-[70ch]' : undefined}
+				>
+					{description}
+				</Hint>
 			</p>
 		{/if}
 	</div>

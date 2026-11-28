@@ -1,4 +1,5 @@
 import { first_page, type ListQuery } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -12,9 +13,13 @@ const jobs = (count: number) =>
 	}));
 
 test('a table given every row pages them itself, and its search reaches every page', async () => {
-	await render(DataTable, {
-		rows: jobs(120),
-	});
+	await render(
+		DataTable,
+		{
+			rows: jobs(120),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('1–50 of 120 jobs'))
 		.toBeVisible();
@@ -36,9 +41,13 @@ test('a table given every row pages them itself, and its search reaches every pa
 });
 
 test('a short table has no page controls', async () => {
-	await render(DataTable, {
-		rows: jobs(25),
-	});
+	await render(
+		DataTable,
+		{
+			rows: jobs(25),
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByRole('cell', { name: 'Job 25', exact: true }))
 		.toBeVisible();
@@ -50,17 +59,21 @@ test('a short table has no page controls', async () => {
 test('a table paged by the server shows its rows as given and asks for what changes', async () => {
 	const onquery = vi.fn<(query: ListQuery) => void>();
 
-	await render(DataTable, {
-		rows: jobs(50),
-		remote: {
-			query: first_page,
-			page: 0,
-			total: 80,
-			all: 400,
-			options: { state: [{ value: 'open', count: 7 }] },
-			onquery,
+	await render(
+		DataTable,
+		{
+			rows: jobs(50),
+			remote: {
+				query: first_page,
+				page: 0,
+				total: 80,
+				all: 400,
+				options: { state: [{ value: 'open', count: 7 }] },
+				onquery,
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('80 of 400 jobs'))
 		.toBeVisible();
@@ -93,7 +106,11 @@ test('a table paged by the server shows its rows as given and asks for what chan
 });
 
 test('a row with detail opens and closes it from its button', async () => {
-	await render(DataTable, { rows: jobs(2), with_detail: true });
+	await render(
+		DataTable,
+		{ rows: jobs(2), with_detail: true },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const button = page.getByRole('button', {
 		name: 'Show what Job 2 holds',

@@ -3,6 +3,7 @@ import {
 	set_allowed_models,
 } from '#lib/admin.remote.js';
 import type { TenantModel, TenantModels } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -57,7 +58,11 @@ beforeEach(() => {
 });
 
 test('shows what is allowed, each check and a switch per model, with nothing to save until one changes', async () => {
-	await render(ModelsPanel, { settings: restricted });
+	await render(
+		ModelsPanel,
+		{ settings: restricted },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('Only the 1 allowed model can be used.'))
@@ -74,16 +79,20 @@ test('shows what is allowed, each check and a switch per model, with nothing to 
 });
 
 test('switching a model off saves the models still on, then has nothing left to save', async () => {
-	await render(ModelsPanel, {
-		settings: {
-			...restricted,
-			models: [
-				model('fast', 'Fast', { available: true, allowed: true }),
-				model('deep', 'Deep', { available: true, allowed: true }),
-			],
-			restricted: false,
+	await render(
+		ModelsPanel,
+		{
+			settings: {
+				...restricted,
+				models: [
+					model('fast', 'Fast', { available: true, allowed: true }),
+					model('deep', 'Deep', { available: true, allowed: true }),
+				],
+				restricted: false,
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('Every available model is allowed.'))
@@ -98,7 +107,11 @@ test('switching a model off saves the models still on, then has nothing left to 
 });
 
 test('switching the last available model on saves as allow all', async () => {
-	await render(ModelsPanel, { settings: restricted });
+	await render(
+		ModelsPanel,
+		{ settings: restricted },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await allow('Deep').click();
 	await save().click();
@@ -108,7 +121,11 @@ test('switching the last available model on saves as allow all', async () => {
 });
 
 test('All on switches every available model on and saves as allow all', async () => {
-	await render(ModelsPanel, { settings: restricted });
+	await render(
+		ModelsPanel,
+		{ settings: restricted },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await page.getByRole('button', { name: 'All on' }).click();
 
@@ -124,7 +141,11 @@ test('All on switches every available model on and saves as allow all', async ()
 });
 
 test('All off cannot be saved, and Cancel puts the switches back', async () => {
-	await render(ModelsPanel, { settings: restricted });
+	await render(
+		ModelsPanel,
+		{ settings: restricted },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await page.getByRole('button', { name: 'All off' }).click();
 
@@ -143,15 +164,19 @@ test('a failed save shows why and keeps the change', async () => {
 	vi.mocked(set_allowed_models).mockRejectedValueOnce({
 		body: { message: 'Only an admin can change models.' },
 	});
-	await render(ModelsPanel, {
-		settings: {
-			...restricted,
-			models: [
-				model('fast', 'Fast', { available: true, allowed: true }),
-				model('deep', 'Deep', { available: true, allowed: true }),
-			],
+	await render(
+		ModelsPanel,
+		{
+			settings: {
+				...restricted,
+				models: [
+					model('fast', 'Fast', { available: true, allowed: true }),
+					model('deep', 'Deep', { available: true, allowed: true }),
+				],
+			},
 		},
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await allow('Deep').click();
 	await save().click();

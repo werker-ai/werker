@@ -1,5 +1,6 @@
 <!-- Ported from my-pi's pi-observability (components/tools-table.svelte). -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -30,10 +31,11 @@
 	<Table.Body>
 		{#each tools as tool (tool.name)}
 			<Table.Row>
-				<Table.Cell
-					class="max-w-80 truncate font-mono text-xs"
-					title={tool.name}>{tool_label(tool.name)}</Table.Cell
-				>
+				<Table.Cell class="max-w-80 font-mono text-xs">
+					<Hint text={tool.name} class="block truncate">
+						{tool_label(tool.name)}
+					</Hint>
+				</Table.Cell>
 				<Table.Cell class="text-right tabular-nums"
 					>{number_crunch(tool.calls)}</Table.Cell
 				>

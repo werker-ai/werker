@@ -1,4 +1,5 @@
 import type { Board, BoardMember } from '#lib/factory/board/types.js';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -71,7 +72,10 @@ const shape = (board: Board) =>
 
 test('adding a second team gives both teams a lead and shows its column', async () => {
 	const { change, props } = board_with(one_team);
-	const view = await render(BoardView, props);
+
+	const view = await render(BoardView, props, {
+		wrapper: Tooltip.Provider,
+	});
 
 	await page.getByRole('button', { name: 'Add team' }).click();
 	await page.getByRole('textbox', { name: 'Team name' }).fill('QA');
@@ -112,7 +116,9 @@ test('at four teams Add team is disabled and says why', async () => {
 		member('QA Lead', 'team_lead', 'c'),
 		member('Data Lead', 'team_lead', 'd'),
 	);
-	await render(BoardView, board_with(board).props);
+	await render(BoardView, board_with(board).props, {
+		wrapper: Tooltip.Provider,
+	});
 
 	await expect
 		.element(page.getByRole('button', { name: 'Add team' }))
@@ -129,7 +135,7 @@ test('at four teams Add team is disabled and says why', async () => {
 test('a member moves to the next team with the keyboard', async () => {
 	const { change, props } = board_with(two_teams());
 
-	await render(BoardView, props);
+	await render(BoardView, props, { wrapper: Tooltip.Provider });
 	// SAFETY: the handle is a <button>, an HTMLElement.
 	(
 		page
@@ -158,7 +164,7 @@ test('a member moves to the next team with the keyboard', async () => {
 test('Move to team in a member’s menu', async () => {
 	const { change, props } = board_with(two_teams());
 
-	await render(BoardView, props);
+	await render(BoardView, props, { wrapper: Tooltip.Provider });
 	await page.getByRole('button', { name: 'More for Writer' }).click();
 	await page.getByRole('menuitem', { name: 'Move to team' }).click();
 	await page.getByRole('menuitem', { name: 'Backend' }).click();
@@ -174,7 +180,7 @@ test('a full team takes no one: Add member is disabled and a move is refused', a
 		two_teams(['A1', 'B2', 'C3', 'D4']),
 	);
 
-	await render(BoardView, props);
+	await render(BoardView, props, { wrapper: Tooltip.Provider });
 
 	const backend = page.getByRole('region', { name: 'Backend team' });
 

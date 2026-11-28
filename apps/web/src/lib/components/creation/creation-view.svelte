@@ -6,6 +6,7 @@
 	import CreationSetup from '#lib/components/creation/creation-setup.svelte';
 	import { follow_progress } from '#lib/components/creation/follow-progress.js';
 	import ShapingProgress from '#lib/components/creation/shaping-progress.svelte';
+	import Hint from '#lib/components/hint.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import { creation_view, saved_page } from '#lib/creation.js';
 	import {
@@ -265,45 +266,34 @@
 			<ShapingProgress kind={shaping?.kind ?? null} {stage}>
 				{#snippet action()}
 					{#if can_start_now}
-						{#if questions.length > 0 || (brief && changing)}
-							<!-- Submits the question card as it stands, to start. -->
-							<Button
-								{...start_field.as('submit', 'start')}
-								form={form_id}
-								formnovalidate
-								variant="outline"
-								size="sm"
-								title={shaping_copy.start_now_hint}
-								onclick={() => (starting = true)}
-							>
-								<ZapIcon />{shaping_copy.start_now}
-							</Button>
-						{:else if brief}
-							<!-- Approves the brief. -->
-							<Button
-								type="submit"
-								form={form_id}
-								variant="outline"
-								size="sm"
-								title={shaping_copy.start_now_hint}
-								onclick={() => (starting = true)}
-							>
-								<ZapIcon />{shaping_copy.start_now}
-							</Button>
-						{:else}
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								aria-pressed={start_queued}
-								title={shaping_copy.start_now_hint}
-								onclick={() => (start_queued = !start_queued)}
-							>
-								<ZapIcon />{start_queued
-									? shaping_copy.start_queued
-									: shaping_copy.start_now}
-							</Button>
-						{/if}
+						{@const answering =
+							questions.length > 0 || (!!brief && changing)}
+						{@const submitting = answering || !!brief}
+						<Hint text={shaping_copy.start_now_hint}>
+							{#snippet child(props)}
+								<Button
+									{...props}
+									{...answering
+										? start_field.as('submit', 'start')
+										: {}}
+									type={submitting ? 'submit' : 'button'}
+									form={submitting ? form_id : undefined}
+									formnovalidate={answering}
+									variant="outline"
+									size="sm"
+									aria-pressed={submitting ? undefined : start_queued}
+									onclick={(event) => {
+										props.onclick?.(event);
+										if (submitting) starting = true;
+										else start_queued = !start_queued;
+									}}
+								>
+									<ZapIcon />{!submitting && start_queued
+										? shaping_copy.start_queued
+										: shaping_copy.start_now}
+								</Button>
+							{/snippet}
+						</Hint>
 					{/if}
 				{/snippet}
 			</ShapingProgress>

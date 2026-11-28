@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { run_progress } from '#lib/run/feed.js';
 	import type { RunSummary } from '@werkerai/domain';
@@ -13,9 +14,9 @@
 </script>
 
 {#if progress}
-	<span
+	<Hint
 		class="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
-		title={runs_copy.steps_progress(progress.done, progress.total)}
+		text={runs_copy.steps_progress(progress.done, progress.total)}
 	>
 		<span
 			class="h-1.5 w-12 overflow-hidden rounded-full bg-muted"
@@ -31,5 +32,5 @@
 			></span>
 		</span>
 		{progress.done}/{progress.total}
-	</span>
+	</Hint>
 {/if}

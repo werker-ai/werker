@@ -1,6 +1,7 @@
 <!-- A factory with no starter, offered on /factories/teams while the tenant has none: its members as the factory chat marks them, how many requests it has finished, and Save as starter. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
+	import Hint from '#lib/components/hint.svelte';
 	import { starter_marks } from '#lib/factory/starter.js';
 	import { starters_copy as copy } from '#lib/messaging.js';
 	import type { StarterCandidate } from '@werkerai/domain';
@@ -43,11 +44,10 @@
 			</a>
 		</Card.Title>
 		{#if factory.description}
-			<Card.Description
-				class="line-clamp-1"
-				title={factory.description}
-			>
-				{factory.description}
+			<Card.Description>
+				<Hint text={factory.description} class="line-clamp-1">
+					{factory.description}
+				</Hint>
 			</Card.Description>
 		{/if}
 	</Card.Header>

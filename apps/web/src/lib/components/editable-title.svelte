@@ -1,5 +1,6 @@
 <!-- One line of text, such as a title or a description, that becomes an input when clicked: Enter or leaving it saves, Escape cancels. Without `editable` it is plain text. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { tick } from 'svelte';
 
 	let {
@@ -91,19 +92,26 @@
 		}}
 	/>
 {:else if editable}
-	<button
-		bind:this={button}
-		type="button"
-		class={[
-			'-mx-1 cursor-text rounded px-1 text-start hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-			!shown && 'text-muted-foreground',
-			classes,
-		]}
-		title={label}
-		onclick={start}
-	>
-		{shown || placeholder}
-	</button>
+	<Hint text={label}>
+		{#snippet child(props)}
+			<button
+				{...props}
+				bind:this={button}
+				type="button"
+				class={[
+					'-mx-1 cursor-text rounded px-1 text-start hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+					!shown && 'text-muted-foreground',
+					classes,
+				]}
+				onclick={(event) => {
+					props.onclick?.(event);
+					start();
+				}}
+			>
+				{shown || placeholder}
+			</button>
+		{/snippet}
+	</Hint>
 {:else}
 	<span class={classes}>{shown || placeholder}</span>
 {/if}

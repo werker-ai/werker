@@ -1,4 +1,5 @@
 import type { RunOverview } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -139,7 +140,7 @@ beforeEach(() => {
 });
 
 test('the tiles show the last 7 days, read for the viewer’s time zone', async () => {
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(page.getByText('Runs, last 7 days', { exact: true }))
@@ -166,7 +167,7 @@ test('the tiles show the last 7 days, read for the viewer’s time zone', async 
 
 test('a tenant with no runs is pointed at New instead of empty numbers', async () => {
 	show(nothing);
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(page.getByText('No runs yet. Start one from New.'))
@@ -183,7 +184,7 @@ test('a tenant with no runs is pointed at New instead of empty numbers', async (
 });
 
 test('each saved item links to its page and shows its last run, or that it has none', async () => {
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(page.getByRole('link', { name: 'Weekly report' }))
@@ -229,7 +230,7 @@ test('Run again starts the item’s last run again and opens the new run', async
 			started.finish = resolve;
 		}),
 	);
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	await saved_item('Analyst')
 		.getByRole('button', { name: 'Run again' })
@@ -270,7 +271,7 @@ test('Run again starts the item’s last run again and opens the new run', async
 
 test('a run that cannot start again says why and the buttons come back', async () => {
 	mocks.rerun_run.mockRejectedValue(new Error('No model allowed'));
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	await saved_item('Weekly report')
 		.getByRole('button', { name: 'Run again' })
@@ -293,7 +294,7 @@ test('a run that cannot start again says why and the buttons come back', async (
 
 test('Run again is offered only for what the member may run', async () => {
 	mocks.page.data.run_permissions.run_agent = false;
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(
@@ -310,7 +311,7 @@ test('Run again is offered only for what the member may run', async () => {
 test('the numbers are read again when the tenant’s runs change, not for the list as it is', async () => {
 	const feed = set_feed();
 
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 	await expect
 		.element(page.getByText('Runs, last 7 days', { exact: true }))
 		.toBeVisible();
@@ -328,12 +329,16 @@ test('the numbers are read again when the tenant’s runs change, not for the li
 });
 
 test('the chart is drawn as an area or as bars, and the choice is kept in this browser', async () => {
-	await render(DashboardPage);
+	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
 	const area = page.getByRole('radio', { name: 'Area chart' });
 	const bars = page.getByRole('radio', { name: 'Bar chart' });
 
 	await expect.element(area).toBeChecked();
+	await bars.hover();
+	await expect
+		.element(page.getByRole('tooltip'))
+		.toHaveTextContent('Bar chart');
 
 	await bars.click();
 

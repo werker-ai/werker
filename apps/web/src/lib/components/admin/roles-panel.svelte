@@ -5,6 +5,7 @@
 	} from '#lib/admin.remote.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
 	import type {
@@ -29,6 +30,16 @@
 	};
 
 	let { resources, roles }: Props = $props();
+
+	const not_held_id = $props.id();
+
+	const has_unheld = $derived(
+		roles.some(
+			(role) =>
+				!role.locked &&
+				role.permissions.some((entry) => !entry.editable),
+		),
+	);
 
 	const busy = $derived(
 		set_role_permission.pending > 0 ||
@@ -76,6 +87,16 @@
 <p class="text-sm text-muted-foreground">
 	{admin_copy.roles_description}
 </p>
+{#if has_unheld}
+	<p
+		id={not_held_id}
+		class="flex items-center gap-1 text-xs text-muted-foreground"
+		transition:slide_open
+	>
+		<LockIcon class="size-3" aria-hidden="true" />
+		{admin_copy.roles_not_held}
+	</p>
+{/if}
 <div class="overflow-hidden rounded-xl border bg-card">
 	<Table.Root>
 		<Table.Header>
@@ -137,6 +158,8 @@
 								{#each group.permissions as permission (permission)}
 									{@const entry = cell(role, permission)}
 									{#if entry}
+										{@const not_held =
+											!entry.editable && !role.locked}
 										<Toggle
 											variant="outline"
 											size="sm"
@@ -148,8 +171,8 @@
 												group.resource,
 												role.role,
 											)}
-											title={!entry.editable && !role.locked
-												? admin_copy.roles_not_held
+											aria-describedby={not_held
+												? not_held_id
 												: undefined}
 											disabled={!entry.editable || busy}
 											bind:pressed={
@@ -158,6 +181,9 @@
 													change(role.role, permission, allowed)
 											}
 										>
+											{#if not_held}
+												<LockIcon class="size-3" aria-hidden="true" />
+											{/if}
 											{action_of(permission)}
 										</Toggle>
 									{/if}

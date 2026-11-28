@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { scores_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 	import type { RunScore } from '@werkerai/domain';
@@ -35,12 +36,12 @@
 				{#each scores as score (score.definition_id)}
 					<li class="grid gap-1 text-sm">
 						<div class="flex items-center justify-between gap-2">
-							<span
+							<Hint
 								class="min-w-0 truncate font-medium"
-								title={score.question}
+								text={score.question}
 							>
 								{score.definition_name}
-							</span>
+							</Hint>
 							<Badge variant={variants[score.status]}>
 								{copy.status[score.status]}
 							</Badge>

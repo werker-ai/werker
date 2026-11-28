@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import { projects_copy } from '#lib/messaging.js';
@@ -103,15 +104,19 @@
 			</select>
 		</div>
 		{#if save?.run_id}
-			<Button
-				variant="outline"
-				size="sm"
-				href={`/runs/${save.run_id}`}
-				aria-label={projects_copy.saved_by_run}
-				title={projects_copy.saved_by_run}
-			>
-				<ArrowUpRightIcon />
-			</Button>
+			<Hint text={projects_copy.saved_by_run}>
+				{#snippet child(props)}
+					<Button
+						{...props}
+						variant="outline"
+						size="sm"
+						href={`/runs/${save.run_id}`}
+						aria-label={projects_copy.saved_by_run}
+					>
+						<ArrowUpRightIcon />
+					</Button>
+				{/snippet}
+			</Hint>
 		{/if}
 		<Button variant="outline" size="sm" href={download}>
 			<DownloadIcon />{projects_copy.download}
@@ -160,15 +165,19 @@
 					>
 						{selected}
 					</h3>
-					<Button
-						variant="ghost"
-						size="sm"
-						href={`${raw}&download`}
-						aria-label={projects_copy.download_file}
-						title={projects_copy.download_file}
-					>
-						<DownloadIcon />
-					</Button>
+					<Hint text={projects_copy.download_file}>
+						{#snippet child(props)}
+							<Button
+								{...props}
+								variant="ghost"
+								size="sm"
+								href={`${raw}&download`}
+								aria-label={projects_copy.download_file}
+							>
+								<DownloadIcon />
+							</Button>
+						{/snippet}
+					</Hint>
 				</div>
 				{#if is_image}
 					<img

@@ -4,6 +4,7 @@
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
+	import Hint from '#lib/components/hint.svelte';
 	import { metrics_copy as copy } from '#lib/messaging.js';
 	import {
 		duration,
@@ -132,8 +133,8 @@
 			<Badge variant="outline" class="ml-1.5">{copy.archived}</Badge>
 		{/if}
 	{:else if key === 'total'}
-		<span title={room.complete ? undefined : copy.incomplete}>
+		<Hint text={room.complete ? undefined : copy.incomplete}>
 			{money(room.cost_total)}{room.complete ? '' : '*'}
-		</span>
+		</Hint>
 	{/if}
 {/snippet}

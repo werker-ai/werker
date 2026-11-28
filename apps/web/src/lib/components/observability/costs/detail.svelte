@@ -1,5 +1,6 @@
 <!-- Werker: what one row of the costs holds: where its money went, its rooms, its spend per agent and its latest work. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import RoomsTable from '#lib/components/metrics/rooms-table.svelte';
 	import { metrics_copy as copy } from '#lib/messaging.js';
 	import {
@@ -209,11 +210,12 @@
 								{work.runs}
 							</Table.Cell>
 						{/if}
-						<Table.Cell
-							class="text-right font-medium tabular-nums"
-							title={priced(work) ? undefined : copy.partly_priced}
-						>
-							{money(work.total)}{priced(work) ? '' : '*'}
+						<Table.Cell class="text-right font-medium tabular-nums">
+							<Hint
+								text={priced(work) ? undefined : copy.partly_priced}
+							>
+								{money(work.total)}{priced(work) ? '' : '*'}
+							</Hint>
 						</Table.Cell>
 					</Table.Row>
 				{/each}

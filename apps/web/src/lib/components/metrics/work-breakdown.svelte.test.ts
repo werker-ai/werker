@@ -1,4 +1,5 @@
 import type { WorkGroup } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -43,7 +44,11 @@ test('an agent’s runs are compared by version first, an edit showing as a new 
 		}),
 		group({ key: null, finished: 3, done: 3, interventions: 0 }),
 	]);
-	await render(WorkBreakdown, { scope: { kind: 'agent', id: 'a1' } });
+	await render(
+		WorkBreakdown,
+		{ scope: { kind: 'agent', id: 'a1' } },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const latest = page.getByRole('row', { name: /Version 2/ });
 
@@ -79,9 +84,13 @@ test('choosing Task compares the same thing asked again', async () => {
 				: [group({})],
 		),
 	);
-	await render(WorkBreakdown, {
-		scope: { kind: 'workflow', id: 'w1' },
-	});
+	await render(
+		WorkBreakdown,
+		{
+			scope: { kind: 'workflow', id: 'w1' },
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('radio', { name: 'Task' }).click();
 
 	await expect
@@ -102,7 +111,11 @@ test('the tenant’s work is compared by model, not by version', async () => {
 		group({ key: 'mixed' }),
 		group({ key: null }),
 	]);
-	await render(WorkBreakdown, { scope: { kind: 'tenant' } });
+	await render(
+		WorkBreakdown,
+		{ scope: { kind: 'tenant' } },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByRole('radio', { name: 'Version' }))

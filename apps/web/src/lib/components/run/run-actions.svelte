@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ConfirmAction from '#lib/components/data-table/confirm-action.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
+	import Hint from '#lib/components/hint.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import {
 		can_archive_run,
@@ -100,16 +101,20 @@
 
 <div class="flex flex-wrap items-center gap-2">
 	{#if edit_href}
-		<Button
-			variant="outline"
-			size="sm"
-			href={edit_href}
-			title={runs_copy.edit_note}
-		>
-			<PencilIcon />{run.workflow_id
-				? runs_copy.edit_workflow
-				: runs_copy.edit_agent}
-		</Button>
+		<Hint text={runs_copy.edit_note}>
+			{#snippet child(props)}
+				<Button
+					variant="outline"
+					size="sm"
+					href={edit_href}
+					{...props}
+				>
+					<PencilIcon />{run.workflow_id
+						? runs_copy.edit_workflow
+						: runs_copy.edit_agent}
+				</Button>
+			{/snippet}
+		</Hint>
 	{/if}
 	{#if can_rerun_run(run, permissions)}
 		<Button

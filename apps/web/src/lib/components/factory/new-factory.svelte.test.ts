@@ -1,3 +1,4 @@
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -31,7 +32,7 @@ const props = (overrides = {}) => ({
 });
 
 test('opens with the composer, made to create a factory', async () => {
-	await render(NewFactory, props());
+	await render(NewFactory, props(), { wrapper: Tooltip.Provider });
 
 	await expect
 		.element(page.getByRole('dialog', { name: 'New factory' }))
@@ -49,7 +50,9 @@ test('opens with the composer, made to create a factory', async () => {
 });
 
 test('opened from a saved team, starts from it', async () => {
-	await render(NewFactory, props({ starter_id: 'starter-1' }));
+	await render(NewFactory, props({ starter_id: 'starter-1' }), {
+		wrapper: Tooltip.Provider,
+	});
 
 	await expect
 		.element(
@@ -69,7 +72,9 @@ test('opened from a saved team, starts from it', async () => {
 });
 
 test('closed, nothing shows', async () => {
-	await render(NewFactory, props({ open: false }));
+	await render(NewFactory, props({ open: false }), {
+		wrapper: Tooltip.Provider,
+	});
 
 	await expect
 		.element(page.getByRole('dialog'))

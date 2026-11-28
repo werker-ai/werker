@@ -4,6 +4,7 @@ import type {
 	CostRows,
 	CostSums,
 } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -62,7 +63,11 @@ test('workflows and factories show first; agents are behind the type filter', as
 			row({ kind: 'agent', id: 'a1', name: 'Writer' }),
 		]),
 	);
-	await render(CostsView, { range: '7d' });
+	await render(
+		CostsView,
+		{ range: '7d' },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const workflow = page.getByRole('row', { name: /Daily report/ });
 
@@ -97,7 +102,11 @@ test('a part with no price is shown as its amount, and marks the total', async (
 		],
 		total: { ...sums, service_calls: 39, service_complete: false },
 	});
-	await render(CostsView, { range: '7d' });
+	await render(
+		CostsView,
+		{ range: '7d' },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('39 calls · no price set'))
@@ -162,7 +171,11 @@ test('a factory opens to its rooms, its spend per agent and its latest requests'
 			},
 		],
 	} satisfies CostDetail);
-	await render(CostsView, { range: '30d' });
+	await render(
+		CostsView,
+		{ range: '30d' },
+		{ wrapper: Tooltip.Provider },
+	);
 
 	await expect
 		.element(page.getByText('Summarise version 2'))
@@ -213,7 +226,11 @@ test('a workflow’s run opens its trace', async () => {
 			},
 		],
 	} satisfies CostDetail);
-	await render(CostsView, { range: '30d' });
+	await render(
+		CostsView,
+		{ range: '30d' },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page
 		.getByRole('button', { name: 'Show what Daily report holds' })
 		.click();

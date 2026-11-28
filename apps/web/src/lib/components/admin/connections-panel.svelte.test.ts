@@ -4,6 +4,7 @@ import {
 	test_connection,
 } from '#lib/connections.remote.js';
 import type { ConnectionSummary } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -96,7 +97,11 @@ test('shows persisted connection status and a safe failed test with retry availa
 		ok: false,
 		message: 'Credentials were rejected.',
 	});
-	await render(ConnectionsPanel, { connections: [connection] });
+	await render(
+		ConnectionsPanel,
+		{ connections: [connection] },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('Connected', { exact: true }).first())
 		.toBeVisible();
@@ -125,9 +130,13 @@ test('requires confirmation before disconnecting and shows active-run failures',
 	vi.mocked(delete_connection).mockRejectedValueOnce({
 		body: { message: 'This connection is used by an active run.' },
 	});
-	await render(ConnectionsPanel, {
-		connections: [{ ...connection, adapter: 'openai' }],
-	});
+	await render(
+		ConnectionsPanel,
+		{
+			connections: [{ ...connection, adapter: 'openai' }],
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'More actions' }).click();
 	await page
 		.getByRole('menuitem', { name: 'Disconnect', exact: true })
@@ -150,9 +159,13 @@ test('read-only viewers see metadata and status without Add connection or manage
 		can_update: false,
 		can_delete: false,
 	});
-	await render(ConnectionsPanel, {
-		connections: [{ ...connection, checked_at: null }],
-	});
+	await render(
+		ConnectionsPanel,
+		{
+			connections: [{ ...connection, checked_at: null }],
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('Not tested', { exact: true }))
 		.toBeVisible();
@@ -177,11 +190,15 @@ test('read-only viewers see metadata and status without Add connection or manage
 });
 
 test('a saved check failure offers reconnecting, which opens that service with its saved name', async () => {
-	await render(ConnectionsPanel, {
-		connections: [
-			{ ...slack, check_error: 'Credentials were rejected.' },
-		],
-	});
+	await render(
+		ConnectionsPanel,
+		{
+			connections: [
+				{ ...slack, check_error: 'Credentials were rejected.' },
+			],
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText('Needs attention', { exact: true }))
 		.toBeVisible();
@@ -206,7 +223,11 @@ test('a saved check failure offers reconnecting, which opens that service with i
 });
 
 test('Add connection opens a searchable picker that connects a service through its own dialog', async () => {
-	await render(ConnectionsPanel, { connections: [] });
+	await render(
+		ConnectionsPanel,
+		{ connections: [] },
+		{ wrapper: Tooltip.Provider },
+	);
 	await expect
 		.element(page.getByText(/Nothing connected yet/))
 		.toBeVisible();
@@ -236,7 +257,11 @@ test('Add connection opens a searchable picker that connects a service through i
 });
 
 test('the picker marks a service that is already connected', async () => {
-	await render(ConnectionsPanel, { connections: [slack] });
+	await render(
+		ConnectionsPanel,
+		{ connections: [slack] },
+		{ wrapper: Tooltip.Provider },
+	);
 	await page.getByRole('button', { name: 'Add connection' }).click();
 	await expect
 		.element(page.getByRole('option', { name: /Slack.*Connected/ }))
@@ -250,12 +275,16 @@ test('the picker marks a service that is already connected', async () => {
 });
 
 test('search, category and status narrow the connections', async () => {
-	await render(ConnectionsPanel, {
-		connections: [
-			connection,
-			{ ...slack, check_error: 'Credentials were rejected.' },
-		],
-	});
+	await render(
+		ConnectionsPanel,
+		{
+			connections: [
+				connection,
+				{ ...slack, check_error: 'Credentials were rejected.' },
+			],
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 
 	const search = page.getByRole('searchbox', {
 		name: 'Search connections',

@@ -1,4 +1,5 @@
 import type { RunDetail, RunEvent } from '@werkerai/domain';
+import * as Tooltip from '@werkerai/ui/tooltip';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -110,7 +111,11 @@ afterEach(() => {
 });
 
 test('replayed generation events do not refresh definitions already loaded', async () => {
-	await render(Fixture, { first, second });
+	await render(
+		Fixture,
+		{ first, second },
+		{ wrapper: Tooltip.Provider },
+	);
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 	sources[0].emit('run-event', {
 		id: 1,
@@ -132,7 +137,11 @@ test('replayed generation events do not refresh definitions already loaded', asy
 });
 
 test('navigation under an async boundary closes the previous stream and drops its live result', async () => {
-	await render(Fixture, { first, second });
+	await render(
+		Fixture,
+		{ first, second },
+		{ wrapper: Tooltip.Provider },
+	);
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 	const previous = sources[0];
 	previous.emit('run-status', {
@@ -161,7 +170,11 @@ test('navigation under an async boundary closes the previous stream and drops it
 });
 
 test('a waiting run keeps following status updates from another view', async () => {
-	await render(Fixture, { first: second, second });
+	await render(
+		Fixture,
+		{ first: second, second },
+		{ wrapper: Tooltip.Provider },
+	);
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 	const source = sources[0];
 	source.emit('run-status', {
@@ -184,17 +197,21 @@ test('a waiting run keeps following status updates from another view', async () 
 });
 
 test('generation refreshes its pending definition only once', async () => {
-	await render(Fixture, {
-		first: {
-			...first,
-			status: 'running',
-			is_generating: true,
-			agent_id: null,
-			agent_name: null,
-			result: null,
+	await render(
+		Fixture,
+		{
+			first: {
+				...first,
+				status: 'running',
+				is_generating: true,
+				agent_id: null,
+				agent_name: null,
+				result: null,
+			},
+			second,
 		},
-		second,
-	});
+		{ wrapper: Tooltip.Provider },
+	);
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 
 	for (const id of [1, 2])
@@ -213,11 +230,15 @@ test('generation refreshes its pending definition only once', async () => {
 });
 
 test('reads the trace again when the stream says it was written', async () => {
-	await render(Fixture, {
-		first: { ...second, id: 'first' },
-		second,
-		view: 'trace',
-	});
+	await render(
+		Fixture,
+		{
+			first: { ...second, id: 'first' },
+			second,
+			view: 'trace',
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 
 	sources[0].emit('run-trace', {});
@@ -233,10 +254,14 @@ test('reads the trace again when the stream says it was written', async () => {
 });
 
 test('leaves the trace alone while the Activity tab is open', async () => {
-	await render(Fixture, {
-		first: { ...second, id: 'first' },
-		second,
-	});
+	await render(
+		Fixture,
+		{
+			first: { ...second, id: 'first' },
+			second,
+		},
+		{ wrapper: Tooltip.Provider },
+	);
 	await vi.waitFor(() => expect(sources).toHaveLength(1));
 
 	sources[0].emit('run-trace', {});

@@ -1,5 +1,6 @@
 <!-- The status strip of a factory with several teams: one row per team, and the factory lead's. -->
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
 	import { team_tone, type MemberMark } from '#lib/factory/marks.js';
 	import {
 		busy_members,
@@ -65,24 +66,24 @@
 						<span aria-hidden="true" class="mx-0.5 h-4 w-px bg-border"
 						></span>
 					{/if}
-					<span
-						role="listitem"
-						class="relative"
-						title={state
-							? `${member?.name} · ${team_rooms_copy.state[state]}`
-							: member?.name}
-					>
-						<MemberMarkView {member} />
-						{#if state}
-							<span
-								aria-hidden="true"
-								class={[
-									'absolute -inset-e-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-card',
-									state_dot[state],
-								]}
-							></span>
-						{/if}
-						<span class="sr-only">{member?.name}</span>
+					<span role="listitem" class="relative">
+						<Hint
+							text={state && member
+								? `${member.name} · ${team_rooms_copy.state[state]}`
+								: member?.name}
+						>
+							<MemberMarkView {member} />
+							{#if state}
+								<span
+									aria-hidden="true"
+									class={[
+										'absolute -inset-e-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-card',
+										state_dot[state],
+									]}
+								></span>
+							{/if}
+							<span class="sr-only">{member?.name}</span>
+						</Hint>
 					</span>
 				{/each}
 			</span>
