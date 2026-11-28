@@ -300,7 +300,6 @@ export {
 	queue_score_backfill,
 	save_score,
 	score_problems,
-	score_text_limits,
 } from './scores.ts';
 
 export {

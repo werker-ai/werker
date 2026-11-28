@@ -18,7 +18,11 @@ import {
 	type FactoryPreset,
 	type TenantModels,
 } from '@werkerai/domain';
-import { team_plan_problems } from '@werkerai/rules';
+import {
+	conversation_prompt_limit,
+	factory_text_limits,
+	team_plan_problems,
+} from '@werkerai/rules';
 import * as v from 'valibot';
 import {
 	list_tenant_models,
@@ -367,7 +371,7 @@ export function set_factory_settings(
 ) {
 	const prompt = settings.conversation_prompt.trim();
 
-	if (prompt.length > 20000)
+	if (prompt.length > conversation_prompt_limit)
 		throw new TypeError('The conversation prompt is too long.');
 
 	if (
@@ -408,7 +412,10 @@ export async function rename_factory(
 
 	if (!name) throw new TypeError('A factory needs a name.');
 
-	if (name.length > 200 || description.length > 20000)
+	if (
+		name.length > factory_text_limits.name ||
+		description.length > factory_text_limits.description
+	)
 		throw new TypeError('The name or description is too long.');
 
 	return is_id(factory_id)

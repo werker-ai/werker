@@ -4,7 +4,10 @@ import {
 	type Factory,
 	type FactoryRole,
 } from '@werkerai/domain';
-import { team_limits, team_plan_problems } from '@werkerai/rules';
+import {
+	member_text_problems,
+	team_plan_problems,
+} from '@werkerai/rules';
 
 /** One team of a factory as the Teams page leaves it. */
 export type FactoryTeamsInputTeam = {
@@ -56,13 +59,9 @@ function new_member_problem(
 	)
 		return `${who} needs a name, instructions, responsibilities and a model.`;
 
-	for (const part of [
-		'name',
-		'responsibilities',
-		'instructions',
-	] as const)
-		if (member[part].trim().length > team_limits[part])
-			return `${who}'s ${part} is longer than ${team_limits[part]} characters.`;
+	const [too_long] = member_text_problems(member, who);
+
+	if (too_long) return too_long;
 
 	if (
 		member.allowed_tools.some((tool) => !member_tools.includes(tool))

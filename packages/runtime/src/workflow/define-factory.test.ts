@@ -59,6 +59,14 @@ test('define_factory refuses a team without a name or a description, and a run t
 	).rejects.toThrow('needs a name and a description');
 	expect(create).not.toHaveBeenCalled();
 	await expect(
+		define_factory_tool({ factories: store }).execute(
+			{ name: 'Briefings', description: 'x'.repeat(4001) },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('description to 4000');
+	expect(create).not.toHaveBeenCalled();
+	await expect(
 		define_factory_tool({}).execute(
 			{ name: 'Briefings', description: 'Research.' },
 			api,

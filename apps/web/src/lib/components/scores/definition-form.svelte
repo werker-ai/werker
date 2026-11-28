@@ -7,6 +7,7 @@
 		type ScoreDefinitionInput,
 		type ScoreScopeKind,
 	} from '@werkerai/domain';
+	import { score_text_limits } from '@werkerai/rules';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';
 	import * as Field from '@werkerai/ui/field';
@@ -97,14 +98,18 @@
 	<Field.Group>
 		<Field.Field>
 			<Field.Label for="score-name">{copy.name}</Field.Label>
-			<Input id="score-name" maxlength={80} bind:value={draft.name} />
+			<Input
+				id="score-name"
+				maxlength={score_text_limits.name}
+				bind:value={draft.name}
+			/>
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="score-question">{copy.question}</Field.Label>
 			<Textarea
 				id="score-question"
 				rows={4}
-				maxlength={500}
+				maxlength={score_text_limits.question}
 				bind:value={draft.question}
 			/>
 			<Field.Description>{copy.question_hint}</Field.Description>

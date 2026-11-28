@@ -135,7 +135,12 @@ export {
 	type TeamPlan,
 } from './teams/limits.ts';
 
-export { member_tools_offered, team_limits } from './factory-team.ts';
+export {
+	factory_text_limits,
+	member_text_problems,
+	member_tools_offered,
+	team_limits,
+} from './factory-team.ts';
 
 export {
 	factory_content,
@@ -196,6 +201,7 @@ export {
 	score_pass_probability,
 	score_questions,
 	score_sampled,
+	score_text_limits,
 	score_verdict,
 } from './scores.ts';
 

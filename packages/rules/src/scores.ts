@@ -1,5 +1,8 @@
 import { score_reasons, type ScoreReason } from '@werkerai/domain';
 
+/** Longest name and question a score definition may have. */
+export const score_text_limits = { name: 80, question: 500 } as const;
+
 /** 32-bit FNV-1a of a string: the same everywhere, with no built-ins. */
 function fnv1a(text: string) {
 	let hash = 0x811c9dc5;

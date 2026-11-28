@@ -7,7 +7,7 @@ import {
 	starter_problems,
 	starter_teams,
 } from '../factory-starters.ts';
-import { team_limits } from '../factory-team.ts';
+import { member_text_problems } from '../factory-team.ts';
 import { match_members } from './diff.ts';
 
 /** What a proposal may give a member: decided when the change was asked. */
@@ -50,15 +50,7 @@ function member_problems(
 	const who = member.name.trim() || `A ${member.role}`;
 	const problems: string[] = [];
 
-	for (const part of [
-		'name',
-		'responsibilities',
-		'instructions',
-	] as const)
-		if (member[part].trim().length > team_limits[part])
-			problems.push(
-				`${who}'s ${part} is longer than ${team_limits[part]} characters.`,
-			);
+	problems.push(...member_text_problems(member, who));
 
 	if (
 		member.model_id !== unchanged_model &&

@@ -15,6 +15,7 @@ import type {
 	TenantModels,
 } from '@werkerai/domain';
 import {
+	factory_text_limits,
 	resolve_starter_members,
 	starter_content,
 	starter_problems,
@@ -196,7 +197,10 @@ export async function rename_factory_starter(
 
 	if (!name) throw new TypeError('A starter needs a name.');
 
-	if (name.length > 200 || input.description.length > 2000)
+	if (
+		name.length > factory_text_limits.name ||
+		input.description.length > factory_text_limits.description
+	)
 		throw new TypeError('The name or description is too long.');
 
 	return is_id(starter_id)

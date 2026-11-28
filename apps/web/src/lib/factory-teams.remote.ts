@@ -15,6 +15,7 @@ import {
 import { factory_max_teams } from '@werkerai/domain';
 import {
 	factory_max_agents,
+	team_limits,
 	team_text_limits,
 } from '@werkerai/rules';
 import * as v from 'valibot';
@@ -39,9 +40,15 @@ const member_schema = v.union([
 		agent_id: v.null(),
 		role,
 		team: team_index,
-		name: v.pipe(v.string(), v.maxLength(200)),
-		instructions: v.pipe(v.string(), v.maxLength(10_000)),
-		responsibilities: v.pipe(v.string(), v.maxLength(2000)),
+		name: v.pipe(v.string(), v.maxLength(team_limits.name)),
+		instructions: v.pipe(
+			v.string(),
+			v.maxLength(team_limits.instructions),
+		),
+		responsibilities: v.pipe(
+			v.string(),
+			v.maxLength(team_limits.responsibilities),
+		),
 		model_id: v.pipe(v.string(), v.maxLength(200)),
 		allowed_tools: v.pipe(
 			v.array(v.picklist(['shell', 'classify'])),

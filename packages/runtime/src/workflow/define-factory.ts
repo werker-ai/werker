@@ -1,5 +1,6 @@
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import {
+	factory_text_limits,
 	picked_kind_problem,
 	work_brief_problems,
 } from '@werkerai/rules';
@@ -59,6 +60,14 @@ export function define_factory_tool({
 			if (!name || !description)
 				throw new Error(
 					'A team needs a name and a description of what it works on.',
+				);
+
+			if (
+				name.length > factory_text_limits.name ||
+				description.length > factory_text_limits.description
+			)
+				throw new Error(
+					`Keep the name to ${factory_text_limits.name} characters and the description to ${factory_text_limits.description}.`,
 				);
 
 			const brief = saved_brief(shaped, args);

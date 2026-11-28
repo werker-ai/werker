@@ -12,6 +12,7 @@ import type {
 	TenantModels,
 } from '@werkerai/domain';
 import {
+	factory_text_limits,
 	presets_content,
 	starter_proposal_problems,
 } from '@werkerai/rules';
@@ -38,7 +39,10 @@ export async function create_starter(
 
 	if (!name) throw new TypeError('A team needs a name.');
 
-	if (name.length > 200 || input.description.length > 2000)
+	if (
+		name.length > factory_text_limits.name ||
+		input.description.length > factory_text_limits.description
+	)
 		throw new TypeError('The name or description is too long.');
 
 	const [presets, offer] = await Promise.all([
