@@ -98,9 +98,11 @@ so the web app, the generator and any later caller are covered:
   its team has turns queued, running or waiting, and when a workflow
   step's agent no longer exists. Restoring an agent's role or task
   sets its equipment aside, as an edit does.
-- **A factory restore** sets back its name, description, room settings
-  and the members still in the team. It does not add or remove
-  members, or change who the lead is; nothing else does either yet.
+- **A factory restore** sets back its name, description, room
+  settings, teams, and each member's role, team, texts and settings,
+  through the board's writer (`save_team`). Members added since are
+  removed; a member removed since comes back as a new member with a
+  new agent, as an agent that left a factory cannot rejoin it.
 
 ## Limits
 

@@ -662,7 +662,8 @@ Not built or not checked:
   and calls `fit_factory_team`; it was not run.
 - The web UI: asking, the diff, removing a member, deleting a factory
   and showing removed members' names in a room.
-- Restoring a factory version does not restore removed members.
+- Restoring a factory version brings a removed member back as a new
+  member with a new agent: the old agent's history stays with it.
 - A deleted factory's change runs stay as runs but are no longer
   marked as changes, so Run again is not refused for them.
 

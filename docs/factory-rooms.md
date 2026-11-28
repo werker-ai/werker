@@ -376,10 +376,9 @@ them.
   convention in the prompt, matched leniently, not a tool.
 - `/stop` across rooms (the rooms opened from this one) has only been
   read, not run: the browser check stopped turns in one room.
-- Teams: restoring a factory version does not restore its teams, roles
-  or who is in which team; a team lead asking across teams and the
-  leads' room have not been run on a real model; drag and drop by
-  pointer has no test (keyboard moves and the menu have).
+- Teams: a team lead asking across teams and the leads' room were run
+  once on a real model (DeepSeek V4.1 Flash, 2026-11-28), not in an
+  eval.
 
 ## Tests
 

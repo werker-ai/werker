@@ -10,9 +10,13 @@ import { guard_factory_team_fit } from '../agent-work-guard.ts';
 import { lock_agent, write_agent } from '../agents.ts';
 import type { Db, Queryable } from '../client.ts';
 import {
+	save_team,
+	type TeamsEdit,
+	type TeamsEditMember,
+} from '../teams/edit.ts';
+import {
 	record_agent_versions,
 	record_baseline,
-	record_factory_versions,
 	record_version,
 } from './record.ts';
 import { read_snapshot } from './snapshots.ts';
@@ -104,11 +108,9 @@ const restored_part = ({
 	);
 
 /**
- * The snapshot's members a restore would change: those still in the
- * team as it is `now` that differ from it. A restore never changes a
- * member's role or team, nor the factory's teams (a factory keeps its
- * one lead and each team its lead; teams are changed by editing them),
- * and members are not added or removed.
+ * The snapshot's members still in the team as it is `now` whose texts
+ * or settings differ from it. Their roles and teams, and members added
+ * or removed since, are `restore_edit`'s.
  */
 export function members_to_restore(
 	now: FactorySnapshot | undefined,
@@ -146,15 +148,113 @@ export function list_members_to_restore(
 	);
 }
 
+/** A factory as it is now, as a restore reads it. */
+export type FactoryNow = {
+	teams: readonly { id: string; name: string; purpose: string }[];
+	/** Its members now, with the image each runs in (not in snapshots). */
+	members: readonly {
+		agent_id: string;
+		sandbox_image: string | null;
+	}[];
+	snapshot: FactorySnapshot | undefined;
+};
+
+/**
+ * The edit that sets a factory's teams and members back to a snapshot,
+ * for `save_team`. Teams are matched to the factory's by name. A member
+ * still in the factory gets its role and team back, and its texts and
+ * settings when they differ; one added since is removed; one removed
+ * since comes back as a new member with its own new agent, as an agent
+ * that left a factory cannot rejoin it. A version saved before teams
+ * is one team: the factory's first.
+ */
+export function restore_edit(
+	snapshot: FactorySnapshot,
+	now: FactoryNow,
+): TeamsEdit {
+	const teams = snapshot.teams ?? now.teams.slice(0, 1);
+
+	const team_index = (name: string | undefined) =>
+		Math.max(
+			0,
+			teams.findIndex(
+				(team) => team.name.toLowerCase() === name?.toLowerCase(),
+			),
+		);
+
+	const changed = new Set(
+		members_to_restore(now.snapshot, snapshot).map(
+			(member) => member.agent_id,
+		),
+	);
+
+	const fields = (member: Member, sandbox_image: string | null) => ({
+		agent: { name: member.name, instructions: member.instructions },
+		responsibilities: member.responsibilities,
+		model_id: member.model_id,
+		allowed_tools: member.allowed_tools,
+		sandbox_image,
+	});
+
+	return {
+		teams: teams.map((team) => ({
+			id:
+				now.teams.find(
+					(current) =>
+						current.name.toLowerCase() === team.name.toLowerCase(),
+				)?.id ?? null,
+			name: team.name,
+			purpose: team.purpose,
+		})),
+		members: snapshot.members.map((member) => {
+			const current = now.members.find(
+				(each) => each.agent_id === member.agent_id,
+			);
+
+			const team =
+				member.role === 'lead' ? null : team_index(member.team);
+
+			if (!current)
+				return {
+					agent_id: null,
+					role: member.role,
+					team: team ?? 0,
+					...fields(member, null),
+				};
+
+			const kept: TeamsEditMember = {
+				agent_id: member.agent_id,
+				role: member.role,
+				team,
+			};
+
+			if (changed.has(member.agent_id))
+				kept.fields = fields(member, current.sandbox_image);
+
+			return kept;
+		}),
+		removed: now.members.flatMap((member) =>
+			snapshot.members.some(
+				(each) => each.agent_id === member.agent_id,
+			)
+				? []
+				: [member.agent_id],
+		),
+		room: {
+			conversation_prompt: snapshot.conversation_prompt,
+			turn_limit: snapshot.turn_limit,
+			listen: snapshot.listen,
+		},
+	};
+}
+
 /**
  * Sets a factory back to a snapshot in one transaction, and records
- * that as its next version: its name, description and room settings,
- * and each member still in the team (its agent's name and
- * instructions, and its settings). Members are not added or removed,
- * and the teams, and each member's role and team, stay as they are.
- * Refused while the team is being fitted to its brief, and a change
- * to a member is refused while the team is working, as an edit is.
- * Undefined when the factory is gone.
+ * that as its next version: its name and description, and through the
+ * board's writer (`save_team`) its teams, room settings and members, as
+ * `restore_edit` says. Refused while the team is working or being
+ * fitted to its brief, as an edit is. Undefined when the factory is
+ * gone.
  *
  * `by.reason` is the factory's version's reason. `linked_reason` is
  * that of the version each changed member's agent gets: the agent
@@ -182,45 +282,34 @@ export function restore_factory(
 		await guard_factory_team_fit(client, factory_id);
 		await record_baseline(client, tenant_id, entity);
 
-		const now = await read_snapshot(client, entity);
-
-		for (const member of members_to_restore(now, snapshot)) {
-			const before = await lock_agent(client, member.agent_id);
-
-			if (!before) continue;
-			await record_baseline(client, tenant_id, {
-				type: 'agent',
-				id: member.agent_id,
-			});
-			await write_agent(client, member.agent_id, before, member);
-			await write_member_settings(
-				client,
-				{ factory_id, agent_id: member.agent_id },
-				member,
-			);
-		}
+		const [teams, members, now] = await Promise.all([
+			client.query<FactoryNow['teams'][number]>(
+				'SELECT id, name, purpose FROM factory_teams WHERE factory_id = $1 ORDER BY position',
+				[factory_id],
+			),
+			client.query<FactoryNow['members'][number]>(
+				'SELECT agent_id, sandbox_image FROM factory_members WHERE factory_id = $1 AND removed_at IS NULL',
+				[factory_id],
+			),
+			read_snapshot(client, entity),
+		]);
 
 		await client.query(
-			`UPDATE factories SET name = $2, description = $3,
-			        conversation_prompt = $4, turn_limit = $5, listen = $6
-			 WHERE id = $1`,
-			[
-				factory_id,
-				snapshot.name,
-				snapshot.description,
-				snapshot.conversation_prompt,
-				snapshot.turn_limit,
-				snapshot.listen,
-			],
+			'UPDATE factories SET name = $2, description = $3 WHERE id = $1',
+			[factory_id, snapshot.name, snapshot.description],
 		);
 
 		return {
-			version: await record_factory_versions(
+			version: await save_team(
 				client,
 				tenant_id,
 				factory_id,
-				by,
-				{ ...by, reason: linked_reason },
+				restore_edit(snapshot, {
+					teams: teams.rows,
+					members: members.rows,
+					snapshot: now,
+				}),
+				{ by, members_by: { ...by, reason: linked_reason } },
 			),
 			name: snapshot.name,
 		};

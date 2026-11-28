@@ -276,7 +276,8 @@ async function write_members(
  * records the factory's next version: teams created, renamed,
  * reordered or removed (a removed team's rooms become rooms of the
  * leads), members removed, rewritten, given their roles and teams, and
- * created with their own agents, and the room settings. Every member
+ * created with their own agents, and the room settings; returns the
+ * factory's new version number (null when nothing changed). Every member
  * of the factory must be in the edit or removed by it. Refused while
  * the factory is working or being fitted to its brief, except for the
  * change being applied (`applying`).
@@ -288,8 +289,14 @@ export async function save_team(
 	edit: TeamsEdit,
 	{
 		by,
+		members_by = by,
 		applying = null,
-	}: { by?: ChangeAuthor; applying?: string | null },
+	}: {
+		by?: ChangeAuthor;
+		/** Who changed each member's agent, when not `by` (a restore). */
+		members_by?: ChangeAuthor;
+		applying?: string | null;
+	},
 ) {
 	await guard_factory_work(client, factory_id, applying);
 	await check_fit(client, factory_id, edit);
@@ -323,7 +330,13 @@ export async function save_team(
 			],
 		);
 
-	await record_factory_versions(client, tenant_id, factory_id, by);
+	return record_factory_versions(
+		client,
+		tenant_id,
+		factory_id,
+		by,
+		members_by,
+	);
 }
 
 /**

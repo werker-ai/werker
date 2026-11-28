@@ -26,6 +26,7 @@ import {
 	upsert_factory_preset,
 } from '../factory-presets.ts';
 import { save_generated_workflow } from '../generated-workflow.ts';
+import { update_factory_teams } from '../teams/edit.ts';
 import { insert_workflow, replace_workflow } from '../workflows.ts';
 import {
 	get_definition_version,
@@ -658,5 +659,142 @@ integration(
 					snapshot: { name: 'Guides', description: 'Writes guides' },
 				},
 			]);
+		}),
+);
+
+integration(
+	'restoring a factory brings back its teams, roles and members',
+	() =>
+		with_database(async ({ db, owner, tenant, versions }) => {
+			const member = (
+				name: string,
+				role: 'lead' | 'team_lead' | 'member',
+				team?: number,
+			) => ({
+				agent: { name, instructions: `Be ${name}.` },
+				role,
+				team: team ?? 0,
+				responsibilities: name,
+				model_id: 'a/one',
+			});
+
+			const factory_id = await insert_factory(
+				db,
+				tenant,
+				{
+					name: 'Shop',
+					description: 'Builds a shop',
+					teams: [
+						{ name: 'Frontend', purpose: 'The page' },
+						{ name: 'Backend', purpose: 'The API' },
+					],
+					members: [
+						member('Head', 'lead'),
+						member('Fay', 'team_lead', 0),
+						member('Fred', 'member', 0),
+						member('Bea', 'team_lead', 1),
+						member('Bob', 'member', 1),
+					],
+				},
+				ada,
+			);
+
+			const factory = { type: 'factory', id: factory_id } as const;
+
+			const team_of = async () =>
+				(
+					await owner.query<{
+						name: string;
+						role: string;
+						team: string | null;
+					}>(
+						`SELECT a.name, m.role, t.name AS team
+						 FROM factory_members m JOIN agents a ON a.id = m.agent_id
+						 LEFT JOIN factory_teams t ON t.id = m.team_id
+						 WHERE m.factory_id = $1 AND m.removed_at IS NULL ORDER BY a.name`,
+						[factory_id],
+					)
+				).rows;
+
+			const before = await team_of();
+			const v1 = (await versions(factory))[0]!;
+
+			const { rows } = await owner.query<{
+				agent_id: string;
+				name: string;
+			}>(
+				`SELECT m.agent_id, a.name FROM factory_members m
+				 JOIN agents a ON a.id = m.agent_id WHERE m.factory_id = $1`,
+				[factory_id],
+			);
+
+			const id = (name: string) =>
+				rows.find((row) => row.name === name)!.agent_id;
+
+			const { rows: teams } = await owner.query<{
+				id: string;
+				name: string;
+			}>(
+				'SELECT id, name FROM factory_teams WHERE factory_id = $1 ORDER BY position',
+				[factory_id],
+			);
+
+			// One team now: Backend gone, Bob removed, Bea a member, a newcomer added.
+			await update_factory_teams(
+				db,
+				tenant,
+				factory_id,
+				{
+					teams: [
+						{
+							id: teams[0]!.id,
+							name: 'Everyone',
+							purpose: 'All of it',
+						},
+					],
+					members: [
+						{ agent_id: id('Head'), role: 'lead', team: null },
+						{ agent_id: id('Fay'), role: 'member', team: 0 },
+						{ agent_id: id('Fred'), role: 'member', team: 0 },
+						{ agent_id: id('Bea'), role: 'member', team: 0 },
+						{
+							agent_id: null,
+							role: 'member',
+							team: 0,
+							agent: { name: 'Newcomer', instructions: 'Help.' },
+							responsibilities: 'Help',
+							model_id: 'a/one',
+							allowed_tools: [],
+						},
+					],
+					removed: [id('Bob')],
+				},
+				ada,
+			);
+
+			expect(await team_of()).not.toEqual(before);
+
+			// SAFETY: a factory's versions hold factory snapshots.
+			const snapshot = v1.snapshot as FactorySnapshot;
+
+			await restore_factory(
+				db,
+				tenant,
+				factory_id,
+				snapshot,
+				{ ...ada, reason: 'Restored to its version 1' },
+				'Team Shop restored to its version 1',
+			);
+
+			// The teams, roles and members are back; Bob as a new agent.
+			expect(await team_of()).toEqual(before);
+
+			const { rows: bob } = await owner.query<{ agent_id: string }>(
+				`SELECT m.agent_id FROM factory_members m JOIN agents a ON a.id = m.agent_id
+				 WHERE m.factory_id = $1 AND a.name = 'Bob' AND m.removed_at IS NULL`,
+				[factory_id],
+			);
+
+			expect(bob[0]?.agent_id).not.toBe(id('Bob'));
 		}),
 );
