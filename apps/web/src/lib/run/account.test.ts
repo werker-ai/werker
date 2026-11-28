@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { intervention_count, run_account } from './account.ts';
+import { run_account } from './account.ts';
 
 test('a run’s account is its steps’ accounts in order, each line once', () => {
 	expect(
@@ -30,10 +30,4 @@ test('a run’s account is its steps’ accounts in order, each line once', () =
 test('a run whose steps gave no account has none', () => {
 	expect(run_account([{ account: null }])).toBeNull();
 	expect(run_account([])).toBeNull();
-});
-
-test('interventions are answers, stops and reruns added up', () => {
-	expect(
-		intervention_count({ answers: 2, stops: 1, reruns: 1 }),
-	).toBe(4);
 });

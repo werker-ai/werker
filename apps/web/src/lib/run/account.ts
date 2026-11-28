@@ -1,4 +1,4 @@
-import type { RunInterventions, StepAccount } from '@werkerai/domain';
+import type { StepAccount } from '@werkerai/domain';
 
 /** The parts of an account, in the order they are shown. */
 export const account_parts = [
@@ -36,7 +36,3 @@ export const intervention_parts = [
 	'stops',
 	'reruns',
 ] as const;
-
-/** How many times a person stepped in on a run. */
-export const intervention_count = (interventions: RunInterventions) =>
-	interventions.answers + interventions.stops + interventions.reruns;
