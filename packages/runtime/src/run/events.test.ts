@@ -1,7 +1,7 @@
 import type { EntryRecord } from '@earendil-works/pi-durable';
 import { insert_run_event, type Db } from '@werkerai/db';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { answer_of, recorder, text_of } from './events.ts';
+import { activity_of, answer_of, recorder } from './events.ts';
 
 vi.mock('@werkerai/db', () => ({ insert_run_event: vi.fn() }));
 
@@ -62,10 +62,12 @@ test('an answer keeps its line breaks and leaves tool calls out', () => {
 	);
 });
 
-test('an activity line has text and tool calls on one line', () => {
-	expect(text_of(mixed)).toBe(
-		'# Report Two pages changed. tool codemode({"code":"return 1"}) Done.',
-	);
+test('activity keeps each text’s line breaks and gives each tool call its own one-line event', () => {
+	expect(activity_of(mixed)).toEqual([
+		'# Report\n\nTwo  pages changed.',
+		'tool codemode({"code":"return 1"})',
+		'Done.',
+	]);
 });
 
 test('a message whose content is a string is its text', () => {
@@ -76,7 +78,7 @@ test('a message whose content is a string is its text', () => {
 	});
 
 	expect(answer_of(plain)).toBe('Count the\nfiles.');
-	expect(text_of(plain)).toBe('Count the files.');
+	expect(activity_of(plain)).toEqual(['Count the\nfiles.']);
 });
 
 test('an entry with no messages has no text', () => {
@@ -87,7 +89,7 @@ test('an entry with no messages has no text', () => {
 	};
 
 	expect(answer_of(empty)).toBe('');
-	expect(text_of(empty)).toBe('');
+	expect(activity_of(empty)).toEqual([]);
 });
 
 // SAFETY: the recorder only hands the database on to insert_run_event,

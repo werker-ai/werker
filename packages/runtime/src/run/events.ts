@@ -25,13 +25,18 @@ export function answer_of(entry: EntryRecord): string {
 		.trim();
 }
 
-/** One line for the activity log: text and tool calls, whitespace folded. */
-export function text_of(entry: EntryRecord): string {
+/**
+ * An entry's events for the activity log, in order: each text as
+ * written, keeping its line breaks (an agent writes markdown), and each
+ * tool call on its own as `tool name(arguments)`, which the run page
+ * shows as a tool call.
+ */
+export function activity_of(entry: EntryRecord): string[] {
 	return (entry.model ?? [])
 		.flatMap((message) =>
 			Array.isArray(message.content)
 				? message.content.flatMap((part) => {
-						if (part.type === 'text') return [part.text];
+						if (part.type === 'text') return [part.text.trim()];
 
 						if (part.type === 'toolCall')
 							return [
@@ -40,11 +45,9 @@ export function text_of(entry: EntryRecord): string {
 
 						return [];
 					})
-				: [message.content],
+				: [message.content.trim()],
 		)
-		.join(' ')
-		.replace(/\s+/g, ' ')
-		.trim();
+		.filter((text) => text !== '');
 }
 
 /**

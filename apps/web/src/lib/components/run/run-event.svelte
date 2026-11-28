@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import {
 		codemode_parts,
@@ -98,11 +99,9 @@
 		tool_parts,
 	)}
 {:else if event.kind === 'pi.assistant'}
-	<p
-		class="text-sm leading-relaxed wrap-break-word whitespace-pre-wrap"
-	>
-		{event.text}
-	</p>
+	<!-- An agent writes markdown. Runs before 2026-11-28 stored it on
+	     one line, so their lists and code blocks show run together. -->
+	<Markdown text={event.text} />
 {:else if event.kind === 'pi.tool-result'}
 	{@render expandable(
 		TerminalIcon,

@@ -246,11 +246,19 @@ block. The step prompt (`finishing` in
 `packages/runtime/src/workflow/step-brief.ts`) tells agents to show a
 kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
 they wrote ([generation check](generation-check.md)). Markdown is
-parsed whole, not as it streams. Links only open web and mail
-addresses, and images are shown as links, so model output cannot load
-URLs by itself. Files are served from `/runs/<id>/files/<file_id>` as
-untrusted: HTML as plain text, no type sniffing, and a sandboxing
-content security policy.
+parsed whole, not as it streams. mdsvex's parser now also parses PFM
+(Penguin-Flavoured Markdown, mdsvex's own dialect) as a stream, which
+could show an agent's answer as it is written: mdsvex's release notes
+describe a paragraph line showing as it arrives in a stream (#1306)
+and a list item held back until its list closes (#1314), and PR #1299
+benchmarks a document streamed into a page a chunk at a time, as a
+chat does with a model's answer (all read 2026-11-28 on
+github.com/pngwn/MDsveX). Not checked: which `@mdsvex/parse` version
+added streaming (Werker pins 1.0.0) and its streaming API. Links only
+open web and mail addresses, and images are shown as links, so model
+output cannot load URLs by itself. Files are served from
+`/runs/<id>/files/<file_id>` as untrusted: HTML as plain text, no type
+sniffing, and a sandboxing content security policy.
 
 ## Harness
 

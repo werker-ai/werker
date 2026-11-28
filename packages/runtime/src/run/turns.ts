@@ -4,7 +4,7 @@ import type {
 	EntryRecord,
 } from '@earendil-works/pi-durable';
 import type { RunClaim } from './claim.ts';
-import { text_of } from './events.ts';
+import { activity_of } from './events.ts';
 import type { RunEnding } from './finish.ts';
 import type { RunScope } from './scope.ts';
 import { settle_plain, settle_workflow } from './settle.ts';
@@ -21,9 +21,9 @@ async function watch_entries(scope: RunScope, root: Conversation) {
 		for (const entry of entries) {
 			if (seen.has(entry.id)) continue;
 			seen.add(entry.id);
-			const text = text_of(entry);
 
-			if (text) scope.events.record(entry.kind, text);
+			for (const text of activity_of(entry))
+				scope.events.record(entry.kind, text);
 		}
 	};
 
