@@ -22,9 +22,12 @@ follows the room behaviour in the video listed under
   the message too, as a listening turn (`factory_turns.listening`).
   They are told to stay quiet unless it is squarely theirs and nobody
   addressed covers it. A quiet member reports `(quiet)`, which is
-  never posted. Each read is a model call; a factory can switch
-  reading along off (`factories.listen`). It applies to the user's
-  messages and to what members ask, not to replies.
+  never posted; a short report that names it, such as "Exactly
+  (quiet)", counts too (`is_quiet` in
+  `packages/db/src/rooms/quiet.ts`). Each read is a model call; a
+  factory can switch reading along off (`factories.listen`). It
+  applies to the user's messages and to what members ask, not to
+  replies.
 - **Turns.** A turn is one run answering one message
   (`factory_turns`). Its final report is posted to the room as the
   member's message. The private transcript is not.
@@ -318,10 +321,6 @@ them.
 
 ## Not built
 
-- A listening member's "quiet" reply that does not open with the
-  marker (for example "Exactly (quiet)") is posted and shows as a
-  reply to the person (`is_quiet` in
-  `packages/db/src/factory-rooms.ts`).
 - Members do not read each other's replies as they arrive, only the
   user's messages and what members ask. In the video they read every
   message.

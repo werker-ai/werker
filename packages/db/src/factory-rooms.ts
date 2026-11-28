@@ -1,8 +1,6 @@
-import {
-	factory_default_turn_limit,
-	factory_quiet_reply,
-} from '@werkerai/domain';
+import { factory_default_turn_limit } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
+import { is_quiet, listening_prompt } from './rooms/quiet.ts';
 import type { AskTarget } from './rooms/turn-room.ts';
 
 export {
@@ -155,12 +153,6 @@ async function queue_turn(
 
 	return run_id;
 }
-
-const listening_prompt = `The latest message in the room is addressed to other members, not to you. You are only reading it, so that you know what is going on. Do not answer it, and do not answer any earlier message again. To stay quiet, call finish_step with status done and a summary of exactly ${factory_quiet_reply} and no other words. The one exception: reply if the message is about something that is squarely your responsibility and none of the members it addresses can cover it.`;
-
-// Models pad the marker ("quiet: nothing to add"), so anything that
-// opens with it counts as staying quiet.
-const is_quiet = (report: string) => /^\W*quiet\b/i.test(report);
 
 /**
  * Gives the members already in a room who a message does not address a
