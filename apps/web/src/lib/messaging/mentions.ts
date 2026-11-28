@@ -1,19 +1,9 @@
+import { schedule_copy } from './schedule.ts';
+
 /**
  * The `@` and `/` menus of the composers: `/new`, and a factory's
  * conversations.
  */
-
-const two = (value: number) => String(value).padStart(2, '0');
-
-const weekdays = [
-	'Sunday',
-	'Monday',
-	'Tuesday',
-	'Wednesday',
-	'Thursday',
-	'Friday',
-	'Saturday',
-] as const;
 
 const made = {
 	agent: 'an agent',
@@ -55,20 +45,12 @@ export const picks_copy = {
 		project: (name: string) => `Work in ${name}`,
 		kind: (kind: keyof typeof made) => `Make ${made[kind]}`,
 		now: 'Start now, no questions',
-		schedule: (schedule: {
-			every: 'hour' | 'day' | 'week';
-			minute: number;
-			hour: number;
-			weekday: number;
-		}) => {
-			if (schedule.every === 'hour')
-				return `Every hour at ${two(schedule.minute)} past`;
+		schedule: (
+			schedule: Parameters<typeof schedule_copy.repeats>[0],
+		) => {
+			const words = schedule_copy.repeats(schedule);
 
-			const time = `${two(schedule.hour)}:${two(schedule.minute)}`;
-
-			return schedule.every === 'day'
-				? `Every day at ${time}`
-				: `Every ${weekdays[schedule.weekday] ?? weekdays[1]} at ${time}`;
+			return `${words[0]?.toUpperCase()}${words.slice(1)}`;
 		},
 	},
 	remove: (label: string) => `Remove: ${label}`,

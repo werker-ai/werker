@@ -5,7 +5,7 @@ import type {
 	PickedItem,
 	PickedSchedule,
 } from '@werkerai/domain';
-import { mention_handle } from '@werkerai/rules';
+import { mention_handle, schedule_problems } from '@werkerai/rules';
 
 /**
  * What the `/new` composer's `@` and `/` menus offer, and what the
@@ -321,10 +321,15 @@ export function field_schedule(
 	if (every !== 'hour' && every !== 'day' && every !== 'week')
 		return undefined;
 
-	return {
+	const schedule = {
 		every,
 		hour: Number(hour),
 		minute: Number(minute),
 		weekday: Number(weekday),
-	};
+	} as const;
+
+	// The rules' ranges: the pattern alone lets hour 99 through.
+	return schedule_problems({ ...schedule, time_zone: 'UTC' }).length
+		? undefined
+		: schedule;
 }

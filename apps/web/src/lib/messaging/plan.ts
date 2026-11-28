@@ -6,8 +6,6 @@ import type {
 
 import { schedule_copy } from './schedule.ts';
 
-const two_digits = (value: number) => String(value).padStart(2, '0');
-
 const ability_labels = {
 	code: 'Code',
 	ask_user: 'Asking you',
@@ -39,17 +37,8 @@ const sandbox_admin =
 /** What a generated plan asked of the platform, on the run it made. */
 export const plan_copy = {
 	title: 'Plan',
-	schedule: (schedule: PlanSchedule) => {
-		const time = `${two_digits(schedule.hour)}:${two_digits(schedule.minute)}`;
-
-		if (schedule.every === 'hour')
-			return `Runs every hour at ${two_digits(schedule.minute)} minutes past.`;
-
-		if (schedule.every === 'day')
-			return `Runs every day at ${time} (${schedule.time_zone}).`;
-
-		return `Runs every ${schedule_copy.weekdays[schedule.weekday] ?? 'week'} at ${time} (${schedule.time_zone}).`;
-	},
+	schedule: (schedule: PlanSchedule) =>
+		`Runs ${schedule_copy.repeats(schedule)}${schedule.every === 'hour' ? '' : ` (${schedule.time_zone})`}.`,
 	schedule_on: 'The schedule is on.',
 	schedule_off:
 		'The schedule is saved but off, because something it needs is not ready.',

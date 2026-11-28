@@ -191,6 +191,9 @@ test('a schedule goes through the form as one field and comes back', () => {
 		weekday: 5,
 	});
 	expect(field_schedule('month:1:1:1')).toBeUndefined();
+	expect(field_schedule('day:99:0:1')).toBeUndefined();
+	expect(field_schedule('week:9:61:1')).toBeUndefined();
+	expect(field_schedule('week:9:0:9')).toBeUndefined();
 	expect(field_schedule(undefined)).toBeUndefined();
 });
 

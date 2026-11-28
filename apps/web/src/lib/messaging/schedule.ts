@@ -1,3 +1,15 @@
+const weekdays = [
+	'Sunday',
+	'Monday',
+	'Tuesday',
+	'Wednesday',
+	'Thursday',
+	'Friday',
+	'Saturday',
+] as const;
+
+const two = (value: number) => String(value).padStart(2, '0');
+
 export const schedule_copy = {
 	title: 'Schedule',
 	description:
@@ -5,15 +17,23 @@ export const schedule_copy = {
 	every: 'Runs every',
 	every_label: { hour: 'Hour', day: 'Day', week: 'Week' },
 	weekday: 'On',
-	weekdays: [
-		'Sunday',
-		'Monday',
-		'Tuesday',
-		'Wednesday',
-		'Thursday',
-		'Friday',
-		'Saturday',
-	],
+	weekdays,
+	/** When a schedule repeats, in words: "every Monday at 09:00". */
+	repeats: (schedule: {
+		every: 'hour' | 'day' | 'week';
+		minute: number;
+		hour: number;
+		weekday: number;
+	}) => {
+		if (schedule.every === 'hour')
+			return `every hour at ${two(schedule.minute)} minutes past`;
+
+		const time = `${two(schedule.hour)}:${two(schedule.minute)}`;
+
+		return schedule.every === 'day'
+			? `every day at ${time}`
+			: `every ${weekdays[schedule.weekday] ?? 'week'} at ${time}`;
+	},
 	time: 'At',
 	minute: 'Minutes past',
 	model: 'Model',
