@@ -62,14 +62,14 @@ function capability_tools(
 export async function bind_tools(
 	scope: RunScope,
 	connections: RunConnections,
-	{ sandbox, gateway_keys }: RunSandbox,
+	{ sandbox, git }: RunSandbox,
 ) {
 	const bound = await capability_tools(scope, connections);
 
 	const service_bound = service_tools(
 		connections.services,
 		connections.permits,
-		!!sandbox && gateway_keys,
+		sandbox ? git : null,
 		connections.load_services,
 		(call) => audit(scope, service_called(call, scope.run_id)),
 	);

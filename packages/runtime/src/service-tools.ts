@@ -16,6 +16,12 @@ import { adapter_tools } from '@werkerai/rules';
 import * as v from 'valibot';
 import { define_tool } from './tool.ts';
 
+/**
+ * How a run's sandbox reaches GitHub with Git: through the gateway,
+ * or with the provider's own proxy adding the run's GitHub App token.
+ */
+export type GitRoute = 'gateway' | 'provider';
+
 /** A service's reply carries its HTTP status. */
 const with_status = v.looseObject({ status: v.number() });
 
@@ -215,13 +221,49 @@ const call_mcp_tool = (load: Load, on_call: OnCall) =>
 	});
 
 /**
- * The gateway path and Git commands for one of a connection's
- * repositories. Throws when the name is not owner/repo, or the
- * connection is limited to other repositories.
+ * Git commands for a sandbox whose provider adds the GitHub token:
+ * plain GitHub URLs, and nothing secret in the sandbox. Only a GitHub
+ * App connection is granted, and only when it is the tenant's one.
+ */
+function provider_git_instructions(
+	connection: RuntimeConnection,
+	connections: readonly RuntimeConnection[],
+	repository: string,
+) {
+	if (!connection.config.app)
+		throw new Error(
+			'In this sandbox, Git works only through a GitHub App connection.',
+		);
+
+	const apps = connections.filter(
+		(each) => each.adapter === 'github' && each.config.app,
+	);
+
+	if (apps.length > 1)
+		throw new Error(
+			'The tenant has more than one GitHub App connection, and this sandbox can hold one GitHub token, so Git is off until there is one.',
+		);
+
+	const url = `https://github.com/${repository}.git`;
+
+	return {
+		clone: `git clone ${url}`,
+		fetch: 'git -C <working-directory> fetch origin',
+		push: 'git -C <working-directory> push origin HEAD',
+		note: 'Run in the sandbox. Replace <working-directory> with the clone directory. The sandbox provider adds the GitHub token; do not set credentials, and do not print GH_TOKEN, which holds only a placeholder. If Git reports a certificate error, the provider’s proxy certificate is not trusted: set GIT_SSL_CAINFO to it (Docker Cloud Sandboxes: /etc/ssl/certs/credentials-proxy-ca.crt).',
+	};
+}
+
+/**
+ * The Git commands for one of a connection's repositories, by the
+ * sandbox's route to GitHub. Throws when the name is not owner/repo,
+ * or the connection is limited to other repositories.
  */
 function git_instructions(
 	connection: RuntimeConnection,
+	connections: readonly RuntimeConnection[],
 	repository: string,
+	route: GitRoute,
 ) {
 	if (
 		!/^[a-z\d-]+\/[a-z\d_.-]+$/i.test(repository) ||
@@ -239,6 +281,14 @@ function git_instructions(
 		throw new Error(
 			'This repository is not selected for the connection.',
 		);
+
+	if (route === 'provider')
+		return provider_git_instructions(
+			connection,
+			connections,
+			repository,
+		);
+
 	const path = `/v1/git/${connection.id}/${repository}.git`;
 
 	const command =
@@ -253,22 +303,35 @@ function git_instructions(
 	};
 }
 
-const git_tool = (load: Load) =>
+const git_descriptions = {
+	gateway:
+		'Get a Git smart HTTP gateway URL and shell commands for cloning, fetching and pushing a selected GitHub repository. Run the commands with tools.shell. Only the short-lived run grant is in the sandbox; the GitHub token remains in the gateway. Use the authenticated Git command prefix for every fetch/push too.',
+	provider:
+		'Get shell commands for cloning, fetching and pushing a selected GitHub repository. Run them with tools.shell. The sandbox provider adds the GitHub token on the way out; the sandbox never holds it.',
+} satisfies Record<GitRoute, string>;
+
+const git_tool = (load: Load, route: GitRoute) =>
 	define_tool({
 		name: 'github_git',
-		description:
-			'Get a Git smart HTTP gateway URL and shell commands for cloning, fetching and pushing a selected GitHub repository. Run the commands with tools.shell. Only the short-lived run grant is in the sandbox; the GitHub token remains in the gateway. Use the authenticated Git command prefix for every fetch/push too.',
+		description: git_descriptions[route],
 		parameters: obj({ connection_id: str(), repository: str() }),
 		structuredOutputSchema: unknown(),
 		callers: ['tools'],
 		replay: 'safe',
-		execute: async (args) =>
-			output(
+		execute: async (args) => {
+			const connections = await load();
+
+			return output(
 				git_instructions(
-					await find(load, args.connection_id, ['github']),
+					await find(async () => connections, args.connection_id, [
+						'github',
+					]),
+					connections,
 					args.repository,
+					route,
 				),
-			),
+			);
+		},
 	});
 
 /**
@@ -279,12 +342,13 @@ const git_tool = (load: Load) =>
 export function service_tools(
 	connections: readonly RuntimeConnection[],
 	permits: (name: string) => boolean,
-	git_available: boolean,
+	/** How the sandbox reaches GitHub with Git; null: no Git. */
+	git: GitRoute | null,
 	load: Load = async () => connections,
 	on_call?: (call: ServiceCall) => void,
 ) {
 	// Which of them a run gets is the registry's answer for its
-	// connections' adapters; Git also needs the sandbox's gateway.
+	// connections' adapters; Git also needs a route from the sandbox.
 	const given = new Set<string>(
 		connections.flatMap((connection) =>
 			adapter_tools(connection.adapter),
@@ -296,11 +360,11 @@ export function service_tools(
 		request_tool(load, on_call),
 		list_mcp_tool(load),
 		call_mcp_tool(load, on_call),
-		git_tool(load),
+		git_tool(load, git ?? 'gateway'),
 	].filter(
 		(tool) =>
 			given.has(tool.name) &&
-			(tool.name !== 'github_git' || git_available) &&
+			(tool.name !== 'github_git' || git !== null) &&
 			permits(tool.name),
 	);
 }

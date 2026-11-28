@@ -95,6 +95,13 @@ Platform
   inside a run's sandbox.
 - OAuth connections and a hosted app catalogue
   ([integrations](integrations.md)).
+- Connections owned by a user or a factory. Every connection belongs
+  to the tenant, so every member's runs can use it
+  ([tenancy and access](tenancy-and-access.md)). Two users in one
+  tenant who each connect their own GitHub App would each reach the
+  other's repositories. Today a user who needs their own repositories
+  kept apart needs their own tenant. Open: owner per user, per
+  factory, or both.
 - Telemetry beyond the audit log: factory conversations, idempotency
   keys for external actions, trace retention
   ([observability](observability.md)).

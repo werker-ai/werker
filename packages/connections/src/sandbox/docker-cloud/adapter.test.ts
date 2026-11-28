@@ -2,12 +2,12 @@ import { docker_cloud_size, type JsonValue } from '@werkerai/domain';
 import { spawnSync } from 'node:child_process';
 import * as v from 'valibot';
 import { afterEach, expect, test, vi } from 'vitest';
+import { check_file_script } from '../files.ts';
+import type { SandboxChange, SandboxSettings } from '../types.ts';
 import {
 	docker_cloud_adapter,
 	type DockerCloudRequest,
 } from './adapter.ts';
-import { check_file_script } from '../files.ts';
-import type { SandboxChange, SandboxSettings } from '../types.ts';
 
 const settings: SandboxSettings = {
 	image: 'node:22-alpine',
@@ -46,8 +46,18 @@ const create_schema = v.object({
 				timeout: v.string(),
 				onTimeout: v.string(),
 			}),
+			storedSecrets: v.optional(
+				v.object({ secrets: v.array(v.string()) }),
+			),
 		}),
 	),
+});
+
+/** A GitHub secret as the adapter writes it. */
+const secret_schema = v.object({
+	displayName: v.optional(v.string()),
+	serviceType: v.literal('github'),
+	token: v.object({ value: v.string() }),
 });
 
 const sign_in_schema = v.object({ secret: v.string() });
@@ -97,6 +107,70 @@ function fake_docker(account_allows: string[] = ['**']) {
 	const state = { hold: false };
 	let sign_ins = 0;
 	let next = 1;
+
+	/** GitHub secrets by name: the token each holds, and its version. */
+	const secrets = new Map<
+		string,
+		{ display_name: string; token: string; etag: string }
+	>();
+
+	/** Docker's secrets API, as the adapter uses it. */
+	const secret = (
+		path: string,
+		method: string,
+		url: URL,
+		body: string,
+		headers: Record<string, string>,
+	) => {
+		if (path === '/v1/secrets' && method === 'GET') {
+			const filter = url.searchParams.get('filter');
+
+			return json(200, {
+				secrets: [...secrets].flatMap(([name, one]) =>
+					filter === `display_name=${one.display_name}`
+						? [{ name, etag: one.etag }]
+						: [],
+				),
+			});
+		}
+
+		if (path === '/v1/secrets' && method === 'POST') {
+			const made = v.parse(secret_schema, JSON.parse(body));
+			const name = `secrets/sec_${next++}`;
+
+			secrets.set(name, {
+				display_name: made.displayName ?? '',
+				token: made.token.value,
+				etag: '"1"',
+			});
+
+			return json(201, { name, etag: '"1"' });
+		}
+
+		const one = secrets.get(path.slice('/v1/'.length));
+
+		if (!one) return json(404, { message: 'Secret not found' });
+
+		if (method === 'GET')
+			return json(200, { name: path.slice(4), etag: one.etag });
+
+		if (method === 'PUT') {
+			if (headers['if-match'] !== one.etag)
+				return json(412, { message: 'etag mismatch' });
+
+			one.token = v.parse(
+				secret_schema,
+				JSON.parse(body),
+			).token.value;
+			one.etag = `"${Number(one.etag.slice(1, -1)) + 1}"`;
+
+			return json(200, { name: path.slice(4), etag: one.etag });
+		}
+
+		secrets.delete(path.slice('/v1/'.length));
+
+		return json(200, {});
+	};
 
 	const by_path = (path: string) =>
 		[...stored.values()].find((one) =>
@@ -253,6 +327,9 @@ function fake_docker(account_allows: string[] = ['**']) {
 
 		if (path === '/v1/sandboxes') return create(body);
 
+		if (path.startsWith('/v1/secrets'))
+			return secret(path, method, url, body, headers);
+
 		const one = by_path(path);
 
 		if (!one)
@@ -292,6 +369,7 @@ function fake_docker(account_allows: string[] = ['**']) {
 	return {
 		request,
 		stored,
+		secrets,
 		calls,
 		commands,
 		files,

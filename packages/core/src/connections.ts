@@ -280,6 +280,8 @@ export async function list_tenant_tools(
 					network: settings.sandbox_network,
 					key_references:
 						sandbox_adapters[settings.sandbox_adapter].key_references,
+					provider_git:
+						sandbox_adapters[settings.sandbox_adapter].provider_git,
 				}
 			: null,
 	};

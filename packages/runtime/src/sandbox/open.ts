@@ -12,6 +12,10 @@ import { audit, sandbox_changed } from '../run/audit.ts';
 import type { RunConnections } from '../run/connections.ts';
 import type { RunModel } from '../run/load.ts';
 import type { RunScope } from '../run/scope.ts';
+import type {
+	GitRoute,
+	RuntimeConnection,
+} from '../service-tools.ts';
 import { deferred_sandbox } from './deferred.ts';
 import { sandbox_grant } from './grant.ts';
 import type { SandboxTarget } from './host.ts';
@@ -23,6 +27,11 @@ export type RunSandbox = {
 	/** Whether the sandbox reaches the gateway, which holds its keys. */
 	gateway_keys: boolean;
 	/**
+	 * How the sandbox reaches GitHub with Git: through the gateway, or
+	 * with the provider adding the run's GitHub App token. Null: no Git.
+	 */
+	git: GitRoute | null;
+	/**
 	 * Replaces the sandbox's Git grants with ones for the tenant's
 	 * GitHub connections as they are now, expiring 30 seconds later.
 	 * Does nothing when the run was granted no Git access.
@@ -33,6 +42,7 @@ export type RunSandbox = {
 export const no_sandbox: RunSandbox = {
 	sandbox: null,
 	gateway_keys: false,
+	git: null,
 	refresh_git_grants: async () => {},
 };
 
@@ -85,6 +95,35 @@ function first_grant(
 }
 
 /**
+ * The connections whose Git a provider-Git sandbox is granted: the
+ * tenant's GitHub App connection, never a personal token, which would
+ * otherwise be stored at the provider. None when there is more than
+ * one: a sandbox holds one GitHub token, and `github_git` then says
+ * so rather than guess.
+ */
+export function provider_git_connections(
+	services: readonly RuntimeConnection[],
+): RuntimeConnection[] {
+	const apps = services.filter(
+		(connection) =>
+			connection.adapter === 'github' && connection.config.app,
+	);
+
+	return apps.length === 1 ? apps : [];
+}
+
+/** The tenant's connections a sandbox's Git grant is made from. */
+const git_connections = (
+	route: GitRoute,
+	services: readonly RuntimeConnection[],
+) =>
+	route === 'provider'
+		? provider_git_connections(services)
+		: services.filter(
+				(connection) => connection.adapter === 'github',
+			);
+
+/**
  * `RunSandbox.refresh_git_grants` for a sandbox granted Git access.
  * The keys of `initial` that are not Git grants are kept as they are.
  * One refresh at a time; none once the run is cancelled.
@@ -94,6 +133,7 @@ function git_grant_refresh(
 	sandbox: Sandbox,
 	initial: SandboxGrant,
 	load_services: RunConnections['load_services'],
+	route: GitRoute,
 ) {
 	const { context, master_key, tenant_id, run_id } = scope;
 
@@ -120,9 +160,7 @@ function git_grant_refresh(
 				tenant_id,
 				run_id,
 				[],
-				current.filter(
-					(connection) => connection.adapter === 'github',
-				),
+				git_connections(route, current),
 				expires_at,
 			);
 
@@ -145,6 +183,50 @@ export type SandboxImageSource =
 	| { known: string }
 	| { read: () => Promise<string> };
 
+/** How a run's sandbox reaches keys and Git, and its first grant. */
+type RunAccess = Pick<RunSandbox, 'gateway_keys' | 'git'> & {
+	grant: SandboxGrant | null;
+};
+
+/**
+ * What a run's sandbox may use: with the gateway, the model's and
+ * bound connections' keys and Git; on a sandbox whose provider adds
+ * the GitHub token, Git and no other key; otherwise nothing.
+ */
+function run_access(
+	scope: RunScope,
+	target: SandboxTarget,
+	network: InstanceSettingsView['sandbox_network'],
+	model: RunModel,
+	connections: RunConnections,
+): RunAccess {
+	if (network === 'gateway' && target.adapter.key_references)
+		return {
+			gateway_keys: true,
+			git: 'gateway',
+			grant: first_grant(scope, model, connections),
+		};
+
+	if (
+		target.adapter.provider_git &&
+		network !== 'none' &&
+		connections.permits('github_git')
+	)
+		return {
+			gateway_keys: false,
+			git: 'provider',
+			grant: sandbox_grant(
+				scope.master_key,
+				scope.tenant_id,
+				scope.run_id,
+				[],
+				provider_git_connections(connections.services),
+			),
+		};
+
+	return { gateway_keys: false, git: null, grant: null };
+}
+
 /**
  * shell@1: this run's own sandbox on the instance's sandbox host
  * (Admin → Sandboxes), created on its first command from `image`.
@@ -162,12 +244,13 @@ export function open_sandbox(
 	const { run_id, tenant_id } = scope;
 	const network = settings.sandbox_network;
 
-	const gateway_keys =
-		network === 'gateway' && target.adapter.key_references;
-
-	const grant = gateway_keys
-		? first_grant(scope, model, connections)
-		: null;
+	const { gateway_keys, git, grant } = run_access(
+		scope,
+		target,
+		network,
+		model,
+		connections,
+	);
 
 	const open = (from: string) => {
 		const limits = {
@@ -231,13 +314,15 @@ export function open_sandbox(
 	return {
 		sandbox,
 		gateway_keys,
+		git,
 		refresh_git_grants:
-			grant && connections.permits('github_git')
+			grant && git && connections.permits('github_git')
 				? git_grant_refresh(
 						scope,
 						sandbox,
 						grant,
 						connections.load_services,
+						git,
 					)
 				: no_sandbox.refresh_git_grants,
 	};

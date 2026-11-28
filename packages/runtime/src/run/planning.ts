@@ -12,7 +12,10 @@ import {
 	run_tools,
 	type OfferedImage,
 } from '@werkerai/rules';
-import { sandbox_keys } from '../sandbox/host.ts';
+import {
+	sandbox_keys,
+	sandbox_provider_git,
+} from '../sandbox/host.ts';
 import type { RuntimeConnection } from '../service-tools.ts';
 import type { Planning } from '../workflow.ts';
 
@@ -125,6 +128,7 @@ export function run_planning(
 				? {
 						network: sandbox.sandbox_network,
 						key_references: sandbox_keys(sandbox),
+						provider_git: sandbox_provider_git(sandbox),
 						allowed_hosts: sandbox.sandbox_allowed_hosts,
 					}
 				: null,

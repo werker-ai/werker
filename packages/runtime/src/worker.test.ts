@@ -16,6 +16,7 @@ import { start_worker } from './worker.ts';
 
 const adapter = vi.hoisted(() => ({
 	key_references: true,
+	provider_git: false,
 	previews: false,
 	open: vi.fn<SandboxAdapter['open']>(),
 	list: vi.fn<SandboxAdapter['list']>(),

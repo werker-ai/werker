@@ -111,6 +111,7 @@ async function no_preview(): Promise<string> {
  */
 export const docker_gvisor: SandboxAdapter = {
 	key_references: true,
+	provider_git: false,
 	// A container here has no network, or only the gateway's. Opening
 	// one of its ports would mean publishing it on the operator's
 	// Docker host, at an address Werker does not know and without a

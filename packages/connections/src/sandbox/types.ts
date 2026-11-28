@@ -93,6 +93,13 @@ export type SandboxAdapter = {
 	 */
 	readonly key_references: boolean;
 	/**
+	 * Whether the provider's own proxy adds a GitHub App installation
+	 * token, from the grant's Git connection, to the sandbox's requests
+	 * to GitHub, so Git works with no gateway and no token in the
+	 * sandbox. A sandbox that sets this gets no other keys.
+	 */
+	readonly provider_git: boolean;
+	/**
 	 * Whether a sandbox's port can be opened from outside at an address
 	 * of the provider's own (`Sandbox.preview`).
 	 */

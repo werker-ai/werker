@@ -23,6 +23,12 @@ export type ToolFacts = {
 		 * (Daytona): no provider calls or Git from the sandbox.
 		 */
 		readonly key_references?: boolean;
+		/**
+		 * True when the provider's own proxy adds the run's GitHub App
+		 * token to the sandbox's requests to GitHub (Docker Cloud
+		 * Sandboxes): Git with no gateway.
+		 */
+		readonly provider_git?: boolean;
 	} | null;
 };
 
@@ -53,8 +59,9 @@ export function tool_label(name: ToolName) {
 /**
  * The tools a tenant's setup adds to a run outside a factory, in the
  * registry's order: a bound classifier, the sandbox's shell, and the
- * tools of each connected service. Git needs the sandbox and its
- * gateway as well as a GitHub connection.
+ * tools of each connected service. Git needs a GitHub connection and
+ * a sandbox with the gateway, or with a network whose provider adds
+ * the GitHub token itself.
  */
 export function configured_tools(facts: ToolFacts): ToolName[] {
 	const from_services = new Set(
@@ -65,11 +72,15 @@ export function configured_tools(facts: ToolFacts): ToolName[] {
 		facts.sandbox?.network === 'gateway' &&
 		facts.sandbox.key_references !== false;
 
+	const provider_git =
+		facts.sandbox?.provider_git === true &&
+		facts.sandbox.network !== 'none';
+
 	const given = (name: ToolName) => {
 		if (name === 'shell') return facts.sandbox !== null;
 
 		if (name === 'github_git')
-			return gateway && from_services.has(name);
+			return (gateway || provider_git) && from_services.has(name);
 
 		if (versions.has(name)) return facts.bound.includes(name);
 

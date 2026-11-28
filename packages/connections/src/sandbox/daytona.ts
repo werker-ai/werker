@@ -441,6 +441,7 @@ export function daytona_adapter(
 
 	return {
 		key_references: false,
+		provider_git: false,
 		previews: true,
 
 		open: (input) => open_sandbox(client_for, input),

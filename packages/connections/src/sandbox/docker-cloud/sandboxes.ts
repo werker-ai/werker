@@ -40,6 +40,8 @@ type Run = {
 	tenant_id: string;
 	settings: SandboxSettings;
 	on_change?: (change: SandboxChange) => void;
+	/** The run's GitHub secret, attached when the sandbox is created. */
+	git_access?: string | undefined;
 };
 
 /** A sandbox and the version Docker wants named to change it. */
@@ -181,6 +183,8 @@ async function create(call: Request, run: Run) {
 	const size = docker_cloud_size(settings);
 	const policy = network(settings);
 
+	const timeout = `${session_seconds}s`;
+
 	const reply = await call('POST', '/v1/sandboxes', {
 		body: {
 			displayName: sandbox_name(run_id),
@@ -195,12 +199,14 @@ async function create(call: Request, run: Run) {
 				[tenant_label]: tenant_id,
 			},
 			networkPolicies: policy ? [policy] : [],
-			features: {
-				timeouts: {
-					timeout: `${session_seconds}s`,
-					onTimeout: 'stop',
-				},
-			},
+			// Docker attaches stored secrets only when it creates the
+			// sandbox; a new value still reaches it afterwards.
+			features: run.git_access
+				? {
+						timeouts: { timeout, onTimeout: 'stop' },
+						storedSecrets: { secrets: [run.git_access] },
+					}
+				: { timeouts: { timeout, onTimeout: 'stop' } },
 		},
 	});
 

@@ -60,7 +60,7 @@ const args = {
 afterEach(() => vi.clearAllMocks());
 
 test('registers only allowed tools and makes mutations non-replayable', () => {
-	const tools = service_tools(connections, () => true, true);
+	const tools = service_tools(connections, () => true, 'gateway');
 	expect(tools.map((tool) => tool.name)).toEqual([
 		'connections_list',
 		'connection_request',
@@ -77,18 +77,18 @@ test('registers only allowed tools and makes mutations non-replayable', () => {
 		service_tools(
 			connections,
 			(name) => name === 'connections_list',
-			true,
+			'gateway',
 		).map((tool) => tool.name),
 	).toEqual(['connections_list']);
 	expect(
-		service_tools(connections, () => true, false).map(
+		service_tools(connections, () => true, null).map(
 			(tool) => tool.name,
 		),
 	).not.toContain('github_git');
 });
 
 test('lists metadata without credentials and rejects another tenant’s connection ID', async () => {
-	const tools = service_tools(connections, () => true, false);
+	const tools = service_tools(connections, () => true, null);
 
 	const result = await tools
 		.find((tool) => tool.name === 'connections_list')!
@@ -118,7 +118,7 @@ test('resolves current credentials on each call and refuses disconnected rows', 
 	const tools = service_tools(
 		connections,
 		() => true,
-		false,
+		null,
 		async () => current,
 	);
 
@@ -141,7 +141,7 @@ test('resolves current credentials on each call and refuses disconnected rows', 
 });
 
 test('dispatches MCP only to a saved MCP connection', async () => {
-	const tool = service_tools(connections, () => true, false).find(
+	const tool = service_tools(connections, () => true, null).find(
 		(item) => item.name === 'mcp_call_tool',
 	)!;
 
@@ -162,7 +162,7 @@ test('dispatches MCP only to a saved MCP connection', async () => {
 });
 
 test('Git instructions contain only gateway/run references and enforce selection', async () => {
-	const tool = service_tools(connections, () => true, true).find(
+	const tool = service_tools(connections, () => true, 'gateway').find(
 		(item) => item.name === 'github_git',
 	)!;
 
@@ -190,7 +190,7 @@ test('reports each service call with its status, and a failed one as failed, nev
 	const tools = service_tools(
 		connections,
 		() => true,
-		false,
+		null,
 		async () => connections,
 		(call) => calls.push(call),
 	);
@@ -255,13 +255,13 @@ const tool_named = (
 	name: string,
 	given: readonly RuntimeConnection[] = connections,
 ) =>
-	service_tools(given, () => true, true).find(
+	service_tools(given, () => true, 'gateway').find(
 		(tool) => tool.name === name,
 	)!;
 
 test('each tool is offered exactly as defined', () => {
 	expect(
-		service_tools(connections, () => true, true).map((tool) => ({
+		service_tools(connections, () => true, 'gateway').map((tool) => ({
 			name: tool.name,
 			description: tool.description,
 			parameters: JSON.stringify(tool.parameters),
@@ -327,7 +327,9 @@ test('each tool is offered exactly as defined', () => {
 
 test('a run gets only the tools its connections’ adapters give', () => {
 	const names = (given: readonly RuntimeConnection[]) =>
-		service_tools(given, () => true, true).map((tool) => tool.name);
+		service_tools(given, () => true, 'gateway').map(
+			(tool) => tool.name,
+		);
 
 	expect(names([])).toEqual([]);
 	expect(names([connections[0]!])).toMatchInlineSnapshot(`
@@ -399,7 +401,7 @@ test('a request returns the service’s reply, and reports no status when the re
 	const request = service_tools(
 		connections,
 		() => true,
-		false,
+		null,
 		undefined,
 		(call) => calls.push(call),
 	).find((tool) => tool.name === 'connection_request')!;
@@ -440,7 +442,7 @@ test('a request is refused for a connection of another adapter, without a report
 	const tools = service_tools(
 		connections,
 		() => true,
-		true,
+		'gateway',
 		undefined,
 		(call) => calls.push(call),
 	);
@@ -470,7 +472,7 @@ test('a failed MCP call is reported as failed', async () => {
 	const tool = service_tools(
 		connections,
 		() => true,
-		false,
+		null,
 		undefined,
 		(call) => calls.push(call),
 	).find((item) => item.name === 'mcp_call_tool')!;

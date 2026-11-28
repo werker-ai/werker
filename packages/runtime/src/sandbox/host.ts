@@ -30,6 +30,10 @@ export const probe_tenant_id = '00000000-0000-0000-0000-000000000000';
 export const sandbox_keys = (settings: InstanceSettings) =>
 	sandbox_adapters[settings.sandbox_adapter].key_references;
 
+/** Whether the adapter's provider adds the run's GitHub token itself. */
+export const sandbox_provider_git = (settings: InstanceSettings) =>
+	sandbox_adapters[settings.sandbox_adapter].provider_git;
+
 /** The adapter every run's sandbox uses, and where its sandboxes run. */
 export type SandboxTarget = {
 	adapter: SandboxAdapter;

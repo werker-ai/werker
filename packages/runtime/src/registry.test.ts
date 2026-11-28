@@ -23,7 +23,7 @@ test('a connection gives a run the tools the registry lists for its adapter', ()
 		const names = service_tools(
 			[connection(adapter)],
 			() => true,
-			true,
+			'gateway',
 		).map((tool) => tool.name);
 
 		expect(names, adapter).toEqual([...adapters[adapter].tools]);
@@ -63,7 +63,20 @@ test('a tool the registry does not list is a type error', () => {
 });
 
 test('a run gets the service tools the shared rule says it should', () => {
-	for (const git_available of [false, true]) {
+	const routes = [
+		{ git: null, sandbox: null },
+		{ git: 'gateway', sandbox: { network: 'gateway' } },
+		{
+			git: 'provider',
+			sandbox: {
+				network: 'open',
+				key_references: false,
+				provider_git: true,
+			},
+		},
+	] as const;
+
+	for (const { git, sandbox } of routes) {
 		for (const present of [
 			[],
 			['http'],
@@ -74,18 +87,16 @@ test('a run gets the service tools the shared rule says it should', () => {
 			const names = service_tools(
 				present.map(connection),
 				() => true,
-				git_available,
+				git,
 			).map((tool) => tool.name);
 
 			const expected = configured_tools({
 				bound: [],
 				adapters: present,
-				sandbox: git_available ? { network: 'gateway' } : null,
+				sandbox,
 			}).filter((name) => name !== 'shell');
 
-			expect(names, `${present.join()} ${git_available}`).toEqual(
-				expected,
-			);
+			expect(names, `${present.join()} ${git}`).toEqual(expected);
 		}
 	}
 });

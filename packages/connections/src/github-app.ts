@@ -73,14 +73,20 @@ async function github_json<T>(
 		method: 'GET' | 'POST';
 		path: string;
 		authorization?: string;
+		/** A JSON body, for a POST. */
+		body?: string | undefined;
 		failed: string;
 	},
 	signal: AbortSignal | undefined,
 ): Promise<T> {
-	const init: RequestInit = {
-		method: request.method,
-		headers: github_headers(request.authorization),
-	};
+	const headers = github_headers(request.authorization);
+
+	const init: RequestInit = { method: request.method, headers };
+
+	if (request.body !== undefined) {
+		headers.set('content-type', 'application/json');
+		init.body = request.body;
+	}
 
 	if (signal) init.signal = signal;
 
@@ -186,14 +192,26 @@ const tokens = new Map<
  * installed only on the account that owns it, so it has one
  * installation, which Werker finds itself rather than trusting the
  * `installation_id` GitHub's redirect carries.
+ *
+ * `repositories` (`owner/repo`) limits the token to those, so GitHub
+ * itself refuses the rest, wherever the token is used; empty means the
+ * repositories chosen on GitHub.
  */
 export async function github_installation_token(
 	app: GitHubAppRef,
 	pem: string,
+	repositories: readonly string[] = [],
 	signal?: AbortSignal,
 	now = Date.now,
 ): Promise<string> {
-	const cache_key = `${app.id}:${createHash('sha256').update(pem).digest('hex')}`;
+	// GitHub takes repository names within the installation's account.
+	const names = [
+		...new Set(
+			repositories.map((repository) => repository.split('/')[1]!),
+		),
+	].sort();
+
+	const cache_key = `${app.id}:${names.join(',')}:${createHash('sha256').update(pem).digest('hex')}`;
 	const cached = tokens.get(cache_key);
 
 	if (cached && cached.expires_at - now() > token_margin_ms)
@@ -232,6 +250,9 @@ export async function github_installation_token(
 			method: 'POST',
 			path: `/app/installations/${active[0]!.id}/access_tokens`,
 			authorization: jwt,
+			body: names.length
+				? JSON.stringify({ repositories: names })
+				: undefined,
 			failed: 'GitHub returned an unexpected token.',
 		},
 		signal,
@@ -263,6 +284,11 @@ export async function with_installation_token<
 
 	return {
 		...connection,
-		key: await github_installation_token(app, connection.key, signal),
+		key: await github_installation_token(
+			app,
+			connection.key,
+			connection.config.repositories,
+			signal,
+		),
 	};
 }
