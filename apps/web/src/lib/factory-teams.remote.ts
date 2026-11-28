@@ -12,24 +12,21 @@ import {
 	edit_factory_teams as core_edit_factory_teams,
 	remove_factory_member as core_remove_factory_member,
 } from '@werkerai/core';
+import { factory_max_teams } from '@werkerai/domain';
 import {
-	factory_max_team_members,
-	factory_max_teams,
-} from '@werkerai/domain';
+	factory_max_agents,
+	team_text_limits,
+} from '@werkerai/rules';
 import * as v from 'valibot';
 
 const id = v.pipe(v.string(), v.minLength(1));
 const role = v.picklist(['lead', 'team_lead', 'member']);
 const team_index = v.pipe(v.number(), v.integer(), v.minValue(0));
 
-/** The most agents a factory has: its lead and full teams. */
-const most_members =
-	1 + factory_max_teams * (1 + factory_max_team_members);
-
 const team_schema = v.object({
 	id: v.nullable(id),
-	name: v.pipe(v.string(), v.maxLength(200)),
-	purpose: v.pipe(v.string(), v.maxLength(1000)),
+	name: v.pipe(v.string(), v.maxLength(team_text_limits.name)),
+	purpose: v.pipe(v.string(), v.maxLength(team_text_limits.purpose)),
 });
 
 const member_schema = v.union([
@@ -71,7 +68,7 @@ export const edit_factory_teams = command(
 		),
 		members: v.pipe(
 			v.array(member_schema),
-			v.maxLength(most_members),
+			v.maxLength(factory_max_agents),
 		),
 	}),
 	async ({ factory_id, ...input }) => {

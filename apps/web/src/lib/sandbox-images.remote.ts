@@ -10,9 +10,10 @@ import {
 	set_default_sandbox_image as core_set_default_sandbox_image,
 	get_sandbox_images as read_sandbox_images,
 } from '@werkerai/core';
+import { image_reference_limit } from '@werkerai/rules';
 import * as v from 'valibot';
 
-const image = v.pipe(v.string(), v.maxLength(255));
+const image = v.pipe(v.string(), v.maxLength(image_reference_limit));
 
 /** What changed about the instance's sandbox images, for the audit log. */
 function images_changed(message: string, reference: string) {
