@@ -251,8 +251,8 @@ test('while the team is being set up a message can be written but not sent, and 
 const team = () => ({
 	...callbacks(),
 	members: [
-		{ id: 'lead', name: 'Factory lead', role: 'lead' },
-		{ id: 'member', name: 'Researcher', role: 'member' },
+		{ id: 'lead', name: 'Factory lead', role: 'lead' as const },
+		{ id: 'member', name: 'Researcher', role: 'member' as const },
 	],
 });
 
@@ -314,19 +314,19 @@ test('with teams the person picks the room’s team, its lead is addressed, and 
 			{
 				id: 'head',
 				name: 'Factory Lead',
-				role: 'lead',
+				role: 'lead' as const,
 				team_id: null,
 			},
 			{
 				id: 'fl',
 				name: 'Frontend Lead',
-				role: 'team_lead',
+				role: 'team_lead' as const,
 				team_id: 'fe',
 			},
 			{
 				id: 'bl',
 				name: 'Backend Lead',
-				role: 'team_lead',
+				role: 'team_lead' as const,
 				team_id: 'be',
 			},
 		],

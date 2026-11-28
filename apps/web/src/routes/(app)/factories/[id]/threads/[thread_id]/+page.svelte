@@ -1,8 +1,8 @@
 <script lang="ts">
+	import RoomBadge from '#lib/components/factory/conversation-team.svelte';
 	import FollowedFeed from '#lib/components/factory/followed-feed.svelte';
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
 	import MessageComposer from '#lib/components/factory/message-composer.svelte';
-	import RoomBadge from '#lib/components/factory/conversation-team.svelte';
 	import RoomLive from '#lib/components/factory/room-live.svelte';
 	import RoomPanel from '#lib/components/factory/room-panel.svelte';
 	import ThreadMessages from '#lib/components/factory/thread-messages.svelte';
@@ -18,11 +18,6 @@
 	import { member_marks } from '#lib/factory/marks.js';
 	import { room_messages } from '#lib/factory/room-view.js';
 	import { local_midnight } from '#lib/factory/status.js';
-	import {
-		has_teams,
-		room_mentions,
-		room_scope,
-	} from '#lib/factory/teams.js';
 	import { live_events } from '#lib/live-events.js';
 	import {
 		factory_threads_copy,
@@ -34,6 +29,11 @@
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import PanelRightIcon from '@lucide/svelte/icons/panel-right';
 	import type { FactoryStatus } from '@werkerai/domain';
+	import {
+		has_teams,
+		room_mentions,
+		room_scope,
+	} from '@werkerai/rules';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Sheet from '@werkerai/ui/sheet';

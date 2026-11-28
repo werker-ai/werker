@@ -42,14 +42,23 @@ export const reserved_handles = [
 ] as const;
 
 /** A name as typed after `@`: spaces as hyphens, lower case. */
-export const team_handle = (name: string) =>
+export const mention_handle = (name: string) =>
 	name.trim().replace(/\s+/g, '-').toLowerCase();
 
-/** Whether the factory has more than one team. */
-export const has_teams = (shape: TeamShape) => shape.teams.length > 1;
+/**
+ * Whether the factory has more than one team. Any shape with teams
+ * will do: a saved factory's, or the team board's while it is edited.
+ */
+export const has_teams = (shape: {
+	readonly teams: readonly unknown[];
+}) => shape.teams.length > 1;
 
-export const factory_lead_of = (shape: TeamShape) =>
-	shape.members.find((member) => member.role === 'lead');
+/** The factory lead, of any shape whose members have roles. */
+export const factory_lead_of = <
+	M extends { readonly role: FactoryRole },
+>(shape: {
+	readonly members: readonly M[];
+}) => shape.members.find((member) => member.role === 'lead');
 
 /**
  * The lead of a team: its team lead, or the factory lead when the
@@ -219,6 +228,15 @@ export type TeamMention = {
 	/** What is typed after `@`. */
 	readonly handle: string;
 	readonly lead_agent_id: string | null;
+	readonly lead_name: string;
+};
+
+/** What `@lead`, `@all`, `@factory` and `@<team>` mean in a room. */
+export type RoomMentions = {
+	readonly lead: string | null;
+	readonly all: readonly string[];
+	readonly factory: string | null;
+	readonly teams: readonly TeamMention[];
 };
 
 /**
@@ -231,7 +249,7 @@ export type TeamMention = {
 export function room_mentions(
 	shape: TeamShape,
 	room_team_id: string | null,
-) {
+): RoomMentions {
 	const factory_lead = factory_lead_of(shape)?.agent_id ?? null;
 	const in_team = room_team_id !== null && has_teams(shape);
 
@@ -242,12 +260,17 @@ export function room_mentions(
 	const all = room_scope(shape, room_team_id);
 
 	const teams: TeamMention[] = has_teams(shape)
-		? shape.teams.map((team) => ({
-				team_id: team.id,
-				name: team.name,
-				handle: team_handle(team.name),
-				lead_agent_id: team_lead_of(shape, team.id)?.agent_id ?? null,
-			}))
+		? shape.teams.map((team) => {
+				const team_lead = team_lead_of(shape, team.id);
+
+				return {
+					team_id: team.id,
+					name: team.name,
+					handle: mention_handle(team.name),
+					lead_agent_id: team_lead?.agent_id ?? null,
+					lead_name: team_lead?.name ?? '',
+				};
+			})
 		: [];
 
 	return {
@@ -284,7 +307,7 @@ export function mentioned_ids(
 	const meant = new Set<string>();
 
 	for (const member of shape.members)
-		if (typed.has(team_handle(member.name)))
+		if (typed.has(mention_handle(member.name)))
 			meant.add(member.agent_id);
 
 	if (typed.has('all') || typed.has('everyone'))

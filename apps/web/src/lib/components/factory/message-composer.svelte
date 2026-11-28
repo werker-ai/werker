@@ -6,7 +6,6 @@
 	import {
 		composer_scope,
 		type PickMember,
-		type ShapeTeam,
 	} from '#lib/factory/teams.js';
 	import {
 		mentioned_members,
@@ -24,6 +23,7 @@
 	} from '#lib/room-menu.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import { type ShapeTeam } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import { Textarea } from '@werkerai/ui/textarea';
 	import { tick, untrack } from 'svelte';

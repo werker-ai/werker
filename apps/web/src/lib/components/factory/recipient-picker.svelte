@@ -2,17 +2,16 @@
 	import { member_marks } from '#lib/factory/marks.js';
 	import {
 		addressed_team,
-		has_teams,
 		shape_of,
 		team_groups,
 		type PickMember,
-		type ShapeTeam,
 	} from '#lib/factory/teams.js';
 	import {
 		factory_threads_copy,
 		team_rooms_copy,
 	} from '#lib/messaging.js';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import { has_teams, type ShapeTeam } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import { Checkbox } from '@werkerai/ui/checkbox';
 	import * as Popover from '@werkerai/ui/popover';

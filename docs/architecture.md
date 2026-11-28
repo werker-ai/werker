@@ -40,7 +40,7 @@ Source entrypoints are under each package's `src/index.ts`.
 | core        | domain, rules, db, connections, auth |
 | runtime     | domain, rules, db, connections       |
 | ui          | nothing                              |
-| web         | core, domain, ui                     |
+| web         | core, domain, rules, ui              |
 | site        | ui                                   |
 | worker      | runtime, core, domain                |
 

@@ -483,6 +483,9 @@ importers:
       '@werkerai/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@werkerai/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@werkerai/ui':
         specifier: workspace:*
         version: link:../../packages/ui

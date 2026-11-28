@@ -5,7 +5,7 @@ import {
 	type FactoryRole,
 	type FactoryStarterTeam,
 } from '@werkerai/domain';
-import { reserved_handles, team_handle } from './shape.ts';
+import { mention_handle, reserved_handles } from './shape.ts';
 
 /**
  * The limits of a factory's teams, as the editor, a proposal, the team
@@ -53,12 +53,12 @@ function name_problems(plan: TeamPlan) {
 	const seen = new Set<string>();
 
 	const member_handles = new Set(
-		plan.members.map((member) => team_handle(member.name)),
+		plan.members.map((member) => mention_handle(member.name)),
 	);
 
 	for (const team of plan.teams) {
 		const name = team.name.trim();
-		const handle = team_handle(name);
+		const handle = mention_handle(name);
 
 		if (!name) problems.push('Each team needs a name.');
 		else if (name.length > team_text_limits.name)

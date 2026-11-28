@@ -1,5 +1,5 @@
 import { board_marks } from '#lib/factory/board/convert.js';
-import { has_teams, move_member } from '#lib/factory/board/ops.js';
+import { move_member } from '#lib/factory/board/ops.js';
 import { board_problems } from '#lib/factory/board/problems.js';
 import type {
 	Board,
@@ -12,6 +12,7 @@ import {
 	teams_copy,
 } from '#lib/messaging.js';
 import type { RunModel } from '@werkerai/domain';
+import { has_teams } from '@werkerai/rules';
 import { createContext, tick } from 'svelte';
 import {
 	blocked,

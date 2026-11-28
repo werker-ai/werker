@@ -134,9 +134,13 @@ test('typing @name or @all addresses those members', async () => {
 	const send = vi.fn().mockResolvedValue(undefined);
 	await render(MessageComposer, {
 		members: [
-			{ id: 'lead', name: 'Factory lead', role: 'lead' },
-			{ id: 'specialist', name: 'Specialist A', role: 'member' },
-			{ id: 'writer', name: 'Writer', role: 'member' },
+			{ id: 'lead', name: 'Factory lead', role: 'lead' as const },
+			{
+				id: 'specialist',
+				name: 'Specialist A',
+				role: 'member' as const,
+			},
+			{ id: 'writer', name: 'Writer', role: 'member' as const },
 		],
 		default_recipients: ['lead'],
 		send,
@@ -219,9 +223,9 @@ test('does not offer sending in an archived thread', async () => {
 });
 
 const team = [
-	{ id: 'lead', name: 'Factory lead', role: 'lead' },
-	{ id: 'specialist', name: 'Specialist A', role: 'member' },
-	{ id: 'writer', name: 'Writer', role: 'member' },
+	{ id: 'lead', name: 'Factory lead', role: 'lead' as const },
+	{ id: 'specialist', name: 'Specialist A', role: 'member' as const },
+	{ id: 'writer', name: 'Writer', role: 'member' as const },
 ];
 
 test('@ opens a menu of the members, the lead and everyone; picking one addresses it', async () => {
@@ -404,7 +408,7 @@ test('an unknown /word is sent as plain text', async () => {
 test('a member mention shows as a badge behind its text', async () => {
 	await render(MessageComposer, {
 		members: [
-			{ id: 'lead', name: 'Lead', role: 'lead' },
+			{ id: 'lead', name: 'Lead', role: 'lead' as const },
 			{ id: 'member', name: 'Specialist A' },
 		],
 		send: vi.fn(),
@@ -425,23 +429,28 @@ test('a member mention shows as a badge behind its text', async () => {
 });
 
 const team_members = [
-	{ id: 'head', name: 'Factory Lead', role: 'lead', team_id: null },
+	{
+		id: 'head',
+		name: 'Factory Lead',
+		role: 'lead' as const,
+		team_id: null,
+	},
 	{
 		id: 'fl',
 		name: 'Frontend Lead',
-		role: 'team_lead',
+		role: 'team_lead' as const,
 		team_id: 'fe',
 	},
 	{
 		id: 'sd',
 		name: 'Storefront Developer',
-		role: 'member',
+		role: 'member' as const,
 		team_id: 'fe',
 	},
 	{
 		id: 'bl',
 		name: 'Backend Lead',
-		role: 'team_lead',
+		role: 'team_lead' as const,
 		team_id: 'be',
 	},
 ];

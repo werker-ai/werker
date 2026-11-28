@@ -1,4 +1,3 @@
-import { mention_handle } from '#lib/mentions.js';
 import { picks_copy, starters_copy } from '#lib/messaging.js';
 import type { MenuGroup, MenuOption } from '#lib/trigger-menu.js';
 import type {
@@ -6,6 +5,7 @@ import type {
 	PickedItem,
 	PickedSchedule,
 } from '@werkerai/domain';
+import { mention_handle } from '@werkerai/rules';
 
 /**
  * What the `/new` composer's `@` and `/` menus offer, and what the

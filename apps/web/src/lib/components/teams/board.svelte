@@ -1,15 +1,13 @@
 <!-- The team board of a starter or a factory: the factory lead on top, one column per team (lead first, then members), and Add team at the end, scrolling sideways in its own box. Members move between teams by their handle, with a pointer or the keyboard, or from their menu. With one team it is the members as cards, as a team always looked. Each change is checked here, then saved whole. -->
 <script lang="ts">
-	import {
-		add_member,
-		factory_lead_of,
-	} from '#lib/factory/board/ops.js';
+	import { add_member } from '#lib/factory/board/ops.js';
 	import {
 		team_board_copy as copy,
 		starters_copy,
 		teams_copy,
 	} from '#lib/messaging.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import { factory_lead_of } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import AddTeam from './add-team.svelte';
 	import {

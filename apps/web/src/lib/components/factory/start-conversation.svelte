@@ -6,10 +6,8 @@
 	import { room_tone } from '#lib/factory/marks.js';
 	import {
 		composer_scope,
-		has_teams,
 		shape_of,
 		type PickMember,
-		type ShapeTeam,
 	} from '#lib/factory/teams.js';
 	import {
 		mentioned_members,
@@ -28,6 +26,7 @@
 	} from '#lib/room-menu.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import { has_teams, type ShapeTeam } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import * as Select from '@werkerai/ui/select';
 	import { Textarea } from '@werkerai/ui/textarea';

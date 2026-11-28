@@ -55,6 +55,7 @@ export const app_map = {
 		depends_on: [
 			'@werkerai/core',
 			'@werkerai/domain',
+			'@werkerai/rules',
 			'@werkerai/ui',
 		],
 		owns: [],

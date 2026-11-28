@@ -1,19 +1,12 @@
+import type { TeamShape } from '@werkerai/rules';
 import { expect, test } from 'vitest';
-import {
-	mention_handle,
-	mentioned_members,
-	with_new_mentions,
-} from './mentions.ts';
+import { mentioned_members, with_new_mentions } from './mentions.ts';
 
 const members = [
 	{ id: 'l', name: 'Factory lead', role: 'lead' },
 	{ id: 'a', name: 'Specialist A', role: 'member' },
 	{ id: 'b', name: 'Bo', role: 'member' },
 ];
-
-test('a handle is the name with spaces as hyphens, in lower case', () => {
-	expect(mention_handle(' Specialist  A ')).toBe('specialist-a');
-});
 
 test('mentions name members by handle, whatever the case', () => {
 	expect(
@@ -63,9 +56,9 @@ test('new mentions are added in team order; removed ones stay addressed', () => 
 });
 
 test('with a team room scope, @backend goes to its lead, @all to the room and @factory to the factory lead', async () => {
-	const { room_mentions } = await import('./factory/teams.ts');
+	const { room_mentions } = await import('@werkerai/rules');
 
-	const shape = {
+	const shape: TeamShape = {
 		teams: [
 			{ id: 'fe', name: 'Frontend' },
 			{ id: 'be', name: 'Backend' },

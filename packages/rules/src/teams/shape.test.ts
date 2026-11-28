@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
 	ask_refusal,
+	mention_handle,
 	mentioned_ids,
 	room_mentions,
 	room_readers,
@@ -107,12 +108,14 @@ test('room mentions mean the room’s lead, team and the teams by their leads', 
 				name: 'Backend',
 				handle: 'backend',
 				lead_agent_id: 'bea',
+				lead_name: 'Bea',
 			},
 			{
 				team_id: 'fe',
 				name: 'Front End',
 				handle: 'front-end',
 				lead_agent_id: 'fay',
+				lead_name: 'Fay',
 			},
 		],
 	});
@@ -160,4 +163,8 @@ test('mentioned_ids reads members, teams and the room-wide handles', () => {
 	expect(mentioned_ids('@lead @factory', one_team, 'team')).toEqual([
 		'head',
 	]);
+});
+
+test('a handle is the name with spaces as hyphens, in lower case', () => {
+	expect(mention_handle(' Specialist  A ')).toBe('specialist-a');
 });

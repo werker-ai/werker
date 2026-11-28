@@ -1,7 +1,6 @@
-import type { RoomMentions } from '#lib/factory/teams.js';
-import { mention_handle } from '#lib/mentions.js';
 import { room_menu_copy } from '#lib/messaging.js';
 import type { MenuGroup, MenuOption } from '#lib/trigger-menu.js';
+import { mention_handle, type RoomMentions } from '@werkerai/rules';
 
 /**
  * What the `@` and `/` menus of a factory conversation's composer

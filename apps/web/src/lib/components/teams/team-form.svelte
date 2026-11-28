@@ -1,7 +1,7 @@
 <!-- A team's name and one line of what it is for, as a new team is added in a small popover. -->
 <script lang="ts">
-	import { team_text_limits } from '#lib/factory/board/problems.js';
 	import { team_board_copy as copy } from '#lib/messaging.js';
+	import { team_text_limits } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import * as Field from '@werkerai/ui/field';
 	import { Input } from '@werkerai/ui/input';

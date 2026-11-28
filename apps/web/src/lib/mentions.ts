@@ -1,8 +1,4 @@
-import type { RoomMentions } from '#lib/factory/teams.js';
-
-/** A member's handle as typed after `@`: its name with spaces as hyphens. */
-export const mention_handle = (name: string) =>
-	name.trim().replace(/\s+/g, '-').toLowerCase();
+import { mention_handle, type RoomMentions } from '@werkerai/rules';
 
 /**
  * The members a message mentions by `@handle`, as agent IDs in the

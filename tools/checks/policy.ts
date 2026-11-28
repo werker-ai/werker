@@ -58,11 +58,13 @@ export const workspace_policy = {
 	// app is built from. No Werker dependencies: it is only UI.
 	'@werkerai/ui': { workspaces: [] },
 
-	// Apps stay thin: they call use cases, or start the runtime.
+	// Apps stay thin: they call use cases, or start the runtime. Rules
+	// are pure, so the browser uses the same ones as the server.
 	'@werkerai/web': {
 		workspaces: [
 			'@werkerai/core',
 			'@werkerai/domain',
+			'@werkerai/rules',
 			'@werkerai/ui',
 		],
 	},

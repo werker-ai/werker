@@ -68,8 +68,8 @@ test('a team of several without its lead, or too full', () => {
 	];
 
 	expect(board_problems({ ...board, members })).toEqual([
-		'Frontend has more than 4 members besides its lead.',
-		'Backend needs one lead: make one of its members its lead.',
+		'Frontend has 5 members; a team has at most 4 besides its lead. Move one to another team or remove it.',
+		'Backend needs a lead: make one of its members its lead.',
 	]);
 });
 

@@ -3,6 +3,7 @@ import {
 	factory_max_team_members,
 	factory_max_teams,
 } from '@werkerai/domain';
+import { factory_lead_of, has_teams } from '@werkerai/rules';
 import type {
 	Board,
 	BoardKind,
@@ -19,11 +20,6 @@ import type {
  * server checks it again. With one team the factory lead leads it and
  * it has no team lead; with more, each team has one.
  */
-
-export const has_teams = (board: Board) => board.teams.length > 1;
-
-export const factory_lead_of = (board: Board) =>
-	board.members.find((member) => member.role === 'lead');
 
 /** A team's lead (the factory lead with one team) and its members. */
 export function team_view(board: Board, team: string) {

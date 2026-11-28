@@ -3,11 +3,11 @@
 	import MentionMirror from '#lib/components/composer/mention-mirror.svelte';
 	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
 	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
-	import { mention_handle } from '#lib/mentions.js';
 	import { starters_copy } from '#lib/messaging.js';
 	import type { MenuGroup, MenuOption } from '#lib/trigger-menu.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import { mention_handle } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import { Textarea } from '@werkerai/ui/textarea';
 	import { tick } from 'svelte';

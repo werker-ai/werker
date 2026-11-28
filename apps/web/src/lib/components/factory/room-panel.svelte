@@ -8,7 +8,6 @@
 		open_questions,
 		short,
 	} from '#lib/factory/status.js';
-	import type { TeamMention } from '#lib/factory/teams.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import {
 		factory_page_copy,
@@ -19,6 +18,7 @@
 	import { money } from '#lib/observability-format.js';
 	import SquareIcon from '@lucide/svelte/icons/square';
 	import type { FactoryStatus } from '@werkerai/domain';
+	import { type TeamMention } from '@werkerai/rules';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import MemberMarkView from './member-mark.svelte';

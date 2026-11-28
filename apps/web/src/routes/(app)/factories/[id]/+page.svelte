@@ -18,7 +18,6 @@
 	import { team_fitting } from '#lib/factory/fit.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose, with_line } from '#lib/factory/purpose.js';
-	import { has_teams } from '#lib/factory/teams.js';
 	import {
 		factories_copy,
 		factory_detail_copy,
@@ -30,6 +29,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import UsersIcon from '@lucide/svelte/icons/users';
+	import { has_teams } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import * as Tabs from '@werkerai/ui/tabs';
 	import { onMount } from 'svelte';

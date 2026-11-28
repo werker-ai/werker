@@ -1,5 +1,5 @@
+import { room_mentions, type TeamShape } from '@werkerai/rules';
 import { expect, test } from 'vitest';
-import { room_mentions, type TeamShape } from './factory/teams.ts';
 import {
 	member_groups,
 	member_handles,

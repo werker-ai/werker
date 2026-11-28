@@ -55,8 +55,6 @@ export const team_board_copy = {
 	make_lead_factory: 'Make lead',
 	cannot_remove_lead:
 		'A lead cannot be removed: make another member the lead first.',
-	cannot_remove_last:
-		'The team needs at least one member besides the lead.',
 	// Spoken while moving a member with the keyboard.
 	picked: (name: string, team: string, at: number) =>
 		`Picked up ${name} in ${team}, place ${at}. Arrows to move, Space to drop, Escape to cancel.`,
@@ -75,22 +73,6 @@ export const team_board_copy = {
 		`Moved ${name} to ${team}`,
 	made_team_lead: (name: string, team: string) =>
 		`Made ${name} the lead of ${team}`,
-	// Checked on the board before saving; the server says more.
-	problem_teams: (most: number) =>
-		`A factory has at most ${most} teams.`,
-	problem_name_empty: 'Each team needs a name.',
-	problem_name_long: (most: number) =>
-		`A team name is at most ${most} characters.`,
-	problem_purpose_long: (most: number) =>
-		`A team's purpose is at most ${most} characters.`,
-	problem_name_taken: (name: string) =>
-		`Two teams are called "${name}": give each its own name.`,
-	problem_name_reserved: (name: string) =>
-		`A team cannot be called "${name}": @${name.toLowerCase()} already means something in a room.`,
-	problem_full: (team: string, most: number) =>
-		`${team} has more than ${most} members besides its lead.`,
-	problem_lead: (team: string) =>
-		`${team} needs one lead: make one of its members its lead.`,
 	// The Teams page (/factories/teams) in breadcrumbs.
 	page_title: 'Teams',
 	saved: 'Team saved.',
