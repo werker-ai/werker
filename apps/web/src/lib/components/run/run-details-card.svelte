@@ -4,6 +4,7 @@
 	import RunInterventions from '#lib/components/run/run-interventions.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
 	import { runs_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import type { RunDetail, RunOutcome } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 
@@ -19,12 +20,6 @@
 		/** Stopped, so its usage can be read. */
 		finished: boolean;
 	} = $props();
-
-	const date_time = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 </script>
 
 <Card.Root class="gap-3 py-4">
@@ -50,7 +45,7 @@
 			<dt class="text-muted-foreground">
 				{runs_copy.queued}
 			</dt>
-			<dd>{date_time(run.queued_at)}</dd>
+			<dd>{date_and_time(run.queued_at)}</dd>
 			<dt class="text-muted-foreground">
 				{runs_copy.duration}
 			</dt>

@@ -15,7 +15,7 @@ import {
 	response_limit,
 	summarize_text,
 	summary_text,
-	text_limit,
+	summary_text_limit,
 	type Json,
 } from './redact.ts';
 
@@ -289,7 +289,10 @@ function tool_error(
 		return summarize_text(output, response_limit) || null;
 
 	return call.argumentsError
-		? summarize_text(redact_text(call.argumentsError), text_limit)
+		? summarize_text(
+				redact_text(call.argumentsError),
+				summary_text_limit,
+			)
 		: null;
 }
 
@@ -343,7 +346,7 @@ function tool_spans(base: Base, pending: Pending): RunSpan[] {
 			: null,
 		input_summary: input_summary(call.arguments),
 		output_summary: result
-			? summarize_text(output, text_limit) || null
+			? summarize_text(output, summary_text_limit) || null
 			: null,
 	};
 

@@ -1,7 +1,10 @@
 <!-- Ported from my-pi's pi-observability (charts/tool-latency-chart.svelte). -->
 <script lang="ts">
 	import { observability_copy } from '#lib/messaging.js';
-	import { duration, tool_label } from '#lib/observability-format.js';
+	import {
+		duration,
+		tool_display_name,
+	} from '#lib/observability-format.js';
 	import type { ToolStats } from '@werkerai/domain';
 	import { BarChart, defaultChartPadding } from 'layerchart';
 
@@ -17,7 +20,7 @@
 			.toSorted((a, b) => b.p95_ms - a.p95_ms)
 			.slice(0, limit)
 			.map((tool) => ({
-				name: tool_label(tool.name),
+				name: tool_display_name(tool.name),
 				p95: tool.p95_ms,
 			})),
 	);

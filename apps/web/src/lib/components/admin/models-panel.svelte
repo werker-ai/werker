@@ -21,6 +21,7 @@
 	} from '#lib/components/data-table/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import type { TenantModel, TenantModels } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
@@ -40,12 +41,6 @@
 	let problem = $state<string | null>(null);
 
 	const unsaved = $derived(has_unsaved(settings.models, draft));
-
-	const when = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 
 	const switchable = $derived(settings.models.filter(available));
 
@@ -139,7 +134,10 @@
 			{#if check.error}
 				{admin_copy.check_failed(check.adapter, check.error)}
 			{:else if check.checked_at}
-				{admin_copy.check_ok(check.adapter, when(check.checked_at))}
+				{admin_copy.check_ok(
+					check.adapter,
+					date_and_time(check.checked_at),
+				)}
 			{:else}
 				{admin_copy.check_never(check.adapter)}
 			{/if}

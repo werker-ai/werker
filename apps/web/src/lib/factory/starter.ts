@@ -9,7 +9,7 @@ import {
 	team_tone,
 	type MemberMark,
 } from '#lib/factory/marks.js';
-import { format_cost } from '#lib/numbers.js';
+import { money } from '#lib/observability-format.js';
 import type {
 	StarterOutcomes,
 	VersionChange,
@@ -159,7 +159,7 @@ export function outcome_figures(outcomes: StarterOutcomes) {
 		cost:
 			outcomes.cost_typical === null
 				? null
-				: format_cost(outcomes.cost_typical),
+				: money(outcomes.cost_typical),
 	};
 }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { parse_time } from '#lib/duration.js';
 	import { history_copy as copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import type { HistoryEntry } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
@@ -46,12 +46,6 @@
 
 	const who = (entry: HistoryEntry) =>
 		entry.actor_label ?? copy.sources[entry.source];
-
-	const when = (value: string) =>
-		new Date(parse_time(value)).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 </script>
 
 {#if failure}
@@ -86,7 +80,7 @@
 					{/if}
 				</div>
 				<p class="text-xs text-muted-foreground">
-					{who(entry)} · {when(entry.created_at)}
+					{who(entry)} · {date_and_time(entry.created_at)}
 				</p>
 				{#if entry.reason}
 					<p class="text-sm">{entry.reason}</p>

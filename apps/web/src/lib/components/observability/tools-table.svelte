@@ -6,7 +6,7 @@
 		duration,
 		number_crunch,
 		percent,
-		tool_label,
+		tool_display_name,
 	} from '#lib/observability-format.js';
 	import type { ToolStats } from '@werkerai/domain';
 	import * as Table from '@werkerai/ui/table';
@@ -33,7 +33,7 @@
 			<Table.Row>
 				<Table.Cell class="max-w-80 font-mono text-xs">
 					<Hint text={tool.name} class="block truncate">
-						{tool_label(tool.name)}
+						{tool_display_name(tool.name)}
 					</Hint>
 				</Table.Cell>
 				<Table.Cell class="text-right tabular-nums"

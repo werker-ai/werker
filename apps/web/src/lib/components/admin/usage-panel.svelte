@@ -10,9 +10,9 @@
 	import { usage_copy } from '#lib/messaging.js';
 	import {
 		axis_cost,
-		compact_number,
-		format_cost,
-	} from '#lib/numbers.js';
+		money,
+		number_crunch,
+	} from '#lib/observability-format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import * as Card from '@werkerai/ui/card';
 	import * as Chart from '@werkerai/ui/chart';
@@ -39,9 +39,9 @@
 	});
 
 	const stats = $derived([
-		{ label: usage_copy.cost, value: format_cost(total.cost) },
-		{ label: usage_copy.input, value: compact_number(total.input) },
-		{ label: usage_copy.output, value: compact_number(total.output) },
+		{ label: usage_copy.cost, value: money(total.cost) },
+		{ label: usage_copy.input, value: number_crunch(total.input) },
+		{ label: usage_copy.output, value: number_crunch(total.output) },
 		{ label: usage_copy.runs, value: String(total.runs) },
 	]);
 
@@ -156,13 +156,13 @@
 								yAxis: {
 									grid: true,
 									rule: true,
-									format: (value: number) => compact_number(value),
+									format: (value: number) => number_crunch(value),
 								},
 								tooltip: {
 									...tooltip,
 									item: {
 										...tooltip.item,
-										format: (value: number) => compact_number(value),
+										format: (value: number) => number_crunch(value),
 									},
 								},
 							}}
@@ -204,7 +204,7 @@
 									...tooltip,
 									item: {
 										...tooltip.item,
-										format: (value: number) => format_cost(value),
+										format: (value: number) => money(value),
 									},
 								},
 							}}
@@ -251,18 +251,18 @@
 										{model.runs}
 									</Table.Cell>
 									<Table.Cell class="text-end tabular-nums">
-										{compact_number(model.input_tokens)}
+										{number_crunch(model.input_tokens)}
 									</Table.Cell>
 									<Table.Cell
 										class="hidden text-end tabular-nums sm:table-cell"
 									>
-										{compact_number(model.cache_read_tokens)}
+										{number_crunch(model.cache_read_tokens)}
 									</Table.Cell>
 									<Table.Cell class="text-end tabular-nums">
-										{compact_number(model.output_tokens)}
+										{number_crunch(model.output_tokens)}
 									</Table.Cell>
 									<Table.Cell class="text-end tabular-nums">
-										{format_cost(model.cost)}
+										{money(model.cost)}
 									</Table.Cell>
 								</Table.Row>
 							{/each}
@@ -309,12 +309,12 @@
 										<RunStatusBadge status={run.status} />
 									</Table.Cell>
 									<Table.Cell class="text-end tabular-nums">
-										{compact_number(
+										{number_crunch(
 											run.input_tokens + run.output_tokens,
 										)}
 									</Table.Cell>
 									<Table.Cell class="text-end tabular-nums">
-										{format_cost(run.cost)}
+										{money(run.cost)}
 									</Table.Cell>
 								</Table.Row>
 							{/each}

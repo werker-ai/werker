@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
-	import { parse_time } from '#lib/duration.js';
 	import { schedule_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import {
 		delete_schedule,
 		save_schedule,
@@ -83,12 +83,6 @@
 				time_zone: draft.time_zone,
 				enabled: draft.enabled,
 			});
-		});
-
-	const date_time = (value: string) =>
-		new Date(parse_time(value)).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
 		});
 </script>
 
@@ -203,7 +197,7 @@
 			<dt class="text-muted-foreground">{schedule_copy.next}</dt>
 			<dd>
 				{schedule.next_run_at
-					? date_time(schedule.next_run_at)
+					? date_and_time(schedule.next_run_at)
 					: schedule_copy.paused}
 			</dd>
 			{#if schedule.last_run_at}
@@ -214,10 +208,10 @@
 							class="underline-offset-4 hover:underline"
 							href="/runs/{schedule.last_run_id}"
 						>
-							{date_time(schedule.last_run_at)}
+							{date_and_time(schedule.last_run_at)}
 						</a>
 					{:else}
-						{date_time(schedule.last_run_at)}
+						{date_and_time(schedule.last_run_at)}
 					{/if}
 				</dd>
 			{/if}

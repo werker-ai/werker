@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { usage_copy } from '#lib/messaging.js';
-	import { compact_number, format_cost } from '#lib/numbers.js';
+	import { money, number_crunch } from '#lib/observability-format.js';
 	import { get_run_usage } from '#lib/runs.remote.js';
 
 	// Rows for the run's details list. Mounted once the run has stopped,
@@ -26,10 +26,10 @@
 	<dt class="text-muted-foreground">{usage_copy.run_tokens}</dt>
 	<dd class="tabular-nums">
 		{usage_copy.run_tokens_value(
-			compact_number(input),
-			compact_number(output),
+			number_crunch(input),
+			number_crunch(output),
 		)}
 	</dd>
 	<dt class="text-muted-foreground">{usage_copy.run_cost}</dt>
-	<dd class="tabular-nums">{format_cost(cost)}</dd>
+	<dd class="tabular-nums">{money(cost)}</dd>
 {/if}

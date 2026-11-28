@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
 	import RunCode from '#lib/components/run/run-code.svelte';
-	import { parse_time } from '#lib/duration.js';
 	import { projects_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import {
 		file_language,
 		image_type,
@@ -56,12 +56,6 @@
 			: null,
 	);
 
-	const when = (value: string) =>
-		new Date(parse_time(value)).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
-
 	const download = $derived(
 		`/projects/${project_id}/download${version ? `?version=${version}` : ''}`,
 	);
@@ -94,8 +88,10 @@
 			>
 				{#each detail.saves as entry (entry.id)}
 					<option value={entry.commit_id}>
-						{when(entry.created_at)} · {entry.summary.slice(0, 80) ||
-							entry.commit_id.slice(0, 8)}{entry.commit_id ===
+						{date_and_time(entry.created_at)} · {entry.summary.slice(
+							0,
+							80,
+						) || entry.commit_id.slice(0, 8)}{entry.commit_id ===
 						detail.project.head
 							? ` (${projects_copy.newest})`
 							: ''}

@@ -4,6 +4,7 @@
  * `number-crunch.ts`) so the views read the same.
  */
 
+import { parse_time } from '#lib/duration.js';
 import { observability_copy } from '#lib/messaging.js';
 
 /** 940, 12.3k, 4.1m. */
@@ -48,6 +49,16 @@ export function money(value: number | null | undefined): string {
 	return `$${number_crunch(value)}`;
 }
 
+/** US dollars for an axis label, as short as it can be: `$0.002`, `$1.5`. */
+export function axis_cost(value: number) {
+	return new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency: 'USD',
+		minimumFractionDigits: 0,
+		maximumFractionDigits: 4,
+	}).format(value);
+}
+
 export function duration(ms: number | null | undefined): string {
 	if (ms === null || ms === undefined) return '—';
 
@@ -86,6 +97,13 @@ export function clock(value: string | null | undefined): string {
 				second: '2-digit',
 			});
 }
+
+/** A saved date and time, as lists and details show it: `28 Nov 2026, 11:04`. */
+export const date_and_time = (value: string) =>
+	new Date(parse_time(value)).toLocaleString(undefined, {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+	});
 
 export function date_time(value: string | null | undefined): string {
 	if (!value) return '—';
@@ -152,7 +170,7 @@ export function ratio(part: number, whole: number): string {
 }
 
 /** mcp__server__tool -> server › tool; other names unchanged. */
-export function tool_label(name: string): string {
+export function tool_display_name(name: string): string {
 	const match = /^mcp__(.+?)__(.+)$/.exec(name);
 
 	return match ? `${match[1]} › ${match[2]}` : name;

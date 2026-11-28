@@ -34,7 +34,7 @@ export type MenuGroup<Option extends MenuOption = MenuOption> = {
 };
 
 /** The most options a menu shows; typing more narrows it. */
-export const most_options = 40;
+export const menu_option_limit = 40;
 
 const word = /[\p{L}\p{N}_-]/u;
 const signs = { '@': 'mention', '/': 'command' } as const;
@@ -92,14 +92,14 @@ function rank(option: MenuOption, query: string) {
 /**
  * The groups with only the options that match what was typed, the
  * ones that start with it first; a group with none is left out. At
- * most `most_options` are kept, counted across the groups.
+ * most `menu_option_limit` are kept, counted across the groups.
  */
 export function filter_groups<Option extends MenuOption>(
 	groups: readonly MenuGroup<Option>[],
 	query: string,
 ): MenuGroup<Option>[] {
 	const typed = query.trim().toLowerCase();
-	let left = most_options;
+	let left = menu_option_limit;
 
 	return groups.flatMap((group) => {
 		const ranked = group.options

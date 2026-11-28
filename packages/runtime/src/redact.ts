@@ -11,7 +11,7 @@ import * as v from 'valibot';
 export const redacted = '[REDACTED]';
 
 /** A string in a summary. */
-export const text_limit = 500;
+export const summary_text_limit = 500;
 
 /** A prompt. */
 export const prompt_limit = 4000;
@@ -77,7 +77,10 @@ const json_object = v.record(
  * A value with credentials removed: values of secret keys replaced,
  * credential-shaped strings replaced, strings cut to `limit`.
  */
-export function redact_value(value: Json, limit = text_limit): Json {
+export function redact_value(
+	value: Json,
+	limit = summary_text_limit,
+): Json {
 	const string = v.safeParse(v.string(), value);
 
 	if (string.success)
@@ -101,7 +104,7 @@ export function redact_value(value: Json, limit = text_limit): Json {
 /** A summary as text: a string as itself, anything else as JSON. */
 export function summary_text(
 	value: Json | undefined,
-	limit = text_limit,
+	limit = summary_text_limit,
 ): string | null {
 	if (value === undefined || value === null) return null;
 

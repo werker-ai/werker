@@ -12,6 +12,7 @@
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
 	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import {
 		can_archive_run,
 		can_rerun_run,
@@ -105,12 +106,6 @@
 		}
 	}
 
-	const date_time = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
-
 	const columns: Column<RunSummary>[] = [
 		{
 			key: 'kind',
@@ -154,7 +149,7 @@
 			key: 'queued',
 			label: runs_copy.queued,
 			sort: (run) => Date.parse(run.queued_at),
-			text: (run) => date_time(run.queued_at),
+			text: (run) => date_and_time(run.queued_at),
 			class: 'hidden text-end sm:table-cell',
 			cell_class: 'text-muted-foreground',
 		},

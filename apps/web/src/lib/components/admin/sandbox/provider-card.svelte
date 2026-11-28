@@ -6,6 +6,7 @@
 		type SandboxDraft,
 	} from '#lib/components/admin/sandbox/draft.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
+	import { relative_time } from '#lib/observability-format.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CloudIcon from '@lucide/svelte/icons/cloud';
 	import ContainerIcon from '@lucide/svelte/icons/container';
@@ -93,14 +94,6 @@
 
 		key_saving = false;
 	}
-
-	const relative = (value: string) => {
-		const minutes = Math.round(
-			(Date.now() - Date.parse(value)) / 60_000,
-		);
-
-		return minutes < 1 ? 'just now' : `${minutes} min ago`;
-	};
 </script>
 
 <Card.Root>
@@ -112,7 +105,7 @@
 		<Card.Action class="flex items-center gap-2">
 			{#if status === 'ok' && check.checked_at}
 				<span class="text-xs text-muted-foreground">
-					{sandboxes_copy.checked(relative(check.checked_at))}
+					{sandboxes_copy.checked(relative_time(check.checked_at))}
 				</span>
 			{/if}
 			<Badge

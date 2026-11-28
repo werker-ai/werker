@@ -9,12 +9,12 @@
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
-	import { parse_time } from '#lib/duration.js';
 	import {
 		agents_copy,
 		equipment_copy,
 		product,
 	} from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import { get_run_models } from '#lib/runs.remote.js';
 	import {
 		discard_equipment,
@@ -73,12 +73,6 @@
 			discarding = false;
 		}
 	}
-
-	const date_time = (value: string) =>
-		new Date(parse_time(value)).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 </script>
 
 <svelte:head>
@@ -226,7 +220,7 @@
 				</div>
 				<p class="text-xs text-muted-foreground">
 					{equipment_copy.from_run}
-					{date_time(
+					{date_and_time(
 						agent.equipment.created_at,
 					)}{#if agent.equipment.source_run_id},
 						<a

@@ -3,7 +3,7 @@ import {
 	active_trigger,
 	apply_pick,
 	filter_groups,
-	most_options,
+	menu_option_limit,
 	step_index,
 	type MenuGroup,
 } from './trigger-menu.ts';
@@ -134,8 +134,8 @@ test('a long list is cut off across the groups', () => {
 
 	expect(
 		shown.reduce((count, group) => count + group.options.length, 0),
-	).toBe(most_options);
-	expect(shown[1]?.options).toHaveLength(most_options - 30);
+	).toBe(menu_option_limit);
+	expect(shown[1]?.options).toHaveLength(menu_option_limit - 30);
 });
 
 test('the arrow keys wrap round the list', () => {

@@ -4,7 +4,7 @@
 	import {
 		duration,
 		relative_time,
-		tool_label,
+		tool_display_name,
 	} from '#lib/observability-format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import type { FailureRow } from '@werkerai/domain';
@@ -37,7 +37,7 @@
 					class="font-mono font-medium after:absolute after:inset-0 hover:underline"
 				>
 					{failure.kind === 'tool'
-						? tool_label(failure.name)
+						? tool_display_name(failure.name)
 						: failure.name}
 				</a>
 				{#if failure.kind === 'model'}

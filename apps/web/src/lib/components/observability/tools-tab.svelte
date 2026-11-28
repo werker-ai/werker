@@ -5,7 +5,7 @@
 	import {
 		clock,
 		duration,
-		tool_label,
+		tool_display_name,
 	} from '#lib/observability-format.js';
 	import ArrowDownWideNarrowIcon from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ClockIcon from '@lucide/svelte/icons/clock';
@@ -90,7 +90,7 @@
 										aria-hidden="true"
 									/>
 								{/if}
-								{tool_label(tool.tool_name ?? 'unknown')}
+								{tool_display_name(tool.tool_name ?? 'unknown')}
 							</button>
 						{/snippet}
 					</Hint>

@@ -1,3 +1,4 @@
+import { date_and_time } from '#lib/observability-format.js';
 /**
  * The connections list without the page: each connection's status and
  * summary text, the rows the list shows, and the search and filters
@@ -166,12 +167,6 @@ export function connected_counts(
 	}, {});
 }
 
-const date = (value: string) =>
-	new Date(value).toLocaleString(undefined, {
-		dateStyle: 'medium',
-		timeStyle: 'short',
-	});
-
 /** The service, what the connection reaches and when it was last tested. */
 export function connection_summary(
 	connection: ConnectionSummary,
@@ -193,7 +188,7 @@ export function connection_summary(
 		name === connection.name ? null : name,
 		scope,
 		connection.checked_at
-			? `${connection_copy.checked} ${date(connection.checked_at)}`
+			? `${connection_copy.checked} ${date_and_time(connection.checked_at)}`
 			: null,
 	]
 		.filter(Boolean)

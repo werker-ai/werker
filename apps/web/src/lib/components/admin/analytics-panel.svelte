@@ -11,7 +11,7 @@
 		type Column,
 	} from '#lib/components/data-table/index.js';
 	import { analytics_copy } from '#lib/messaging.js';
-	import { compact_number } from '#lib/numbers.js';
+	import { number_crunch } from '#lib/observability-format.js';
 	import type { PageViewCount } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 	import * as Chart from '@werkerai/ui/chart';
@@ -38,13 +38,13 @@
 	const stats = $derived([
 		{
 			label: analytics_copy.views,
-			value: compact_number(total_views),
+			value: number_crunch(total_views),
 			note: '',
 		},
 		{
 			label: analytics_copy.visitors_per_day,
 			// One decimal, so a quiet site does not read as none.
-			value: compact_number(
+			value: number_crunch(
 				analytics.days.reduce((sum, day) => sum + day.visitors, 0) /
 					Math.max(analytics.days.length, 1),
 			),
@@ -136,7 +136,7 @@
 			key: 'views',
 			label: analytics_copy.views_column,
 			sort: (row) => row.views,
-			text: (row) => compact_number(row.views),
+			text: (row) => number_crunch(row.views),
 			class: 'text-end',
 			cell_class: 'tabular-nums',
 		},
@@ -144,7 +144,7 @@
 			key: 'visitors',
 			label: analytics_copy.visitors_column,
 			sort: (row) => row.visitors,
-			text: (row) => compact_number(row.visitors),
+			text: (row) => number_crunch(row.visitors),
 			class: 'hidden text-end sm:table-cell',
 			cell_class: 'tabular-nums',
 		},
@@ -272,13 +272,13 @@
 							yAxis: {
 								grid: true,
 								rule: true,
-								format: (value: number) => compact_number(value),
+								format: (value: number) => number_crunch(value),
 							},
 							tooltip: {
 								...tooltip,
 								item: {
 									...tooltip.item,
-									format: (value: number) => compact_number(value),
+									format: (value: number) => number_crunch(value),
 								},
 							},
 						}}

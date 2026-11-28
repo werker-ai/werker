@@ -6,6 +6,7 @@
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { product, workflows_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import {
 		create_workflow,
 		get_workflows_page,
@@ -25,12 +26,6 @@
 	// finds a workflow on any page.
 	let list = $state<ListQuery>(first_page);
 	const workflows = $derived(await get_workflows_page(list));
-
-	const date_time = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 
 	const columns: Column<WorkflowSummary>[] = [
 		{
@@ -61,7 +56,7 @@
 			label: workflows_copy.last_run,
 			text: (workflow) =>
 				workflow.last_run_at
-					? date_time(workflow.last_run_at)
+					? date_and_time(workflow.last_run_at)
 					: workflows_copy.never,
 			sort: (workflow) =>
 				workflow.last_run_at ? Date.parse(workflow.last_run_at) : 0,

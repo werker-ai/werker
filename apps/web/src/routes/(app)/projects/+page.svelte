@@ -8,6 +8,7 @@
 	import ProjectBrowser from '#lib/components/project/project-browser.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import { product, projects_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import { get_projects } from '#lib/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
 	import { watch_runs } from '#lib/runs.remote.js';
@@ -104,7 +105,7 @@
 		{
 			key: 'saved',
 			label: projects_copy.saved,
-			text: (project) => date_time(project.updated_at),
+			text: (project) => date_and_time(project.updated_at),
 			sort: (project) => parse_time(project.updated_at),
 			class: 'hidden text-end sm:table-cell',
 			cell_class: 'text-muted-foreground',
@@ -125,12 +126,6 @@
 			},
 		},
 	];
-
-	const date_time = (value: string) =>
-		new Date(parse_time(value)).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 </script>
 
 <svelte:head>

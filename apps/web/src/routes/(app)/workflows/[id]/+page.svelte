@@ -8,6 +8,7 @@
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
 	import { product, workflows_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import { get_run_models } from '#lib/runs.remote.js';
 	import { get_workflow } from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
@@ -30,12 +31,6 @@
 			instructions: step.instructions,
 		})),
 	);
-
-	const date_time = (value: string) =>
-		new Date(value).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 </script>
 
 <svelte:head>
@@ -103,7 +98,7 @@
 								>
 									<RunStatusBadge status={run.status} />
 									<span class="flex-1 text-muted-foreground">
-										{date_time(run.queued_at)}
+										{date_and_time(run.queued_at)}
 									</span>
 									{#if run.id === workflow.source_run_id}
 										<span class="text-xs text-muted-foreground">

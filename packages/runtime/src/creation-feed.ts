@@ -82,13 +82,13 @@ const looking_tool = 'codemode';
 const lookup_tool = 'look_up';
 
 /** Longest text one line carries; the end is kept, as it is the newest. */
-const text_limit = 4000;
+const feed_line_limit = 4000;
 
 const clipped = (text: string) => {
 	const trimmed = text.trim();
 
-	return trimmed.length > text_limit
-		? `…${trimmed.slice(-text_limit)}`
+	return trimmed.length > feed_line_limit
+		? `…${trimmed.slice(-feed_line_limit)}`
 		: trimmed;
 };
 

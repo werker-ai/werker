@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { saved_href } from '#lib/components/dashboard/dashboard-stats.js';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
-	import { parse_time } from '#lib/duration.js';
 	import { dashboard_copy } from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import { rerun_run } from '#lib/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -18,12 +18,6 @@
 	let { saved }: { saved: RunOverview['saved'] } = $props();
 
 	type Saved = RunOverview['saved'][number];
-
-	const date_time = (value: string) =>
-		new Date(parse_time(value)).toLocaleString(undefined, {
-			dateStyle: 'medium',
-			timeStyle: 'short',
-		});
 
 	const can_run = (item: Saved) =>
 		item.kind === 'workflow'
@@ -98,7 +92,7 @@
 								<span class="flex min-w-0 items-center gap-2">
 									<RunStatusBadge status={item.last_run_status} />
 									<span class="truncate">
-										{date_time(item.last_run_at)}
+										{date_and_time(item.last_run_at)}
 									</span>
 								</span>
 								{#if can_run(item)}

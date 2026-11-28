@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { observability_copy as copy } from '#lib/messaging.js';
-	import { duration, tool_label } from '#lib/observability-format.js';
+	import {
+		duration,
+		tool_display_name,
+	} from '#lib/observability-format.js';
 	import { bar_position } from '#lib/trace.js';
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -29,7 +32,7 @@
 	const position = $derived(bar_position(span, run));
 
 	const label = $derived(
-		span.kind === 'tool' ? tool_label(span.name) : span.name,
+		span.kind === 'tool' ? tool_display_name(span.name) : span.name,
 	);
 
 	const bar_classes = {

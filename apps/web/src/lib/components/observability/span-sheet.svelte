@@ -8,7 +8,7 @@
 		duration,
 		money,
 		number_crunch,
-		tool_label,
+		tool_display_name,
 	} from '#lib/observability-format.js';
 	import type { TimelineSpan } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
@@ -92,7 +92,9 @@
 				>
 				<Sheet.Title class="flex flex-wrap items-center gap-2">
 					<span class="break-all">
-						{span.kind === 'tool' ? tool_label(span.name) : span.name}
+						{span.kind === 'tool'
+							? tool_display_name(span.name)
+							: span.name}
 					</span>
 					{#if span.error}
 						<Badge variant="destructive">{copy.failed}</Badge>
