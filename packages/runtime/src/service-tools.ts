@@ -244,13 +244,16 @@ function provider_git_instructions(
 			'The tenant has more than one GitHub App connection, and this sandbox can hold one GitHub token, so Git is off until there is one.',
 		);
 
-	const url = `https://github.com/${repository}.git`;
+	// Docker's proxy adds the token whatever is sent; Daytona's swaps the
+	// placeholder in GH_TOKEN, also inside Basic credentials. This URL
+	// works with both. The clone keeps the placeholder, never the token.
+	const url = `https://x-access-token:$GH_TOKEN@github.com/${repository}.git`;
 
 	return {
-		clone: `git clone ${url}`,
+		clone: `git clone "${url}"`,
 		fetch: 'git -C <working-directory> fetch origin',
 		push: 'git -C <working-directory> push origin HEAD',
-		note: 'Run in the sandbox. Replace <working-directory> with the clone directory. The sandbox provider adds the GitHub token; do not set credentials, and do not print GH_TOKEN, which holds only a placeholder. If Git reports a certificate error, the provider’s proxy certificate is not trusted: set GIT_SSL_CAINFO to it (Docker Cloud Sandboxes: /etc/ssl/certs/credentials-proxy-ca.crt).',
+		note: 'Run in the sandbox. Replace <working-directory> with the clone directory. The sandbox provider swaps the GitHub token for the placeholder in GH_TOKEN on the way out; do not set other credentials or print GH_TOKEN. If Git reports a certificate error, the provider’s proxy certificate is not trusted: set GIT_SSL_CAINFO to it (Docker Cloud Sandboxes: /etc/ssl/certs/credentials-proxy-ca.crt).',
 	};
 }
 

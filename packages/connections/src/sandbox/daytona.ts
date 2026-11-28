@@ -1,10 +1,16 @@
 import { Daytona } from '@daytona/sdk';
 import { until_aborted } from './abort.ts';
 import {
+	daytona_git_store,
+	git_mount,
+	type DaytonaSecrets,
+} from './daytona-git.ts';
+import {
 	max_output_bytes,
 	read_file_result,
 	read_file_script,
 } from './files.ts';
+import { remove_git_access, run_git_access } from './git-access.ts';
 import {
 	delete_attempts,
 	sandbox_scope,
@@ -57,6 +63,8 @@ export type DaytonaClient = {
 			resources?: DaytonaResources;
 			networkBlockAll?: boolean;
 			domainAllowList?: string;
+			/** Env var name to a Secret's name: GH_TOKEN, for Git. */
+			secrets?: Record<string, string>;
 		},
 		options?: { timeout?: number },
 	): Promise<RemoteSandbox>;
@@ -64,6 +72,7 @@ export type DaytonaClient = {
 	list(query?: {
 		labels?: Record<string, string>;
 	}): AsyncIterable<RemoteSandbox>;
+	secret: DaytonaSecrets;
 };
 
 const { prefix, run_label, sandbox_name } = sandbox_scope(
@@ -92,6 +101,9 @@ function failure_status(cause: unknown) {
 const is_missing = (cause: unknown) =>
 	failure_status(cause) === 404 ||
 	(cause instanceof Error && cause.name === 'DaytonaNotFoundError');
+
+const git_store = (client: DaytonaClient) =>
+	daytona_git_store(client.secret, is_missing);
 
 /**
  * Daytona returns one output stream and its own idea of the exit code,
@@ -241,6 +253,7 @@ type OpenInput = Parameters<SandboxAdapter['open']>[0];
 function create_remote(
 	client: DaytonaClient,
 	{ run_id, tenant_id, settings }: OpenInput,
+	git: string | undefined,
 ) {
 	return client
 		.create(
@@ -256,6 +269,7 @@ function create_remote(
 				autoStopInterval: 0,
 				...resources(settings),
 				...network(settings),
+				...git_mount(git),
 			},
 			{ timeout: create_timeout_seconds },
 		)
@@ -278,6 +292,7 @@ function create_remote(
 async function ensure_running(
 	client: DaytonaClient,
 	input: OpenInput,
+	git: string | undefined,
 ) {
 	const { run_id, on_change } = input;
 	const found = await find(client, run_id);
@@ -287,7 +302,7 @@ async function ensure_running(
 		on_change?.('started');
 	}
 
-	const remote = found ?? (await create_remote(client, input));
+	const remote = found ?? (await create_remote(client, input, git));
 
 	if (!found) on_change?.('created');
 
@@ -310,7 +325,18 @@ function open_sandbox(
 	const { host, run_id, on_change } = input;
 	let ready: Promise<RemoteSandbox> | undefined;
 
-	const ensure = async () => ensure_running(client_for(host), input);
+	const git = run_git_access(
+		() => git_store(client_for(host)),
+		sandbox_name(run_id),
+		input.grant,
+	);
+
+	const ensure = async () =>
+		ensure_running(
+			client_for(host),
+			input,
+			(await git.ensure())?.name,
+		);
 
 	const running = () => {
 		ready ??= ensure().catch((cause: unknown) => {
@@ -339,8 +365,8 @@ function open_sandbox(
 
 	return {
 		name: sandbox_name(run_id),
-		// No gateway holds grants for a Daytona sandbox.
-		async refresh_grant() {},
+		// The run's GitHub token, which Daytona's proxy adds to requests.
+		refresh_grant: (grant) => git.refresh(grant),
 		shell: run,
 		async read_file(path, max_bytes) {
 			return read_file_result(
@@ -374,6 +400,7 @@ function open_sandbox(
 
 			if (await remove_run(client_for(host), run_id))
 				on_change?.('deleted');
+			await git.remove();
 		},
 	};
 }
@@ -415,9 +442,9 @@ async function check_key(client: DaytonaClient) {
  * own (a long command must not be cut off); the worker stops and
  * deletes it, and the sweep removes any left behind.
  *
- * Daytona cannot reach the gateway, so there are no key references and
- * no Git through it: network `gateway` becomes Daytona's own allowlist
- * of the same sites, with no keys.
+ * Daytona cannot reach the gateway, so there are no key references:
+ * `gateway` is Daytona's allowlist of the same sites. Git works through
+ * Daytona's proxy, which adds the run's GitHub token (`git-access.ts`).
  *
  * `connect` builds the client for an API key; tests pass their own.
  */
@@ -441,7 +468,7 @@ export function daytona_adapter(
 
 	return {
 		key_references: false,
-		provider_git: false,
+		provider_git: true,
 		previews: true,
 
 		open: (input) => open_sandbox(client_for, input),
@@ -455,6 +482,10 @@ export function daytona_adapter(
 
 		async remove(host, run_id) {
 			await remove_run(client_for(host), run_id);
+			await remove_git_access(
+				git_store(client_for(host)),
+				sandbox_name(run_id),
+			);
 		},
 
 		/** Daytona has no host to size: this only checks the key works. */

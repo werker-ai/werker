@@ -108,25 +108,52 @@ command -v runsc         # gVisor installed
 
 ## What the built providers support
 
-| Feature                      | Docker with gVisor                                                             | Daytona                                  | Docker Cloud Sandboxes                            |
-| ---------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------- |
-| Where sandboxes run          | The operator's Docker host (`ssh://user@host` or a forwarded `unix://` socket) | Daytona's cloud                          | Docker's cloud                                    |
-| Credential                   | None (SSH)                                                                     | Daytona API key                          | Docker ID and personal access token               |
-| Adapter                      | `docker-gvisor`                                                                | `daytona`                                | `docker-cloud`                                    |
-| Network `none`               | `--network none`                                                               | `networkBlockAll`                        | deny `**`                                         |
-| Network `gateway`            | Only the gateway, to the allowed sites                                         | Daytona's `domainAllowList`              | Allow rules; needs the account to deny by default |
-| Network `open`               | Refused                                                                        | Daytona's default                        | No policy: the account's applies                  |
-| Gateway, key references, Git | Yes                                                                            | No                                       | No                                                |
-| CPU and memory limits        | As set                                                                         | Rounded up to whole CPUs and GiB         | Smallest of five sizes that covers both           |
-| Process limit                | Yes                                                                            | Not applied                              | Not applied                                       |
-| "How many fit" sizing        | Yes, from the host                                                             | No host to size                          | No host to size                                   |
-| Previews                     | No                                                                             | Yes                                      | Yes                                               |
-| Stops on its own             | No                                                                             | No (`autoStopInterval: 0`)               | Session ends after 24 hours                       |
-| Cancelling a command         | Ends it                                                                        | Command ends when the sandbox is deleted | Kills its shell; started processes run on         |
+| Feature                 | Docker with gVisor                                                             | Daytona                                  | Docker Cloud Sandboxes                            |
+| ----------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------- |
+| Where sandboxes run     | The operator's Docker host (`ssh://user@host` or a forwarded `unix://` socket) | Daytona's cloud                          | Docker's cloud                                    |
+| Credential              | None (SSH)                                                                     | Daytona API key                          | Docker ID and personal access token               |
+| Adapter                 | `docker-gvisor`                                                                | `daytona`                                | `docker-cloud`                                    |
+| Network `none`          | `--network none`                                                               | `networkBlockAll`                        | deny `**`                                         |
+| Network `gateway`       | Only the gateway, to the allowed sites                                         | Daytona's `domainAllowList`              | Allow rules; needs the account to deny by default |
+| Network `open`          | Refused                                                                        | Daytona's default                        | No policy: the account's applies                  |
+| Gateway, key references | Yes                                                                            | No                                       | No                                                |
+| Git                     | Through the gateway                                                            | Through Daytona's proxy (GitHub App)     | Through Docker's proxy (GitHub App)               |
+| CPU and memory limits   | As set                                                                         | Rounded up to whole CPUs and GiB         | Smallest of five sizes that covers both           |
+| Process limit           | Yes                                                                            | Not applied                              | Not applied                                       |
+| "How many fit" sizing   | Yes, from the host                                                             | No host to size                          | No host to size                                   |
+| Previews                | No                                                                             | Yes                                      | Yes                                               |
+| Stops on its own        | No                                                                             | No (`autoStopInterval: 0`)               | Session ends after 24 hours                       |
+| Cancelling a command    | Ends it                                                                        | Command ends when the sandbox is deleted | Kills its shell; started processes run on         |
 
-- A sandbox with no gateway gets no provider keys and no Git.
-  `github_git` is not offered, and a plan that needs `provider_api` or
-  Git waits with the reason `keys`.
+- A sandbox with no gateway gets no provider keys, and a plan that
+  needs `provider_api` waits with the reason `keys`.
+- Git on Daytona and Docker Cloud Sandboxes
+  (`SandboxAdapter.provider_git`): with a network, the run's sandbox
+  is granted the tenant's GitHub App connection, never a personal
+  token, and none when the tenant has more than one App connection.
+  The worker keeps the App's installation token in the provider's own
+  secret store (`packages/connections/src/sandbox/git-access.ts`):
+  made before the sandbox, which mounts it as `GH_TOKEN`; its value
+  replaced on each lease renewal; deleted with the sandbox and by the
+  sweep's `remove`. The sandbox holds only a placeholder, which the
+  provider's proxy swaps for the token on requests to GitHub.
+  `github_git` gives
+  `git clone "https://x-access-token:$GH_TOKEN@github.com/<owner>/<repo>.git"`.
+  - Docker: a `github` service secret; Docker refuses a custom secret
+    for github.com ("served by a managed integration"). Alpine's `git`
+    may not trust Docker's proxy certificate, at
+    `/etc/ssl/certs/credentials-proxy-ca.crt`; `github_git`'s note
+    says so.
+  - Daytona: an organization Secret allowed only for `github.com` and
+    `api.github.com`. Managing Secrets needs an API key with
+    `manage:secrets`. A new value takes up to 30 seconds to apply.
+  - A secret whose sandbox is already gone is not swept; its token
+    expires within the hour.
+  - Tested 2026-11-28 with scripts against both providers: a private
+    repository cloned with that URL, a new value reached a running
+    sandbox (Docker about 2 seconds, Daytona about 30), and two Docker
+    sandboxes' secrets stayed apart. A Werker run on Docker cloned the
+    repository through `github_git`.
 - With `open`, a plan's `web` need is met for any site. `open` is what
   Admin picks when a hosted provider is chosen: their sandboxes hold
   no keys and are not on the operator's network.

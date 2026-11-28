@@ -1,5 +1,6 @@
 import { until_aborted } from '../abort.ts';
 import { check_file_result, check_file_script } from '../files.ts';
+import { remove_git_access, run_git_access } from '../git-access.ts';
 import type { Sandbox, SandboxAdapter } from '../types.ts';
 import { docker_cloud_api, type DockerCloudApi } from './api.ts';
 import {
@@ -8,7 +9,7 @@ import {
 	sandbox_endpoint,
 	type Endpoint,
 } from './exec.ts';
-import { remove_git_access, run_git_access } from './git-access.ts';
+import { docker_git_store } from './git-store.ts';
 import { publish_port } from './ports.ts';
 import {
 	ensure_running,
@@ -87,6 +88,17 @@ async function read_file(
 	return { path: resolved, content };
 }
 
+/** The run's GitHub secret at Docker, from its grant. */
+const run_git = (
+	api: DockerCloudApi,
+	{ host, run_id, grant }: Parameters<SandboxAdapter['open']>[0],
+) =>
+	run_git_access(
+		() => docker_git_store(api(host)),
+		sandbox_name(run_id),
+		grant,
+	);
+
 /** One run's sandbox, made or started by its first command. */
 function open_sandbox(
 	api: DockerCloudApi,
@@ -97,7 +109,8 @@ function open_sandbox(
 	const name = sandbox_name(run_id);
 	const endpoint = sandbox_endpoint(request, () => api(host));
 	let ready: Promise<Remote> | undefined;
-	const git = run_git_access(() => api(host), name, input.grant);
+
+	const git = run_git(api, input);
 
 	const ensure = async () => {
 		const remote = await ensure_running(api(host), {
@@ -105,7 +118,7 @@ function open_sandbox(
 			tenant_id,
 			settings,
 			on_change,
-			git_access: await git.ensure(),
+			git_access: (await git.ensure())?.name,
 		});
 
 		const made = await exec(endpoint.send, remote, [
@@ -196,7 +209,7 @@ function open_sandbox(
  * It cannot reach the gateway, so there are no key references:
  * network `gateway` becomes Docker's own allowlist of the same sites,
  * with no keys. Git works through Docker's proxy instead, which adds
- * the run's GitHub App token (`git-access.ts`).
+ * the run's GitHub App token (`../git-access.ts`).
  *
  * `request` is `fetch`; tests pass their own.
  */
@@ -218,7 +231,10 @@ export function docker_cloud_adapter(
 
 		async remove(host, run_id) {
 			await remove_run(api(host), run_id);
-			await remove_git_access(api(host), sandbox_name(run_id));
+			await remove_git_access(
+				docker_git_store(api(host)),
+				sandbox_name(run_id),
+			);
 		},
 
 		/** Docker has no host to size: this only checks the key works. */

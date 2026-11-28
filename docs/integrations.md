@@ -16,10 +16,10 @@ and remote MCP servers. They use direct keys and tokens, with named
 connections, connection checks, credential replacement and
 disconnection, and service connections usable from runs.
 
-Not built: GitHub App installation, browser OAuth, a hosted app
-catalog such as Composio, connected CLI provisioning and automatic
-notification routing. A generic API or MCP connection can provide
-access to an app without a built-in app adapter.
+Not built: browser OAuth, a hosted app catalog such as Composio,
+connected CLI provisioning and automatic notification routing. A
+generic API or MCP connection can provide access to an app without a
+built-in app adapter.
 
 ## Starting on a VPS
 
@@ -79,14 +79,36 @@ operator CLI, because the binding screen is not built
 
 ### GitHub
 
-The connection uses a GitHub token. Repository names can limit its
-use; the token's own GitHub permissions remain the upper bound. API
-access covers repository metadata, Renovate PRs, commits and CI
-checks. Reading a PR does not imply permission to push a branch.
+Two kinds of GitHub connection; both stay available.
 
-Planned: a GitHub App, with an installation flow, repository selection
-and short-lived installation tokens, the App private key held outside
-the sandbox. It need not change the tools an agent uses.
+- **Token:** a GitHub token pasted into the form. Repository names can
+  limit its use; the token's own GitHub permissions remain the upper
+  bound.
+- **GitHub App:** Admin → Connections → GitHub App → Continue to
+  GitHub registers a private App on the signed-in GitHub account from
+  a manifest (`packages/connections/src/github-app.ts`): no webhook, a
+  description saying what it is for, and permissions metadata, checks
+  and statuses read, contents and pull requests write. GitHub returns
+  a code to `/admin/github-app/created`, which exchanges it for the
+  App's ID and private key; the web app seals the key at once and
+  saves a `github` connection with `config.app`, then opens GitHub's
+  install screen, where the repositories are chosen. GitHub returns to
+  `/admin/github-app/installed`, and a worker checks the App. Both
+  returns are browser redirects, so a local Werker needs no public
+  address. The `installation_id` GitHub adds is not used: the worker
+  finds the App's one installation itself (a private App installs only
+  on its owner's account).
+- In the worker, an App's private key is swapped for an installation
+  token (a JWT, then `POST /app/installations/<id>/access_tokens`),
+  which GitHub expires after an hour and Werker renews five minutes
+  before. A connection's repository names limit the token itself.
+  `connection_request`, the gateway and hosted sandboxes' Git use it
+  unchanged.
+
+API access covers repository metadata, Renovate PRs, commits and CI
+checks. Reading a PR does not imply permission to push a branch.
+Created and used on 2026-11-28 with one App: a run listed its
+repositories and cloned a private one.
 
 ### HTTP APIs and MCP
 
@@ -152,7 +174,11 @@ Redirects do not forward a credential to another destination. A
 credential helper handing the sandbox a short-lived token was not
 chosen, because sandbox code could obtain the token. The gateway is
 only on Docker with gVisor
-([sandboxes](sandboxes.md#network-and-key-references-the-gateway)).
+([sandboxes](sandboxes.md#network-and-key-references-the-gateway)). On
+Daytona and Docker Cloud Sandboxes, the provider's own proxy adds a
+GitHub App connection's installation token instead, and the sandbox
+holds a placeholder
+([sandboxes](sandboxes.md#what-the-built-providers-support)).
 
 Keeping tokens outside a sandbox prevents direct token disclosure; it
 does not stop code in an authorized sandbox from using its granted
@@ -171,9 +197,10 @@ The Code Mode tools are:
   relative path and optional JSON body.
 - `mcp_list_tools` and `mcp_call_tool`: discover and call remote
   tools.
-- `github_git`: Git gateway URL and authenticated command recipes for
-  clone, fetch and push. Requires a gateway sandbox and shell access;
-  it does not install Git in the sandbox.
+- `github_git`: command recipes for clone, fetch and push: through the
+  gateway, or on Daytona and Docker Cloud Sandboxes through a GitHub
+  App connection. Requires shell access; it does not install Git in
+  the sandbox.
 
 Mutating requests are not marked replay-safe. Interrupted external
 actions still require reconciliation rather than an automatic retry.

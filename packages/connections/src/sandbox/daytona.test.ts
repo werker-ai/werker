@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, vi } from 'vitest';
 import { daytona_adapter, type DaytonaClient } from './daytona.ts';
-import type { SandboxSettings } from './types.ts';
+import type { SandboxGrant, SandboxSettings } from './types.ts';
 
 type Remote = Awaited<ReturnType<DaytonaClient['get']>>;
 
@@ -27,6 +27,14 @@ function fake_daytona() {
 	const remotes = new Map<string, Remote>();
 	const commands: string[] = [];
 	const started: string[] = [];
+
+	/** Secrets by ID: name, value and the hosts it may go to. */
+	const secrets = new Map<
+		string,
+		{ name: string; value: string; hosts: string[] }
+	>();
+
+	let next_secret = 1;
 
 	const client = {
 		create: vi.fn<DaytonaClient['create']>(async (params) => {
@@ -80,9 +88,42 @@ function fake_daytona() {
 		async *list() {
 			yield* remotes.values();
 		},
+		secret: {
+			create: vi.fn<DaytonaClient['secret']['create']>(
+				async ({ name, value, hosts }) => {
+					const id = `sec-${next_secret++}`;
+
+					secrets.set(id, { name, value, hosts });
+
+					return { id, name };
+				},
+			),
+			// Daytona's name filter matches partly.
+			list: vi.fn<DaytonaClient['secret']['list']>(
+				async ({ name }) => ({
+					items: [...secrets].flatMap(([id, one]) =>
+						one.name.includes(name) ? [{ id, name: one.name }] : [],
+					),
+					nextCursor: null,
+				}),
+			),
+			update: vi.fn<DaytonaClient['secret']['update']>(
+				async (id, { value }) => {
+					const one = secrets.get(id);
+
+					if (!one) throw missing();
+					one.value = value;
+
+					return { id };
+				},
+			),
+			delete: vi.fn<DaytonaClient['secret']['delete']>(async (id) => {
+				if (!secrets.delete(id)) throw missing();
+			}),
+		},
 	} satisfies DaytonaClient;
 
-	return { client, remotes, commands, started };
+	return { client, remotes, commands, started, secrets };
 }
 
 const open = (
@@ -597,4 +638,113 @@ test('a preview is Daytona’s signed address for the port, good for the time as
 	);
 	// Asking for the address created the sandbox.
 	expect(client.create).toHaveBeenCalledTimes(1);
+});
+
+/** A grant whose Git connections hold these tokens. */
+const git_grant = (...tokens: string[]): SandboxGrant => ({
+	token: 'run-token',
+	connections: Object.fromEntries(
+		tokens.map((key, index) => [
+			`connection-${index}`,
+			{
+				origin: 'https://api.github.com',
+				key,
+				git: {
+					origin: 'https://github.com',
+					repositories: [],
+					expires_at: Date.now() + 30_000,
+				},
+			},
+		]),
+	),
+});
+
+const open_with = (
+	client: DaytonaClient,
+	run_id: string,
+	grant: SandboxGrant | null,
+) =>
+	daytona_adapter(() => client).open({
+		host,
+		run_id,
+		tenant_id: 'tenant',
+		settings: { ...settings, network: 'open' },
+		grant,
+	});
+
+test('a run given a GitHub token mounts a Secret allowed only for GitHub as GH_TOKEN', async () => {
+	const { client, secrets } = fake_daytona();
+
+	await open_with(client, 'run-1', git_grant('ghs_first')).shell(
+		'true',
+	);
+
+	expect([...secrets.values()]).toEqual([
+		{
+			name: 'werker-run-run-1-github',
+			value: 'ghs_first',
+			hosts: ['github.com', 'api.github.com'],
+		},
+	]);
+	expect(client.create.mock.calls[0]?.[0].secrets).toEqual({
+		GH_TOKEN: 'werker-run-run-1-github',
+	});
+});
+
+test('a refresh writes a new token once; a grant with none leaves one GitHub refuses; delete and sweep remove it', async () => {
+	const { client, secrets } = fake_daytona();
+	const sandbox = open_with(client, 'run-1', git_grant('ghs_first'));
+
+	await sandbox.shell('true');
+	await sandbox.refresh_grant(git_grant('ghs_second'));
+	await sandbox.refresh_grant(git_grant('ghs_second'));
+	expect([...secrets.values()][0]?.value).toBe('ghs_second');
+	expect(client.secret.update).toHaveBeenCalledTimes(1);
+
+	await sandbox.refresh_grant(git_grant());
+	expect([...secrets.values()][0]?.value).toBe(
+		`ghs_${'0'.repeat(36)}`,
+	);
+
+	await sandbox.destroy();
+	expect(secrets.size).toBe(0);
+
+	await open_with(client, 'run-2', git_grant('ghs_third')).shell(
+		'true',
+	);
+	await daytona_adapter(() => client).remove(host, 'run-2');
+	expect(secrets.size).toBe(0);
+});
+
+test('a run with no Git token gets no Secret and makes no Secret calls', async () => {
+	const { client } = fake_daytona();
+	const sandbox = open_with(client, 'run-1', null);
+
+	await sandbox.shell('true');
+	await sandbox.destroy();
+
+	expect(client.create.mock.calls[0]?.[0]).not.toHaveProperty(
+		'secrets',
+	);
+	expect(client.secret.create).not.toHaveBeenCalled();
+	expect(client.secret.list).not.toHaveBeenCalled();
+});
+
+test('the run’s Secret is found by its exact name, not a longer one the filter also matches', async () => {
+	const { client, secrets } = fake_daytona();
+
+	await client.secret.create({
+		name: 'werker-run-run-1-github-old',
+		value: 'other run',
+		hosts: [],
+	});
+
+	await open_with(client, 'run-1', git_grant('ghs_first')).shell(
+		'true',
+	);
+	await daytona_adapter(() => client).remove(host, 'run-1');
+
+	expect([...secrets.values()].map((one) => one.name)).toEqual([
+		'werker-run-run-1-github-old',
+	]);
 });

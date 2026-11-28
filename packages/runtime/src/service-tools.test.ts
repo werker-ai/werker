@@ -606,7 +606,8 @@ test('on a sandbox whose provider adds the token, Git is plain GitHub URLs with 
 	);
 
 	expect(result.structuredOutput).toMatchObject({
-		clone: 'git clone https://github.com/owner/selected.git',
+		clone:
+			'git clone "https://x-access-token:$GH_TOKEN@github.com/owner/selected.git"',
 		fetch: 'git -C <working-directory> fetch origin',
 		push: 'git -C <working-directory> push origin HEAD',
 	});
