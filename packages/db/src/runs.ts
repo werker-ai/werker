@@ -5,6 +5,7 @@ import type {
 	Shaping,
 	WorkflowInput,
 } from '@werkerai/domain';
+import { active_statuses } from './active-runs.ts';
 import type { Db } from './client.ts';
 import {
 	commit_factory_ask,
@@ -218,7 +219,7 @@ export function cancel_run(
 		const updated = await client.query(
 			`UPDATE runs SET status = 'cancelled', lease_until = NULL,
 			        finished_at = now()
-			 WHERE id = $1 AND status IN ('queued', 'running', 'needs_input')`,
+			 WHERE id = $1 AND status IN ${active_statuses}`,
 			[run_id],
 		);
 

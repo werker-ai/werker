@@ -5,6 +5,7 @@ import type {
 	StarterChange,
 	StarterProposal,
 } from '@werkerai/domain';
+import { active_statuses } from '../active-runs.ts';
 import type { Db, Queryable } from '../client.ts';
 
 /**
@@ -18,8 +19,6 @@ import type { Db, Queryable } from '../client.ts';
 
 /** Channel notified with a tenant ID when a starter or a change to one is written. */
 export const starters_channel = 'starters_changed';
-
-const active_statuses = `('queued', 'running', 'needs_input')`;
 
 /**
  * Whether the run in SQL alias `run` proposes a change. Its

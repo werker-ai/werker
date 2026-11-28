@@ -4,9 +4,8 @@ import type {
 	FactoryRoomState,
 	FactoryStatus,
 } from '@werkerai/domain';
+import { active_statuses as active } from './active-runs.ts';
 import type { Db, Queryable } from './client.ts';
-
-const active = `('queued', 'running', 'needs_input')`;
 
 /** What a run `t` of `run_totals` cost, every part counted. */
 const run_cost = `t.model_cost + coalesce(t.sandbox_cost, 0) + coalesce(t.service_cost, 0)`;

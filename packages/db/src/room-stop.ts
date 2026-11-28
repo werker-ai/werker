@@ -1,3 +1,4 @@
+import { active_statuses } from './active-runs.ts';
 import type { Db, Queryable } from './client.ts';
 import { join_asker, notify_thread } from './factory-rooms.ts';
 
@@ -22,7 +23,7 @@ async function stop_turns(client: Queryable, thread_id: string) {
 		        finished_at = now()
 		 FROM factory_turns t
 		 WHERE t.run_id = r.id AND r.id IN (SELECT run_id FROM exchange)
-		 AND r.status IN ('queued', 'running', 'needs_input')
+		 AND r.status IN ${active_statuses}
 		 RETURNING r.id AS run_id, t.thread_id, t.parent_run_id`,
 		[thread_id],
 	);

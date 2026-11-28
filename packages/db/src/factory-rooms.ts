@@ -1,3 +1,4 @@
+import { active_statuses } from './active-runs.ts';
 import type { Db, Queryable } from './client.ts';
 import { is_quiet, listening_prompt } from './rooms/quiet.ts';
 import { check_turn_limit } from './rooms/turn-limit.ts';
@@ -11,8 +12,6 @@ export {
 	type RoomTeam,
 	type TurnRoom,
 } from './rooms/turn-room.ts';
-
-const active_statuses = `('queued', 'running', 'needs_input')`;
 
 /** Dispatch and member configuration serialise on the factory row. */
 async function lock_factory(client: Queryable, factory_id: string) {

@@ -1,7 +1,6 @@
+import { active_statuses as active } from './active-runs.ts';
 import type { Queryable } from './client.ts';
 import { team_fit_under_way } from './starters/changes.ts';
-
-const active = `('queued', 'running', 'needs_input')`;
 
 function refuse(): never {
 	throw new TypeError(

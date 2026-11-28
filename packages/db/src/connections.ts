@@ -5,6 +5,7 @@ import {
 	type ConnectionConfig,
 	type ConnectionSummary,
 } from '@werkerai/domain';
+import { active_statuses } from './active-runs.ts';
 import type { Db } from './client.ts';
 
 /**
@@ -199,7 +200,7 @@ export function remove_connection(
 
 		const active = await client.query<{ id: string }>(
 			`SELECT r.id FROM runs r
-			 WHERE r.status IN ('queued', 'running', 'needs_input')
+			 WHERE r.status IN ${active_statuses}
 			 AND (r.connection_id = $1
 			      OR EXISTS (SELECT 1 FROM capability_bindings WHERE connection_id = $1)
 			      OR EXISTS (SELECT 1 FROM factory_asks a WHERE a.run_id = r.id
