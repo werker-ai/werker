@@ -167,10 +167,13 @@ live.
   conversations, newest first, each with its subject, a state pill
   (working, waiting on you, answered) and its latest message to or
   from the person with its author
-  (`components/factory/conversation-list.svelte`). While the team is
-  being
-  [written from its brief](agents-workflows-factories.md#a-factorys-team-from-its-brief),
-  the composer keeps what is typed but Start conversation is off.
+  (`components/factory/conversation-list.svelte`). While a new
+  factory's team is being
+  [fitted to its brief](agents-workflows-factories.md#a-factorys-team-changed-by-asking),
+  the composer keeps what is typed but Start conversation is off
+  (`team_fitting` in `apps/web/src/lib/factory/fit.ts`). How the fit
+  went is on the page's activity stream (`change`); the page does not
+  show it yet.
 - **Work tab, right** (`factory-rail.svelte`): a "Waiting on you" card
   per open question, answered in place with the same `answer_run` form
   /decisions leads to (`waiting-card.svelte`), and the project card:
@@ -200,8 +203,8 @@ Built 2026-11-27 at spike quality. A factory has one factory lead
   at most 4 teams, one lead each, at most 4 members, names of at most
   40 characters that differ from each other, from members' names and
   from `lead`, `all`, `everyone` and `factory`. The board, the server,
-  starter proposals and `define_team` all check them and show the
-  sentence where it bites.
+  starter and factory proposals all check them and show the sentence
+  where it bites.
 
 Who may ask whom (`ask_refusal` in
 `packages/rules/src/teams/shape.ts`, enforced in `ask_targets`,
@@ -241,14 +244,15 @@ Rooms:
 
 What the person sees (two or more teams):
 
-- **Factory page:** "Teams 3 · 7" (teams · agents) in the header opens
-  the Teams page; with one team it reads "Teams". The status strip has
-  a Factory row and one row per team (name in its colour, lead, each
-  member's mark and state dot, what the busy member is doing) and the
-  totals at the right (`status-strip.svelte`, `strip-rows.svelte`).
-  Each conversation carries its team's badge or "Whole factory
-  (leads)" (`conversation-team.svelte`). Start conversation picks the
-  room's team or the leads' room and addresses that room's lead.
+- **Factory page:** "Team 3 · 7" (teams · agents) in the header opens
+  the Team page; with one team it reads "Team" and the member count.
+  The status strip has a Factory row and one row per team (name in its
+  colour, lead, each member's mark and state dot, what the busy member
+  is doing) and the totals at the right (`status-strip.svelte`,
+  `strip-rows.svelte`). Each conversation carries its team's badge or
+  "Whole factory (leads)" (`conversation-team.svelte`). Start
+  conversation picks the room's team or the leads' room and addresses
+  that room's lead.
 - **Room page:** the team badge by the title; the placeholder "Message
   Frontend… (@ for a member or a team, / for commands)"; the `@` menu
   lists the room's members, the teams via their leads, `@lead`, `@all`
@@ -258,19 +262,63 @@ What the person sees (two or more teams):
 - **Colours:** each team one chart colour (`chart-1` to `chart-5` by
   position), the factory lead the primary colour, members told apart
   by their two-letter marks (`member_marks`, `lib/factory/marks.ts`).
-- **Teams page** (`/factories/<id>/teams`): set up again from the
-  brief (`team-setup-again.svelte`) and the
-  [team board](agents-workflows-factories.md#starters), saved with
-  `edit_factory_teams` (`packages/core/src/teams/edit.ts`,
-  `packages/db/src/teams/edit.ts`) as one transaction and one factory
-  version; audit `factory.teams_changed`. A factory never drops a
-  member there; a removed team's rooms become leads' rooms. Changes
-  apply to new turns.
+- **Team page** (`/factories/<id>/team`,
+  `apps/web/src/routes/(app)/factories/[id]/team/+page.svelte`): the
+  same page as a saved team's
+  (`apps/web/src/lib/components/team-page/team-page.svelte`), with
+  [change by asking](#changing-the-team-by-asking), the
+  [team board](agents-workflows-factories.md#starters), room settings,
+  recent changes and History, Delete, and Save as starter or Update
+  starter. The board is saved with `edit_factory_teams`
+  (`packages/core/src/teams/edit.ts`, `packages/db/src/teams/edit.ts`)
+  as one transaction and one factory version; audit
+  `factory.teams_changed`. A removed team's rooms become leads' rooms.
+  Edit opens the member editor in a sheet (`update_factory_member`).
+  Remove in a member's menu asks first, saying its messages stay, and
+  shows the server's refusal in the confirm. Changes apply to new
+  turns. The board is read-only while the team is being fitted to its
+  brief, which the factory page shows above the conversations, or why
+  it failed (`components/factory/team-fit.svelte`). Breadcrumbs read
+  Factories › the factory › Team. Component tests only
+  (`components/team-page/team-page.svelte.test.ts`,
+  `components/starter/members.svelte.test.ts`); not tried in a browser
+  yet.
+
+## Changing the team by asking
+
+Built 2026-11-28, server side only: the factory's team is changed the
+way a starter's is. It replaces the separate run that wrote a team
+from its brief (table `factory_team_setups`, dropped). The details,
+what is tested and what is not are in
+[a factory's team changed by asking](agents-workflows-factories.md#a-factorys-team-changed-by-asking).
+
+- **Ask, apply, discard:** a request queues a run that proposes the
+  team after it; the proposal is shown against the factory's team as a
+  diff (`read_change`, `packages/core/src/starters/changes.ts`) and
+  applied to the live rows in one transaction, or discarded. Applying
+  is refused once the factory changed after it was asked
+  (`factories.updated_at`), and while any of its turns is queued,
+  running or waiting. Turns that ran before it finished with the team
+  as it was.
+- **A new factory:** `/new` without a starter queues the same change
+  with `factory_fit_request`, applied as soon as it is proposed. No
+  message is taken until it ends.
+- **Removing a member:** `factory_members.removed_at`. The member's
+  messages and turns stay under its name (`Factory.former_members`);
+  it is out of the team, `@` mentions, the board, the status strip,
+  asks, reading along and new turns. A lead is not removed, nor the
+  last member of a one-team factory; refused while the team works.
+- **Deleting a factory:** for good, after a confirm on its Team page,
+  which then opens `/factories`. Refused while a turn or a change is
+  under way. Runs, their usage and totals, versions, audit events and
+  its project stay; Observability → Costs shows "Deleted factory" for
+  its costs.
 
 ## Settings
 
-Each factory sets these under Team → Rooms
-(`apps/web/src/lib/components/factory/room-settings.svelte`):
+Each factory sets these under Room settings on its Team page
+(`apps/web/src/lib/components/starter/room.svelte`, the same form a
+saved team uses):
 
 - **Conversation prompt.** Every turn is given it before the member's
   own instructions: how to talk in the room and how to ask others. The
@@ -295,11 +343,11 @@ them.
 - **No change to a member while its team is working.** Editing a
   member, its agent or its equipment is refused while any turn in its
   factory is queued, running or waiting for an answer.
-- **No turn while the team is being set up.** While a run is writing
-  the team
-  [from the brief](agents-workflows-factories.md#a-factorys-team-from-its-brief),
-  a message to the factory is refused and no member can be edited; a
-  team with turns queued, running or waiting cannot be set up again.
+- **No turn while a new team is being fitted.** While the change that
+  fits a new factory's team to its brief works, a message to the
+  factory is refused and no member can be edited. A change by asking
+  that a person asked for does not hold messages back; applying it
+  waits until no turn is queued, running or waiting.
 
 ## Failure and stopping
 
@@ -392,8 +440,9 @@ them.
   settings, and deleted, per tenant. It only runs with
   `WERKER_CONNECTIONS_PG_TEST=1` and a disposable database on
   `WERKER_PG_TEST_PORT`.
-- `packages/db/src/factory-team.postgres.test.ts`: a team written from
-  its brief once, by the run that holds it, with no turn queued
-  meanwhile. Same switches as the starters test.
+- `packages/db/src/teams/change.postgres.test.ts`: a proposal applied
+  to a factory (and refused when stale), removing a member (and its
+  refusals), deleting a factory with its runs and totals left. Same
+  switches as the starters test.
 - `pnpm eval:generation --only factory`: five cases on real models,
   described in [the generation check](generation-check.md).

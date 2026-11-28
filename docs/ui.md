@@ -73,8 +73,9 @@ Component and form guidance is in
 
 ### Factories
 
-- A factory is created with a name and what the team works on; the
-  rest is resolved from presets, a starter or the brief. See
+- A factory is created by describing its work in the `/new` composer,
+  held in the New factory dialog on `/factories`; the team comes from
+  a saved team or is fitted to the brief. See
   [the New factory dialog](agents-workflows-factories.md#new-factory-dialog).
 - Team and configuration can be inspected and edited but are not
   needed before the first conversation with the lead.
@@ -87,16 +88,24 @@ Component and form guidance is in
   is built and changed member by member, or by asking with a diff
   shown before anything is saved. See
   [starters](agents-workflows-factories.md#starters).
-- Teams inside a factory share one board, on a starter's page and on a
-  factory's Teams page (`apps/web/src/lib/components/teams/`): the
-  factory lead above, a column per team with its lead first, "+ Add
-  team" last, the board scrolling sideways in its own container. A
-  member moves by dragging its handle, by keyboard (focus the handle,
-  Space, arrows, Space; Escape cancels; each step is announced) or by
-  "Move to team" in its menu. A limit is shown where it bites: a full
-  team's Add member and a fifth team are refused with the reason. One
-  team keeps the plain member list. Each team has one chart colour,
-  the factory lead the primary; marks tell members apart. See
+- A saved team's page and a factory's Team page are one page
+  (`apps/web/src/lib/components/team-page/team-page.svelte`), given a
+  source of kind `starter` or `factory`: change it by asking, the
+  board, room settings, recent changes, History and Delete for both; a
+  saved team adds a Saved team label, Try it, Rename, how its
+  factories have done and the factories that changed since; a factory
+  adds Save as starter and Update starter, and removes a member on its
+  own after a confirm.
+- Teams share one board on that page
+  (`apps/web/src/lib/components/teams/`): the factory lead above, a
+  column per team with its lead first, "+ Add team" last, the board
+  scrolling sideways in its own container. A member moves by dragging
+  its handle, by keyboard (focus the handle, Space, arrows, Space;
+  Escape cancels; each step is announced) or by "Move to team" in its
+  menu. A limit is shown where it bites: a full team's Add member and
+  a fifth team are refused with the reason. One team keeps the plain
+  member list. Each team has one chart colour, the factory lead the
+  primary; marks tell members apart. See
   [teams](factory-rooms.md#teams).
 
 ## Lists
@@ -368,8 +377,8 @@ GPT-5.6 Luna did the step).
 
 Not built:
 
-- Using it for "Set up the team again from the brief" and the New
-  factory dialog: those still use the lead's model.
+- A change to a factory's team by asking uses the planning model, as a
+  starter's does; nothing in the web app says which model it was.
 - Two connections of one provider: the run's connection's key is used
   for both models.
 - A check when a run is queued; it is resolved when the run starts.

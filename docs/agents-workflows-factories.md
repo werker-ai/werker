@@ -324,20 +324,24 @@ see the [UI rules for factories](ui.md#factories).
 
 `/factories` is a table like the agents and workflows lists, with a
 New factory button that opens a dialog
-(`apps/web/src/lib/components/factory/create-factory.svelte`). It asks
-only for a name and what the team works on, and resolves the rest:
+(`apps/web/src/lib/components/factory/new-factory.svelte`). It holds
+the `/new` composer (`components/composer.svelte`, the same
+`queue_run` form) with `/factory` already picked, the model picker and
+a "Start from a saved team" control. A saved team's Try it opens
+`/factories?new&starter=<id>`: the dialog open with that team picked.
 
-- **Members:** the lead preset and one specialist preset, then
-  [written from the brief](#a-factorys-team-from-its-brief). A Team
-  control adds specialists or copies a saved agent instead; that team
-  is kept as set up. A saved [starter](#starters) can supply the whole
-  team instead.
-- **Name, instructions, responsibilities, model and tools:** from the
-  role's preset. A model picked in the dialog overrides the presets'
-  models for the whole team.
+The run the composer queues is followed in the dialog itself: the
+dialog cancels the navigation to `/new/<run>` and shows
+`components/creation/creation-view.svelte` (`embedded`) for it, read
+with `get_creation_run` (`apps/web/src/lib/runs.remote.ts`): the
+questions, the brief and Just do it now, as on `/new`. When the
+factory is saved, its page opens. Without a starter its team is then
+fitted to its brief
+([changed by asking](#a-factorys-team-changed-by-asking)); with one,
+the factory gets the starter's team.
 
-Each member's name, instructions, responsibilities, model and tools
-are edited afterwards in one form in the Team sheet.
+The dialog needs `run:workflow`, as `/new` does. Not tested in a
+browser yet.
 
 ### Role presets
 
@@ -363,9 +367,8 @@ responsibilities; models, tools and the two roles are kept
 (`settle_preset_proposal`, `preset_proposal_problems` in
 `packages/rules/src/starters/presets.ts`). Applying writes each
 changed preset as its next version with the request as the reason and
-the run (`apply_preset_change`,
-`packages/core/src/starters/presets.ts`). It is refused once the
-presets were edited after the request.
+the run (`apply_change`, `packages/core/src/starters/changes.ts`). It
+is refused once the presets were edited after the request.
 
 ### A team from `/new`
 
@@ -385,16 +388,17 @@ agent, a workflow and a team.
   `factories.brief`
   (`packages/runtime/src/workflow/define-factory.ts`). The worker
   saves the factory with the lead and specialist presets on the model
-  picked on `/new`, and queues the run that
-  [writes the team from the brief](#a-factorys-team-from-its-brief)
-  (`packages/runtime/src/run/factory.ts`). If a
+  picked on `/new`, and queues the
+  [change that fits the team to the brief](#a-factorys-team-changed-by-asking)
+  (`queue_team_fit` in `packages/runtime/src/run/team-fit.ts`). If a
   [planning model](ui.md#planning-model) is set, it writes the team.
 - **Once only:** the factory's ID is worked out from the run's ID
   (`run_factory_id` in `packages/db/src/created-factory.ts`), so a
   replayed run makes one factory, and no column links the two.
 - **Where the person lands:** the creation page opens the factory's
-  page, where the team setup is followed live. `/new/<run>` and
-  `/runs/<run>` of that run redirect there afterwards.
+  page, which follows the fit on its activity stream (`change`).
+  `/new/<run>` and `/runs/<run>` of that run redirect there
+  afterwards.
 
 Not built or not checked:
 
@@ -430,13 +434,15 @@ What is built:
 - **New team:** a dialog for a name and purpose; the team starts as a
   lead and a specialist from the role presets (`create_starter`,
   `packages/core/src/starters/team.ts`).
-- **A starter's page** (`/factories/teams/<id>`): members as cards
-  (mark, name, role, one line of responsibilities, model and tools);
-  Add member (from the specialist preset), Remove, Make lead, Move up
-  and down, each saved whole and checked against the starter rules
-  (one lead, at least one specialist, at most
-  `factory_max_specialists`, different names, offered models, the
-  tenant's tools; `edit_starter_team`); Edit opens the member editor
+- **A starter's page** (`/factories/teams/<id>`, labelled Saved team):
+  the shared team page (`apps/web/src/lib/components/team-page/`, the
+  same one a factory's Team page uses); members as cards (mark, name,
+  role, one line of responsibilities, model and tools); Add member
+  (from the specialist preset), Remove, Make lead, Move up and down,
+  each saved whole and checked against the starter rules (one lead, at
+  least one specialist, at most `factory_max_specialists`, different
+  names, offered models, the tenant's tools; `edit_starter_team`);
+  Edit opens the member editor
   (`components/starter/member-editor.svelte`: auto-growing text,
   searchable model picker, tools as toggles with what each does, "How
   this member will be told", Save only once something changed); room
@@ -469,24 +475,25 @@ What is built:
 - **Drift and copy back:** a factory with `starter_id` whose members
   or room settings differ from the starter is listed with its diff
   (`starter_drift`, `packages/rules/src/starters/diff.ts`) and "Copy
-  into starter". Update starter on a factory's Team sheet shows the
+  into starter". Update starter on a factory's Team page shows the
   same diff before saving.
 - **Change log:** every write records a `factory_starter` version
   ([versions](definition-versions.md)) with a reason (Saved from
   factory X, the request, Copied from X, Edited X, Added X, Renamed)
   and `definition_versions.run_id` for the run that made it. The page
   shows the newest five with a link to the run.
-- **From a factory:** Team → Save as starter takes the factory's name
-  and the first paragraph of its description (`starter_purpose`).
-- **New factory dialog:** once the tenant has a starter, a "Start
-  from" control beside the model picker
-  (`components/factory/create-factory.svelte`).
-- **In `/new`:** Try it opens `/new?starter=<id>` with the starter
-  picked; `@` offers a Starters group. A picked starter makes the run
-  a team: the factory gets the starter's members (resolved against the
-  tenant's models and tools), room settings and `starter_id`, and no
-  team is written from the brief
-  (`packages/runtime/src/run/factory.ts`).
+- **From a factory:** Save as starter on its Team page takes the
+  factory's name and the first paragraph of its description
+  (`starter_purpose`).
+- **New factory dialog:** once the tenant has a starter, a "Start from
+  a saved team" control above the composer
+  (`components/factory/new-factory.svelte`).
+- **In `/new`:** Try it opens the New factory dialog with the starter
+  picked; `/new?starter=<id>` still opens `/new` with it picked; `@`
+  offers a Starters group. A picked starter makes the run a team: the
+  factory gets the starter's members (resolved against the tenant's
+  models and tools), room settings and `starter_id`, and no team is
+  fitted to the brief (`packages/runtime/src/run/factory.ts`).
 - **Resolving at creation:** `resolve_starter_members`
   (`packages/rules/src/factory-starters.ts`) replaces a model the
   tenant no longer offers and drops a tool it does not have.
@@ -519,7 +526,8 @@ Tested:
   "Make the specialist write tests first", saw the diff, discarded it;
   built "Release notes team" with three members (added, edited, made a
   new lead); Try it on it created a factory from it with its three
-  members and no team setup. Light, dark and 400px wide.
+  members and no team written from the brief. Light, dark and 400px
+  wide.
 
 Not built or not checked:
 
@@ -534,112 +542,129 @@ Not built or not checked:
   a factory is created from a starter; sharing starters between
   tenants; built-in starters.
 
-### A factory's team from its brief
+### A factory's team changed by asking
 
-The idea is an "owner" agent that takes a factory from empty to
-running by writing its members' missions from a one-line purpose, as
-in the video listed under [sources](#sources). Werker has no standing
-owner agent and no approval step: the write is one run, and
-[History](definition-versions.md) is the undo. It reuses creation
-rather than adding a second generator.
-
-What the person sees:
-
-- **When it runs:** a factory created in the dialog with a brief, no
-  starter, and the team left as the dialog first shows it (the lead
-  preset and one specialist preset). `specialises_at_creation` in
-  `packages/rules/src/factory-team.ts` is the rule.
-- **When it does not:** an empty brief, a starter, or any change in
-  the Team control (another specialist, a copied saved agent). Those
-  teams are kept as the person set them up. `create_factory` only does
-  it when the caller asks (`specialise`), which the web app does and
-  the evals do not.
-- **What is written:** for the lead and each specialist, a name,
-  responsibilities on one line and standing instructions. The
-  generator chooses 1 to 4 specialists (`factory_max_specialists`),
-  never fewer than the factory has: a member is not removed, as it may
-  have conversations. When the brief has separate streams of work it
-  may instead propose 2 to 4 [teams](factory-rooms.md#teams), each
-  with a name, a one-line purpose, a lead and at most 4 members; small
-  work keeps one team (`define-team.ts`, checked with
-  `team_plan_problems`, written by `apply_team_setup` with
-  `packages/db/src/teams/setup.ts`). Set up again, it is given the
-  current teams and may rename, add, remove or move. Not run on a real
-  model with teams.
-- **What is not its choice:** models. A member keeps its model, and an
-  added specialist gets the first specialist's. Tools are only ever
-  narrowed: a member may be given those it has now that the tenant
-  still has; an added specialist, the specialist preset's. A tool
-  outside that is refused by `define_team` and filtered again when the
-  team is saved.
-- **The page:** the factory opens at once. While the run works, the
-  factory page shows "Setting up the team from your brief…" with what
-  the generator last said, live
-  (`apps/web/src/lib/components/factory/team-setup.svelte`). When it
-  is done the page lists who each member is in one line, until the
-  factory has a conversation.
-- **A message sent early:** the composer stays usable and keeps what
-  is typed, but Start conversation is off until the team is written,
-  and says so. The server refuses a message in that time too
-  (`send_factory_message`, and a trigger on `factory_turns`), so no
-  turn runs on the preset lead and none is lost.
-- **Failure:** no model for the lead, a model error, or a team that
-  never fits the bounds. The factory keeps the members it had, the
-  page says why, and Try again queues it again. Nothing is half
-  written: the members are written in one transaction, once
-  (`apply_team_setup`), also when the run is retried or re-claimed.
-- **Again:** Team → Set up from the brief (`team-setup-again.svelte`)
-  edits the brief and rewrites every member, whoever wrote it. Refused
-  while the team is working. It needs `update:agent`.
-- **Cost and audit:** the run's usage is recorded like any run and
-  counted as the factory's on `/observability`. Audit events:
-  `factory.team_setup_queued`, and from the worker as `system`,
-  `factory.team_set_up` and `factory.team_setup_failed`.
+A factory's team is changed the way a [starter](#starters) is: a model
+proposes the team as it should be after a request, shown as a diff,
+and the person applies or discards it. A new factory's team is fitted
+to its brief the same way, applied at once. Built 2026-11-28 at spike
+quality. The web UI is the factory's Team page
+(`/factories/<id>/team`, see [factory rooms](factory-rooms.md#teams));
+it passed its component tests but has not been tried in a browser.
 
 How it works:
 
-- **Queue:** `set_up_team` (`packages/core/src/factory-team.ts`)
-  queues an ordinary run on the lead's model and records it in
-  `factory_team_setups`, in one transaction
-  (`packages/db/src/factory-team.ts`). `create_factory` calls it after
-  the factory is saved; a setup that cannot be queued is recorded with
-  its reason and the factory is still created.
-- **Run:** the worker starts the workflow task at its `team` phase
-  (`packages/runtime/src/workflow/team-phase.ts`) instead of
-  `generate` or `step`. A generator conversation is given the brief,
-  each member with the tools it may have, and one tool, `define_team`
-  (`define-team.ts`). It has no sandbox and no other tool.
-- **Check:** `team_problems` (`packages/rules/src/factory-team.ts`)
-  returns sentences the generator can fix: too few or too many
-  specialists, missing or overlong text, a repeated name, a tool the
-  member may not have. `resolved_team` narrows the tools again before
-  saving.
-- **Write:** `apply_team_setup` rewrites the members and adds
-  specialists in one transaction, once per setup, and only for the
-  attempt that holds the run's lease. It records one version of the
-  factory and of each member's agent, as `system`.
-- **Follow:** the generator's `creation` run events are the same as
-  `/new`'s; the factory page reads them through `watch_team_setup`
-  (`apps/web/src/lib/factory-team.remote.ts`).
-- **End:** the run finishes `done` with who is on the team as its
-  result, or `failed` with the members as they were.
+- **Rows:** a change to a factory is a `starter_changes` row with
+  `target = 'factory'` and `factory_id`; `base_updated_at` is
+  `factories.updated_at` when it was asked. Triggers move
+  `factories.updated_at` on any write to the factory, its members,
+  their agents' name or instructions, or its teams
+  (`packages/db/sql/001_schema.sql`, end).
+- **Ask:** `ask_change` (`packages/core/src/starters/changes.ts`), the
+  same for a starter, a factory and the presets, queues a run on the
+  planning model, else the lead's, with the models and tools the
+  tenant offers now (`queue_change`,
+  `packages/db/src/starters/changes.ts`). One change is worked on at a
+  time; a new request discards a waiting proposal.
+- **Run:** the same `starter` phase and `propose_starter_change` tool
+  as a starter's (`packages/runtime/src/workflow/starter/`). The model
+  is given the factory's team read as starter content with each
+  member's sandbox image (`factory_content`,
+  `packages/rules/src/starters/factory.ts`) and the factory's
+  description and brief. A member with the shell may be given a listed
+  image (`factory_image_problems`, `settle_factory_proposal`).
+- **Apply:** `plan_factory_change` matches the proposal to the
+  factory's rows (teams by name, then lead, then place; members by
+  name, then place within their role; members left out are removed).
+  `apply_factory_change` (`packages/db/src/teams/change.ts`) writes it
+  in one transaction: teams added, renamed, reordered and removed (a
+  removed team's rooms become the leads'), members rewritten, moved,
+  added with their own agents and removed, and the room settings. It
+  records one version of the factory and of each member's agent, with
+  the request as the reason and the run. Refused when the factory
+  changed after it was asked, or while the team has turns queued,
+  running or waiting. It applies to the next turns.
+- **Fitting a new factory:** a factory `/new` makes without a starter
+  queues a change with `factory_fit_request` and `auto_apply`
+  (`queue_team_fit`, `packages/runtime/src/run/team-fit.ts`). The
+  brief tells the model to rewrite every member for the brief and to
+  add, remove or regroup members and teams as the work needs. When it
+  is proposed, the worker applies it (`apply_fitted_team`). While it
+  works, no turn is queued in the factory (trigger
+  `refuse_turn_during_team_fit`, and `refuse_during_team_fit` in core
+  for the message the person reads) and no member is edited
+  (`guard_factory_team_fit`). If it fails, the change's own status is
+  `failed` with why in `error`; if it was proposed but could not be
+  applied, it stays `proposed` with why in `error`, for a person to
+  apply or discard. `create_factory` in core no longer fits a team;
+  `fit_factory_team` queues the fit for a caller that creates a
+  factory itself (the image eval does).
+- **Removing a member:** `remove_factory_member`
+  (`packages/core/src/teams/remove.ts`,
+  `packages/db/src/teams/remove.ts`) sets
+  `factory_members.removed_at`; the row stays, so messages and turns
+  keep its name (`Factory.former_members`). A removed member is left
+  out of the team, routing, mentions, asks, reading along, room
+  instructions and new turns. Refused for a lead (another member is
+  made lead first), when its team would not stand without it
+  (`removal_refusal`, `packages/rules/src/teams/removal.ts`), and
+  while the team has turns queued, running or waiting.
+- **Deleting a factory:** `delete_factory`
+  (`packages/db/src/factory-delete.ts`) deletes it with its teams,
+  members, rooms, messages, turns, asks and changes, then the members'
+  own agents (an agent a workflow step uses is kept). Runs,
+  `run_usage`, `run_totals`, versions and audit events stay; its
+  project stays with `factory_id` null. Refused while any of its turns
+  or a change to its team is queued, running or waiting. Observability
+  → Costs names a factory id with no factory "Deleted factory".
+- **Server functions:** `get_change`, `ask_change`, `apply_change` and
+  `discard_change` take a target
+  (`apps/web/src/lib/team-changes.remote.ts`, the same for a starter,
+  a factory and the presets); `remove_factory_member`
+  (`factory-teams.remote.ts`) and `delete_factory`
+  (`factories.remote.ts`, `delete:agent`); the rest need
+  `update:agent`. Audit: the `factory.starter_change_*` and
+  `factory.starter_changed` actions with `target` in their data,
+  `factory.member_removed`, `factory.deleted`.
 
-Tested: the rules, the tool (pinned by a snapshot) and the brief as
-unit tests; the phase on Pi Durable with a scripted model
-(`team-phase.test.ts`, `scripted_models` in `packages/connections`);
-the writes on a throwaway Postgres (`factory-team.postgres.test.ts`);
-the page's parts as browser component tests.
+Not built:
+
+- Trying a failed fit again: the factory page shows why it failed
+  (`components/factory/team-fit.svelte`) and links to the Team page,
+  where the team can be changed by asking; no server function queues
+  the fit itself again.
+- Renaming a factory: there is no server function for it, so its Team
+  page has no Rename.
+
+Tested:
+
+- Unit: reading a factory as content, matching a proposal to its rows,
+  images (`packages/rules/src/starters/factory.test.ts`); removal
+  refusals (`packages/rules/src/teams/removal.test.ts`); the run's
+  store with the database mocked, including the fit applied at once
+  and a fit that could not be applied
+  (`packages/runtime/src/run/starter-change.test.ts`); creation
+  queuing the fit (`packages/runtime/src/run/factory.test.ts`).
+- Scripted model on Pi Durable: a fit that names an image not listed,
+  fixed and applied; a person's change saved and not applied
+  (`packages/runtime/src/workflow/starter/factory.test.ts`).
+- Postgres (`packages/db/src/teams/change.postgres.test.ts`, same
+  switches as the starters test): a stale proposal refused, then one
+  applied with a new team, a renamed and a removed member and a
+  version with the request; removing a member while the team works, a
+  lead and the last member refused, a removed member's message kept
+  and a new turn for it refused; deleting a factory with an ask across
+  rooms, with its runs, totals, usage, project and versions left.
 
 Not built or not checked:
 
-- Not run on a real model, and `pnpm eval:generation` has no case for
-  it. Whether the team it writes is good enough to start from is
-  unknown.
-- A conversation with the person about the team: the generator cannot
-  ask a question.
-- Reading the brief at `/new`, or from a starter at creation.
-- Removing or merging members when a team is set up again.
-- Showing what changed before it is written; History shows it after.
+- Not run on a real model. `pnpm eval:images` now creates the factory
+  and calls `fit_factory_team`; it was not run.
+- The web UI: asking, the diff, removing a member, deleting a factory
+  and showing removed members' names in a room.
+- Restoring a factory version does not restore removed members.
+- A deleted factory's change runs stay as runs but are no longer
+  marked as changes, so Run again is not refused for them.
 
 ### Sources
 

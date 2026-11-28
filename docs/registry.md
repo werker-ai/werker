@@ -120,8 +120,7 @@ be met.
 - `propose_brief`: only in a generation
 - `look_up`: only in a generation
 - `define_factory`: only in a generation
-- `define_team`: only in a team setup
-- `propose_starter_change`: only in a team setup
+- `propose_starter_change`: only in a team change
 - `ask_members`: provides team; only in a factory turn
 - `open_room`: provides team; only in a factory turn
 - `classify`: provides classify; a factory member can be allowed it
@@ -174,11 +173,10 @@ what the connection can do.
 
 ## Tables that are records, not things
 
-- `factory_team_setups`: Each time a factory’s team was written from
-  its brief: the run that did it and whether it was applied.
-- `starter_changes`: Each change to a starter, or to the role presets,
-  asked for in words: the run that proposed it, the proposal and
-  whether it was applied or discarded.
+- `starter_changes`: Each change to a starter, the role presets or a
+  factory’s team, asked for in words: the run that proposed it, the
+  proposal and whether it was applied or discarded. A new factory’s
+  team is fitted to its brief by one applied automatically.
 - `audit_events`: What people, the system and agents did, written as
   it happens.
 - `page_views`: Visitor analytics: one row per page view, written by

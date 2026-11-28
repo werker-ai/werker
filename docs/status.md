@@ -32,11 +32,17 @@ Creating work
   [generation check](generation-check.md)).
 - **Shaping, `@` mentions and `/` commands on `/new`** ([ui](ui.md)).
 - **Factories:** saved teams, rooms, an inbox for paused runs,
-  starters, a team written from the brief
-  ([factory rooms](factory-rooms.md), [ui](ui.md)). Starters are built
-  and changed on the Teams page, by hand or by asking with a diff
-  first, show how their factories did and which drifted, keep a change
-  log, and can be picked on `/new`
+  starters ([factory rooms](factory-rooms.md), [ui](ui.md)). A
+  factory's team is changed by asking, as a starter's is, and a new
+  factory's team is fitted to its brief that way; members can be
+  removed and factories deleted, on the factory's Team page (the same
+  page as a saved team's). Tested with unit, scripted-model, Postgres
+  and component tests, not on a real model or in a browser
+  ([changed by asking](agents-workflows-factories.md#a-factorys-team-changed-by-asking)).
+  Starters are built and changed on the Teams page, by hand or by
+  asking with a diff first, show how their factories did and which
+  drifted, keep a change log, and can be picked on `/new` or in the
+  New factory dialog, which holds the `/new` composer
   ([starters](agents-workflows-factories.md#starters)).
 - **Teams inside a factory:** a factory lead and up to 4 teams of a
   lead and up to 4 members, built on a board for starters and
