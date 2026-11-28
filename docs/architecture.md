@@ -7,7 +7,8 @@ title: Werker architecture
 ## Workspace structure
 
 ```text
-apps/web/              SvelteKit UI and Node server; calls core
+apps/web/              SvelteKit UI and Node server; calls core, and
+                       uses rules for pure logic the browser shares
 apps/site/             Public site and blog; static files, UI only
 apps/worker/           Starts the run engine; enqueue script
 packages/ui/           Theme, logo and UI primitives; no dependencies

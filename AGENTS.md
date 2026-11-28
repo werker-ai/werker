@@ -23,9 +23,10 @@ already works.
   each workspace may depend on. Put code in the package that owns it
   ([architecture](docs/architecture.md)); change a policy only when
   the new dependency direction is intended.
-- Apps stay thin: `apps/web` calls `packages/core`; `apps/worker`
-  starts `packages/runtime`; `apps/site` (the public site, static
-  files) uses only `packages/ui`.
+- Apps stay thin: `apps/web` calls `packages/core`, and imports
+  `@werkerai/rules` for pure logic the browser and the server share
+  (never a copy of a rule); `apps/worker` starts `packages/runtime`;
+  `apps/site` (the public site, static files) uses only `packages/ui`.
 - The app and the public site are separate: signed-in pages go in
   `apps/web`, public pages and blog posts in `apps/site`
   ([public site](docs/site-plan.md)). A page or post is a markdown
