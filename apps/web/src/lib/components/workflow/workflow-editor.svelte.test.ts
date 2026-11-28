@@ -5,7 +5,7 @@ import {
 import type { AgentSummary, Workflow } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import Fixture from './workflow-editor.test-fixture.svelte';
 
 vi.mock('#lib/workflows.remote.js', () => ({
@@ -72,9 +72,11 @@ test('nothing to save until the workflow is edited, and discarding puts it back'
 		)
 		.toBeVisible();
 
+	await page.getByRole('button', { name: 'Weekly report' }).click();
 	await page
 		.getByRole('textbox', { name: 'Workflow name' })
 		.fill('Monthly report');
+	await userEvent.keyboard('{Enter}');
 
 	await expect.element(run()).toHaveTextContent('Run: unsaved');
 	await expect
@@ -84,8 +86,8 @@ test('nothing to save until the workflow is edited, and discarding puts it back'
 	await button('Discard changes').click();
 
 	await expect
-		.element(page.getByRole('textbox', { name: 'Workflow name' }))
-		.toHaveValue('Weekly report');
+		.element(page.getByRole('button', { name: 'Weekly report' }))
+		.toBeVisible();
 	await expect.element(run()).toHaveTextContent('Run: saved');
 	expect(save_workflow).not.toHaveBeenCalled();
 });

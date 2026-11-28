@@ -51,6 +51,10 @@ type Saves = {
 	save_room: (settings: FactoryRoomSettings) => Promise<void>;
 	/** Deletes it; the page then goes back to where it was listed. */
 	remove: () => Promise<void>;
+	rename: (input: {
+		name: string;
+		description: string;
+	}) => Promise<void>;
 };
 
 export type StarterSource = Common &
@@ -58,10 +62,6 @@ export type StarterSource = Common &
 		kind: 'starter';
 		outcomes: StarterOutcomes;
 		drift: readonly StarterDrift[];
-		rename: (input: {
-			name: string;
-			description: string;
-		}) => Promise<void>;
 		copy_in: (factory: StarterDrift) => Promise<void>;
 	};
 

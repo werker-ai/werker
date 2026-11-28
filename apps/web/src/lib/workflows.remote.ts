@@ -144,6 +144,46 @@ export const update_agent = form(
 	},
 );
 
+/** Renames an agent; its instructions and task stay as saved. */
+export const rename_agent = command(
+	v.object({
+		agent_id: v.pipe(v.string(), v.minLength(1)),
+		name: v.pipe(v.string(), v.trim(), v.minLength(1)),
+	}),
+	async ({ agent_id, name }) => {
+		const membership = membership_for('update:agent');
+
+		const agent = found(
+			await core_get_agent(db, membership.tenant_id, agent_id),
+		);
+
+		found(
+			await checked(() =>
+				core_update_agent(
+					db,
+					membership.tenant_id,
+					agent_id,
+					{
+						name,
+						instructions: agent.instructions,
+						task: agent.task,
+					},
+					author(),
+				),
+			),
+		);
+		await audit(membership.tenant_id, {
+			action: 'agent.saved',
+			message: `Renamed agent ${agent.name} to ${name}.`,
+			entities: [
+				{ type: 'agent', id: agent_id, label: name, role: 'primary' },
+			],
+			data: { created: false },
+		});
+		await get_agent(agent_id).refresh();
+	},
+);
+
 /** Sets an agent's equipment aside; its next run works the job out again. */
 export const discard_equipment = command(
 	v.string(),

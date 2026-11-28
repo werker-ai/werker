@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditableTitle from '#lib/components/editable-title.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import WorkBreakdown from '#lib/components/metrics/work-breakdown.svelte';
@@ -17,6 +18,7 @@
 	import {
 		discard_equipment,
 		get_agent,
+		rename_agent,
 		update_agent,
 	} from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
@@ -24,8 +26,8 @@
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';
 	import * as Field from '@werkerai/ui/field';
-	import { Input } from '@werkerai/ui/input';
 	import { Textarea } from '@werkerai/ui/textarea';
+	import { toast } from 'svelte-sonner';
 
 	const [agent, models] = $derived(
 		await Promise.all([
@@ -39,11 +41,20 @@
 	const fields = $derived(edit_form.fields);
 
 	const dirty = $derived(
-		(fields.name.value() ?? agent.name).trim() !== agent.name ||
-			(fields.instructions.value() ?? agent.instructions).trim() !==
-				agent.instructions ||
+		(fields.instructions.value() ?? agent.instructions).trim() !==
+			agent.instructions ||
 			(fields.task.value() ?? agent.task).trim() !== agent.task,
 	);
+
+	async function rename(name: string) {
+		try {
+			await rename_agent({ agent_id: agent.id, name });
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : String(error),
+			);
+		}
+	}
 
 	let discarding = $state(false);
 	let discard_failure = $state('');
@@ -78,6 +89,15 @@
 		title={agent.name}
 		description={agents_copy.description}
 	>
+		{#snippet edit_title()}
+			<EditableTitle
+				value={agent.name}
+				label={agents_copy.rename}
+				editable={page.data.edit_permissions.agent}
+				required
+				save={rename}
+			/>
+		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
 				<HistorySheet
@@ -112,21 +132,14 @@
 					})}
 				>
 					<input {...fields.agent_id.as('hidden', agent.id)} />
+					<!-- The name is changed by clicking the title. -->
+					<input {...fields.name.as('hidden', agent.name)} />
 					<Field.Group>
 						{#each fields.allIssues() ?? [] as issue, index (index)}
 							<Alert.Root variant="destructive">
 								<Alert.Description>{issue.message}</Alert.Description>
 							</Alert.Root>
 						{/each}
-						<Field.Field>
-							<Field.Label for="agent-name">
-								{agents_copy.name}
-							</Field.Label>
-							<Input
-								id="agent-name"
-								{...fields.name.as('text', agent.name)}
-							/>
-						</Field.Field>
 						<div class="grid gap-6 xl:grid-cols-2">
 							<Field.Field>
 								<Field.Label for="agent-instructions">

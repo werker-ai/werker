@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditableTitle from '#lib/components/editable-title.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { agent_tone } from '#lib/workflow-canvas.js';
@@ -116,22 +117,24 @@
 >
 	<header class="flex flex-wrap items-start justify-between gap-4">
 		<div class="grid min-w-0 flex-1 gap-1">
-			<label class="sr-only" for="workflow-name">
-				{workflows_copy.workflow_name}
-			</label>
-			<input
-				id="workflow-name"
-				class="-mx-1 w-full min-w-0 rounded-md bg-transparent px-1 text-2xl font-semibold tracking-tight outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-				bind:value={draft.name}
+			<!-- Click-to-edit like other names; Save below keeps it. -->
+			<EditableTitle
+				value={draft.name}
+				label={workflows_copy.workflow_name}
+				required
+				class="text-2xl font-semibold tracking-tight"
+				save={(name) => {
+					draft.name = name;
+				}}
 			/>
-			<label class="sr-only" for="workflow-description">
-				{workflows_copy.workflow_description}
-			</label>
-			<input
-				id="workflow-description"
-				class="-mx-1 w-full min-w-0 rounded-md bg-transparent px-1 text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+			<EditableTitle
+				value={draft.description}
+				label={workflows_copy.workflow_description}
 				placeholder={workflows_copy.workflow_description}
-				bind:value={draft.description}
+				class="text-sm text-muted-foreground"
+				save={(description) => {
+					draft.description = description;
+				}}
 			/>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">

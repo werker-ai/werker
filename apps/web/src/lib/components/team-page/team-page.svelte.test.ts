@@ -60,6 +60,7 @@ const factory = (
 	...common(),
 	kind: 'factory',
 	starter: null,
+	rename: vi.fn(async () => {}),
 	remove_member: vi.fn(async () => {}),
 	save_as: vi.fn(async () => ({ name: 'Briefing team' })),
 	preview: vi.fn(async () => null),

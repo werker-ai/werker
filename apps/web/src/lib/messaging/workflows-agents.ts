@@ -91,6 +91,7 @@ export const agents_copy = {
 	table_label: 'Saved agents in this tenant',
 	search_noun: 'agents',
 	name: 'Name',
+	rename: 'Click to rename',
 	instructions: 'Role',
 	task: 'Task',
 	task_description:

@@ -7,6 +7,7 @@
 		get_builtin_room_settings,
 		get_factory,
 		get_factory_presets,
+		rename_factory,
 		set_factory_settings,
 		update_factory_member,
 	} from '#lib/factories.remote.js';
@@ -32,6 +33,7 @@
 	import { get_history } from '#lib/history.remote.js';
 	import {
 		starters_copy as copy,
+		factory_detail_copy,
 		product,
 		team_board_copy,
 		team_page_copy,
@@ -209,6 +211,11 @@
 		remove: async () => {
 			await delete_factory(factory_id);
 		},
+		rename: (input) =>
+			done(
+				rename_factory({ factory_id, ...input }),
+				factory_detail_copy.renamed,
+			),
 		save_as: () => save_factory_as_starter(factory_id),
 		preview: () => get_starter_copy_preview(factory_id),
 		update: () => update_factory_starter(factory_id),

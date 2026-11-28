@@ -75,6 +75,17 @@
 	{/if}
 {/snippet}
 
+{#snippet factory_name()}
+	<EditableTitle
+		value={source.name}
+		label={factory_detail_copy.edit_name}
+		editable={source.editable}
+		required
+		save={(name) =>
+			source.rename({ name, description: source.description })}
+	/>
+{/snippet}
+
 {#snippet starter_description()}
 	{#if saved}
 		<EditableTitle
@@ -114,7 +125,7 @@
 			: source.name}
 		one_line
 		edit_title={saved ? starter_name : undefined}
-		edit_description={saved ? starter_description : undefined}
+		edit_description={saved ? starter_description : factory_name}
 	>
 		{#snippet actions()}
 			<Actions
