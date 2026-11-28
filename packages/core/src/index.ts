@@ -63,6 +63,7 @@ export {
 	get_factory_presets,
 	get_run_factory,
 	list_factories,
+	rename_factory,
 	reset_factory_preset,
 	save_factory_preset,
 	set_factory_settings,

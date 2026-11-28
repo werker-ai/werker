@@ -1,4 +1,4 @@
-<!-- A team's name and one line of what it is for, as a new team is added or a team is renamed in a small popover. -->
+<!-- A team's name and one line of what it is for, as a new team is added in a small popover. -->
 <script lang="ts">
 	import { team_text_limits } from '#lib/factory/board/problems.js';
 	import { team_board_copy as copy } from '#lib/messaging.js';

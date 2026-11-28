@@ -1,7 +1,7 @@
 import { starter_board } from '#lib/factory/board/convert.js';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { starter } from '../starter/test-fixtures.ts';
 import type { FactorySource, StarterSource } from './source.ts';
 import TeamPage from './team-page.svelte';
@@ -42,13 +42,16 @@ const common = () => ({
 	remove: vi.fn(async () => {}),
 });
 
-const saved_team = (): StarterSource => ({
+const saved_team = (
+	overrides: Partial<StarterSource> = {},
+): StarterSource => ({
 	...common(),
 	kind: 'starter',
 	outcomes: starter.outcomes,
 	drift: [],
 	rename: vi.fn(async () => {}),
 	copy_in: vi.fn(async () => {}),
+	...overrides,
 });
 
 const factory = (
@@ -64,7 +67,7 @@ const factory = (
 	...overrides,
 });
 
-test('a saved team says so, and has Try it, Rename and how its factories did', async () => {
+test('a saved team says so, and has Try it, a name to click and how its factories did', async () => {
 	await render(TeamPage, { source: saved_team() });
 
 	await expect.element(page.getByText('Saved team')).toBeVisible();
@@ -75,7 +78,7 @@ test('a saved team says so, and has Try it, Rename and how its factories did', a
 		.element(page.getByRole('link', { name: 'Try it' }))
 		.toHaveAttribute('href', '/factories?new&starter=team-1');
 	await expect
-		.element(page.getByRole('button', { name: 'Rename' }))
+		.element(page.getByRole('button', { name: 'Briefing team' }))
 		.toBeVisible();
 	await expect
 		.element(page.getByText('How its factories have done'))
@@ -117,11 +120,30 @@ test('a factory has the same ask, board and room, with saving as a saved team in
 		.element(page.getByRole('link', { name: 'Try it' }))
 		.not.toBeInTheDocument();
 	await expect
-		.element(page.getByRole('button', { name: 'Rename' }))
+		.element(
+			page.getByRole('heading', { level: 1 }).getByRole('button'),
+		)
 		.not.toBeInTheDocument();
 	await expect
 		.element(page.getByText('How its factories have done'))
 		.not.toBeInTheDocument();
+});
+
+test("clicking a saved team's name renames it and keeps its description", async () => {
+	const rename = vi.fn(async () => {});
+
+	await render(TeamPage, { source: saved_team({ rename }) });
+
+	await page.getByRole('button', { name: 'Briefing team' }).click();
+	await page
+		.getByRole('textbox', { name: 'Click to rename' })
+		.fill('Weekly team');
+	await userEvent.keyboard('{Enter}');
+
+	expect(rename).toHaveBeenCalledWith({
+		name: 'Weekly team',
+		description: 'Writes and checks a weekly briefing.',
+	});
 });
 
 test('deleting a factory asks first, then deletes it and opens Factories', async () => {

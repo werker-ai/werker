@@ -1,5 +1,6 @@
-<!-- One team on the board: its name and purpose (changed in a popover), its lead first, then its members, where a dragged member can be dropped, and Add member. With one team (`plain`) only the cards, the factory lead first, as a starter's members always looked. -->
+<!-- One team on the board: its name and purpose (changed by clicking them), its lead first, then its members, where a dragged member can be dropped, and Add member. With one team (`plain`) only the cards, the factory lead first, as a starter's members always looked. -->
 <script lang="ts">
+	import EditableTitle from '#lib/components/editable-title.svelte';
 	import {
 		add_member,
 		can_remove_team,
@@ -21,12 +22,10 @@
 	import { factory_max_team_members } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
 	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
-	import * as Popover from '@werkerai/ui/popover';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { get_board } from './board-state.svelte.ts';
 	import MemberTile from './member-tile.svelte';
-	import TeamForm from './team-form.svelte';
 
 	let {
 		team,
@@ -46,7 +45,6 @@
 	const tone = $derived(team_tone(position));
 	const kind = $derived(ctx.props.kind);
 	const removable = $derived(can_remove_team(board, team.key, kind));
-	let editing = $state(false);
 	let list = $state<HTMLElement>();
 
 	// Where a dragged member would go: before this team's member at `at`.
@@ -111,8 +109,6 @@
 	}
 
 	function rename(next: { name: string; purpose: string }) {
-		editing = false;
-
 		const reason =
 			next.name.trim() === team.name
 				? copy.purpose_changed(team.name)
@@ -146,33 +142,17 @@
 	{#if !plain}
 		<header class="grid gap-1">
 			<div class="flex min-w-0 items-center gap-2">
-				<Popover.Root bind:open={editing}>
-					<Popover.Trigger disabled={!editable}>
-						{#snippet child({ props })}
-							<button
-								{...props}
-								type="button"
-								class={[
-									'min-w-0 truncate rounded text-sm font-semibold',
-									tone.text,
-								]}
-								aria-label={copy.rename(team.name)}
-							>
-								{team.name}
-							</button>
-						{/snippet}
-					</Popover.Trigger>
-					<Popover.Content class="w-80">
-						{#if editing}
-							<TeamForm
-								value={team}
-								label={copy.save}
-								submit={rename}
-								cancel={() => (editing = false)}
-							/>
-						{/if}
-					</Popover.Content>
-				</Popover.Root>
+				<EditableTitle
+					value={team.name}
+					label={copy.rename(team.name)}
+					{editable}
+					required
+					class={[
+						'min-w-0 truncate text-sm font-semibold',
+						tone.text,
+					].join(' ')}
+					save={(name) => rename({ name, purpose: team.purpose })}
+				/>
 				<span class="ms-auto text-xs text-muted-foreground">
 					{copy.members_count(view.members.length + 1)}
 				</span>
@@ -191,10 +171,6 @@
 							{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="max-w-72">
-							<DropdownMenu.Item onSelect={() => (editing = true)}>
-								{copy.rename(team.name)}
-							</DropdownMenu.Item>
-							<DropdownMenu.Separator />
 							<DropdownMenu.Item
 								variant="destructive"
 								disabled={!removable}
@@ -214,7 +190,13 @@
 				{/if}
 			</div>
 			<p class="line-clamp-2 text-xs text-muted-foreground">
-				{team.purpose || copy.no_purpose}
+				<EditableTitle
+					value={team.purpose}
+					label={copy.edit_purpose(team.name)}
+					{editable}
+					placeholder={copy.no_purpose}
+					save={(purpose) => rename({ name: team.name, purpose })}
+				/>
 			</p>
 		</header>
 	{/if}

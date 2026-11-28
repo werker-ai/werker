@@ -14,3 +14,10 @@ export function purpose(description: string) {
 		rest: paragraphs.slice(1).join('\n\n'),
 	};
 }
+
+/** The description with its first paragraph changed to `line`; the rest stays. */
+export function with_line(description: string, line: string) {
+	return [line.trim(), purpose(description).rest]
+		.filter(Boolean)
+		.join('\n\n');
+}

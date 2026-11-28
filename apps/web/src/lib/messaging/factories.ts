@@ -36,13 +36,6 @@ export const factory_starters_copy = {
 	saved: (name: string) => `Saved starter ${name}.`,
 	updated: (name: string) => `Updated starter ${name}.`,
 	manage: 'Manage starters',
-	rename: 'Rename',
-	rename_title: 'Rename starter',
-	rename_description:
-		'The name and description shown when starting a new factory.',
-	name: 'Starter name',
-	about: 'Description',
-	save: 'Save',
 	cancel: 'Cancel',
 	renamed: 'Starter renamed.',
 	remove: 'Delete',
@@ -56,6 +49,11 @@ export const factory_team_copy = {
 } as const;
 
 export const factory_detail_copy = {
+	// Clicking a factory's or saved team's name or description edits it.
+	edit_name: 'Click to rename',
+	edit_description: 'Click to change the description',
+	no_description: 'Add a description',
+	renamed: 'Factory updated.',
 	loading_team: 'Checking team status…',
 	team_unavailable:
 		'Could not check team status. Reload before sending.',

@@ -12,7 +12,6 @@ export const team_board_copy = {
 	factory_lead: 'Factory lead',
 	head: 'Head',
 	lead: 'Lead',
-	save: 'Save',
 	drop_here: 'Drop here',
 	// A diff of teams: on a starter's proposal, drift and log.
 	teams_part: 'Teams',

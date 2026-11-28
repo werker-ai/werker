@@ -1,5 +1,6 @@
-<!-- A team's page, the same for a saved team and a factory: change it by asking, the team board, room settings and recent changes. A saved team adds Try it, Rename, how its factories have done and the factories that changed since; a factory adds Save as saved team and Update saved team. -->
+<!-- A team's page, the same for a saved team and a factory: change it by asking, the team board, room settings and recent changes. A saved team adds Try it, its name and description edited by clicking them, how its factories have done and the factories that changed since; a factory adds Save as saved team and Update saved team. -->
 <script lang="ts">
+	import EditableTitle from '#lib/components/editable-title.svelte';
 	import StarterActions from '#lib/components/factory/starter-actions.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import Actions from '#lib/components/starter/actions.svelte';
@@ -10,9 +11,10 @@
 	import Outcomes from '#lib/components/starter/outcomes.svelte';
 	import Room from '#lib/components/starter/room.svelte';
 	import { board_marks } from '#lib/factory/board/convert.js';
-	import { purpose } from '#lib/factory/purpose.js';
+	import { purpose, with_line } from '#lib/factory/purpose.js';
 	import {
 		starters_copy as copy,
+		factory_detail_copy,
 		team_page_copy,
 	} from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
@@ -26,6 +28,10 @@
 	const marks = $derived([...board_marks(source.board).values()]);
 
 	let history_open = $state(false);
+
+	const saved = $derived(
+		source.kind === 'starter' ? source : undefined,
+	);
 
 	/** Deletes it after the confirm, then goes back to where it was listed. */
 	async function remove() {
@@ -56,6 +62,37 @@
 	};
 </script>
 
+{#snippet starter_name()}
+	{#if saved}
+		<EditableTitle
+			value={saved.name}
+			label={factory_detail_copy.edit_name}
+			editable={saved.editable}
+			required
+			save={(name) =>
+				saved.rename({ name, description: saved.description })}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet starter_description()}
+	{#if saved}
+		<EditableTitle
+			value={purpose(saved.description).line}
+			label={factory_detail_copy.edit_description}
+			editable={saved.editable}
+			placeholder={saved.editable
+				? factory_detail_copy.no_description
+				: ''}
+			save={(line) =>
+				saved.rename({
+					name: saved.name,
+					description: with_line(saved.description, line),
+				})}
+		/>
+	{/if}
+{/snippet}
+
 <div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	{#if source.kind === 'starter'}
 		<div class="flex flex-wrap items-center gap-3">
@@ -76,6 +113,8 @@
 			? purpose(source.description).line
 			: source.name}
 		one_line
+		edit_title={saved ? starter_name : undefined}
+		edit_description={saved ? starter_description : undefined}
 	>
 		{#snippet actions()}
 			<Actions
@@ -89,7 +128,6 @@
 				try_href={source.kind === 'starter'
 					? `/factories?new&starter=${encodeURIComponent(source.id)}`
 					: undefined}
-				rename={source.kind === 'starter' ? source.rename : undefined}
 				{remove}
 				remove_words={source.kind === 'factory'
 					? {

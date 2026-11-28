@@ -2,6 +2,7 @@ import {
 	get_factory as db_get_factory,
 	get_run_factory as db_get_run_factory,
 	list_factories as db_list_factories,
+	rename_factory as db_rename_factory,
 	update_factory_member as db_update_factory_member,
 	delete_factory_preset,
 	insert_factory,
@@ -24,7 +25,7 @@ import {
 	model_connection,
 	run_model_connection,
 } from './connections.ts';
-import { starter_team } from './factory-starters.ts';
+import { starter_team, with_reason } from './factory-starters.ts';
 import { is_id } from './ids.ts';
 import { wakes } from './wakes.ts';
 
@@ -392,6 +393,33 @@ export function set_factory_settings(
 				by,
 			)
 		: Promise.resolve(false);
+}
+
+/** Changes a factory's name and description; false when there is none. */
+export async function rename_factory(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	input: { name: string; description: string },
+	by?: ChangeAuthor,
+) {
+	const name = input.name.trim();
+	const description = input.description.trim();
+
+	if (!name) throw new TypeError('A factory needs a name.');
+
+	if (name.length > 200 || description.length > 20000)
+		throw new TypeError('The name or description is too long.');
+
+	return is_id(factory_id)
+		? db_rename_factory(
+				db,
+				tenant_id,
+				factory_id,
+				{ name, description },
+				with_reason(by, 'Renamed'),
+			)
+		: false;
 }
 
 /**

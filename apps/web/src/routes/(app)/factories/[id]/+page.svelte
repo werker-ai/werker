@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditableTitle from '#lib/components/editable-title.svelte';
 	import ConversationList from '#lib/components/factory/conversation-list.svelte';
 	import FactoryBrief from '#lib/components/factory/factory-brief.svelte';
 	import FactoryRail from '#lib/components/factory/factory-rail.svelte';
@@ -11,11 +12,12 @@
 	import {
 		create_factory_thread,
 		get_factory,
+		rename_factory,
 		send_factory_message,
 	} from '#lib/factories.remote.js';
 	import { team_fitting } from '#lib/factory/fit.js';
 	import { member_marks } from '#lib/factory/marks.js';
-	import { purpose } from '#lib/factory/purpose.js';
+	import { purpose, with_line } from '#lib/factory/purpose.js';
 	import { has_teams } from '#lib/factory/teams.js';
 	import {
 		factories_copy,
@@ -30,6 +32,7 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { Button } from '@werkerai/ui/button';
 	import * as Tabs from '@werkerai/ui/tabs';
+	import { toast } from 'svelte-sonner';
 	import { fromStore } from 'svelte/store';
 	import { factory_activity } from './activity.js';
 
@@ -80,6 +83,20 @@
 	);
 
 	let tab = $state('work');
+
+	async function rename(input: {
+		name: string;
+		description: string;
+	}) {
+		try {
+			await rename_factory({ factory_id, ...input });
+			toast.success(factory_detail_copy.renamed);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : String(error),
+			);
+		}
+	}
 </script>
 
 <svelte:head>
@@ -88,6 +105,31 @@
 
 <div class="flex w-full min-w-0 flex-col gap-4 p-4 md:p-6">
 	<PageHeader title={factory.name} description={told.line} one_line>
+		{#snippet edit_title()}
+			<EditableTitle
+				value={factory.name}
+				label={factory_detail_copy.edit_name}
+				editable={page.data.edit_permissions.agent}
+				required
+				save={(name) =>
+					rename({ name, description: factory.description })}
+			/>
+		{/snippet}
+		{#snippet edit_description()}
+			<EditableTitle
+				value={told.line}
+				label={factory_detail_copy.edit_description}
+				editable={page.data.edit_permissions.agent}
+				placeholder={page.data.edit_permissions.agent
+					? factory_detail_copy.no_description
+					: ''}
+				save={(line) =>
+					rename({
+						name: factory.name,
+						description: with_line(factory.description, line),
+					})}
+			/>
+		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
 				<HistorySheet

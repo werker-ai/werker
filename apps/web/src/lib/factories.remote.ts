@@ -16,6 +16,7 @@ import {
 	get_factory_presets as core_get_factory_presets,
 	get_factory_thread as core_get_factory_thread,
 	list_factories as core_list_factories,
+	rename_factory as core_rename_factory,
 	reset_factory_preset as core_reset_factory_preset,
 	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
@@ -182,6 +183,46 @@ export const get_builtin_room_settings = query(() => {
 		turn_limit: factory_default_turn_limit,
 	};
 });
+
+/** Changes a factory's name and description; it records a version. */
+export const rename_factory = command(
+	v.object({ factory_id: id, name: id, description: v.string() }),
+	async ({ factory_id, ...input }) => {
+		const membership = membership_for('update:agent');
+
+		found(
+			await checked(() =>
+				core_rename_factory(
+					db,
+					membership.tenant_id,
+					factory_id,
+					input,
+					author(),
+				),
+			),
+		);
+
+		const name = input.name.trim();
+
+		await audit(membership.tenant_id, {
+			action: 'factory.saved',
+			message: `Renamed factory ${short(factory_id)} to ${name}.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: name,
+					role: 'primary',
+				},
+			],
+			data: { created: false, name },
+		});
+		await Promise.all([
+			get_factory(factory_id).refresh(),
+			get_factories().refresh(),
+		]);
+	},
+);
 
 /** Sets how a factory's rooms run; blank or null restores a built-in. */
 export const set_factory_settings = command(

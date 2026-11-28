@@ -59,6 +59,7 @@ export {
 	list_factory_thread_participants,
 	list_factory_threads,
 	list_factory_turns,
+	rename_factory,
 	update_factory_member,
 	update_factory_settings,
 } from './factories.ts';

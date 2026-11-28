@@ -6,12 +6,18 @@
 		description,
 		one_line = false,
 		actions,
+		edit_title,
+		edit_description,
 	}: {
 		title: string;
 		description?: string;
 		/** Keep the description to one line; all of it shows on hover. */
 		one_line?: boolean;
 		actions?: Snippet;
+		/** Shown in place of the title, such as to edit it. */
+		edit_title?: Snippet;
+		/** Shown in place of the description, even when it is empty. */
+		edit_description?: Snippet;
 	} = $props();
 </script>
 
@@ -22,9 +28,18 @@
 		<h1
 			class="border-s-4 border-primary ps-3 text-3xl font-semibold tracking-tight sm:text-4xl"
 		>
-			{title}
+			{#if edit_title}{@render edit_title()}{:else}{title}{/if}
 		</h1>
-		{#if description}
+		{#if edit_description}
+			<p
+				class={[
+					'text-sm text-muted-foreground',
+					one_line && 'line-clamp-1 max-w-[70ch]',
+				]}
+			>
+				{@render edit_description()}
+			</p>
+		{:else if description}
 			<p
 				class={[
 					'text-sm text-muted-foreground',

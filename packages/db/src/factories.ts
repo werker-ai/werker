@@ -456,6 +456,32 @@ export function update_factory_settings(
 	});
 }
 
+/** Renames a factory and records its next version; false when there is none. */
+export function rename_factory(
+	db: Db,
+	tenant_id: string,
+	factory_id: string,
+	input: { name: string; description: string },
+	by?: ChangeAuthor,
+) {
+	const entity = { type: 'factory', id: factory_id } as const;
+
+	return db.with_tenant(tenant_id, async (client) => {
+		await record_baseline(client, tenant_id, entity);
+
+		const result = await client.query(
+			'UPDATE factories SET name = $3, description = $4 WHERE tenant_id = $1 AND id = $2',
+			[tenant_id, factory_id, input.name, input.description],
+		);
+
+		if (result.rowCount !== 1) return false;
+
+		await record_version(client, tenant_id, entity, by);
+
+		return true;
+	});
+}
+
 export function list_factory_threads(
 	db: Db,
 	tenant_id: string,

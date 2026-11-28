@@ -17,6 +17,7 @@ import {
 } from '../client.ts';
 import {
 	insert_factory,
+	rename_factory,
 	update_factory_member,
 	update_factory_settings,
 } from '../factories.ts';
@@ -608,6 +609,53 @@ integration(
 				{
 					...by_generator,
 					snapshot: { name: 'Researcher', task: 'Research it.' },
+				},
+			]);
+		}),
+);
+
+integration(
+	'renaming a factory records a version, only in its own tenant',
+	() =>
+		with_database(async ({ db, other, tenant, versions }) => {
+			const factory_id = await insert_factory(
+				db,
+				tenant,
+				{
+					name: 'Docs team',
+					description: 'Writes docs',
+					members: [
+						{
+							agent: { name: 'Lead', instructions: 'Coordinate.' },
+							role: 'lead',
+							responsibilities: 'Coordinate.',
+							model_id: 'a/one',
+						},
+					],
+				},
+				ada,
+			);
+
+			const input = { name: 'Guides', description: 'Writes guides' };
+
+			expect(
+				await rename_factory(db, other, factory_id, input, ada),
+			).toBe(false);
+			expect(
+				await rename_factory(db, tenant, factory_id, input, {
+					...ada,
+					reason: 'Renamed',
+				}),
+			).toBe(true);
+			expect(
+				await versions({ type: 'factory', id: factory_id }),
+			).toMatchObject([
+				{ version: 1, snapshot: { name: 'Docs team' } },
+				{
+					version: 2,
+					reason: 'Renamed',
+					actor_label: 'ada@example.com',
+					snapshot: { name: 'Guides', description: 'Writes guides' },
 				},
 			]);
 		}),
