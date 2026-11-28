@@ -103,6 +103,8 @@ export const metrics_copy = {
 	name: 'Name',
 	kind: 'Type',
 	kinds: { agent: 'Agent', workflow: 'Workflow', factory: 'Factory' },
+	// A row whose factory was deleted: its costs stay.
+	deleted_factory: 'Deleted factory',
 	work: 'Work',
 	work_title:
 		'Pieces of work: a workflow’s runs, a factory’s requests, the runs an agent took part in.',

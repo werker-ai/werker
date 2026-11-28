@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
-import { calls, part_text, priced, seconds } from './parts.ts';
+import {
+	calls,
+	part_text,
+	priced,
+	row_name,
+	seconds,
+} from './parts.ts';
 
 test('a part reads as money, or as its amount when nothing was priced', () => {
 	expect(part_text(0.5, true, '738 s')).toBe('$0.50');
@@ -27,4 +33,16 @@ test('a cost is priced only when both parts were', () => {
 	expect(
 		priced({ sandbox_complete: true, service_complete: false }),
 	).toBe(false);
+});
+
+test('a deleted factory’s costs are named as deleted, not by a bare ID', () => {
+	expect(
+		row_name({ kind: 'factory', name: '1a2b3c4d', missing: true }),
+	).toBe('Deleted factory');
+	expect(
+		row_name({ kind: 'factory', name: 'Shop', missing: false }),
+	).toBe('Shop');
+	expect(
+		row_name({ kind: 'workflow', name: '1a2b3c4d', missing: true }),
+	).toBe('1a2b3c4d');
 });

@@ -35,6 +35,7 @@
 		permissions,
 		can_admin = false,
 		instance_admin = false,
+		embedded = false,
 	}: {
 		/** A described run whose work is not saved yet. */
 		run: RunDetail;
@@ -43,6 +44,8 @@
 		can_admin?: boolean;
 		/** May change the instance's sandbox settings. */
 		instance_admin?: boolean;
+		/** In a dialog (New factory): no page title or page spacing. */
+		embedded?: boolean;
 	} = $props();
 
 	// How long the saved line shows before the run's own page opens.
@@ -217,11 +220,16 @@
 </script>
 
 <svelte:head>
-	<title>{creation_copy.title} | {product.name}</title>
+	{#if !embedded}
+		<title>{creation_copy.title} | {product.name}</title>
+	{/if}
 </svelte:head>
 
 <div
-	class="flex flex-1 flex-col items-center px-4 py-10 md:py-16"
+	class={[
+		'flex flex-1 flex-col items-center',
+		!embedded && 'px-4 py-10 md:py-16',
+	]}
 	{@attach follow_creation}
 >
 	<div class="flex w-full max-w-3xl flex-col gap-8">

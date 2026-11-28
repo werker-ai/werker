@@ -1,23 +1,26 @@
-<!-- A starter's teams on the team board, each member edited in a sheet. Each change is saved whole and checked against a starter's rules on the server. -->
+<!-- A starter's or a factory's teams on the team board, each member edited in a sheet. A board change is saved whole and checked against the rules on the server; a factory's member is removed on its own, after a confirm. -->
 <script lang="ts">
 	import Board from '#lib/components/teams/board.svelte';
-	import {
-		starter_board,
-		starter_plan,
-	} from '#lib/factory/board/convert.js';
-	import type { BoardPresets } from '#lib/factory/board/types.js';
-	import type { MemberInput } from '#lib/factory/starter.js';
-	import { starters_copy as copy } from '#lib/messaging.js';
 	import type {
-		FactoryStarterContent,
-		RunModel,
-	} from '@werkerai/domain';
+		BoardKind,
+		BoardMember,
+		BoardPresets,
+		Board as TeamBoard,
+	} from '#lib/factory/board/types.js';
+	import type { MemberInput } from '#lib/factory/starter.js';
+	import {
+		starters_copy as copy,
+		team_page_copy,
+	} from '#lib/messaging.js';
+	import type { RunModel } from '@werkerai/domain';
+	import * as AlertDialog from '@werkerai/ui/alert-dialog';
+	import { Button } from '@werkerai/ui/button';
 	import * as Sheet from '@werkerai/ui/sheet';
 	import MemberEditor from './member-editor.svelte';
 
 	let {
-		teams,
-		members,
+		board,
+		kind,
 		models,
 		tools,
 		prompt,
@@ -25,9 +28,10 @@
 		editable,
 		save,
 		change_team,
+		remove,
 	}: {
-		teams: FactoryStarterContent['teams'];
-		members: FactoryStarterContent['members'];
+		board: TeamBoard;
+		kind: BoardKind;
 		models: readonly RunModel[];
 		/** The member tools the workspace has. */
 		tools: readonly string[];
@@ -36,39 +40,58 @@
 		/** What an added lead and member start as: the role presets. */
 		presets: BoardPresets;
 		editable: boolean;
-		/** Saves the member at `index`. */
-		save: (index: number, input: MemberInput) => Promise<void>;
-		/** Saves the teams as given, with what changed in a few words. */
-		change_team: (
-			content: Pick<FactoryStarterContent, 'teams' | 'members'>,
-			reason: string,
-		) => Promise<void>;
+		/** Saves one member's fields. */
+		save: (member: BoardMember, input: MemberInput) => Promise<void>;
+		/** Saves the board as given, with what changed in a few words. */
+		change_team: (next: TeamBoard, reason: string) => Promise<void>;
+		/** Removes a factory's member; its messages stay. */
+		remove?: ((member: BoardMember) => Promise<void>) | undefined;
 	} = $props();
 
-	const board = $derived(starter_board(teams, members));
-
-	/** The place of the member being edited, while the sheet is open. */
-	let editing = $state<number>();
+	/** The key of the member being edited, while the sheet is open. */
+	let editing = $state<string>();
 
 	const member = $derived(
-		editing === undefined ? undefined : members[editing],
+		board.members.find((each) => each.key === editing),
 	);
+
+	/** The member asked about in the remove confirm. */
+	let removing = $state<BoardMember>();
+	let remove_failure = $state('');
+	let remove_pending = $state(false);
+
+	async function confirm_remove() {
+		if (!removing || !remove) return;
+
+		remove_pending = true;
+		remove_failure = '';
+
+		try {
+			await remove(removing);
+			removing = undefined;
+		} catch (error) {
+			remove_failure =
+				error instanceof Error ? error.message : String(error);
+		} finally {
+			remove_pending = false;
+		}
+	}
 </script>
 
 <Board
 	{board}
-	kind="starter"
+	{kind}
 	{models}
 	{presets}
 	{editable}
-	change={(next, reason) => change_team(starter_plan(next), reason)}
-	edit={(chosen) => {
-		const index = members.findIndex(
-			(each) => each.name === chosen.name,
-		);
-
-		if (index >= 0) editing = index;
-	}}
+	change={change_team}
+	edit={(chosen) => (editing = chosen.key)}
+	remove={remove
+		? (chosen) => {
+				remove_failure = '';
+				removing = chosen;
+			}
+		: undefined}
 />
 
 <Sheet.Root
@@ -84,21 +107,23 @@
 			<Sheet.Title
 				>{copy.edit_member_title(member?.name ?? '')}</Sheet.Title
 			>
-			<Sheet.Description
-				>{copy.edit_member_description}</Sheet.Description
-			>
+			<Sheet.Description>
+				{kind === 'starter'
+					? copy.edit_member_description
+					: team_page_copy.edit_member_description}
+			</Sheet.Description>
 		</Sheet.Header>
 		<div class="min-h-0 flex-1 overflow-y-auto p-4">
-			{#if member && editing !== undefined}
-				{@const index = editing}
-				{#key index}
+			{#if member}
+				{@const chosen = member}
+				{#key chosen.key}
 					<MemberEditor
-						{member}
+						member={chosen}
 						{models}
 						{tools}
 						{prompt}
 						save={async (input) => {
-							await save(index, input);
+							await save(chosen, input);
 							editing = undefined;
 						}}
 						cancel={() => (editing = undefined)}
@@ -108,3 +133,39 @@
 		</div>
 	</Sheet.Content>
 </Sheet.Root>
+
+<AlertDialog.Root
+	bind:open={
+		() => removing !== undefined,
+		(open) => {
+			if (!open) removing = undefined;
+		}
+	}
+>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>
+				{team_page_copy.remove_member_title(removing?.name ?? '')}
+			</AlertDialog.Title>
+			<AlertDialog.Description>
+				{team_page_copy.remove_member_description}
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		{#if remove_failure}
+			<p role="alert" class="text-sm text-destructive">
+				{remove_failure}
+			</p>
+		{/if}
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>{copy.cancel}</AlertDialog.Cancel>
+			<Button
+				type="button"
+				variant="destructive"
+				disabled={remove_pending}
+				onclick={confirm_remove}
+			>
+				{team_page_copy.remove_member}
+			</Button>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

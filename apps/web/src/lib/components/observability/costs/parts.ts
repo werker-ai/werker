@@ -1,6 +1,6 @@
 import { metrics_copy as copy } from '#lib/messaging.js';
 import { money, number_crunch } from '#lib/observability-format.js';
-import type { CostSums } from '@werkerai/domain';
+import type { CostRow, CostSums } from '@werkerai/domain';
 
 /** Sandbox time as "738 s"; null with none. */
 export const seconds = (sums: Pick<CostSums, 'sandbox_seconds'>) =>
@@ -33,3 +33,14 @@ export function part_text(
 		? `${money(cost)}*`
 		: `${amount ?? money(0)} · ${copy.no_price}`;
 }
+
+/**
+ * A cost row's name: "Deleted factory" for a factory that no longer
+ * exists (its costs stay), else the name it has or the start of its ID.
+ */
+export const row_name = (
+	row: Pick<CostRow, 'kind' | 'name' | 'missing'>,
+) =>
+	row.missing && row.kind === 'factory'
+		? copy.deleted_factory
+		: row.name;

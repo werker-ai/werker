@@ -9,6 +9,7 @@
 		calls,
 		part_text,
 		priced,
+		row_name,
 		seconds,
 	} from '#lib/components/observability/costs/parts.js';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
@@ -42,7 +43,7 @@
 		{
 			key: 'name',
 			label: copy.name,
-			sort: (row) => row.name,
+			sort: (row) => row_name(row),
 			cell_class: 'max-w-72 truncate font-medium',
 		},
 		{
@@ -134,7 +135,7 @@
 			key={(row) => `${row.kind}:${row.id}`}
 			label={copy.costs_table}
 			noun={copy.costs_noun}
-			row_label={(row) => row.name}
+			row_label={(row) => row_name(row)}
 			filters={{ kind: ['workflow', 'factory'] }}
 			{cell}
 			{detail}
@@ -158,7 +159,9 @@
 {/snippet}
 
 {#snippet cell(row: CostRow, key: string)}
-	{#if key === 'name'}
+	{#if key === 'name' && row.missing}
+		<span class="text-muted-foreground">{row_name(row)}</span>
+	{:else if key === 'name'}
 		<a href="/{paths[row.kind]}/{row.id}" class="hover:underline">
 			{row.name}
 		</a>

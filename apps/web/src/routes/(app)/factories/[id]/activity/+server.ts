@@ -2,15 +2,17 @@ import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
 import { event_stream } from '#lib/server/event-stream.js';
 import {
+	follow_change,
 	follow_factory_status,
 	follow_factory_threads,
-	follow_team_setup,
+	list_tenant_models,
 	status_since,
 } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 
 /**
- * A factory's team setup, its rooms and what its team is doing, live,
+ * A factory's latest change by asking (a new factory's fit to its
+ * brief among them), its rooms and what its team is doing, live,
  * on one connection. `since` is the page's own midnight, for the cost
  * of today.
  */
@@ -24,8 +26,14 @@ const get_activity: RequestHandler = (event) => {
 	const since = status_since(event.url.searchParams.get('since'));
 
 	return event_stream(event, membership, 'view:agent', {
-		team: (signal) =>
-			follow_team_setup(db, tenant_id, id, { signal }),
+		change: (signal) =>
+			follow_change(
+				db,
+				tenant_id,
+				{ kind: 'factory', id },
+				() => list_tenant_models(db, tenant_id),
+				{ signal },
+			),
 		threads: (signal) =>
 			follow_factory_threads(db, tenant_id, id, { signal }),
 		status: (signal) =>

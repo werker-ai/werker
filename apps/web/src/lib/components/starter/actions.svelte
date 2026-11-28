@@ -1,4 +1,4 @@
-<!-- A starter page's header actions: Try it on New, Rename, Delete and History. -->
+<!-- A team page's header actions: a saved team's Try it and Rename, and for both a saved team and a factory Delete (after a confirm) and History. -->
 <script lang="ts">
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import {
@@ -15,20 +15,45 @@
 
 	let {
 		starter,
+		kind = 'factory_starter',
 		editable,
+		deletable,
 		history_open = $bindable(false),
+		try_href,
 		rename,
 		remove,
+		remove_words,
 	}: {
+		/** The saved team or the factory. */
 		starter: { id: string; name: string; description: string };
+		/** What History reads. */
+		kind?: 'factory_starter' | 'factory';
 		editable: boolean;
+		/** May delete it; a factory needs its own permission. */
+		deletable?: boolean;
 		history_open?: boolean;
-		rename: (input: {
-			name: string;
-			description: string;
-		}) => Promise<void>;
+		/** Where Try it goes; without it there is no Try it. */
+		try_href?: string | undefined;
+		/** Without it there is no Rename. */
+		rename?:
+			| ((input: {
+					name: string;
+					description: string;
+			  }) => Promise<void>)
+			| undefined;
 		remove: () => Promise<void>;
+		/** The delete confirm's title and what it says. */
+		remove_words?: { title: string; description: string };
 	} = $props();
+
+	const can_delete = $derived(deletable ?? editable);
+
+	const words = $derived(
+		remove_words ?? {
+			title: factory_starters_copy.remove_title(starter.name),
+			description: factory_starters_copy.remove_description,
+		},
+	);
 
 	const id = $props.id();
 	let renaming = $state(false);
@@ -48,7 +73,7 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 
-		if (!name.trim()) return;
+		if (!name.trim() || !rename) return;
 
 		pending = true;
 		failure = '';
@@ -69,14 +94,12 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2">
-	<Button
-		size="sm"
-		href={`/new?starter=${encodeURIComponent(starter.id)}`}
-		title={copy.try_hint}
-	>
-		<PlayIcon />{copy.try_it}
-	</Button>
-	{#if editable}
+	{#if try_href}
+		<Button size="sm" href={try_href} title={copy.try_hint}>
+			<PlayIcon />{copy.try_it}
+		</Button>
+	{/if}
+	{#if editable && rename}
 		<Button
 			type="button"
 			variant="outline"
@@ -85,6 +108,8 @@
 		>
 			{factory_starters_copy.rename}
 		</Button>
+	{/if}
+	{#if can_delete}
 		<Button
 			type="button"
 			variant="outline"
@@ -96,7 +121,7 @@
 		</Button>
 	{/if}
 	<HistorySheet
-		type="factory_starter"
+		type={kind}
 		id={starter.id}
 		can_restore={editable}
 		bind:open={history_open}
@@ -153,10 +178,10 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>
-				{factory_starters_copy.remove_title(starter.name)}
+				{words.title}
 			</AlertDialog.Title>
 			<AlertDialog.Description>
-				{factory_starters_copy.remove_description}
+				{words.description}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>

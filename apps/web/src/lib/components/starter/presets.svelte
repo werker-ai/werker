@@ -15,15 +15,10 @@
 	import { live_events } from '#lib/live-events.js';
 	import { teams_copy as copy } from '#lib/messaging.js';
 	import {
-		apply_preset_change,
-		ask_preset_change,
-		discard_preset_change,
-		get_preset_change,
-	} from '#lib/preset-changes.remote.js';
-	import {
 		get_capabilities,
 		get_run_models,
 	} from '#lib/runs.remote.js';
+	import { get_change } from '#lib/team-changes.remote.js';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import type {
 		FactoryPreset,
@@ -46,7 +41,7 @@
 				get_run_models(),
 				get_capabilities(),
 				get_builtin_room_settings(),
-				get_preset_change(),
+				get_change({ kind: 'presets' }),
 			]),
 		);
 
@@ -93,7 +88,7 @@
 			toast.success(message);
 			await Promise.all([
 				get_factory_presets().refresh(),
-				get_preset_change().refresh(),
+				get_change({ kind: 'presets' }).refresh(),
 			]);
 		} catch (error) {
 			toast.error(
@@ -157,17 +152,9 @@
 			no_changes: copy.preset_no_changes,
 			failed_hint: copy.preset_failed_hint,
 			read_only: copy.preset_read_only,
+			applied: copy.preset_applied,
 		}}
-		ask={async (request) => {
-			await ask_preset_change({ request });
-		}}
-		apply={(change_id) =>
-			attempt(
-				() => apply_preset_change(change_id),
-				copy.preset_applied,
-			)}
-		discard={(change_id) =>
-			attempt(() => discard_preset_change(change_id), copy.discarded)}
+		target={{ kind: 'presets' }}
 	/>
 </section>
 

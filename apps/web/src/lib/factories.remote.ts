@@ -10,8 +10,8 @@ import { command, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
 	archive_factory_thread as core_archive_factory_thread,
-	create_factory as core_create_factory,
 	create_factory_thread as core_create_factory_thread,
+	delete_factory as core_delete_factory,
 	get_factory as core_get_factory,
 	get_factory_presets as core_get_factory_presets,
 	get_factory_thread as core_get_factory_thread,
@@ -67,57 +67,6 @@ export const get_factory_thread = query(
 				thread_id,
 			),
 		);
-	},
-);
-
-export const create_factory = command(
-	v.object({
-		name: id,
-		description: v.string(),
-		members: v.array(
-			v.object({
-				agent_id: id,
-				model_id: id,
-				responsibilities: id,
-				role,
-				allowed_tools: tools,
-			}),
-		),
-		// Start from a saved team; `members` is then not used.
-		starter_id: v.optional(id),
-		// With a starter: one model for the whole team.
-		model_id: v.optional(id),
-	}),
-	async (input) => {
-		const membership = membership_for('create:agent');
-
-		const factory_id = await checked(() =>
-			core_create_factory(
-				db,
-				membership.tenant_id,
-				// The default team is written from the brief afterwards.
-				{ ...input, specialise: true },
-				author(),
-			),
-		);
-
-		await audit(membership.tenant_id, {
-			action: 'factory.saved',
-			message: `Created factory ${input.name.trim()}.`,
-			entities: [
-				{
-					type: 'factory',
-					id: factory_id,
-					label: input.name.trim(),
-					role: 'primary',
-				},
-			],
-			data: input.starter_id
-				? { created: true, starter_id: input.starter_id }
-				: { created: true, members: input.members.length },
-		});
-
-		return factory_id;
 	},
 );
 
@@ -385,3 +334,40 @@ export const stop_factory_room = command(
 		return { here, elsewhere: stopped.length - here };
 	},
 );
+
+/**
+ * Deletes a factory for good, once the page has had the person
+ * confirm it. Its runs, costs, versions and audit events stay, and its
+ * project stays with no factory. Refused while it has work in
+ * progress.
+ */
+export const delete_factory = command(id, async (factory_id) => {
+	const membership = membership_for('delete:agent');
+
+	const deleted = found(
+		await checked(() =>
+			core_delete_factory(db, membership.tenant_id, factory_id),
+		),
+	);
+
+	await audit(membership.tenant_id, {
+		action: 'factory.deleted',
+		message: `Deleted factory ${deleted.name}.`,
+		entities: [
+			{
+				type: 'factory',
+				id: factory_id,
+				label: deleted.name,
+				role: 'primary',
+			},
+		],
+		data: {
+			factory_id,
+			name: deleted.name,
+			agents_deleted: deleted.agents_deleted,
+		},
+	});
+	await get_factories().refresh();
+
+	return deleted;
+});

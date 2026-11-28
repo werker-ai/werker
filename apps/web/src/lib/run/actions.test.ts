@@ -47,9 +47,6 @@ test('run again needs a definition and the permission for its kind', () => {
 	expect(
 		can_rerun_run(workflow, { ...all, run_workflow: false }),
 	).toBe(false);
-	expect(can_rerun_run({ ...agent, is_team_setup: true }, all)).toBe(
-		false,
-	);
 	expect(
 		can_rerun_run({ ...agent, is_starter_change: true }, all),
 	).toBe(false);

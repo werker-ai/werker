@@ -249,6 +249,13 @@ export const get_run_interventions = query(v.string(), async (id) => {
 	);
 });
 
+/** A run being created, for the New factory dialog to follow it. */
+export const get_creation_run = query(v.string(), async (id) => {
+	const membership = membership_for('view:run');
+
+	return found(await core_get_run(db, membership.tenant_id, id));
+});
+
 /** Executes the linked definition with its current edits and the same model. */
 export const rerun_run = command(v.string(), async (id) => {
 	const membership = membership_for('view:run');

@@ -58,7 +58,8 @@ export const starter: StarterOverview = {
 
 export const change: StarterChange = {
 	id: 'change-1',
-	starter_id: 'starter-1',
+	target: { kind: 'starter', id: 'starter-1' },
+	auto_apply: false,
 	run_id: 'run-1',
 	request: 'make the reviewer also check accessibility',
 	status: 'working',

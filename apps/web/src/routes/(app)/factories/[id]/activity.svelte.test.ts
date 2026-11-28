@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { factory_activity } from './activity.js';
 
-test('team and threads share one connection, closed when the factory is left', () => {
+test('the team change and threads share one connection, closed when the factory is left', () => {
 	const close = vi.fn();
 	const sources: EventTarget[] = [];
 
@@ -27,13 +27,13 @@ test('team and threads share one connection, closed when the factory is left', (
 			new MessageEvent('threads', { data: '[]' }),
 		);
 		sources[0]?.dispatchEvent(
-			new MessageEvent('team', {
-				data: '{"setup":null,"events":[]}',
+			new MessageEvent('change', {
+				data: '{"change":null,"events":[]}',
 			}),
 		);
 		expect(seen).toHaveBeenLastCalledWith({
 			threads: [],
-			team: { setup: null, events: [] },
+			change: { change: null, events: [] },
 			disconnected: false,
 		});
 		first();

@@ -33,6 +33,11 @@ export type BoardProps = {
 	change: (next: Board, reason: string) => Promise<void>;
 	/** Opens a member's editor; without it members are not edited here. */
 	edit?: ((member: BoardMember) => void) | undefined;
+	/**
+	 * Removes a member on its own, after a confirm (a factory's). A
+	 * starter's board removes one by saving the board without it.
+	 */
+	remove?: ((member: BoardMember) => void) | undefined;
 };
 
 /**

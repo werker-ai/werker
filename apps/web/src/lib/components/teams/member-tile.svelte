@@ -1,4 +1,4 @@
-<!-- One member on the team board: its card with a drag handle (a member only), Edit, and a menu to make it a lead, move it to another team or place, or remove it from a starter. -->
+<!-- One member on the team board: its card with a drag handle (a member only), Edit, and a menu to make it a lead, move it to another team or place, or remove it. -->
 <script lang="ts">
 	import MemberCard from '#lib/components/starter/member-card.svelte';
 	import {
@@ -174,17 +174,20 @@
 					>
 						{teams_copy.move_down}
 					</DropdownMenu.Item>
-					{#if ctx.props.kind === 'starter'}
+					{#if ctx.props.kind === 'starter' || ctx.props.remove}
+						{@const remove = ctx.props.remove}
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item
 							variant="destructive"
 							disabled={member.role !== 'member' ||
 								(!ctx.several && mates <= 1)}
 							onSelect={() =>
-								ctx.save(
-									remove_member(board, member.key),
-									teams_copy.removed(member.name),
-								)}
+								remove
+									? remove(member)
+									: ctx.save(
+											remove_member(board, member.key),
+											teams_copy.removed(member.name),
+										)}
 						>
 							{teams_copy.remove}
 						</DropdownMenu.Item>

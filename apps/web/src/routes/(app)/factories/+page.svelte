@@ -4,42 +4,50 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
-	import CreateFactory from '#lib/components/factory/create-factory.svelte';
+	import NewFactory from '#lib/components/factory/new-factory.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import {
-		create_factory,
-		get_factories,
-		get_factory_presets,
-	} from '#lib/factories.remote.js';
-	import { get_factory_starters } from '#lib/factory-starters.remote.js';
+	import { get_dictation_ready } from '#lib/dictation.remote.js';
+	import { get_factories } from '#lib/factories.remote.js';
 	import { live_events } from '#lib/live-events.js';
 	import { factories_copy, product } from '#lib/messaging.js';
 	import {
 		get_capabilities,
+		get_mentionable,
 		get_run_models,
 	} from '#lib/runs.remote.js';
-	import { get_agents } from '#lib/workflows.remote.js';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import FactoryIcon from '@lucide/svelte/icons/factory';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import type { Factory } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
-	import * as Dialog from '@werkerai/ui/dialog';
 	import * as Empty from '@werkerai/ui/empty';
 	import { fromStore } from 'svelte/store';
 
+	const nothing_to_mention = {
+		connections: [],
+		agents: [],
+		workflows: [],
+		projects: [],
+		starters: [],
+	};
+
+	// A factory is made by a creation run, as on /new.
+	const can_describe = $derived(
+		page.data.run_permissions.run_workflow,
+	);
+
 	// One await for all, so the dialog opens without a second wait.
-	const [first, presets, starters, agents, models, capabilities] =
+	const [first, models, capabilities, dictation, mentionable] =
 		$derived(
 			await Promise.all([
 				get_factories(),
-				get_factory_presets(),
-				get_factory_starters(),
-				get_agents(),
 				get_run_models(),
 				get_capabilities(),
+				can_describe ? get_dictation_ready() : false,
+				can_describe ? get_mentionable() : nothing_to_mention,
 			]),
 		);
 
@@ -53,19 +61,13 @@
 
 	const data = $derived({
 		factories: live.current.factories ?? first.factories,
-		can_create: first.can_create,
+		can_create: first.can_create && can_describe,
 	});
 
-	// Capabilities are `name@version`; members allow tools by name.
-	const tools = $derived(
-		(['shell', 'classify'] as const).filter((tool) =>
-			capabilities.some((capability) =>
-				capability.startsWith(`${tool}@`),
-			),
-		),
-	);
-
-	let creating = $state(false);
+	// A saved team's Try it opens /factories?new&starter=…, the dialog
+	// open with that team picked.
+	let creating = $state(page.url.searchParams.has('new'));
+	let starter_id = $state(page.url.searchParams.get('starter') ?? '');
 
 	const columns: Column<Factory>[] = [
 		{
@@ -158,24 +160,13 @@
 	{/if}
 </div>
 
-<Dialog.Root bind:open={creating}>
-	<Dialog.Content class="sm:max-w-xl">
-		<Dialog.Header>
-			<Dialog.Title>{factories_copy.new_factory}</Dialog.Title>
-			<Dialog.Description>
-				{factories_copy.create_description}
-			</Dialog.Description>
-		</Dialog.Header>
-		<CreateFactory
-			agents={agents.map(({ id, name }) => ({ id, name }))}
-			{models}
-			{tools}
-			{presets}
-			{starters}
-			create={async (input) => {
-				const id = await create_factory(input);
-				await goto(`/factories/${id}`);
-			}}
-		/>
-	</Dialog.Content>
-</Dialog.Root>
+{#if data.can_create}
+	<NewFactory
+		bind:open={creating}
+		bind:starter_id
+		{models}
+		{capabilities}
+		{dictation}
+		{mentionable}
+	/>
+{/if}

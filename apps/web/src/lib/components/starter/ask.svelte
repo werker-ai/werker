@@ -1,14 +1,23 @@
-<!-- Changing a starter by asking: the request box, then what the model is doing, its proposal as a diff to apply or discard, or why it failed. -->
+<!-- Changing a team by asking (a saved team, a factory's team or the role presets): the request box, then what the model is doing, its proposal as a diff to apply or discard, or why it failed. -->
 <script lang="ts">
 	import { creation_view } from '#lib/creation.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import { starters_copy } from '#lib/messaging.js';
 	import { line_enter, slide_open } from '#lib/motion.js';
+	import {
+		apply_change,
+		ask_change,
+		discard_change,
+	} from '#lib/team-changes.remote.js';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import type { StarterChangeState } from '@werkerai/domain';
+	import type {
+		ChangeTarget,
+		StarterChangeState,
+	} from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';
+	import { toast } from 'svelte-sonner';
 	import Changes from './changes.svelte';
 	import Request from './request.svelte';
 
@@ -18,9 +27,7 @@
 		marks,
 		teams = [],
 		editable,
-		ask,
-		apply,
-		discard,
+		target,
 		words = {},
 	}: {
 		/** The starter's latest change by asking, live. */
@@ -30,13 +37,13 @@
 		/** The starter's teams, for each team's colour in a proposal. */
 		teams?: readonly { name: string }[];
 		editable: boolean;
-		ask: (request: string) => Promise<void>;
-		apply: (change_id: string) => Promise<void>;
-		discard: (change_id: string) => Promise<void>;
+		/** What the change is to. */
+		target: ChangeTarget;
 		/** Wording for something other than a starter, such as the presets. */
 		words?: Partial<
 			Record<
 				| 'ask'
+				| 'applied'
 				| 'ask_label'
 				| 'ask_placeholder'
 				| 'stale'
@@ -71,6 +78,20 @@
 			? copy.asked_by(change.requested_by, change.request)
 			: copy.asked(change?.request ?? ''),
 	);
+
+	const ask = async (request: string) => {
+		await ask_change({ target, request });
+	};
+
+	const apply = async (change_id: string) => {
+		await apply_change(change_id);
+		toast.success(copy.applied);
+	};
+
+	const discard = async (change_id: string) => {
+		await discard_change(change_id);
+		toast.success(copy.discarded);
+	};
 
 	let text = $state('');
 	let pending = $state<'apply' | 'discard' | null>(null);

@@ -1,15 +1,15 @@
-import { browser } from '$app/env';
 import { local_midnight } from '#lib/factory/status.js';
+import { browser } from '$app/env';
 import type {
 	FactoryStatus,
-	FactoryTeamSetup,
 	FactoryThread,
-	RunEvent,
+	StarterChangeState,
 } from '@werkerai/domain';
 import { readable } from 'svelte/store';
 
 type Activity = {
-	team?: { setup: FactoryTeamSetup | null; events: RunEvent[] };
+	/** The latest change by asking, with what its run has said. */
+	change?: StarterChangeState;
 	threads?: FactoryThread[];
 	status?: FactoryStatus;
 	disconnected?: boolean;
@@ -25,10 +25,17 @@ export function factory_activity(id: string) {
 			`/factories/${encodeURIComponent(id)}/activity?since=${encodeURIComponent(local_midnight())}`,
 		);
 
-		source.addEventListener('team', (event: MessageEvent<string>) => {
-			const team: Activity['team'] = JSON.parse(event.data);
-			update((state) => ({ ...state, team, disconnected: false }));
-		});
+		source.addEventListener(
+			'change',
+			(event: MessageEvent<string>) => {
+				const change: StarterChangeState = JSON.parse(event.data);
+				update((state) => ({
+					...state,
+					change,
+					disconnected: false,
+				}));
+			},
+		);
 		source.addEventListener(
 			'threads',
 			(event: MessageEvent<string>) => {

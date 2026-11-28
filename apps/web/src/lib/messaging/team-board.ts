@@ -1,5 +1,5 @@
 /**
- * The team board on a starter's page and a factory's Teams page: the
+ * The team board on a saved team's page and a factory's Team page: the
  * factory lead above one column per team, members moved between teams.
  * See docs/agents-workflows-factories.md "Starters".
  */
@@ -92,14 +92,7 @@ export const team_board_copy = {
 		`${team} has more than ${most} members besides its lead.`,
 	problem_lead: (team: string) =>
 		`${team} needs one lead: make one of its members its lead.`,
-	// A factory's Teams page.
+	// The Teams page (/factories/teams) in breadcrumbs.
 	page_title: 'Teams',
-	page_summary: (leads: number, members: number, teams: number) =>
-		`${plural(leads, 'lead', 'leads')} and ${plural(members, 'member', 'members')} in ${plural(teams, 'team', 'teams')}. Changes apply to new conversations; running ones finish with the old teams.`,
-	edit_member_title: (name: string) => `Edit ${name}`,
-	edit_member_description:
-		'Changes this member in this factory only.',
-	open_teams: 'Teams',
-	open_teams_hint: 'Arrange the members in teams',
-	saved: 'Teams saved.',
+	saved: 'Team saved.',
 } as const;

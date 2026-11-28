@@ -6,11 +6,10 @@
 export const team_rooms_copy = {
 	leads_room: 'Whole factory (leads)',
 	factory_row: 'Factory',
-	teams: 'Teams',
 	teams_count: (teams: number, agents: number) =>
 		`${teams} · ${agents}`,
 	teams_label: (teams: number, agents: number) =>
-		`Teams: ${teams} teams, ${agents} agents`,
+		`Team: ${teams} teams, ${agents} agents`,
 	working: (count: number) => `${count} working`,
 	/** A member's state as a mark's dot says it. */
 	state: {

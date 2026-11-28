@@ -1,4 +1,8 @@
-import type { FactoryStarterContent } from '@werkerai/domain';
+import {
+	starter_board,
+	starter_plan,
+} from '#lib/factory/board/convert.js';
+import type { Board } from '#lib/factory/board/types.js';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -17,11 +21,9 @@ const preset = {
 	allowed_tools: ['shell'],
 };
 
-type Content = Pick<FactoryStarterContent, 'teams' | 'members'>;
-
 const props = (overrides = {}) => ({
-	teams: starter.teams,
-	members: starter.members,
+	board: starter_board(starter.teams, starter.members),
+	kind: 'starter' as const,
 	models,
 	tools: ['shell', 'classify'],
 	prompt: 'Be brief.',
@@ -51,7 +53,7 @@ test('each member is a card with its mark, role and responsibilities', async () 
 
 test('Add member saves the team with a new specialist from the preset', async () => {
 	const change_team = vi.fn(
-		async (_content: Content, _reason: string) => {},
+		async (_next: Board, _reason: string) => {},
 	);
 
 	await render(Members, props({ change_team }));
@@ -59,7 +61,8 @@ test('Add member saves the team with a new specialist from the preset', async ()
 
 	expect(change_team).toHaveBeenCalledOnce();
 
-	const [{ members }, reason] = change_team.mock.calls[0]!;
+	const [next, reason] = change_team.mock.calls[0]!;
+	const { members } = starter_plan(next);
 
 	expect(members.map((each) => `${each.role}:${each.name}`)).toEqual([
 		'lead:Team Lead',
@@ -71,7 +74,7 @@ test('Add member saves the team with a new specialist from the preset', async ()
 
 test('Make lead puts the specialist first as the lead', async () => {
 	const change_team = vi.fn(
-		async (_content: Content, _reason: string) => {},
+		async (_next: Board, _reason: string) => {},
 	);
 
 	await render(Members, props({ change_team }));
@@ -80,7 +83,7 @@ test('Make lead puts the specialist first as the lead', async () => {
 		.click();
 	await page.getByRole('menuitem', { name: 'Make lead' }).click();
 
-	const [{ members }] = change_team.mock.calls[0]!;
+	const { members } = starter_plan(change_team.mock.calls[0]![0]);
 
 	expect(members.map((each) => `${each.role}:${each.name}`)).toEqual([
 		'lead:Reviewer',
@@ -106,3 +109,78 @@ test('a role that cannot edit sees no actions', async () => {
 		.element(page.getByRole('button', { name: 'Add member' }))
 		.not.toBeInTheDocument();
 });
+
+test('a factory member is removed after a confirm that says its messages stay', async () => {
+	const remove = vi.fn(async () => {});
+
+	await render(
+		Members,
+		props({ kind: 'factory', remove, board: two_members() }),
+	);
+	await page
+		.getByRole('button', { name: 'More for Reviewer' })
+		.click();
+	await page.getByRole('menuitem', { name: 'Remove' }).click();
+
+	await expect
+		.element(page.getByRole('alertdialog'))
+		.toMatchTextContent(/Their messages and turns stay/);
+	expect(remove).not.toHaveBeenCalled();
+
+	await confirm();
+
+	await vi.waitFor(() =>
+		expect(remove).toHaveBeenCalledWith(
+			expect.objectContaining({ name: 'Reviewer' }),
+		),
+	);
+});
+
+test('a refused removal shows why, in the confirm', async () => {
+	const remove = vi.fn(async () => {
+		throw new Error('Not while the team is working.');
+	});
+
+	await render(
+		Members,
+		props({ kind: 'factory', remove, board: two_members() }),
+	);
+	await page
+		.getByRole('button', { name: 'More for Reviewer' })
+		.click();
+	await page.getByRole('menuitem', { name: 'Remove' }).click();
+	await confirm();
+
+	await expect
+		.element(page.getByRole('alert'))
+		.toMatchTextContent(/Not while the team is working\./);
+});
+
+test('Edit opens the member editor in a sheet', async () => {
+	await render(Members, props({ kind: 'factory' }));
+	await page.getByRole('button', { name: 'Edit Reviewer' }).click();
+
+	await expect
+		.element(page.getByRole('dialog', { name: 'Edit Reviewer' }))
+		.toMatchTextContent(/Changes this factory only\./);
+});
+
+/** A one-team board with two specialists, so one may go. */
+function two_members() {
+	return starter_board(starter.teams, [
+		...starter.members,
+		{ ...starter.members[1]!, name: 'Writer' },
+	]);
+}
+
+/** Confirms in the dialog; a DOM click, as the test page's dock covers it. */
+async function confirm() {
+	const button = page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: 'Remove' });
+
+	await expect.element(button).toBeVisible();
+	button
+		.element()
+		.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+}

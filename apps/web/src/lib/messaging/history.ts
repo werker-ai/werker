@@ -46,6 +46,7 @@ export const history_copy = {
 		responsibilities: 'Responsibilities',
 		model_id: 'Model',
 		allowed_tools: 'Tools',
+		sandbox_image: 'Sandbox image',
 		conversation_prompt: 'How this team talks',
 		turn_limit: 'Turns per message',
 		listen: 'Everyone reads every message',

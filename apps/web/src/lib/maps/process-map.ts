@@ -297,17 +297,16 @@ export const process_stages = [
 		sources: ['docs/factory-rooms.md'],
 	},
 	{
-		id: 'team_setup',
+		id: 'team_change',
 		kind: 'worker',
 		row: row('factories'),
 		column: 1,
-		tools: ['define_team', 'propose_starter_change'],
-		// A starter changed by asking is written by a model the same way.
-		tables: ['factory_team_setups', 'starter_changes'],
+		tools: ['propose_starter_change'],
+		// A factory's team, a starter or the presets, changed by asking.
+		tables: ['starter_changes'],
 		sources: [
-			'packages/core/src/factory-team.ts',
 			'packages/core/src/starters/changes.ts',
-			'packages/runtime/src/workflow/team-phase.ts',
+			'packages/runtime/src/run/team-fit.ts',
 			'packages/runtime/src/workflow/starter/phase.ts',
 		],
 	},
@@ -369,8 +368,8 @@ export const process_links: readonly MapLink<
 	{ from: 'step_result', to: 'result' },
 	{ from: 'step', to: 'live' },
 	{ from: 'result', to: 'observe' },
-	{ from: 'factory', to: 'team_setup' },
-	{ from: 'team_setup', to: 'room' },
+	{ from: 'factory', to: 'team_change' },
+	{ from: 'team_change', to: 'room' },
 	{ from: 'room', to: 'turn' },
 	{ from: 'turn', to: 'room', label: 'replies' },
 	{ from: 'turn', to: 'queue', label: 'is_a_run' },

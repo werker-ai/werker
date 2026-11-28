@@ -17,6 +17,7 @@
 		app_copy,
 		factories_copy,
 		team_board_copy,
+		team_page_copy,
 	} from '#lib/messaging.js';
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
@@ -68,6 +69,7 @@
 		),
 		['presets', factories_copy.presets] as const,
 		['teams', team_board_copy.page_title] as const,
+		['team', team_page_copy.factory_title] as const,
 	]);
 
 	const on_starter = $derived(

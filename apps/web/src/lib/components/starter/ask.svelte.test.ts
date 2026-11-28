@@ -6,6 +6,18 @@ import { page, userEvent } from 'vitest/browser';
 import Ask from './ask.svelte';
 import { change, reviewer_change, starter } from './test-fixtures.ts';
 
+const calls = vi.hoisted(() => ({
+	ask: vi.fn(),
+	apply: vi.fn(),
+	discard: vi.fn(),
+}));
+
+vi.mock('#lib/team-changes.remote.js', () => ({
+	ask_change: calls.ask,
+	apply_change: calls.apply,
+	discard_change: calls.discard,
+}));
+
 const said = (id: number, text: string): RunEvent => ({
 	id,
 	at: '2026-11-27T10:00:01Z',
@@ -34,11 +46,8 @@ function ask_with(
 	current: StarterChange | null,
 	events: RunEvent[] = [],
 ) {
-	const calls = {
-		ask: vi.fn().mockResolvedValue(undefined),
-		apply: vi.fn().mockResolvedValue(undefined),
-		discard: vi.fn().mockResolvedValue(undefined),
-	};
+	for (const call of Object.values(calls))
+		call.mockReset().mockResolvedValue(undefined);
 
 	return {
 		calls,
@@ -47,7 +56,7 @@ function ask_with(
 			members: starter.members,
 			marks: starter_marks(starter.members),
 			editable: true,
-			...calls,
+			target: { kind: 'starter', id: 'starter-1' } as const,
 		},
 	};
 }
@@ -60,16 +69,17 @@ const box = () =>
 test('with nothing asked, a request is typed, with @ offering the members', async () => {
 	const { calls, props } = ask_with(null);
 
-	await render(Ask, props);
+	await render(Ask, { props });
 	await box().click();
 	await userEvent.keyboard('make @rev');
 	await expect
 		.element(page.getByRole('option', { name: /Reviewer/ }))
 		.toBeVisible();
 	await userEvent.keyboard('{Enter}also check accessibility{Enter}');
-	expect(calls.ask).toHaveBeenCalledExactlyOnceWith(
-		'make @reviewer also check accessibility',
-	);
+	expect(calls.ask).toHaveBeenCalledExactlyOnceWith({
+		target: { kind: 'starter', id: 'starter-1' },
+		request: 'make @reviewer also check accessibility',
+	});
 	await expect.element(box()).toHaveValue('');
 });
 
@@ -78,7 +88,7 @@ test('while working it shows what the model last said, and no box', async () => 
 		said(1, 'Reading the reviewer.'),
 	]);
 
-	await render(Ask, props);
+	await render(Ask, { props });
 	await expect
 		.element(page.getByText('Working out the change…'))
 		.toBeVisible();
@@ -98,7 +108,7 @@ test('while working it shows what the model last said, and no box', async () => 
 test('a proposal shows its summary and diff, and is applied or discarded', async () => {
 	const { calls, props } = ask_with(proposed);
 
-	await render(Ask, props);
+	await render(Ask, { props });
 
 	const proposal = page.getByRole('group', {
 		name: 'Proposed change',
@@ -128,7 +138,7 @@ test('a proposal shows its summary and diff, and is applied or discarded', async
 test('a stale proposal cannot be applied, and asking again fills the box', async () => {
 	const { calls, props } = ask_with({ ...proposed, stale: true });
 
-	await render(Ask, props);
+	await render(Ask, { props });
 	await expect
 		.element(
 			page.getByText(/The starter changed after this was proposed/),
@@ -151,7 +161,7 @@ test('a failed change says why, and the box is there to ask again', async () => 
 		error: 'The model offered no proposal.',
 	});
 
-	await render(Ask, props);
+	await render(Ask, { props });
 	await expect
 		.element(page.getByText('The change was not worked out'))
 		.toBeVisible();
@@ -163,7 +173,7 @@ test('a failed change says why, and the box is there to ask again', async () => 
 
 test('applied and discarded changes go back to the box', async () => {
 	const { props } = ask_with({ ...proposed, status: 'applied' });
-	const view = await render(Ask, props);
+	const view = await render(Ask, { props });
 
 	await expect.element(box()).toBeVisible();
 	await view.rerender({

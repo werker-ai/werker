@@ -1,12 +1,7 @@
+<!-- A saved team's page (a starter): the shared team page, read and saved through the starter remotes. -->
 <script lang="ts">
-	import PageHeader from '#lib/components/page-header.svelte';
-	import Actions from '#lib/components/starter/actions.svelte';
-	import Ask from '#lib/components/starter/ask.svelte';
-	import Drift from '#lib/components/starter/drift.svelte';
-	import Log from '#lib/components/starter/log.svelte';
-	import Members from '#lib/components/starter/members.svelte';
-	import Outcomes from '#lib/components/starter/outcomes.svelte';
-	import Room from '#lib/components/starter/room.svelte';
+	import type { StarterSource } from '#lib/components/team-page/source.js';
+	import TeamPage from '#lib/components/team-page/team-page.svelte';
 	import {
 		get_builtin_room_settings,
 		get_factory_presets,
@@ -20,9 +15,11 @@
 		rename_factory_starter,
 		update_factory_starter,
 	} from '#lib/factory-starters.remote.js';
-	import { preset_fields } from '#lib/factory/board/convert.js';
-	import { purpose } from '#lib/factory/purpose.js';
-	import { starter_marks } from '#lib/factory/starter.js';
+	import {
+		preset_fields,
+		starter_board,
+		starter_plan,
+	} from '#lib/factory/board/convert.js';
 	import { member_tools } from '#lib/factory/team.js';
 	import { get_history } from '#lib/history.remote.js';
 	import { live_events } from '#lib/live-events.js';
@@ -30,20 +27,14 @@
 		starters_copy as copy,
 		factory_starters_copy,
 		product,
+		team_page_copy,
 	} from '#lib/messaging.js';
 	import {
 		get_capabilities,
 		get_run_models,
 	} from '#lib/runs.remote.js';
-	import {
-		apply_starter_change,
-		ask_starter_change,
-		discard_starter_change,
-		get_starter_change,
-	} from '#lib/starter-changes.remote.js';
-	import { goto } from '$app/navigation';
+	import { get_change } from '#lib/team-changes.remote.js';
 	import { page } from '$app/state';
-	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import type { StarterChangeState } from '@werkerai/domain';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -68,7 +59,7 @@
 	] = $derived(
 		await Promise.all([
 			get_starter_overview(starter_id),
-			get_starter_change(starter_id),
+			get_change({ kind: 'starter', id: starter_id }),
 			get_run_models(),
 			get_builtin_room_settings(),
 			get_history(history_of),
@@ -98,17 +89,7 @@
 		return { lead: preset_of('lead'), member: preset_of('member') };
 	});
 
-	const prompt = $derived(
-		starter.conversation_prompt ?? builtin.conversation_prompt,
-	);
-
 	const editable = $derived(page.data.edit_permissions.agent);
-
-	const marks = $derived(
-		starter_marks(starter.members, starter.teams),
-	);
-
-	let history_open = $state(false);
 
 	// The change by asking is live; the stream closes when the page is left.
 	const live = $derived(
@@ -159,126 +140,73 @@
 			);
 		}
 	}
+
+	const source = $derived<StarterSource>({
+		kind: 'starter',
+		id: starter_id,
+		name: starter.name,
+		description: starter.description,
+		board: starter_board(starter.teams, starter.members),
+		change,
+		room: starter,
+		builtin,
+		history,
+		models,
+		tools,
+		prompt:
+			starter.conversation_prompt ?? builtin.conversation_prompt,
+		presets: board_presets,
+		editable,
+		deletable: editable,
+		outcomes: starter.outcomes,
+		drift: starter.drift,
+		change_team: (next, reason) =>
+			attempt(
+				() =>
+					edit_starter_team({
+						starter_id,
+						updated_at: starter.updated_at,
+						reason,
+						...starter_plan(next),
+					}),
+				reason,
+			),
+		save_member: (member, input) =>
+			done(
+				edit_starter_member({
+					starter_id,
+					index: starter.members.findIndex(
+						(each) => each.name === member.name,
+					),
+					...input,
+				}),
+				copy.member_saved(input.name),
+			),
+		save_room: (settings) =>
+			done(
+				edit_starter_settings({ starter_id, ...settings }),
+				copy.room_saved,
+			),
+		rename: (input) =>
+			done(
+				rename_factory_starter({ starter_id, ...input }),
+				factory_starters_copy.renamed,
+			),
+		remove: async () => {
+			await delete_factory_starter(starter_id);
+		},
+		copy_in: (factory) =>
+			done(
+				update_factory_starter(factory.factory_id),
+				copy.copied(factory.factory_name),
+			),
+	});
 </script>
 
 <svelte:head>
-	<title>{starter.name} | {copy.title} | {product.name}</title>
+	<title>
+		{starter.name} | {team_page_copy.saved_team} | {product.name}
+	</title>
 </svelte:head>
 
-<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
-	<a
-		href="/factories/teams"
-		class="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
-	>
-		<ChevronLeftIcon class="size-4" />{copy.back}
-	</a>
-	<PageHeader
-		title={starter.name}
-		description={purpose(starter.description).line}
-		one_line
-	>
-		{#snippet actions()}
-			<Actions
-				{starter}
-				{editable}
-				bind:history_open
-				rename={(input) =>
-					done(
-						rename_factory_starter({ starter_id, ...input }),
-						factory_starters_copy.renamed,
-					)}
-				remove={async () => {
-					try {
-						await delete_factory_starter(starter_id);
-						toast.success(copy.deleted(starter.name));
-						await goto('/factories/teams');
-					} catch (error) {
-						toast.error(
-							error instanceof Error ? error.message : String(error),
-						);
-					}
-				}}
-			/>
-		{/snippet}
-	</PageHeader>
-
-	<div
-		class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
-	>
-		<div class="grid min-w-0 gap-6">
-			<Ask
-				current={change}
-				members={starter.members}
-				{marks}
-				teams={starter.teams}
-				{editable}
-				ask={async (request) => {
-					await ask_starter_change({ starter_id, request });
-					await get_starter_change(starter_id).refresh();
-				}}
-				apply={(change_id) =>
-					done(apply_starter_change(change_id), copy.applied)}
-				discard={(change_id) =>
-					done(discard_starter_change(change_id), copy.discarded)}
-			/>
-			<Members
-				teams={starter.teams}
-				members={starter.members}
-				{models}
-				{tools}
-				{prompt}
-				presets={board_presets}
-				{editable}
-				change_team={(content, reason) =>
-					attempt(
-						() =>
-							edit_starter_team({
-								starter_id,
-								updated_at: starter.updated_at,
-								reason,
-								...content,
-							}),
-						reason,
-					)}
-				save={(index, input) =>
-					done(
-						edit_starter_member({ starter_id, index, ...input }),
-						copy.member_saved(input.name),
-					)}
-			/>
-			<Room
-				value={starter}
-				{builtin}
-				{editable}
-				save={(settings) =>
-					done(
-						edit_starter_settings({ starter_id, ...settings }),
-						copy.room_saved,
-					)}
-			/>
-		</div>
-		<aside class="grid min-w-0 gap-6">
-			<section class="grid gap-2" aria-label={copy.outcomes}>
-				<h2 class="text-sm font-medium">{copy.outcomes}</h2>
-				<div class="rounded-xl border bg-card p-4">
-					<Outcomes outcomes={starter.outcomes} />
-				</div>
-			</section>
-			<Drift
-				drift={starter.drift}
-				{marks}
-				teams={starter.teams}
-				{editable}
-				copy_in={(factory) =>
-					done(
-						update_factory_starter(factory.factory_id),
-						copy.copied(factory.factory_name),
-					)}
-			/>
-			<Log
-				entries={history}
-				open_history={() => (history_open = true)}
-			/>
-		</aside>
-	</div>
-</div>
+<TeamPage {source} />

@@ -4,8 +4,7 @@
 	import FactoryRail from '#lib/components/factory/factory-rail.svelte';
 	import StartConversation from '#lib/components/factory/start-conversation.svelte';
 	import StatusStrip from '#lib/components/factory/status-strip.svelte';
-	import TeamSettings from '#lib/components/factory/team-settings.svelte';
-	import TeamSetupLive from '#lib/components/factory/team-setup-live.svelte';
+	import TeamFit from '#lib/components/factory/team-fit.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import FactoryWork from '#lib/components/metrics/factory-work.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
@@ -14,6 +13,7 @@
 		get_factory,
 		send_factory_message,
 	} from '#lib/factories.remote.js';
+	import { team_fitting } from '#lib/factory/fit.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose } from '#lib/factory/purpose.js';
 	import { has_teams } from '#lib/factory/teams.js';
@@ -27,10 +27,8 @@
 	} from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import NetworkIcon from '@lucide/svelte/icons/network';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { Button } from '@werkerai/ui/button';
-	import * as Sheet from '@werkerai/ui/sheet';
 	import * as Tabs from '@werkerai/ui/tabs';
 	import { fromStore } from 'svelte/store';
 	import { factory_activity } from './activity.js';
@@ -45,9 +43,9 @@
 		if (activity.disconnected)
 			return factory_detail_copy.team_unavailable;
 
-		if (!activity.team) return factory_detail_copy.loading_team;
+		if (!activity.change) return factory_detail_copy.loading_team;
 
-		return activity.team.setup?.status === 'working'
+		return team_fitting(activity.change)
 			? factory_team_copy.hold
 			: '';
 	});
@@ -89,87 +87,52 @@
 </svelte:head>
 
 <div class="flex w-full min-w-0 flex-col gap-4 p-4 md:p-6">
-	{#key factory_id}
-		<Sheet.Root>
-			<PageHeader
-				title={factory.name}
-				description={told.line}
-				one_line
-			>
-				{#snippet actions()}
-					<div class="flex flex-wrap items-center gap-2">
-						<HistorySheet
-							type="factory"
-							id={factory_id}
-							can_restore={page.data.edit_permissions.agent}
-						/>
-						<Button
-							variant="outline"
-							size="sm"
-							href={`/factories/${factory_id}/teams`}
-							aria-label={teamed
-								? team_rooms_copy.teams_label(
-										factory.teams.length,
-										factory.members.length,
-									)
-								: undefined}
-						>
-							<NetworkIcon />{team_rooms_copy.teams}
-							{#if teamed}
-								<span class="text-muted-foreground">
-									{team_rooms_copy.teams_count(
-										factory.teams.length,
-										factory.members.length,
-									)}
-								</span>
-							{/if}
-						</Button>
-						<Sheet.Trigger>
-							{#snippet child({ props })}
-								<Button {...props} variant="outline" size="sm">
-									<UsersIcon />{factories_copy.team}
-									<span class="text-muted-foreground">
-										{factory.members.length}
-									</span>
-								</Button>
-							{/snippet}
-						</Sheet.Trigger>
-					</div>
-				{/snippet}
-			</PageHeader>
-			<Sheet.Content class="w-full gap-0 sm:max-w-[min(56rem,70vw)]">
-				<Sheet.Header class="border-b pe-12">
-					<Sheet.Title>{factories_copy.team}</Sheet.Title>
-					<Sheet.Description>
-						{factory_detail_copy.team_description}
-					</Sheet.Description>
-				</Sheet.Header>
-				<TeamSettings {factory} setting_up={!!hold} />
-			</Sheet.Content>
-		</Sheet.Root>
-	{/key}
+	<PageHeader title={factory.name} description={told.line} one_line>
+		{#snippet actions()}
+			<div class="flex flex-wrap items-center gap-2">
+				<HistorySheet
+					type="factory"
+					id={factory_id}
+					can_restore={page.data.edit_permissions.agent}
+				/>
+				<Button
+					variant="outline"
+					size="sm"
+					href={`/factories/${factory_id}/team`}
+					aria-label={teamed
+						? team_rooms_copy.teams_label(
+								factory.teams.length,
+								factory.members.length,
+							)
+						: undefined}
+				>
+					<UsersIcon />{factories_copy.team}
+					<span class="text-muted-foreground">
+						{teamed
+							? team_rooms_copy.teams_count(
+									factory.teams.length,
+									factory.members.length,
+								)
+							: factory.members.length}
+					</span>
+				</Button>
+			</div>
+		{/snippet}
+	</PageHeader>
 
 	<FactoryBrief brief={factory.brief} {more} />
 
 	<StatusStrip {marks} status={activity.status} shape={factory} />
 
-	{#key factory_id}
-		{#if activity.team}
-			<TeamSetupLive
-				{factory_id}
-				state={activity.team}
-				members={factory.members}
-				show_team={activity.threads?.length === 0}
-				can_retry={page.data.edit_permissions.agent}
-			/>
-		{:else}
-			<p role="status" class="text-muted-foreground">
-				{activity.disconnected
-					? factory_detail_copy.team_unavailable
-					: factory_detail_copy.loading_team}
-			</p>
-		{/if}
-	{/key}
+	{#if !activity.change}
+		<p role="status" class="text-muted-foreground">
+			{activity.disconnected
+				? factory_detail_copy.team_unavailable
+				: factory_detail_copy.loading_team}
+		</p>
+	{:else}
+		<TeamFit {factory_id} state={activity.change} />
+	{/if}
 
 	<Tabs.Root bind:value={tab} class="gap-4">
 		<Tabs.List aria-label={factory_page_copy.tabs}>

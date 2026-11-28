@@ -8,7 +8,10 @@ import {
 	membership_for,
 } from '#lib/server/guards.js';
 import { command } from '$app/server';
-import { edit_factory_teams as core_edit_factory_teams } from '@werkerai/core';
+import {
+	edit_factory_teams as core_edit_factory_teams,
+	remove_factory_member as core_remove_factory_member,
+} from '@werkerai/core';
 import {
 	factory_max_team_members,
 	factory_max_teams,
@@ -106,5 +109,52 @@ export const edit_factory_teams = command(
 			},
 		});
 		await get_factory(factory_id).refresh();
+	},
+);
+
+/**
+ * Removes a member from a factory. Its messages and turns stay under
+ * its name (`factory.former_members`). Refused for a lead, while the
+ * team is working, or when its team would no longer stand.
+ */
+export const remove_factory_member = command(
+	v.object({ factory_id: id, agent_id: id }),
+	async ({ factory_id, agent_id }) => {
+		const membership = membership_for('update:agent');
+
+		const removed = found(
+			await checked(() =>
+				core_remove_factory_member(
+					db,
+					membership.tenant_id,
+					factory_id,
+					agent_id,
+					author(),
+				),
+			),
+		);
+
+		await audit(membership.tenant_id, {
+			action: 'factory.member_removed',
+			message: `Removed ${removed.member_name} from ${removed.factory_name}.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: removed.factory_name,
+					role: 'primary',
+				},
+				{
+					type: 'agent',
+					id: agent_id,
+					label: removed.member_name,
+					role: 'related',
+				},
+			],
+			data: { factory_id, agent_id },
+		});
+		await get_factory(factory_id).refresh();
+
+		return removed;
 	},
 );

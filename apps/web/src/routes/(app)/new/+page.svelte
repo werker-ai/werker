@@ -26,7 +26,7 @@
 
 	if (typed) queue_run.fields.description.set(typed);
 
-	// A starter's Try it opens /new?starter=… with it already picked.
+	// /new?starter=… opens with that saved team already picked.
 	const starter_id = page.url.searchParams.get('starter');
 
 	const starter = $derived(

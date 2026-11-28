@@ -56,6 +56,7 @@ export const starters_copy = {
 	edit_member_description:
 		'Changes this starter only. Factories made from it keep their own members.',
 	edit: 'Edit',
+	view: 'View',
 	member_saved: (name: string) => `Saved ${name}.`,
 	room: 'Room settings',
 	room_edit_title: 'Room settings',

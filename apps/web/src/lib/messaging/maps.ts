@@ -182,10 +182,10 @@ export const maps_copy = {
 			summary:
 				'A factory is a standing team: a lead and specialists, each a saved agent, started from presets or your own starter.',
 		},
-		team_setup: {
-			title: 'Team from the brief',
+		team_change: {
+			title: 'Change the team by asking',
 			summary:
-				'An ordinary run with one tool writes each member’s role from the factory’s brief. It has no sandbox.',
+				'A run with one tool proposes the team after a request, shown as a diff to apply or discard. A new factory’s team is fitted to its brief this way and applied at once. It has no sandbox.',
 		},
 		room: {
 			title: 'Talk in a room',
