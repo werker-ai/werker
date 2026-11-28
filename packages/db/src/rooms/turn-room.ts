@@ -82,7 +82,7 @@ export function factory_turn_room(
 		const members = await client.query<RoomMember>(
 			`SELECT m.agent_id, a.name, m.role, m.team_id, m.responsibilities, m.model_id
 			 FROM factory_members m JOIN agents a ON a.id = m.agent_id
-			 WHERE m.factory_id = $1 AND m.agent_id <> $2
+			 WHERE m.factory_id = $1 AND m.agent_id <> $2 AND m.removed_at IS NULL
 			 ORDER BY m.role, a.name, m.agent_id`,
 			[row.factory_id, row.agent_id],
 		);

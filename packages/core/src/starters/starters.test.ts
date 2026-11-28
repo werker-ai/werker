@@ -8,11 +8,7 @@ import type {
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as connections from '../connections.ts';
-import {
-	apply_starter_change,
-	ask_starter_change,
-	read_starter_change,
-} from './changes.ts';
+import { apply_change, ask_change, read_change } from './changes.ts';
 import {
 	edit_starter_member,
 	edit_starter_settings,
@@ -27,15 +23,14 @@ vi.mock('@werkerai/db', async (original) => ({
 	apply_starter_proposal: vi.fn(),
 	get_factory: vi.fn(),
 	get_factory_starter: vi.fn(),
-	get_latest_starter_change: vi.fn(),
+	get_change: vi.fn(),
+	get_latest_change: vi.fn(),
 	get_planning_model: vi.fn(),
-	get_starter_change: vi.fn(),
 	list_factory_starters: vi.fn(),
 	list_starter_factories: vi.fn(),
-	queue_starter_change: vi.fn(),
+	queue_change: vi.fn(),
 	read_run_events: vi.fn(),
 	read_starter_work: vi.fn(),
-	record_starter_change_failure: vi.fn(),
 	update_factory_starter_content: vi.fn(),
 }));
 
@@ -87,6 +82,8 @@ const model = (model_id: string, allowed = true): TenantModel => ({
 	allowed,
 });
 
+const target = { kind: 'starter', id: id(1) } as const;
+
 const tenant_models = (
 	...models: TenantModel[]
 ): (() => Promise<TenantModels>) => {
@@ -103,10 +100,10 @@ beforeEach(() => {
 		labels: [],
 		abilities: [],
 	});
-	vi.mocked(db_api.queue_starter_change).mockResolvedValue({
+	vi.mocked(db_api.queue_change).mockResolvedValue({
 		change_id: id(2),
 		run_id: id(3),
-		starter_name: 'Docs team',
+		name: 'Docs team',
 	});
 });
 
@@ -114,16 +111,16 @@ test('a request is checked before anything is read', async () => {
 	const get_models = tenant_models(model('a/one'));
 
 	await expect(
-		ask_starter_change(db, 't', id(1), '  ', get_models),
+		ask_change(db, 't', target, '  ', get_models),
 	).rejects.toThrow('Say what to change.');
 	await expect(
-		ask_starter_change(db, 't', id(1), 'x'.repeat(4001), get_models),
+		ask_change(db, 't', target, 'x'.repeat(4001), get_models),
 	).rejects.toThrow('longer than 4000');
 	expect(
-		await ask_starter_change(
+		await ask_change(
 			db,
 			't',
-			'docs',
+			{ kind: 'starter', id: 'docs' },
 			'Add a tester',
 			get_models,
 		),
@@ -140,33 +137,35 @@ test('a change runs on the planning model, with what the tenant offers', async (
 	};
 
 	expect(
-		await ask_starter_change(
+		await ask_change(
 			db,
 			't',
-			id(1),
+			target,
 			' Add a tester ',
 			tenant_models(
 				model('a/one'),
 				model('a/plan'),
 				model('a/off', false),
 			),
-			by,
+			{ by },
 		),
 	).toEqual({
 		change_id: id(2),
 		run_id: id(3),
-		starter_name: 'Docs team',
+		name: 'Docs team',
 	});
-	expect(db_api.queue_starter_change).toHaveBeenCalledWith(
+	expect(db_api.queue_change).toHaveBeenCalledWith(
 		db,
 		't',
+		target,
 		{
-			starter_id: id(1),
 			request: 'Add a tester',
-			model_id: 'a/plan',
-			connection_id: 'c-a/plan',
+			model: { model_id: 'a/plan', connection_id: 'c-a/plan' },
+			error: undefined,
 			offered_models: ['a/one', 'a/plan'],
 			offered_tools: ['shell', 'classify'],
+			base: undefined,
+			auto_apply: false,
 		},
 		by,
 	);
@@ -177,48 +176,37 @@ test('without a usable planning model the lead’s model runs it', async () => {
 		'gone/model',
 	);
 
-	await ask_starter_change(
+	await ask_change(
 		db,
 		't',
-		id(1),
+		target,
 		'Add a tester',
 		tenant_models(model('a/one'), model('a/lead')),
 	);
 
 	expect(
-		vi.mocked(db_api.queue_starter_change).mock.calls[0]?.[2],
-	).toMatchObject({ model_id: 'a/lead' });
+		vi.mocked(db_api.queue_change).mock.calls[0]?.[3],
+	).toMatchObject({ model: { model_id: 'a/lead' } });
 });
 
-test('with no model at all the change is recorded as failed', async () => {
-	vi.mocked(db_api.record_starter_change_failure).mockResolvedValue({
-		change_id: id(2),
-		starter_name: 'Docs team',
-	});
+test('with no model at all the change is queued without one, as failed with why', async () => {
+	await ask_change(db, 't', target, 'Add a tester', tenant_models());
 
 	expect(
-		await ask_starter_change(
-			db,
-			't',
-			id(1),
-			'Add a tester',
-			tenant_models(),
-		),
-	).toEqual({
-		change_id: id(2),
-		run_id: null,
-		starter_name: 'Docs team',
+		vi.mocked(db_api.queue_change).mock.calls[0]?.[3],
+	).toMatchObject({
+		request: 'Add a tester',
+		model: null,
+		error: expect.any(String),
 	});
-	expect(db_api.queue_starter_change).not.toHaveBeenCalled();
-	expect(
-		vi.mocked(db_api.record_starter_change_failure).mock
-			.calls[0]?.[2],
-	).toMatchObject({ request: 'Add a tester' });
 });
 
 const row = {
 	id: id(2),
-	starter_id: id(1),
+	target,
+	name: 'Docs team',
+	auto_apply: false,
+	base: null,
 	run_id: id(3),
 	request: 'Make the writer brief',
 	proposal: null,
@@ -229,7 +217,7 @@ const row = {
 };
 
 test('a proposal is shown against the starter now', async () => {
-	vi.mocked(db_api.get_latest_starter_change).mockResolvedValue({
+	vi.mocked(db_api.get_latest_change).mockResolvedValue({
 		...row,
 		status: 'proposed',
 		proposal: {
@@ -244,7 +232,7 @@ test('a proposal is shown against the starter now', async () => {
 		},
 	});
 
-	const state = await read_starter_change(db, 't', id(1));
+	const state = await read_change(db, 't', target, tenant_models());
 
 	expect(state.events).toEqual([]);
 	expect(state.change?.changes).toMatchObject([
@@ -254,7 +242,7 @@ test('a proposal is shown against the starter now', async () => {
 });
 
 test('a change being worked on carries what its run has said', async () => {
-	vi.mocked(db_api.get_latest_starter_change).mockResolvedValue({
+	vi.mocked(db_api.get_latest_change).mockResolvedValue({
 		...row,
 		status: 'working',
 	});
@@ -279,18 +267,25 @@ test('a change being worked on carries what its run has said', async () => {
 		},
 	});
 
-	const state = await read_starter_change(db, 't', id(1));
+	const state = await read_change(db, 't', target, tenant_models());
 
 	expect(state.events).toEqual([said]);
 	expect(state.change?.changes).toEqual([]);
-	expect(await read_starter_change(db, 't', 'bad')).toEqual({
+	expect(
+		await read_change(
+			db,
+			't',
+			{ kind: 'starter', id: 'bad' },
+			tenant_models(),
+		),
+	).toEqual({
 		change: null,
 		events: [],
 	});
 });
 
 test('a proposal that is not a team is not applied', async () => {
-	vi.mocked(db_api.get_starter_change).mockResolvedValue({
+	vi.mocked(db_api.get_change).mockResolvedValue({
 		...row,
 		status: 'proposed',
 		proposal: {
@@ -299,11 +294,13 @@ test('a proposal that is not a team is not applied', async () => {
 		},
 	});
 
-	await expect(apply_starter_change(db, 't', id(2))).rejects.toThrow(
-		'one lead and at least one member',
-	);
+	await expect(
+		apply_change(db, 't', id(2), tenant_models()),
+	).rejects.toThrow('one lead and at least one member');
 	expect(db_api.apply_starter_proposal).not.toHaveBeenCalled();
-	expect(await apply_starter_change(db, 't', 'bad')).toBeUndefined();
+	expect(
+		await apply_change(db, 't', 'bad', tenant_models()),
+	).toBeUndefined();
 });
 
 const factory = (

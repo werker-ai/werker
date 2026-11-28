@@ -1,5 +1,6 @@
 import * as db_api from '@werkerai/db';
 import type { FactoryPreset, FactoryStarter } from '@werkerai/domain';
+import { factory_fit_request } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { usable_model_ids } from '../factory-model.ts';
 import {
@@ -16,7 +17,11 @@ vi.mock('@werkerai/db', async (original) => ({
 	list_factory_presets: vi.fn(),
 	get_run_factory: vi.fn(async () => null),
 	insert_factory: vi.fn(async () => 'factory'),
-	queue_team_setup: vi.fn(async () => {}),
+	queue_change: vi.fn(async () => ({
+		change_id: 'change',
+		run_id: 'fit-run',
+		name: 'Briefings',
+	})),
 	record_audit_event: vi.fn(async () => {}),
 }));
 
@@ -273,7 +278,7 @@ const writer = {
 	},
 };
 
-test('a factory from a picked starter is saved with its team and queues no team setup', async () => {
+test('a factory from a picked starter is saved with its team and queues no fit', async () => {
 	vi.mocked(db_api.get_factory_starter).mockResolvedValue(starter);
 
 	await factory_creation(scope, writer, ['shell'], () => {}).create({
@@ -297,10 +302,10 @@ test('a factory from a picked starter is saved with its team and queues no team 
 			},
 		}),
 	);
-	expect(db_api.queue_team_setup).not.toHaveBeenCalled();
+	expect(db_api.queue_change).not.toHaveBeenCalled();
 });
 
-test('a factory without a starter queues its team setup', async () => {
+test('a factory without a starter queues the change that fits its team to the brief', async () => {
 	await factory_creation(
 		scope,
 		{ ...writer, picks: null },
@@ -308,7 +313,19 @@ test('a factory without a starter queues its team setup', async () => {
 		() => {},
 	).create({ name: 'Briefings', description: 'Write it.', brief });
 
-	expect(db_api.queue_team_setup).toHaveBeenCalledOnce();
+	expect(db_api.queue_change).toHaveBeenCalledExactlyOnceWith(
+		scope.db,
+		'tenant',
+		{ kind: 'factory', id: expect.any(String) },
+		expect.objectContaining({
+			request: factory_fit_request,
+			auto_apply: true,
+			offered_tools: ['shell'],
+			model: expect.objectContaining({
+				model_id: writer.team_writer.model_id,
+			}),
+		}),
+	);
 	expect(db_api.insert_factory).toHaveBeenCalledWith(
 		scope.db,
 		'tenant',

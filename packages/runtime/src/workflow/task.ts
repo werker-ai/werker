@@ -10,18 +10,14 @@ import type { StepOutput, WorkflowStep } from '@werkerai/domain';
 import type { WorkflowResult, WorkflowTaskInput } from './types.ts';
 
 /**
- * Where the workflow task is: generating its steps, at one of them,
- * writing a factory's team, or proposing a change to a starter.
+ * Where the workflow task is: generating its steps, at one of them, or
+ * proposing a change by asking (to a starter, the presets or a
+ * factory's team).
  */
 export type Checkpoint =
 	| {
 			phase: 'generate';
 			/** The conversation generating the steps, once created. */
-			conversation?: ConversationId;
-	  }
-	| {
-			phase: 'team';
-			/** The conversation writing the team, once created. */
 			conversation?: ConversationId;
 	  }
 	| {
@@ -66,13 +62,11 @@ export type TaskRun<Name extends Checkpoint['phase']> = {
 
 /**
  * Where a task starts: at its first or resumed step, at generation,
- * at the team, or at the starter change.
+ * or at the change by asking.
  */
 export function initial_checkpoint(
 	input: WorkflowTaskInput,
 ): Checkpoint {
-	if (input.team) return { phase: 'team' };
-
 	if (input.starter) return { phase: 'starter' };
 
 	if (!input.steps?.length) return { phase: 'generate' };

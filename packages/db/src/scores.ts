@@ -8,7 +8,6 @@ import {
 	type ScoreVerdict,
 } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
-import { is_team_setup_run } from './factory-team.ts';
 import { is_starter_change_run } from './starters/changes.ts';
 
 /** Channel notified when runs are put up for scoring. */
@@ -40,15 +39,14 @@ const in_scope = `(
 /**
  * Whether run `r` can be scored: finished as done or failed, not a
  * factory member's turn that only read a message it was not sent, and
- * not the run that wrote a factory's team from its brief or proposed
- * a change to a starter.
+ * not a run that proposed a change to a starter, the presets or a
+ * factory's team.
  */
 const scorable = `(
 	r.status IN ('done', 'failed')
 	AND NOT EXISTS (
 		SELECT 1 FROM factory_turns ft
 		WHERE ft.run_id = r.id AND ft.listening)
-	AND NOT ${is_team_setup_run('r')}
 	AND NOT ${is_starter_change_run('r')}
 )`;
 

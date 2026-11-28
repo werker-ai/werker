@@ -93,7 +93,7 @@ const asked = 'btrim(coalesce(m.content, r.instructions))';
 /** One run, with what it belongs to and what it is compared across. */
 const run_row = `SELECT r.status, r.workflow_id::text AS workflow_id,
 	        coalesce(ft.agent_id, r.agent_id)::text AS agent_id,
-	        coalesce(ft.factory_id, ts.factory_id)::text AS factory_id,
+	        coalesce(ft.factory_id, sc.factory_id)::text AS factory_id,
 	        ft.thread_id::text AS thread_id,
 	        coalesce(ft.wave_id, r.id)::text AS work_id,
 	        coalesce(m.created_at, r.started_at, r.queued_at)
@@ -107,15 +107,15 @@ const run_row = `SELECT r.status, r.workflow_id::text AS workflow_id,
 	          AS workflow_version,
 	        ${version_of('agent', 'coalesce(ft.agent_id, r.agent_id)')}
 	          AS agent_version,
-	        ${version_of('factory', 'coalesce(ft.factory_id, ts.factory_id)')}
+	        ${version_of('factory', 'coalesce(ft.factory_id, sc.factory_id)')}
 	          AS factory_version,
 	        md5(lower(regexp_replace(${asked}, '\\s+', ' ', 'g')))
 	          AS task_key,
 	        left(split_part(${asked}, E'\\n', 1), 120) AS task_title
 	 FROM runs r
 	 LEFT JOIN factory_turns ft ON ft.run_id = r.id
-	 -- Writing a factory's team from its brief is its factory's work.
-	 LEFT JOIN factory_team_setups ts ON ts.run_id = r.id
+	 -- A change to a factory's team by asking is its factory's work.
+	 LEFT JOIN starter_changes sc ON sc.run_id = r.id
 	 LEFT JOIN factory_messages m ON m.id = ft.wave_id
 	 LEFT JOIN run_totals t ON t.run_id = r.id
 	 WHERE r.id = $1`;

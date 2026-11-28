@@ -17,10 +17,7 @@ import {
 	type FactoryPreset,
 	type TenantModels,
 } from '@werkerai/domain';
-import {
-	specialises_at_creation,
-	team_plan_problems,
-} from '@werkerai/rules';
+import { team_plan_problems } from '@werkerai/rules';
 import * as v from 'valibot';
 import {
 	list_tenant_models,
@@ -28,7 +25,6 @@ import {
 	run_model_connection,
 } from './connections.ts';
 import { starter_team } from './factory-starters.ts';
-import { start_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
 import { wakes } from './wakes.ts';
 
@@ -42,13 +38,6 @@ export type FactoryRequest = {
 	starter_id?: string | undefined;
 	/** With a starter: one model for the whole team, not each member's. */
 	model_id?: string | undefined;
-	/**
-	 * Write the team from the description once the factory is saved.
-	 * Only done for the default team with a description
-	 * (`specialises_at_creation`): a team the person set up, or a
-	 * starter's, is kept as it is.
-	 */
-	specialise?: boolean | undefined;
 };
 
 type Team = Pick<
@@ -60,9 +49,9 @@ type Team = Pick<
  * The team a new factory is saved with. This is the one place the
  * member list is decided before `insert_factory` writes it: from a
  * starter, resolved against the tenant's models and tools, or as the
- * caller spelled it out. The members' roles are written from the
- * description afterwards, by a queued run (`start_team_setup`), so the
- * factory is saved with this team first and keeps it if that fails.
+ * caller spelled it out. It is saved as it is; a caller that wants it
+ * fitted to the description queues that afterwards
+ * (`fit_factory_team`).
  */
 async function resolve_team(
 	db: Db,
@@ -192,10 +181,6 @@ export async function create_factory(
 		},
 		by,
 	);
-
-	// The factory exists and opens whether or not this can be queued.
-	if (specialises_at_creation(input))
-		await start_team_setup(db, tenant_id, factory_id);
 
 	return factory_id;
 }

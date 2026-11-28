@@ -6,8 +6,8 @@ import {
 import type { ChangeAuthor } from '@werkerai/domain';
 import { run_model_connection } from '../connections.ts';
 import { with_reason } from '../factory-starters.ts';
-import { refuse_during_team_setup } from '../factory-team.ts';
 import { is_id } from '../ids.ts';
+import { refuse_during_team_fit } from '../starters/changes.ts';
 import {
 	factory_teams_problems,
 	settle_factory_teams,
@@ -22,7 +22,7 @@ import {
  * their own agents and a model the tenant can run. Every member of the
  * factory must be listed: none is removed. Checked with
  * `factory_teams_problems` (which includes `team_plan_problems`); the
- * first problem is thrown. Refused while the team is set up from its
+ * first problem is thrown. Refused while the team is fitted to its
  * brief or a member is working, as a member edit is. Records the
  * factory's next version with `input.reason`. Undefined when there is
  * no such factory.
@@ -54,7 +54,7 @@ export async function edit_factory_teams(
 
 	if (!factory) return undefined;
 
-	await refuse_during_team_setup(db, tenant_id, factory_id);
+	await refuse_during_team_fit(db, tenant_id, factory_id);
 
 	const [problem] = factory_teams_problems(factory, input);
 

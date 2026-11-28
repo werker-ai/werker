@@ -47,9 +47,8 @@ export const factory_default_turn_limit = 24;
 export const factory_quiet_reply = '(quiet)';
 
 /**
- * The most specialists a team written from a brief has. The fewest is
- * one, or as many as the factory already has: a member is never
- * removed, as it may have conversations.
+ * The most members besides the lead a one-team factory is given by a
+ * change by asking, unless it already has more.
  */
 export const factory_max_specialists = 4;
 
@@ -63,6 +62,13 @@ export const factory_max_teams = 4;
 
 /** The most members a team has besides its lead. */
 export const factory_max_team_members = factory_max_specialists;
+
+/**
+ * What a new factory made without a starter asks of its starting team,
+ * as a change by asking that is applied as soon as it is proposed.
+ */
+export const factory_fit_request =
+	'Fit this team to the brief: give each member a name, responsibilities and instructions for this work, and add, remove or regroup members and teams as the work needs.';
 
 /** What a factory's only team is called until someone renames it. */
 export const factory_default_team_name = 'Team';
@@ -156,7 +162,14 @@ export type Factory = {
 	starter: { id: string; name: string } | null;
 	/** At least one, in order. */
 	teams: FactoryTeam[];
+	/** The members now: removed members are left out. */
 	members: FactoryMember[];
+	/**
+	 * Members removed from the factory, kept so their messages and turns
+	 * still show under their names. They take no new turns. Absent
+	 * where a factory is made up rather than read (tests).
+	 */
+	former_members?: FactoryMember[];
 };
 
 /** One member of a starter: everything a new member is created with. */
@@ -174,6 +187,12 @@ export type FactoryStarterMember = {
 	model_id: string;
 	/** As saved. Tools the tenant lacks are dropped at creation. */
 	allowed_tools: string[];
+	/**
+	 * Only in a factory's team as a change by asking reads it: the
+	 * listed image the member's sandbox starts from, null for the
+	 * default. A starter does not keep it.
+	 */
+	sandbox_image?: string | null;
 };
 
 /** How a factory's rooms run; null means the built-in. */
@@ -257,83 +276,32 @@ export type FactoryInput = {
 	starter_id?: string;
 };
 
-/** One member as the team generator wrote it from the brief. */
-export type TeamMemberDraft = {
+/**
+ * One member of a factory as an applied change leaves it, with every
+ * field written out. `agent_id` is the member's agent, or null for a
+ * new member, which gets an agent of its own.
+ */
+export type FactoryTeamPlanMember = {
+	agent_id: string | null;
+	role: FactoryRole;
+	/** Index into the plan's teams; null only for the factory lead. */
+	team: number | null;
 	name: string;
-	responsibilities: string;
-	/** Standing instructions, sent with every turn. */
 	instructions: string;
-	/** Tool names; never more than the member may have. */
-	tools: string[];
-	/**
-	 * The listed image this member's sandbox starts from. Absent or
-	 * null: the instance's default image.
-	 */
-	sandbox_image?: string | null;
+	responsibilities: string;
+	model_id: string;
+	allowed_tools: string[];
+	/** Null: the default image. */
+	sandbox_image: string | null;
 };
 
 /**
- * A factory's team as the generator wrote it: the factory lead, then
- * either one team (`specialists`, led by the factory lead) or two or
- * more `teams`, each with its own lead. The members besides the
- * factory lead take the factory's places in order: with `teams`, each
- * team's lead and then its members, team by team.
+ * A factory's team as a proposal leaves it, matched to the factory's
+ * rows: each team by ID (null for a new one), every member, the agents
+ * of the members it removes, and the room settings.
  */
-export type TeamDraft = {
-	lead: TeamMemberDraft;
-	/** One team's members. Empty when `teams` is given. */
-	specialists: TeamMemberDraft[];
-	/** Two or more teams; absent or empty for one team. */
-	teams?: {
-		name: string;
-		/** One line: what the team is for. */
-		purpose: string;
-		lead: TeamMemberDraft;
-		members: TeamMemberDraft[];
-	}[];
-};
-
-/** What a member is now, and the tools it may be given. */
-export type TeamSeat = {
-	name: string;
-	responsibilities: string;
-	instructions: string;
-	/** The most this member may have; the generator can only narrow it. */
-	tools: string[];
-	/** Its place now; absent means a member. */
-	role?: 'team_lead' | 'member';
-	/** The name of its team now. */
-	team?: string;
-};
-
-/** What the team generator works from, and is checked against. */
-export type TeamSetupContext = {
-	factory_name: string;
-	/** What the team works on, as the person wrote it. */
-	brief: string;
-	lead: TeamSeat;
-	/** The specialists the factory has now, in a fixed order. */
-	specialists: TeamSeat[];
-	/** The tools a specialist added beyond those may have. */
-	added_tools: string[];
-	/** The fewest members besides the lead: never fewer than now. */
-	min_specialists: number;
-	/** The most a one-team draft has; teams are bounded by team size. */
-	max_specialists: number;
-	/** The factory's teams now, in order; absent means one. */
-	teams?: FactoryStarterTeam[];
-};
-
-/**
- * Where writing a factory's team from its brief stands. `working`:
- * queued or running. `failed`: the team is as it was before; `error`
- * says why.
- */
-export type FactoryTeamSetup = {
-	id: string;
-	/** Null when the run could not be queued. */
-	run_id: string | null;
-	status: 'working' | 'done' | 'failed';
-	error: string | null;
-	created_at: string;
+export type FactoryTeamPlan = FactoryRoomSettings & {
+	teams: { id: string | null; name: string; purpose: string }[];
+	members: FactoryTeamPlanMember[];
+	removed: string[];
 };

@@ -169,7 +169,6 @@ beforeEach(() => {
 		generate: false,
 		shape: false,
 		factory_run: false,
-		team_setup: false,
 		starter_change: false,
 		pause: null,
 		resumes: 0,
@@ -317,7 +316,6 @@ test('a revoked factory model fails visibly before execution', async () => {
 	vi.mocked(db_api.get_run_for_execution).mockResolvedValue({
 		...run!,
 		factory_run: true,
-		team_setup: false,
 	});
 	vi.mocked(factory_model_connection).mockRejectedValueOnce(
 		new Error('The specialist model is not allowed in this tenant.'),

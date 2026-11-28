@@ -1,12 +1,7 @@
 import type { Queryable } from './client.ts';
+import { team_fit_under_way } from './starters/changes.ts';
 
 const active = `('queued', 'running', 'needs_input')`;
-
-/** Whether the factory with this SQL ID is being set up from its brief. */
-const team_setup_under_way = (factory_id: string) =>
-	`EXISTS (SELECT 1 FROM factory_team_setups s JOIN runs r ON r.id = s.run_id
-	         WHERE s.factory_id = ${factory_id} AND s.applied_at IS NULL
-	         AND r.status IN ${active})`;
 
 function refuse(): never {
 	throw new TypeError(
@@ -15,16 +10,16 @@ function refuse(): never {
 }
 
 /**
- * Refuses a change to a factory while its team is being set up from
- * its brief, so the setup is not written over the change. The caller
- * holds the factory's row lock, as setup does before it is queued.
+ * Refuses a change to a factory while its team is being fitted to its
+ * brief, so the fitted team is not written over the change. The
+ * caller holds the factory's row lock, as queueing the fit does.
  */
-export async function guard_factory_team_setup(
+export async function guard_factory_team_fit(
 	client: Queryable,
 	factory_id: string,
 ) {
 	const { rows } = await client.query<{ under_way: boolean }>(
-		`SELECT ${team_setup_under_way('$1::uuid')} AS under_way`,
+		`SELECT ${team_fit_under_way('$1::uuid')} AS under_way`,
 		[factory_id],
 	);
 
@@ -33,9 +28,9 @@ export async function guard_factory_team_setup(
 
 /**
  * Refuses a change to a factory member while its team has turns queued,
- * running or waiting, or is being set up from its brief, so a turn
- * never starts on a half-changed member and a setup is not written
- * over an edit. Dispatch and setup take the same factory lock first.
+ * running or waiting, or is being fitted to its brief, so a turn never
+ * starts on a half-changed member and the fit is not written over an
+ * edit. Dispatch and the fit take the same factory lock first.
  */
 export async function guard_factory_member_work(
 	client: Queryable,
@@ -53,7 +48,7 @@ export async function guard_factory_member_work(
 		   EXISTS (SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
 		           WHERE t.factory_id = m.factory_id
 		           AND r.status IN ${active})
-		   OR ${team_setup_under_way('m.factory_id')}
+		   OR ${team_fit_under_way('m.factory_id')}
 		 ) LIMIT 1`,
 		[agent_id],
 	);
@@ -63,19 +58,21 @@ export async function guard_factory_member_work(
 
 /**
  * Refuses a change to a factory's teams while it has turns queued,
- * running or waiting, or is being set up from its brief, as a member
- * edit is refused. The caller holds the factory's row lock.
+ * running or waiting, or is being fitted to its brief, as a member
+ * edit is refused. `applying` is the change being applied, which does
+ * not refuse itself. The caller holds the factory's row lock.
  */
 export async function guard_factory_work(
 	client: Queryable,
 	factory_id: string,
+	applying: string | null = null,
 ) {
 	const working = await client.query(
 		`SELECT 1 WHERE EXISTS (
 		   SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
 		   WHERE t.factory_id = $1::uuid AND r.status IN ${active})
-		 OR ${team_setup_under_way('$1::uuid')}`,
-		[factory_id],
+		 OR ${team_fit_under_way('$1::uuid', '$2::uuid')}`,
+		[factory_id, applying],
 	);
 
 	if (working.rowCount) refuse();

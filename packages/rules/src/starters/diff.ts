@@ -60,14 +60,24 @@ export function match_members(
 	});
 }
 
-/** A member's fields as compared: its tools in a stable order. */
+/**
+ * A member's fields as compared: its tools in a stable order, and no
+ * image (which only a factory's team has) the same as the default.
+ */
 const compared = (member: Member) => ({
 	...member,
 	allowed_tools: member.allowed_tools.toSorted(),
+	sandbox_image: member.sandbox_image ?? null,
 });
 
 const member_fields = {
-	values: ['name', 'role', 'model_id', 'allowed_tools'],
+	values: [
+		'name',
+		'role',
+		'model_id',
+		'allowed_tools',
+		'sandbox_image',
+	],
 	texts: ['responsibilities', 'instructions'],
 } as const;
 

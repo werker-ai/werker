@@ -161,15 +161,10 @@ export async function rerun_run(
 
 	if (!run) throw new TypeError('No such run.');
 
-	// Run again would queue its prompt as plain work and write no team.
-	if (run.is_team_setup)
-		throw new TypeError(
-			'This run set up a team. Set the team up again from its page.',
-		);
-
+	// Run again would queue its prompt as plain work and propose nothing.
 	if (run.is_starter_change)
 		throw new TypeError(
-			'This run proposed a change to a starter. Ask for the change again on the starter’s page.',
+			'This run proposed a change by asking. Ask for the change again on its page.',
 		);
 
 	if (run.agent_id)

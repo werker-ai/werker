@@ -187,7 +187,10 @@ export type CostRow = CostSums &
 	TokenTotals & {
 		readonly kind: CostKind;
 		readonly id: string;
+		/** Its name; the start of its ID when it no longer exists. */
 		readonly name: string;
+		/** The workflow, factory or agent was deleted; its costs stay. */
+		readonly missing?: boolean;
 		readonly work: number;
 		/** Median cost of an ended piece of work; null with none. */
 		readonly cost_typical: number | null;

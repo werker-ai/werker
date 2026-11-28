@@ -47,6 +47,7 @@ export {
 	factory_conversation_prompt,
 	factory_default_team_name,
 	factory_default_turn_limit,
+	factory_fit_request,
 	factory_max_specialists,
 	factory_max_team_members,
 	factory_max_teams,
@@ -60,6 +61,7 @@ export { most_picks } from './picks.ts';
 export { starter_change_statuses } from './starter-changes.ts';
 
 export type {
+	ChangeTarget,
 	StarterCandidate,
 	StarterChange,
 	StarterChangeState,
@@ -186,12 +188,9 @@ export type {
 	FactoryStarterMember,
 	FactoryStarterTeam,
 	FactoryTeam,
-	FactoryTeamSetup,
+	FactoryTeamPlan,
+	FactoryTeamPlanMember,
 	FactoryThread,
-	TeamDraft,
-	TeamMemberDraft,
-	TeamSeat,
-	TeamSetupContext,
 } from './factories.ts';
 
 export type {

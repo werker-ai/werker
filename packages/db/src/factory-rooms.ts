@@ -179,7 +179,7 @@ async function queue_listeners(
 	}>(
 		`SELECT p.agent_id, m.model_id FROM factory_thread_participants p
 		 JOIN factory_members m ON m.factory_id = p.factory_id AND m.agent_id = p.agent_id
-		 WHERE p.thread_id = $1`,
+		 WHERE p.thread_id = $1 AND m.removed_at IS NULL`,
 		[message.thread_id],
 	);
 
@@ -287,7 +287,7 @@ export function enqueue_factory_message(
 			agent_id: string;
 			model_id: string;
 		}>(
-			'SELECT agent_id, model_id FROM factory_members WHERE factory_id = $1 AND agent_id::text = ANY($2::text[])',
+			'SELECT agent_id, model_id FROM factory_members WHERE factory_id = $1 AND agent_id::text = ANY($2::text[]) AND removed_at IS NULL',
 			[factory_id, recipients],
 		);
 
@@ -488,7 +488,7 @@ export function request_factory_ask(
 			agent_id: string;
 			model_id: string;
 		}>(
-			'SELECT agent_id, model_id FROM factory_members WHERE factory_id = $1 AND agent_id::text = ANY($2::text[])',
+			'SELECT agent_id, model_id FROM factory_members WHERE factory_id = $1 AND agent_id::text = ANY($2::text[]) AND removed_at IS NULL',
 			[turn.factory_id, targets],
 		);
 

@@ -50,7 +50,7 @@ const snapshot_sql = {
 				ORDER BY m.role <> 'lead', t.position, m.role <> 'team_lead', m.id)
 			FROM factory_members m JOIN agents a ON a.id = m.agent_id
 			LEFT JOIN factory_teams t ON t.id = m.team_id
-			WHERE m.factory_id = f.id), '[]'::jsonb)) AS snapshot
+			WHERE m.factory_id = f.id AND m.removed_at IS NULL), '[]'::jsonb)) AS snapshot
 	 FROM factories f WHERE f.id = $1::uuid`,
 	factory_preset: `SELECT jsonb_build_object(
 		'customised', true, 'name', p.name,

@@ -15,6 +15,7 @@ import {
 	type StarterProposal,
 } from '@werkerai/domain';
 import {
+	factory_image_problems,
 	preset_proposal_problems,
 	starter_proposal_problems,
 } from '@werkerai/rules';
@@ -30,6 +31,8 @@ const member = obj({
 	responsibilities: str(),
 	model_id: str(),
 	allowed_tools: arr(str()),
+	// A factory member's sandbox image; null for the default.
+	sandbox_image: opt(nullable(str())),
 });
 
 const parameters = obj({
@@ -70,6 +73,9 @@ export function proposal_of(
 				responsibilities: written.responsibilities,
 				model_id: written.model_id,
 				allowed_tools: [...written.allowed_tools],
+				...(written.sandbox_image !== undefined && {
+					sandbox_image: written.sandbox_image,
+				}),
 			})),
 			conversation_prompt: args.conversation_prompt,
 			turn_limit: args.turn_limit,
@@ -91,7 +97,7 @@ export function propose_starter_change_tool(
 	return define_tool({
 		name: 'propose_starter_change',
 		description:
-			'Propose the starter as it should be after the request: its teams (name, one-line purpose; 1 to 4, left out for one team), every member (role lead, team_lead or member, team by name, name, instructions, responsibilities, model_id, allowed_tools; with 2 or more teams each team has one team_lead and at most 4 members besides it) and the room settings, with what the request does not ask about kept exactly as it is, and a summary of one or two sentences. The person applies or discards it.',
+			'Propose the starter or team as it should be after the request: its teams (name, one-line purpose; 1 to 4, left out for one team), every member (role lead, team_lead or member, team by name, name, instructions, responsibilities, model_id, allowed_tools, and for a factory member sandbox_image; with 2 or more teams each team has one team_lead and at most 4 members besides it) and the room settings, with what the request does not ask about kept exactly as it is, and a summary of one or two sentences.',
 		parameters,
 		// The model's own tool: a script cannot propose a change.
 		callers: ['model'],
@@ -99,7 +105,7 @@ export function propose_starter_change_tool(
 		replay: 'safe',
 		execute: async (args) => {
 			if (!starter)
-				throw new Error('This run does not change a starter.');
+				throw new Error('This run does not propose a change.');
 
 			const context = await starter.context();
 			const proposal = proposal_of(args, context.content);
@@ -116,6 +122,12 @@ export function propose_starter_change_tool(
 								tools: context.offered_tools,
 							},
 						)),
+				...(context.target === 'factory'
+					? factory_image_problems(
+							proposal.content,
+							context.images ?? [],
+						)
+					: []),
 				...(proposal.summary
 					? []
 					: ['Give a summary of what you changed and why.']),

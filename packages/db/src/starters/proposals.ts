@@ -1,26 +1,40 @@
 import type {
 	ChangeAuthor,
+	Factory,
 	FactoryStarterContent,
 	StarterProposal,
 } from '@werkerai/domain';
 import type { Db } from '../client.ts';
+import { factory_select } from '../factories.ts';
 import {
 	record_baseline,
 	record_version,
 } from '../versions/record.ts';
 
-/** What a change-by-asking run works from: the starter as it is now. */
+/** What a change-by-asking run works from: its target as it is now. */
 export type StarterChangeSource = {
-	/** A starter, or the tenant's two role presets as a team of two. */
-	target: 'starter' | 'presets';
+	/**
+	 * A starter, the tenant's two role presets as a team of two, or a
+	 * factory's team.
+	 */
+	target: 'starter' | 'presets' | 'factory';
 	change_id: string;
 	starter_id: string;
+	/** The starter's name, or the factory's. */
 	starter_name: string;
+	/** The starter's description, or what the factory works on. */
 	starter_description: string;
 	/** What the person asked for, as typed. */
 	request: string;
-	/** The starter's team and room settings now. */
-	content: FactoryStarterContent;
+	/**
+	 * The starter's team and room settings now; null for a factory,
+	 * whose team is read from `factory`.
+	 */
+	content: FactoryStarterContent | null;
+	/** The factory whose team it changes, as it is now; else null. */
+	factory: Factory | null;
+	/** A new factory's team fitted to its brief: applied when proposed. */
+	auto_apply: boolean;
 	/** IDs of the models a member may be given, decided when queued. */
 	offered_models: string[];
 	/** Names of the tools a member may be given, decided when queued. */
@@ -29,32 +43,54 @@ export type StarterChangeSource = {
 	proposed: boolean;
 };
 
-/** The starter change a run proposes; undefined when the run is not one. */
+/** The change a run proposes; undefined when the run is not one. */
 export function load_starter_change(
 	db: Db,
 	tenant_id: string,
 	run_id: string,
 ): Promise<StarterChangeSource | undefined> {
 	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<StarterChangeSource>(
-			`SELECT c.target, c.id AS change_id,
+		const { rows } = await client.query<
+			Omit<StarterChangeSource, 'factory'> & {
+				factory_id: string | null;
+			}
+		>(
+			`SELECT c.target, c.id AS change_id, c.factory_id,
 			        coalesce(s.id::text, '') AS starter_id,
-			        coalesce(s.name, 'Role presets') AS starter_name,
-			        coalesce(s.description, '') AS starter_description, c.request,
+			        coalesce(s.name, f.name, 'Role presets') AS starter_name,
+			        coalesce(s.description, f.description, '') AS starter_description,
+			        c.request,
 			        CASE WHEN c.target = 'presets' THEN c.base
-			             ELSE jsonb_build_object(
-			               'members', s.members,
+			             WHEN c.target = 'starter' THEN jsonb_build_object(
+			               'teams', s.teams, 'members', s.members,
 			               'conversation_prompt', s.conversation_prompt,
 			               'turn_limit', s.turn_limit, 'listen', s.listen)
 			        END AS content,
-			        c.offered_models, c.offered_tools,
+			        c.auto_apply, c.offered_models, c.offered_tools,
 			        c.proposal IS NOT NULL AS proposed
-			 FROM starter_changes c LEFT JOIN factory_starters s ON s.id = c.starter_id
+			 FROM starter_changes c
+			 LEFT JOIN factory_starters s ON s.id = c.starter_id
+			 LEFT JOIN factories f ON f.id = c.factory_id
 			 WHERE c.run_id = $1`,
 			[run_id],
 		);
 
-		return rows[0];
+		const row = rows[0];
+
+		if (!row) return undefined;
+
+		const { factory_id, ...source } = row;
+
+		const factory = factory_id
+			? ((
+					await client.query<Factory>(
+						`${factory_select} WHERE f.id = $1`,
+						[factory_id],
+					)
+				).rows[0] ?? null)
+			: null;
+
+		return { ...source, factory };
 	});
 }
 
@@ -92,12 +128,12 @@ export function save_starter_proposal(
 
 		const row = rows[0];
 
-		if (!row) throw new Error('This run does not change a starter.');
+		if (!row) throw new Error('This run does not propose a change.');
 
 		if (row.proposed) return false;
 
 		if (!row.live)
-			throw new Error('This run no longer holds the starter change.');
+			throw new Error('This run no longer holds the change.');
 
 		await client.query(
 			'UPDATE starter_changes SET proposal = $2::jsonb WHERE id = $1',
@@ -189,32 +225,5 @@ export function apply_starter_proposal(
 			starter_id: row.starter_id,
 			starter_name: row.starter_name,
 		};
-	});
-}
-
-/**
- * Discards a waiting proposal; nothing is written to the starter.
- * Undefined when the change is not the tenant's or has no proposal
- * waiting.
- */
-export function discard_starter_proposal(
-	db: Db,
-	tenant_id: string,
-	change_id: string,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			starter_id: string;
-			starter_name: string;
-		}>(
-			`UPDATE starter_changes c SET discarded_at = clock_timestamp()
-			 FROM factory_starters s
-			 WHERE c.id = $1 AND s.id = c.starter_id AND c.proposal IS NOT NULL
-			 AND c.applied_at IS NULL AND c.discarded_at IS NULL
-			 RETURNING s.id AS starter_id, s.name AS starter_name`,
-			[change_id],
-		);
-
-		return rows[0];
 	});
 }

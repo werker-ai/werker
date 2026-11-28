@@ -134,22 +134,16 @@ export {
 	type TeamPlan,
 } from './teams/limits.ts';
 
+export { member_tools_offered, team_limits } from './factory-team.ts';
+
 export {
-	draft_places,
-	drafts_teams,
-	is_default_team,
-	map_draft,
-	member_tools_offered,
-	resolved_team,
-	specialises_at_creation,
-	specialist_tools,
-	team_bounds,
-	team_limits,
-	team_problems,
-	team_setup_context,
-	team_summary,
-	type DraftPlace,
-} from './factory-team.ts';
+	factory_content,
+	factory_image_problems,
+	plan_factory_change,
+	settle_factory_proposal,
+} from './starters/factory.ts';
+
+export { removal_refusal } from './teams/removal.ts';
 
 export {
 	image_note,

@@ -60,14 +60,11 @@ export async function take_turns(
 		await root.abort(BACKGROUND_CONTEXT);
 	});
 
-	// A workflow, a description to make one from, a team to write or a
-	// starter change to propose: each runs as a task. Any other run
-	// takes its turns in the root.
+	// A workflow, a description to make one from or a change by asking
+	// to propose: each runs as a task. Any other run takes its turns in
+	// the root.
 	const as_task =
-		!!run.workflow ||
-		run.generate ||
-		run.team_setup ||
-		run.starter_change;
+		!!run.workflow || run.generate || run.starter_change;
 
 	if (!as_task) setup.trace.runs_in(root.id);
 

@@ -2280,3 +2280,112 @@ ALTER TABLE factory_members ADD CONSTRAINT factory_members_lead_has_no_team
 -- foreign key: a team removed before the ask is sent makes the room
 -- the leads' one (`send_ask` in packages/db/src/factory-rooms.ts).
 ALTER TABLE factory_asks ADD COLUMN room_team_id uuid;
+
+-- A factory's team changed by asking (docs/factory-rooms.md "Changing
+-- the team by asking"). A row of `starter_changes` can name a factory
+-- instead of a starter (`target = 'factory'`, `factory_id`), with
+-- `base_updated_at` the factory's `updated_at` when it was asked: the
+-- proposal is stale once that differs. `auto_apply` marks the change
+-- a factory's creation queues to fit its starting team to the brief:
+-- it is applied as soon as it is proposed, and while its run works no
+-- turn is queued in the factory. This replaces writing the team from
+-- the brief (`factory_team_setups`), which is dropped.
+DROP TRIGGER factory_turns_wait_for_team_setup ON factory_turns;
+DROP FUNCTION refuse_turn_during_team_setup();
+DROP TABLE factory_team_setups;
+DROP FUNCTION notify_factory_team_setup();
+
+-- When the factory's team or room settings last changed: a write to
+-- what the factory says (name, description, brief, room settings), its
+-- members, their agents' name or instructions, or its teams moves it
+-- on. Linking a starter (`starter_id`) does not.
+ALTER TABLE factories ADD COLUMN updated_at timestamptz NOT NULL DEFAULT clock_timestamp();
+CREATE FUNCTION touch_factory() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := clock_timestamp();
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER factory_touched
+  BEFORE UPDATE OF name, description, brief, conversation_prompt, turn_limit, listen ON factories
+  FOR EACH ROW EXECUTE FUNCTION touch_factory();
+CREATE FUNCTION touch_factory_of_row() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE factories SET updated_at = clock_timestamp()
+  WHERE id = CASE WHEN TG_OP = 'DELETE' THEN OLD.factory_id ELSE NEW.factory_id END;
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER factory_member_touches AFTER INSERT OR UPDATE OR DELETE ON factory_members
+  FOR EACH ROW EXECUTE FUNCTION touch_factory_of_row();
+CREATE TRIGGER factory_team_touches AFTER INSERT OR UPDATE OR DELETE ON factory_teams
+  FOR EACH ROW EXECUTE FUNCTION touch_factory_of_row();
+CREATE FUNCTION touch_factory_of_agent() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE factories f SET updated_at = clock_timestamp()
+  FROM factory_members m WHERE m.agent_id = NEW.id AND f.id = m.factory_id;
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER factory_agent_touches AFTER UPDATE OF name, instructions ON agents
+  FOR EACH ROW EXECUTE FUNCTION touch_factory_of_agent();
+
+ALTER TABLE starter_changes ADD COLUMN factory_id uuid;
+ALTER TABLE starter_changes ADD COLUMN auto_apply boolean NOT NULL DEFAULT false;
+ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_factory
+  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE;
+ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target_check;
+ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target_check
+  CHECK (target IN ('starter', 'presets', 'factory'));
+ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target;
+ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
+  CHECK (num_nonnulls(starter_id, factory_id, base) = 1
+     AND (target = 'starter') = (starter_id IS NOT NULL)
+     AND (target = 'factory') = (factory_id IS NOT NULL)
+     AND (target = 'presets') = (base IS NOT NULL)
+     AND (NOT auto_apply OR target = 'factory'));
+CREATE INDEX starter_changes_factory ON starter_changes(factory_id, created_at)
+  WHERE factory_id IS NOT NULL;
+
+-- A turn queued while a new factory's team is being fitted to its
+-- brief would run on the starting team. Dispatch and queueing the
+-- change both take the factory's row lock first.
+CREATE FUNCTION refuse_turn_during_team_fit() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM starter_changes c JOIN runs r ON r.id = c.run_id
+    WHERE c.factory_id = NEW.factory_id AND c.auto_apply
+    AND c.applied_at IS NULL AND c.discarded_at IS NULL
+    AND r.status IN ('queued', 'running', 'needs_input')
+  ) THEN
+    RAISE EXCEPTION 'The team is being fitted to its brief.' USING ERRCODE = '55006';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER factory_turns_wait_for_team_fit BEFORE INSERT ON factory_turns
+  FOR EACH ROW EXECUTE FUNCTION refuse_turn_during_team_fit();
+
+-- A member removed from a factory (`removed_at`) keeps its row, so its
+-- messages and turns still name it; it is in no team and takes no new
+-- turn. Only a member (not a lead) is removed.
+ALTER TABLE factory_members ADD COLUMN removed_at timestamptz;
+ALTER TABLE factory_members DROP CONSTRAINT factory_members_lead_has_no_team;
+ALTER TABLE factory_members ADD CONSTRAINT factory_members_lead_has_no_team
+  CHECK (CASE WHEN removed_at IS NULL THEN (role = 'lead') = (team_id IS NULL)
+              ELSE role = 'member' AND team_id IS NULL END);
+-- Deleting a factory (packages/db/src/factory-delete.ts) removes its
+-- rooms, messages, turns and asks through ON DELETE CASCADE, in an
+-- order Postgres picks. The links between those rows (and to the
+-- members) are checked at commit there, when all of them are gone, so
+-- the order does not matter; everywhere else they are checked at once,
+-- as before.
+ALTER TABLE factory_members ALTER CONSTRAINT factory_members_team DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_thread_participants ALTER CONSTRAINT factory_thread_participants_tenant_id_factory_id_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_messages ALTER CONSTRAINT factory_messages_tenant_id_factory_id_author_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_continues_run_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_parent_run_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_message_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_tenant_id_factory_id_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE factory_asks ALTER CONSTRAINT factory_asks_message_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+-- End of a factory's team changed by asking.

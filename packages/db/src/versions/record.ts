@@ -111,7 +111,7 @@ export async function record_factory_versions(
 	members_by: ChangeAuthor | undefined = by,
 ) {
 	const { rows } = await client.query<{ agent_id: string }>(
-		'SELECT agent_id FROM factory_members WHERE factory_id = $1 ORDER BY agent_id',
+		'SELECT agent_id FROM factory_members WHERE factory_id = $1 AND removed_at IS NULL ORDER BY agent_id',
 		[factory_id],
 	);
 

@@ -3,8 +3,6 @@ import {
 	get_run_factory,
 	insert_factory,
 	list_factory_presets,
-	queue_team_setup,
-	record_team_setup_failure,
 	run_factory_id,
 	type InstanceSettings,
 	type RunForExecution,
@@ -24,6 +22,7 @@ import type { FactoryCreation } from '../workflow.ts';
 import { audit, run_entity } from './audit.ts';
 import { planner_ref, type Planner } from './planner.ts';
 import type { RunScope } from './scope.ts';
+import { queue_team_fit } from './team-fit.ts';
 
 /**
  * A new factory's starting team, as New factory makes it: the lead
@@ -97,7 +96,7 @@ type CreatingRun = Pick<RunForExecution, 'model_id' | 'picks'>;
  * gives its members, checked against what the tenant offers now (a
  * model it no longer offers becomes the run's), and its room
  * settings. Without one, or when it was deleted since, the starting
- * team, which a team setup then writes from the brief.
+ * team, which a change by asking then fits to the brief.
  */
 export async function created_team(
 	{ db, tenant_id }: Pick<RunScope, 'db' | 'tenant_id'>,
@@ -188,25 +187,20 @@ export function factory_creation(
 			});
 			audit(scope, factory_created(run_id, { id, name }, starter));
 
-			// A starter's team is written already: nothing to set up.
+			// A starter's team is written already: nothing to fit.
 			if (starter) return;
 
-			// The factory exists whether or not its team can be set up:
-			// its page says why not, and offers to try again.
-			try {
-				await queue_team_setup(db, tenant_id, {
-					factory_id: id,
+			// The factory exists whether or not its team can be fitted to
+			// the brief: its page says why not.
+			await queue_team_fit(db, tenant_id, {
+				factory_id: id,
+				model: {
 					connection_id: run.team_writer.connection_id,
 					model_id: run.team_writer.model_id,
-				});
-			} catch (cause) {
-				await record_team_setup_failure(
-					db,
-					tenant_id,
-					id,
-					cause instanceof Error ? cause.message : String(cause),
-				).catch(() => {});
-			}
+				},
+				offered_models: await usable_model_ids(db, tenant_id),
+				offered_tools: offered,
+			});
 		},
 		created: () => get_run_factory(db, tenant_id, run_id),
 	};

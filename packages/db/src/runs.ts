@@ -11,7 +11,6 @@ import {
 	notify_factory_turn,
 	settle_factory_turn,
 } from './factory-rooms.ts';
-import { is_team_setup_run } from './factory-team.ts';
 import { is_starter_change_run } from './starters/changes.ts';
 
 /** Channel a trigger notifies when a run is queued. */
@@ -46,9 +45,10 @@ export type RunForExecution = {
 	/** Shape the work with the person before it is saved. */
 	shape: boolean;
 	factory_run: boolean;
-	/** The run writes a factory's team from its brief. */
-	team_setup: boolean;
-	/** The run proposes a change to a starter, asked for in words. */
+	/**
+	 * The run proposes a change to a starter, the role presets or a
+	 * factory's team, asked for in words.
+	 */
 	starter_change: boolean;
 	/** Where it stopped for input, with the answer once given. */
 	pause: RunPause | null;
@@ -94,7 +94,6 @@ export function get_run_for_execution(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
 			        r.shape, r.pause, r.resumes, r.time_zone, r.picks, r.project_id,
 			        EXISTS (SELECT 1 FROM factory_turns t WHERE t.run_id = r.id) AS factory_run,
-			        ${is_team_setup_run('r')} AS team_setup,
 			        ${is_starter_change_run('r')} AS starter_change,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM runs r

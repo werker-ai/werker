@@ -3,9 +3,9 @@ import {
 	type ConversationId,
 	type Extension,
 } from '@earendil-works/pi-durable';
+import { why_not_written } from '../failure.ts';
 import { creation_lines_of, follow } from '../generate-phase.ts';
 import { end_task, type Phase, type TaskRun } from '../task.ts';
-import { why_not_written } from '../team-phase.ts';
 import type {
 	StarterChangeRun,
 	WorkflowDependencies,

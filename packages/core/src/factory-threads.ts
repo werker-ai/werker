@@ -19,8 +19,8 @@ import {
 	model_connection,
 	usable_run_model,
 } from './connections.ts';
-import { refuse_during_team_setup } from './factory-team.ts';
 import { is_id } from './ids.ts';
+import { refuse_during_team_fit } from './starters/changes.ts';
 import {
 	message_listeners,
 	message_recipients,
@@ -273,7 +273,7 @@ export async function send_factory_message(
 			'A message needs a thread, at least one recipient, content and an idempotency key.',
 		);
 
-	await refuse_during_team_setup(db, tenant_id, factory_id);
+	await refuse_during_team_fit(db, tenant_id, factory_id);
 
 	const [factory, threads] = await Promise.all([
 		db_get_factory(db, tenant_id, factory_id),

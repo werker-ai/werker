@@ -14,7 +14,6 @@ const run: RunForExecution = {
 	generate: false,
 	shape: false,
 	factory_run: false,
-	team_setup: false,
 	starter_change: false,
 	pause: null,
 	resumes: 0,
@@ -186,12 +185,6 @@ test('legacy pause without history resumes normally', () => {
 	expect(
 		prompt_for(run.workflow!.steps[0]!, [], input.resume),
 	).toContain('The answer: Answer');
-});
-
-test('a run that sets up a team starts at the team, not at steps or generation', () => {
-	expect(
-		task_input({ ...run, workflow: null, team_setup: true }, 0),
-	).toEqual({ team: true, segment: 0 });
 });
 
 test('a run that changes a starter starts at the starter, in one segment', () => {

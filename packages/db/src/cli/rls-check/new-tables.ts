@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { refused, use_tenant, type Fixture } from './context.ts';
 import type { FactoryFixture } from './factory-fixtures.ts';
 
-// Factory starters, team setups, starter changes, definition
+// Factory starters, changes by asking (to a starter or a factory), definition
 // versions, score definitions, run scores and run totals: each is one
 // tenant's, and the app role may change only what the schema's grants
 // allow.
@@ -147,9 +147,10 @@ function new_tables(
 			can_delete: true,
 		},
 		{
-			name: 'factory_team_setups',
+			// A change to a factory's team by asking.
+			name: 'starter_changes',
 			insert:
-				"INSERT INTO factory_team_setups (tenant_id, factory_id, error) VALUES ($1, $2, 'Fixture')",
+				"INSERT INTO starter_changes (tenant_id, target, factory_id, request, base_updated_at, error) VALUES ($1, 'factory', $2, 'Fixture', now(), 'Fixture')",
 			params: [factory.factory_id],
 			can_update: true,
 			can_delete: false,
@@ -218,6 +219,6 @@ export async function check_new_tables(
 	}
 
 	console.log(
-		'starters, team setups, starter changes, versions, scores and run totals are scoped to their tenant, and the app role cannot change what its grants withhold',
+		'starters, changes by asking, versions, scores and run totals are scoped to their tenant, and the app role cannot change what its grants withhold',
 	);
 }

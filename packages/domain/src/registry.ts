@@ -222,6 +222,7 @@ export const things = {
 				'created_at',
 				'starter_id',
 				'brief',
+				'updated_at',
 			],
 		},
 	},
@@ -243,6 +244,7 @@ export const things = {
 				'allowed_tools',
 				'sandbox_image',
 				'team_id',
+				'removed_at',
 			],
 		},
 	},
@@ -589,22 +591,9 @@ export type ThingId = keyof typeof things;
 
 /** Tables that record what happened; nothing creates them as a part. */
 export const record_tables = {
-	factory_team_setups: {
-		reason:
-			'Each time a factory’s team was written from its brief: the run that did it and whether it was applied.',
-		columns: [
-			'id',
-			'tenant_id',
-			'factory_id',
-			'run_id',
-			'error',
-			'applied_at',
-			'created_at',
-		],
-	},
 	starter_changes: {
 		reason:
-			'Each change to a starter, or to the role presets, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded.',
+			'Each change to a starter, the role presets or a factory’s team, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded. A new factory’s team is fitted to its brief by one applied automatically.',
 		columns: [
 			'id',
 			'tenant_id',
@@ -623,6 +612,8 @@ export const record_tables = {
 			'created_at',
 			'target',
 			'base',
+			'factory_id',
+			'auto_apply',
 		],
 	},
 	audit_events: {
@@ -945,7 +936,7 @@ type ToolEntry = {
 	/** A factory member’s allowed tools may name it. */
 	readonly member_selectable?: boolean;
 	/** Where it is installed, when not in every step. */
-	readonly only?: 'generation' | 'factory_turn' | 'team_setup';
+	readonly only?: 'generation' | 'factory_turn' | 'team_change';
 	/**
 	 * The generator may call it from a script, to look at what is
 	 * connected before it plans. Only for tools that change nothing.
@@ -962,8 +953,7 @@ export const tools = {
 	propose_brief: { provides: [], only: 'generation' },
 	look_up: { provides: [], only: 'generation' },
 	define_factory: { provides: [], only: 'generation' },
-	define_team: { provides: [], only: 'team_setup' },
-	propose_starter_change: { provides: [], only: 'team_setup' },
+	propose_starter_change: { provides: [], only: 'team_change' },
 	ask_members: { provides: ['team'], only: 'factory_turn' },
 	open_room: { provides: ['team'], only: 'factory_turn' },
 	classify: { provides: ['classify'], member_selectable: true },

@@ -3,7 +3,6 @@ import {
 	defineTask,
 } from '@earendil-works/pi-durable';
 import { define_factory_tool } from './workflow/define-factory.ts';
-import { define_team_tool } from './workflow/define-team.ts';
 import { define_workflow_tool } from './workflow/define-workflow.ts';
 import { generate_phase } from './workflow/generate-phase.ts';
 import { look_up_tool } from './workflow/look-up.ts';
@@ -18,7 +17,6 @@ import {
 	initial_checkpoint,
 	type Checkpoint,
 } from './workflow/task.ts';
-import { team_phase } from './workflow/team-phase.ts';
 import type {
 	WorkflowDependencies,
 	WorkflowResult,
@@ -38,7 +36,6 @@ export type {
 	StarterChangeRun,
 	StepReport,
 	StepReports,
-	TeamSetup,
 	WorkflowResult,
 	WorkflowTaskInput,
 } from './workflow/types.ts';
@@ -50,9 +47,8 @@ export const workflow_task_kind = 'werker.workflow';
  * the steps from a description; each step is then an agent in a child
  * conversation the task owns. The checkpoint holds the steps, the step
  * index and the outputs so far, so a restart resumes where it was. A
- * run that sets up a factory's team has one phase instead, which
- * writes the team from the brief; a run that changes a starter by
- * asking has one that proposes the change.
+ * run that changes a starter, the role presets or a factory's team by
+ * asking has one phase instead, which proposes the change.
  */
 export function workflow_extension(
 	dependencies: WorkflowDependencies,
@@ -68,15 +64,14 @@ export function workflow_extension(
 	);
 
 	const look_up = look_up_tool(dependencies.lookups);
-	const define_team = define_team_tool(dependencies.team);
 
 	const propose_starter_change = propose_starter_change_tool(
 		dependencies.starter,
 	);
 
 	// Each generator conversation is configured with its own tools of
-	// these: creation never has define_team or propose_starter_change,
-	// nor a team setup or a starter change the others.
+	// these: creation never has propose_starter_change, nor a change by
+	// asking the others.
 	const generate_extension = defineExtension({
 		name: 'werker-generate',
 		tools: [
@@ -85,7 +80,6 @@ export function workflow_extension(
 			request_details,
 			propose_brief,
 			look_up,
-			define_team,
 			propose_starter_change,
 		],
 	});
@@ -107,10 +101,6 @@ export function workflow_extension(
 				generate_extension,
 			}),
 			step: step_phase(dependencies, steps),
-			team: team_phase(dependencies, {
-				define_team,
-				generate_extension,
-			}),
 			starter: starter_phase(dependencies, {
 				propose_starter_change,
 				generate_extension,

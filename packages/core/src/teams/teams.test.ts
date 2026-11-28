@@ -1,6 +1,6 @@
 import { adapter_chat_models } from '@werkerai/connections';
-import * as db_api from '@werkerai/db';
 import type { Db } from '@werkerai/db';
+import * as db_api from '@werkerai/db';
 import type { Factory, FactoryMember } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { send_factory_message } from '../factory-threads.ts';
@@ -13,7 +13,7 @@ import {
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	get_factory: vi.fn(),
-	get_team_setup: vi.fn(),
+	get_latest_change: vi.fn(),
 	list_factory_threads: vi.fn(),
 	list_factory_thread_participants: vi.fn(),
 	enqueue_factory_message: vi.fn(),
@@ -99,7 +99,7 @@ const unchanged: FactoryTeamsInput = {
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(db_api.get_factory).mockResolvedValue(factory);
-	vi.mocked(db_api.get_team_setup).mockResolvedValue(null);
+	vi.mocked(db_api.get_latest_change).mockResolvedValue(null);
 	vi.mocked(db_api.list_factory_threads).mockResolvedValue([
 		{
 			id: team_room,

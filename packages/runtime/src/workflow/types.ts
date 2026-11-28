@@ -22,8 +22,6 @@ import type {
 	StepAccount,
 	StepOutput,
 	StepStatus,
-	TeamDraft,
-	TeamSetupContext,
 	WorkBrief,
 	WorkflowInput,
 	WorkflowStep,
@@ -59,9 +57,10 @@ export type WorkflowTaskInput = {
 		history?: readonly { needs: string; answer: string }[];
 	};
 	segment?: number;
-	/** Write a factory's team from its brief instead of running steps. */
-	team?: boolean;
-	/** Propose a change to a starter from a request, instead of steps. */
+	/**
+	 * Propose a change to a starter, the presets or a factory's team
+	 * from a request, instead of steps.
+	 */
 	starter?: boolean;
 };
 
@@ -266,50 +265,36 @@ export type Room = {
 };
 
 /**
- * A team setup run's factory: what the generator works from, and
- * where the team it writes is saved.
- */
-export type TeamSetup = {
-	/** The factory as it is now, with what each member may be given. */
-	context(): Promise<TeamSetupContext>;
-	/**
-	 * Writes the team to the factory. Written once: a second save for
-	 * the same setup changes nothing.
-	 */
-	save(team: TeamDraft): Promise<void>;
-	/** The team as written, in a few markdown lines; null until it is. */
-	saved(): Promise<string | null>;
-	/** Records that the setup ended with the team as it was, and why. */
-	failed(reason: string): void;
-	/**
-	 * The images a member's sandbox can start from, for the generator
-	 * to pick one for each member that has the shell; empty when the
-	 * instance has no sandboxes.
-	 */
-	images: readonly OfferedImage[];
-};
-
-/**
  * A request to change a starter, as its generator reads it: the
  * starter now and what a proposal may use. Text from the person and
  * the starter is untrusted data.
  */
 export type StarterChangeContext = {
 	/**
-	 * A starter, or the tenant's two role presets as a team of two,
-	 * where only names, instructions and responsibilities change.
+	 * A starter; the tenant's two role presets as a team of two, where
+	 * only names, instructions and responsibilities change; or a
+	 * factory's team, whose members may each have a sandbox image.
 	 */
-	target: 'starter' | 'presets';
+	target: 'starter' | 'presets' | 'factory';
+	/** The starter's or the factory's name. */
 	starter_name: string;
+	/** The starter's description, or the factory's brief. */
 	starter_description: string;
 	/** What the person asked for, as typed. */
 	request: string;
-	/** The starter's members and room settings now. */
+	/** The members and room settings now. */
 	content: FactoryStarterContent;
 	/** IDs of the models a proposed member may be given. */
 	offered_models: readonly string[];
 	/** Names of the tools a proposed member may be allowed. */
 	offered_tools: readonly string[];
+	/**
+	 * The images a factory member's sandbox can start from; empty for a
+	 * starter or the presets, or when the instance has no sandboxes.
+	 */
+	images?: readonly OfferedImage[];
+	/** A new factory's team fitted to its brief: nothing to compare against. */
+	fitting?: boolean;
 };
 
 /**
@@ -332,13 +317,13 @@ export type StarterChangeRun = {
 
 /**
  * Where creation makes a factory when it decides the work is a
- * team's. The team itself is written afterwards, by a run of its own.
+ * team's. The team is fitted to the brief afterwards, by a run of its own.
  */
 export type FactoryCreation = {
 	/**
 	 * Saves the factory with the tenant's starting team and queues the
-	 * run that writes the team from `description`; with a starter
-	 * picked, saves it with the starter's team and queues nothing.
+	 * change that fits the team to `description`; with a starter picked,
+	 * saves it with the starter's team and queues nothing.
 	 * Done once: a second call for the same run changes nothing.
 	 */
 	create(input: {
@@ -380,9 +365,7 @@ export type WorkflowDependencies = {
 	lookups?: Lookups | undefined;
 	/** Where creation makes a factory; without it, it cannot make one. */
 	factories?: FactoryCreation | undefined;
-	/** The factory whose team this run writes, when it is a team setup. */
-	team?: TeamSetup | undefined;
-	/** The starter this run proposes a change to, when it does. */
+	/** What this run proposes a change to, when it does. */
 	starter?: StarterChangeRun | undefined;
 	/** Run traces: where each conversation sits, and when it ended. */
 	spans?: SpanHooks | undefined;

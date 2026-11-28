@@ -41,6 +41,7 @@ async function owner_rows(
 	const { rows } = await client.query<CostRow>(
 		`SELECT '${kind}' AS kind, u.key::text AS id,
 		        coalesce(n.name, left(u.key::text, 8)) AS name,
+		        (n.id IS NULL) AS missing,
 		        count(*)::int AS work,
 		        (percentile_cont(0.5) WITHIN GROUP (ORDER BY u.cost)
 		          FILTER (WHERE u.finished))::float AS cost_typical,
@@ -50,7 +51,7 @@ async function owner_rows(
 				{ key: column },
 			)}) u
 		 LEFT JOIN ${table} n ON n.id = u.key
-		 GROUP BY u.key, n.name`,
+		 GROUP BY u.key, n.id, n.name`,
 		[since],
 	);
 
@@ -93,13 +94,14 @@ async function agent_rows(client: Queryable, since: Date) {
 	const { rows } = await client.query<CostRow>(
 		`SELECT 'agent' AS kind, u.agent_id::text AS id,
 		        coalesce(n.name, left(u.agent_id::text, 8)) AS name,
+		        (n.id IS NULL) AS missing,
 		        count(*)::int AS work,
 		        (percentile_cont(0.5) WITHIN GROUP (ORDER BY u.cost)
 		          FILTER (WHERE u.finished))::float AS cost_typical,
 		        ${sums}
 		 FROM (${agent_part}) u
 		 LEFT JOIN agents n ON n.id = u.agent_id
-		 GROUP BY u.agent_id, n.name`,
+		 GROUP BY u.agent_id, n.id, n.name`,
 		[since],
 	);
 

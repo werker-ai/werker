@@ -78,6 +78,12 @@ function schema_tables() {
 			))
 				columns?.push(unquoted(added[1] ?? ''));
 		}
+
+		// A table dropped later in the squashed schema is gone.
+		for (const match of sql.matchAll(
+			/drop table\s+(?:if exists\s+)?([\w."]+)/gi,
+		))
+			tables.delete(unquoted(match[1] ?? ''));
 	}
 
 	return tables;

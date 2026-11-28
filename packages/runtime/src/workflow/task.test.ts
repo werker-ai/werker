@@ -42,12 +42,6 @@ test('a resumed task starts at the step that asked, with the outputs so far', ()
 	});
 });
 
-test('a task that sets up a team starts at the team', () => {
-	expect(initial_checkpoint({ team: true, segment: 0 })).toEqual({
-		phase: 'team',
-	});
-});
-
 test('a task that changes a starter starts at the starter', () => {
 	expect(initial_checkpoint({ starter: true, segment: 0 })).toEqual({
 		phase: 'starter',

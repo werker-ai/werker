@@ -80,7 +80,7 @@ export const image_cases: readonly ImageCase[] = [
 ];
 
 /**
- * The factory case: a team written from a brief whose analyst needs
+ * The factory case: a team fitted to a brief whose analyst needs
  * Python with pandas, then one request the analyst has to do in its
  * own sandbox.
  */

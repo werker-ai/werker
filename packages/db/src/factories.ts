@@ -237,8 +237,13 @@ export const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.co
                   t.position AS team_position
            FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
            LEFT JOIN factory_teams t ON t.id = m.team_id
-           WHERE m.factory_id = f.id
-       ) team), '[]'::jsonb) AS members
+           WHERE m.factory_id = f.id AND m.removed_at IS NULL
+       ) team), '[]'::jsonb) AS members,
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('id', m.id, 'agent_id', m.agent_id, 'name', a.name, 'instructions', a.instructions,
+                   'role', m.role, 'team_id', m.team_id, 'responsibilities', m.responsibilities, 'model_id', m.model_id,
+                   'allowed_tools', m.allowed_tools, 'sandbox_image', m.sandbox_image) ORDER BY m.removed_at, m.id)
+                 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
+                 WHERE m.factory_id = f.id AND m.removed_at IS NOT NULL), '[]'::jsonb) AS former_members
  FROM factories f LEFT JOIN factory_starters s ON s.id = f.starter_id`;
 
 export function list_factories(

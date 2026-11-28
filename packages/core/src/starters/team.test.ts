@@ -8,18 +8,15 @@ import type {
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as connections from '../connections.ts';
-import {
-	apply_preset_change,
-	read_preset_change,
-} from './presets.ts';
+import { apply_change, read_change } from './changes.ts';
 import { create_starter, edit_starter_team } from './team.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
-	decide_preset_change: vi.fn(),
+	get_change: vi.fn(),
 	get_factory_starter: vi.fn(),
-	get_latest_preset_change: vi.fn(),
-	get_preset_change: vi.fn(),
+	get_latest_change: vi.fn(),
+	take_preset_proposal: vi.fn(),
 	insert_factory_starter: vi.fn(),
 	list_factory_presets: vi.fn(),
 	update_factory_starter_content: vi.fn(),
@@ -273,7 +270,9 @@ test('a team written since the page read it is not overwritten', async () => {
 
 const proposal_row = (instructions: string) => ({
 	id: id(5),
-	starter_id: '',
+	target: { kind: 'presets' } as const,
+	name: 'Role presets',
+	auto_apply: false,
 	run_id: id(6),
 	request: 'Write tests first',
 	status: 'proposed' as const,
@@ -311,11 +310,16 @@ const proposal_row = (instructions: string) => ({
 });
 
 test('a presets proposal is shown as a diff, and stale once the presets change', async () => {
-	vi.mocked(db_api.get_latest_preset_change).mockResolvedValue(
+	vi.mocked(db_api.get_latest_change).mockResolvedValue(
 		proposal_row('Write tests first.'),
 	);
 
-	const state = await read_preset_change(db, 't', get_models);
+	const state = await read_change(
+		db,
+		't',
+		{ kind: 'presets' },
+		get_models,
+	);
 
 	expect(state.change?.stale).toBe(false);
 	expect(state.change?.changes).toMatchObject([
@@ -328,23 +332,25 @@ test('a presets proposal is shown as a diff, and stale once the presets change',
 	]);
 
 	expect(
-		(await read_preset_change(db, 't', get_models)).change?.stale,
+		(await read_change(db, 't', { kind: 'presets' }, get_models))
+			.change?.stale,
 	).toBe(true);
 });
 
 test('applying a presets proposal writes only the preset it changes, with the request', async () => {
-	vi.mocked(db_api.get_preset_change).mockResolvedValue(
+	vi.mocked(db_api.get_change).mockResolvedValue(
 		proposal_row('Write tests first.'),
 	);
-	vi.mocked(db_api.decide_preset_change).mockResolvedValue({
+	vi.mocked(db_api.take_preset_proposal).mockResolvedValue({
 		proposal: proposal_row('Write tests first.').proposal,
 		run_id: id(6),
 		request: 'Write tests first',
 	});
 
-	expect(
-		await apply_preset_change(db, 't', id(5), get_models),
-	).toEqual({ roles: ['member'] });
+	expect(await apply_change(db, 't', id(5), get_models)).toEqual({
+		target: { kind: 'presets' },
+		name: 'Role presets',
+	});
 
 	const [, , role, input, by] = vi.mocked(
 		db_api.upsert_factory_preset,

@@ -40,7 +40,6 @@ import {
 	step_reports,
 	workflow_store,
 } from './stores.ts';
-import { run_team } from './team.ts';
 import { bind_tools, type RunTools } from './tools.ts';
 import { run_trace } from './trace.ts';
 
@@ -68,16 +67,13 @@ function harness_options(
 }
 
 /**
- * Whether the run gets a sandbox: writing a team or proposing a
- * starter change runs no commands.
+ * Whether the run gets a sandbox: proposing a change by asking runs
+ * no commands.
  */
 const has_shell = (
 	run: RunModel['run'],
 	connections: Pick<RunConnections, 'permits'>,
-) =>
-	!run.team_setup &&
-	!run.starter_change &&
-	connections.permits('shell');
+) => !run.starter_change && connections.permits('shell');
 
 /**
  * The run's sandbox and what the run is told about images: the
@@ -152,27 +148,20 @@ function shaping_parts(
 }
 
 /**
- * What a run that writes a team or proposes a starter change works
- * on; each is undefined for any other run.
+ * What a run that proposes a change by asking works on; undefined for
+ * any other run. A factory member may be given one of the images.
  */
 function team_parts(
 	scope: RunScope,
 	run: RunModel['run'],
-	given: readonly string[],
-	settings: InstanceSettingsView,
-	images: Parameters<typeof run_team>[4],
+	images: Parameters<typeof run_starter_change>[2],
 ) {
-	return {
-		team: run_team(scope, run, given, settings, images),
-		starter: run_starter_change(scope, run),
-	};
+	return { starter: run_starter_change(scope, run, images) };
 }
 
 /** What the finishing message calls the run before anything is generated. */
 function first_kind(run: RunModel['run']) {
-	if (run.team_setup) return 'team setup';
-
-	if (run.starter_change) return 'starter change';
+	if (run.starter_change) return 'change by asking';
 
 	return run.agent_id ? 'agent' : 'workflow';
 }
@@ -217,7 +206,7 @@ export async function set_up_run(
 	const workflow = workflow_extension({
 		spans: trace.hooks,
 		room: room ? run_room(scope, room) : undefined,
-		...team_parts(scope, run, tools.given, settings, images),
+		...team_parts(scope, run, images),
 		sandbox_note: sandbox_settings
 			? async () => sandbox_note((await image()).note)
 			: undefined,

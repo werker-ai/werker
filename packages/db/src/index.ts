@@ -136,14 +136,11 @@ export {
 	type LivePreviewRow,
 } from './project-previews.ts';
 
-export {
-	apply_team_setup,
-	get_team_setup,
-	load_team_setup,
-	queue_team_setup,
-	record_team_setup_failure,
-	type TeamSetupSource,
-} from './factory-team.ts';
+export { delete_factory } from './factory-delete.ts';
+
+export { apply_factory_change } from './teams/change.ts';
+
+export { remove_factory_member } from './teams/remove.ts';
 
 export {
 	enqueue_factory_message,
@@ -341,28 +338,20 @@ export {
 } from './versions/restore.ts';
 
 export {
-	get_latest_starter_change,
-	get_starter_change,
+	discard_change,
+	get_change,
+	get_latest_change,
 	is_starter_change_run,
-	queue_starter_change,
-	record_starter_change_failure,
+	queue_change,
+	record_change_error,
 	starters_channel,
-	type StarterChangeInput,
-	type StarterChangeRow,
+	take_preset_proposal,
+	type ChangeInput,
+	type ChangeRow,
 } from './starters/changes.ts';
 
 export {
-	decide_preset_change,
-	get_latest_preset_change,
-	get_preset_change,
-	queue_preset_change,
-	type PresetChangeInput,
-	type PresetChangeRow,
-} from './starters/presets.ts';
-
-export {
 	apply_starter_proposal,
-	discard_starter_proposal,
 	load_starter_change,
 	save_starter_proposal,
 	type StarterChangeSource,

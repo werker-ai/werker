@@ -80,11 +80,12 @@ export {
 } from './factory-starters.ts';
 
 export {
-	apply_starter_change,
-	ask_starter_change,
-	discard_starter_change,
-	follow_starter_change,
-	read_starter_change,
+	apply_change,
+	ask_change,
+	discard_change,
+	fit_factory_team,
+	follow_change,
+	read_change,
 	starter_request_limit,
 } from './starters/changes.ts';
 
@@ -97,14 +98,6 @@ export {
 	create_starter,
 	edit_starter_team,
 } from './starters/team.ts';
-
-export {
-	apply_preset_change,
-	ask_preset_change,
-	discard_preset_change,
-	follow_preset_change,
-	read_preset_change,
-} from './starters/presets.ts';
 
 export {
 	get_starter_overview,
@@ -131,11 +124,9 @@ export {
 } from './projects.ts';
 
 export {
-	follow_team_setup,
-	get_team_setup,
-	read_team_setup,
-	set_up_team,
-} from './factory-team.ts';
+	delete_factory,
+	remove_factory_member,
+} from './teams/remove.ts';
 
 export {
 	archive_factory_thread,

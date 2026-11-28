@@ -77,10 +77,24 @@ export const starter_change_statuses = [
 export type StarterChangeStatus =
 	(typeof starter_change_statuses)[number];
 
-/** A request to change a starter by asking, and how it stands. */
+/** What a change by asking changes. */
+export type ChangeTarget =
+	| { readonly kind: 'starter'; readonly id: string }
+	| { readonly kind: 'factory'; readonly id: string }
+	| { readonly kind: 'presets' };
+
+/**
+ * A request to change a starter, the role presets or a factory's team
+ * by asking, and how it stands.
+ */
 export type StarterChange = {
 	readonly id: string;
-	readonly starter_id: string;
+	readonly target: ChangeTarget;
+	/**
+	 * A new factory's team being fitted to its brief: applied as soon as
+	 * it is proposed.
+	 */
+	readonly auto_apply: boolean;
 	/** Null when the run could not be queued. */
 	readonly run_id: string | null;
 	/** What the person asked for, as typed. */

@@ -1,9 +1,11 @@
 import {
 	create_factory,
 	create_factory_thread,
+	fit_factory_team,
 	get_factory,
 	get_factory_thread,
-	get_team_setup,
+	list_tenant_models,
+	read_change,
 	send_factory_message,
 } from '@werkerai/core';
 import type { SandboxImage } from '@werkerai/domain';
@@ -33,7 +35,11 @@ export type FactoryImageOutcome = {
 const sleep = (ms: number) =>
 	new Promise((done) => setTimeout(done, ms));
 
-/** Creates the factory and waits for its team to be written from the brief. */
+/**
+ * Creates the factory with the starting team, fits it to the brief as
+ * /new does (a change by asking, applied when proposed), and waits for
+ * the fitted team.
+ */
 async function set_up_factory(
 	{ db, tenant_id }: Place,
 	model_id: string,
@@ -42,9 +48,8 @@ async function set_up_factory(
 	const factory_id = await create_factory(db, tenant_id, {
 		name: `Eval ${factory_image_case.name} ${randomUUID().slice(0, 8)}`,
 		description: factory_image_case.brief,
-		specialise: true,
-		// The default team, as New factory makes it; the specialist
-		// may be given the shell.
+		// The starting team, as /new makes it; the specialist may be
+		// given the shell.
 		members: [
 			{
 				agent_id: 'preset:lead',
@@ -63,17 +68,36 @@ async function set_up_factory(
 		],
 	});
 
+	const queued = await fit_factory_team(
+		db,
+		tenant_id,
+		factory_id,
+		() => list_tenant_models(db, tenant_id),
+	);
+
+	if (!queued?.run_id)
+		return { factory_id, error: 'the fit could not be queued' };
+
 	while (Date.now() < deadline) {
-		const setup = await get_team_setup(db, tenant_id, factory_id);
+		const { change } = await read_change(
+			db,
+			tenant_id,
+			{ kind: 'factory', id: factory_id },
+			() => list_tenant_models(db, tenant_id),
+		);
 
-		if (setup?.status === 'done') return { factory_id, error: null };
+		if (change?.status === 'applied')
+			return { factory_id, error: null };
 
-		if (setup?.status === 'failed')
-			return { factory_id, error: setup.error ?? 'setup failed' };
+		if (change && change.status !== 'working')
+			return {
+				factory_id,
+				error: change.error ?? `the fit ended ${change.status}`,
+			};
 		await sleep(3000);
 	}
 
-	return { factory_id, error: 'the team was not written in time' };
+	return { factory_id, error: 'the team was not fitted in time' };
 }
 
 /**
@@ -165,7 +189,7 @@ async function team_of({ db, tenant_id }: Place, factory_id: string) {
 }
 
 /**
- * A team written from a brief: the member given the shell must get a
+ * A team fitted to a brief: the member given the shell must get a
  * listed image found to have what the brief names, its turn's sandbox
  * must start from that image, and the lead must report the number the
  * analyst worked out there.
@@ -201,7 +225,7 @@ export async function run_factory_image_case(
 	outcome.factory_id = factory_id;
 
 	if (error) {
-		outcome.problems.push(`team setup: ${error}`);
+		outcome.problems.push(`team fit: ${error}`);
 
 		return outcome;
 	}

@@ -160,7 +160,7 @@ test('a run that changes no starter refuses the tool', async () => {
 			api,
 			BACKGROUND_CONTEXT,
 		),
-	).rejects.toThrow('This run does not change a starter.');
+	).rejects.toThrow('This run does not propose a change.');
 });
 
 test('a proposal with teams is saved with them; one without keeps the first team', async () => {

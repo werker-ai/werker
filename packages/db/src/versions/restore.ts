@@ -6,7 +6,7 @@ import {
 	type MemberSettings,
 	type StarterSnapshot,
 } from '@werkerai/domain';
-import { guard_factory_team_setup } from '../agent-work-guard.ts';
+import { guard_factory_team_fit } from '../agent-work-guard.ts';
 import { lock_agent, write_agent } from '../agents.ts';
 import type { Db, Queryable } from '../client.ts';
 import {
@@ -152,7 +152,7 @@ export function list_members_to_restore(
  * and each member still in the team (its agent's name and
  * instructions, and its settings). Members are not added or removed,
  * and the teams, and each member's role and team, stay as they are.
- * Refused while the team is being set up from its brief, and a change
+ * Refused while the team is being fitted to its brief, and a change
  * to a member is refused while the team is working, as an edit is.
  * Undefined when the factory is gone.
  *
@@ -177,9 +177,9 @@ export function restore_factory(
 		);
 
 		if (!locked.rowCount) return undefined;
-		// Its name, brief and settings too: the setup reads the brief
-		// and records the factory's next version when it writes the team.
-		await guard_factory_team_setup(client, factory_id);
+		// Its name, brief and settings too: the fit reads the brief and
+		// records the factory's next version when it writes the team.
+		await guard_factory_team_fit(client, factory_id);
 		await record_baseline(client, tenant_id, entity);
 
 		const now = await read_snapshot(client, entity);

@@ -16,10 +16,8 @@ export function task_input(
 	run: RunForExecution,
 	segment: number,
 ): WorkflowTaskInput {
-	// Writing a team never stops for input, so it has one segment.
-	if (run.team_setup) return { team: true, segment };
-
-	// Nor does proposing a change to a starter.
+	// Proposing a change by asking never stops for input, so it has one
+	// segment.
 	if (run.starter_change) return { starter: true, segment };
 
 	if (segment === 0) {
