@@ -2,10 +2,13 @@ import { expect, test } from 'vitest';
 import { sandbox_scope } from './scope.ts';
 
 test('manual installs keep their existing resource names', () => {
-	expect(sandbox_scope(undefined)).toEqual({
+	const scope = sandbox_scope(undefined);
+
+	expect(scope).toMatchObject({
 		prefix: 'werker',
 		run_label: 'werker.run',
 	});
+	expect(scope.sandbox_name('r1')).toBe('werker-run-r1');
 });
 
 test('separate installs use separate names and cleanup selectors', () => {
@@ -16,7 +19,7 @@ test('separate installs use separate names and cleanup selectors', () => {
 	expect(first.run_label).not.toBe(
 		sandbox_scope(undefined).run_label,
 	);
-	expect(sandbox_scope('install-a')).toEqual(first);
+	expect(first.sandbox_name('r1')).toBe('werker-install-a-run-r1');
 });
 
 test('namespace values must be safe Docker names and labels', () => {

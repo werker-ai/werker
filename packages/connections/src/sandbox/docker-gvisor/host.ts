@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gateway_script } from '../../gateway-script.ts';
 import { max_output_bytes } from '../files.ts';
-import { sandbox_scope } from '../scope.ts';
+import { delete_attempts, sandbox_scope } from '../scope.ts';
 import type { SandboxGrant, ShellResult } from '../types.ts';
 
 /**
@@ -12,6 +12,7 @@ import type { SandboxGrant, ShellResult } from '../types.ts';
 
 const scope = sandbox_scope(process.env.WERKER_SANDBOX_NAMESPACE);
 const { prefix } = scope;
+export const { sandbox_name } = scope;
 
 /** The label that marks a container as a run's sandbox. */
 export const run_label = scope.run_label;
@@ -24,7 +25,6 @@ const egress_network = `${prefix}-egress`;
 export const gateway_name = `${prefix}-gateway`;
 const gateway_image = 'node:22-alpine';
 const gateway_url = `http://${gateway_name}:8080`;
-const delete_attempts = 3;
 
 /**
  * Runs the Docker CLI against `host` (for example `ssh://user@box`).
@@ -224,9 +224,6 @@ export async function ensure_gateway(
 const grant_path = (run_id: string) => `/run/grants/${run_id}.json`;
 
 /** The name of a run's sandbox container. */
-export const sandbox_name = (run_id: string) =>
-	`${prefix}-run-${run_id}`;
-
 /** Gives the gateway a run's grant, replacing the one it had. */
 export function write_grant(
 	host: string | null,

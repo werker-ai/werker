@@ -5,7 +5,12 @@ import {
 	read_file_result,
 	read_file_script,
 } from './files.ts';
-import { sandbox_scope } from './scope.ts';
+import {
+	delete_attempts,
+	sandbox_scope,
+	scope_label,
+	tenant_label,
+} from './scope.ts';
 import type {
 	Sandbox,
 	SandboxAdapter,
@@ -61,23 +66,16 @@ export type DaytonaClient = {
 	}): AsyncIterable<RemoteSandbox>;
 };
 
-const { prefix, run_label } = sandbox_scope(
+const { prefix, run_label, sandbox_name } = sandbox_scope(
 	process.env.WERKER_SANDBOX_NAMESPACE,
 );
-
-/** Marks every sandbox of this install, so the sweep can list them. */
-const scope_label = 'werker.scope';
-const tenant_label = 'werker.tenant';
 
 /** A first create pulls the image, which can take minutes. */
 const create_timeout_seconds = 600;
 const start_timeout_seconds = 120;
-const delete_attempts = 3;
 
 /** Separates the command's own output from what the wrapper reports. */
 const result_marker = '#werker-result';
-
-const sandbox_name = (run_id: string) => `${prefix}-run-${run_id}`;
 
 const encode = (text: string) =>
 	Buffer.from(text, 'utf8').toString('base64');

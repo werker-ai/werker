@@ -1,4 +1,11 @@
 import { docker_cloud_size } from '@werkerai/domain';
+import {
+	delete_attempts,
+	sandbox_scope,
+	scope_label,
+	tenant_label,
+} from '../scope.ts';
+import type { SandboxChange, SandboxSettings } from '../types.ts';
 import type { Request } from './api.ts';
 import {
 	failure,
@@ -9,21 +16,16 @@ import {
 	wait,
 	type Remote,
 } from './wire.ts';
-import { sandbox_scope } from '../scope.ts';
-import type { SandboxChange, SandboxSettings } from '../types.ts';
 
-const { prefix, run_label } = sandbox_scope(
-	process.env.WERKER_SANDBOX_NAMESPACE,
-);
+const scope = sandbox_scope(process.env.WERKER_SANDBOX_NAMESPACE);
+const { prefix, run_label } = scope;
+export const { sandbox_name } = scope;
 
 /** Marks every sandbox of this install, so the sweep can list them. */
-const scope_label = 'werker.scope';
-const tenant_label = 'werker.tenant';
 
 const create_timeout_ms = 600_000;
 const settle_timeout_ms = 180_000;
 const poll_ms = 1000;
-const delete_attempts = 3;
 
 /**
  * Docker ends a sandbox's session after 24 hours at most. It is then
@@ -39,9 +41,6 @@ type Run = {
 	settings: SandboxSettings;
 	on_change?: (change: SandboxChange) => void;
 };
-
-export const sandbox_name = (run_id: string) =>
-	`${prefix}-run-${run_id}`;
 
 /** A sandbox and the version Docker wants named to change it. */
 async function get(call: Request, name: string) {
