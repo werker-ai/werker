@@ -1,4 +1,8 @@
 <script lang="ts">
+	import {
+		keep_model,
+		last_model,
+	} from '#lib/components/composer/last-model.js';
 	import MentionMirror from '#lib/components/composer/mention-mirror.svelte';
 	import PickedChips from '#lib/components/composer/picked-chips.svelte';
 	import SchedulePick from '#lib/components/composer/schedule-pick.svelte';
@@ -73,8 +77,12 @@
 	// typing there is off until dictation ends.
 	let listening = $state(false);
 
+	// The model last picked in this browser; read once mounted.
+	let kept_model = $state<string | null>(null);
+
 	onMount(() => {
 		time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		kept_model = last_model(models);
 	});
 
 	const fields = $derived(form.fields);
@@ -83,9 +91,9 @@
 		String(fields.description.value() ?? ''),
 	);
 
-	// No default model setting yet, so start on the first offered.
+	// The picked model, else the one last picked here, else the first.
 	const model_id = $derived(
-		fields.model_id.value() || (models[0]?.id ?? ''),
+		fields.model_id.value() || kept_model || (models[0]?.id ?? ''),
 	);
 
 	const model = $derived(models.find((m) => m.id === model_id));
@@ -252,7 +260,10 @@
 		<ModelPicker
 			{models}
 			value={model_id}
-			onselect={(id) => fields.model_id.set(id)}
+			onselect={(id) => {
+				fields.model_id.set(id);
+				keep_model(id);
+			}}
 			onclose={() => textarea?.focus()}
 		/>
 
