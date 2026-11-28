@@ -41,7 +41,7 @@
 	/** The file itself: shown when it is a picture, else downloaded. */
 	const raw = $derived(
 		selected
-			? `/files/projects/${project_id}/file?path=${encodeURIComponent(selected)}${version ? `&version=${version}` : ''}`
+			? `/projects/${project_id}/file?path=${encodeURIComponent(selected)}${version ? `&version=${version}` : ''}`
 			: '',
 	);
 
@@ -62,7 +62,7 @@
 		});
 
 	const download = $derived(
-		`/files/projects/${project_id}/download${version ? `?version=${version}` : ''}`,
+		`/projects/${project_id}/download${version ? `?version=${version}` : ''}`,
 	);
 </script>
 

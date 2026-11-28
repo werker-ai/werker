@@ -202,7 +202,7 @@
 			<p class="text-muted-foreground">
 				{factories_copy.presets_hint}
 				<a
-					href="/factories/presets"
+					href="/factories/teams"
 					class="text-foreground underline underline-offset-4"
 					>{factories_copy.edit_presets}
 				</a>

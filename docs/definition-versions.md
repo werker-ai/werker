@@ -70,7 +70,7 @@ so the web app, the generator and any later caller are covered:
 ## History and restore
 
 - **Where:** a History button on an agent's page, a workflow's page, a
-  factory's page and each card of `/factories/presets` opens a sheet
+  factory's page and each card of `/factories/teams` opens a sheet
   (`apps/web/src/lib/components/history/`). It is read only when
   opened.
 - **What it shows:** versions newest first, each with who, when, the

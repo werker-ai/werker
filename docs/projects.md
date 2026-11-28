@@ -120,9 +120,9 @@ Nothing in the web app shows or recovers such a kept version yet.
 
 ## In the web app
 
-`/files`, named Projects in the navigation, lists projects. A row
-opens a drawer (`/files?project=<id>`) with the project's folders, a
-file shown as text, a version picker, Download zip and Run it
+`/projects` lists projects. A row opens a drawer
+(`/projects?project=<id>`) with the project's folders, a file shown as
+text, a version picker, Download zip and Run it
 (`apps/web/src/lib/components/project/`). Reading needs `view:run`.
 
 ## Seeing a project running

@@ -1,5 +1,5 @@
 /**
- * The starters on /factories/presets and each starter's own page:
+ * The starters on /factories/teams and each starter's own page:
  * what its factories have done, changing it by asking, factories that
  * changed since, and its change log. See docs/ui.md "Starters".
  */

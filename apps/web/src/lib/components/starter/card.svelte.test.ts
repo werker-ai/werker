@@ -11,7 +11,7 @@ test('a starter card shows its members, what it is for and how it has done', asy
 		.element(
 			page.getByRole('link', { name: 'Open starter Briefing team' }),
 		)
-		.toHaveAttribute('href', '/factories/presets/starter-1');
+		.toHaveAttribute('href', '/factories/teams/starter-1');
 	await expect
 		.element(page.getByText('Writes and checks a weekly briefing.'))
 		.toBeVisible();

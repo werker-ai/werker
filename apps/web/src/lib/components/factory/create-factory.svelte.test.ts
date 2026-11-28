@@ -121,7 +121,7 @@ test('optional controls override the model and change the team', async () => {
 		.click();
 	await expect
 		.element(page.getByRole('link', { name: 'Edit presets' }))
-		.toHaveAttribute('href', '/factories/presets');
+		.toHaveAttribute('href', '/factories/teams');
 	await page.getByRole('button', { name: 'Add specialist' }).click();
 	await page
 		.getByRole('combobox', { name: 'Specialist 2: Agent template' })

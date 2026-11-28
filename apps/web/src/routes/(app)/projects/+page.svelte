@@ -115,16 +115,13 @@
 		{
 			label: projects_copy.open,
 			icon: ExternalLinkIcon,
-			run: () => goto(`/files?project=${project.id}`),
+			run: () => goto(`/projects?project=${project.id}`),
 		},
 		{
 			label: projects_copy.download,
 			icon: DownloadIcon,
 			run: () => {
-				window.open(
-					`/files/projects/${project.id}/download`,
-					'_self',
-				);
+				window.open(`/projects/${project.id}/download`, '_self');
 			},
 		},
 	];
@@ -154,7 +151,7 @@
 				key={(project) => project.id}
 				label={projects_copy.table_label}
 				noun={projects_copy.search_noun}
-				href={(project) => `/files?project=${project.id}`}
+				href={(project) => `/projects?project=${project.id}`}
 				row_actions={project_actions}
 			>
 				{#snippet empty()}
@@ -173,7 +170,7 @@
 	<Sheet.Root
 		open={!!open_project}
 		onOpenChange={(open) => {
-			if (!open) void goto('/files');
+			if (!open) void goto('/projects');
 		}}
 	>
 		<Sheet.Content class="w-full gap-0 sm:max-w-[min(72rem,85vw)]">

@@ -71,7 +71,7 @@
 	]);
 
 	const on_starter = $derived(
-		page.url.pathname.startsWith('/factories/presets/'),
+		page.url.pathname.startsWith('/factories/teams/'),
 	);
 
 	const factory_id = $derived(

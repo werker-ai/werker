@@ -351,7 +351,7 @@ is edited, its model is the first the tenant offers, a lead has no
 tools and a specialist has every tool the tenant has. Editing a preset
 changes members created afterwards only.
 
-On `/factories/presets` they are the "New members start as…" section
+On `/factories/teams` they are the "New members start as…" section
 under the teams
 (`apps/web/src/lib/components/starter/presets.svelte`): two member
 cards, each with Edit (the member editor below, with Reset to
@@ -415,13 +415,13 @@ factory created from it gets the same teams, leads and members
 starter on `/new` in `packages/runtime/src/run/picked.ts`). It follows
 the template, factory, back-port loop in the video listed under
 [sources](#sources). Built 2026-11-27 at spike quality; the page is
-`/factories/presets`, titled Teams.
+`/factories/teams`, titled Teams.
 
 What is built:
 
-- **The page** (`apps/web/src/routes/(app)/factories/presets/`): a
-  card per starter with its members' colours and two-letter marks (as
-  in the factory chat), its purpose, how many factories use it, their
+- **The page** (`apps/web/src/routes/(app)/factories/teams/`): a card
+  per starter with its members' colours and two-letter marks (as in
+  the factory chat), its purpose, how many factories use it, their
   requests finished, % succeeded and typical cost over all time
   (`read_starter_work` in `packages/db/src/starters/outcomes.ts`, "too
   little to go on" below 3 finished requests), and "N factories have
@@ -430,7 +430,7 @@ What is built:
 - **New team:** a dialog for a name and purpose; the team starts as a
   lead and a specialist from the role presets (`create_starter`,
   `packages/core/src/starters/team.ts`).
-- **A starter's page** (`/factories/presets/<id>`): members as cards
+- **A starter's page** (`/factories/teams/<id>`): members as cards
   (mark, name, role, one line of responsibilities, model and tools);
   Add member (from the specialist preset), Remove, Make lead, Move up
   and down, each saved whole and checked against the starter rules

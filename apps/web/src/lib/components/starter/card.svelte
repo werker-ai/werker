@@ -1,4 +1,4 @@
-<!-- One starter on /factories/presets: its members as the factory chat marks them, what it is for, how its factories have done, and whether any changed since. Opens the starter's page. -->
+<!-- One starter on /factories/teams: its members as the factory chat marks them, what it is for, how its factories have done, and whether any changed since. Opens the starter's page. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
 	import { starter_marks } from '#lib/factory/starter.js';
@@ -20,7 +20,7 @@
 		<Card.Title class="min-w-0">
 			<!-- The whole card is the link; the title names it. -->
 			<a
-				href={`/factories/presets/${encodeURIComponent(starter.id)}`}
+				href={`/factories/teams/${encodeURIComponent(starter.id)}`}
 				class="truncate outline-none after:absolute after:inset-0 after:rounded-xl"
 				aria-label={copy.open(starter.name)}
 			>

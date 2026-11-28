@@ -119,7 +119,7 @@
 	>
 		{#snippet actions()}
 			<div class="flex items-center gap-2">
-				<Button variant="outline" size="sm" href="/factories/presets">
+				<Button variant="outline" size="sm" href="/factories/teams">
 					<SlidersHorizontalIcon />
 					{factories_copy.presets}
 				</Button>

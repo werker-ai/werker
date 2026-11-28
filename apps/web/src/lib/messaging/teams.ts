@@ -1,5 +1,5 @@
 /**
- * Building a team by hand on /factories/presets and a starter's page,
+ * Building a team by hand on /factories/teams and a starter's page,
  * and the role presets new members start as. See docs/ui.md
  * "Starters" and "Role presets".
  */

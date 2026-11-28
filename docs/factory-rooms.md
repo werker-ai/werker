@@ -177,7 +177,7 @@ live.
   name, version number and time, the files the newest version changed
   (files in hidden folders such as `.svelte-kit/` last,
   `lib/factory/files.ts`), file count, Browse files
-  (`/files?project=<id>`) and Run it, which starts the existing
+  (`/projects?project=<id>`) and Run it, which starts the existing
   preview and shows `project-preview.svelte` under it
   (`project-card.svelte`). Without a project it says so in one line.
 

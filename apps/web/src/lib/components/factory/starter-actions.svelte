@@ -108,8 +108,8 @@
 		</Button>
 		<a
 			href={starter
-				? `/factories/presets/${encodeURIComponent(starter.id)}`
-				: '/factories/presets'}
+				? `/factories/teams/${encodeURIComponent(starter.id)}`
+				: '/factories/teams'}
 			class="text-muted-foreground underline underline-offset-4 hover:text-foreground"
 		>
 			{factory_starters_copy.manage}

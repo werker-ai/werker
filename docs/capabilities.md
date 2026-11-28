@@ -83,7 +83,7 @@ resolves the secret through a caller-supplied function.
 
 Each factory member has an `allowed_tools` list of unversioned tool
 names, such as `shell` and `classify`. A new member's list comes from
-its role preset (`/factories/presets`): by default none for a lead and
+its role preset (`/factories/teams`): by default none for a lead and
 every available tool for a specialist. Omitted or empty means no
 capability or sandbox tools, not all tools. The worker intersects that
 list with the tenant's bound, implemented capabilities and the

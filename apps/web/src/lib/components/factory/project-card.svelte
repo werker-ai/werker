@@ -118,7 +118,7 @@
 		<Button
 			variant="outline"
 			size="sm"
-			href={`/files?project=${encodeURIComponent(project.id)}`}
+			href={`/projects?project=${encodeURIComponent(project.id)}`}
 		>
 			<FolderOpenIcon />{compact ? copy.browse_short : copy.browse}
 		</Button>

@@ -114,7 +114,7 @@
 	const live = $derived(
 		fromStore(
 			live_events<{ change: StarterChangeState }>(
-				`/factories/presets/${encodeURIComponent(starter_id)}/activity`,
+				`/factories/teams/${encodeURIComponent(starter_id)}/activity`,
 				['change'],
 			),
 		),
@@ -167,7 +167,7 @@
 
 <div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<a
-		href="/factories/presets"
+		href="/factories/teams"
 		class="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
 	>
 		<ChevronLeftIcon class="size-4" />{copy.back}
@@ -191,7 +191,7 @@
 					try {
 						await delete_factory_starter(starter_id);
 						toast.success(copy.deleted(starter.name));
-						await goto('/factories/presets');
+						await goto('/factories/teams');
 					} catch (error) {
 						toast.error(
 							error instanceof Error ? error.message : String(error),

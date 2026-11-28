@@ -73,7 +73,7 @@
 	const live = $derived(
 		fromStore(
 			live_events<{ change: StarterChangeState }>(
-				'/factories/presets/activity',
+				'/factories/teams/activity',
 				['change'],
 			),
 		),

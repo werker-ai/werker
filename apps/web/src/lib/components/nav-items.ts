@@ -43,7 +43,7 @@ export const workspace_nav = [
 		href: '/factories',
 		icon: FactoryIcon,
 	},
-	{ title: app_copy.files, href: '/files', icon: FolderIcon },
+	{ title: app_copy.files, href: '/projects', icon: FolderIcon },
 	{
 		title: observability_copy.nav,
 		href: '/observability',

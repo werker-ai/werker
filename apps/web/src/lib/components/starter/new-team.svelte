@@ -29,7 +29,7 @@
 			toast.success(copy.created(created.name));
 			open = false;
 			await goto(
-				`/factories/presets/${encodeURIComponent(created.id)}`,
+				`/factories/teams/${encodeURIComponent(created.id)}`,
 			);
 		} catch (error) {
 			failure =
