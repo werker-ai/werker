@@ -32,8 +32,9 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { Button } from '@werkerai/ui/button';
 	import * as Tabs from '@werkerai/ui/tabs';
+	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { fromStore } from 'svelte/store';
+	import { fromStore, toStore } from 'svelte/store';
 	import { factory_activity } from './activity.js';
 
 	const factory_id = $derived(page.params.id ?? '');
@@ -41,6 +42,20 @@
 	const stream = $derived(fromStore(factory_activity(factory_id)));
 	const activity = $derived(stream.current);
 	const factory = $derived(await get_factory(factory_id));
+
+	// The fit, or a change applied elsewhere, changes the team: read
+	// the factory again once the change's status moves on.
+	onMount(() => {
+		let previous: string | undefined;
+
+		return toStore(() => activity.change?.change?.status).subscribe(
+			(status) => {
+				if (previous !== undefined && status !== previous)
+					void get_factory(factory_id).refresh();
+				previous = status;
+			},
+		);
+	});
 
 	const hold = $derived.by(() => {
 		if (activity.disconnected)

@@ -89,7 +89,10 @@ export function factory_created(
 }
 
 /** The run that creates a factory: its model and what was picked. */
-type CreatingRun = Pick<RunForExecution, 'model_id' | 'picks'>;
+type CreatingRun = Pick<
+	RunForExecution,
+	'model_id' | 'picks' | 'instructions'
+>;
 
 /**
  * The team a described factory starts with. A starter picked on /new
@@ -194,6 +197,7 @@ export function factory_creation(
 			// the brief: its page says why not.
 			await queue_team_fit(db, tenant_id, {
 				factory_id: id,
+				asked: run.instructions,
 				model: {
 					connection_id: run.team_writer.connection_id,
 					model_id: run.team_writer.model_id,
@@ -245,7 +249,11 @@ export function creation_parts(
 	}: {
 		run: Pick<
 			RunForExecution,
-			'connection_id' | 'model_id' | 'generate' | 'picks'
+			| 'connection_id'
+			| 'model_id'
+			| 'generate'
+			| 'picks'
+			| 'instructions'
 		>;
 		planner: Planner | undefined;
 	},

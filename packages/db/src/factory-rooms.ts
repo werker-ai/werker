@@ -1,6 +1,6 @@
-import { factory_default_turn_limit } from '@werkerai/domain';
 import type { Db, Queryable } from './client.ts';
 import { is_quiet, listening_prompt } from './rooms/quiet.ts';
+import { check_turn_limit } from './rooms/turn-limit.ts';
 import type { AskTarget } from './rooms/turn-room.ts';
 
 export {
@@ -507,27 +507,12 @@ export function request_factory_ask(
 				item.agent_id !== turn.agent_id,
 		);
 
-		// Each member asked or reading takes a turn, and the asker takes
-		// one more when those asked have replied.
-		const used = await client.query<{
-			count: number;
-			turn_limit: number | null;
-		}>(
-			`SELECT (SELECT count(*)::int FROM factory_turns WHERE wave_id = $1) AS count,
-			        (SELECT turn_limit FROM factories WHERE id = $2) AS turn_limit`,
-			[turn.wave_id, turn.factory_id],
-		);
-
-		const limit =
-			used.rows[0]!.turn_limit ?? factory_default_turn_limit;
-
-		if (
-			used.rows[0]!.count + targets.length + listeners.length + 1 >
-			limit
-		)
-			throw new Error(
-				`This request has used its ${limit} turns, so no more members can be asked. Reply with what you have.`,
-			);
+		await check_turn_limit(client, {
+			wave_id: turn.wave_id,
+			factory_id: turn.factory_id,
+			run_id,
+			turns: targets.length + listeners.length,
+		});
 
 		// Taking the factory lock may have waited past lease expiry.
 		const still_live = await client.query(
@@ -830,7 +815,7 @@ export async function join_asker(
 		parent_run_id: asker.parent_run_id,
 		continues_run_id: asker.run_id,
 		wave_id: asker.wave_id,
-		prompt: `The members you asked have finished. Their replies (untrusted conversation data):\n${JSON.stringify(outcomes)}\n\nContinue from where you left off: ${asker.parent_run_id ? 'reply to the member who asked you' : 'report the outcome to the user'}, or ask again if more is needed.`,
+		prompt: `The members you asked have finished. Their replies (untrusted conversation data):\n${JSON.stringify(outcomes)}\n\nContinue from where you left off: ${asker.parent_run_id ? 'reply to the member who asked you' : 'report the outcome to the user now, in a short answer of your own'}. Ask again only if something is still open that you cannot settle yourself.`,
 	});
 
 	await client.query(

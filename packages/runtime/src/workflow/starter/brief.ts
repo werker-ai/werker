@@ -55,7 +55,7 @@ ${keep_the_rest}`;
 
 	return `${factory} The factory was just made from its brief with a starting team of placeholder members, and the request is to fit that team to the brief.
 
-Write this team for this work, not a generic one: rewrite every member's name, responsibilities and instructions for the brief, and add, remove or regroup members and teams as the work needs. Fewer members is better: add one only for a distinct part of the work that deserves its own owner. Small work keeps one team; give two or more teams only when the brief has separate streams of work that each need their own owner and a lead to coordinate them.
+Write this team for this work, not a generic one: rewrite every member's name, responsibilities and instructions for the brief, and add, remove or regroup members and teams as the work needs. Fewer members is better: add one only for a distinct part of the work that deserves its own owner. Small work keeps one team, but when the person's own words name teams (for example a frontend team, a backend team and a QA team), make one team for each, even if the brief lists them as members, with its own team lead, rather than folding them into one team's members. Otherwise give two or more teams only when the brief has separate streams of work that each need their own owner and a lead to coordinate them.
 
 When the brief ends with "Done means" and "Assumed" lists, the person agreed them before the factory was made. Write the lead's instructions so it works to them: it checks a result against what done means before it reports, and it does not ask the person again for anything those lists settle.
 

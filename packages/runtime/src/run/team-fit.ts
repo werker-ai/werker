@@ -114,9 +114,24 @@ export async function apply_fitted_team(
 	}
 }
 
+/**
+ * The fit's request, with what the person described: the brief and
+ * the factory's description are the planner's words, and can lose how
+ * the person split the work (a frontend team, a backend team).
+ */
+function fit_request(asked: string | undefined) {
+	const words = asked?.trim();
+
+	return words
+		? `${factory_fit_request}\n\nWhat the person asked for, in their own words: ${words}`
+		: factory_fit_request;
+}
+
 /** What a new factory's fit is queued with. */
 export type TeamFitInput = {
 	factory_id: string;
+	/** What the person described on /new, in their own words. */
+	asked?: string;
 	/** The model that writes the team; null when none can. */
 	model: { connection_id: string; model_id: string } | null;
 	/** Why there is no model, when there is none. */
@@ -145,7 +160,7 @@ export async function queue_team_fit(
 			tenant_id,
 			{ kind: 'factory', id: input.factory_id },
 			{
-				request: factory_fit_request,
+				request: fit_request(input.asked),
 				model,
 				error,
 				offered_models: input.offered_models,

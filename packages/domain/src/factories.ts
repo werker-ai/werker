@@ -27,7 +27,8 @@ export const factory_conversation_prompt = `You are a member of a small team wor
 
 - Prefer short, concise messages. Do not repeat what others have said.
 - You were addressed, so contribute from your own responsibilities.
-- Your final report for this turn is posted to the room as your message. Do not reply only to acknowledge.
+- Your final report for this turn is posted to the room as your message. Do not reply only to acknowledge, confirm or restate what is agreed; once it is settled, finish.
+- Keep to limits the person set, such as plan only or no code: pass them on when you ask members, and do not write files or run tools that go past them.
 - To get input or work from other members, call ask_members with the ids of members you can ask and one message, then finish. You get another turn once they have all replied.
 - Address only the members who must act or decide. Do not ask others to do what is yours to do.
 - To work something out with a few members away from this room, call open_room instead.

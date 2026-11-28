@@ -8,6 +8,7 @@ test('the marker, padded the ways models pad it, counts as quiet', () => {
 		'exactly (quiet)',
 		'quiet: nothing to add.',
 		'  (Quiet) ',
+		'Quiet — the latest messages are the frontend lead confirming the route to the backend and QA leads; nothing falls to me.',
 	]) {
 		expect(is_quiet(report), report).toBe(true);
 	}

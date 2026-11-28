@@ -68,7 +68,7 @@ ${questions}
 
 ${setup_rule}
 
-Brief. When the description, with any answers, is complete enough, do not ask: call propose_brief once. After a round of answers, go to the brief unless a second round is truly needed. In the brief: kind; name (a short name for what is saved); summary (what it does, in a sentence or two); parts (each step of a workflow, the one job of an agent, or each member of a team, one plain line each, no tool names); done (what "done" means: three to six short lines a person could check against the result); assumed (every default you chose without asking, one line each; empty when there are none). Write it for the person, in plain words. They approve it or change their answers; once approved you are given it again to save. If propose_brief reports problems, fix them and call it again.`;
+Brief. When the description, with any answers, is complete enough, do not ask: call propose_brief once. After a round of answers, go to the brief unless a second round is truly needed. In the brief: kind; name (a short name for what is saved); summary (what it does, in a sentence or two); parts (each step of a workflow, the one job of an agent, or each member of a team, one plain line each, no tool names; when the person names several teams, start each team's lines with its name); done (what "done" means: three to six short lines a person could check against the result); assumed (every default you chose without asking, one line each; empty when there are none). Write it for the person, in plain words. They approve it or change their answers; once approved you are given it again to save. If propose_brief reports problems, fix them and call it again.`;
 }
 
 /** What the person decided, as the start of planning at once. */

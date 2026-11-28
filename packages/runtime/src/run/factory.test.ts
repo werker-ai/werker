@@ -117,6 +117,8 @@ const starter: FactoryStarter = {
 
 const picked = {
 	model_id: 'openai/luna',
+	instructions:
+		'A team for weekly briefings: a writing team and a review team.',
 	picks: {
 		connections: [],
 		agents: [],
@@ -237,7 +239,7 @@ test('without a starter, or one deleted since, the starting team', async () => {
 	expect(
 		await created_team(
 			scope,
-			{ model_id: 'openai/luna', picks: null },
+			{ model_id: 'openai/luna', picks: null, instructions: '' },
 			['shell'],
 		),
 	).toEqual(starting);
@@ -318,7 +320,7 @@ test('a factory without a starter queues the change that fits its team to the br
 		'tenant',
 		{ kind: 'factory', id: expect.any(String) },
 		expect.objectContaining({
-			request: factory_fit_request,
+			request: `${factory_fit_request}\n\nWhat the person asked for, in their own words: A team for weekly briefings: a writing team and a review team.`,
 			auto_apply: true,
 			offered_tools: ['shell'],
 			model: expect.objectContaining({

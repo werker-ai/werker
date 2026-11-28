@@ -9,7 +9,9 @@ const quiet_length = 60;
 /**
  * Whether a listening member's report means it stays quiet. Models pad
  * the marker ("quiet: nothing to add", "Exactly (quiet)"), so a short
- * report that names it counts.
+ * report that names it counts, as does any that starts with it
+ * ("Quiet — the latest messages are ...").
  */
 export const is_quiet = (report: string) =>
-	report.trim().length <= quiet_length && /\bquiet\b/i.test(report);
+	/^\W*(exactly\W*)?\(?quiet\b/i.test(report) ||
+	(report.trim().length <= quiet_length && /\bquiet\b/i.test(report));
