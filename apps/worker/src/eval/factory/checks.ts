@@ -1,8 +1,5 @@
-import type {
-	FactoryMessage,
-	FactoryTurn,
-	get_run,
-} from '@werkerai/core';
+import type { get_run } from '@werkerai/core';
+import type { FactoryMessage, FactoryTurn } from '@werkerai/domain';
 import type { FactoryEvalMember, FactoryEvalPhase } from './cases.ts';
 
 /**

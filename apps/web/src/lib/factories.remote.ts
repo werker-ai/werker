@@ -23,10 +23,12 @@ import {
 	set_factory_settings as core_set_factory_settings,
 	stop_factory_room as core_stop_factory_room,
 	update_factory_member as core_update_factory_member,
-	factory_conversation_prompt,
-	factory_default_turn_limit,
 	has_permission,
 } from '@werkerai/core';
+import {
+	factory_conversation_prompt,
+	factory_default_turn_limit,
+} from '@werkerai/domain';
 import * as v from 'valibot';
 
 const id = v.pipe(v.string(), v.minLength(1));

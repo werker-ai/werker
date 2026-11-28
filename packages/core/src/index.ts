@@ -52,11 +52,6 @@ export {
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 
 export {
-	factory_conversation_prompt,
-	factory_default_turn_limit,
-} from '@werkerai/domain';
-
-export {
 	create_factory,
 	follow_factories,
 	get_factory,
@@ -157,17 +152,6 @@ export {
 } from './factory-status.ts';
 
 export { list_mentionable, resolve_picks } from './picks.ts';
-
-export type {
-	Factory,
-	FactoryInput,
-	FactoryMember,
-	FactoryMessage,
-	FactoryPreset,
-	FactoryStarter,
-	FactoryThread,
-	FactoryTurn,
-} from '@werkerai/domain';
 
 export {
 	add_sandbox_image,

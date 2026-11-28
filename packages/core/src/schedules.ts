@@ -16,10 +16,6 @@ import { queue_run } from './runs.ts';
 
 export type { ScheduleTarget };
 
-// The rules decide what a schedule may be; the generator's plan uses
-// them too.
-export { schedule_problems };
-
 /** The schedule's workflow or agent, if its ID is well-formed. */
 function valid_target(target: ScheduleTarget) {
 	return is_id(target.workflow_id ?? target.agent_id ?? '');

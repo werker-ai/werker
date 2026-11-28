@@ -1,8 +1,5 @@
-import type {
-	FactoryMessage,
-	FactoryTurn,
-	list_decisions,
-} from '@werkerai/core';
+import type { list_decisions } from '@werkerai/core';
+import type { FactoryMessage, FactoryTurn } from '@werkerai/domain';
 import { active_run_statuses, status_in } from '@werkerai/domain';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { FactoryEvalPhase } from './cases.ts';

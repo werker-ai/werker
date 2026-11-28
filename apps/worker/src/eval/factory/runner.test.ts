@@ -1,4 +1,4 @@
-import type { FactoryMessage, FactoryTurn } from '@werkerai/core';
+import type { FactoryMessage, FactoryTurn } from '@werkerai/domain';
 import { expect, test, vi } from 'vitest';
 import {
 	factory_eval_cases,

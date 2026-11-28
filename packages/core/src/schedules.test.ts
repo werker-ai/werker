@@ -1,11 +1,11 @@
 import * as db_api from '@werkerai/db';
+import { schedule_problems } from '@werkerai/rules';
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { Database } from './database.ts';
 import * as runs from './runs.ts';
 import {
 	run_due_schedules,
 	save_schedule,
-	schedule_problems,
 	type ScheduleInput,
 } from './schedules.ts';
 
