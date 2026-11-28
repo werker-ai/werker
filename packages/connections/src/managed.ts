@@ -1,11 +1,17 @@
 import {
-	service_adapters,
 	services as registry_services,
+	service_adapters,
 	type ConnectionCheck,
 	type ManagedConnectionInput,
 } from '@werkerai/domain';
 import * as v from 'valibot';
+import { with_installation_token } from './github-app.ts';
 import { mcp_list_tools } from './mcp.ts';
+
+const github_app = v.object({
+	id: v.pipe(v.number(), v.integer(), v.minValue(1)),
+	slug: v.pipe(v.string(), v.regex(/^[a-z\d][a-z\d-]*$/)),
+});
 
 const repositories = v.array(
 	v.pipe(
@@ -58,6 +64,26 @@ import {
 	type ServiceTransport,
 } from './transport.ts';
 
+/** Repositories and an App reference belong only to GitHub connections. */
+function validate_github_config(
+	adapter: string,
+	config: NonNullable<ManagedConnectionInput['config']>,
+) {
+	if (
+		config.repositories !== undefined &&
+		(adapter !== 'github' || !v.is(repositories, config.repositories))
+	)
+		throw new TypeError(
+			'Use GitHub repository names in owner/repo form.',
+		);
+
+	if (
+		config.app !== undefined &&
+		(adapter !== 'github' || !v.is(github_app, config.app))
+	)
+		throw new TypeError('This GitHub App reference is not valid.');
+}
+
 /** Configuration only: omitted credentials on edit are resolved by core. */
 export function validate_connection_setup(
 	input: ManagedConnectionInput,
@@ -86,6 +112,7 @@ export function validate_connection_setup(
 					'repositories',
 					'check_path',
 					'service',
+					'app',
 				].includes(key),
 		)
 	)
@@ -99,14 +126,7 @@ export function validate_connection_setup(
 			'Choose bearer, header or no authentication.',
 		);
 
-	if (
-		config.repositories !== undefined &&
-		(input.adapter !== 'github' ||
-			!v.is(repositories, config.repositories))
-	)
-		throw new TypeError(
-			'Use GitHub repository names in owner/repo form.',
-		);
+	validate_github_config(input.adapter, config);
 
 	if (
 		input.adapter === 'github' ||
@@ -243,16 +263,39 @@ async function check_model(
 	return check_classifier(keyed, signal);
 }
 
-/** Reads the user, then every selected repository. Throws on a failure. */
+const installation_repositories = v.object({
+	body: v.object({ total_count: v.number() }),
+});
+
+/**
+ * Reads the user (a token) or the repositories the App was given (an
+ * App's installation token, which has no user), then every selected
+ * repository. Throws on a failure.
+ */
 async function check_github(
 	connection: ServiceTransport,
 	signal: AbortSignal | undefined,
-) {
-	await service_request(
-		{ ...connection, config: {} },
-		{ method: 'GET', path: '/user' },
-		signal,
-	);
+): Promise<ConnectionCheck> {
+	let message = 'Connection check succeeded.';
+
+	if (connection.config.app) {
+		const response = await service_request(
+			{ ...connection, config: {} },
+			{ method: 'GET', path: '/installation/repositories' },
+			signal,
+		);
+
+		const count = v.is(installation_repositories, response)
+			? response.body.total_count
+			: 0;
+
+		message = `Connected. The GitHub App can use ${count} ${count === 1 ? 'repository' : 'repositories'}.`;
+	} else
+		await service_request(
+			{ ...connection, config: {} },
+			{ method: 'GET', path: '/user' },
+			signal,
+		);
 
 	for (const repository of connection.config.repositories ?? []) {
 		await service_request(
@@ -261,6 +304,8 @@ async function check_github(
 			signal,
 		);
 	}
+
+	return { ok: true, message };
 }
 
 /** Sends the HTTP connection's check request. Throws on a failure. */
@@ -297,11 +342,37 @@ async function check_http(
 	};
 }
 
+/**
+ * A GitHub App's connection with an installation token in place of
+ * its private key; a failure as a check result with Werker's own
+ * message.
+ */
+async function with_token(
+	connection: ServiceTransport,
+	signal: AbortSignal | undefined,
+): Promise<ServiceTransport | ConnectionCheck> {
+	try {
+		return await with_installation_token(connection, signal);
+	} catch (error) {
+		return {
+			ok: false,
+			message:
+				error instanceof TypeError
+					? error.message
+					: 'Werker could not get a token for the GitHub App. Check that it is still installed.',
+		};
+	}
+}
+
 /** Checks expose only our own messages, never upstream text or credentials. */
 export async function check_connection(
-	connection: ServiceTransport,
+	given: ServiceTransport,
 	signal?: AbortSignal,
 ): Promise<ConnectionCheck> {
+	const connection = await with_token(given, signal);
+
+	if ('ok' in connection) return connection;
+
 	try {
 		const { base_url, ...rest } = connection;
 		const setup = { ...rest, name: connection.adapter };
@@ -316,8 +387,9 @@ export async function check_connection(
 			return await check_http(connection, signal);
 
 		if (connection.adapter === 'github')
-			await check_github(connection, signal);
-		else if (connection.adapter === 'mcp')
+			return await check_github(connection, signal);
+
+		if (connection.adapter === 'mcp')
 			await mcp_list_tools(connection, signal);
 
 		return { ok: true, message: 'Connection check succeeded.' };

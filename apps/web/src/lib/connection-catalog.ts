@@ -102,6 +102,13 @@ const services: readonly ServiceEntry[] = [
 		key_url: 'https://github.com/settings/personal-access-tokens',
 	},
 	{
+		id: 'github-app',
+		adapter: 'github',
+		category: 'code',
+		access: ['api', 'git'],
+		logo: 'github',
+	},
+	{
 		id: 'github-mcp',
 		adapter: 'mcp',
 		category: 'code',
@@ -347,16 +354,25 @@ const same_endpoint = (left: string, right: string) =>
 	right.replace(/\/+$/, '').toLowerCase();
 
 /**
- * The entry a saved connection was made from. An HTTP or MCP
- * connection matches a preset by endpoint, else the custom entry; an
- * adapter outside the catalogue is shown as a model provider.
+ * The entry a saved connection was made from. A GitHub connection is
+ * the App's entry when it authenticates as a GitHub App, else the
+ * token's. An HTTP or MCP connection matches a preset by endpoint,
+ * else the custom entry; an adapter outside the catalogue is shown as
+ * a model provider.
  */
 export function service_for(
-	connection: Pick<ConnectionSummary, 'adapter' | 'base_url'>,
+	connection: Pick<ConnectionSummary, 'adapter' | 'base_url'> & {
+		config?: ConnectionSummary['config'];
+	},
 	catalog: readonly ServiceEntry[],
 ): ServiceEntry {
+	const app = connection.config?.app !== undefined;
+
 	const candidates = catalog.filter(
-		(entry) => entry.adapter === connection.adapter,
+		(entry) =>
+			entry.adapter === connection.adapter &&
+			(entry.adapter !== 'github' ||
+				(entry.id === 'github-app') === app),
 	);
 
 	const { base_url } = connection;

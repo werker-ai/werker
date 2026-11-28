@@ -11,6 +11,12 @@ export {
 export { mcp_call_tool, mcp_list_tools } from './mcp.ts';
 
 export {
+	convert_github_app_manifest,
+	github_app_manifest,
+	with_installation_token,
+} from './github-app.ts';
+
+export {
 	bind_capabilities,
 	type CapabilityImplementation,
 	type ResolveSecret,

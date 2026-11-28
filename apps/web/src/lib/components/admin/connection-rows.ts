@@ -176,7 +176,9 @@ export function connection_summary(
 	const repositories = connection.config.repositories ?? [];
 	let scope: string | null = null;
 
-	if (entry.adapter === 'github') {
+	if (connection.config.app) {
+		scope = connection_copy.app_repositories;
+	} else if (entry.adapter === 'github') {
 		scope = repositories.length
 			? connection_copy.repository_count(repositories.length)
 			: connection_copy.all_repositories;

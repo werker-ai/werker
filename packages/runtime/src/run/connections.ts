@@ -2,6 +2,7 @@ import {
 	classify_implementations,
 	open_secret,
 	secret_context,
+	with_installation_token,
 } from '@werkerai/connections';
 import {
 	factory_run_allowed_tools,
@@ -26,6 +27,26 @@ export type RunConnections = {
 	tool_bindings: BoundConnection[];
 };
 
+/**
+ * A GitHub App connection with an installation token in place of its
+ * private key. When GitHub refuses one, the connection is left with no
+ * key, so its calls and Git grant fail rather than the whole run.
+ */
+async function installation_token(
+	connection: RuntimeConnection,
+): Promise<RuntimeConnection> {
+	try {
+		return await with_installation_token(connection);
+	} catch (cause) {
+		console.error(
+			`GitHub App token not issued (${connection.id.slice(0, 8)}): ${cause instanceof Error ? cause.message : String(cause)}`,
+		);
+		const { key: _private_key, ...without_key } = connection;
+
+		return without_key;
+	}
+}
+
 export async function load_connections(
 	scope: RunScope,
 ): Promise<RunConnections> {
@@ -40,27 +61,30 @@ export async function load_connections(
 	const permits = (name: string) =>
 		allowed_tools === null || allowed_tools.includes(name);
 
-	const load_services = async (): Promise<RuntimeConnection[]> =>
-		(await list_service_connections(db, tenant_id)).map(
-			(connection) => {
-				const service: RuntimeConnection = {
-					id: connection.id,
-					adapter: connection.adapter,
-					name: connection.name,
-					base_url: connection.base_url,
-					config: connection.config,
-				};
+	const load_services = async (): Promise<RuntimeConnection[]> => {
+		const opened = (
+			await list_service_connections(db, tenant_id)
+		).map((connection) => {
+			const service: RuntimeConnection = {
+				id: connection.id,
+				adapter: connection.adapter,
+				name: connection.name,
+				base_url: connection.base_url,
+				config: connection.config,
+			};
 
-				if (connection.secret_id && connection.sealed)
-					service.key = open_secret(
-						master_key,
-						connection.sealed,
-						secret_context(tenant_id, connection.secret_id),
-					);
+			if (connection.secret_id && connection.sealed)
+				service.key = open_secret(
+					master_key,
+					connection.sealed,
+					secret_context(tenant_id, connection.secret_id),
+				);
 
-				return service;
-			},
-		);
+			return service;
+		});
+
+		return Promise.all(opened.map(installation_token));
+	};
 
 	const services = await load_services();
 

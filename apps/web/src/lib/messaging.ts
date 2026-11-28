@@ -14,6 +14,8 @@ export * from './messaging/sign-in.ts';
 
 export * from './messaging/connections.ts';
 
+export * from './messaging/github-app.ts';
+
 export * from './messaging/services.ts';
 
 export * from './messaging/app.ts';

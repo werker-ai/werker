@@ -38,7 +38,7 @@ const secret_values = [
 	// JSON Web Tokens and other dotted tokens.
 	/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g,
 	// Provider keys.
-	/\b(?:sk|pk|ghp|github_pat|glpat|xox[baprs])-?[A-Za-z0-9_-]{20,}\b/g,
+	/\b(?:sk|pk|ghp|ghs|github_pat|glpat|xox[baprs])-?[A-Za-z0-9_-]{20,}\b/g,
 	// Werker: a credential after its label in a command or header,
 	// such as `Authorization: Bearer x` or `?api_key=x`.
 	/(?<=\b(?:authorization|bearer|api[_-]?key|password|secret|token)["']?\s*[:=]?\s*(?:bearer\s+|basic\s+)?)[A-Za-z0-9._~+/=-]{8,}/gi,

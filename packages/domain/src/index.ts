@@ -33,6 +33,7 @@ export type {
 	ConnectionCheck,
 	ConnectionConfig,
 	ConnectionSummary,
+	GitHubAppRef,
 	ManagedConnectionInput,
 	ToolDescriptor,
 } from './capabilities.ts';

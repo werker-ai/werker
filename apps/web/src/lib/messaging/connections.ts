@@ -43,6 +43,7 @@ export const connection_copy = {
 		'Nothing connected yet. Start with a model provider so runs have a model to use.',
 	none_connected_viewer: 'Nothing connected yet.',
 	all_repositories: 'All repositories the token can access',
+	app_repositories: 'The repositories chosen on GitHub',
 	repository_count: (count: number) =>
 		count === 1 ? '1 repository' : `${count} repositories`,
 	no_key_needed: 'This server needs no credential.',

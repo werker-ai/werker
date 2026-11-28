@@ -42,6 +42,18 @@ export type ConnectionConfig = {
 	 * registry.ts), which says what the connection can do.
 	 */
 	readonly service?: string;
+	/**
+	 * The GitHub App a `github` connection authenticates as. Its
+	 * credential is then the App's private key, which the worker turns
+	 * into a one-hour installation token for each use.
+	 */
+	readonly app?: GitHubAppRef;
+};
+
+/** A GitHub App Werker registered: its ID and the slug in its URLs. */
+export type GitHubAppRef = {
+	readonly id: number;
+	readonly slug: string;
 };
 
 export type ManagedConnectionInput = {

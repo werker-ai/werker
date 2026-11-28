@@ -19,8 +19,8 @@ import type {
 } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { bind_default_classifier } from './connections.ts';
-import { is_id } from './ids.ts';
 import type { Database } from './database.ts';
+import { is_id } from './ids.ts';
 
 /** How long to wait for a worker to check, and how often to look. */
 export type CheckWait = { timeout_ms?: number; poll_ms?: number };
@@ -80,7 +80,7 @@ async function save_keeping_credential(
 }
 
 /** The credential sealed for the worker under a new ID; null for none. */
-function sealed_secret(
+export function sealed_secret(
 	seal_key: Buffer,
 	tenant_id: string,
 	key: string | undefined,

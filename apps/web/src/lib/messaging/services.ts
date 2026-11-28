@@ -66,6 +66,11 @@ export const service_copy = {
 		key_hint:
 			'Give the token the repository access this work needs. Werker grants nothing beyond it.',
 	},
+	'github-app': {
+		name: 'GitHub App',
+		description:
+			'Pick repositories on GitHub’s own screen; sandboxes clone them with tokens that expire within an hour.',
+	},
 	'github-mcp': {
 		name: 'GitHub MCP',
 		description:

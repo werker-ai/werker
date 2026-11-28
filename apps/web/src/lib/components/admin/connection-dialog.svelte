@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ConnectionForm from '#lib/components/admin/connection-form.svelte';
+	import GithubAppPanel from '#lib/components/admin/github-app-panel.svelte';
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
 	import {
 		service_text,
@@ -65,16 +66,20 @@
 					</li>
 				{/each}
 			</ul>
-			{#key `${target.entry.id}:${target.connection?.id ?? ''}`}
-				<ConnectionForm
-					entry={target.entry}
-					connection={target.connection}
-					onsaved={() => {
-						target = null;
-						toast.success(connection_copy.saved);
-					}}
-				/>
-			{/key}
+			{#if target.entry.id === 'github-app'}
+				<GithubAppPanel connection={target.connection} />
+			{:else}
+				{#key `${target.entry.id}:${target.connection?.id ?? ''}`}
+					<ConnectionForm
+						entry={target.entry}
+						connection={target.connection}
+						onsaved={() => {
+							target = null;
+							toast.success(connection_copy.saved);
+						}}
+					/>
+				{/key}
+			{/if}
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>

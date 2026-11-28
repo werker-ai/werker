@@ -49,6 +49,13 @@ export {
 	save_tenant_connection,
 } from './managed-connections.ts';
 
+export {
+	check_github_apps,
+	create_github_app_connection,
+	github_app_paths,
+	start_github_app,
+} from './github-app.ts';
+
 export { dev_user, ensure_dev_user } from './dev-user.ts';
 
 export {
