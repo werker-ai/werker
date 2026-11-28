@@ -6,6 +6,9 @@ import type { WorkflowTaskInput } from '../workflow.ts';
 /** A workflow task's input, as far as finding its segment needs. */
 export const with_segment = v.object({ segment: v.number() });
 
+/** How much of each earlier question and answer a resumed run keeps. */
+const history_text_limit = 4000;
+
 /**
  * What a workflow task starts from: the description to generate from,
  * the steps, or (after the user answered) the step that asked. When
@@ -79,8 +82,8 @@ export function next_pause(
 				]
 					.slice(-10)
 					.map((pair) => ({
-						needs: pair.needs.slice(0, 4000),
-						answer: pair.answer.slice(0, 4000),
+						needs: pair.needs.slice(0, history_text_limit),
+						answer: pair.answer.slice(0, history_text_limit),
 					}))
 			: [];
 
