@@ -5,8 +5,8 @@ import {
 	type ConnectionConfig,
 	type ConnectionSummary,
 } from '@werkerai/domain';
-import { active_statuses } from './active-runs.ts';
 import type { Db } from './client.ts';
+import { active_statuses } from './statuses.ts';
 
 /**
  * Stores an encrypted secret and the connection that uses it, in one

@@ -5,8 +5,8 @@ import type {
 	StarterChange,
 	StarterProposal,
 } from '@werkerai/domain';
-import { active_statuses } from '../active-runs.ts';
 import type { Db, Queryable } from '../client.ts';
+import { active_statuses } from '../statuses.ts';
 
 /**
  * Changes by asking: a run proposes a starter's team, a factory's team

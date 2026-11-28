@@ -4,6 +4,7 @@ import type {
 	WorkScope,
 } from '@werkerai/domain';
 import type { Db } from '../client.ts';
+import { finished_statuses } from '../statuses.ts';
 
 /**
  * `run_totals` rows as pieces of work: one row per `unit` (`work_id`,
@@ -21,7 +22,7 @@ export const work_units = (
 	        min(work_started_at) AS started_at,
 	        min(thread_id::text) AS thread_id,
 	        min(factory_id::text) AS factory_id,
-	        bool_and(status IN ('done', 'failed', 'cancelled')) AS finished,
+	        bool_and(status IN ${finished_statuses}) AS finished,
 	        bool_and(status = 'done') AS done,
 	        count(*)::int AS runs,
 	        sum(work_ms)::float AS work_ms,

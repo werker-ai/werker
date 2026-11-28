@@ -1,5 +1,6 @@
 import type { RunOverview } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import { working_statuses } from './statuses.ts';
 
 /**
  * A tenant's runs counted in the database, so the numbers hold however
@@ -26,7 +27,7 @@ export function read_run_overview(
 			        count(*) FILTER (WHERE r.status = 'failed')::int AS failed,
 			        count(*) FILTER (WHERE r.status = 'cancelled')::int AS stopped,
 			        count(*) FILTER (WHERE r.status = 'needs_input')::int AS waiting,
-			        count(*) FILTER (WHERE r.status IN ('queued', 'running'))::int AS active
+			        count(*) FILTER (WHERE r.status IN ${working_statuses})::int AS active
 			 FROM days d
 			 LEFT JOIN runs r ON (r.queued_at AT TIME ZONE $1)::date = d.day
 			 GROUP BY d.day ORDER BY d.day`,

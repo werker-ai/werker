@@ -29,6 +29,7 @@
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import PanelRightIcon from '@lucide/svelte/icons/panel-right';
 	import type { FactoryStatus } from '@werkerai/domain';
+	import { active_run_statuses, status_in } from '@werkerai/domain';
 	import {
 		has_teams,
 		room_mentions,
@@ -143,7 +144,7 @@
 	const feed_size = $derived(
 		detail.messages.length +
 			detail.turns.filter((turn) =>
-				['queued', 'running', 'needs_input'].includes(turn.status),
+				status_in(active_run_statuses, turn.status),
 			).length,
 	);
 

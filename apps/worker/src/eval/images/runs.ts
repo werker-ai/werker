@@ -8,6 +8,7 @@ import {
 	record_script_run,
 	type Database,
 } from '@werkerai/core';
+import { finished_run_statuses, status_in } from '@werkerai/domain';
 import type { RunEvidence } from './checks.ts';
 
 /** Runs this script starts and stops are in the audit log under this name. */
@@ -75,8 +76,7 @@ export async function stop_unfinished(
 ) {
 	const run = await get_run(db, tenant_id, run_id);
 
-	if (!run || ['done', 'failed', 'cancelled'].includes(run.status))
-		return;
+	if (!run || status_in(finished_run_statuses, run.status)) return;
 
 	if (await cancel_run(db, tenant_id, run_id))
 		await record_script_run(

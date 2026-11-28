@@ -5,7 +5,6 @@ import type {
 	Shaping,
 	WorkflowInput,
 } from '@werkerai/domain';
-import { active_statuses } from './active-runs.ts';
 import type { Db } from './client.ts';
 import {
 	commit_factory_ask,
@@ -13,6 +12,7 @@ import {
 	settle_factory_turn,
 } from './factory-rooms.ts';
 import { is_starter_change_run } from './starters/changes.ts';
+import { active_statuses, finished_statuses } from './statuses.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
@@ -248,7 +248,7 @@ export function archive_runs(
 		const { rows } = await client.query<{ id: string }>(
 			`UPDATE runs SET archived_at = now()
 			 WHERE id = ANY($1::uuid[]) AND archived_at IS NULL
-			 AND status IN ('done', 'failed', 'cancelled')
+			 AND status IN ${finished_statuses}
 			 RETURNING id`,
 			[run_ids],
 		);

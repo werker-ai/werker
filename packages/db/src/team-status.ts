@@ -4,8 +4,11 @@ import type {
 	FactoryRoomState,
 	FactoryStatus,
 } from '@werkerai/domain';
-import { active_statuses as active } from './active-runs.ts';
 import type { Db, Queryable } from './client.ts';
+import {
+	active_statuses as active,
+	working_statuses,
+} from './statuses.ts';
 
 /** What a run `t` of `run_totals` cost, every part counted. */
 const run_cost = `t.model_cost + coalesce(t.sandbox_cost, 0) + coalesce(t.service_cost, 0)`;
@@ -82,7 +85,7 @@ async function room_states(client: Queryable, factory_id: string) {
 		 )
 		 SELECT th.id AS thread_id,
 		        EXISTS (SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
-		                WHERE t.thread_id = th.id AND r.status IN ('queued', 'running')) AS working,
+		                WHERE t.thread_id = th.id AND r.status IN ${working_statuses}) AS working,
 		        (SELECT count(*) FROM factory_turns t JOIN runs r ON r.id = t.run_id
 		         WHERE t.thread_id = th.id AND r.status = 'needs_input')::int AS waiting,
 		        s.last

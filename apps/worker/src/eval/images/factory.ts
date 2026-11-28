@@ -9,6 +9,7 @@ import {
 	send_factory_message,
 } from '@werkerai/core';
 import type { SandboxImage } from '@werkerai/domain';
+import { status_in, working_run_statuses } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { factory_image_case } from './cases.ts';
 import { images_with } from './checks.ts';
@@ -148,8 +149,8 @@ async function ask_the_team(
 
 		if (said) break;
 
-		const running = turns.filter(
-			(turn) => turn.status === 'queued' || turn.status === 'running',
+		const running = turns.filter((turn) =>
+			status_in(working_run_statuses, turn.status),
 		);
 
 		await wait_for_runs(

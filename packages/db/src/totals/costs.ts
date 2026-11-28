@@ -6,6 +6,7 @@ import type {
 	CostWork,
 } from '@werkerai/domain';
 import type { Db, Queryable } from '../client.ts';
+import { finished_statuses } from '../statuses.ts';
 import { work_units } from './metrics.ts';
 
 /** Cost parts and tokens added up over rows `u`. */
@@ -65,7 +66,7 @@ async function owner_rows(
  */
 const agent_part = `SELECT a.agent_id, t.run_id, t.work_started_at,
 	t.thread_id::text AS thread_id, t.factory_id::text AS factory_id,
-	t.status IN ('done', 'failed', 'cancelled') AS finished,
+	t.status IN ${finished_statuses} AS finished,
 	t.status = 'done' AS done,
 	a.model_cost::float AS model_cost,
 	(CASE WHEN own THEN t.sandbox_seconds ELSE 0 END)::float

@@ -3,6 +3,7 @@ import type {
 	FactoryTurn,
 	list_decisions,
 } from '@werkerai/core';
+import { active_run_statuses, status_in } from '@werkerai/domain';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { FactoryEvalPhase } from './cases.ts';
 import {
@@ -334,7 +335,7 @@ export async function stop_factory_eval(runtime: FactoryEvalRuntime) {
 		if (!room) return;
 
 		const active = room.turns.filter((turn) =>
-			['queued', 'running', 'needs_input'].includes(turn.status),
+			status_in(active_run_statuses, turn.status),
 		);
 
 		if (!active.length) return;

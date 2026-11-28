@@ -12,6 +12,7 @@
 	import { slide_open } from '#lib/motion.js';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import type { FactoryMessage, FactoryTurn } from '@werkerai/domain';
+	import { status_in, working_run_statuses } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
 	import MemberMarkView from './member-mark.svelte';
 	import WaitingCard from './waiting-card.svelte';
@@ -36,8 +37,8 @@
 	);
 
 	const working = $derived(
-		turns.filter(
-			(turn) => turn.status === 'queued' || turn.status === 'running',
+		turns.filter((turn) =>
+			status_in(working_run_statuses, turn.status),
 		),
 	);
 

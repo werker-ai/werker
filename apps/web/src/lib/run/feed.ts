@@ -1,4 +1,5 @@
 import type { RunStatus, RunSummary } from '@werkerai/domain';
+import { status_in, working_run_statuses } from '@werkerai/domain';
 
 /** What a run is called: its saved workflow or agent, else its task. */
 export function run_title(
@@ -21,7 +22,7 @@ export function run_attention(runs: readonly RunSummary[]) {
 	let waiting = 0;
 
 	for (const run of runs) {
-		if (run.status === 'queued' || run.status === 'running') active++;
+		if (status_in(working_run_statuses, run.status)) active++;
 		else if (run.status === 'needs_input') waiting++;
 	}
 

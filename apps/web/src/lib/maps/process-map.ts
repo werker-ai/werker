@@ -1,3 +1,4 @@
+import { finished_run_statuses } from '@werkerai/domain';
 import type { MapLink, MapStage } from './types.ts';
 
 /** The rows of the process map, top to bottom. */
@@ -227,7 +228,7 @@ export const process_stages = [
 		row: row('work'),
 		column: 3,
 		route: '/runs',
-		statuses: ['done', 'failed', 'cancelled'],
+		statuses: [...finished_run_statuses],
 		sources: ['docs/agents-workflows-factories.md'],
 	},
 	{

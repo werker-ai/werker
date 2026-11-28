@@ -1,6 +1,6 @@
-import { active_statuses } from './active-runs.ts';
 import type { Db, Queryable } from './client.ts';
 import { join_asker, notify_thread } from './factory-rooms.ts';
+import { active_statuses } from './statuses.ts';
 
 /** A turn that `stop_room` stopped, and the room it was in. */
 export type StoppedTurn = { run_id: string; thread_id: string };

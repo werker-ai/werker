@@ -1,5 +1,5 @@
-import { active_statuses as active } from './active-runs.ts';
 import type { Db } from './client.ts';
+import { active_statuses as active } from './statuses.ts';
 
 /**
  * Deletes a factory for good, in one transaction, once the person has

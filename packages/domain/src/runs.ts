@@ -6,13 +6,42 @@ import type { CreationQuestion, Shaping } from './shaping.ts';
  * `needs_input`: a step is blocked on something only the user can
  * give; the run waits, and the user's answer queues it again.
  */
-export type RunStatus =
-	| 'queued'
-	| 'running'
-	| 'done'
-	| 'failed'
-	| 'needs_input'
-	| 'cancelled';
+export const run_statuses = [
+	'queued',
+	'running',
+	'done',
+	'failed',
+	'needs_input',
+	'cancelled',
+] as const;
+
+export type RunStatus = (typeof run_statuses)[number];
+
+/** Work in progress: not ended, whether running or waiting for the user. */
+export const active_run_statuses = [
+	'queued',
+	'running',
+	'needs_input',
+] as const satisfies readonly RunStatus[];
+
+/** Being worked on now: waiting for a worker or running. */
+export const working_run_statuses = [
+	'queued',
+	'running',
+] as const satisfies readonly RunStatus[];
+
+/** Ended, one way or another. */
+export const finished_run_statuses = [
+	'done',
+	'failed',
+	'cancelled',
+] as const satisfies readonly RunStatus[];
+
+/** Whether a status is in one of the groups above. */
+export const status_in = (
+	group: readonly RunStatus[],
+	status: string,
+): boolean => group.some((each) => each === status);
 
 /**
  * The agent a step runs as, copied into the run when it is queued so
