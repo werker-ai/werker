@@ -126,8 +126,8 @@ export type StarterOffer = {
  * outlive a model or a tool, so each member is checked against what
  * the tenant offers now:
  *
- * - a model the tenant no longer offers becomes the first it does, as
- *   a role preset's does (empty when it offers none);
+ * - a model the tenant no longer offers becomes the first it does
+ *   (empty when it offers none);
  * - a tool the tenant does not have is dropped, never granted.
  */
 export function resolve_starter_members(

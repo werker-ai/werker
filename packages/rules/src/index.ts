@@ -92,12 +92,6 @@ export {
 } from './starters/proposal.ts';
 
 export {
-	preset_proposal_problems,
-	presets_content,
-	settle_preset_proposal,
-} from './starters/presets.ts';
-
-export {
 	starter_outcomes,
 	starter_outcomes_minimum,
 } from './starters/outcomes.ts';

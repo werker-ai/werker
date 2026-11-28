@@ -47,8 +47,8 @@ export type RunForExecution = {
 	shape: boolean;
 	factory_run: boolean;
 	/**
-	 * The run proposes a change to a starter, the role presets or a
-	 * factory's team, asked for in words.
+	 * The run proposes a change to a starter or a factory's team, asked
+	 * for in words.
 	 */
 	starter_change: boolean;
 	/** Where it stopped for input, with the answer once given. */

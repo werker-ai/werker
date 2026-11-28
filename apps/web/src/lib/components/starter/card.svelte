@@ -1,4 +1,4 @@
-<!-- One starter on /factories/teams: its members as the factory chat marks them, what it is for, how its factories have done, and whether any changed since. Opens the starter's page. -->
+<!-- One starter on /factories/teams, marked Default when it is the team new factories and members start from: its members as the factory chat marks them, what it is for, how its factories have done, and whether any changed since. Opens the starter's page. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
 	import Hint from '#lib/components/hint.svelte';
@@ -6,6 +6,7 @@
 	import { starters_copy as copy } from '#lib/messaging.js';
 	import GitCompareArrowsIcon from '@lucide/svelte/icons/git-compare-arrows';
 	import type { StarterOverview } from '@werkerai/domain';
+	import { Badge } from '@werkerai/ui/badge';
 	import * as Card from '@werkerai/ui/card';
 	import Outcomes from './outcomes.svelte';
 
@@ -18,7 +19,7 @@
 	class="relative h-full gap-4 py-4 transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-ring/60"
 >
 	<Card.Header class="gap-2 px-4">
-		<Card.Title class="min-w-0">
+		<Card.Title class="flex min-w-0 items-center gap-2">
 			<!-- The whole card is the link; the title names it. -->
 			<Hint text={starter.description}>
 				{#snippet child(props)}
@@ -32,6 +33,11 @@
 					</a>
 				{/snippet}
 			</Hint>
+			{#if starter.is_default}
+				<Badge variant="secondary" title={copy.default_hint}>
+					{copy.default}
+				</Badge>
+			{/if}
 		</Card.Title>
 		{#if starter.description}
 			<Card.Description class="line-clamp-1">

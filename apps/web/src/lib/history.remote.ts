@@ -1,7 +1,4 @@
-import {
-	get_factory,
-	get_factory_presets,
-} from '#lib/factories.remote.js';
+import { get_factory } from '#lib/factories.remote.js';
 import {
 	get_factory_starters,
 	get_starter_overview,
@@ -37,7 +34,7 @@ const entity = {
 
 /**
  * What each kind of definition needs to be read and changed, and how
- * a restore is recorded. Factories, their presets and starters follow
+ * a restore is recorded. Factories and starters follow
  * agents, as their other remote functions do.
  */
 const kinds: Record<
@@ -71,13 +68,6 @@ const kinds: Record<
 		audited: 'factory',
 		label: 'factory',
 	},
-	factory_preset: {
-		view: 'view:agent',
-		update: 'update:agent',
-		action: 'factory.preset_saved',
-		audited: null,
-		label: 'preset',
-	},
 	factory_starter: {
 		view: 'view:agent',
 		update: 'update:agent',
@@ -102,14 +92,11 @@ function refresh_definition(type: VersionedType, id: string) {
 
 	if (type === 'factory') return get_factory(id).refresh();
 
-	if (type === 'factory_starter')
-		return Promise.all([
-			get_factory_starters().refresh(),
-			get_starter_overviews().refresh(),
-			get_starter_overview(id).refresh(),
-		]);
-
-	return get_factory_presets().refresh();
+	return Promise.all([
+		get_factory_starters().refresh(),
+		get_starter_overviews().refresh(),
+		get_starter_overview(id).refresh(),
+	]);
 }
 
 /** Sets a definition back to one of its versions, as a new version. */

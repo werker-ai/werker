@@ -133,7 +133,7 @@ interrupted workflow continues from its last completed step.
   builder at `/workflows/<id>/builder`. An agent a step uses cannot be
   deleted.
 - **History:** each saved change to an agent, workflow, factory or
-  role preset is kept as a version, with who made it. The History
+  saved team is kept as a version, with who made it. The History
   button on its page shows what each version changed and restores an
   earlier one ([versions](definition-versions.md)).
 
@@ -305,8 +305,8 @@ verification and an improvement loop (see
 workflow learns, as equipment is how an agent learns.
 
 A factory is now a saved team with rooms, linked runs and the
-decisions waiting on a person ([factory rooms](factory-rooms.md)).
-Role presets and starters create independent saved agents; a lead
+decisions waiting on a person ([factory rooms](factory-rooms.md)). The
+default team and starters create independent saved agents; a lead
 coordinates the specialists it addresses. Factories use the same run
 engine as agents and workflows.
 
@@ -343,32 +343,42 @@ the factory gets the starter's team.
 The dialog needs `run:workflow`, as `/new` does. Not tested in a
 browser yet.
 
-### Role presets
+### The default team
 
-What a new lead or a new specialist starts as, per tenant: name,
-instructions, responsibilities, model and allowed tools. They are used
-when a factory is created without a starter, when a team is created
-with New team, and when a member is added to a team. The built-in
-presets are in `packages/domain/src/factories.ts`; a tenant's edited
-version is a row in `factory_presets` (one per role). Until a preset
-is edited, its model is the first the tenant offers, a lead has no
-tools and a specialist has every tool the tenant has. Editing a preset
-changes members created afterwards only.
+Each tenant has one saved team marked as its default
+(`factory_starters.is_default`, at most one per tenant by the
+`factory_starters_default` index). It says what a new factory and a
+new member start as:
 
-On `/factories/teams` they are the "New members start as…" section
-under the teams
-(`apps/web/src/lib/components/starter/presets.svelte`): two member
-cards, each with Edit (the member editor below, with Reset to
-built-in), History, and a request box that changes them by asking. A
-change by asking uses the same rows, run and diff as a starter's
-(below), with `starter_changes.target = 'presets'` and the presets as
-they were in `base`. The model may change only names, instructions and
-responsibilities; models, tools and the two roles are kept
-(`settle_preset_proposal`, `preset_proposal_problems` in
-`packages/rules/src/starters/presets.ts`). Applying writes each
-changed preset as its next version with the request as the reason and
-the run (`apply_change`, `packages/core/src/starters/changes.ts`). It
-is refused once the presets were edited after the request.
+- A factory created without a starter gets the default's members,
+  teams and room settings (`created_team` in
+  `packages/runtime/src/run/factory.ts`). The factory records no
+  `starter_id`: it is not linked to the default.
+- New team copies the default's members (`create_starter`,
+  `packages/core/src/starters/team.ts`).
+- On a team board, an added lead starts as the default's lead and an
+  added specialist as its first specialist (`board_presets` in
+  `apps/web/src/lib/factory/board/convert.ts`).
+
+The default is created with the tenant: a trigger on
+`auth.organization` calls `create_default_starter()`
+(`packages/db/sql/001_schema.sql`, end), so sign-up, admin, eval and
+test fixtures and the RLS check all get one the same way. It is named
+"New members" and holds a built-in "Factory lead" with no tools and an
+"Unassigned specialist" with `shell` and `classify`, both with no
+model, so the run's model or the tenant's first is used. There is no
+fallback at read time: `get_default_starter`
+(`packages/db/src/factory-starters.ts`) throws when a tenant has none.
+
+It is edited, changed by asking and versioned as any saved team, and
+shows a Default badge on `/factories/teams`. It cannot be deleted
+(`delete_factory_starter`). Choosing another team as the default is
+not built.
+
+The migration that added it built each existing tenant's default from
+its `factory_presets` rows, else the built-ins, then dropped
+`factory_presets`, the `presets` change target with its one change,
+and the `factory_preset` versions.
 
 ### A team from `/new`
 
@@ -387,7 +397,7 @@ agent, a workflow and a team.
   is saved as the factory's description and the two lists as
   `factories.brief`
   (`packages/runtime/src/workflow/define-factory.ts`). The worker
-  saves the factory with the lead and specialist presets on the model
+  saves the factory with the default team's members on the model
   picked on `/new`, and queues the
   [change that fits the team to the brief](#a-factorys-team-changed-by-asking)
   (`queue_team_fit` in `packages/runtime/src/run/team-fit.ts`). If a
@@ -432,17 +442,17 @@ What is built:
   changed since this was saved". With no starters, the tenant's
   factories that have none are shown as cards with Save as starter.
 - **New team:** a dialog for a name and purpose; the team starts as a
-  lead and a specialist from the role presets (`create_starter`,
+  copy of the default team's members (`create_starter`,
   `packages/core/src/starters/team.ts`).
 - **A starter's page** (`/factories/teams/<id>`, labelled Saved team):
   the shared team page (`apps/web/src/lib/components/team-page/`, the
   same one a factory's Team page uses); members as cards (mark, name,
-  role, one line of responsibilities, model and tools); Add member
-  (from the specialist preset), Remove, Make lead, Move up and down,
-  each saved whole and checked against the starter rules (one lead, at
-  least one specialist, at most `factory_max_specialists`, different
-  names, offered models, the tenant's tools; `edit_starter_team`);
-  Edit opens the member editor
+  role, one line of responsibilities, model and tools); Add member (as
+  the default team's first specialist), Remove, Make lead, Move up and
+  down, each saved whole and checked against the starter rules (one
+  lead, at least one specialist, at most `factory_max_specialists`,
+  different names, offered models, the tenant's tools;
+  `edit_starter_team`); Edit opens the member editor
   (`components/starter/member-editor.svelte`: auto-growing text,
   searchable model picker, tools as toggles with what each does, "How
   this member will be told", Save only once something changed); room
@@ -507,9 +517,8 @@ What is built:
 
 Tested:
 
-- Unit: diffs, drift, proposal rules and settling, outcomes, preset
-  proposals, the purpose line
-  (`packages/rules/src/starters/*.test.ts`,
+- Unit: diffs, drift, proposal rules and settling, outcomes, the
+  purpose line (`packages/rules/src/starters/*.test.ts`,
   `factory-starters.test.ts`); core with the database mocked
   (`packages/core/src/starters/*.test.ts`); the run, tool and brief
   (`packages/runtime/src/workflow/starter/*.test.ts`,
@@ -522,12 +531,10 @@ Tested:
   "SvelteKit To-Do Factory" as a starter; asked "Make the reviewer
   also check keyboard accessibility", saw the diff, applied it and saw
   it in the change log with its run; changed the factory's turn limit,
-  saw the drift notice and diff, copied it back; asked the presets
-  "Make the specialist write tests first", saw the diff, discarded it;
-  built "Release notes team" with three members (added, edited, made a
-  new lead); Try it on it created a factory from it with its three
-  members and no team written from the brief. Light, dark and 400px
-  wide.
+  saw the drift notice and diff, copied it back; built "Release notes
+  team" with three members (added, edited, made a new lead); Try it on
+  it created a factory from it with its three members and no team
+  written from the brief. Light, dark and 400px wide.
 
 Not built or not checked:
 
@@ -536,8 +543,6 @@ Not built or not checked:
   transaction.
 - The empty state with factory cards was checked only as a component:
   the tenant had starters by then.
-- Applying a presets proposal writes each preset in its own
-  transaction, not one.
 - Telling the person which models were replaced or tools dropped when
   a factory is created from a starter; sharing starters between
   tenants; built-in starters.
@@ -561,11 +566,11 @@ How it works:
   their agents' name or instructions, or its teams
   (`packages/db/sql/001_schema.sql`, end).
 - **Ask:** `ask_change` (`packages/core/src/starters/changes.ts`), the
-  same for a starter, a factory and the presets, queues a run on the
-  planning model, else the lead's, with the models and tools the
-  tenant offers now (`queue_change`,
-  `packages/db/src/starters/changes.ts`). One change is worked on at a
-  time; a new request discards a waiting proposal.
+  same for a starter and a factory, queues a run on the planning
+  model, else the lead's, with the models and tools the tenant offers
+  now (`queue_change`, `packages/db/src/starters/changes.ts`). One
+  change is worked on at a time; a new request discards a waiting
+  proposal.
 - **Run:** the same `starter` phase and `propose_starter_change` tool
   as a starter's (`packages/runtime/src/workflow/starter/`). The model
   is given the factory's team read as starter content with each
@@ -619,11 +624,10 @@ How it works:
   → Costs names a factory id with no factory "Deleted factory".
 - **Server functions:** `get_change`, `ask_change`, `apply_change` and
   `discard_change` take a target
-  (`apps/web/src/lib/team-changes.remote.ts`, the same for a starter,
-  a factory and the presets); `remove_factory_member`
-  (`factory-teams.remote.ts`) and `delete_factory`
-  (`factories.remote.ts`, `delete:agent`); the rest need
-  `update:agent`. Audit: the `factory.starter_change_*` and
+  (`apps/web/src/lib/team-changes.remote.ts`, the same for a starter
+  and a factory); `remove_factory_member` (`factory-teams.remote.ts`)
+  and `delete_factory` (`factories.remote.ts`, `delete:agent`); the
+  rest need `update:agent`. Audit: the `factory.starter_change_*` and
   `factory.starter_changed` actions with `target` in their data,
   `factory.member_removed`, `factory.deleted`.
 

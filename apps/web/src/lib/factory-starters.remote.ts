@@ -94,7 +94,7 @@ export const get_starter_copy_preview = query(
 	},
 );
 
-/** Reads a starter again wherever the presets page shows it. */
+/** Reads a starter again wherever the teams page shows it. */
 async function refresh_starter(starter_id?: string) {
 	await Promise.all([
 		get_factory_starters().refresh(),
@@ -308,25 +308,19 @@ const member_schema = v.object({
 	allowed_tools: v.pipe(v.array(v.string()), v.maxLength(20)),
 });
 
-/** A new starter from scratch: a lead and one specialist from the presets. */
+/** A new starter from scratch: a copy of the default team's members. */
 export const create_starter = command(
 	v.object({ name: v.string(), description: v.string() }),
 	async (input) => {
 		const { tenant_id } = membership_for('update:agent');
 
 		const created = await checked(() =>
-			core_create_starter(
-				db,
-				tenant_id,
-				input,
-				() => list_tenant_models(db, tenant_id),
-				author(),
-			),
+			core_create_starter(db, tenant_id, input, author()),
 		);
 
 		await audit(tenant_id, {
 			action: 'factory.starter_created',
-			message: `Created starter ${created.name} from the role presets.`,
+			message: `Created starter ${created.name} from the default team.`,
 			entities: [],
 			data: { starter_id: created.id, name: created.name },
 		});

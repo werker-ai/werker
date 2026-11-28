@@ -1,4 +1,4 @@
-<!-- One member of a team or a role preset, as the factory chat marks it: its mark and colour, name, role, one line of responsibilities, and its model and tools as chips. Actions go in the corner. -->
+<!-- One member of a team, as the factory chat marks it: its mark and colour, name, role, one line of responsibilities, and its model and tools as chips. Actions go in the corner. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
 	import Hint from '#lib/components/hint.svelte';
@@ -12,7 +12,6 @@
 		member,
 		mark,
 		models,
-		badge,
 		role_label,
 		handle,
 		actions,
@@ -26,8 +25,6 @@
 		};
 		mark: Mark | undefined;
 		models: readonly RunModel[];
-		/** Beside the role, such as Built-in or Edited for a preset. */
-		badge?: string;
 		/** Instead of Lead or Specialist, such as Head on a team board. */
 		role_label?: string;
 		/** Before the mark: a team board's drag handle. */
@@ -57,9 +54,6 @@
 				{role_label ??
 					(member.role === 'member' ? copy.member : copy.lead)}
 			</Badge>
-		{/if}
-		{#if badge}
-			<Badge variant="outline" class="shrink-0">{badge}</Badge>
 		{/if}
 		{#if actions}
 			<div class="ms-auto flex shrink-0 items-center gap-1">

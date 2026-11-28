@@ -19,6 +19,9 @@ export const starters_copy = {
 		'Save a factory whose team works well as a starter, and start the next factory from it.',
 	no_factories:
 		'There are no factories yet. Make one on New, then save its team here as a starter.',
+	default: 'Default',
+	default_hint:
+		'New factories made without a team start with its members, and a member added to a team starts as its lead or first specialist.',
 	save_as_starter: 'Save as starter',
 	saving: 'Saving…',
 	saved: (name: string) => `Saved ${name} as a starter.`,

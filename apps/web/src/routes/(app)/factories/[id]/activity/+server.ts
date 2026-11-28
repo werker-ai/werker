@@ -5,7 +5,6 @@ import {
 	follow_change,
 	follow_factory_status,
 	follow_factory_threads,
-	list_tenant_models,
 	status_since,
 } from '@werkerai/core';
 import type { RequestHandler } from './$types';
@@ -31,7 +30,6 @@ const get_activity: RequestHandler = (event) => {
 				db,
 				tenant_id,
 				{ kind: 'factory', id },
-				() => list_tenant_models(db, tenant_id),
 				{ signal },
 			),
 		threads: (signal) =>

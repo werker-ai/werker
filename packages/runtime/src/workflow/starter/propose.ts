@@ -16,7 +16,6 @@ import {
 } from '@werkerai/domain';
 import {
 	factory_image_problems,
-	preset_proposal_problems,
 	starter_proposal_problems,
 } from '@werkerai/rules';
 import { define_tool } from '../../tool.ts';
@@ -112,16 +111,14 @@ export function propose_starter_change_tool(
 
 			// Sentences the generator can fix before calling again.
 			const problems = [
-				...(context.target === 'presets'
-					? preset_proposal_problems(proposal.content)
-					: starter_proposal_problems(
-							context.content,
-							proposal.content,
-							{
-								models: context.offered_models,
-								tools: context.offered_tools,
-							},
-						)),
+				...starter_proposal_problems(
+					context.content,
+					proposal.content,
+					{
+						models: context.offered_models,
+						tools: context.offered_tools,
+					},
+				),
 				...(context.target === 'factory'
 					? factory_image_problems(
 							proposal.content,

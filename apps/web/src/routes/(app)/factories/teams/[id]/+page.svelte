@@ -2,21 +2,19 @@
 <script lang="ts">
 	import type { StarterSource } from '#lib/components/team-page/source.js';
 	import TeamPage from '#lib/components/team-page/team-page.svelte';
-	import {
-		get_builtin_room_settings,
-		get_factory_presets,
-	} from '#lib/factories.remote.js';
+	import { get_builtin_room_settings } from '#lib/factories.remote.js';
 	import {
 		delete_factory_starter,
 		edit_starter_member,
 		edit_starter_settings,
 		edit_starter_team,
+		get_factory_starters,
 		get_starter_overview,
 		rename_factory_starter,
 		update_factory_starter,
 	} from '#lib/factory-starters.remote.js';
 	import {
-		preset_fields,
+		board_presets,
 		starter_board,
 		starter_plan,
 	} from '#lib/factory/board/convert.js';
@@ -54,7 +52,7 @@
 		models,
 		builtin,
 		history,
-		presets,
+		starters,
 		capabilities,
 	] = $derived(
 		await Promise.all([
@@ -63,30 +61,27 @@
 			get_run_models(),
 			get_builtin_room_settings(),
 			get_history(history_of),
-			get_factory_presets(),
+			get_factory_starters(),
 			get_capabilities(),
 		]),
 	);
 
 	const tools = $derived(member_tools(capabilities));
 
-	// What an added lead and member start as: the role presets, resolved.
-	const board_presets = $derived.by(() => {
+	// What an added lead and member start as: the default team's.
+	const board_start = $derived.by(() => {
 		const model =
 			starter.members.find((each) => each.role === 'member')
 				?.model_id ??
 			models[0]?.id ??
 			'';
 
-		const preset_of = (role: 'lead' | 'member') =>
-			preset_fields(
-				presets.find((each) => each.role === role),
-				role,
-				model,
-				tools,
-			);
-
-		return { lead: preset_of('lead'), member: preset_of('member') };
+		return board_presets(
+			starters.find((each) => each.is_default),
+			model,
+			models.map((each) => each.id),
+			tools,
+		);
 	});
 
 	const editable = $derived(page.data.edit_permissions.agent);
@@ -155,7 +150,7 @@
 		tools,
 		prompt:
 			starter.conversation_prompt ?? builtin.conversation_prompt,
-		presets: board_presets,
+		presets: board_start,
 		editable,
 		deletable: editable,
 		outcomes: starter.outcomes,

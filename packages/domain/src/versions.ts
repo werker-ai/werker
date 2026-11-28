@@ -1,6 +1,6 @@
 /**
  * Versions of saved definitions: a full snapshot of an agent, a
- * workflow, a factory or a factory role preset each time it changes,
+ * workflow, a factory or a starter each time it changes,
  * with who changed it and why. The audit log says that something was
  * edited; a version holds what it was, so a change can be read and
  * undone.
@@ -13,7 +13,6 @@ export const versioned_types = [
 	'agent',
 	'workflow',
 	'factory',
-	'factory_preset',
 	'factory_starter',
 ] as const;
 
@@ -64,16 +63,6 @@ export type FactorySnapshot = {
 	})[];
 };
 
-export type PresetSnapshot = {
-	/** False for the built-in preset: the tenant has no version of its own. */
-	customised: boolean;
-	name: string;
-	instructions: string;
-	responsibilities: string;
-	model_id: string | null;
-	allowed_tools: string[] | null;
-};
-
 /** A starter: its name, description, members and room settings. */
 export type StarterSnapshot = {
 	name: string;
@@ -98,7 +87,6 @@ export type SnapshotOf = {
 	agent: AgentSnapshot;
 	workflow: WorkflowSnapshot;
 	factory: FactorySnapshot;
-	factory_preset: PresetSnapshot;
 	factory_starter: StarterSnapshot;
 };
 

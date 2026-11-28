@@ -4,19 +4,14 @@ import {
 	list_factories as db_list_factories,
 	rename_factory as db_rename_factory,
 	update_factory_member as db_update_factory_member,
-	delete_factory_preset,
 	insert_factory,
-	list_factory_presets,
 	update_factory_settings,
-	upsert_factory_preset,
 	type Db,
 } from '@werkerai/db';
-import {
-	factory_preset,
-	type ChangeAuthor,
-	type FactoryInput,
-	type FactoryPreset,
-	type TenantModels,
+import type {
+	ChangeAuthor,
+	FactoryInput,
+	TenantModels,
 } from '@werkerai/domain';
 import {
 	conversation_prompt_limit,
@@ -76,10 +71,6 @@ async function resolve_team(
 	return { members: input.members ?? [] };
 }
 
-/** The role preset a member starts from: a team lead's is the lead's. */
-const preset_role = (member: FactoryInput['members'][number]) =>
-	member.role === 'member' ? 'member' : 'lead';
-
 /**
  * Throws unless the teams a new factory is given can stand
  * (`team_plan_problems`); without teams it has one and is not checked
@@ -93,10 +84,7 @@ function check_teams(team: Team) {
 	const [problem] = team_plan_problems({
 		teams,
 		members: team.members.map((member, index) => ({
-			name:
-				member.agent?.name ??
-				factory_preset(member.agent_id ?? '')?.name ??
-				`Member ${index + 1}`,
+			name: member.agent?.name ?? `Member ${index + 1}`,
 			role: member.role,
 			team: teams[member.team ?? 0]?.name ?? '',
 		})),
@@ -107,17 +95,12 @@ function check_teams(team: Team) {
 
 /** Throws unless a resolved member can be saved and run. */
 function check_member(member: FactoryInput['members'][number]) {
-	const preset = factory_preset(member.agent_id ?? '');
-
 	const has_agent = member.agent
 		? !!member.agent.name.trim() && !!member.agent.instructions.trim()
-		: is_id(member.agent_id ?? '') || !!preset;
+		: is_id(member.agent_id ?? '');
 
 	if (
 		!has_agent ||
-		(!member.agent &&
-			preset &&
-			preset.role !== preset_role(member)) ||
 		!member.model_id.trim() ||
 		!member.responsibilities.trim() ||
 		!['lead', 'team_lead', 'member'].includes(member.role)
@@ -251,67 +234,6 @@ export async function update_factory_member(
 		change,
 		by,
 	);
-}
-
-/** Both role presets new factory members start from, lead first. */
-export function get_factory_presets(db: Db, tenant_id: string) {
-	return list_factory_presets(db, tenant_id);
-}
-
-/** Saves the tenant's version of a role preset. New factories use it. */
-export async function save_factory_preset(
-	db: Db,
-	tenant_id: string,
-	role: FactoryPreset['role'],
-	input: {
-		name: string;
-		instructions: string;
-		responsibilities: string;
-		model_id: string;
-		allowed_tools: readonly string[];
-	},
-	by?: ChangeAuthor,
-) {
-	const preset = {
-		name: input.name.trim(),
-		instructions: input.instructions.trim(),
-		responsibilities: input.responsibilities.trim(),
-		model_id: input.model_id.trim(),
-		allowed_tools: [...new Set(input.allowed_tools)],
-	};
-
-	if (
-		!preset.name ||
-		!preset.instructions ||
-		!preset.responsibilities ||
-		!preset.model_id
-	)
-		throw new TypeError(
-			'A preset needs a name, instructions, responsibilities and a model.',
-		);
-
-	if (
-		!v.safeParse(
-			v.array(v.picklist(['shell', 'classify'])),
-			preset.allowed_tools,
-		).success
-	)
-		throw new TypeError(
-			'Allowed tools must be supported tool names.',
-		);
-
-	await run_model_connection(db, tenant_id, preset.model_id);
-	await upsert_factory_preset(db, tenant_id, role, preset, by);
-}
-
-/** Back to the built-in preset for a role. */
-export function reset_factory_preset(
-	db: Db,
-	tenant_id: string,
-	role: FactoryPreset['role'],
-	by?: ChangeAuthor,
-) {
-	return delete_factory_preset(db, tenant_id, role, by);
 }
 
 export function list_factories(db: Db, tenant_id: string) {

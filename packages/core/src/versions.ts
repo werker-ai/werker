@@ -1,5 +1,4 @@
 import {
-	delete_factory_preset,
 	get_definition_version,
 	list_definition_versions,
 	list_members_to_restore,
@@ -7,7 +6,6 @@ import {
 	restore_agent,
 	restore_factory,
 	restore_starter,
-	upsert_factory_preset,
 	type Db,
 } from '@werkerai/db';
 import {
@@ -26,9 +24,6 @@ import { is_id } from './ids.ts';
 /** Versions shown in a history; older ones stay stored. */
 const history_limit = 100;
 
-const is_preset_role = (id: string): id is 'lead' | 'member' =>
-	id === 'lead' || id === 'member';
-
 /** A definition named by a URL or form, when its type and ID are ones we keep. */
 function checked_entity(entity: {
 	type: string;
@@ -38,12 +33,7 @@ function checked_entity(entity: {
 
 	if (!type) return undefined;
 
-	const known =
-		type === 'factory_preset'
-			? is_preset_role(entity.id)
-			: is_id(entity.id);
-
-	return known ? { type, id: entity.id } : undefined;
+	return is_id(entity.id) ? { type, id: entity.id } : undefined;
 }
 
 /**
@@ -123,36 +113,6 @@ async function restore_workflow(
 	return saved.status === 'saved'
 		? { name: snapshot.name }
 		: undefined;
-}
-
-/** Sets a role preset back: the tenant's version, or the built-in. */
-async function restore_preset(
-	db: Db,
-	tenant_id: string,
-	role: string,
-	snapshot: SnapshotOf['factory_preset'],
-	by: ChangeAuthor,
-) {
-	if (!is_preset_role(role)) return undefined;
-
-	if (snapshot.customised && snapshot.model_id) {
-		await run_model_connection(db, tenant_id, snapshot.model_id);
-		await upsert_factory_preset(
-			db,
-			tenant_id,
-			role,
-			{
-				...snapshot,
-				model_id: snapshot.model_id,
-				allowed_tools: snapshot.allowed_tools ?? [],
-			},
-			by,
-		);
-	} else {
-		await delete_factory_preset(db, tenant_id, role, by);
-	}
-
-	return { name: snapshot.name };
 }
 
 /**
@@ -279,15 +239,6 @@ export async function restore_version(
 	// A starter's models and tools are resolved when a factory is made from it.
 	if (is_version(version, 'factory_starter'))
 		return restore_starter(
-			db,
-			tenant_id,
-			entity.id,
-			version.snapshot,
-			by,
-		);
-
-	if (is_version(version, 'factory_preset'))
-		return restore_preset(
 			db,
 			tenant_id,
 			entity.id,

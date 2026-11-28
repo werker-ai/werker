@@ -133,8 +133,8 @@ export async function record_factory_versions(
 
 /**
  * Before a change: when a definition has no version yet (it was saved
- * before versions were kept, or by SQL that does not record them, or
- * it is a role preset the tenant has not edited), saves it as it is
+ * before versions were kept, or by SQL that does not record them),
+ * saves it as it is
  * as version 1, so the change can be compared with it and undone.
  */
 export async function record_baseline(

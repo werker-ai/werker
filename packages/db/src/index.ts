@@ -97,13 +97,8 @@ export {
 } from './planning-model.ts';
 
 export {
-	delete_factory_preset,
-	list_factory_presets,
-	upsert_factory_preset,
-} from './factory-presets.ts';
-
-export {
 	delete_factory_starter,
+	get_default_starter,
 	get_factory_starter,
 	insert_factory_starter,
 	list_factory_starters,
@@ -346,7 +341,6 @@ export {
 	queue_change,
 	record_change_error,
 	starters_channel,
-	take_preset_proposal,
 	type ChangeInput,
 	type ChangeRow,
 } from './starters/changes.ts';

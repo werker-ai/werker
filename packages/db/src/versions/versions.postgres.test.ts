@@ -21,10 +21,6 @@ import {
 	update_factory_member,
 	update_factory_settings,
 } from '../factories.ts';
-import {
-	delete_factory_preset,
-	upsert_factory_preset,
-} from '../factory-presets.ts';
 import { save_generated_workflow } from '../generated-workflow.ts';
 import { update_factory_teams } from '../teams/edit.ts';
 import { insert_workflow, replace_workflow } from '../workflows.ts';
@@ -119,7 +115,7 @@ const ada: ChangeAuthor = {
 };
 
 integration(
-	'agents, workflows and presets get a version with each change, per tenant and append-only',
+	'agents and workflows get a version with each change, per tenant and append-only',
 	() =>
 		with_database(async ({ db, owner, tenant, other, versions }) => {
 			const agent = await insert_agent(
@@ -236,45 +232,6 @@ integration(
 				{ version: 1, snapshot: { name: 'Report', steps: [] } },
 			]);
 			expect(saved.agent_names).toEqual({ [agent.id]: 'Analyst' });
-
-			// A preset's first edit keeps the built-in as version 1.
-			const preset = { type: 'factory_preset', id: 'lead' } as const;
-
-			await upsert_factory_preset(
-				db,
-				tenant,
-				'lead',
-				{
-					name: 'Captain',
-					instructions: 'Lead.',
-					responsibilities: 'Lead.',
-					model_id: 'a/one',
-					allowed_tools: ['shell'],
-				},
-				ada,
-			);
-			await delete_factory_preset(db, tenant, 'lead', ada);
-
-			expect(await versions(preset)).toMatchObject([
-				{
-					version: 1,
-					source: 'system',
-					snapshot: { customised: false, name: 'Factory lead' },
-				},
-				{
-					version: 2,
-					source: 'user',
-					snapshot: {
-						customised: true,
-						name: 'Captain',
-						allowed_tools: ['shell'],
-					},
-				},
-				{
-					version: 3,
-					snapshot: { customised: false, model_id: null },
-				},
-			]);
 
 			// An agent saved without a version gets one before its first change.
 			const { rows } = await owner.query<{ id: string }>(

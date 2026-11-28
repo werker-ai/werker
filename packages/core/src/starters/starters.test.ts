@@ -71,6 +71,7 @@ const starter: FactoryStarter = {
 	turn_limit: null,
 	listen: true,
 	updated_at: '2026-11-27 10:00:00+00',
+	is_default: false,
 };
 
 const model = (model_id: string, allowed = true): TenantModel => ({
@@ -232,7 +233,7 @@ test('a proposal is shown against the starter now', async () => {
 		},
 	});
 
-	const state = await read_change(db, 't', target, tenant_models());
+	const state = await read_change(db, 't', target);
 
 	expect(state.events).toEqual([]);
 	expect(state.change?.changes).toMatchObject([
@@ -267,17 +268,12 @@ test('a change being worked on carries what its run has said', async () => {
 		},
 	});
 
-	const state = await read_change(db, 't', target, tenant_models());
+	const state = await read_change(db, 't', target);
 
 	expect(state.events).toEqual([said]);
 	expect(state.change?.changes).toEqual([]);
 	expect(
-		await read_change(
-			db,
-			't',
-			{ kind: 'starter', id: 'bad' },
-			tenant_models(),
-		),
+		await read_change(db, 't', { kind: 'starter', id: 'bad' }),
 	).toEqual({
 		change: null,
 		events: [],
@@ -294,13 +290,11 @@ test('a proposal that is not a team is not applied', async () => {
 		},
 	});
 
-	await expect(
-		apply_change(db, 't', id(2), tenant_models()),
-	).rejects.toThrow('one lead and at least one member');
+	await expect(apply_change(db, 't', id(2))).rejects.toThrow(
+		'one lead and at least one member',
+	);
 	expect(db_api.apply_starter_proposal).not.toHaveBeenCalled();
-	expect(
-		await apply_change(db, 't', 'bad', tenant_models()),
-	).toBeUndefined();
+	expect(await apply_change(db, 't', 'bad')).toBeUndefined();
 });
 
 const factory = (

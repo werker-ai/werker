@@ -11,7 +11,7 @@ import type { WorkflowResult, WorkflowTaskInput } from './types.ts';
 
 /**
  * Where the workflow task is: generating its steps, at one of them, or
- * proposing a change by asking (to a starter, the presets or a
+ * proposing a change by asking (to a starter or a
  * factory's team).
  */
 export type Checkpoint =

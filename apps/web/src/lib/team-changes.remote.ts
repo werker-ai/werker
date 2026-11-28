@@ -1,8 +1,4 @@
-import {
-	get_factories,
-	get_factory,
-	get_factory_presets,
-} from '#lib/factories.remote.js';
+import { get_factories, get_factory } from '#lib/factories.remote.js';
 import {
 	get_factory_starters,
 	get_starter_overview,
@@ -28,8 +24,8 @@ import type { ChangeTarget } from '@werkerai/domain';
 import * as v from 'valibot';
 
 /**
- * Changing a team by asking: a saved team (starter), a factory's team
- * or the role presets. A run proposes the team after the request, shown
+ * Changing a team by asking: a saved team (starter) or a factory's
+ * team. A run proposes the team after the request, shown
  * as a diff before anything is saved, then applied or discarded. Each
  * page also streams its latest change live as `change`.
  */
@@ -39,7 +35,6 @@ const id = v.pipe(v.string(), v.minLength(1));
 const target = v.variant('kind', [
 	v.object({ kind: v.literal('starter'), id }),
 	v.object({ kind: v.literal('factory'), id }),
-	v.object({ kind: v.literal('presets') }),
 ]);
 
 const models = (tenant_id: string) => () =>
@@ -79,7 +74,7 @@ function entities(
 function facts(changed: ChangeTarget, change_id: string) {
 	return {
 		target: changed.kind,
-		id: changed.kind === 'presets' ? null : changed.id,
+		id: changed.id,
 		change_id,
 	};
 }
@@ -94,12 +89,11 @@ function refresh(changed: ChangeTarget) {
 			get_starter_overviews().refresh(),
 			get_factory_starters().refresh(),
 		);
-	else if (changed.kind === 'factory')
+	else
 		reads.push(
 			get_factory(changed.id).refresh(),
 			get_factories().refresh(),
 		);
-	else reads.push(get_factory_presets().refresh());
 
 	return Promise.all(reads);
 }
@@ -112,7 +106,7 @@ function refresh(changed: ChangeTarget) {
 export const get_change = query(target, (changed) => {
 	const { tenant_id } = membership_for('view:agent');
 
-	return read_change(db, tenant_id, changed, models(tenant_id));
+	return read_change(db, tenant_id, changed);
 });
 
 /** Asks for a change to a team in words; nothing is saved yet. */
@@ -156,13 +150,7 @@ export const apply_change = command(id, async (change_id) => {
 
 	const applied = found(
 		await checked(() =>
-			core_apply_change(
-				db,
-				tenant_id,
-				change_id,
-				models(tenant_id),
-				author(),
-			),
+			core_apply_change(db, tenant_id, change_id, author()),
 		),
 	);
 

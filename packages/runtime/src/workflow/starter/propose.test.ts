@@ -137,22 +137,6 @@ test('a proposal with two leads, or no summary, is refused', async () => {
 	expect(starter.save).not.toHaveBeenCalled();
 });
 
-test('a presets change may not add a member', async () => {
-	const starter = fake_starter();
-
-	starter.context.mockResolvedValue({
-		...context,
-		target: 'presets',
-	});
-
-	const tool = propose_starter_change_tool(starter);
-
-	await expect(
-		tool.execute(args(added), api, BACKGROUND_CONTEXT),
-	).rejects.toThrow('Keep exactly two members');
-	expect(starter.save).not.toHaveBeenCalled();
-});
-
 test('a run that changes no starter refuses the tool', async () => {
 	await expect(
 		propose_starter_change_tool(undefined).execute(

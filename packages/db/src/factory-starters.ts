@@ -13,7 +13,7 @@ const starter_entity = (id: string) =>
 	({ type: 'factory_starter', id }) as const;
 
 const columns = `id, name, description, teams, members, conversation_prompt,
-	turn_limit, listen, updated_at::text`;
+	turn_limit, listen, is_default, updated_at::text`;
 
 /** A tenant's starters, by name. */
 export function list_factory_starters(
@@ -40,6 +40,27 @@ export function get_factory_starter(
 			`SELECT ${columns} FROM factory_starters WHERE id = $1`,
 			[starter_id],
 		);
+
+		return rows[0];
+	});
+}
+
+/**
+ * The tenant's default saved team: what a new factory starts with when
+ * none is picked, and what a member added on the board starts as.
+ * Every tenant has one, made with it (001_schema.sql
+ * `create_default_starter`).
+ */
+export function get_default_starter(
+	db: Db,
+	tenant_id: string,
+): Promise<FactoryStarter> {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<FactoryStarter>(
+			`SELECT ${columns} FROM factory_starters WHERE is_default`,
+		);
+
+		if (!rows[0]) throw new Error('The tenant has no default team.');
 
 		return rows[0];
 	});
@@ -182,6 +203,7 @@ export function rename_factory_starter(
 /**
  * Deletes a starter and returns its name, or nothing when there was
  * none. Factories created from it keep their teams and lose the link.
+ * The default team is refused: a tenant always has one.
  */
 export function delete_factory_starter(
 	db: Db,
@@ -190,9 +212,21 @@ export function delete_factory_starter(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<{ name: string }>(
-			'DELETE FROM factory_starters WHERE tenant_id = $1 AND id = $2 RETURNING name',
+			'DELETE FROM factory_starters WHERE tenant_id = $1 AND id = $2 AND NOT is_default RETURNING name',
 			[tenant_id, starter_id],
 		);
+
+		if (!rows[0]) {
+			const kept = await client.query(
+				'SELECT 1 FROM factory_starters WHERE id = $1 AND is_default',
+				[starter_id],
+			);
+
+			if (kept.rowCount)
+				throw new TypeError(
+					'The default team cannot be deleted: new factories and members start from it.',
+				);
+		}
 
 		return rows[0]?.name;
 	});

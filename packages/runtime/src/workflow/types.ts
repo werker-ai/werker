@@ -58,7 +58,7 @@ export type WorkflowTaskInput = {
 	};
 	segment?: number;
 	/**
-	 * Propose a change to a starter, the presets or a factory's team
+	 * Propose a change to a starter or a factory's team
 	 * from a request, instead of steps.
 	 */
 	starter?: boolean;
@@ -271,11 +271,10 @@ export type Room = {
  */
 export type StarterChangeContext = {
 	/**
-	 * A starter; the tenant's two role presets as a team of two, where
-	 * only names, instructions and responsibilities change; or a
-	 * factory's team, whose members may each have a sandbox image.
+	 * A starter, or a factory's team, whose members may each have a
+	 * sandbox image.
 	 */
-	target: 'starter' | 'presets' | 'factory';
+	target: 'starter' | 'factory';
 	/** The starter's or the factory's name. */
 	starter_name: string;
 	/** The starter's description, or the factory's brief. */
@@ -290,7 +289,7 @@ export type StarterChangeContext = {
 	offered_tools: readonly string[];
 	/**
 	 * The images a factory member's sandbox can start from; empty for a
-	 * starter or the presets, or when the instance has no sandboxes.
+	 * starter, or when the instance has no sandboxes.
 	 */
 	images?: readonly OfferedImage[];
 	/** A new factory's team fitted to its brief: nothing to compare against. */

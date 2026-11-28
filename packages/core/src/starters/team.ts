@@ -1,7 +1,7 @@
 import {
+	get_default_starter,
 	get_factory_starter,
 	insert_factory_starter,
-	list_factory_presets,
 	update_factory_starter_content,
 	type Db,
 } from '@werkerai/db';
@@ -13,26 +13,24 @@ import type {
 } from '@werkerai/domain';
 import {
 	factory_text_limits,
-	presets_content,
 	starter_proposal_problems,
 } from '@werkerai/rules';
 import { starter_offer, with_reason } from '../factory-starters.ts';
 import { is_id } from '../ids.ts';
 
 /**
- * Building a team by hand: a new starter from the role presets, and
+ * Building a team by hand: a new starter from the default team, and
  * changes to who is in a starter's team (docs/ui.md "Starters").
  */
 
 /**
- * A new starter from scratch: a lead and one specialist, each as the
- * tenant's role preset has them now. Recorded as its version 1.
+ * A new starter from scratch: a copy of the tenant's default team as it
+ * is now. Recorded as its version 1.
  */
 export async function create_starter(
 	db: Db,
 	tenant_id: string,
 	input: { name: string; description: string },
-	get_models: () => Promise<TenantModels>,
 	by?: ChangeAuthor,
 ) {
 	const name = input.name.trim();
@@ -45,10 +43,8 @@ export async function create_starter(
 	)
 		throw new TypeError('The name or description is too long.');
 
-	const [presets, offer] = await Promise.all([
-		list_factory_presets(db, tenant_id),
-		starter_offer(db, tenant_id, get_models),
-	]);
+	const { teams, members, conversation_prompt, turn_limit, listen } =
+		await get_default_starter(db, tenant_id);
 
 	const id = await insert_factory_starter(
 		db,
@@ -56,9 +52,15 @@ export async function create_starter(
 		{
 			name,
 			description: input.description.trim(),
-			content: presets_content(presets, offer),
+			content: {
+				teams,
+				members,
+				conversation_prompt,
+				turn_limit,
+				listen,
+			},
 		},
-		with_reason(by, 'Created from the role presets'),
+		with_reason(by, 'Created from the default team'),
 	);
 
 	return { id, name };

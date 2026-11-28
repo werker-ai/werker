@@ -1,4 +1,4 @@
-<!-- Changing a team by asking (a saved team, a factory's team or the role presets): the request box, then what the model is doing, its proposal as a diff to apply or discard, or why it failed. -->
+<!-- Changing a team by asking (a saved team or a factory's team): the request box, then what the model is doing, its proposal as a diff to apply or discard, or why it failed. -->
 <script lang="ts">
 	import { creation_view } from '#lib/creation.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
@@ -39,7 +39,7 @@
 		editable: boolean;
 		/** What the change is to. */
 		target: ChangeTarget;
-		/** Wording for something other than a starter, such as the presets. */
+		/** Wording for something other than a starter, such as a factory's team. */
 		words?: Partial<
 			Record<
 				| 'ask'

@@ -1,18 +1,13 @@
 import {
+	get_default_starter,
 	get_factory_starter,
 	get_run_factory,
 	insert_factory,
-	list_factory_presets,
 	run_factory_id,
 	type InstanceSettings,
 	type RunForExecution,
 } from '@werkerai/db';
-import type {
-	AuditEventInput,
-	FactoryInput,
-	FactoryMemberInput,
-	FactoryPreset,
-} from '@werkerai/domain';
+import type { AuditEventInput, FactoryInput } from '@werkerai/domain';
 import {
 	member_tools_offered,
 	resolve_starter_members,
@@ -23,33 +18,6 @@ import { audit, run_entity } from './audit.ts';
 import { planner_ref, type Planner } from './planner.ts';
 import type { RunScope } from './scope.ts';
 import { queue_team_fit } from './team-fit.ts';
-
-/**
- * A new factory's starting team, as New factory makes it: the lead
- * preset and one specialist preset, on the model the work was
- * described with. A specialist without tools of its own in its preset
- * starts with every tool the tenant offers; a lead with none.
- */
-export function starting_team(
-	presets: readonly FactoryPreset[],
-	model_id: string,
-	offered: readonly string[],
-): FactoryMemberInput[] {
-	return (['lead', 'member'] as const).map((role) => {
-		const preset = presets.find((item) => item.role === role);
-
-		const tools =
-			preset?.allowed_tools ?? (role === 'member' ? offered : []);
-
-		return {
-			agent_id: role === 'lead' ? 'preset:lead' : 'preset:member',
-			role,
-			responsibilities: preset?.responsibilities ?? '',
-			model_id,
-			allowed_tools: offered.filter((tool) => tools.includes(tool)),
-		};
-	});
-}
 
 /** A model and the connection a run reaches it through. */
 type ModelOf = Pick<RunForExecution, 'connection_id' | 'model_id'>;
@@ -95,11 +63,12 @@ type CreatingRun = Pick<
 >;
 
 /**
- * The team a described factory starts with. A starter picked on /new
- * gives its members, checked against what the tenant offers now (a
- * model it no longer offers becomes the run's), and its room
- * settings. Without one, or when it was deleted since, the starting
- * team, which a change by asking then fits to the brief.
+ * The team a described factory starts with: the starter picked on
+ * /new, else the tenant's default team (also when the picked one was
+ * deleted since), its members checked against what the tenant offers
+ * now (a model it no longer offers becomes the run's), and its room
+ * settings. Only a picked starter is linked to the factory and skips
+ * the fit; the default team's is fitted to the brief.
  */
 export async function created_team(
 	{ db, tenant_id }: Pick<RunScope, 'db' | 'tenant_id'>,
@@ -119,20 +88,14 @@ export async function created_team(
 		? await get_factory_starter(db, tenant_id, picked.id)
 		: undefined;
 
-	if (!starter)
-		return {
-			members: starting_team(
-				await list_factory_presets(db, tenant_id),
-				run.model_id,
-				offered,
-			),
-		};
+	const source =
+		starter ?? (await get_default_starter(db, tenant_id));
 
 	const models = await usable_model_ids(db, tenant_id);
 
-	return {
+	const team = {
 		members: resolve_starter_members(
-			starter.members,
+			source.members,
 			{
 				// The run's model first: the one a gone model falls back to.
 				models: [
@@ -141,17 +104,23 @@ export async function created_team(
 				],
 				tools: offered,
 			},
-			starter.teams,
+			source.teams,
 		),
-		teams: starter.teams,
+		teams: source.teams,
 		settings: {
-			conversation_prompt: starter.conversation_prompt,
-			turn_limit: starter.turn_limit,
-			listen: starter.listen,
+			conversation_prompt: source.conversation_prompt,
+			turn_limit: source.turn_limit,
+			listen: source.listen,
 		},
-		starter_id: starter.id,
-		starter: { id: starter.id, name: starter.name },
 	};
+
+	return starter
+		? {
+				...team,
+				starter_id: starter.id,
+				starter: { id: starter.id, name: starter.name },
+			}
+		: team;
 }
 
 /**

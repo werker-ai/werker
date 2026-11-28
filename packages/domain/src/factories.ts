@@ -1,24 +1,5 @@
 import type { WorkBrief } from './agents.ts';
 
-export const factory_presets = {
-	'preset:lead': {
-		role: 'lead',
-		name: 'Factory lead',
-		instructions:
-			'Coordinate the work, clarify the request and report progress and results to the user.',
-		responsibilities:
-			'Coordinate the work, delegate to specialists and report results to the user.',
-	},
-	'preset:member': {
-		role: 'member',
-		name: 'Unassigned specialist',
-		instructions:
-			'Carry out the assigned work within your responsibilities and report your results clearly.',
-		responsibilities:
-			'Carry out the work the lead delegates and report the results.',
-	},
-} as const;
-
 /**
  * How members talk in a room, unless a factory sets its own. The
  * runtime adds who the member is and who it can ask.
@@ -90,37 +71,6 @@ export type FactoryTeam = {
 	position: number;
 };
 
-/** One team of a starter. Members name it by `name`. */
-export type FactoryStarterTeam = {
-	name: string;
-	purpose: string;
-};
-
-export function factory_preset(id: string) {
-	if (id === 'preset:lead') return factory_presets['preset:lead'];
-
-	if (id === 'preset:member') return factory_presets['preset:member'];
-
-	return undefined;
-}
-
-/**
- * What a new factory member of one role starts from: the built-in
- * preset, or the tenant's edited version of it.
- */
-export type FactoryPreset = {
-	role: 'lead' | 'member';
-	name: string;
-	instructions: string;
-	responsibilities: string;
-	/** Null: the first model the tenant offers. */
-	model_id: string | null;
-	/** Null: no tools for a lead, every available tool for a specialist. */
-	allowed_tools: string[] | null;
-	/** False while the tenant still uses the built-in preset. */
-	customised: boolean;
-};
-
 export type FactoryMember = {
 	id: string;
 	agent_id: string;
@@ -178,6 +128,12 @@ export type Factory = {
 	updated_at?: string;
 };
 
+/** One team of a starter. Members name it by `name`. */
+export type FactoryStarterTeam = {
+	name: string;
+	purpose: string;
+};
+
 /** One member of a starter: everything a new member is created with. */
 export type FactoryStarterMember = {
 	role: FactoryRole;
@@ -223,6 +179,11 @@ export type FactoryStarter = FactoryStarterContent & {
 	id: string;
 	name: string;
 	description: string;
+	/**
+	 * The tenant's default team: what a new factory starts with when
+	 * none is picked, and what a new member starts as. One per tenant.
+	 */
+	is_default: boolean;
 	updated_at: string;
 };
 
@@ -241,7 +202,7 @@ export type FactoryThread = {
 
 /** One member of a new factory, with every default already resolved. */
 export type FactoryMemberInput = {
-	/** A preset ID or a saved agent to copy the member's agent from. */
+	/** A saved agent to copy the member's agent from. */
 	agent_id?: string;
 	/**
 	 * The member's agent written out in full, as a starter has it. It

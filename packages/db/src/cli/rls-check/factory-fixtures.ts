@@ -120,13 +120,6 @@ async function insert_room_rows(fx: Fixture, turn_run_id: string) {
 
 	assert.equal(ask.rowCount, 1);
 
-	const preset = await client.query(
-		"INSERT INTO factory_presets (tenant_id, role, name, instructions, responsibilities, model_id) VALUES ($1, 'lead', 'Lead', 'Test', 'Test', 'test')",
-		[a.id],
-	);
-
-	assert.equal(preset.rowCount, 1);
-
 	const override = await client.query(
 		"INSERT INTO role_permission_overrides (tenant_id, role, permission, allowed) VALUES ($1, 'viewer', 'run:agent', true)",
 		[a.id],
@@ -260,7 +253,6 @@ export async function check_factory_rows(
 		'factory_threads',
 		...append_only,
 		'factory_asks',
-		'factory_presets',
 		'role_permission_overrides',
 	])
 		await check_table_hidden(fx, table);

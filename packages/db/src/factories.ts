@@ -7,7 +7,6 @@ import type {
 	FactoryThread,
 	FactoryTurn,
 } from '@werkerai/domain';
-import { factory_preset } from '@werkerai/domain';
 import { guard_factory_member_work } from './agent-work-guard.ts';
 import type { Db, Queryable } from './client.ts';
 import { insert_teams } from './teams/insert.ts';
@@ -104,8 +103,8 @@ export function update_factory_member(
 
 /**
  * Creates one member's own agent and returns its ID: written out in
- * full (a starter's member), from the role preset, or as a copy of a
- * saved agent with its active equipment.
+ * full (a starter's member), or as a copy of a saved agent with its
+ * active equipment.
  */
 export async function insert_member_agent(
 	client: Queryable,
@@ -122,36 +121,20 @@ export async function insert_member_agent(
 		return written.rows[0]!.id;
 	}
 
-	const preset = factory_preset(member.agent_id ?? '');
-
-	if (preset && preset.role !== member.role)
-		throw new TypeError('Preset does not match member role.');
-
-	const copy = preset
-		? await client.query<{ id: string }>(
-				// The tenant's edited preset for this role, else the built-in.
-				`INSERT INTO agents (tenant_id, name, instructions, task)
-				 SELECT $1, coalesce(p.name, $2), coalesce(p.instructions, $3), ''
-				 FROM (SELECT 1) builtin
-				 LEFT JOIN factory_presets p ON p.tenant_id = $1 AND p.role = $4
-				 RETURNING id`,
-				[tenant_id, preset.name, preset.instructions, preset.role],
-			)
-		: await client.query<{ id: string }>(
-				`INSERT INTO agents (tenant_id, name, instructions, task)
-				 SELECT tenant_id, name, instructions, task FROM agents WHERE id = $1 AND tenant_id = $2 RETURNING id`,
-				[member.agent_id, tenant_id],
-			);
+	const copy = await client.query<{ id: string }>(
+		`INSERT INTO agents (tenant_id, name, instructions, task)
+		 SELECT tenant_id, name, instructions, task FROM agents WHERE id = $1 AND tenant_id = $2 RETURNING id`,
+		[member.agent_id, tenant_id],
+	);
 
 	if (!copy.rows[0]) throw new TypeError('No such agent template.');
 
-	if (!preset)
-		await client.query(
-			`INSERT INTO agent_equipment (tenant_id, agent_id, procedure)
-			 SELECT tenant_id, $2, procedure FROM agent_equipment
-			 WHERE tenant_id = $1 AND agent_id = $3 AND status = 'active'`,
-			[tenant_id, copy.rows[0].id, member.agent_id],
-		);
+	await client.query(
+		`INSERT INTO agent_equipment (tenant_id, agent_id, procedure)
+		 SELECT tenant_id, $2, procedure FROM agent_equipment
+		 WHERE tenant_id = $1 AND agent_id = $3 AND status = 'active'`,
+		[tenant_id, copy.rows[0].id, member.agent_id],
+	);
 
 	return copy.rows[0].id;
 }

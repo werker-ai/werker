@@ -266,24 +266,6 @@ export const things = {
 			],
 		},
 	},
-	factory_preset: {
-		status: 'built',
-		reason: not_designed,
-		summary: 'A tenant’s starting values for a lead or a member.',
-		created_by: ['user'],
-		tables: {
-			factory_presets: [
-				'tenant_id',
-				'role',
-				'name',
-				'instructions',
-				'responsibilities',
-				'model_id',
-				'allowed_tools',
-				'updated_at',
-			],
-		},
-	},
 	project: {
 		status: 'built',
 		reason:
@@ -355,6 +337,7 @@ export const things = {
 				'created_at',
 				'updated_at',
 				'teams',
+				'is_default',
 			],
 		},
 	},
@@ -593,7 +576,7 @@ export type ThingId = keyof typeof things;
 export const record_tables = {
 	starter_changes: {
 		reason:
-			'Each change to a starter, the role presets or a factory’s team, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded. A new factory’s team is fitted to its brief by one applied automatically.',
+			'Each change to a starter or a factory’s team, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded. A new factory’s team is fitted to its brief by one applied automatically.',
 		columns: [
 			'id',
 			'tenant_id',
@@ -666,7 +649,7 @@ export const record_tables = {
 	},
 	definition_versions: {
 		reason:
-			'A snapshot of an agent, workflow, factory, role preset or starter each time it changes, written with the change, and the run that made it when there was one.',
+			'A snapshot of an agent, workflow, factory or starter each time it changes, written with the change, and the run that made it when there was one.',
 		columns: [
 			'id',
 			'tenant_id',

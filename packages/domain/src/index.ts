@@ -51,8 +51,6 @@ export {
 	factory_max_specialists,
 	factory_max_team_members,
 	factory_max_teams,
-	factory_preset,
-	factory_presets,
 	factory_quiet_reply,
 } from './factories.ts';
 
@@ -188,7 +186,6 @@ export type {
 	FactoryInput,
 	FactoryMember,
 	FactoryMemberInput,
-	FactoryPreset,
 	FactoryRole,
 	FactoryRoomSettings,
 	FactoryStarter,
@@ -284,7 +281,6 @@ export type {
 	FactorySnapshot,
 	HistoryEntry,
 	MemberSettings,
-	PresetSnapshot,
 	SnapshotOf,
 	StarterSnapshot,
 	VersionChange,

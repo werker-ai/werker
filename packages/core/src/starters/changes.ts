@@ -7,13 +7,10 @@ import {
 	get_factory_starter,
 	get_latest_change,
 	get_planning_model,
-	list_factory_presets,
 	queue_change,
 	read_run_events,
 	run_events_channel,
 	starters_channel,
-	take_preset_proposal,
-	upsert_factory_preset,
 	type ChangeRow,
 	type Db,
 } from '@werkerai/db';
@@ -31,9 +28,6 @@ import {
 	diff_starter_content,
 	factory_content,
 	plan_factory_change,
-	preset_proposal_problems,
-	presets_content,
-	settle_preset_proposal,
 	starter_problems,
 } from '@werkerai/rules';
 import { model_connection } from '../connections.ts';
@@ -42,8 +36,8 @@ import { is_id } from '../ids.ts';
 import { wakes } from '../wakes.ts';
 
 /**
- * Changing a team by asking: a queued run proposes a starter's team, a
- * factory's team or the role presets after what the person asked for,
+ * Changing a team by asking: a queued run proposes a starter's team or
+ * a factory's team after what the person asked for,
  * the page shows it as a diff, and the person applies or discards it.
  * A new factory's team is fitted to its brief the same way, applied as
  * soon as it is proposed (docs/factory-rooms.md "Changing the team by
@@ -95,19 +89,9 @@ async function current(
 	db: Db,
 	tenant_id: string,
 	target: ChangeTarget,
-	get_models: Models,
 ): Promise<
 	{ content: FactoryStarterContent; factory?: Factory } | undefined
 > {
-	if (target.kind === 'presets') {
-		const [presets, offer] = await Promise.all([
-			list_factory_presets(db, tenant_id),
-			starter_offer(db, tenant_id, get_models),
-		]);
-
-		return { content: presets_content(presets, offer) };
-	}
-
 	if (!is_id(target.id)) return undefined;
 
 	if (target.kind === 'starter') {
@@ -130,17 +114,11 @@ function state_of(
 	row: ChangeRow,
 	content: FactoryStarterContent,
 ): StarterChange {
-	const { name: _name, base, ...change } = row;
+	const { name: _name, ...change } = row;
 	const waiting = row.status === 'proposed' && !!row.proposal;
 
 	return {
 		...change,
-		// The presets keep what they were when asked instead of a time.
-		stale:
-			row.stale ||
-			(waiting &&
-				!!base &&
-				diff_starter_content(base, content).length > 0),
 		changes:
 			waiting && row.proposal
 				? diff_starter_content(content, row.proposal.content)
@@ -181,7 +159,7 @@ export async function ask_change(
 			`The request is longer than ${starter_request_limit} characters.`,
 		);
 
-	const now = await current(db, tenant_id, target, get_models);
+	const now = await current(db, tenant_id, target);
 
 	if (!now) return undefined;
 
@@ -219,7 +197,6 @@ export async function ask_change(
 			error,
 			offered_models: offer.models,
 			offered_tools: offer.tools,
-			base: target.kind === 'presets' ? now.content : undefined,
 			auto_apply,
 		},
 		by,
@@ -257,14 +234,12 @@ export async function read_change(
 	db: Db,
 	tenant_id: string,
 	target: ChangeTarget,
-	get_models: Models,
 ): Promise<StarterChangeState> {
-	if (target.kind !== 'presets' && !is_id(target.id))
-		return { change: null, events: [] };
+	if (!is_id(target.id)) return { change: null, events: [] };
 
 	const [row, now] = await Promise.all([
 		get_latest_change(db, tenant_id, target),
-		current(db, tenant_id, target, get_models),
+		current(db, tenant_id, target),
 	]);
 
 	if (!row || !now) return { change: null, events: [] };
@@ -290,7 +265,6 @@ export async function* follow_change(
 	db: Db,
 	tenant_id: string,
 	target: ChangeTarget,
-	get_models: Models,
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
 	let last: string | undefined;
@@ -319,12 +293,7 @@ export async function* follow_change(
 	}, options);
 
 	for await (const _ of changes) {
-		const state = await read_change(
-			db,
-			tenant_id,
-			target,
-			get_models,
-		);
+		const state = await read_change(db, tenant_id, target);
 
 		run_id = state.change?.run_id ?? null;
 
@@ -334,46 +303,6 @@ export async function* follow_change(
 		last = snapshot;
 		yield state;
 	}
-}
-
-/** Writes the presets a proposal changes, each as its next version. */
-async function write_presets(
-	db: Db,
-	tenant_id: string,
-	change_id: string,
-	content: FactoryStarterContent,
-	by?: ChangeAuthor,
-) {
-	const taken = await take_preset_proposal(db, tenant_id, change_id);
-
-	if (!taken)
-		throw new TypeError('There is no proposed change to apply.');
-
-	const settled = settle_preset_proposal(
-		content,
-		taken.proposal.content,
-	);
-
-	// Presets are for the factory lead and a member; a team lead is made
-	// from the lead's preset. Models and tools stay as they are.
-	for (const [index, member] of settled.members.entries())
-		if (
-			JSON.stringify(member) !==
-			JSON.stringify(content.members[index])
-		)
-			await upsert_factory_preset(
-				db,
-				tenant_id,
-				member.role === 'member' ? 'member' : 'lead',
-				member,
-				{
-					source: by?.source ?? 'system',
-					actor_user_id: by?.actor_user_id ?? null,
-					actor_label: by?.actor_label ?? null,
-					reason: taken.request,
-					run_id: taken.run_id,
-				},
-			);
 }
 
 /**
@@ -387,15 +316,13 @@ export async function apply_change(
 	db: Db,
 	tenant_id: string,
 	change_id: string,
-	get_models: Models,
 	by?: ChangeAuthor,
 ) {
 	const row = is_id(change_id)
 		? await get_change(db, tenant_id, change_id)
 		: undefined;
 
-	const now =
-		row && (await current(db, tenant_id, row.target, get_models));
+	const now = row && (await current(db, tenant_id, row.target));
 
 	if (!row || !now) return undefined;
 
@@ -411,10 +338,7 @@ export async function apply_change(
 
 	const { content } = row.proposal;
 
-	const [problem] =
-		row.target.kind === 'presets'
-			? preset_proposal_problems(content)
-			: starter_problems(content.members, content.teams);
+	const [problem] = starter_problems(content.members, content.teams);
 
 	if (problem) throw new TypeError(problem);
 
@@ -428,7 +352,6 @@ export async function apply_change(
 			plan_factory_change(now.factory, content),
 			by,
 		);
-	else await write_presets(db, tenant_id, change_id, now.content, by);
 
 	return { target: row.target, name: row.name };
 }

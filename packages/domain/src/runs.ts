@@ -85,8 +85,8 @@ export type RunSummary = {
 	readonly is_workflow: boolean;
 	readonly is_generating: boolean;
 	/**
-	 * It proposed a change to a starter, the role presets or a
-	 * factory's team. It is not run again: its page asks again.
+	 * It proposed a change to a starter or a factory's
+	 * team. It is not run again: its page asks again.
 	 */
 	readonly is_starter_change?: boolean;
 	/** The room a factory member's turn is in; null for any other run. */

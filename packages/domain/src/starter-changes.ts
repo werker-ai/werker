@@ -46,7 +46,7 @@ export type StarterDrift = {
 	readonly changes: readonly VersionChange[];
 };
 
-/** A starter as the presets page lists it. */
+/** A starter as the teams page lists it. */
 export type StarterOverview = FactoryStarter & {
 	readonly outcomes: StarterOutcomes;
 	/** The factories made from it whose team differs; empty when none. */
@@ -80,11 +80,10 @@ export type StarterChangeStatus =
 /** What a change by asking changes. */
 export type ChangeTarget =
 	| { readonly kind: 'starter'; readonly id: string }
-	| { readonly kind: 'factory'; readonly id: string }
-	| { readonly kind: 'presets' };
+	| { readonly kind: 'factory'; readonly id: string };
 
 /**
- * A request to change a starter, the role presets or a factory's team
+ * A request to change a starter or a factory's team
  * by asking, and how it stands.
  */
 export type StarterChange = {

@@ -10,6 +10,7 @@ import {
 import { get_factory, insert_factory } from './factories.ts';
 import {
 	delete_factory_starter,
+	get_default_starter,
 	get_factory_starter,
 	insert_factory_starter,
 	list_factory_starters,
@@ -132,7 +133,9 @@ integration(
 					name: 'Briefing team',
 					description: 'Editor and writer',
 					...content,
+					is_default: false,
 				},
+				{ name: 'New members', is_default: true },
 			]);
 
 			// A second starter saved from the same factory does not move the link.
@@ -148,7 +151,9 @@ integration(
 			).toBe(starter_id);
 
 			// Another tenant neither sees nor changes it.
-			expect(await list_factory_starters(db, other)).toEqual([]);
+			expect(
+				(await list_factory_starters(db, other)).map(({ id }) => id),
+			).toEqual([(await get_default_starter(db, other)).id]);
 			expect(
 				await get_factory_starter(db, other, starter_id),
 			).toBeUndefined();
@@ -256,7 +261,104 @@ integration(
 			});
 			expect(
 				(await list_factory_starters(db, tenant)).map(({ id }) => id),
-			).toEqual([second]);
+			).toEqual([second, (await get_default_starter(db, tenant)).id]);
+		} finally {
+			await db.close();
+			await owner.end();
+			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+			await server.end();
+		}
+	},
+	30_000,
+);
+
+integration(
+	'every new tenant gets one default team, which cannot be deleted',
+	async () => {
+		const name = `default_starter_${randomUUID().replaceAll('-', '')}`;
+
+		const server = new pg.Pool({
+			connectionString: database_url(
+				local_owner_url(port),
+				'postgres',
+			),
+		});
+
+		await server.query(`CREATE DATABASE "${name}"`);
+
+		const owner = new pg.Pool({
+			connectionString: database_url(local_owner_url(port), name),
+		});
+
+		const db = create_db(database_url(local_app_url(port), name));
+
+		try {
+			await owner.query(schema);
+
+			const tenant = randomUUID();
+			await owner.query(
+				`INSERT INTO auth.organization (id, name, slug, "createdAt")
+				 VALUES ($1::uuid, 'One', $1::text, now())`,
+				[tenant],
+			);
+
+			// The tenant's creation made it: a lead and one specialist.
+			const made = await get_default_starter(db, tenant);
+
+			expect(made).toMatchObject({
+				name: 'New members',
+				is_default: true,
+				teams: [{ name: 'Team', purpose: '' }],
+				members: [
+					{ role: 'lead', name: 'Factory lead', model_id: '' },
+					{
+						role: 'member',
+						name: 'Unassigned specialist',
+						allowed_tools: ['shell', 'classify'],
+					},
+				],
+				conversation_prompt: null,
+				turn_limit: null,
+				listen: true,
+			});
+
+			// Only one default per tenant.
+			const other_team = await insert_factory_starter(db, tenant, {
+				name: 'Briefing team',
+				description: '',
+				content,
+			});
+
+			await expect(
+				owner.query(
+					'UPDATE factory_starters SET is_default = true WHERE id = $1',
+					[other_team],
+				),
+			).rejects.toThrow(/factory_starters_default/);
+
+			// It can be edited, but not deleted.
+			expect(
+				await update_factory_starter_content(db, tenant, made.id, {
+					...content,
+					members: [lead, writer],
+				}),
+			).toBe(true);
+			await expect(
+				delete_factory_starter(db, tenant, made.id),
+			).rejects.toThrow('The default team cannot be deleted');
+			expect(await get_default_starter(db, tenant)).toMatchObject({
+				id: made.id,
+				members: [{ name: 'Editor' }, { name: 'Writer' }],
+			});
+
+			// A tenant without one (its row removed by hand) is an error, not a fallback.
+			await owner.query(
+				'DELETE FROM factory_starters WHERE tenant_id = $1',
+				[tenant],
+			);
+			await expect(get_default_starter(db, tenant)).rejects.toThrow(
+				'The tenant has no default team.',
+			);
 		} finally {
 			await db.close();
 			await owner.end();

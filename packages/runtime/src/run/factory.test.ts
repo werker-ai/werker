@@ -1,5 +1,5 @@
 import * as db_api from '@werkerai/db';
-import type { FactoryPreset, FactoryStarter } from '@werkerai/domain';
+import type { FactoryStarter } from '@werkerai/domain';
 import { factory_fit_request } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { usable_model_ids } from '../factory-model.ts';
@@ -7,14 +7,13 @@ import {
 	created_team,
 	factory_created,
 	factory_creation,
-	starting_team,
 } from './factory.ts';
 import type { RunScope } from './scope.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
 	get_factory_starter: vi.fn(),
-	list_factory_presets: vi.fn(),
+	get_default_starter: vi.fn(),
 	get_run_factory: vi.fn(async () => null),
 	insert_factory: vi.fn(async () => 'factory'),
 	queue_change: vi.fn(async () => ({
@@ -35,55 +34,6 @@ const scope = {
 	tenant_id: 'tenant',
 	run_id: '00000000-0000-4000-8000-000000000001',
 } as RunScope;
-
-const preset = (
-	role: FactoryPreset['role'],
-	allowed_tools: string[] | null,
-): FactoryPreset => ({
-	role,
-	name: role,
-	instructions: 'Work.',
-	responsibilities: `${role} responsibilities`,
-	model_id: 'other/model',
-	allowed_tools,
-	customised: allowed_tools !== null,
-});
-
-test('a described team starts as the lead and one specialist on the run’s model', () => {
-	const team = starting_team(
-		[preset('lead', null), preset('member', null)],
-		'openai/luna',
-		['shell', 'classify'],
-	);
-
-	expect(team).toEqual([
-		{
-			agent_id: 'preset:lead',
-			role: 'lead',
-			responsibilities: 'lead responsibilities',
-			model_id: 'openai/luna',
-			allowed_tools: [],
-		},
-		{
-			agent_id: 'preset:member',
-			role: 'member',
-			responsibilities: 'member responsibilities',
-			model_id: 'openai/luna',
-			allowed_tools: ['shell', 'classify'],
-		},
-	]);
-});
-
-test('a preset’s own tools are kept only where the tenant offers them', () => {
-	const [lead, member] = starting_team(
-		[preset('lead', ['classify']), preset('member', ['shell'])],
-		'openai/luna',
-		['classify'],
-	);
-
-	expect(lead?.allowed_tools).toEqual(['classify']);
-	expect(member?.allowed_tools).toEqual([]);
-});
 
 const starter: FactoryStarter = {
 	id: 'starter',
@@ -113,6 +63,35 @@ const starter: FactoryStarter = {
 			team: 'Team',
 		},
 	],
+	is_default: false,
+};
+
+const default_team: FactoryStarter = {
+	...starter,
+	id: 'default',
+	name: 'New members',
+	conversation_prompt: null,
+	turn_limit: null,
+	listen: true,
+	members: [
+		{
+			role: 'lead',
+			name: 'Factory lead',
+			instructions: 'Coordinate.',
+			responsibilities: 'Leads.',
+			model_id: '',
+			allowed_tools: [],
+		},
+		{
+			role: 'member',
+			name: 'Unassigned specialist',
+			instructions: 'Carry it out.',
+			responsibilities: 'Does the work.',
+			model_id: '',
+			allowed_tools: ['shell', 'classify'],
+		},
+	],
+	is_default: true,
 };
 
 const picked = {
@@ -133,10 +112,9 @@ const picked = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	vi.mocked(db_api.list_factory_presets).mockResolvedValue([
-		preset('lead', null),
-		preset('member', null),
-	]);
+	vi.mocked(db_api.get_default_starter).mockResolvedValue(
+		default_team,
+	);
 	vi.mocked(usable_model_ids).mockResolvedValue([
 		'anthropic/sol',
 		'openai/luna',
@@ -183,7 +161,7 @@ test('a picked starter gives the team, its room settings and itself', async () =
 		starter_id: 'starter',
 		starter: { id: 'starter', name: 'Briefings' },
 	});
-	expect(db_api.list_factory_presets).not.toHaveBeenCalled();
+	expect(db_api.get_default_starter).not.toHaveBeenCalled();
 });
 
 test('a picked starter with teams gives them, and each member its team', async () => {
@@ -222,15 +200,38 @@ test('a picked starter with teams gives them, and each member its team', async (
 	]);
 });
 
-test('without a starter, or one deleted since, the starting team', async () => {
+test('without a starter, or one deleted since, the default team, unlinked', async () => {
 	vi.mocked(db_api.get_factory_starter).mockResolvedValue(undefined);
 
 	const starting = {
-		members: starting_team(
-			[preset('lead', null), preset('member', null)],
-			'openai/luna',
-			['shell'],
-		),
+		members: [
+			{
+				agent: { name: 'Factory lead', instructions: 'Coordinate.' },
+				role: 'lead',
+				team: 0,
+				responsibilities: 'Leads.',
+				// The default's members have no model: the run's is used.
+				model_id: 'openai/luna',
+				allowed_tools: [],
+			},
+			{
+				agent: {
+					name: 'Unassigned specialist',
+					instructions: 'Carry it out.',
+				},
+				role: 'member',
+				team: 0,
+				responsibilities: 'Does the work.',
+				model_id: 'openai/luna',
+				allowed_tools: ['shell'],
+			},
+		],
+		teams: [{ name: 'Team', purpose: '' }],
+		settings: {
+			conversation_prompt: null,
+			turn_limit: null,
+			listen: true,
+		},
 	};
 
 	expect(await created_team(scope, picked, ['shell'])).toEqual(
@@ -244,6 +245,7 @@ test('without a starter, or one deleted since, the starting team', async () => {
 		),
 	).toEqual(starting);
 	expect(db_api.get_factory_starter).toHaveBeenCalledOnce();
+	expect(db_api.get_default_starter).toHaveBeenCalledTimes(2);
 });
 
 test('a factory made from a starter says so in the audit log', () => {

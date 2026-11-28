@@ -1,20 +1,17 @@
 import type {
 	ChangeAuthor,
 	ChangeTarget,
-	FactoryStarterContent,
 	StarterChange,
-	StarterProposal,
 } from '@werkerai/domain';
 import type { Db, Queryable } from '../client.ts';
 import { active_statuses } from '../statuses.ts';
 
 /**
- * Changes by asking: a run proposes a starter's team, a factory's team
- * or the tenant's role presets after what the person asked for, and
- * the person applies or discards it. One `starter_changes` row each,
- * whatever it changes (`target`); applying is the target's own
- * (`apply_starter_proposal`, `apply_factory_change`,
- * `take_preset_proposal`).
+ * Changes by asking: a run proposes a starter's team or a factory's
+ * team after what the person asked for, and the person applies or
+ * discards it. One `starter_changes` row each, whatever it changes
+ * (`target`); applying is the target's own (`apply_starter_proposal`,
+ * `apply_factory_change`).
  */
 
 /** Channel notified with a tenant ID when a starter or a change to one is written. */
@@ -44,23 +41,17 @@ export const team_fit_under_way = (
 	         AND fc.applied_at IS NULL AND fc.discarded_at IS NULL
 	         AND fr.status IN ${active_statuses})`;
 
-/**
- * A change as read back, before it is compared with its target. For
- * the presets `stale` is false: the caller compares `base` with them.
- */
+/** A change as read back, before it is compared with its target. */
 export type ChangeRow = Omit<StarterChange, 'changes'> & {
-	/** The starter's or factory's name, or "Role presets". */
+	/** The starter's or factory's name. */
 	name: string;
-	/** The presets as they were when asked; null for any other. */
-	base: FactoryStarterContent | null;
 };
 
 const change_select = `SELECT c.id,
-	        CASE c.target WHEN 'presets' THEN jsonb_build_object('kind', 'presets')
-	             ELSE jsonb_build_object('kind', c.target,
-	                    'id', coalesce(c.starter_id, c.factory_id)) END AS target,
-	        coalesce(s.name, f.name, 'Role presets') AS name,
-	        c.auto_apply, c.base, c.run_id, c.request,
+	        jsonb_build_object('kind', c.target,
+	          'id', coalesce(c.starter_id, c.factory_id)) AS target,
+	        coalesce(s.name, f.name) AS name,
+	        c.auto_apply, c.run_id, c.request,
 	        CASE WHEN c.applied_at IS NOT NULL THEN 'applied'
 	             WHEN c.discarded_at IS NOT NULL THEN 'discarded'
 	             -- Applied by itself while its run ends.
@@ -96,30 +87,17 @@ function of_target(target: ChangeTarget): [string, unknown[]] {
 			return ['c.starter_id = $1', [target.id]];
 		case 'factory':
 			return ['c.factory_id = $1', [target.id]];
-		case 'presets':
-			return ["c.target = 'presets'", []];
 	}
 }
 
 /**
  * Locks the target until the transaction ends and reads its name and
- * when it last changed; undefined when there is no such target. The
- * presets are locked per tenant and keep their `base` instead.
+ * when it last changed; undefined when there is no such target.
  */
 async function lock_target(
 	client: Queryable,
-	tenant_id: string,
 	target: ChangeTarget,
-): Promise<{ name: string; updated_at: string | null } | undefined> {
-	if (target.kind === 'presets') {
-		await client.query(
-			"SELECT pg_advisory_xact_lock(hashtext('preset_changes:' || $1))",
-			[tenant_id],
-		);
-
-		return { name: 'Role presets', updated_at: null };
-	}
-
+): Promise<{ name: string; updated_at: string } | undefined> {
 	// Dispatch takes the same lock on a factory before it queues a turn.
 	const table =
 		target.kind === 'starter' ? 'factory_starters' : 'factories';
@@ -146,8 +124,6 @@ export type ChangeInput = {
 	offered_models: readonly string[];
 	/** Names of the tools the proposal may give a member. */
 	offered_tools: readonly string[];
-	/** The presets now, lead first; only for a change to them. */
-	base?: FactoryStarterContent | undefined;
 	/** Apply it as soon as it is proposed: a new factory's team fitted to its brief. */
 	auto_apply?: boolean | undefined;
 };
@@ -168,7 +144,7 @@ export function queue_change(
 	by?: ChangeAuthor,
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
-		const found = await lock_target(client, tenant_id, target);
+		const found = await lock_target(client, target);
 
 		if (!found) return undefined;
 
@@ -210,17 +186,15 @@ export function queue_change(
 
 		const change = await client.query<{ id: string }>(
 			`INSERT INTO starter_changes (tenant_id, target, starter_id, factory_id,
-			   base, auto_apply, run_id, request, base_updated_at, offered_models,
+			   auto_apply, run_id, request, base_updated_at, offered_models,
 			   offered_tools, error, requested_by_user_id, requested_by_label)
-			 VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8,
-			   coalesce($9::timestamptz, clock_timestamp()), $10, $11, $12, $13, $14)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $9, $10, $11, $12, $13)
 			 RETURNING id`,
 			[
 				tenant_id,
 				target.kind,
 				target.kind === 'starter' ? target.id : null,
 				target.kind === 'factory' ? target.id : null,
-				input.base ? JSON.stringify(input.base) : null,
 				input.auto_apply ?? false,
 				run_id,
 				input.request,
@@ -328,31 +302,4 @@ export function record_change_error(
 			[change_id, error.slice(0, 2000) || 'Unknown error'],
 		),
 	);
-}
-
-/**
- * Marks a waiting presets proposal applied, once, and returns it with
- * its run and request; the caller writes the presets. Undefined when
- * nothing was waiting (already decided, or not the tenant's).
- */
-export function take_preset_proposal(
-	db: Db,
-	tenant_id: string,
-	change_id: string,
-) {
-	return db.with_tenant(tenant_id, async (client) => {
-		const { rows } = await client.query<{
-			proposal: StarterProposal;
-			run_id: string | null;
-			request: string;
-		}>(
-			`UPDATE starter_changes SET applied_at = clock_timestamp()
-			 WHERE id = $1 AND target = 'presets' AND proposal IS NOT NULL
-			 AND applied_at IS NULL AND discarded_at IS NULL
-			 RETURNING proposal, run_id, request`,
-			[change_id],
-		);
-
-		return rows[0];
-	});
 }

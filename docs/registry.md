@@ -57,9 +57,6 @@ says why.
 - thing `factory_team`: A team inside a factory: a name, one line of
   purpose, a lead and its members. Why: Creating a factory from a
   description is not designed (docs/ui.md).
-- thing `factory_preset`: A tenant’s starting values for a lead or a
-  member. Why: Creating a factory from a description is not designed
-  (docs/ui.md).
 - thing `project`: The folder of files a workflow, agent or factory
   keeps between runs, with a version for each save. Why: Every run
   with a sandbox works in its project; the generator has nothing to
@@ -173,10 +170,10 @@ what the connection can do.
 
 ## Tables that are records, not things
 
-- `starter_changes`: Each change to a starter, the role presets or a
-  factory’s team, asked for in words: the run that proposed it, the
-  proposal and whether it was applied or discarded. A new factory’s
-  team is fitted to its brief by one applied automatically.
+- `starter_changes`: Each change to a starter or a factory’s team,
+  asked for in words: the run that proposed it, the proposal and
+  whether it was applied or discarded. A new factory’s team is fitted
+  to its brief by one applied automatically.
 - `audit_events`: What people, the system and agents did, written as
   it happens.
 - `page_views`: Visitor analytics: one row per page view, written by
@@ -184,9 +181,9 @@ what the connection can do.
 - `page_view_salt`: Today's random salt for visitor hashes, replaced
   each UTC day.
 - `audit_event_entities`: The things each audit event touched.
-- `definition_versions`: A snapshot of an agent, workflow, factory,
-  role preset or starter each time it changes, written with the
-  change, and the run that made it when there was one.
+- `definition_versions`: A snapshot of an agent, workflow, factory or
+  starter each time it changes, written with the change, and the run
+  that made it when there was one.
 - `run_events`: What a run did, written by the worker.
 - `run_usage`: Tokens and cost of a run, written by the worker.
 - `run_spans`: Each model turn and tool call of a run, written by the

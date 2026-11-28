@@ -2389,3 +2389,89 @@ ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_message_id_fkey DEFERRA
 ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_tenant_id_factory_id_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
 ALTER TABLE factory_asks ALTER CONSTRAINT factory_asks_message_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
 -- End of a factory's team changed by asking.
+
+-- Role presets become the tenant's default saved team: what a new
+-- factory starts with when no saved team is picked, and what a member
+-- added on the board starts as. It is an ordinary saved team, marked
+-- `is_default`; every tenant has exactly one, made with the tenant.
+ALTER TABLE factory_starters ADD COLUMN is_default boolean NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX factory_starters_default ON factory_starters (tenant_id) WHERE is_default;
+
+-- The built-in lead and specialist a tenant's default team starts as.
+CREATE FUNCTION default_starter_member(member_role text) RETURNS jsonb
+LANGUAGE sql IMMUTABLE AS $$
+	SELECT CASE member_role
+		WHEN 'lead' THEN jsonb_build_object(
+			'role', 'lead', 'name', 'Factory lead',
+			'instructions', 'Coordinate the work, clarify the request and report progress and results to the user.',
+			'responsibilities', 'Coordinate the work, delegate to specialists and report results to the user.',
+			'model_id', '', 'allowed_tools', '[]'::jsonb)
+		ELSE jsonb_build_object(
+			'role', 'member', 'name', 'Unassigned specialist',
+			'instructions', 'Carry out the assigned work within your responsibilities and report your results clearly.',
+			'responsibilities', 'Carry out the work the lead delegates and report the results.',
+			'model_id', '', 'allowed_tools', '["shell", "classify"]'::jsonb)
+	END
+$$;
+
+-- Every tenant gets its default team as it is made, however it is
+-- made (sign-up, admin, tests and fixtures). Owned by the table owner,
+-- so it writes past the tenant's row-level security.
+CREATE FUNCTION create_default_starter() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	INSERT INTO factory_starters (tenant_id, name, description, members, is_default)
+	VALUES (NEW.id, 'New members',
+	        'Who a new factory starts with, and what a member added to a team starts as.',
+	        jsonb_build_array(default_starter_member('lead'), default_starter_member('member')),
+	        true)
+	ON CONFLICT (tenant_id) WHERE is_default DO NOTHING;
+	RETURN NULL;
+END
+$$;
+
+CREATE TRIGGER organization_default_starter AFTER INSERT ON auth.organization
+	FOR EACH ROW EXECUTE FUNCTION create_default_starter();
+
+-- Tenants made before this get theirs from their presets, where they
+-- edited them, and the built-ins otherwise.
+INSERT INTO factory_starters (tenant_id, name, description, members, is_default)
+SELECT o.id, 'New members',
+       'Who a new factory starts with, and what a member added to a team starts as.',
+       jsonb_build_array(
+         coalesce((SELECT jsonb_build_object('role', 'lead', 'name', p.name,
+                     'instructions', p.instructions, 'responsibilities', p.responsibilities,
+                     'model_id', p.model_id, 'allowed_tools', to_jsonb(p.allowed_tools))
+                   FROM factory_presets p WHERE p.tenant_id = o.id AND p.role = 'lead'),
+                  default_starter_member('lead')),
+         coalesce((SELECT jsonb_build_object('role', 'member', 'name', p.name,
+                     'instructions', p.instructions, 'responsibilities', p.responsibilities,
+                     'model_id', p.model_id, 'allowed_tools', to_jsonb(p.allowed_tools))
+                   FROM factory_presets p WHERE p.tenant_id = o.id AND p.role = 'member'),
+                  default_starter_member('member'))),
+       true
+FROM auth.organization o
+WHERE NOT EXISTS (SELECT 1 FROM factory_starters s WHERE s.tenant_id = o.id AND s.is_default);
+
+-- The presets' own changes by asking and versions go: the default team
+-- is changed and versioned as a saved team, from version 1.
+DELETE FROM starter_changes WHERE target = 'presets';
+ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target;
+ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target_check;
+DROP INDEX starter_changes_presets;
+ALTER TABLE starter_changes DROP COLUMN base;
+ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target_check
+  CHECK (target IN ('starter', 'factory'));
+ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
+  CHECK (num_nonnulls(starter_id, factory_id) = 1
+     AND (target = 'starter') = (starter_id IS NOT NULL)
+     AND (target = 'factory') = (factory_id IS NOT NULL)
+     AND (NOT auto_apply OR target = 'factory'));
+
+DELETE FROM definition_versions WHERE entity_type = 'factory_preset';
+ALTER TABLE definition_versions DROP CONSTRAINT definition_versions_entity_type_check;
+ALTER TABLE definition_versions ADD CONSTRAINT definition_versions_entity_type_check
+  CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_starter'));
+
+DROP TABLE factory_presets;
+-- End of role presets as the default saved team.

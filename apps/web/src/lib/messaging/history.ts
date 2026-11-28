@@ -8,8 +8,6 @@ export const history_copy = {
 			'Each saved change to this workflow and its steps, newest first. Restoring a version saves it as a new one.',
 		factory:
 			'Each saved change to this factory, its room settings and its members, newest first. Restoring a version saves it as a new one.',
-		factory_preset:
-			'Each saved change to this preset, newest first. Restoring a version saves it as a new one.',
 		factory_starter:
 			'Each saved change to this starter, its room settings and its members, newest first. Restoring a version saves it as a new one.',
 	},

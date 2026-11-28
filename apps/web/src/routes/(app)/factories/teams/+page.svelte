@@ -3,7 +3,6 @@
 	import StarterCandidate from '#lib/components/starter/candidate.svelte';
 	import StarterCard from '#lib/components/starter/card.svelte';
 	import NewTeam from '#lib/components/starter/new-team.svelte';
-	import Presets from '#lib/components/starter/presets.svelte';
 	import {
 		get_starter_candidates,
 		get_starter_overviews,
@@ -27,8 +26,10 @@
 	// visit, so the cards do not vanish under the person.
 	let saved_here = $state(false);
 
+	// Offered while the tenant has no saved team besides its default.
 	const offering = $derived(
-		(starters.length === 0 || saved_here) && candidates.length > 0,
+		(starters.every((starter) => starter.is_default) || saved_here) &&
+			candidates.length > 0,
 	);
 
 	async function save(factory_id: string) {
@@ -96,6 +97,4 @@
 			</ul>
 		</section>
 	{/if}
-
-	<Presets editable={page.data.edit_permissions.agent} />
 </div>

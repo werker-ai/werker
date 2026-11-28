@@ -37,7 +37,7 @@
 		tools: readonly string[];
 		/** The conversation prompt a member of this team is given. */
 		prompt: string;
-		/** What an added lead and member start as: the role presets. */
+		/** What an added lead and member start as: the default team's lead and first specialist. */
 		presets: BoardPresets;
 		editable: boolean;
 		/** Saves one member's fields. */

@@ -6,12 +6,12 @@
 		delete_factory,
 		get_builtin_room_settings,
 		get_factory,
-		get_factory_presets,
 		rename_factory,
 		set_factory_settings,
 		update_factory_member,
 	} from '#lib/factories.remote.js';
 	import {
+		get_factory_starters,
 		get_starter_copy_preview,
 		save_factory_as_starter,
 		update_factory_starter,
@@ -21,9 +21,9 @@
 		remove_factory_member,
 	} from '#lib/factory-teams.remote.js';
 	import {
+		board_presets,
 		factory_board,
 		factory_plan,
-		preset_fields,
 	} from '#lib/factory/board/convert.js';
 	import { team_fitting } from '#lib/factory/fit.js';
 	import {
@@ -58,7 +58,7 @@
 		models,
 		builtin,
 		history,
-		presets,
+		starters,
 		capabilities,
 	] = $derived(
 		await Promise.all([
@@ -67,7 +67,7 @@
 			get_run_models(),
 			get_builtin_room_settings(),
 			get_history({ type: 'factory', id: factory_id }),
-			get_factory_presets(),
+			get_factory_starters(),
 			get_capabilities(),
 		]),
 	);
@@ -79,19 +79,16 @@
 	const change = $derived(activity.current.change ?? first_change);
 	const fitting = $derived(team_fitting(change));
 
-	// What a new lead and member start as: the role presets, resolved.
-	const board_presets = $derived.by(() => {
+	// What an added lead and member start as: the default team's.
+	const board_start = $derived.by(() => {
 		const model = models[0]?.id ?? '';
 
-		const preset_of = (role: 'lead' | 'member') =>
-			preset_fields(
-				presets.find((each) => each.role === role),
-				role,
-				model,
-				tools,
-			);
-
-		return { lead: preset_of('lead'), member: preset_of('member') };
+		return board_presets(
+			starters.find((each) => each.is_default),
+			model,
+			models.map((each) => each.id),
+			tools,
+		);
 	});
 
 	/** Reads the factory and its log again after it may have changed. */
@@ -135,7 +132,7 @@
 		prompt: factory.conversation_prompt?.trim()
 			? factory.conversation_prompt
 			: builtin.conversation_prompt,
-		presets: board_presets,
+		presets: board_start,
 		editable: page.data.edit_permissions.agent && !fitting,
 		deletable: page.data.delete_permissions.agent,
 		starter: factory.starter,

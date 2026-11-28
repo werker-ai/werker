@@ -151,6 +151,7 @@ test('a picked starter is read again, as who is on its team', async () => {
 		name: 'Briefings (renamed)',
 		description: 'Weekly briefings.',
 		updated_at: '2026-11-01T00:00:00Z',
+		is_default: false,
 		conversation_prompt: null,
 		turn_limit: null,
 		listen: true,

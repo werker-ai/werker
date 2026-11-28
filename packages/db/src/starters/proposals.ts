@@ -13,11 +13,8 @@ import {
 
 /** What a change-by-asking run works from: its target as it is now. */
 export type StarterChangeSource = {
-	/**
-	 * A starter, the tenant's two role presets as a team of two, or a
-	 * factory's team.
-	 */
-	target: 'starter' | 'presets' | 'factory';
+	/** A starter or a factory's team. */
+	target: 'starter' | 'factory';
 	change_id: string;
 	starter_id: string;
 	/** The starter's name, or the factory's. */
@@ -57,11 +54,10 @@ export function load_starter_change(
 		>(
 			`SELECT c.target, c.id AS change_id, c.factory_id,
 			        coalesce(s.id::text, '') AS starter_id,
-			        coalesce(s.name, f.name, 'Role presets') AS starter_name,
+			        coalesce(s.name, f.name) AS starter_name,
 			        coalesce(s.description, f.description, '') AS starter_description,
 			        c.request,
-			        CASE WHEN c.target = 'presets' THEN c.base
-			             WHEN c.target = 'starter' THEN jsonb_build_object(
+			        CASE WHEN c.target = 'starter' THEN jsonb_build_object(
 			               'teams', s.teams, 'members', s.members,
 			               'conversation_prompt', s.conversation_prompt,
 			               'turn_limit', s.turn_limit, 'listen', s.listen)

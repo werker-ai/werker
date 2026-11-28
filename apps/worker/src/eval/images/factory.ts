@@ -80,12 +80,10 @@ async function set_up_factory(
 		return { factory_id, error: 'the fit could not be queued' };
 
 	while (Date.now() < deadline) {
-		const { change } = await read_change(
-			db,
-			tenant_id,
-			{ kind: 'factory', id: factory_id },
-			() => list_tenant_models(db, tenant_id),
-		);
+		const { change } = await read_change(db, tenant_id, {
+			kind: 'factory',
+			id: factory_id,
+		});
 
 		if (change?.status === 'applied')
 			return { factory_id, error: null };

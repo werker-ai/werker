@@ -33,6 +33,20 @@ export type FactoryEvalOutcome = {
 	phases: FactoryEvalEvidence[];
 };
 
+/** The eval factory's agents, written out as a starter's are. */
+const eval_agents = {
+	lead: {
+		name: 'Factory lead',
+		instructions:
+			'Coordinate the work, clarify the request and report progress and results to the user.',
+	},
+	member: {
+		name: 'Unassigned specialist',
+		instructions:
+			'Carry out the assigned work within your responsibilities and report your results clearly.',
+	},
+};
+
 /** Factory coverage for eval:generation, through the same public API as the web app. */
 export async function run_factory_evals(
 	db: Database,
@@ -66,7 +80,7 @@ export async function run_factory_evals(
 					'Synthetic factory runtime evaluation; retained for inspection.',
 				members: [
 					{
-						agent_id: 'preset:lead',
+						agent: eval_agents.lead,
 						role: 'lead',
 						model_id,
 						allowed_tools: [],
@@ -74,7 +88,7 @@ export async function run_factory_evals(
 							'Ask the specialists for requested work with ask_members, then finish your turn so they can reply. Do not solve their tasks or ask the user on their behalf. When their replies come back, finish with exactly the requested result line, without commentary or markdown, and do not ask again.',
 					},
 					...(test.specialists ?? ['']).map((extra) => ({
-						agent_id: 'preset:member',
+						agent: eval_agents.member,
 						role: 'member' as const,
 						model_id,
 						allowed_tools: [],

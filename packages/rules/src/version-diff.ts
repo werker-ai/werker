@@ -2,7 +2,6 @@ import type {
 	AgentSnapshot,
 	DefinitionSnapshot,
 	FactorySnapshot,
-	PresetSnapshot,
 	StarterSnapshot,
 	VersionChange,
 	WorkflowSnapshot,
@@ -175,15 +174,6 @@ function factory_changes(
 	];
 }
 
-const preset_changes = (
-	before: PresetSnapshot,
-	after: PresetSnapshot,
-) =>
-	field_changes(null, before, after, {
-		values: ['customised', 'name', 'model_id', 'allowed_tools'],
-		texts: ['instructions', 'responsibilities'],
-	});
-
 /** A factory's snapshot: its members are agents. A starter's are not. */
 const is_factory = (
 	snapshot: FactorySnapshot | StarterSnapshot,
@@ -212,9 +202,6 @@ export function diff_versions(
 		return is_factory(before) && is_factory(after)
 			? factory_changes(before, after)
 			: starter_snapshot_changes(before, after);
-
-	if ('customised' in before && 'customised' in after)
-		return preset_changes(before, after);
 
 	return [];
 }

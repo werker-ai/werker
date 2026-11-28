@@ -12,14 +12,12 @@ import { list_history, restore_version } from './versions.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
 	...(await original<typeof import('@werkerai/db')>()),
-	delete_factory_preset: vi.fn(),
 	get_definition_version: vi.fn(),
 	list_definition_versions: vi.fn(),
 	list_members_to_restore: vi.fn(),
 	replace_workflow: vi.fn(),
 	restore_agent: vi.fn(),
 	restore_factory: vi.fn(),
-	upsert_factory_preset: vi.fn(),
 }));
 
 vi.mock('./connections.ts', () => ({
@@ -107,7 +105,7 @@ test('an unknown kind or a malformed ID has no history and restores nothing', as
 		await restore_version(
 			db,
 			tenant_id,
-			{ type: 'factory_preset', id: 'owner', version: 1 },
+			{ type: 'factory_starter', id: 'owner', version: 1 },
 			ada,
 		),
 	).toBeUndefined();
@@ -216,33 +214,4 @@ test('a workflow whose step lost its agent is not restored', async () => {
 			ada,
 		),
 	).rejects.toThrow('Step 1 uses an agent that no longer exists.');
-});
-
-test('a preset goes back to the built-in by removing the tenant’s version', async () => {
-	stored(
-		version('factory_preset', 1, {
-			customised: false,
-			name: 'Factory lead',
-			instructions: 'Lead.',
-			responsibilities: 'Lead.',
-			model_id: null,
-			allowed_tools: null,
-		}),
-	);
-
-	expect(
-		await restore_version(
-			db,
-			tenant_id,
-			{ type: 'factory_preset', id: 'lead', version: 1 },
-			ada,
-		),
-	).toEqual({ name: 'Factory lead' });
-	expect(db_api.delete_factory_preset).toHaveBeenCalledWith(
-		db,
-		tenant_id,
-		'lead',
-		{ ...ada, reason: 'Restored version 1' },
-	);
-	expect(db_api.upsert_factory_preset).not.toHaveBeenCalled();
 });

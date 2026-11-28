@@ -12,7 +12,6 @@ import type {
 import {
 	factory_content,
 	settle_factory_proposal,
-	settle_preset_proposal,
 	settle_starter_proposal,
 	work_brief_text,
 	type OfferedImage,
@@ -35,8 +34,6 @@ function facts(source: StarterChangeSource): Record<string, string> {
 
 /** What is being changed, in words. */
 function named(source: StarterChangeSource) {
-	if (source.target === 'presets') return 'the role presets';
-
 	return source.target === 'factory'
 		? `the team of ${source.starter_name}`
 		: `the starter ${source.starter_name}`;
@@ -138,12 +135,6 @@ function settled_of(
 		models: source.offered_models,
 		tools: source.offered_tools,
 	};
-
-	if (source.target === 'presets')
-		return {
-			content: settle_preset_proposal(content, proposal.content),
-			summary: proposal.summary,
-		};
 
 	return {
 		content:

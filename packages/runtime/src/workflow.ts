@@ -47,7 +47,7 @@ export const workflow_task_kind = 'werker.workflow';
  * the steps from a description; each step is then an agent in a child
  * conversation the task owns. The checkpoint holds the steps, the step
  * index and the outputs so far, so a restart resumes where it was. A
- * run that changes a starter, the role presets or a factory's team by
+ * run that changes a starter or a factory's team by
  * asking has one phase instead, which proposes the change.
  */
 export function workflow_extension(

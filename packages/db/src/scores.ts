@@ -39,8 +39,7 @@ const in_scope = `(
 /**
  * Whether run `r` can be scored: finished as done or failed, not a
  * factory member's turn that only read a message it was not sent, and
- * not a run that proposed a change to a starter, the presets or a
- * factory's team.
+ * not a run that proposed a change to a starter or a factory's team.
  */
 const scorable = `(
 	r.status IN ('done', 'failed')

@@ -135,11 +135,11 @@ Use a model available to the tenant. A worker and the current database
 schema must be running. These cases need no sandbox or classifier; a
 factory-only selection skips judge controls.
 
-Each case creates a fresh factory from the lead/member presets. Exact
-result checks also require evidence of the actual delegated run and
-follow-up: a lead printing the right answer cannot pass. The Q&A
-answers and codename are unique to each invocation and recorded in the
-report.
+Each case creates a fresh factory with a written-out lead and
+specialists. Exact result checks also require evidence of the actual
+delegated run and follow-up: a lead printing the right answer cannot
+pass. The Q&A answers and codename are unique to each invocation and
+recorded in the report.
 
 `--timeout-min` is a per-factory-case deadline across its phases.
 Unexpected questions, missing inbox entries, rejected answers, failed

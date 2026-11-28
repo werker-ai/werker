@@ -13,12 +13,9 @@ import {
 	create_factory_thread as core_create_factory_thread,
 	delete_factory as core_delete_factory,
 	get_factory as core_get_factory,
-	get_factory_presets as core_get_factory_presets,
 	get_factory_thread as core_get_factory_thread,
 	list_factories as core_list_factories,
 	rename_factory as core_rename_factory,
-	reset_factory_preset as core_reset_factory_preset,
-	save_factory_preset as core_save_factory_preset,
 	send_factory_message as core_send_factory_message,
 	set_factory_settings as core_set_factory_settings,
 	stop_factory_room as core_stop_factory_room,
@@ -34,7 +31,6 @@ import * as v from 'valibot';
 const id = v.pipe(v.string(), v.minLength(1));
 const thread_key = v.object({ factory_id: id, thread_id: id });
 const tools = v.array(v.picklist(['shell', 'classify']));
-const role = v.picklist(['lead', 'member']);
 
 /**
  * The tenant's factories as the index first shows them. It follows
@@ -72,65 +68,6 @@ export const get_factory_thread = query(
 		);
 	},
 );
-
-/** The role presets new factory members start from. */
-export const get_factory_presets = query(() => {
-	const membership = membership_for('view:agent');
-
-	return core_get_factory_presets(db, membership.tenant_id);
-});
-
-export const save_factory_preset = command(
-	v.object({
-		role,
-		name: id,
-		instructions: id,
-		responsibilities: id,
-		model_id: id,
-		allowed_tools: tools,
-	}),
-	async ({ role, ...input }) => {
-		const membership = membership_for('update:agent');
-		await checked(() =>
-			core_save_factory_preset(
-				db,
-				membership.tenant_id,
-				role,
-				input,
-				author(),
-			),
-		);
-		await audit(membership.tenant_id, {
-			action: 'factory.preset_saved',
-			message: `Changed the ${role} preset for new factory members.`,
-			entities: [],
-			data: {
-				role,
-				name: input.name,
-				model_id: input.model_id,
-				allowed_tools: input.allowed_tools.join(', '),
-			},
-		});
-		await get_factory_presets().refresh();
-	},
-);
-
-export const reset_factory_preset = command(role, async (role) => {
-	const membership = membership_for('update:agent');
-	await core_reset_factory_preset(
-		db,
-		membership.tenant_id,
-		role,
-		author(),
-	);
-	await audit(membership.tenant_id, {
-		action: 'factory.preset_reset',
-		message: `Put back the built-in ${role} preset for new factory members.`,
-		entities: [],
-		data: { role },
-	});
-	await get_factory_presets().refresh();
-});
 
 export const update_factory_member = command(
 	v.object({

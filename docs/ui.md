@@ -88,10 +88,10 @@ Component and form guidance is in
 - The factory page and room layout follow the chat conventions in
   [factory rooms](factory-rooms.md#the-factory-page).
 - `/factories/teams` (Teams) leads with the saved teams as cards and
-  puts the role presets under them as "New members start as…": a team
-  is built and changed member by member, or by asking with a diff
-  shown before anything is saved. See
-  [starters](agents-workflows-factories.md#starters).
+  marks the tenant's default team, which new factories and members
+  start from, with a Default badge: a team is built and changed member
+  by member, or by asking with a diff shown before anything is saved.
+  See [starters](agents-workflows-factories.md#starters).
 - A saved team's page and a factory's Team page are one page
   (`apps/web/src/lib/components/team-page/team-page.svelte`), given a
   source of kind `starter` or `factory`: change it by asking, the

@@ -1,7 +1,5 @@
 import {
-	factory_presets,
 	type DefinitionSnapshot,
-	type PresetSnapshot,
 	type SnapshotOf,
 	type VersionedEntity,
 	type VersionedType,
@@ -52,12 +50,6 @@ const snapshot_sql = {
 			LEFT JOIN factory_teams t ON t.id = m.team_id
 			WHERE m.factory_id = f.id AND m.removed_at IS NULL), '[]'::jsonb)) AS snapshot
 	 FROM factories f WHERE f.id = $1::uuid`,
-	factory_preset: `SELECT jsonb_build_object(
-		'customised', true, 'name', p.name,
-		'instructions', p.instructions,
-		'responsibilities', p.responsibilities, 'model_id', p.model_id,
-		'allowed_tools', to_jsonb(p.allowed_tools)) AS snapshot
-	 FROM factory_presets p WHERE p.role = $1`,
 	factory_starter: `SELECT jsonb_build_object(
 		'name', s.name, 'description', s.description,
 		'conversation_prompt', s.conversation_prompt,
@@ -66,30 +58,9 @@ const snapshot_sql = {
 	 FROM factory_starters s WHERE s.id = $1::uuid`,
 } as const satisfies Record<VersionedType, string>;
 
-/** The built-in preset of a role, as a snapshot; undefined for no such role. */
-export function builtin_preset_snapshot(
-	role: string,
-): PresetSnapshot | undefined {
-	const builtin = Object.values(factory_presets).find(
-		(preset) => preset.role === role,
-	);
-
-	return (
-		builtin && {
-			customised: false,
-			name: builtin.name,
-			instructions: builtin.instructions,
-			responsibilities: builtin.responsibilities,
-			model_id: null,
-			allowed_tools: null,
-		}
-	);
-}
-
 /**
  * A definition as it is saved now, inside the caller's transaction.
- * Undefined when it does not exist; a role preset the tenant has not
- * edited is the built-in.
+ * Undefined when it does not exist.
  */
 export async function read_snapshot<Type extends VersionedType>(
 	client: Queryable,
@@ -103,9 +74,5 @@ export async function read_snapshot(
 		snapshot: DefinitionSnapshot;
 	}>(snapshot_sql[entity.type], [entity.id]);
 
-	if (rows[0]) return rows[0].snapshot;
-
-	return entity.type === 'factory_preset'
-		? builtin_preset_snapshot(entity.id)
-		: undefined;
+	return rows[0]?.snapshot;
 }

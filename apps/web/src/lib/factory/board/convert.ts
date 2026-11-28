@@ -1,13 +1,12 @@
 import { member_marks, type MemberMark } from '#lib/factory/marks.js';
 import type {
 	Factory,
-	FactoryPreset,
 	FactoryRole,
 	FactoryStarterMember,
 	FactoryStarterTeam,
 } from '@werkerai/domain';
 import { ordered } from './ops.ts';
-import type { Board, MemberFields } from './types.ts';
+import type { Board, BoardPresets, MemberFields } from './types.ts';
 
 /**
  * A starter's or a factory's teams as a board, and a board as what
@@ -152,23 +151,34 @@ export function factory_plan(board: Board) {
 }
 
 /**
- * A role preset as a new member starts: its model, or `model`; its
- * tools, or none for a lead and `tools` for a member.
+ * What a lead and a member added on the board start as: the tenant's
+ * default team's lead and first specialist, on a model the tenant
+ * offers (else `model`) and with the tools it has.
  */
-export function preset_fields(
-	preset: FactoryPreset | undefined,
-	role: 'lead' | 'member',
+export function board_presets(
+	team: { members: readonly FactoryStarterMember[] } | undefined,
 	model: string,
+	models: readonly string[],
 	tools: readonly string[],
-): MemberFields {
-	const default_tools = role === 'lead' ? [] : [...tools];
+): BoardPresets {
+	const start = (member: FactoryStarterMember | undefined) => ({
+		name: member?.name ?? '',
+		instructions: member?.instructions ?? '',
+		responsibilities: member?.responsibilities ?? '',
+		model_id:
+			member && models.includes(member.model_id)
+				? member.model_id
+				: model,
+		allowed_tools: (member?.allowed_tools ?? []).filter((tool) =>
+			tools.includes(tool),
+		),
+	});
+
+	const members = team?.members ?? [];
 
 	return {
-		name: preset?.name ?? '',
-		instructions: preset?.instructions ?? '',
-		responsibilities: preset?.responsibilities ?? '',
-		model_id: preset?.model_id ?? model,
-		allowed_tools: [...(preset?.allowed_tools ?? default_tools)],
+		lead: start(members.find((member) => member.role === 'lead')),
+		member: start(members.find((member) => member.role !== 'lead')),
 	};
 }
 

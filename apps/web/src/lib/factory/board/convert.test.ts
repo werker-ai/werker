@@ -2,9 +2,9 @@ import type { Factory } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {
 	board_marks,
+	board_presets,
 	factory_board,
 	factory_plan,
-	preset_fields,
 	starter_board,
 	starter_plan,
 } from './convert.ts';
@@ -124,16 +124,46 @@ test('a factory saves existing members by ID and new ones whole, with team index
 	});
 });
 
-test('a preset fills in its model and tools', () => {
-	expect(
-		preset_fields(undefined, 'member', 'm', ['shell']),
-	).toMatchObject({
-		model_id: 'm',
+test('new members start as the default team’s lead and first specialist', () => {
+	const team = {
+		members: [
+			{
+				role: 'lead' as const,
+				name: 'Lead',
+				...fields,
+				model_id: 'gone',
+				allowed_tools: [],
+			},
+			{
+				role: 'member' as const,
+				name: 'Coder',
+				...fields,
+				allowed_tools: ['shell', 'browser'],
+			},
+			{ role: 'member' as const, name: 'Second', ...fields },
+		],
+	};
+
+	const presets = board_presets(
+		team,
+		'fallback',
+		['model'],
+		['shell'],
+	);
+
+	expect(presets.lead).toMatchObject({
+		name: 'Lead',
+		model_id: 'fallback',
+		allowed_tools: [],
+	});
+	expect(presets.member).toMatchObject({
+		name: 'Coder',
+		model_id: 'model',
 		allowed_tools: ['shell'],
 	});
 	expect(
-		preset_fields(undefined, 'lead', 'm', ['shell']).allowed_tools,
-	).toEqual([]);
+		board_presets(undefined, 'm', ['m'], []).member,
+	).toMatchObject({ name: '', model_id: 'm' });
 });
 
 test('marks colour by team with two teams', () => {

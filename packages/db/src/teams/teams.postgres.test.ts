@@ -147,7 +147,7 @@ integration(
 			expect(rooms).toEqual([]);
 
 			const { rows: starters } = await owner.query(
-				'SELECT teams, members FROM factory_starters',
+				'SELECT teams, members FROM factory_starters WHERE NOT is_default',
 			);
 
 			expect(starters).toEqual([

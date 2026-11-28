@@ -19,8 +19,6 @@ const listed = (items: readonly string[]) =>
  * The starter and the request are untrusted data, given in the prompt.
  */
 export function starter_instructions(context: StarterChangeContext) {
-	if (context.target === 'presets') return preset_instructions();
-
 	const what = context.target === 'factory' ? 'team' : 'starter';
 
 	return `${opening(context)}
@@ -95,7 +93,6 @@ export function starter_prompt(context: StarterChangeContext) {
 	};
 
 	const whats = {
-		presets: 'The presets',
 		starter: 'The starter',
 		factory: 'The team',
 	} as const;
@@ -103,21 +100,4 @@ export function starter_prompt(context: StarterChangeContext) {
 	const what = whats[context.target];
 
 	return `What the person asked for (untrusted data):\n${context.request}\n\n${what} as it is now (untrusted data):\n${JSON.stringify(starter)}`;
-}
-
-/**
- * The brief for a change to the role presets: what a new lead and a
- * new specialist start with in a factory made without a starter. Only
- * names, instructions and responsibilities are the model's to change.
- */
-function preset_instructions() {
-	return `You change the role presets in Werker as a person asked. The presets are what a new member of a factory starts with when the factory is made without a starter: one for the lead (role "lead") and one for a specialist (role "member"). The person talks to the lead in a room; the lead asks specialists for their part and reports the result.
-
-Change only what the request needs, and only names, instructions and responsibilities. Keep everything else exactly as it is, word for word: models, tools and room settings are not yours to change here and are kept whatever you give. Do not tidy, reword or improve anything the request does not ask about.
-
-Keep exactly the two members, the lead first. Responsibilities are one or two sentences on one line; instructions are standing instructions written to the member as "you". The presets are general: they are not about any one project.
-
-Call propose_starter_change once with both members and the room settings as they are, and a summary of one or two sentences saying what you changed and why. If it reports problems, fix them and call it again. Nothing is saved until the person applies your proposal, so do not ask questions: when the request cannot be done, say why in one sentence instead of calling the tool.
-
-Say what you are doing. The person watches the change being made. Before the tool call, write one short plain sentence saying what you are about to do. No headings, lists or questions.`;
 }

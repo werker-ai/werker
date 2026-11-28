@@ -1,7 +1,6 @@
 import type {
 	AgentSnapshot,
 	FactorySnapshot,
-	PresetSnapshot,
 	WorkflowSnapshot,
 } from '@werkerai/domain';
 import { expect, test } from 'vitest';
@@ -209,29 +208,5 @@ test('a factory reports its settings and each member by name', () => {
 		[null, 'listen', 'changed'],
 		['Lead', 'responsibilities', 'changed'],
 		['Writer', 'member', 'added'],
-	]);
-});
-
-test('a preset reset to the built-in shows what went back', () => {
-	const edited: PresetSnapshot = {
-		customised: true,
-		name: 'Lead',
-		instructions: 'Coordinate.',
-		responsibilities: 'Coordinate.',
-		model_id: 'a/one',
-		allowed_tools: ['shell'],
-	};
-
-	const changes = diff_versions(edited, {
-		...edited,
-		customised: false,
-		model_id: null,
-		allowed_tools: null,
-	});
-
-	expect(changes.map((change) => change.field)).toEqual([
-		'customised',
-		'model_id',
-		'allowed_tools',
 	]);
 });

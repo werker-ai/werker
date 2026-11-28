@@ -169,7 +169,7 @@ export const mark_for = (
 	name: string | null,
 ) => marks.find((mark) => mark.name === name);
 
-/** What a member's editor saves: a team member or a role preset. */
+/** What a member's editor saves: a team member. */
 export type MemberInput = {
 	name: string;
 	instructions: string;

@@ -1,4 +1,4 @@
-<!-- "New team": names a team built by hand and opens its page, where members are added, removed and changed. It starts as a lead and one specialist from the role presets. -->
+<!-- "New team": names a team built by hand and opens its page, where members are added, removed and changed. It starts as a lead and one specialist copied from the default team. -->
 <script lang="ts">
 	import { create_starter } from '#lib/factory-starters.remote.js';
 	import { teams_copy as copy } from '#lib/messaging.js';

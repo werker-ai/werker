@@ -1,13 +1,13 @@
 import type { Db, Queryable } from '@werkerai/db';
 import {
 	archive_factory_thread,
+	delete_factory_starter,
 	discard_agent_equipment,
 	enqueue_factory_message,
 	factory_run_allowed_tools,
 	insert_factory,
 	insert_run,
 	list_factory_messages,
-	list_factory_presets,
 	save_agent_equipment,
 	update_agent,
 	update_factory_member,
@@ -50,7 +50,7 @@ function fake_db(responses: unknown[]) {
 	return { db, query };
 }
 
-test('presets create independent agents for each factory member', async () => {
+test('written-out members get their own agents, each in its team', async () => {
 	const { db, query } = fake_db([
 		{ rows: [{ id: 'factory' }] },
 		// Its one team.
@@ -70,13 +70,13 @@ test('presets create independent agents for each factory member', async () => {
 			description: '',
 			members: [
 				{
-					agent_id: 'preset:lead',
+					agent: { name: 'Lead', instructions: 'Lead.' },
 					role: 'lead',
 					model_id: 'model',
 					responsibilities: 'Lead',
 				},
 				{
-					agent_id: 'preset:member',
+					agent: { name: 'Helper', instructions: 'Help.' },
 					role: 'member',
 					model_id: 'model',
 					responsibilities: 'Help',
@@ -334,37 +334,19 @@ test('a message must address at least one member, each once', async () => {
 	}
 });
 
-test('role presets fall back to the built-in until a tenant edits one', async () => {
-	const { db } = fake_db([
-		{
-			rows: [
-				{
-					role: 'member',
-					name: 'Researcher',
-					instructions: 'Research',
-					responsibilities: 'Find sources',
-					model_id: 'model',
-					allowed_tools: ['shell'],
-				},
-			],
-		},
+test('the default team is not deleted', async () => {
+	const { db, query } = fake_db([
+		{ rows: [] },
+		{ rowCount: 1 },
+		{ rows: [] },
+		{ rowCount: 0 },
 	]);
 
-	const presets = await list_factory_presets(db, 'tenant');
-
-	expect(presets.map((preset) => preset.role)).toEqual([
-		'lead',
-		'member',
-	]);
-	expect(presets[0]).toMatchObject({
-		name: 'Factory lead',
-		model_id: null,
-		allowed_tools: null,
-		customised: false,
-	});
-	expect(presets[1]).toMatchObject({
-		name: 'Researcher',
-		allowed_tools: ['shell'],
-		customised: true,
-	});
+	await expect(
+		delete_factory_starter(db, 'tenant', 'default'),
+	).rejects.toThrow('The default team cannot be deleted');
+	expect(query.mock.calls[0]?.[0]).toContain('AND NOT is_default');
+	await expect(
+		delete_factory_starter(db, 'tenant', 'missing'),
+	).resolves.toBeUndefined();
 });

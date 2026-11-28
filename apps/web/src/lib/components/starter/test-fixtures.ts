@@ -24,6 +24,7 @@ export const starter: StarterOverview = {
 	id: 'starter-1',
 	name: 'Briefing team',
 	description: 'Writes and checks a weekly briefing.',
+	is_default: false,
 	updated_at: '2026-11-24 10:00:00+00',
 	conversation_prompt: null,
 	turn_limit: null,

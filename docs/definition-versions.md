@@ -6,7 +6,7 @@ aliases:
 
 # Versions of agents, workflows and factories
 
-Each time a saved agent, workflow, factory or factory role preset
+Each time a saved agent, workflow, factory or saved team (starter)
 changes, Werker keeps a full copy of it as a numbered version, with
 who changed it, when and why. A person can read what each version
 changed and set the definition back to any earlier one.
@@ -37,7 +37,6 @@ The snapshot types are in `packages/domain/src/versions.ts`:
 | `agent`           | Name, role (instructions), default task, and for a factory member its factory, position, responsibilities, model and allowed tools.                                               |
 | `workflow`        | Name, description and the ordered steps: name, agent ID and task.                                                                                                                 |
 | `factory`         | Name, description, room settings (conversation prompt, turn limit, whether everyone reads every message) and each member: agent name and role, responsibilities, model and tools. |
-| `factory_preset`  | The tenant's version of a role preset, or the built-in one (`customised: false`). Its ID is the role, `lead` or `member`.                                                         |
 | `factory_starter` | Name, description, room settings and each member: role, name, instructions, responsibilities, model and tools.                                                                    |
 
 Not in a snapshot: an agent's equipment, schedules, the plan a
@@ -51,16 +50,15 @@ so the web app, the generator and any later caller are covered:
 
 - `insert_agent`, `update_agent`, `insert_workflow`,
   `replace_workflow`, `insert_factory`, `update_factory_member`,
-  `update_factory_settings`, `upsert_factory_preset`,
-  `delete_factory_preset` and `save_generated_workflow`.
+  `update_factory_settings` and `save_generated_workflow`.
 - Creation is version 1. A write that leaves the definition as its
   latest version has it records nothing.
 - A change to a factory member records a version of the member's agent
   and of the factory, as each snapshot holds the member. Creating a
   factory records version 1 of the factory and of each member's agent.
-- A definition with no version (saved by SQL that does not record one,
-  or a role preset the tenant has not edited) gets its state before
-  the change as version 1, by Werker, then the change as version 2.
+- A definition with no version (saved by SQL that does not record one)
+  gets its state before the change as version 1, by Werker, then the
+  change as version 2.
 - Each write function takes an optional author (`ChangeAuthor`). The
   web app passes the signed-in user
   (`apps/web/src/lib/server/author.ts`). The generator's saves are
@@ -89,10 +87,10 @@ so the web app, the generator and any later caller are covered:
   "Restored version N" (`restore_version` in
   `packages/core/src/versions.ts`). Nothing in the history is removed.
   It needs the permission an edit needs (`update:agent` or
-  `update:workflow`; factories and presets follow agents, as their
+  `update:workflow`; factories and starters follow agents, as their
   other actions do) and is written to the audit log as `agent.saved`,
-  `workflow.saved`, `factory.saved` or `factory.preset_saved` with
-  `restored_version`.
+  `workflow.saved` or `factory.saved` with `restored_version`; a
+  starter's restore is not audited.
 - **The rules of an edit apply.** A restore is refused when a member's
   model is no longer offered, when a factory member would change while
   its team has turns queued, running or waiting, and when a workflow
@@ -137,7 +135,7 @@ so the web app, the generator and any later caller are covered:
 - `packages/core/src/versions.test.ts` (the database functions
   mocked): what a history compares, unknown kinds and IDs, the model
   check before a restore, the reason given, a workflow step whose
-  agent is gone, and a preset going back to the built-in.
+  agent is gone.
 
 Not tested: the remote functions in
 `apps/web/src/lib/history.remote.ts` (permissions, the audit event,

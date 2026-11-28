@@ -292,7 +292,6 @@ export const process_stages = [
 			'factory',
 			'factory_member',
 			'factory_team',
-			'factory_preset',
 			'factory_starter',
 		],
 		sources: ['docs/factory-rooms.md'],
@@ -303,7 +302,7 @@ export const process_stages = [
 		row: row('factories'),
 		column: 1,
 		tools: ['propose_starter_change'],
-		// A factory's team, a starter or the presets, changed by asking.
+		// A factory's team or a starter, changed by asking.
 		tables: ['starter_changes'],
 		sources: [
 			'packages/core/src/starters/changes.ts',

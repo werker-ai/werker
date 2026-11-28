@@ -1,4 +1,4 @@
-<!-- One member's editor, for a team member or a role preset: name, instructions and responsibilities in text boxes that grow, the searchable model picker, tools as toggles with what each does (only those the workspace has), and a preview of what a new member is told. Save is off until something changed. -->
+<!-- One member's editor, for a team member: name, instructions and responsibilities in text boxes that grow, the searchable model picker, tools as toggles with what each does (only those the workspace has), and a preview of what a new member is told. Save is off until something changed. -->
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import type { MemberInput } from '#lib/factory/starter.js';
@@ -125,9 +125,9 @@
 		<p role="alert" class="text-destructive">{failure}</p>
 	{/if}
 	<Field.Field>
-		<Field.Label for="{id}-name"
-			>{factories_copy.member_name}</Field.Label
-		>
+		<Field.Label for="{id}-name">
+			{factories_copy.member_name}
+		</Field.Label>
 		<Input id="{id}-name" autocomplete="off" bind:value={name} />
 	</Field.Field>
 	<Field.Field>
@@ -152,9 +152,9 @@
 			class="field-sizing-content max-h-96 min-h-20"
 			bind:value={instructions}
 		/>
-		<Field.Description
-			>{factories_copy.instructions_hint}</Field.Description
-		>
+		<Field.Description>
+			{factories_copy.instructions_hint}
+		</Field.Description>
 	</Field.Field>
 	<Field.Field>
 		<Field.Label>{copy.model}</Field.Label>
@@ -237,9 +237,9 @@
 			</Button>
 		{/if}
 		{#if !changed}
-			<span class="text-xs text-muted-foreground"
-				>{copy.unchanged}</span
-			>
+			<span class="text-xs text-muted-foreground">
+				{copy.unchanged}
+			</span>
 		{/if}
 		{#if footer}
 			<div class="ms-auto flex items-center gap-1">

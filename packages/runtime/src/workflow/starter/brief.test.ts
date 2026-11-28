@@ -87,18 +87,3 @@ test('the request and the starter are data in the prompt, never in the brief', (
 		...context.content,
 	});
 });
-
-test('the presets brief keeps models and tools out of the change', () => {
-	const brief = starter_instructions({
-		...context,
-		target: 'presets',
-	});
-
-	expect(brief).toContain('role presets');
-	expect(brief).toContain(
-		'only names, instructions and responsibilities',
-	);
-	expect(starter_prompt({ ...context, target: 'presets' })).toContain(
-		'The presets as it is now',
-	);
-});
