@@ -23,6 +23,9 @@ already works.
   each workspace may depend on. Put code in the package that owns it
   ([architecture](docs/architecture.md)); change a policy only when
   the new dependency direction is intended.
+- One source per rule: search for what already does it before adding a
+  limit, status list, check or helper, and never copy a rule into
+  another package. See `.agents/skills/one-source/SKILL.md`.
 - Apps stay thin: `apps/web` calls `packages/core`, and imports
   `@werkerai/rules` for pure logic the browser and the server share
   (never a copy of a rule); `apps/worker` starts `packages/runtime`;
@@ -80,6 +83,11 @@ already works.
   tests.
 - `pnpm test:boundaries`: checker regression tests.
 - `pnpm test:packages`: package tests.
+- Postgres tests (`*.postgres.test.ts`) run on throwaway containers,
+  never the development database. See
+  `.agents/skills/postgres-tests/SKILL.md`.
+- A cheap real-model check in the running app: see
+  `.agents/skills/model-tryout/SKILL.md`.
 
 CI runs `pnpm check`, `pnpm test`, `pnpm build`, `pnpm docs:index` and
 `pnpm docs:lint` as separate steps.
