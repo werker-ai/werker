@@ -74,6 +74,7 @@
 					<EditMemberPanel
 						{factory_id}
 						{member}
+						prompt={factory.conversation_prompt}
 						done={() => (editing_member = null)}
 					/>
 				{:else}
