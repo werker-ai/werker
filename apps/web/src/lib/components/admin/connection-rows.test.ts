@@ -167,6 +167,22 @@ test('the summary names the service, what the connection reaches and when it was
 	);
 });
 
+test('an App connection’s summary says its repositories are chosen on GitHub', () => {
+	const app = {
+		...github,
+		name: 'Werker (tenant)',
+		config: { app: { id: 7, slug: 'werker-tenant' } },
+		checked_at: null,
+	};
+
+	const [row] = connection_rows([app], catalog);
+
+	expect(row?.entry.id).toBe('github-app');
+	expect(connection_summary(app, row!.entry)).toBe(
+		'GitHub App · The repositories chosen on GitHub',
+	);
+});
+
 test('the summary leaves out a service name the connection already has and a preset service’s address', () => {
 	// Slack's address is its preset's, so it is not shown.
 	expect(

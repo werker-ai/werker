@@ -63,6 +63,20 @@ test('JWTs and provider keys are replaced inside text', () => {
 	expect(text).toContain('curl');
 });
 
+test('GitHub App installation tokens are replaced, in both of GitHub’s formats', () => {
+	const classic = 'ghs_16C7e42F292c6912E7710c838347Ae178B4a';
+
+	const stateless =
+		'ghs_123456_eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOjEyMzQ1NiwiZXhwIjoxfQ.c2lnbmF0dXJlLXBhcnQtb25l';
+
+	const text = redact_text(`token ${classic} and ${stateless} end`);
+
+	expect(text).not.toContain('16C7e42F');
+	expect(text).not.toContain('eyJpc3Mi');
+	expect(text).not.toContain('c2lnbmF0');
+	expect(text).toContain('end');
+});
+
 test('a labelled credential in a command is replaced', () => {
 	const text = redact_text(
 		'curl -H "Authorization: Bearer s3cr3tvalue99" "https://x.test/?api_key=hunter2222&q=1"',

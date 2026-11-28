@@ -60,6 +60,33 @@ test('git needs the sandbox gateway as well as a GitHub connection', () => {
 	).not.toContain('github_git');
 });
 
+test('git is offered on a sandbox whose provider adds the GitHub token, when it has a network', () => {
+	const github = { bound: [], adapters: ['github'] };
+	const docker = { key_references: false, provider_git: true };
+
+	for (const network of ['open', 'gateway'] as const)
+		expect(
+			configured_tools({
+				...github,
+				sandbox: { network, ...docker },
+			}),
+		).toContain('github_git');
+
+	expect(
+		configured_tools({
+			...github,
+			sandbox: { network: 'none', ...docker },
+		}),
+	).not.toContain('github_git');
+	expect(
+		configured_tools({
+			bound: [],
+			adapters: ['http'],
+			sandbox: { network: 'open', ...docker },
+		}),
+	).not.toContain('github_git');
+});
+
 test('an unknown or model adapter gives a run no tools', () => {
 	expect(adapter_tools('openai')).toEqual([]);
 	expect(adapter_tools('nope')).toEqual([]);

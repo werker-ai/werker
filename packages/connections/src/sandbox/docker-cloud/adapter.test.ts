@@ -3,7 +3,11 @@ import { spawnSync } from 'node:child_process';
 import * as v from 'valibot';
 import { afterEach, expect, test, vi } from 'vitest';
 import { check_file_script } from '../files.ts';
-import type { SandboxChange, SandboxSettings } from '../types.ts';
+import type {
+	SandboxChange,
+	SandboxGrant,
+	SandboxSettings,
+} from '../types.ts';
 import {
 	docker_cloud_adapter,
 	type DockerCloudRequest,
@@ -1728,4 +1732,144 @@ test('a list or policy Docker will not give fails with what Docker said', async 
 			allowed_hosts: ['example.com'],
 		}).shell('true'),
 	).rejects.toThrow('network policy read failed: HTTP 503');
+});
+
+/** A grant whose Git connections hold these tokens. */
+const git_grant = (...tokens: string[]): SandboxGrant => ({
+	token: 'run-token',
+	connections: Object.fromEntries(
+		tokens.map((key, index) => [
+			`connection-${index}`,
+			{
+				origin: 'https://api.github.com',
+				key,
+				git: {
+					origin: 'https://github.com',
+					repositories: [],
+					expires_at: Date.now() + 30_000,
+				},
+			},
+		]),
+	),
+});
+
+const open_with = (
+	docker: ReturnType<typeof fake_docker>,
+	run_id: string,
+	grant: SandboxGrant | null,
+) =>
+	docker_cloud_adapter(docker.request).open({
+		host,
+		run_id,
+		tenant_id: 'tenant',
+		settings: { ...settings, network: 'open' },
+		grant,
+	});
+
+const tokens = (docker: ReturnType<typeof fake_docker>) =>
+	[...docker.secrets.values()].map((one) => ({
+		label: one.display_name,
+		token: one.token,
+	}));
+
+test('a run given a GitHub token gets a github secret, made before its sandbox and attached to it', async () => {
+	const docker = fake_docker();
+
+	await open_with(docker, 'run-1', git_grant('ghs_first')).shell(
+		'true',
+	);
+
+	expect(tokens(docker)).toEqual([
+		{ label: 'werker-run-run-1-github', token: 'ghs_first' },
+	]);
+	expect(docker.created()[0]?.features?.storedSecrets).toEqual({
+		secrets: [...docker.secrets.keys()],
+	});
+
+	const posts = docker.calls
+		.filter((call) => call.method === 'POST')
+		.map((call) => new URL(call.url).pathname);
+
+	expect(posts.indexOf('/sandboxes/v1/secrets')).toBeLessThan(
+		posts.indexOf('/sandboxes/v1/sandboxes'),
+	);
+});
+
+test('a refreshed grant replaces the token once, and a grant with none leaves a token GitHub refuses', async () => {
+	const docker = fake_docker();
+	const sandbox = open_with(docker, 'run-1', git_grant('ghs_first'));
+
+	await sandbox.shell('true');
+	await sandbox.refresh_grant(git_grant('ghs_second'));
+
+	const puts = () =>
+		docker.calls.filter((call) => call.method === 'PUT').length;
+
+	expect(tokens(docker)[0]?.token).toBe('ghs_second');
+	expect(puts()).toBe(1);
+
+	// The same token again is not written again.
+	await sandbox.refresh_grant(git_grant('ghs_second'));
+	expect(puts()).toBe(1);
+
+	await sandbox.refresh_grant(git_grant());
+	expect(tokens(docker)[0]?.token).toBe(`ghs_${'0'.repeat(36)}`);
+});
+
+test('deleting the sandbox, or the sweep removing its run, deletes its github secret', async () => {
+	const docker = fake_docker();
+	const adapter = docker_cloud_adapter(docker.request);
+
+	const first = open_with(docker, 'run-1', git_grant('ghs_first'));
+
+	await first.shell('true');
+	await first.destroy();
+	expect(tokens(docker)).toEqual([]);
+
+	await open_with(docker, 'run-2', git_grant('ghs_second')).shell(
+		'true',
+	);
+	await adapter.remove(host, 'run-2');
+	expect(tokens(docker)).toEqual([]);
+});
+
+test('a run with no Git token, or with two, gets no secret and makes no secret calls', async () => {
+	const docker = fake_docker();
+	const features: unknown[] = [];
+
+	for (const [run_id, grant] of [
+		['run-1', null],
+		['run-2', git_grant('ghs_a', 'ghs_b')],
+	] as const) {
+		const sandbox = open_with(docker, run_id, grant);
+
+		await sandbox.shell('true');
+		features.push(docker.created()[0]?.features);
+		await sandbox.destroy();
+	}
+
+	expect(
+		docker.calls.filter((call) => call.url.includes('/v1/secrets')),
+	).toEqual([]);
+	expect(features).toEqual([
+		{ timeouts: { timeout: '86400s', onTimeout: 'stop' } },
+		{ timeouts: { timeout: '86400s', onTimeout: 'stop' } },
+	]);
+});
+
+test('a restarted worker finds the run’s github secret and writes the current token into it', async () => {
+	const docker = fake_docker();
+
+	await open_with(docker, 'run-1', git_grant('ghs_first')).shell(
+		'true',
+	);
+
+	// The same run's sandbox, opened again by another worker.
+	await open_with(docker, 'run-1', git_grant('ghs_later')).shell(
+		'true',
+	);
+
+	expect(tokens(docker)).toEqual([
+		{ label: 'werker-run-run-1-github', token: 'ghs_later' },
+	]);
 });

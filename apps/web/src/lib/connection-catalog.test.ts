@@ -106,6 +106,25 @@ test('a saved connection maps back to the entry it was made from', () => {
 	).toBe('mcp');
 });
 
+test('a GitHub connection is the App’s entry when it authenticates as an App, else the token’s', () => {
+	expect(
+		service_for(
+			{
+				adapter: 'github',
+				base_url: null,
+				config: { app: { id: 7, slug: 'werker-test' } },
+			},
+			catalog,
+		).id,
+	).toBe('github-app');
+	expect(
+		service_for(
+			{ adapter: 'github', base_url: null, config: {} },
+			catalog,
+		).id,
+	).toBe('github');
+});
+
 test('an adapter outside the catalogue is shown as a model provider by its ID', () => {
 	const unknown = service_for(
 		{ adapter: 'later', base_url: null },

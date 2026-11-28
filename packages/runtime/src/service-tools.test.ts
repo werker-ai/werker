@@ -578,3 +578,67 @@ test('Git refuses a name that is not owner/repo, and allows any repository when 
 		'This repository is not selected for the connection.',
 	);
 });
+
+const app_connection: RuntimeConnection = {
+	id: 'app',
+	adapter: 'github',
+	name: 'GitHub App',
+	key: 'ghs_installation',
+	config: {
+		app: { id: 7, slug: 'werker-test' },
+		repositories: ['owner/selected'],
+	},
+};
+
+const provider_git = (given: readonly RuntimeConnection[]) =>
+	service_tools(given, () => true, 'provider').find(
+		(tool) => tool.name === 'github_git',
+	)!;
+
+test('on a sandbox whose provider adds the token, Git is plain GitHub URLs with no secret in them', async () => {
+	const result = await provider_git([
+		...connections,
+		app_connection,
+	]).execute(
+		{ ...args, connection_id: 'app' },
+		api,
+		BACKGROUND_CONTEXT,
+	);
+
+	expect(result.structuredOutput).toMatchObject({
+		clone: 'git clone https://github.com/owner/selected.git',
+		fetch: 'git -C <working-directory> fetch origin',
+		push: 'git -C <working-directory> push origin HEAD',
+	});
+	expect(JSON.stringify(result)).not.toContain('ghs_installation');
+	expect(JSON.stringify(result)).not.toContain('WERKER_GATEWAY');
+});
+
+test('on such a sandbox, Git refuses a personal token, a second App and an unselected repository', async () => {
+	await expect(
+		provider_git(connections).execute(
+			{ ...args, connection_id: 'github' },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('only through a GitHub App connection');
+
+	await expect(
+		provider_git([
+			app_connection,
+			{ ...app_connection, id: 'second-app' },
+		]).execute(
+			{ ...args, connection_id: 'app' },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('more than one GitHub App connection');
+
+	await expect(
+		provider_git([app_connection]).execute(
+			{ ...args, connection_id: 'app', repository: 'owner/other' },
+			api,
+			BACKGROUND_CONTEXT,
+		),
+	).rejects.toThrow('not selected');
+});
