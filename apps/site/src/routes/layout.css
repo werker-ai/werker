@@ -95,7 +95,9 @@
 	overflow-x: auto;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
-	background: var(--card);
+	/* The highlighting theme's own background and text (theme.css). */
+	background: var(--twp-background);
+	color: var(--twp-identifier);
 	font-size: 0.875rem;
 	line-height: 1.6;
 }
