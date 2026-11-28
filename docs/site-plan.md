@@ -38,7 +38,8 @@ either is deployed.
 - Pages and posts are markdown in `apps/site/src/content/pages/` and
   `apps/site/src/content/blog/`, compiled by mdsvex 1.0.1 (a Vite
   plugin). Code fences are highlighted with twinkleplop at build time;
-  the colours are `@twinkleplop/theme-github`, imported by the theme.
+  the colours are `@twinkleplop/theme-night-owl` (Light Owl, and Night
+  Owl in dark mode), imported by the theme.
 - Frontmatter is checked at build (`apps/site/src/lib/content.ts`):
   `title`, `description` (200 characters at most), `updated`, and
   `published` for a post. A missing or bad field fails the build.

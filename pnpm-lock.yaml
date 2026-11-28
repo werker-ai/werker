@@ -251,9 +251,9 @@ catalogs:
     '@twinkleplop/svelte':
       specifier: 0.1.7
       version: 0.1.7
-    '@twinkleplop/theme-github':
-      specifier: 0.2.4
-      version: 0.2.4
+    '@twinkleplop/theme-night-owl':
+      specifier: 0.1.7
+      version: 0.1.7
     '@twinkleplop/tsx':
       specifier: 0.1.7
       version: 0.1.7
@@ -791,9 +791,9 @@ importers:
       '@twinkleplop/svelte':
         specifier: 'catalog:'
         version: 0.1.7
-      '@twinkleplop/theme-github':
+      '@twinkleplop/theme-night-owl':
         specifier: 'catalog:'
-        version: 0.2.4
+        version: 0.1.7
       '@twinkleplop/tsx':
         specifier: 'catalog:'
         version: 0.1.7
@@ -2148,6 +2148,9 @@ packages:
   '@twinkleplop/core@0.3.2':
     resolution: {integrity: sha512-K4sKQFqTSpEjFz4eCmJGQA6ivtZgpBKdZzu3AzKIP5jwstJWHPI5eWtJgfv6vTsxDVHr3WY02gXnwL3+Rzndhg==}
 
+  '@twinkleplop/core@0.4.1':
+    resolution: {integrity: sha512-NOErtBHmvj2HHQZut5auMTiPRNQO5/FO6IUtVunoRiaPV6bSmO+DYUPwo2AJck6NnaH9/iteD9uk8Pt1Liso8w==}
+
   '@twinkleplop/cpp@0.2.2':
     resolution: {integrity: sha512-xALrIf20zkj0pXc1ML5DnRJpGfrEbykI3+OVlD5my1uwVT6b1uz6vntSWVxqwRzECs0yVjQYCOZG0/Gys6LtbQ==}
 
@@ -2223,8 +2226,8 @@ packages:
   '@twinkleplop/svelte@0.1.7':
     resolution: {integrity: sha512-8Zz7WYm7ERGNTZeCjiceRWDB+spcrDA9ToUV/AtavMl68ZM28E1AIPOdo2ddKkBDnHim8Vs7tVlFr9T3Mq1NlA==}
 
-  '@twinkleplop/theme-github@0.2.4':
-    resolution: {integrity: sha512-gCo1G/dGspjNSUoLPLE49MZx97LoEdGYQQHqh985Vfg0jsdupCPHRRvRkgXm8RsP7TvZ2ib/nORpCPNiauflSA==}
+  '@twinkleplop/theme-night-owl@0.1.7':
+    resolution: {integrity: sha512-+estwV+y6t8MISY1/Y5oroySK47uYPdTHj8mvua13lTdRLxI4IYhMEVJXaYiNbF1EYe3a0NeQGTbWGCZCqaqxA==}
 
   '@twinkleplop/toml@0.1.8':
     resolution: {integrity: sha512-wGFytm/RPS9UsjyDfqKWDlJ2pDuCzE3Qz9rdPAVVzF9j3QaWQKYyb91bcWd9GtuWvnhTqhbqQCNB/vKnb6I4dg==}
@@ -5513,6 +5516,8 @@ snapshots:
 
   '@twinkleplop/core@0.3.2': {}
 
+  '@twinkleplop/core@0.4.1': {}
+
   '@twinkleplop/cpp@0.2.2':
     dependencies:
       '@twinkleplop/c': 0.2.2
@@ -5629,9 +5634,9 @@ snapshots:
       '@twinkleplop/css': 0.1.7
       '@twinkleplop/javascript': 0.1.7
 
-  '@twinkleplop/theme-github@0.2.4':
+  '@twinkleplop/theme-night-owl@0.1.7':
     dependencies:
-      '@twinkleplop/core': 0.3.1
+      '@twinkleplop/core': 0.4.1
 
   '@twinkleplop/toml@0.1.8':
     dependencies:

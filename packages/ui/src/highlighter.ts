@@ -1,7 +1,8 @@
 // Syntax highlighting for $lib/components/ui/code-block, using
 // twinkleplop (https://twinkleplop.pngwn.at) in place of the shiki
 // highlighter that shadcn-svelte ships. Colours come from
-// @twinkleplop/theme-github, imported in routes/layout.css.
+// @twinkleplop/theme-night-owl (Light Owl and Night Owl), imported by
+// theme.css.
 import { tokens_to_named, type LanguageFn } from '@twinkleplop/core';
 
 // Add the languages you need. Each one loads the first time it is used.

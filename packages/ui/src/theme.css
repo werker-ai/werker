@@ -5,8 +5,8 @@
  */
 @import 'tailwindcss';
 @import 'tw-animate-css';
-/* Code-block syntax colours; .dark switches to the dark palette. */
-@import '@twinkleplop/theme-github';
+/* Code-block syntax colours: Light Owl, and Night Owl under .dark. */
+@import '@twinkleplop/theme-night-owl';
 
 /* The primitives' classes: an app does not scan this package itself. */
 @source './components';
