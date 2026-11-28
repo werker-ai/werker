@@ -4,6 +4,7 @@
 	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
 	import CreationRequest from '#lib/components/creation/creation-request.svelte';
 	import CreationSetup from '#lib/components/creation/creation-setup.svelte';
+	import { follow_progress } from '#lib/components/creation/follow-progress.js';
 	import ShapingProgress from '#lib/components/creation/shaping-progress.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import { creation_view, saved_page } from '#lib/creation.js';
@@ -231,6 +232,7 @@
 		!embedded && 'px-4 py-10 md:py-16',
 	]}
 	{@attach follow_creation}
+	{@attach follow_progress}
 >
 	<div class="flex w-full max-w-3xl flex-col gap-8">
 		<header class="flex flex-wrap items-start justify-between gap-4">
@@ -320,71 +322,79 @@
 			<CreationLines {view} />
 		</section>
 
-		{#if view.stage === 'asking' && questions.length > 0 && current.resumes !== undefined}
-			{#if permissions.run_workflow}
-				<CreationQuestions
-					run_id={run.id}
-					{questions}
-					resumes={current.resumes}
-					{form_id}
-					onanswered={() => answered('answered')}
-				/>
-			{/if}
-		{:else if view.stage === 'asking' && brief && current.resumes !== undefined}
-			{#if changing && shaping?.answered && permissions.run_workflow}
-				<CreationQuestions
-					run_id={run.id}
-					questions={shaping.answered.questions}
-					answers={shaping.answered.answers}
-					resumes={current.resumes}
-					{form_id}
-					oncancel={() => (changing = false)}
-					onanswered={() => answered('changed')}
-				/>
-			{:else}
-				<CreationBrief
-					run_id={run.id}
-					{brief}
-					resumes={current.resumes}
-					{form_id}
-					can_approve={permissions.run_workflow}
-					onchange={shaping?.answered && permissions.run_workflow
-						? () => (changing = true)
-						: undefined}
-					{edit_href}
-					onapproved={() => answered('approved')}
-				/>
-			{/if}
-		{:else if view.stage === 'asking' && setup.length > 0 && current.resumes !== undefined}
-			<CreationSetup
-				run_id={run.id}
-				{setup}
-				resumes={current.resumes}
-				{can_admin}
-				{instance_admin}
-				can_continue={permissions.run_workflow}
-				onanswered={() => answered()}
-			/>
-		{:else if view.stage === 'failed' || view.stage === 'stopped'}
-			<Alert.Root
-				variant={view.stage === 'failed' ? 'destructive' : 'default'}
-			>
-				{#if view.stage === 'failed'}
-					<Alert.Title class="wrap-anywhere whitespace-pre-wrap">
-						{view.refused ?? current.error ?? ''}
-					</Alert.Title>
+		<!-- What needs the person; scrolled into view when it appears. -->
+		<div
+			class="contents"
+			data-needs-you={view.stage === 'asking' || undefined}
+		>
+			{#if view.stage === 'asking' && questions.length > 0 && current.resumes !== undefined}
+				{#if permissions.run_workflow}
+					<CreationQuestions
+						run_id={run.id}
+						{questions}
+						resumes={current.resumes}
+						{form_id}
+						onanswered={() => answered('answered')}
+					/>
 				{/if}
-				<Alert.Description>
-					{view.stage === 'failed'
-						? creation_copy.failed_description
-						: creation_copy.stopped_description}
-				</Alert.Description>
-			</Alert.Root>
-			<div>
-				<Button variant="outline" href={edit_href}>
-					<PencilIcon />{creation_copy.edit}
-				</Button>
-			</div>
-		{/if}
+			{:else if view.stage === 'asking' && brief && current.resumes !== undefined}
+				{#if changing && shaping?.answered && permissions.run_workflow}
+					<CreationQuestions
+						run_id={run.id}
+						questions={shaping.answered.questions}
+						answers={shaping.answered.answers}
+						resumes={current.resumes}
+						{form_id}
+						oncancel={() => (changing = false)}
+						onanswered={() => answered('changed')}
+					/>
+				{:else}
+					<CreationBrief
+						run_id={run.id}
+						{brief}
+						resumes={current.resumes}
+						{form_id}
+						can_approve={permissions.run_workflow}
+						onchange={shaping?.answered && permissions.run_workflow
+							? () => (changing = true)
+							: undefined}
+						{edit_href}
+						onapproved={() => answered('approved')}
+					/>
+				{/if}
+			{:else if view.stage === 'asking' && setup.length > 0 && current.resumes !== undefined}
+				<CreationSetup
+					run_id={run.id}
+					{setup}
+					resumes={current.resumes}
+					{can_admin}
+					{instance_admin}
+					can_continue={permissions.run_workflow}
+					onanswered={() => answered()}
+				/>
+			{:else if view.stage === 'failed' || view.stage === 'stopped'}
+				<Alert.Root
+					variant={view.stage === 'failed'
+						? 'destructive'
+						: 'default'}
+				>
+					{#if view.stage === 'failed'}
+						<Alert.Title class="wrap-anywhere whitespace-pre-wrap">
+							{view.refused ?? current.error ?? ''}
+						</Alert.Title>
+					{/if}
+					<Alert.Description>
+						{view.stage === 'failed'
+							? creation_copy.failed_description
+							: creation_copy.stopped_description}
+					</Alert.Description>
+				</Alert.Root>
+				<div>
+					<Button variant="outline" href={edit_href}>
+						<PencilIcon />{creation_copy.edit}
+					</Button>
+				</div>
+			{/if}
+		</div>
 	</div>
 </div>
