@@ -161,6 +161,49 @@ test('a member moves to the next team with the keyboard', async () => {
 	expect(shape(next)).toContain('member:Writer@b');
 });
 
+test('a member dragged by its handle to another team moves there', async () => {
+	const { change, props } = board_with(two_teams());
+
+	await render(BoardView, props, { wrapper: Tooltip.Provider });
+
+	// The board uses HTML drag and drop. A mouse drag from the test
+	// runner does not start one inside its frame, so the drag's own
+	// events are sent, over the middle of the Backend column.
+	const handle = page
+		.getByRole('button', { name: 'Move Writer' })
+		.element();
+
+	const column = page
+		.getByRole('region', { name: 'Backend team' })
+		.element();
+
+	const box = column.getBoundingClientRect();
+	const data = new DataTransfer();
+
+	const drag = (target: Element, type: string) =>
+		target.dispatchEvent(
+			new DragEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				dataTransfer: data,
+				clientX: box.left + box.width / 2,
+				clientY: box.top + box.height / 2,
+			}),
+		);
+
+	drag(handle, 'dragstart');
+	drag(column, 'dragover');
+	drag(column, 'drop');
+	drag(handle, 'dragend');
+
+	await expect.poll(() => change.mock.calls.length).toBe(1);
+
+	const [next, reason] = change.mock.calls[0]!;
+
+	expect(reason).toBe('Moved Writer to Backend');
+	expect(shape(next)).toContain('member:Writer@b');
+});
+
 test('Move to team in a member’s menu', async () => {
 	const { change, props } = board_with(two_teams());
 
