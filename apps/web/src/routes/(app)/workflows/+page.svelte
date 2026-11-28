@@ -5,7 +5,12 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { product, workflows_copy } from '#lib/messaging.js';
+	import { parse_time } from '#lib/duration.js';
+	import {
+		product,
+		table_copy,
+		workflows_copy,
+	} from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability-format.js';
 	import {
 		create_workflow,
@@ -62,6 +67,16 @@
 				workflow.last_run_at ? Date.parse(workflow.last_run_at) : 0,
 			class: 'hidden text-end md:table-cell',
 			cell_class: 'text-muted-foreground',
+		},
+		{
+			key: 'updated',
+			label: table_copy.updated,
+			text: (workflow) =>
+				workflow.updated_at ? date_and_time(workflow.updated_at) : '',
+			sort: (workflow) =>
+				workflow.updated_at ? parse_time(workflow.updated_at) : 0,
+			class: 'hidden md:table-cell',
+			cell_class: 'text-muted-foreground tabular-nums',
 		},
 	];
 

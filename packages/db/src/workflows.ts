@@ -36,7 +36,7 @@ export function list_workflows_page(
 		read_list_page<WorkflowSummary>(
 			client,
 			{
-				select: `w.id, w.name, w.description, w.created_at::text,
+				select: `w.id, w.name, w.description, w.created_at::text, w.updated_at::text,
 				         ${workflow_step_count} AS step_count,
 				         ${workflow_run_count} AS run_count,
 				         ${workflow_last_run}::text AS last_run_at`,
@@ -47,6 +47,7 @@ export function list_workflows_page(
 					steps: workflow_step_count,
 					runs: workflow_run_count,
 					last_run: workflow_last_run,
+					updated: 'w.updated_at',
 				},
 				order: 'w.created_at DESC, w.id',
 			},

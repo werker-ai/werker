@@ -171,6 +171,11 @@ export type Factory = {
 	 * where a factory is made up rather than read (tests).
 	 */
 	former_members?: FactoryMember[];
+	/**
+	 * When what the factory says, its members or its teams last changed.
+	 * Absent where a factory is made up rather than read (tests).
+	 */
+	updated_at?: string;
 };
 
 /** One member of a starter: everything a new member is created with. */

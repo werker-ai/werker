@@ -39,6 +39,7 @@ export function list_agents_page(
 				sorts: {
 					name: 'lower(a.name)',
 					workflows: agent_workflow_count,
+					updated: 'a.updated_at',
 				},
 				order: 'a.created_at DESC, a.id',
 			},

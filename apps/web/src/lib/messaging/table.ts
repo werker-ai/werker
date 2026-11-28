@@ -16,6 +16,7 @@ export const table_copy = {
 	chosen: 'chosen',
 	show_all: 'Show all',
 	not_stated: 'Not stated',
+	updated: 'Last updated',
 	selected: (count: number) => `${count} selected`,
 	clear_selection: 'Clear selection',
 	cancel: 'Cancel',

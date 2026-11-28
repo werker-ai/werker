@@ -86,6 +86,7 @@ export type WorkflowSummary = {
 	readonly run_count: number;
 	readonly last_run_at: string | null;
 	readonly created_at: string;
+	readonly updated_at: string;
 };
 
 /** When generated work repeats: the fields of a schedule a plan sets. */

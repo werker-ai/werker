@@ -7,9 +7,15 @@
 	import NewFactory from '#lib/components/factory/new-factory.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { get_dictation_ready } from '#lib/dictation.remote.js';
+	import { parse_time } from '#lib/duration.js';
 	import { get_factories } from '#lib/factories.remote.js';
 	import { live_events } from '#lib/live-events.js';
-	import { factories_copy, product } from '#lib/messaging.js';
+	import {
+		factories_copy,
+		product,
+		table_copy,
+	} from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import {
 		get_capabilities,
 		get_mentionable,
@@ -91,6 +97,16 @@
 			sort: (factory) => factory.members.length,
 			class: 'text-end',
 			cell_class: 'tabular-nums',
+		},
+		{
+			key: 'updated',
+			label: table_copy.updated,
+			text: (factory) =>
+				factory.updated_at ? date_and_time(factory.updated_at) : '',
+			sort: (factory) =>
+				factory.updated_at ? parse_time(factory.updated_at) : 0,
+			class: 'hidden md:table-cell',
+			cell_class: 'text-muted-foreground tabular-nums',
 		},
 	];
 

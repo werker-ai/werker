@@ -5,7 +5,13 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { agents_copy, product } from '#lib/messaging.js';
+	import { parse_time } from '#lib/duration.js';
+	import {
+		agents_copy,
+		product,
+		table_copy,
+	} from '#lib/messaging.js';
+	import { date_and_time } from '#lib/observability-format.js';
 	import { get_agents_page } from '#lib/workflows.remote.js';
 	import { goto } from '$app/navigation';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
@@ -43,6 +49,16 @@
 			sort: (agent) => agent.workflow_count,
 			class: 'text-end',
 			cell_class: 'tabular-nums',
+		},
+		{
+			key: 'updated',
+			label: table_copy.updated,
+			text: (agent) =>
+				agent.updated_at ? date_and_time(agent.updated_at) : '',
+			sort: (agent) =>
+				agent.updated_at ? parse_time(agent.updated_at) : 0,
+			class: 'hidden md:table-cell',
+			cell_class: 'text-muted-foreground tabular-nums',
 		},
 	];
 
