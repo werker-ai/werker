@@ -128,11 +128,11 @@
 	</p>
 
 	<div
-		class="grid min-w-0 gap-4 pb-6 md:grid-cols-[18rem_minmax(0,1fr)]"
+		class="grid min-h-112 min-w-0 flex-1 gap-4 pb-6 md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
 	>
 		<nav
 			aria-label={projects_copy.files}
-			class="max-h-[60vh] min-w-0 overflow-y-auto rounded-xl border bg-card p-2"
+			class="max-h-[60vh] min-w-0 overflow-y-auto rounded-xl border bg-card p-2 md:max-h-none"
 		>
 			{#if detail.files.length}
 				<ProjectFolder
@@ -147,7 +147,7 @@
 			{/if}
 		</nav>
 		<section
-			class="min-w-0 overflow-hidden rounded-xl border bg-card"
+			class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-card"
 			aria-live="polite"
 		>
 			{#if !selected}
@@ -189,6 +189,7 @@
 					<RunCode
 						code={file.text}
 						language={file_language(selected)}
+						fill
 					/>
 				{/if}
 			{/if}
