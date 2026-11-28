@@ -1,11 +1,7 @@
 ---
 name: ui-motion
-description:
-  "Make Werker's web UI change size and content smoothly with Svelte
-  transitions from apps/web/src/lib/motion.ts. Use when markup in
-  apps/web adds or removes something that changes a layout's height or
-  position: a row that appears, chips or list items added and removed,
-  sections that open and close, progress lines arriving."
+# prettier-ignore
+description: Use when apps/web markup adds or removes something that moves the layout, to transition it with apps/web/src/lib/motion.ts.
 ---
 
 # UI motion

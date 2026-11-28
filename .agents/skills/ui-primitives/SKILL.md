@@ -1,19 +1,15 @@
 ---
 name: ui-primitives
-description:
-  Build Werker web UI from the shadcn-svelte primitives copied into
-  packages/ui, and copy in a new primitive when one is missing. Use
-  when adding or changing markup in apps/web or apps/site (pages,
-  forms, lists, dialogs, buttons, badges, empty states) or when a
-  shadcn-svelte component is mentioned.
+# prettier-ignore
+description: Use when changing markup in apps/web or apps/site, to build it from the shadcn-svelte primitives in packages/ui.
 ---
 
 # UI primitives
 
-Read [UI design](../../../docs/ui.md) before changing a screen.
-Reusing primitives does not replace the app's composer-first
-interaction: keep configuration secondary, and do not mistake blank
-role presets for usable template onboarding.
+Read `docs/ui.md` (UI design) before changing a screen. Reusing
+primitives does not replace the app's composer-first interaction: keep
+configuration secondary, and do not mistake blank role presets for
+usable template onboarding.
 
 Werker's UI is built from shadcn-svelte primitives that are copied
 into the repo as owned code. shadcn-svelte is not a dependency, and
@@ -43,6 +39,15 @@ here.
 
 Do not hand-roll a button, input, card, badge, alert, dialog, sheet,
 table or empty state when a primitive covers it.
+
+## Editing in place
+
+A name or one-line description shown as a heading is edited by
+clicking it, with `apps/web/src/lib/components/editable-title.svelte`:
+Enter or leaving the field saves, Escape cancels, and it saves on its
+own. Do not add a dialog or popover just to rename. A field saved
+together with a larger form (a member, a score, a connection) stays a
+plain input in that form.
 
 ## Add a missing primitive
 
