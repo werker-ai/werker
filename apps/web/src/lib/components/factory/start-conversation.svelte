@@ -1,8 +1,6 @@
+<!-- Starts a conversation: chooses the room (with teams), creates it, sends the first message and opens it, keeping the created room and the message's key so a retry neither opens a second room nor queues it twice. The message box is room-input.svelte. -->
 <script lang="ts">
-	import MentionMirror from '#lib/components/composer/mention-mirror.svelte';
-	import RecipientPicker from '#lib/components/factory/recipient-picker.svelte';
-	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
-	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
+	import RoomInput from '#lib/components/factory/room-input.svelte';
 	import { room_tone } from '#lib/factory/marks.js';
 	import {
 		composer_scope,
@@ -10,26 +8,15 @@
 		type PickMember,
 	} from '#lib/factory/teams.js';
 	import {
-		mentioned_members,
-		with_new_mentions,
-	} from '#lib/mentions.js';
-	import {
 		factory_detail_copy,
 		room_menu_copy,
 		team_rooms_copy,
 	} from '#lib/messaging.js';
-	import {
-		member_groups,
-		member_handles,
-		room_command_groups,
-		type RoomOption,
-	} from '#lib/room-menu.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import { has_teams, type ShapeTeam } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import * as Select from '@werkerai/ui/select';
-	import { Textarea } from '@werkerai/ui/textarea';
 	import { tick, untrack } from 'svelte';
 
 	let {
@@ -77,13 +64,16 @@
 
 	const room_team_id = $derived(room === 'leads' ? null : room);
 
-	const scope = $derived(
-		composer_scope(teams, members, room_team_id),
-	);
-
 	const room_name = (value: string) =>
 		teams.find((team) => team.id === value)?.name ??
 		team_rooms_copy.leads_room;
+
+	let input = $state<RoomInput>();
+	let message = $state('');
+	let recipients = $state(untrack(() => [...default_recipients]));
+	let pending = $state(false);
+	let failure = $state('');
+	let textarea = $state<HTMLTextAreaElement | null>(null);
 
 	// A new room is addressed to its lead until the person picks others.
 	function choose_room(value: string) {
@@ -96,69 +86,11 @@
 		)?.lead;
 
 		recipients = lead ? [lead] : [];
-		mentioned = [];
-		on_input();
+		input?.sync_mentions(true);
 	}
-
-	let message = $state('');
-	let recipients = $state(untrack(() => [...default_recipients]));
-	let pending = $state(false);
-	let mentioned: string[] = [];
-
-	// Typing @name addresses that member, as ticking it would.
-	function on_input() {
-		const now = mentioned_members(message, members, scope);
-
-		recipients = with_new_mentions(
-			recipients,
-			mentioned,
-			now,
-			members,
-		);
-		mentioned = now;
-	}
-
-	let failure = $state('');
-	let textarea = $state<HTMLTextAreaElement | null>(null);
-
-	// The room's lead: its team's lead, or the factory lead.
-	const lead = $derived(
-		members.find((member) =>
-			scope ? member.id === scope.lead : member.role === 'lead',
-		),
-	);
-
-	const mentions = $derived(member_groups(members, scope));
-	const handles = $derived(member_handles(members, scope));
-
-	// How far the text box is scrolled, for the badges behind it.
-	let scroll_top = $state(0);
-
-	// No room exists yet, so there is nothing here for /stop to stop.
-	const commands = $derived(
-		room_command_groups({ status: !!lead, stop: false }),
-	);
-
-	const menu = new TriggerMenu<RoomOption>({
-		id,
-		groups: (kind) => (kind === 'mention' ? mentions : commands),
-		pick: (option) => {
-			if (option.action === 'mention') return `@${option.handle}`;
-
-			// Carried out once the command is out of the text box.
-			void tick().then(ask_status);
-
-			return '';
-		},
-		write: (text) => {
-			message = text;
-			on_input();
-		},
-		element: () => textarea,
-	});
 
 	/** `/status`: starts the conversation with a fixed request to the lead. */
-	async function ask_status() {
+	async function ask_status(lead: PickMember | undefined) {
 		if (!lead || hold || pending || attempt) return;
 
 		message = room_menu_copy.status_request;
@@ -241,97 +173,63 @@
 			pending = false;
 		}
 	}
-
-	// With the menu open, Enter picks from it instead of starting.
-	function on_keydown(event: KeyboardEvent) {
-		if (menu.keydown(event)) return;
-
-		if (event.key !== 'Enter' || event.shiftKey || event.isComposing)
-			return;
-		event.preventDefault();
-
-		if (can_submit) textarea?.form?.requestSubmit();
-	}
 </script>
 
-<form
-	onsubmit={start}
-	novalidate
-	aria-label={factory_detail_copy.start}
-	aria-busy={pending}
-	class="rounded-xl border bg-card shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+<RoomInput
+	bind:this={input}
+	{id}
+	label={factory_detail_copy.message}
+	placeholder={factory_detail_copy.placeholder}
+	{members}
+	{teams}
+	{room_team_id}
+	bind:message
+	bind:recipients
+	bind:textarea
+	locked={pending || attempt !== null}
+	{can_submit}
+	oncommand={(_action, lead) => void ask_status(lead)}
+	describedby={failure
+		? `${id}-error${attempt ? ` ${id}-status` : ''}`
+		: undefined}
+	form={{
+		onsubmit: start,
+		'aria-label': factory_detail_copy.start,
+		'aria-busy': pending,
+	}}
 >
-	<label class="sr-only" for={id}>{factory_detail_copy.message}</label
-	>
-	<div class="relative">
-		<MentionMirror
-			text={message}
-			{handles}
-			{scroll_top}
-			class="px-4 pt-3 pb-2 text-base md:text-sm"
-		/>
-		<Textarea
-			{id}
-			bind:ref={textarea}
-			bind:value={message}
-			{...menu.props}
-			rows={3}
-			readonly={pending || attempt !== null}
-			placeholder={factory_detail_copy.placeholder}
-			aria-describedby={failure
-				? `${id}-error${attempt ? ` ${id}-status` : ''}`
-				: undefined}
-			class="relative max-h-80 min-h-24 resize-none scrollbar-gutter-stable rounded-none border-0 bg-transparent px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent"
-			onkeydown={on_keydown}
-			onscroll={(event) =>
-				(scroll_top = event.currentTarget.scrollTop)}
-			oninput={() => {
-				menu.sync();
-				on_input();
-			}}
-			onkeyup={() => menu.sync()}
-			onclick={() => menu.sync()}
-			onblur={() => menu.close()}
-		/>
-		<TriggerMenuList
-			{menu}
-			label={menu.kind === 'command'
-				? room_menu_copy.command_menu
-				: room_menu_copy.mention_menu}
-		/>
-	</div>
-	{#if hold}
-		<p
-			id={`${id}-hold`}
-			class="px-4 pb-2 text-sm text-muted-foreground"
-			role="status"
-		>
-			{hold}
-		</p>
-	{/if}
-	{#if failure}
-		<p
-			id={`${id}-error`}
-			class="px-4 pb-2 text-sm wrap-break-word text-destructive"
-			role="alert"
-		>
-			{failure}
-		</p>
-	{/if}
-	{#if failure && attempt}
-		<p
-			id={`${id}-status`}
-			class="px-4 pb-2 text-sm text-muted-foreground"
-			role="status"
-		>
-			{attempt.sent
-				? factory_detail_copy.open_hint
-				: factory_detail_copy.retry_hint}
-		</p>
-	{/if}
-	<div
-		class="flex flex-wrap items-center justify-between gap-2 px-3 pb-3"
-	>
+	{#snippet notes()}
+		{#if hold}
+			<p
+				id={`${id}-hold`}
+				class="px-4 pb-2 text-sm text-muted-foreground"
+				role="status"
+			>
+				{hold}
+			</p>
+		{/if}
+		{#if failure}
+			<p
+				id={`${id}-error`}
+				class="px-4 pb-2 text-sm wrap-break-word text-destructive"
+				role="alert"
+			>
+				{failure}
+			</p>
+		{/if}
+		{#if failure && attempt}
+			<p
+				id={`${id}-status`}
+				class="px-4 pb-2 text-sm text-muted-foreground"
+				role="status"
+			>
+				{attempt.sent
+					? factory_detail_copy.open_hint
+					: factory_detail_copy.retry_hint}
+			</p>
+		{/if}
+	{/snippet}
+	{#snippet before_picker()}
 		{#if teamed}
 			<Select.Root
 				type="single"
@@ -364,13 +262,8 @@
 				</Select.Content>
 			</Select.Root>
 		{/if}
-		<RecipientPicker
-			{members}
-			{teams}
-			value={recipients}
-			onchange={(value) => (recipients = value)}
-			disabled={pending || attempt !== null}
-		/>
+	{/snippet}
+	{#snippet submit()}
 		<Button
 			type="submit"
 			size="sm"
@@ -383,5 +276,5 @@
 			{/if}
 			{action}
 		</Button>
-	</div>
-</form>
+	{/snippet}
+</RoomInput>
