@@ -202,12 +202,47 @@ deterministic rules stay.
 
 ### 8. Providers and bindings
 
-pi-ai 1.5.0 already has classifier models for Cloudflare Workers AI
-(Clef, Clef Flash, Clef Omni, Jev), OpenRouter, Vercel AI Gateway and
-OpenCode. Add the adapters (`provider_for` in
-`packages/connections/src/models.ts`) and a binding per purpose, fast
-for gates and accurate for judging, with the binding screen that
-[capabilities](capabilities.md) lists as not built.
+Most decision models take TypeSafe's request shape (`state` and typed
+`questions` to a `systemone` endpoint), so a provider is mostly
+configuration, not a new adapter.
+
+**First: OpenRouter.** Werker already has the `openrouter` adapter for
+chat. One key and one connection serve both kinds, checked with a real
+key on 2026-11-29:
+
+- Decision calls go to `/api/v1/systemone` (pi-ai's
+  `typesafe-system-one` API), chat to `/api/v1/chat/completions`.
+  Sending a model to the other endpoint is refused with HTTP 400.
+- `GET /api/v1/models` leaves decision models out;
+  `?output_modalities=decisions` lists them (45 that day) and `=all`
+  lists both. They carry
+  `architecture.output_modalities: ["decisions"]`.
+- Prices are real, per input token only, so their cost is not 0 as
+  `jev-latest` direct is. OpenRouter's live list is ahead of pi-ai's
+  catalogue (for example `liquid/d1.2`, `google/gemini-decision-1`).
+
+What it needs:
+
+1. `openrouter` in `classify_implementations`
+   (`packages/connections/src/classify.ts`).
+2. Its connection check for a classifier: today's uses the `typesafe`
+   adapter and `jev-latest` (`packages/connections/src/managed.ts`).
+3. If the hourly model check is extended to OpenRouter, it lists with
+   `?output_modalities=all`; the default listing would mark every
+   decision model as not listed and stop offering it.
+4. Choosing the model: with dozens, "the adapter's first classifier"
+   (`bind_default_classifier` in `packages/core/src/connections.ts`)
+   is arbitrary, so this needs the binding screen below.
+
+**Then:** Cloudflare Workers AI (Clef, Clef Flash, Clef Omni, Jev),
+Vercel AI Gateway and OpenCode, which pi-ai 1.5.0 already lists, and a
+llama.cpp `/v1/systemone` endpoint for self-hosters with open weights
+(pi-ai's `llama-cpp-classify` API). Add them to `provider_for` in
+`packages/connections/src/models.ts`, with a binding per purpose, fast
+for gates and accurate for judging, and the binding screen that
+[capabilities](capabilities.md) lists as not built. Which model is
+chosen should come from Werker's own labelled runs, not published
+leaderboards, which measure different tasks.
 
 ## Out of scope
 
