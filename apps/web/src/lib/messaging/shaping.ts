@@ -39,6 +39,7 @@ export const shaping_copy = {
 	other: 'Something else',
 	other_label: (label: string) => `${label}: your answer`,
 	other_placeholder: 'Type your answer',
+	email_placeholder: 'name@example.com',
 	continue: 'Continue',
 	continuing: 'Continuing…',
 	back_to_brief: 'Back to the brief',

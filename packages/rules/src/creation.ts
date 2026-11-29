@@ -10,6 +10,39 @@ const label_length = 60;
 const text_length = 500;
 const answer_length = 300;
 
+/** The most characters a typed answer may have. */
+export const typed_answer_length = 2000;
+
+/**
+ * Whether text is one email address: something, an @, then a domain.
+ * Loose on purpose; the mail server has the last word.
+ */
+export function is_email_address(text: string) {
+	return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text.trim());
+}
+
+/**
+ * What is wrong with an answer the person typed for a question, as a
+ * sentence to show them; null when it can be given. An empty answer
+ * is not checked here: it takes the recommended one.
+ */
+export function typed_answer_problem(
+	question: CreationQuestion,
+	answer: string,
+) {
+	const typed = answer.trim();
+
+	if (!typed) return null;
+
+	if (typed.length > typed_answer_length)
+		return `Keep the answer to ${typed_answer_length} characters.`;
+
+	if (question.format === 'email' && !is_email_address(typed))
+		return 'Enter an email address, like name@example.com.';
+
+	return null;
+}
+
 /** What stands for an answer when a question recommends none. */
 export const no_preference =
 	'No preference: choose a sensible default.';
@@ -17,7 +50,7 @@ export const no_preference =
 /** What is wrong with the answers one question offers. */
 function offered_problems(
 	at: string,
-	{ recommended, options = [] }: CreationQuestion,
+	{ recommended, options = [], format }: CreationQuestion,
 ) {
 	const problems: string[] = [];
 	const offered = [...(recommended ? [recommended] : []), ...options];
@@ -34,6 +67,14 @@ function offered_problems(
 
 	if (offered.some((answer) => !answer.trim()))
 		problems.push(`${at}: an offered answer is empty.`);
+
+	if (
+		format === 'email' &&
+		offered.some((answer) => !is_email_address(answer))
+	)
+		problems.push(
+			`${at} asks for an email address, so offer only email addresses.`,
+		);
 
 	if (offered.some((answer) => answer.length > answer_length))
 		problems.push(

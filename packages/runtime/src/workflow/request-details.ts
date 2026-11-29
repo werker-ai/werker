@@ -1,7 +1,8 @@
 import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
-import type {
-	CreationOutcome,
-	CreationQuestion,
+import {
+	answer_formats,
+	type CreationOutcome,
+	type CreationQuestion,
 } from '@werkerai/domain';
 import { question_problems } from '@werkerai/rules';
 import * as v from 'valibot';
@@ -17,7 +18,7 @@ const outcomes = ['agent', 'workflow', 'factory'] as const;
 export const request_details = define_tool({
 	name: 'request_details',
 	description:
-		'Ask the person one round of questions, shown as one card. Nothing is saved; creation stops until they answer, then starts again with their answers. kind is what you expect to make. One entry per question: a label of a few words, the question, recommended (the answer you would choose; it is selected for them), options (other answers worth offering), and an example for a free-text answer when it helps.',
+		'Ask the person one round of questions, shown as one card. Nothing is saved; creation stops until they answer, then starts again with their answers. kind is what you expect to make. One entry per question: a label of a few words, the question, recommended (the answer you would choose; it is selected for them), options (other answers worth offering), an example for a free-text answer when it helps, and format: email when the answer must be an email address.',
 	parameters: obj({
 		kind: opt(oneOf(outcomes)),
 		details: arr(
@@ -27,6 +28,7 @@ export const request_details = define_tool({
 				recommended: opt(str()),
 				options: opt(arr(str())),
 				example: opt(str()),
+				format: opt(oneOf(answer_formats)),
 			}),
 		),
 	}),
@@ -43,6 +45,7 @@ export const request_details = define_tool({
 			options: (detail.options ?? []).flatMap((option) =>
 				option.trim() ? [option.trim()] : [],
 			),
+			...(detail.format === 'email' && { format: detail.format }),
 		}));
 
 		const problems = question_problems(questions);
@@ -78,6 +81,7 @@ const asked_schema = v.object({
 				example: v.nullable(v.string()),
 				recommended: v.optional(v.nullable(v.string())),
 				options: v.optional(v.array(v.string())),
+				format: v.optional(v.picklist(answer_formats)),
 			}),
 		),
 	}),

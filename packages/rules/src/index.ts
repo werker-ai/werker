@@ -20,12 +20,15 @@ export {
 
 export {
 	answers_text,
+	is_email_address,
 	most_options,
 	most_questions,
 	no_preference,
 	question_problems,
 	questions_text,
 	recommended_answers,
+	typed_answer_length,
+	typed_answer_problem,
 } from './creation.ts';
 
 export {

@@ -8,11 +8,13 @@
 		other_pick,
 	} from '#lib/shaping.js';
 	import type { CreationQuestion } from '@werkerai/domain';
+	import { typed_answer_problem } from '@werkerai/rules';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';
 	import * as Field from '@werkerai/ui/field';
+	import { Input } from '@werkerai/ui/input';
 	import { Label } from '@werkerai/ui/label';
 	import * as RadioGroup from '@werkerai/ui/radio-group';
 	import { Textarea } from '@werkerai/ui/textarea';
@@ -56,6 +58,27 @@
 		);
 
 	const choices = $state(first_choices());
+
+	const chosen = $derived(
+		questions.map((question, index) =>
+			chosen_answer(question, choices[index]!),
+		),
+	);
+
+	// Typed text that does not fit its question, such as an email
+	// address without a domain. An empty answer only keeps Continue off.
+	const problems = $derived(
+		questions.map((question, index) =>
+			typed_answer_problem(question, chosen[index] ?? ''),
+		),
+	);
+
+	const ready = $derived(
+		chosen.every(Boolean) && problems.every((problem) => !problem),
+	);
+
+	// A problem shows once its field has been left, not while typing.
+	const left = $state<boolean[]>([]);
 </script>
 
 <Card.Root class="gap-4 border-warning/50 py-5">
@@ -83,6 +106,7 @@
 					{@const offered = offered_answers(question)}
 					{@const choice = choices[index]!}
 					{@const id = `${base_id}-${index}`}
+					{@const problem = left[index] ? problems[index] : null}
 					<Field.Set>
 						<Field.Legend variant="label">
 							{question.label}
@@ -132,15 +156,39 @@
 							</RadioGroup.Root>
 						{/if}
 						{#if choice.pick === other_pick}
-							<Textarea
-								id={`${id}-text`}
-								aria-label={shaping_copy.other_label(question.label)}
-								rows={2}
-								required
-								placeholder={question.example ??
-									shaping_copy.other_placeholder}
-								bind:value={choice.other}
-							/>
+							{@const text = {
+								id: `${id}-text`,
+								'aria-label': shaping_copy.other_label(
+									question.label,
+								),
+								'aria-invalid': problem ? true : undefined,
+								'aria-describedby': problem
+									? `${id}-error`
+									: undefined,
+								onblur: () => (left[index] = true),
+							}}
+							{#if question.format === 'email'}
+								<Input
+									{...text}
+									type="email"
+									autocomplete="email"
+									placeholder={question.example ??
+										shaping_copy.email_placeholder}
+									bind:value={choice.other}
+								/>
+							{:else}
+								<Textarea
+									{...text}
+									rows={2}
+									placeholder={question.example ??
+										shaping_copy.other_placeholder}
+									bind:value={choice.other}
+								/>
+							{/if}
+							{#if problem}
+								<Field.Error id={`${id}-error`}>{problem}</Field.Error
+								>
+							{/if}
 						{/if}
 					</Field.Set>
 				{/each}
@@ -151,7 +199,10 @@
 				</Alert.Root>
 			{/each}
 			<div class="flex flex-wrap items-center gap-2">
-				<Button type="submit" disabled={instance.pending > 0}>
+				<Button
+					type="submit"
+					disabled={instance.pending > 0 || !ready}
+				>
 					{instance.pending > 0
 						? shaping_copy.continuing
 						: shaping_copy.continue}

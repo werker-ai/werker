@@ -1,6 +1,10 @@
 import { answer_run, get_run } from '@werkerai/db';
 import type { Shaping, ShapingDecision } from '@werkerai/domain';
-import { answers_text, recommended_answers } from '@werkerai/rules';
+import {
+	answers_text,
+	recommended_answers,
+	typed_answer_problem,
+} from '@werkerai/rules';
 import type { Database } from './database.ts';
 import { is_id } from './ids.ts';
 
@@ -28,7 +32,8 @@ function filled_answers(
 /**
  * Answers the questions creation asked while it shaped the work, one
  * answer per question in the order asked, and queues the run again.
- * An answer left empty takes the question's recommended answer.
+ * An answer left empty takes the question's recommended answer; a
+ * typed answer that does not fit its question is thrown as a TypeError.
  * `start` is "just do it now": the work starts with no further stop.
  * When the run waits at its brief instead, the answers replace the
  * ones that brief was written from, and a new brief follows. False
@@ -56,6 +61,17 @@ export async function answer_creation(
 		: run.questions;
 
 	if (!questions?.length) return false;
+
+	const problems = questions.flatMap((question, index) => {
+		const problem = typed_answer_problem(
+			question,
+			answers[index] ?? '',
+		);
+
+		return problem ? [`${question.label}: ${problem}`] : [];
+	});
+
+	if (problems.length) throw new TypeError(problems.join(' '));
 
 	const given = filled_answers(
 		recommended_answers(questions),

@@ -128,12 +128,14 @@ export type {
 	SandboxNetwork,
 } from './instance.ts';
 
-export type {
-	CreationBrief,
-	CreationOutcome,
-	CreationQuestion,
-	Shaping,
-	ShapingDecision,
+export {
+	answer_formats,
+	type AnswerFormat,
+	type CreationBrief,
+	type CreationOutcome,
+	type CreationQuestion,
+	type Shaping,
+	type ShapingDecision,
 } from './shaping.ts';
 
 export type {

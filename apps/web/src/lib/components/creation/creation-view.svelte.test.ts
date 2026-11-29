@@ -238,6 +238,49 @@ test('questions with nothing to recommend are free text, answered together', asy
 	expect(mocks.refresh_run).toHaveBeenCalledOnce();
 });
 
+test('Continue waits for an answer, and an email question says when the address is wrong', async () => {
+	await render(
+		Fixture,
+		{
+			run: {
+				...run,
+				status: 'needs_input',
+				needs: 'Email: Which address?',
+				questions: [
+					{
+						label: 'Email',
+						question: 'Which address gets the summary?',
+						example: null,
+						format: 'email',
+					},
+				],
+				resumes: 1,
+			},
+		},
+		{ wrapper: Tooltip.Provider },
+	);
+
+	const email = page.getByRole('textbox', {
+		name: 'Email: your answer',
+	});
+
+	const go = page.getByRole('button', { name: 'Continue' });
+
+	await expect.element(go).toBeDisabled();
+	await email.fill('my inbox');
+	email.element().blur();
+	await expect
+		.element(
+			page.getByText(
+				'Enter an email address, like name@example.com.',
+			),
+		)
+		.toBeVisible();
+	await expect.element(go).toBeDisabled();
+	await email.fill('ana@example.com');
+	await expect.element(go).toBeEnabled();
+});
+
 test('a refusal says why, saves nothing and offers the request back', async () => {
 	await render(Fixture, { run }, { wrapper: Tooltip.Provider });
 	await vi.waitFor(() => expect(sources).toHaveLength(1));

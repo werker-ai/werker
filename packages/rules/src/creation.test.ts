@@ -1,10 +1,13 @@
 import {
 	answers_text,
+	is_email_address,
 	most_questions,
 	no_preference,
 	question_problems,
 	questions_text,
 	recommended_answers,
+	typed_answer_length,
+	typed_answer_problem,
 } from '@werkerai/rules';
 import { expect, test } from 'vitest';
 
@@ -121,4 +124,39 @@ test('just do it now accepts each recommendation, or leaves the choice open', ()
 		'Top-level pages',
 		no_preference,
 	]);
+});
+
+const inbox = {
+	label: 'Email address',
+	question: 'Which email address should receive the summary?',
+	example: 'you@example.com',
+	format: 'email' as const,
+};
+
+test('an email question offers only email addresses', () => {
+	expect(question_problems([inbox])).toEqual([]);
+	expect(
+		question_problems([{ ...inbox, recommended: 'my work inbox' }]),
+	).toEqual([
+		'Question 1 asks for an email address, so offer only email addresses.',
+	]);
+});
+
+test('an email address is something, an @ and a domain', () => {
+	expect(is_email_address(' ana@example.com ')).toBe(true);
+	expect(is_email_address('ana@example')).toBe(false);
+	expect(is_email_address('ana example.com')).toBe(false);
+	expect(is_email_address('a b@example.com')).toBe(false);
+});
+
+test('a typed answer is checked against its question', () => {
+	expect(typed_answer_problem(inbox, '')).toBeNull();
+	expect(typed_answer_problem(inbox, 'ana@example.com')).toBeNull();
+	expect(typed_answer_problem(inbox, 'my inbox')).toBe(
+		'Enter an email address, like name@example.com.',
+	);
+	expect(typed_answer_problem(rates, 'my inbox')).toBeNull();
+	expect(
+		typed_answer_problem(rates, 'x'.repeat(typed_answer_length + 1)),
+	).toBe(`Keep the answer to ${typed_answer_length} characters.`);
 });

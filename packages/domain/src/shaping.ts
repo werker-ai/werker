@@ -1,6 +1,14 @@
 import type { WorkBrief } from './agents.ts';
 
 /**
+ * What a free-text answer has to be: any text, or an email address.
+ * Absent means text.
+ */
+export const answer_formats = ['text', 'email'] as const;
+
+export type AnswerFormat = (typeof answer_formats)[number];
+
+/**
  * A question creation asks the person while it shapes the work: a
  * preference, a direction, or something only they can give. Shown as
  * one field of the question card.
@@ -19,6 +27,8 @@ export type CreationQuestion = {
 	readonly recommended?: string | null;
 	/** Other answers worth offering beside the recommended one. */
 	readonly options?: readonly string[];
+	/** What a typed answer has to be; absent means any text. */
+	readonly format?: AnswerFormat;
 };
 
 /** What creation makes from a description. */
