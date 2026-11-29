@@ -97,11 +97,14 @@ Each phase ships on its own, in this order. Sizes are rough.
 Built. Metering (`usage_rows` in `packages/runtime/src/usage.ts`) was
 checked in the app on 2026-11-29: a run's one `tools.classify` call
 was stored as `typesafe/jev-latest`, 354 tokens in and 38 out, and its
-cost shows as "Unknown". Not yet checked with a real model: room-turn
-evidence (`read_turn_request` in
-`packages/db/src/rooms/turn-prompts.ts`), a reason asked for each
-answer (`score_questions`) and successful tool output in the evidence
-(`trace.outputs`). See [scores](scores.md).
+cost shows as "Unknown". A read-only re-judge of 181 local runs with
+Jev, 2026-11-29: a reason contradicted its verdict 1 time in 181 for
+"Did what was asked" (7 in 79 before), room turns passed 34 of 59
+where they passed 25, and 4 of 10 hand-checked good room turns still
+failed. Successful tool output did not rescue "Result is grounded"
+(107 of 172 finished runs failed), so it was retired as a built-in.
+About a third to a half of verdicts fall between 0.3 and 0.7; they are
+still passed or failed at 0.5. See [scores](scores.md).
 
 - **Meter it.** Record each in-run `classify@1` call's tokens and cost
   in `run_usage` under its model, as chat models are, so a run's cost
@@ -114,7 +117,8 @@ answer (`score_questions`) and successful tool output in the evidence
 - **One question for verdict and reason**, or the reason asked given
   the verdict, so they cannot disagree.
 - **Grounded.** Either give the judge successful tool output within
-  the evidence limit, or retire the built-in definition.
+  the evidence limit, or retire the built-in definition. Both done:
+  the output is in the evidence, and the built-in is retired.
 - Proof: unit tests for the evidence, then a real Jev pass over the
   local runs compared with the hand-checked sample.
 
