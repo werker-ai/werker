@@ -352,6 +352,9 @@ export type RunStats = {
 	readonly model: string | null;
 	readonly status: RunStatus;
 	readonly last_ts: string;
+	/** When a worker first claimed the run; null before that. */
+	readonly started_at: string | null;
+	readonly finished_at: string | null;
 	readonly turns: number;
 	readonly tool_calls: number;
 	readonly tool_errors: number;

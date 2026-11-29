@@ -101,6 +101,8 @@ export function read_run_stats(
 			        a.name AS agent_name, r.model_id AS model, r.status,
 			        to_char(max(s.started_at + make_interval(secs => coalesce(s.duration_ms, 0) / 1000.0))
 			          AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last_ts,
+			        to_char(r.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS started_at,
+			        to_char(r.finished_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS finished_at,
 			        count(*) FILTER (WHERE s.kind = 'turn')::int AS turns,
 			        count(*) FILTER (WHERE s.kind = 'tool')::int AS tool_calls,
 			        count(*) FILTER (WHERE s.kind = 'tool' AND s.is_error)::int AS tool_errors,

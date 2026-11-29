@@ -58,13 +58,13 @@ export const observability_copy = {
 	p95_series: 'p95 duration',
 
 	// Runs
-	search_runs: 'Search by name, id or model',
-	search_runs_label: 'Search runs',
 	all_groups: 'All workflows and agents',
 	group: 'Workflow or agent',
 	runs_summary: (count: number, cost: string) =>
 		`${count} runs · ${cost}`,
 	run: 'Run',
+	runs_table: 'Runs',
+	runs_noun: 'runs',
 	model: 'Model',
 	last_active: 'Last active',
 	no_runs: 'No runs in this range.',

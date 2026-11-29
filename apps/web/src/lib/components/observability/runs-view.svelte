@@ -4,14 +4,11 @@
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability-format.js';
 	import { get_overview } from '#lib/observability.remote.js';
-	import { run_title } from '#lib/run/feed.js';
-	import SearchIcon from '@lucide/svelte/icons/search';
 	import type {
 		ObservabilityRange,
 		RunStats,
 	} from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
-	import { Input } from '@werkerai/ui/input';
 	import * as Select from '@werkerai/ui/select';
 
 	let {
@@ -21,7 +18,6 @@
 
 	const all = '__all__';
 
-	let query = $state('');
 	let group = $state(all);
 
 	const runs = $derived(
@@ -35,19 +31,10 @@
 		[...new Set(runs.map(group_of).filter(Boolean))].sort(),
 	);
 
-	const visible = $derived.by(() => {
-		const needle = query.trim().toLowerCase();
-
-		return runs.filter(
-			(run) =>
-				(group === all || group_of(run) === group) &&
-				(!needle ||
-					[run_title(run), run.run_id, run.model ?? '']
-						.join(' ')
-						.toLowerCase()
-						.includes(needle)),
-		);
-	});
+	// The table searches what is shown; the group narrows what it is given.
+	const visible = $derived(
+		runs.filter((run) => group === all || group_of(run) === group),
+	);
 
 	const visible_cost = $derived(
 		visible.reduce((sum, run) => sum + run.cost_usd, 0),
@@ -56,17 +43,6 @@
 
 <div class="grid gap-4">
 	<div class="flex flex-wrap items-center gap-2">
-		<div class="relative w-full max-w-sm">
-			<SearchIcon
-				class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-			/>
-			<Input
-				bind:value={query}
-				placeholder={copy.search_runs}
-				aria-label={copy.search_runs_label}
-				class="pl-8"
-			/>
-		</div>
 		<Select.Root type="single" bind:value={group}>
 			<Select.Trigger class="w-56" aria-label={copy.group}>
 				{group === all ? copy.all_groups : group}
