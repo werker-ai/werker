@@ -6,6 +6,7 @@
 	"scripts": {
 		"check": "tsc --noEmit",
 		"enqueue": "node src/enqueue.ts",
+		"label-outcomes": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/label-outcomes.ts",
 		"add-user": "node src/add-user.ts",
 		"dev:seed": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY,WERKER_SANDBOX_HOST -- node src/dev-seed.ts",
 		"connect": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY -- node src/connect.ts",

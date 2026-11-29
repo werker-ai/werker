@@ -11,6 +11,7 @@ import { record_totals_after_run } from '../totals.ts';
 import { usage_rows } from '../usage.ts';
 import type { RunClaim } from './claim.ts';
 import { log } from './events.ts';
+import { label_outcome } from './outcome.ts';
 import type { RunScope } from './scope.ts';
 import type { RunTools } from './tools.ts';
 
@@ -92,6 +93,7 @@ export function run_ending(
 		await record_totals_after_run(db, tenant_id, run_id);
 		// Queuing is all that happens here; a worker judges later.
 		await queue_scores_after_run(db, tenant_id, run_id);
+		await label_outcome(db, scope.master_key, tenant_id, run_id);
 	};
 
 	return { held, finish };

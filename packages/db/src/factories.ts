@@ -347,7 +347,7 @@ export function list_factory_turns(
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<FactoryTurn>(
 			`SELECT t.run_id, t.agent_id, t.message_id, t.parent_run_id, t.continues_run_id,
-			        t.listening, r.status, r.started_at::text, r.pause->>'needs' AS needs, r.resumes
+			        t.listening, r.status, r.outcome, r.started_at::text, r.pause->>'needs' AS needs, r.resumes
 			 FROM factory_turns t JOIN runs r ON r.id = t.run_id
 			 WHERE t.factory_id = $1 AND t.thread_id = $2 ORDER BY r.queued_at, t.run_id`,
 			[factory_id, thread_id],

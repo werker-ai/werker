@@ -8,6 +8,7 @@
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
+	import RunOutcomeBadge from '#lib/components/run/run-outcome-badge.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
 	import { run_elapsed } from '#lib/duration.js';
@@ -39,6 +40,7 @@
 	import SquareIcon from '@lucide/svelte/icons/square';
 	import {
 		first_page,
+		run_outcome_labels,
 		type ListQuery,
 		type RunSummary,
 	} from '@werkerai/domain';
@@ -129,6 +131,20 @@
 			label: runs_copy.status,
 			sort: (run) => run.status,
 			filter: (run) => run.status,
+		},
+		{
+			key: 'outcome',
+			label: runs_copy.outcome,
+			sort: (run) => run.outcome ?? '',
+			filter: (run) => run.outcome ?? null,
+			filter_text: (value) => {
+				const label = run_outcome_labels.find(
+					(each) => each === value,
+				);
+
+				return label ? runs_copy.outcome_label[label] : value;
+			},
+			class: 'hidden md:table-cell',
 		},
 		{
 			key: 'duration',
@@ -298,6 +314,10 @@
 						<RunWorkarounds count={run.worked_around} />
 						<RunProgress {run} />
 					</span>
+				{:else if column === 'outcome'}
+					{#if run.outcome}
+						<RunOutcomeBadge outcome={run.outcome} />
+					{/if}
 				{:else if column === 'duration'}
 					<RunDuration {run} />
 				{/if}

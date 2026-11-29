@@ -1,6 +1,7 @@
 import {
 	active_run_statuses,
 	finished_run_statuses,
+	run_outcome_labels,
 	run_statuses,
 	sandbox_adapter_names,
 	working_run_statuses,
@@ -63,4 +64,14 @@ test("the schema's sandbox provider checks list domain's providers", () => {
 
 	for (const list of lists)
 		expect(sorted(list)).toBe(sorted(sandbox_adapter_names));
+});
+
+test("the schema's run outcome check lists domain's labels", () => {
+	const list = /outcome IN \(([^)]*)\)/.exec(schema)?.[1] ?? '';
+
+	expect(
+		sorted(
+			[...list.matchAll(/'([a-z]+)'/g)].map((word) => word[1] ?? ''),
+		),
+	).toBe(sorted(run_outcome_labels));
 });

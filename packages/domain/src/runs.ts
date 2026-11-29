@@ -1,4 +1,5 @@
 import type { NeedState, PlanReport, WorkBrief } from './agents.ts';
+import type { RunOutcomeLabel } from './outcomes.ts';
 import type { RunPicks } from './picks.ts';
 import type { CreationQuestion, Shaping } from './shaping.ts';
 
@@ -35,6 +36,13 @@ export const finished_run_statuses = [
 	'done',
 	'failed',
 	'cancelled',
+] as const satisfies readonly RunStatus[];
+
+/** Stopped in a way that has an outcome: not running, not cancelled. */
+export const outcome_run_statuses = [
+	'done',
+	'failed',
+	'needs_input',
 ] as const satisfies readonly RunStatus[];
 
 /** Whether a status is in one of the groups above. */
@@ -80,6 +88,8 @@ export type WorkflowInput = {
 export type RunSummary = {
 	readonly id: string;
 	readonly status: RunStatus;
+	/** What it came to; null until labelled or when unsettled. */
+	readonly outcome?: RunOutcomeLabel | null;
 	readonly instructions: string;
 	readonly attempts: number;
 	readonly queued_at: string;

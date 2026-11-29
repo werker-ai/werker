@@ -12,7 +12,7 @@ import { read_list_page } from './list-page.ts';
 import { is_starter_change_run } from './starters/changes.ts';
 
 // What every list and detail of runs selects (RunSummary).
-const run_summary_columns = `r.id, r.status, r.instructions, r.attempts,
+const run_summary_columns = `r.id, r.status, r.outcome, r.instructions, r.attempts,
 	r.queued_at::text, r.started_at::text, r.finished_at::text,
 	(r.generate AND r.workflow IS NULL) AS is_generating,
 	(r.agent_id IS NULL AND (r.workflow IS NOT NULL OR r.generate)) AS is_workflow,
@@ -73,7 +73,11 @@ export function list_runs_page(
 					'r.status',
 					'r.id::text',
 				],
-				filters: { kind: run_kind, status: 'r.status' },
+				filters: {
+					kind: run_kind,
+					status: 'r.status',
+					outcome: 'r.outcome',
+				},
 				sorts: {
 					kind: run_kind,
 					status: 'r.status',

@@ -230,3 +230,10 @@ export {
 	listen_gate_request,
 	listen_gate_skips,
 } from './listen-gate.ts';
+
+export {
+	outcome_by_code,
+	outcome_from_answers,
+	outcome_request,
+	type OutcomeFacts,
+} from './run-outcome.ts';

@@ -194,7 +194,7 @@ export function pause_run(
 
 		const updated = await client.query(
 			`UPDATE runs SET status = 'needs_input', pause = $2,
-			        lease_until = NULL
+			        lease_until = NULL, outcome = 'blocked'
 			 WHERE id = $1 AND status = 'running' AND attempts = $3
 			 AND lease_until > clock_timestamp()`,
 			[run_id, pause, attempt],
@@ -289,7 +289,7 @@ export function answer_run(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const updated = await client.query(
-			`UPDATE runs SET status = 'queued',
+			`UPDATE runs SET status = 'queued', outcome = NULL,
 			        pause = pause || jsonb_build_object('answer', $2::text)
 			                || $4::jsonb,
 			        resumes = resumes + 1

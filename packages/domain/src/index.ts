@@ -165,6 +165,7 @@ export type {
 export {
 	active_run_statuses,
 	finished_run_statuses,
+	outcome_run_statuses,
 	run_statuses,
 	status_in,
 	working_run_statuses,
@@ -379,3 +380,8 @@ export type {
 } from './previews.ts';
 
 export type { BatchItem, BatchJob } from './batches.ts';
+
+export {
+	run_outcome_labels,
+	type RunOutcomeLabel,
+} from './outcomes.ts';

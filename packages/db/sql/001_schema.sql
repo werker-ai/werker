@@ -102,7 +102,11 @@ CREATE TABLE runs (
 	plan jsonb,
 	-- When a finished run was archived: left out of lists of runs, with
 	-- its results, spans and usage kept. Null when not archived.
-	archived_at timestamptz
+	archived_at timestamptz,
+	-- What the run came to, once it stopped; null until labelled, or
+	-- when neither code nor the classifier could settle it.
+	outcome text
+		CHECK (outcome IN ('answered', 'delegated', 'quiet', 'blocked', 'failed'))
 );
 
 CREATE INDEX runs_claimable_idx ON runs (queued_at)

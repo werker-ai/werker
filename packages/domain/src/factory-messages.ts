@@ -1,3 +1,4 @@
+import type { RunOutcomeLabel } from './outcomes.ts';
 import type { RunStatus } from './runs.ts';
 
 /** One message in a factory room. */
@@ -30,6 +31,8 @@ export type FactoryTurn = {
 	/** The message did not address this member; it only read it. */
 	listening: boolean;
 	status: RunStatus;
+	/** What the turn came to; null until labelled or when unsettled. */
+	outcome?: RunOutcomeLabel | null;
 	/** When its run started; null while it is queued. */
 	started_at: string | null;
 	/** The question it stopped to ask the user, while it waits. */

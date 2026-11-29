@@ -2,6 +2,7 @@
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunInterventions from '#lib/components/run/run-interventions.svelte';
+	import RunOutcomeBadge from '#lib/components/run/run-outcome-badge.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability-format.js';
@@ -38,6 +39,10 @@
 			<dd class="truncate font-mono text-xs">
 				{run.model_id}
 			</dd>
+			{#if run.outcome}
+				<dt class="text-muted-foreground">{runs_copy.outcome}</dt>
+				<dd><RunOutcomeBadge outcome={run.outcome} /></dd>
+			{/if}
 			<dt class="text-muted-foreground">
 				{runs_copy.attempts}
 			</dt>

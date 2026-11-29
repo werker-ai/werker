@@ -1,6 +1,7 @@
 <!-- One message the person reads in full: theirs on the right, a member's on the left in its colour. -->
 <script lang="ts">
 	import Markdown from '#lib/components/markdown/markdown.svelte';
+	import RunOutcomeBadge from '#lib/components/run/run-outcome-badge.svelte';
 	import type { RoomMessage } from '#lib/factory/room-view.js';
 	import { at_time } from '#lib/factory/status.js';
 	import { factory_threads_copy } from '#lib/messaging.js';
@@ -62,6 +63,9 @@
 			<time datetime={message.created_at}>
 				{at_time(message.created_at)}
 			</time>
+			{#if message.outcome}
+				<RunOutcomeBadge outcome={message.outcome} />
+			{/if}
 			{#if message.run_id}
 				<a href={`/runs/${message.run_id}`} class={link}>
 					{factory_threads_copy.run}

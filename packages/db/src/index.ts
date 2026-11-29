@@ -387,6 +387,13 @@ export { read_turn_request } from './rooms/turn-prompts.ts';
 export { read_listening_turn } from './rooms/listening.ts';
 
 export {
+	list_unlabelled_runs,
+	read_outcome_source,
+	save_run_outcome,
+	type OutcomeSource,
+} from './outcomes.ts';
+
+export {
 	list_pickable,
 	read_picks,
 	type PickedThings,

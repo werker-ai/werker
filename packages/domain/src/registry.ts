@@ -162,6 +162,7 @@ export const things = {
 				'time_zone',
 				'plan',
 				'archived_at',
+				'outcome',
 				'shape',
 				'project_id',
 				'picks',

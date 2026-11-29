@@ -1,5 +1,9 @@
 import { room_copy } from '#lib/messaging.js';
-import type { FactoryMessage, FactoryTurn } from '@werkerai/domain';
+import type {
+	FactoryMessage,
+	FactoryTurn,
+	RunOutcomeLabel,
+} from '@werkerai/domain';
 import type { MemberMark } from './marks.ts';
 
 /** How a turn ended without a reply to show, under the message it answers. */
@@ -19,6 +23,8 @@ export type RoomMessage = FactoryMessage & {
 	/** The members it addresses, by mark, for the compact fold lines. */
 	to_marks: (MemberMark | undefined)[];
 	ended: EndedTurn[];
+	/** What the turn that wrote it came to; null when unlabelled. */
+	outcome: RunOutcomeLabel | null;
 };
 
 /**
@@ -79,6 +85,9 @@ export function room_messages(
 			: undefined,
 		to: addressed(message, marks),
 		to_marks: message.recipients.map((id) => marks.get(id)),
+		outcome:
+			turns.find((turn) => turn.run_id === message.run_id)?.outcome ??
+			null,
 		ended: turns.flatMap((turn) => {
 			const state =
 				turn.message_id === message.id

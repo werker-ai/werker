@@ -210,8 +210,10 @@ sets anything up, and ends quiet below 0.3. Replayed over the 91 local
 listening turns: it would skip 19 (39 below 0.5; 55 if "the addressed
 members can cover it" above 0.7 also skips). None of the 91 spoke: the
 23 that posted a message posted "exactly (quiet)", before `is_quiet`
-read that as quiet, so the replay cannot show a lost turn. Not yet
-checked on turns that should speak, nor in a real room.
+read that as quiet, so the replay cannot show a lost turn. Ten written
+messages that were squarely a listener's (real members and
+responsibilities, addressed to someone else) were all kept, the lowest
+at 0.92. Not yet tried in a real room.
 
 Before a listening turn is queued, ask whether the message is squarely
 the member's and not covered by those it addresses; queue the turn
@@ -226,8 +228,21 @@ only when it may be. Reuses `listening_prompt` and `is_quiet`
 ### 3. Outcome of a turn
 
 Label each finished run answered, delegated, quiet, blocked or failed.
-Shown on the run, the runs list and the room, and filterable. Stored
-with the run's scores.
+Shown on the run, the runs list and the room, and filterable.
+
+Built 2026-11-29 (`runs.outcome`, `label_outcome` in
+`packages/runtime/src/run/outcome.ts`, the rules in
+`packages/rules/src/run-outcome.ts`). Code labels failed runs, runs
+waiting on the person (blocked, set when the run pauses) and quiet
+reports; the rest of the done runs get two yes/no questions on the
+request and the result: did it give what was asked, and was it stopped
+by something missing, broken or not allowed. A run that sent an ask is
+delegated only when it clearly did not answer. Unsettled answers leave
+no label. Labelled when a run stops;
+`pnpm --filter @werkerai/worker label-outcomes` labels earlier runs.
+Checked on 49 runs labelled first (33 local, 16 written for the thin
+labels): 38 right, 1 wrong, 10 unlabelled; reading every ask as
+delegated got 36 right and 6 wrong.
 
 ### 4. Score rows
 
