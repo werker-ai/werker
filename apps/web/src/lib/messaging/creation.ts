@@ -67,7 +67,8 @@ export const creation_copy = {
 	waiting: 'Waiting for a worker',
 	read: 'Read your request',
 	working: 'Working out the plan',
-	thinking: 'Thinking',
+	/** The model is reasoning; what it reasons is not shown. */
+	thinking_for: (elapsed: string) => `Thinking… ${elapsed}`,
 	looking: 'Looking at what is connected',
 	/** One thing creation read; null is the list of connections. */
 	looked: (connection: string | null) =>

@@ -38,7 +38,7 @@ const looked = (id: string) => ({
 	],
 });
 
-test('a finished answer gives a line for what was thought, said and looked at', () => {
+test('a finished answer gives a line for thinking, what was said and what was looked at', () => {
 	const lines = creation_lines(
 		{
 			entries: [
@@ -55,12 +55,8 @@ test('a finished answer gives a line for what was thought, said and looked at', 
 	);
 
 	expect(lines).toEqual([
-		{
-			line: '0.0.0',
-			kind: 'thinking',
-			text: 'They want docs.',
-			done: true,
-		},
+		// That it thought, never what.
+		{ line: '0.0.0', kind: 'thinking', text: '', done: true },
 		{
 			line: '0.0.1',
 			kind: 'saying',
@@ -179,13 +175,12 @@ test('a running look shows what it has read so far, and keeps it once the live c
 	expect(after).toEqual(expected);
 });
 
-test('the tools that save or ask, and redacted thinking, give no line', () => {
+test('the tools that save or ask give no line', () => {
 	expect(
 		creation_lines(
 			{
 				entries: [
 					assistant([
-						{ type: 'thinking', thinking: 'secret', redacted: true },
 						{ type: 'toolCall', id: 'a', name: 'define_workflow' },
 						{ type: 'toolCall', id: 'b', name: 'request_details' },
 					]),
@@ -195,6 +190,26 @@ test('the tools that save or ask, and redacted thinking, give no line', () => {
 			'0.',
 		),
 	).toEqual([]);
+});
+
+test('thinking gives a line without its text, redacted or not', () => {
+	expect(
+		creation_lines(
+			{
+				entries: [
+					assistant([
+						{ type: 'thinking', thinking: 'Hmm, actually…' },
+						{ type: 'thinking', thinking: 'secret', redacted: true },
+					]),
+				],
+			},
+			names,
+			'0.',
+		),
+	).toEqual([
+		{ line: '0.0.0', kind: 'thinking', text: '', done: true },
+		{ line: '0.0.1', kind: 'thinking', text: '', done: true },
+	]);
 });
 
 beforeEach(() => {
@@ -274,7 +289,7 @@ test('text longer than a line carries keeps its end', () => {
 	expect(line?.text.endsWith('xend')).toBe(true);
 });
 
-test('messages the feed cannot read, plain text answers and empty parts give no line', () => {
+test('messages the feed cannot read, plain text answers and empty text give no line', () => {
 	expect(
 		creation_lines(
 			{
@@ -284,9 +299,8 @@ test('messages the feed cannot read, plain text answers and empty parts give no 
 					{ model: [{ role: 'assistant', content: 'Plain text.' }] },
 					{ model: [{ role: 'assistant' }] },
 					assistant([
-						{ type: 'thinking', thinking: '   ' },
+						{ type: 'text', text: '   ' },
 						{ type: 'text' },
-						{ type: 'thinking' },
 						{ type: 'toolCall', name: 'codemode' },
 						{ type: 'image' },
 						{ type: 'text', text: 'Kept.' },
@@ -299,8 +313,8 @@ test('messages the feed cannot read, plain text answers and empty parts give no 
 			'p',
 		),
 	).toEqual([
-		// The line keeps its place: the third answer's sixth part.
-		{ line: 'p2.5', kind: 'saying', text: 'Kept.', done: true },
+		// The line keeps its place: the third answer's fifth part.
+		{ line: 'p2.4', kind: 'saying', text: 'Kept.', done: true },
 	]);
 });
 
@@ -329,7 +343,7 @@ test('in a partial answer every part but the last is done', () => {
 
 	expect(lines).toEqual([
 		{ line: '0.0.0', kind: 'saying', text: 'First.', done: true },
-		{ line: '0.1.0', kind: 'thinking', text: 'Hm.', done: true },
+		{ line: '0.1.0', kind: 'thinking', text: '', done: true },
 		{ line: '0.1.1', kind: 'saying', text: 'So', done: false },
 	]);
 	// Without a timestamp a partial answer cannot be matched to an entry.

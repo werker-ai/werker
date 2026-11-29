@@ -34,9 +34,9 @@ test('a line that grows is one line, in the place it first appeared', () => {
 	const view = creation_view(
 		[
 			event({ type: 'generating' }),
-			line('0.0.0', 'thinking', 'Read', false),
+			line('0.0.0', 'saying', 'Read', false),
 			line('0.0.1', 'saying', 'Checking', false),
-			line('0.0.0', 'thinking', 'Reading the request.', true),
+			line('0.0.0', 'saying', 'Reading the request.', true),
 			line('0.0.1', 'saying', 'Checking what is connected', false),
 		],
 		'running',
@@ -54,7 +54,7 @@ test('a line that grows is one line, in the place it first appeared', () => {
 
 test('only the newest unfinished line of a working creation is live', () => {
 	const events = [
-		line('a', 'thinking', 'First', false),
+		line('a', 'saying', 'First', false),
 		line('b', 'saying', 'Second', false),
 	];
 
@@ -91,8 +91,39 @@ test('looking lists what was read, and an empty finished line is dropped', () =>
 			text: '',
 			live: false,
 			looked: [null, 'Svelte'],
+			since: '2026-11-23T12:00:00.000Z',
 		},
 	]);
+});
+
+test('thinking shows only while it lasts, from when it began, and never its text', () => {
+	const begun = {
+		...line('a', 'thinking', '', false),
+		at: '2026-11-23T12:00:00.000Z',
+	};
+
+	// Runs before 2026-11-29 stored what the model thought.
+	const stored = {
+		...line('a', 'thinking', 'Hmm, actually…', false),
+		at: '2026-11-23T12:00:09.000Z',
+	};
+
+	expect(creation_view([begun, stored], 'running').lines).toEqual([
+		{
+			line: 'a',
+			kind: 'thinking',
+			text: '',
+			live: true,
+			looked: [],
+			since: '2026-11-23T12:00:00.000Z',
+		},
+	]);
+	expect(
+		creation_view(
+			[begun, stored, line('b', 'saying', 'Checking', false)],
+			'running',
+		).lines.map((item) => item.kind),
+	).toEqual(['saying']);
 });
 
 test('a team made instead of an agent or workflow is saved, and its factory page takes over', () => {

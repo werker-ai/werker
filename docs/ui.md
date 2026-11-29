@@ -162,6 +162,17 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
   it. Both pages are `max-w-3xl`.
 - The composer has a [dictation](#dictation) button when dictation is
   set up, and the [`@` and `/` menus](#mentions-and-commands-on-new).
+- **Progress:** `/new/<run>` and a team's ask box list what the
+  generator says and looks at as it works
+  (`apps/web/src/lib/components/creation/creation-lines.svelte`,
+  `apps/web/src/lib/components/starter/ask.svelte`). What a model
+  reasons is never shown, whichever model it is: while it reasons the
+  line reads "Thinking… 12s" and goes when it is done
+  (`creation/thinking-label.svelte`). The feed sends no reasoning text
+  (`part_lines` in `packages/runtime/src/creation-feed.ts`); runs
+  before 2026-11-29 stored it, and `creation_view` in
+  `apps/web/src/lib/creation.ts` ignores it. What the generator says
+  renders as markdown while it streams.
 
 ## Shaping on `/new`
 

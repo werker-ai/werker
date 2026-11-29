@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import type { CreationView } from '#lib/creation.js';
 	import { creation_copy, shaping_copy } from '#lib/messaging.js';
 	import { line_enter } from '#lib/motion.js';
@@ -6,6 +7,7 @@
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import PlugIcon from '@lucide/svelte/icons/plug';
+	import ThinkingLabel from './thinking-label.svelte';
 
 	/** What creation has said and done so far, as its page's progress list. */
 	let { view }: { view: CreationView } = $props();
@@ -81,27 +83,16 @@
 						{line.text}
 					</span>
 				</div>
+			{:else if line.kind === 'thinking'}
+				{@render marker('live')}
+				<span class="text-muted-foreground">
+					<ThinkingLabel since={line.since} />
+				</span>
 			{:else}
 				{@render marker(line.live ? 'live' : 'done')}
-				<p
-					class={[
-						'min-w-0 wrap-anywhere whitespace-pre-wrap',
-						line.kind === 'thinking' && 'text-muted-foreground',
-						line.kind === 'thinking' && !line.live && 'line-clamp-3',
-					]}
-				>
-					{#if line.text}
-						{line.text}
-					{:else}
-						{creation_copy.thinking}
-					{/if}
-					{#if line.live}
-						<span
-							class="ms-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-foreground/60 motion-reduce:animate-none"
-							aria-hidden="true"
-						></span>
-					{/if}
-				</p>
+				<div class="min-w-0 flex-1">
+					<Markdown text={line.text} live={line.live} />
+				</div>
 			{/if}
 		</li>
 	{/each}

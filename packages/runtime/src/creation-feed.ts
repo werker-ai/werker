@@ -24,8 +24,6 @@ export type CreationView = {
 const part_schema = v.object({
 	type: v.string(),
 	text: v.optional(v.string()),
-	thinking: v.optional(v.string()),
-	redacted: v.optional(v.boolean()),
 	id: v.optional(v.string()),
 	name: v.optional(v.string()),
 	// A tool call's arguments, as far as a lookup's line reads them.
@@ -227,13 +225,10 @@ function part_lines(
 	complete: boolean,
 	looks: Looks,
 ): CreationLine[] {
-	if (part.type === 'thinking' && !part.redacted) {
-		const text = clipped(part.thinking ?? '');
-
-		return text
-			? [{ line, kind: 'thinking', text, done: complete }]
-			: [];
-	}
+	// That it thinks, never what: models differ in how they think out
+	// loud, and raw reasoning is no feedback for the person.
+	if (part.type === 'thinking')
+		return [{ line, kind: 'thinking', text: '', done: complete }];
 
 	if (part.type === 'text') {
 		const text = clipped(part.text ?? '');
@@ -280,8 +275,8 @@ function part_lines(
 }
 
 /**
- * The lines of a generation conversation: what its model thought and
- * said, each time it looked at what is connected, and each thing it
+ * The lines of a generation conversation: when its model thought,
+ * what it said, each time it looked at what is connected, and each thing it
  * looked up on the web, in order. A
  * line's id is its place in the conversation (`prefix`, the model
  * answer's number, the part's number), so the line a partial answer

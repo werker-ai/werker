@@ -16,6 +16,8 @@ export type CreationLine = {
 	readonly live: boolean;
 	/** For `looking`: connection names read; null is the list of them. */
 	readonly looked: readonly (string | null)[];
+	/** When the line first appeared, as its first event's `at`. */
+	readonly since: string;
 };
 
 /**
@@ -77,7 +79,7 @@ export function creation_view(
 	let refused: string | null = null;
 	let factory: CreationView['factory'] = null;
 
-	for (const { data } of events) {
+	for (const { data, at } of events) {
 		if (!data) continue;
 
 		// Each attempt starts here: after an answer or a setup stop,
@@ -108,13 +110,11 @@ export function creation_view(
 			lines.set(data.line, {
 				line: data.line,
 				kind: data.kind,
-				// A model's reasoning summary marks its headings in bold;
-				// lines are shown as plain text.
-				text:
-					data.kind === 'thinking'
-						? data.text.replaceAll('**', '')
-						: data.text,
+				// What a model reasons is never shown, though runs before
+				// 2026-11-29 stored it: only that it is thinking.
+				text: data.kind === 'thinking' ? '' : data.text,
 				looked: (data.looked ?? []).map((read) => read.connection),
+				since: lines.get(data.line)?.since ?? at,
 			});
 
 			if (data.done) unfinished.delete(data.line);

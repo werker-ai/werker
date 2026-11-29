@@ -347,8 +347,9 @@ export type RunEventData =
 			readonly type: 'creation';
 			readonly line: string;
 			/**
-			 * `thinking`: the generator's reasoning, as its model reports
-			 * it. `saying`: what the generator says it is doing. `looking`:
+			 * `thinking`: the generator is reasoning; `text` is empty,
+			 * as what it reasons is not shown (runs before 2026-11-29
+			 * stored it, and the page ignores it). `saying`: what the generator says it is doing. `looking`:
 			 * it is reading what is connected (`looked`). `lookup`: it is
 			 * looking something up on the web; `text` says what. `brief`:
 			 * it stopped with a brief to approve. `asked`: it

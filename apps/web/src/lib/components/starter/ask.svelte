@@ -1,5 +1,7 @@
 <!-- Changing a team by asking (a saved team or a factory's team): the request box, then what the model is doing, its proposal as a diff to apply or discard, or why it failed. -->
 <script lang="ts">
+	import ThinkingLabel from '#lib/components/creation/thinking-label.svelte';
+	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import { creation_view } from '#lib/creation.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import { starters_copy } from '#lib/messaging.js';
@@ -138,16 +140,14 @@
 				aria-live="polite"
 			>
 				{#each lines as line (line.line)}
-					<li
-						class={[
-							'min-w-0 wrap-anywhere whitespace-pre-wrap',
-							line.kind === 'thinking'
-								? 'line-clamp-2'
-								: 'text-foreground',
-						]}
-						in:line_enter
-					>
-						{line.text || copy.thinking}
+					<li class="min-w-0 wrap-anywhere" in:line_enter>
+						{#if line.kind === 'thinking'}
+							<ThinkingLabel since={line.since} />
+						{:else}
+							<div class="text-foreground">
+								<Markdown text={line.text} live={line.live} />
+							</div>
+						{/if}
 					</li>
 				{:else}
 					<li>{view.started ? copy.thinking : copy.queued}</li>
