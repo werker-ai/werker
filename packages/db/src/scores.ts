@@ -56,10 +56,10 @@ async function ensure_builtin_scores(
 ) {
 	await client.query(
 		`INSERT INTO score_definitions
-		   (tenant_id, name, question, sample_percent, builtin)
-		 SELECT $1, b.name, b.question, $3, b.key
+		   (tenant_id, name, question, sample_percent, builtin, include_trace)
+		 SELECT $1, b.name, b.question, $3, b.key, b.include_trace
 		 FROM jsonb_to_recordset($2::jsonb)
-		   AS b (key text, name text, question text)
+		   AS b (key text, name text, question text, include_trace boolean)
 		 ON CONFLICT (tenant_id, builtin) DO NOTHING`,
 		[
 			tenant_id,
@@ -70,7 +70,7 @@ async function ensure_builtin_scores(
 }
 
 const definition_columns = `d.id, d.name, d.question, d.scope_kind,
-	d.scope_id, d.sample_percent, d.enabled, d.builtin,
+	d.scope_id, d.sample_percent, d.enabled, d.include_trace, d.builtin,
 	d.updated_at::text,
 	CASE d.scope_kind
 	  WHEN 'agent' THEN (SELECT x.name FROM agents x WHERE x.id = d.scope_id)
@@ -127,6 +127,7 @@ export function save_score_definition(
 			input.scope_id,
 			input.sample_percent,
 			input.enabled,
+			input.include_trace,
 		];
 
 		const saved = id
@@ -134,15 +135,15 @@ export function save_score_definition(
 					`UPDATE score_definitions
 					 SET name = $1, question = $2, scope_kind = $3,
 					     scope_id = $4, sample_percent = $5, enabled = $6,
-					     updated_at = now()
-					 WHERE id = $7 RETURNING id`,
+					     include_trace = $7, updated_at = now()
+					 WHERE id = $8 RETURNING id`,
 					[...values, id],
 				)
 			: await client.query<{ id: string }>(
 					`INSERT INTO score_definitions
 					   (name, question, scope_kind, scope_id, sample_percent,
-					    enabled, tenant_id)
-					 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+					    enabled, include_trace, tenant_id)
+					 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
 					[...values, tenant_id],
 				);
 
@@ -273,6 +274,9 @@ export async function claim_next_run_score(
 /** What a queued score asks, and the run it asks it of. */
 export type ScoreJob = {
 	question: string;
+	/** The built-in definition it started as, else null. */
+	builtin: string | null;
+	include_trace: boolean;
 	instructions: string;
 	status: string;
 	result: string | null;
@@ -290,7 +294,7 @@ export function read_score_job(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<ScoreJob>(
-			`SELECT d.question, r.instructions, r.status, r.result, r.error,
+			`SELECT d.question, d.builtin, d.include_trace, r.instructions, r.status, r.result, r.error,
 			        CASE WHEN jsonb_typeof(r.workflow->'steps') = 'array'
 			        THEN r.workflow->'steps' ELSE '[]'::jsonb END AS steps
 			 FROM run_scores s

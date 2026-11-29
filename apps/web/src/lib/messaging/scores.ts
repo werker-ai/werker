@@ -47,7 +47,7 @@ export const scores_copy = {
 	new_title: 'Add a score',
 	edit_title: 'Edit score',
 	form_description:
-		'The judge sees the task, the result, each step’s report and a digest of the tool calls. It does not see files or whole transcripts.',
+		'The judge sees the task and the result, and with "Include what the run did" also each step’s report and a digest of the tool calls. It does not see files or whole transcripts.',
 	name: 'Name',
 	question: 'Question',
 	question_hint:
@@ -63,6 +63,9 @@ export const scores_copy = {
 	sample_label: 'Sample (% of runs)',
 	sample_hint:
 		'Each scored run is one call to the judge. Scoring past runs ignores the sample.',
+	include_trace: 'Include what the run did',
+	include_trace_hint:
+		'Also show the judge each step, the tool calls that failed and recent tool output. Leave off for questions about the result: extra detail makes the judge less accurate.',
 	enabled: 'Score new runs',
 	save: 'Save',
 	saving: 'Saving…',

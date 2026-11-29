@@ -48,6 +48,7 @@
 		scope_id: definition?.scope_id ?? '',
 		sample_percent: definition?.sample_percent ?? 100,
 		enabled: definition?.enabled ?? true,
+		include_trace: definition?.include_trace ?? false,
 	});
 
 	let pending = $state(false);
@@ -80,6 +81,7 @@
 				scope_id: draft.scope_kind === 'all' ? null : draft.scope_id,
 				sample_percent: Number(draft.sample_percent),
 				enabled: draft.enabled,
+				include_trace: draft.include_trace,
 			});
 		} catch (cause) {
 			failure = failure_message(cause);
@@ -172,6 +174,13 @@
 				bind:value={draft.sample_percent}
 			/>
 			<Field.Description>{copy.sample_hint}</Field.Description>
+		</Field.Field>
+		<Field.Field>
+			<label class="flex items-center gap-3 text-sm">
+				<Switch bind:checked={draft.include_trace} />
+				{copy.include_trace}
+			</label>
+			<Field.Description>{copy.include_trace_hint}</Field.Description>
 		</Field.Field>
 		<label class="flex items-center gap-3 text-sm">
 			<Switch bind:checked={draft.enabled} />

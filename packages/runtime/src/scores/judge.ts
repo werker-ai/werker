@@ -72,6 +72,7 @@ export function classify_judge(call: ClassifierCall): Judge {
 				questions: score_questions(
 					question,
 					evidence.turn !== undefined,
+					evidence.trace !== undefined,
 				),
 			}),
 		);

@@ -61,13 +61,22 @@ const room_turn_context =
  * and which a no. All three are asked in one call, which answers each
  * without seeing the others, so the verdict keeps the reason that
  * explains its own answer and the two cannot disagree. A room turn's
- * verdict question also says what a room turn is.
+ * verdict question also says what a room turn is, and the question
+ * names only the parts of the evidence the judge is sent.
  */
-export function score_questions(question: string, room_turn = false) {
+export function score_questions(
+	question: string,
+	room_turn = false,
+	with_trace = true,
+) {
+	const parts = with_trace
+		? "its task, its result, each step's report and a digest of its tool calls"
+		: 'its task and its result';
+
 	return {
 		verdict: {
 			type: 'bool',
-			instructions: `The state describes one finished run of an AI agent: its task, its result, each step's report and a digest of its tool calls. ${room_turn ? room_turn_context : ''}Judge only from that evidence. ${question.trim()}`,
+			instructions: `The state describes one finished run of an AI agent: ${parts}. ${room_turn ? room_turn_context : ''}Judge only from that evidence. ${question.trim()}`,
 			criteria: {
 				true: 'Yes, as far as the evidence shows.',
 				false: 'No, or the evidence shows otherwise.',
@@ -76,6 +85,20 @@ export function score_questions(question: string, room_turn = false) {
 		reason_if_yes: reason_question(question, 'yes'),
 		reason_if_no: reason_question(question, 'no'),
 	} as const;
+}
+
+/**
+ * A verdict code can give without a judge: "Did what was asked" fails
+ * a run that failed. Null when the judge has to answer.
+ */
+export function score_by_code(job: {
+	builtin: string | null;
+	status: string;
+}): { status: 'fail'; reason: string } | null {
+	return job.builtin === 'did_what_was_asked' &&
+		job.status === 'failed'
+		? { status: 'fail', reason: score_reasons.run_failed }
+		: null;
 }
 
 const is_reason = (value: string): value is ScoreReason =>

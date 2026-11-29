@@ -126,8 +126,21 @@ or TypeSafe connection, is the cheaper call, and is the judge the
 ## What the judge sees
 
 Built only from what is stored, by `score_evidence`
-(`packages/rules/src/score-evidence.ts`), at most about 33,000
-characters as JSON:
+(`packages/rules/src/score-evidence.ts`). By default the judge sees
+the request (the task, or a room turn's `turn`), the status, the
+result and the error. With "Include what the run did" on
+(`score_definitions.include_trace`) it also sees the steps and the
+trace rows below: at most about 33,000 characters as JSON.
+
+- "Reported its problems" has it on and "Did what was asked" off; a
+  tenant's own score has it off unless the form's switch is on. Fields
+  a question does not need make the classifier less accurate: on "Did
+  what was asked", 30 random runs and 6 known-bad ones, the request
+  and result alone got 32 of 36 right and caught all 8 that should
+  fail ([decision models](decision-models.md)).
+- Code answers what the run's status already says: "Did what was
+  asked" fails a failed run without a judge call (`score_by_code` in
+  `packages/rules/src/scores.ts`; judge "the run status", no cost).
 
 | Part           | From                                     | Limit                                                                           |
 | -------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |

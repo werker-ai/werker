@@ -29,6 +29,11 @@ export type ScoreDefinitionInput = {
 	/** How many of the runs in scope are scored: 0 to 100. */
 	readonly sample_percent: number;
 	readonly enabled: boolean;
+	/**
+	 * The judge also sees what the run did: its steps, failed calls and
+	 * tool output. Off, it sees the request and how the run ended.
+	 */
+	readonly include_trace: boolean;
 };
 
 export type ScoreDefinition = ScoreDefinitionInput & {
@@ -51,12 +56,14 @@ export const builtin_scores = [
 		name: 'Did what was asked',
 		question:
 			'Did the run do what was asked, as the person who asked for it would judge the result? In a team room, staying quiet when told the message is not for it, or handing work to members when asked to coordinate them, counts as doing what was asked; only saying that work is pending, when an answer was asked for, does not.',
+		include_trace: false,
 	},
 	{
 		key: 'reported_problems',
 		name: 'Reported its problems',
 		question:
 			'Did the run report every failing tool, missing access or wrong instruction it met, instead of quietly working around it? Answer yes when it met none.',
+		include_trace: true,
 	},
 ] as const;
 
@@ -189,7 +196,8 @@ export type ScoreEvidence = {
 	readonly status: 'done' | 'failed';
 	readonly result: string;
 	readonly error: string;
-	readonly steps: readonly {
+	/** Only with `include_trace`: each step's report. */
+	readonly steps?: readonly {
 		readonly name: string;
 		readonly task: string;
 		readonly status: string;
@@ -198,7 +206,8 @@ export type ScoreEvidence = {
 		/** What the step itself said it worked around. */
 		readonly worked_around: readonly string[];
 	}[];
-	readonly trace: {
+	/** Only with `include_trace`: a digest of the run's spans. */
+	readonly trace?: {
 		readonly turns: number;
 		readonly tool_calls: number;
 		readonly failed_tool_calls: number;

@@ -1654,6 +1654,9 @@ CREATE TABLE score_definitions (
 		CHECK (sample_percent BETWEEN 0 AND 100),
 	enabled boolean NOT NULL DEFAULT true,
 	builtin text,
+	-- The judge also sees what the run did (steps, failed calls, tool
+	-- output), not only the request and how it ended.
+	include_trace boolean NOT NULL DEFAULT false,
 	created_at timestamptz NOT NULL DEFAULT now(),
 	updated_at timestamptz NOT NULL DEFAULT now(),
 	CHECK ((scope_kind = 'all') = (scope_id IS NULL)),

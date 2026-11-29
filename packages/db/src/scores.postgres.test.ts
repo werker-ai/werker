@@ -155,6 +155,7 @@ integration(
 					scope_id: agent,
 					sample_percent: 100,
 					enabled: true,
+					include_trace: false,
 				}),
 			).toEqual({ problem: 'scope' });
 
@@ -165,6 +166,7 @@ integration(
 				scope_id: agent,
 				sample_percent: 50,
 				enabled: true,
+				include_trace: true,
 			});
 
 			if (!('id' in saved)) throw new Error('definition not saved');
@@ -176,6 +178,7 @@ integration(
 			expect(scoped).toMatchObject({
 				scope_name: 'Counter',
 				sample_percent: 50,
+				include_trace: true,
 				builtin: null,
 			});
 			// Another tenant cannot change it.

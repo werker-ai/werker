@@ -19,6 +19,7 @@ const definition: ScoreDefinition = {
 	scope_name: 'Counter',
 	sample_percent: 40,
 	enabled: true,
+	include_trace: true,
 	builtin: null,
 	updated_at: '2026-11-24T10:00:00Z',
 };

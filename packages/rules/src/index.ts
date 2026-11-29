@@ -197,6 +197,7 @@ export {
 } from './trace.ts';
 
 export {
+	score_by_code,
 	score_pass_probability,
 	score_questions,
 	score_sampled,

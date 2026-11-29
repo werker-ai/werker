@@ -57,6 +57,7 @@ const input = {
 	scope_id: null,
 	sample_percent: 50,
 	enabled: false,
+	include_trace: false,
 };
 
 beforeEach(() => {
@@ -82,7 +83,12 @@ test('saving a score needs the settings permission and is recorded', async () =>
 				role: 'primary',
 			},
 		],
-		data: { scope: 'all', sample_percent: 50, enabled: false },
+		data: {
+			scope: 'all',
+			sample_percent: 50,
+			enabled: false,
+			include_trace: false,
+		},
 	});
 });
 

@@ -70,6 +70,7 @@ export const save_score = command(
 		scope_id: v.nullable(v.string()),
 		sample_percent: v.number(),
 		enabled: v.boolean(),
+		include_trace: v.boolean(),
 	}),
 	async ({ id, ...input }) => {
 		const membership = membership_for('configure:settings');
@@ -92,6 +93,7 @@ export const save_score = command(
 				scope: input.scope_kind,
 				sample_percent: input.sample_percent,
 				enabled: input.enabled,
+				include_trace: input.include_trace,
 			},
 		});
 

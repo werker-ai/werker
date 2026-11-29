@@ -12,6 +12,8 @@ import { score_claimed, type ScoreStore } from './score.ts';
 
 const job: ScoreJob = {
 	question: 'Did the run do what was asked?',
+	builtin: null,
+	include_trace: true,
 	instructions: 'Count the files.',
 	status: 'done',
 	result: 'There are 3 files.',
@@ -287,6 +289,38 @@ test('the classify judge tells the classifier when it judges a room turn', async
 	expect(JSON.stringify(call.mock.calls)).toContain(
 		'one turn of a member in a team room',
 	);
+});
+
+test('a failed run fails "Did what was asked" without asking the judge', async () => {
+	const judge = vi.fn<Judge>(async () => pass);
+
+	const { store, saved } = memory_store({
+		...job,
+		builtin: 'did_what_was_asked',
+		status: 'failed',
+	});
+
+	await score_claimed(store, async () => ({ judge }));
+
+	expect(judge).not.toHaveBeenCalled();
+	expect(saved[0]?.verdict).toMatchObject({
+		status: 'fail',
+		judge: 'the run status',
+		cost_usd: null,
+	});
+});
+
+test('without include_trace the judge gets no steps or trace', async () => {
+	const judge = vi.fn<Judge>(async () => pass);
+	const { store } = memory_store({ ...job, include_trace: false });
+
+	await score_claimed(store, async () => ({ judge }));
+
+	const evidence = judge.mock.calls[0]?.[1];
+
+	expect(evidence?.result).toBe('There are 3 files.');
+	expect(evidence).not.toHaveProperty('steps');
+	expect(evidence).not.toHaveProperty('trace');
 });
 
 test('a classifier answer without a usable verdict is not scored, never a fail', async () => {

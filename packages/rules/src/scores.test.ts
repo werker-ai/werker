@@ -1,6 +1,7 @@
 import { builtin_scores, score_reasons } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {
+	score_by_code,
 	score_questions,
 	score_sampled,
 	score_text_limits,
@@ -152,4 +153,32 @@ test('a missing or impossible probability is no verdict, never a fail', () => {
 				if_no: 'no_problems',
 			}),
 		).toBeNull();
+});
+
+test('code fails a failed run on "Did what was asked", and leaves the rest to the judge', () => {
+	expect(
+		score_by_code({
+			builtin: 'did_what_was_asked',
+			status: 'failed',
+		}),
+	).toEqual({ status: 'fail', reason: score_reasons.run_failed });
+	expect(
+		score_by_code({ builtin: 'did_what_was_asked', status: 'done' }),
+	).toBeNull();
+	expect(
+		score_by_code({ builtin: 'reported_problems', status: 'failed' }),
+	).toBeNull();
+	expect(
+		score_by_code({ builtin: null, status: 'failed' }),
+	).toBeNull();
+});
+
+test('the question names only the evidence the judge is sent', () => {
+	expect(
+		score_questions('Did it count?', false, false).verdict
+			.instructions,
+	).not.toContain('step');
+	expect(
+		score_questions('Did it count?').verdict.instructions,
+	).toContain("each step's report");
 });

@@ -90,6 +90,7 @@ export async function save_score(
 		scope_kind: input.scope_kind,
 		scope_id: input.scope_kind === 'all' ? null : input.scope_id,
 		sample_percent: input.sample_percent,
+		include_trace: input.include_trace,
 		enabled: input.enabled,
 	});
 

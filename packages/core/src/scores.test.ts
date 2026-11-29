@@ -33,6 +33,7 @@ const input: ScoreDefinitionInput = {
 	scope_id: null,
 	sample_percent: 50,
 	enabled: true,
+	include_trace: false,
 };
 
 beforeEach(() => {

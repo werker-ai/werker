@@ -89,6 +89,12 @@ export type ScoreEvidenceInput = {
 	readonly spans: readonly RunSpan[];
 	/** What a room turn was asked; null or absent for any other run. */
 	readonly turn?: ScoreTurn | null;
+	/**
+	 * The definition's `include_trace`: also each step's report and the
+	 * span digest. Off, the request and how the run ended only, as
+	 * unrelated fields lower a classifier's accuracy.
+	 */
+	readonly include_trace?: boolean;
 };
 
 /** Each step's latest report (a resumed step reports again), in order. */
@@ -224,8 +230,8 @@ function evidence_turn(turn: ScoreTurn): ScoreTurn {
 
 /**
  * What the judge sees about a run: the task (for a room turn, what
- * the turn was asked), how it ended, each step's report and a digest
- * of its spans. Bounded by `score_evidence_limits`. Not redacted here: the worker redacts every
+ * the turn was asked) and how it ended; with `include_trace`, also
+ * each step's report and a digest of its spans. Bounded by `score_evidence_limits`. Not redacted here: the worker redacts every
  * text before it is sent (packages/runtime/src/scores/judge.ts).
  */
 export function score_evidence(
@@ -233,16 +239,24 @@ export function score_evidence(
 ): ScoreEvidence {
 	const { run, turn } = input;
 
-	const evidence: ScoreEvidence = {
+	const request: ScoreEvidence = {
 		// A room turn's instructions are the room's messages, its
 		// request last: `turn` says what it was asked instead.
 		task: turn ? '' : clip_ends(run.instructions, limits.task),
 		status: run.status,
 		result: clip(run.result, limits.result),
 		error: clip(run.error, limits.error),
+	};
+
+	const asked = turn
+		? { ...request, turn: evidence_turn(turn) }
+		: request;
+
+	if (input.include_trace === false) return asked;
+
+	return {
+		...asked,
 		steps: evidence_steps(input),
 		trace: evidence_trace(input.spans),
 	};
-
-	return turn ? { ...evidence, turn: evidence_turn(turn) } : evidence;
 }

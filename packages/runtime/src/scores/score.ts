@@ -14,7 +14,7 @@ import type {
 	ScoreVerdict,
 	StepResult,
 } from '@werkerai/domain';
-import { score_evidence } from '@werkerai/rules';
+import { score_by_code, score_evidence } from '@werkerai/rules';
 import { redact_text } from '../redact.ts';
 import type { JudgeSource } from './judge.ts';
 
@@ -106,6 +106,17 @@ async function verdict_for(
 	if (job.status !== 'done' && job.status !== 'failed')
 		return not_scored('Not scored: the run is no longer finished.');
 
+	const by_code = score_by_code(job);
+
+	if (by_code)
+		return {
+			...by_code,
+			judge: 'the run status',
+			input_tokens: null,
+			output_tokens: null,
+			cost_usd: null,
+		} satisfies ScoreVerdict;
+
 	try {
 		const source = await judge_source();
 
@@ -126,6 +137,7 @@ async function verdict_for(
 			step_results: await store.step_results(),
 			spans: await store.spans(),
 			turn: await store.turn(),
+			include_trace: job.include_trace,
 		});
 
 		return await within(

@@ -580,6 +580,7 @@ export const things = {
 				'sample_percent',
 				'enabled',
 				'builtin',
+				'include_trace',
 				'created_at',
 				'updated_at',
 			],

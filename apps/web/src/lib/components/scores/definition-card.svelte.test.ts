@@ -14,6 +14,7 @@ const summary: ScoreSummary = {
 		scope_name: 'Daily count',
 		sample_percent: 25,
 		enabled: true,
+		include_trace: false,
 		builtin: 'did_what_was_asked',
 		updated_at: '2026-11-24T10:00:00Z',
 	},

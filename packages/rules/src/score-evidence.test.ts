@@ -6,6 +6,20 @@ import {
 	type ScoreEvidenceInput,
 } from './score-evidence.ts';
 
+/** The evidence with what the run did, as with `include_trace` on. */
+function full(value: ScoreEvidenceInput) {
+	const evidence = score_evidence(value);
+
+	if (!evidence.steps || !evidence.trace)
+		throw new Error('expected the trace');
+
+	return {
+		...evidence,
+		steps: evidence.steps,
+		trace: evidence.trace,
+	};
+}
+
 let made = 0;
 
 const span = (change: Partial<RunSpan>): RunSpan => {
@@ -71,7 +85,7 @@ const input = (
 });
 
 test('the evidence holds the task, how it ended and each step’s report', () => {
-	const evidence = score_evidence(
+	const evidence = full(
 		input({
 			step_results: [
 				{
@@ -114,7 +128,7 @@ test('a step reported again after a resume is shown once, as it last was', () =>
 		reason: null,
 	} as const;
 
-	const { steps } = score_evidence(
+	const { steps } = full(
 		input({
 			step_results: [
 				{ ...report, resume: 1, status: 'done', summary: 'Done.' },
@@ -135,7 +149,7 @@ test('a step reported again after a resume is shown once, as it last was', () =>
 });
 
 test('the trace digest counts calls and names the failed ones', () => {
-	const { trace } = score_evidence(
+	const { trace } = full(
 		input({
 			spans: [
 				turn('Looking.'),
@@ -170,7 +184,7 @@ test('the trace digest counts calls and names the failed ones', () => {
 test('the same call three times or more is a repeated call', () => {
 	const call = () => span({ input_summary: 'ls /work' });
 
-	const { trace } = score_evidence(
+	const { trace } = full(
 		input({
 			spans: [
 				call(),
@@ -189,7 +203,7 @@ test('the same call three times or more is a repeated call', () => {
 });
 
 test('the final answer is the last one outside creating the work', () => {
-	const { trace } = score_evidence(
+	const { trace } = full(
 		input({
 			spans: [
 				turn('The work is done.'),
@@ -206,7 +220,7 @@ test('the final answer is the last one outside creating the work', () => {
 test('however long the run, the evidence stays within its limits', () => {
 	const long = 'x'.repeat(50_000);
 
-	const evidence = score_evidence({
+	const evidence = full({
 		run: {
 			instructions: long,
 			status: 'failed',
@@ -267,7 +281,7 @@ test('however long the run, the evidence stays within its limits', () => {
 });
 
 test('a long task keeps its start and its end, where an item or request is', () => {
-	const { task } = score_evidence(
+	const { task } = full(
 		input({
 			run: {
 				instructions: `Review each file.${'.'.repeat(5000)}Do this for one item: a.ts`,
@@ -284,7 +298,7 @@ test('a long task keeps its start and its end, where an item or request is', () 
 });
 
 test('the judge sees the successful calls, the latest first', () => {
-	const { trace } = score_evidence(
+	const { trace } = full(
 		input({
 			spans: [
 				span({ tool_name: 'shell', output_summary: '3 files' }),
@@ -303,7 +317,7 @@ test('the judge sees the successful calls, the latest first', () => {
 test('a room turn is judged on what it was asked, not the room history', () => {
 	const long = 'x'.repeat(50_000);
 
-	const evidence = score_evidence(
+	const evidence = full(
 		input({
 			run: {
 				instructions: `Room messages so far: ${long}`,
@@ -348,4 +362,18 @@ test('a room turn is judged on what it was asked, not the room history', () => {
 	expect(evidence.turn?.replies[0]?.reply).toHaveLength(
 		limits.turn_reply,
 	);
+});
+
+test('without include_trace the judge sees only the request and how it ended', () => {
+	const evidence = score_evidence({
+		...input({ spans: [span({ output_summary: '3 files' })] }),
+		include_trace: false,
+	});
+
+	expect(evidence).toEqual({
+		task: 'Count the files.',
+		status: 'done',
+		result: 'There are 3 files.',
+		error: '',
+	});
 });
