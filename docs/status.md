@@ -108,9 +108,8 @@ Platform
 - Telemetry beyond the audit log: factory conversations, idempotency
   keys for external actions, trace retention
   ([observability](observability.md)).
-- Backend test coverage: `pnpm test` runs no database, worker or
-  sandbox tests.
-- Reconnecting when the database restarts.
+- Backend test coverage: database tests run with `pnpm test:postgres`
+  (17 files); there are no worker or sandbox tests.
 - Deployment of the hosted instance and the public site.
 
 ## Next

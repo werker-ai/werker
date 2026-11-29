@@ -1,4 +1,10 @@
 import pg from 'pg';
+import {
+	create_listener,
+	type NotificationHandler,
+} from './listener.ts';
+
+export type { NotificationHandler } from './listener.ts';
 
 /** Local development defaults; not secrets. */
 export function local_app_url(port = '54329') {
@@ -22,15 +28,6 @@ export function create_auth_pool(url: string): AuthPool {
 }
 
 export type Queryable = Pick<pg.PoolClient, 'query'>;
-
-/**
- * Called with a notification's payload, or with `undefined` after a
- * reconnect: notifications sent while disconnected are lost, so the
- * handler should treat everything as possibly changed.
- */
-export type NotificationHandler = (
-	payload: string | undefined,
-) => void;
 
 export type Db = {
 	/** One statement outside any tenant scope (sees no tenant rows). */
@@ -58,40 +55,7 @@ export type Db = {
 
 export function create_db(url: string): Db {
 	const pool = new pg.Pool({ connectionString: url, max: 5 });
-	const handlers = new Map<string, Set<NotificationHandler>>();
-	let listener: Promise<pg.Client> | undefined;
-	let closed = false;
-
-	// LISTEN binds to a session, so it needs its own connection.
-	const connect_listener = (): Promise<pg.Client> => {
-		listener ??= (async () => {
-			const client = new pg.Client({ connectionString: url });
-			client.on('notification', (message) => {
-				for (const handler of handlers.get(message.channel) ?? [])
-					handler(message.payload ?? '');
-			});
-			client.on('error', () => {});
-			client.on('end', () => {
-				listener = undefined;
-
-				if (closed) return;
-				setTimeout(() => {
-					void connect_listener().then(() => {
-						for (const set of handlers.values())
-							for (const handler of set) handler(undefined);
-					});
-				}, 1_000);
-			});
-			await client.connect();
-
-			for (const channel of handlers.keys())
-				await client.query(`LISTEN "${channel}"`);
-
-			return client;
-		})();
-
-		return listener;
-	};
+	const listener = create_listener(url);
 
 	/** One transaction with a row-level security setting applied. */
 	const scoped = async <T>(
@@ -128,28 +92,9 @@ export function create_db(url: string): Db {
 		with_user(user_id, fn) {
 			return scoped('app.user_id', user_id, fn);
 		},
-		async listen(channel, handler) {
-			if (!/^[a-z_][a-z0-9_]*$/.test(channel)) {
-				throw new Error(`Invalid channel name: ${channel}`);
-			}
-
-			let set = handlers.get(channel);
-			const first = !set;
-
-			if (!set) handlers.set(channel, (set = new Set()));
-			set.add(handler);
-			const client = await connect_listener();
-
-			if (first) await client.query(`LISTEN "${channel}"`);
-
-			return () => {
-				set.delete(handler);
-			};
-		},
+		listen: (channel, handler) => listener.listen(channel, handler),
 		async close() {
-			closed = true;
-			const client = await listener?.catch(() => undefined);
-			await client?.end().catch(() => {});
+			await listener.close();
 			await pool.end();
 		},
 	};
