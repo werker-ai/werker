@@ -206,6 +206,21 @@ export {
 } from './scores.ts';
 
 export {
+	settled_answer,
+	settled_band,
+	type SettledAnswer,
+} from './settled.ts';
+
+export {
+	step_after,
+	step_decide_request,
+	step_decide_result_limit,
+	step_decision,
+	step_decision_text,
+	type StepDecision,
+} from './step-decide.ts';
+
+export {
 	score_evidence,
 	score_evidence_limits,
 	type ScoreEvidenceInput,

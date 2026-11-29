@@ -388,4 +388,20 @@ export type WorkflowDependencies = {
 	 * sandbox or nothing is known about the image.
 	 */
 	sandbox_note?: (() => Promise<string | null>) | undefined;
+	/**
+	 * Asks classify@1 a step's decide question; without it, or when it
+	 * has no answer, the run goes on as if the step had none.
+	 */
+	decide?: StepDecider | undefined;
 };
+
+/**
+ * classify@1's probability for a decide question's yes; null with why
+ * when there is no answer (not bound, failed, timed out, unusable).
+ */
+export type StepDecider = (
+	request: JsonValue,
+) => Promise<
+	| { probability: number; why: null }
+	| { probability: null; why: string }
+>;

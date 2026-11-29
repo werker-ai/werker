@@ -5,11 +5,8 @@ import {
 } from '@earendil-works/pi-durable';
 import type { RunEventData, WorkflowStep } from '@werkerai/domain';
 import { failure_reason } from './failure.ts';
-import {
-	next_position,
-	prompt_for,
-	step_instructions,
-} from './step-brief.ts';
+import { prompt_for, step_instructions } from './step-brief.ts';
+import { position_after_step } from './step-decide.ts';
 import type { CurrentStep, StepTools } from './step-tools.ts';
 import { end_task, type Phase, type TaskRun } from './task.ts';
 import type { StepReport, WorkflowDependencies } from './types.ts';
@@ -199,12 +196,16 @@ async function step_needs_input(
 	});
 }
 
-/** Keeps the step's output and moves to the next step, or completes. */
+/**
+ * Keeps the step's output and moves to the next step (or the one its
+ * decide question chose), or completes.
+ */
 async function step_done(
-	{ log }: WorkflowDependencies,
+	dependencies: WorkflowDependencies,
 	turn: Turn,
 	report: StepReport,
 ) {
+	const { log } = dependencies;
 	const { step, label } = turn;
 	const { task, runtime, context } = turn.run;
 	const checkpoint = task.state.checkpoint;
@@ -226,7 +227,13 @@ async function step_done(
 		summary: report.summary,
 	});
 
-	const next = next_position(checkpoint.steps, checkpoint.index);
+	const next = await position_after_step(
+		dependencies,
+		checkpoint.steps,
+		checkpoint.index,
+		report.summary,
+	);
+
 	await runtime.commit(
 		() =>
 			next !== null

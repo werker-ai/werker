@@ -12,7 +12,11 @@ import {
 	replace_workflow,
 	type Db,
 } from '@werkerai/db';
-import type { ChangeAuthor, ListQuery } from '@werkerai/domain';
+import type {
+	ChangeAuthor,
+	ListQuery,
+	StepDecide,
+} from '@werkerai/domain';
 import { workflow_step_problems } from '@werkerai/rules';
 import { is_id } from './ids.ts';
 
@@ -167,6 +171,8 @@ export async function save_workflow(
 			instructions: string;
 			/** Run once per listed item, this many at once; null for once. */
 			for_each?: number | null;
+			/** The question asked once it is done; null for none. */
+			decide?: StepDecide | null;
 		}[];
 	},
 	by?: ChangeAuthor,
@@ -178,6 +184,14 @@ export async function save_workflow(
 		agent_id: step.agent_id,
 		instructions: step.instructions.trim(),
 		for_each: step.for_each ?? null,
+		decide: step.decide
+			? {
+					...step.decide,
+					question: step.decide.question.trim(),
+					if_true: step.decide.if_true.trim(),
+					if_false: step.decide.if_false.trim(),
+				}
+			: null,
 	}));
 
 	const problems = [

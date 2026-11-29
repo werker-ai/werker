@@ -1,6 +1,9 @@
 import { list_query_schema } from '#lib/list-query.js';
 import { workflows_copy } from '#lib/messaging.js';
-import { time_zone_schema } from '#lib/remote-schemas.js';
+import {
+	time_zone_schema,
+	workflow_step_schema,
+} from '#lib/remote-schemas.js';
 import { audit, audit_run, short } from '#lib/server/audit.js';
 import { author } from '#lib/server/author.js';
 import { db } from '#lib/server/db.js';
@@ -379,14 +382,7 @@ export const save_workflow = command(
 		workflow_id: v.string(),
 		name: v.string(),
 		description: v.string(),
-		steps: v.array(
-			v.object({
-				name: v.string(),
-				agent_id: v.string(),
-				instructions: v.string(),
-				for_each: v.nullable(v.number()),
-			}),
-		),
+		steps: v.array(workflow_step_schema),
 	}),
 	async ({ workflow_id, ...workflow }) => {
 		const membership = membership_for('update:workflow');

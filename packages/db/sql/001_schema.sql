@@ -2494,6 +2494,13 @@ DROP TABLE factory_presets;
 ALTER TABLE workflow_steps
 	ADD COLUMN for_each integer CHECK (for_each BETWEEN 1 AND 10);
 
+-- A step's decide question (docs/decision-models.md, phase 5): asked of
+-- classify@1 about the step's result once it is done, and what to do
+-- for yes and for no (`StepDecide`, checked by workflow_step_problems).
+-- Null for none.
+ALTER TABLE workflow_steps
+	ADD COLUMN decide jsonb CHECK (decide IS NULL OR jsonb_typeof(decide) = 'object');
+
 -- The jobs one run queued for its for_each step.
 CREATE TABLE run_batches (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

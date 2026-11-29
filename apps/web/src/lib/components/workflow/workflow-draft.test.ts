@@ -4,6 +4,7 @@ import {
 	draft_changed,
 	draft_from_saved,
 	move_step,
+	new_decide,
 	remove_step,
 	save_payload,
 	step_for,
@@ -77,6 +78,7 @@ test('any edit to the name, description or a step makes the draft changed', () =
 		(draft) => draft.steps.push(step_for({ id: 'a', name: 'A' })),
 		(draft) => (draft.steps = move_step(draft.steps, 0, 1)),
 		(draft) => (draft.steps = remove_step(draft.steps, 2)),
+		(draft) => (draft.steps[0]!.decide = new_decide()),
 	];
 
 	for (const change of changes) {
@@ -104,6 +106,7 @@ test('a new step is named after its agent and asks nothing yet', () => {
 		agent_id: 'agent-c',
 		instructions: '',
 		for_each: null,
+		decide: null,
 	});
 	expect(step_for({ id: 'agent-c', name: 'Reviewer' }).key).not.toBe(
 		step.key,
@@ -167,13 +170,42 @@ test('saving sends the workflow’s ID and the steps without their keys', () => 
 				agent_id: 'agent-a',
 				instructions: 'Read the sales sheet',
 				for_each: null,
+				decide: null,
 			},
 			{
 				name: 'Write',
 				agent_id: 'agent-b',
 				instructions: 'Summarise the numbers',
 				for_each: null,
+				decide: null,
 			},
 		],
 	});
+});
+
+test('a saved question read back with its keys in another order is unchanged', () => {
+	const decide = new_decide();
+
+	const stored = {
+		...saved,
+		steps: saved.steps.map((step, index) =>
+			index === 0
+				? {
+						...step,
+						decide: {
+							on_no: decide.on_no,
+							on_yes: decide.on_yes,
+							if_true: decide.if_true,
+							if_false: decide.if_false,
+							question: decide.question,
+						},
+					}
+				: step,
+		),
+	};
+
+	const draft = draft_from_saved(saved);
+
+	draft.steps[0]!.decide = decide;
+	expect(draft_changed(draft, stored)).toBe(false);
 });

@@ -5,7 +5,7 @@
  * a step, and what is saved.
  */
 
-import type { Workflow } from '@werkerai/domain';
+import type { StepDecide, Workflow } from '@werkerai/domain';
 
 export type DraftStep = {
 	/** Tells steps apart while editing; never saved. */
@@ -15,6 +15,13 @@ export type DraftStep = {
 	instructions: string;
 	/** Jobs at once when it runs once per listed item; null for once. */
 	for_each: number | null;
+	/** The question asked once it is done; null for none. */
+	decide: DraftDecide | null;
+};
+
+/** A decide question as the builder edits it. */
+export type DraftDecide = {
+	-readonly [key in keyof StepDecide]: StepDecide[key];
 };
 
 export type WorkflowDraft = {
@@ -32,6 +39,7 @@ type Editable = {
 		readonly agent_id: string;
 		readonly instructions: string;
 		readonly for_each?: number | null | undefined;
+		readonly decide?: StepDecide | null | undefined;
 	}[];
 };
 
@@ -45,6 +53,7 @@ export function draft_from_saved(saved: Workflow): WorkflowDraft {
 			agent_id: step.agent_id,
 			instructions: step.instructions,
 			for_each: step.for_each ?? null,
+			decide: step.decide ? { ...step.decide } : null,
 		})),
 	};
 }
@@ -58,6 +67,17 @@ const comparable = (value: Editable) =>
 			step.agent_id,
 			step.instructions,
 			step.for_each ?? null,
+			// Field by field: a saved question's keys come back from the
+			// database in its own order.
+			step.decide
+				? [
+						step.decide.question,
+						step.decide.if_true,
+						step.decide.if_false,
+						step.decide.on_yes,
+						step.decide.on_no,
+					]
+				: null,
 		]),
 	]);
 
@@ -80,6 +100,7 @@ export function step_for(agent: {
 		agent_id: agent.id,
 		instructions: '',
 		for_each: null,
+		decide: null,
 	};
 }
 
@@ -119,12 +140,24 @@ export function save_payload(
 		name: draft.name,
 		description: draft.description,
 		steps: draft.steps.map(
-			({ name, agent_id, instructions, for_each }) => ({
+			({ name, agent_id, instructions, for_each, decide }) => ({
 				name,
 				agent_id,
 				instructions,
 				for_each,
+				decide,
 			}),
 		),
+	};
+}
+
+/** A new decide question: nothing asked yet, going on unless told. */
+export function new_decide(): DraftDecide {
+	return {
+		question: '',
+		if_true: '',
+		if_false: '',
+		on_yes: 'go_on',
+		on_no: 'stop',
 	};
 }

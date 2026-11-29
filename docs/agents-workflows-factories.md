@@ -322,7 +322,8 @@ request, for example, several at once.
   many were queued and how many were run before. A run of a workflow
   that is not saved cannot queue jobs.
 - **The listing run then ends:** it does not run the for_each step
-  itself, and nothing waits for the jobs (`next_position`).
+  itself, and nothing waits for the jobs (`step_after` in
+  `packages/rules/src/step-decide.ts`).
 - **At once:** `claim_next_run` takes a batch's job only while fewer
   of that batch than its cap are running, on top of the tenant and
   host limits.
@@ -346,6 +347,44 @@ covers both tables.
 Not built: steps after a for_each step, or a summary once every job
 has finished; jobs that push, merge or comment; nested fan-out; a
 generated workflow choosing for_each (it is set in the builder).
+
+## Decide what comes next
+
+Built, not yet tried on a real model. A step can end with a yes/no
+question about its result, and the answer decides whether the run goes
+on, skips the next step or stops as done
+([decision models](decision-models.md), phase 5).
+
+- **In the builder:** a step's "Then decide what comes next" switch,
+  with the question, what yes and what no mean, and an action for each
+  (`step-decide-field.svelte`). Saved as `workflow_steps.decide`
+  (`StepDecide` in `packages/domain/src/step-decide.ts`), and in the
+  workflow's versions.
+- **Where it can go** (`workflow_step_problems` in
+  `packages/rules/src/workflow-steps.ts`): not on the last step, and
+  not on a for_each step. On the step before a for_each step it can
+  only go on or stop.
+- **Asking:** once the step is done, the tenant's classify@1 is asked
+  the question with only the step's name and result
+  (`step_decide_request` in `packages/rules/src/step-decide.ts`; the
+  call is in `packages/runtime/src/run/decide.ts`, 10 s at most). Its
+  tokens and cost are added to the run's usage.
+- **Deciding** (`step_decision`): 0.7 and above takes the action for
+  yes, 0.3 and below the action for no. Any other answer, no
+  classifier, or a failed or timed-out call goes on, as the workflow
+  would without the question. `step_after` gives the next step:
+  skipping past the end, or onto a for_each step, ends the run.
+- **Shown:** the run's activity says which way it went and why
+  ("decided: no (0.12): stopped the run", "unsettled (0.55): went
+  on"), the step list shows it under the step, and a skipped step is
+  marked skipped.
+
+Tested: rules, runtime and builder unit tests, and a Postgres test of
+saving, reading and versions
+(`packages/db/src/versions/versions.postgres.test.ts`).
+
+Not built: the generator choosing a question; Choice questions; going
+to any step other than the next but one.
 
 ## Workflow options
 

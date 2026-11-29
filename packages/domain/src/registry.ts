@@ -83,6 +83,7 @@ export const things = {
 				'agent_id',
 				'instructions',
 				'for_each',
+				'decide',
 			],
 		},
 	},

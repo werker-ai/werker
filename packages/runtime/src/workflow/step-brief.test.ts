@@ -1,7 +1,7 @@
+import { step_after } from '@werkerai/rules';
 import { expect, test } from 'vitest';
 import {
 	brief_note,
-	next_position,
 	output_text,
 	prompt_for,
 	step_instructions,
@@ -151,7 +151,7 @@ test('the step before a for_each step lists its items, and the run ends after it
 		'This step lists the items that the next step, "Check", runs once each for: Run the tests.',
 	);
 	expect(prompt_for(steps[0]!, [])).not.toContain('lists the items');
-	expect(next_position(steps, 0)).toBeNull();
-	expect(next_position([steps[0]!, steps[0]!], 0)).toBe(1);
-	expect(next_position([steps[0]!], 0)).toBeNull();
+	expect(step_after(steps, 0)).toBeNull();
+	expect(step_after([steps[0]!, steps[0]!], 0)).toBe(1);
+	expect(step_after([steps[0]!], 0)).toBeNull();
 });

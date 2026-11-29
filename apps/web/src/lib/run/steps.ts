@@ -6,7 +6,8 @@ export type StepState =
 	| 'done'
 	| 'failed'
 	| 'needs_input'
-	| 'cancelled';
+	| 'cancelled'
+	| 'skipped';
 
 export type RunStep = {
 	readonly index: number;
@@ -15,6 +16,8 @@ export type RunStep = {
 	readonly state: StepState;
 	readonly output: string | null;
 	readonly error: string | null;
+	/** Which way its decide question went and why; null for none. */
+	readonly decision: string | null;
 };
 
 export type RunPlan = {
@@ -22,6 +25,45 @@ export type RunPlan = {
 	readonly generating: boolean;
 	readonly steps: readonly RunStep[];
 };
+
+type StepEvent = Extract<
+	NonNullable<RunEvent['data']>,
+	{ type: 'step' }
+>;
+
+/**
+ * A step as one of its events leaves it. A decision leaves the step
+ * done and says which way it went; a step that starts again (after an
+ * answer) clears what it asked; failing, asking or being skipped
+ * records why.
+ */
+function step_changed(
+	found: {
+		state: StepState;
+		error: string | null;
+		decision: string | null;
+	},
+	data: StepEvent,
+) {
+	if (data.change === 'decided') {
+		found.decision = data.reason ?? null;
+
+		return;
+	}
+
+	const running =
+		data.change === 'started' || data.change === 'resumed';
+
+	found.state = running ? 'running' : data.change;
+
+	if (
+		data.change === 'failed' ||
+		data.change === 'needs_input' ||
+		data.change === 'skipped'
+	)
+		found.error = data.reason ?? null;
+	else if (data.change === 'started') found.error = null;
+}
 
 /**
  * A workflow run's steps and how far each got, from what its events
@@ -41,6 +83,7 @@ export function run_plan(
 			state: StepState;
 			output: string | null;
 			error: string | null;
+			decision: string | null;
 		}
 	>();
 
@@ -56,6 +99,7 @@ export function run_plan(
 				state: 'pending',
 				output: null,
 				error: null,
+				decision: null,
 			};
 			steps.set(index, found);
 		}
@@ -74,18 +118,7 @@ export function run_plan(
 			for (const [index, planned] of data.steps.entries())
 				step(index, planned.name).instructions = planned.instructions;
 		} else if (data.type === 'step') {
-			const found = step(data.index, data.name);
-
-			const running =
-				data.change === 'started' || data.change === 'resumed';
-
-			found.state = running ? 'running' : data.change;
-
-			// A step that starts again (after an answer) clears what it
-			// asked; failing or asking records why.
-			if (data.change === 'failed' || data.change === 'needs_input')
-				found.error = data.reason ?? null;
-			else if (data.change === 'started') found.error = null;
+			step_changed(step(data.index, data.name), data);
 		} else if (data.type === 'step_output') {
 			step(data.index, data.name).output = data.summary;
 		}

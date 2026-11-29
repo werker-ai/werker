@@ -1,4 +1,5 @@
 import type { AbilityId } from './registry.ts';
+import type { StepDecide } from './step-decide.ts';
 
 /**
  * A saved agent: one job, described by standing instructions (its
@@ -63,6 +64,8 @@ export type SavedWorkflowStep = {
 	readonly agent_name: string;
 	/** As `WorkflowStep.for_each`; null for an ordinary step. */
 	readonly for_each?: number | null;
+	/** As `WorkflowStep.decide`; null for none. */
+	readonly decide?: StepDecide | null;
 };
 
 /** A saved workflow: ordered steps, each using an agent. */

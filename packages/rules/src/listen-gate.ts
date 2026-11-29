@@ -1,4 +1,5 @@
 import type { ListeningTurn } from '@werkerai/domain';
+import { settled_band } from './settled.ts';
 
 /**
  * The read-along check, asked of classify@1 before a listening turn
@@ -42,7 +43,7 @@ export function listen_gate_request(turn: ListeningTurn) {
  * unsettled, and an unsettled turn still runs: losing a turn that
  * would have spoken costs more than running one that stays quiet.
  */
-export const listen_gate_clear_no = 0.3;
+export const listen_gate_clear_no = settled_band.no;
 
 /**
  * Whether to skip the listening turn: only when the message is clearly

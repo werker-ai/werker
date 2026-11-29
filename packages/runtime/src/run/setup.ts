@@ -25,6 +25,7 @@ import {
 	load_connections,
 	type RunConnections,
 } from './connections.ts';
+import { step_decider } from './decide.ts';
 import { answer_of, log } from './events.ts';
 import { creation_parts } from './factory.ts';
 import { usage_saver, type RunHeld } from './finish.ts';
@@ -168,6 +169,15 @@ function first_kind(run: RunModel['run']) {
 }
 
 /**
+ * What a workflow's steps reach outside the run: the queue for a
+ * for_each step's jobs, and classify@1 for decide questions.
+ */
+const step_calls = (scope: RunScope) => ({
+	batch: run_batch(scope),
+	decide: step_decider(scope),
+});
+
+/**
  * Everything a claimed run needs before it takes a turn, in the order
  * it has to be made: the run and its connections, then its sandbox,
  * then its tools, then the workflow task and the harness that runs
@@ -220,7 +230,7 @@ export async function set_up_run(
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),
 		store: workflow_store(scope, saved_as),
-		batch: run_batch(scope),
+		...step_calls(scope),
 		equipment: equipment_store(scope),
 		reports: step_reports(scope, opened.save_project, run.resumes),
 		abilities: step_abilities(tools.given, sandbox_settings, images),

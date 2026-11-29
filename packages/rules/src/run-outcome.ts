@@ -1,4 +1,5 @@
 import type { RunOutcomeLabel, ScoreTurn } from '@werkerai/domain';
+import { settled_band } from './settled.ts';
 
 /** What is stored about a stopped run that settles its outcome. */
 export type OutcomeFacts = {
@@ -61,9 +62,7 @@ export function outcome_request(state: {
 	} as const;
 }
 
-/** Above this a yes/no answer is yes; below the other bound, no. */
-const yes = 0.7;
-const no = 0.3;
+const { yes, no } = settled_band;
 
 /**
  * The outcome from the classifier's two answers. A run that sent an

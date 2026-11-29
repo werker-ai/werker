@@ -382,6 +382,12 @@ export type {
 export type { BatchItem, BatchJob } from './batches.ts';
 
 export {
+	step_decide_actions,
+	type StepDecide,
+	type StepDecideAction,
+} from './step-decide.ts';
+
+export {
 	run_outcome_labels,
 	type RunOutcomeLabel,
 } from './outcomes.ts';

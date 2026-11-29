@@ -25,7 +25,8 @@ const snapshot_sql = {
 		'steps', coalesce((
 			SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
 				'name', s.name, 'agent_id', s.agent_id,
-				'instructions', s.instructions, 'for_each', s.for_each))
+				'instructions', s.instructions, 'for_each', s.for_each,
+				'decide', s.decide))
 				ORDER BY s.position)
 			FROM workflow_steps s WHERE s.workflow_id = w.id), '[]'::jsonb)) AS snapshot
 	 FROM workflows w WHERE w.id = $1::uuid`,

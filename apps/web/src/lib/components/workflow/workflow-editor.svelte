@@ -23,6 +23,7 @@
 	import type { Snippet } from 'svelte';
 	import AgentPicker from './agent-picker.svelte';
 	import NewAgentDialog from './new-agent-dialog.svelte';
+	import StepDecideField from './step-decide-field.svelte';
 	import WorkflowCanvas from './workflow-canvas.svelte';
 	import {
 		draft_changed,
@@ -299,6 +300,7 @@
 							/>
 						{/if}
 					</Field.Field>
+					<StepDecideField bind:decide={current.decide} />
 					<div class="flex flex-wrap gap-2">
 						<Button
 							variant="outline"

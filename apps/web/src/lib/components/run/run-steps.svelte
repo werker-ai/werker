@@ -6,6 +6,7 @@
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
+	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
 
 	let { plan }: { plan: RunPlan } = $props();
 
@@ -16,6 +17,7 @@
 		failed: CircleXIcon,
 		needs_input: MessageCircleQuestionMarkIcon,
 		cancelled: CircleDashedIcon,
+		skipped: SkipForwardIcon,
 	};
 
 	const colours: Record<StepState, string> = {
@@ -25,6 +27,7 @@
 		failed: 'text-destructive',
 		needs_input: 'text-warning',
 		cancelled: 'text-muted-foreground',
+		skipped: 'text-muted-foreground',
 	};
 </script>
 
@@ -49,6 +52,11 @@
 				<span class="line-clamp-2 text-xs text-muted-foreground">
 					{step.error ?? step.instructions}
 				</span>
+				{#if step.decision}
+					<span class="text-xs text-muted-foreground">
+						{runs_copy.step_decided(step.decision)}
+					</span>
+				{/if}
 			</div>
 		</li>
 	{/each}

@@ -95,16 +95,3 @@ export function prompt_for(
 
 	return parts.join('\n\n');
 }
-
-/**
- * The step to run after the one at `position`; null when the run is
- * complete. A for_each step is not run here: its jobs were queued.
- */
-export function next_position(
-	steps: readonly WorkflowStep[],
-	position: number,
-): number | null {
-	const next = steps[position + 1];
-
-	return next && !next.for_each ? position + 1 : null;
-}

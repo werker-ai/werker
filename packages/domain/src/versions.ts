@@ -7,6 +7,7 @@
  */
 
 import type { AuditSource } from './audit.ts';
+import type { StepDecide } from './step-decide.ts';
 
 /** The kinds of definition that keep versions. */
 export const versioned_types = [
@@ -51,6 +52,8 @@ export type WorkflowSnapshot = {
 		instructions: string;
 		/** Absent for an ordinary step. */
 		for_each?: number;
+		/** Absent for a step with no decide question. */
+		decide?: StepDecide;
 	}[];
 };
 

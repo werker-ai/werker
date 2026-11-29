@@ -2,6 +2,7 @@ import type { NeedState, PlanReport, WorkBrief } from './agents.ts';
 import type { RunOutcomeLabel } from './outcomes.ts';
 import type { RunPicks } from './picks.ts';
 import type { CreationQuestion, Shaping } from './shaping.ts';
+import type { StepDecide } from './step-decide.ts';
 
 /**
  * `needs_input`: a step is blocked on something only the user can
@@ -73,6 +74,8 @@ export type WorkflowStep = {
 	 * once at most; absent for an ordinary step.
 	 */
 	readonly for_each?: number;
+	/** The question asked after it is done; absent for none. */
+	readonly decide?: StepDecide;
 };
 
 /** The steps a run executes (`runs.workflow`). */
@@ -431,8 +434,10 @@ export type RunEventData =
 				| 'resumed'
 				| 'done'
 				| 'failed'
-				| 'needs_input';
-			/** Why it failed, or what it needs. */
+				| 'needs_input'
+				| 'decided'
+				| 'skipped';
+			/** Why it failed, what it needs, or what was decided and why. */
 			readonly reason?: string;
 	  }
 	| {

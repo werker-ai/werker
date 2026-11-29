@@ -76,6 +76,7 @@ describe('run_plan', () => {
 				state: 'done',
 				output: '{ "name": "left-pad" }',
 				error: null,
+				decision: null,
 			},
 			{
 				index: 2,
@@ -84,6 +85,7 @@ describe('run_plan', () => {
 				state: 'running',
 				output: null,
 				error: null,
+				decision: null,
 			},
 		]);
 	});
@@ -175,5 +177,35 @@ describe('run_plan', () => {
 				'done',
 			).steps,
 		).toEqual([]);
+	});
+
+	it('shows which way a decision went and the step it skipped', () => {
+		const plan = run_plan(
+			[
+				generated(['find', 'Find PRs.'], ['review', 'Review.']),
+				step(0, 'find', 'started'),
+				step(0, 'find', 'done'),
+				step(
+					0,
+					'find',
+					'decided',
+					'yes (0.90): skipped the next step',
+				),
+				step(1, 'review', 'skipped', 'step 1 decided: yes (0.90)'),
+			],
+			'done',
+		);
+
+		expect(plan.steps).toMatchObject([
+			{
+				state: 'done',
+				decision: 'yes (0.90): skipped the next step',
+			},
+			{
+				state: 'skipped',
+				error: 'step 1 decided: yes (0.90)',
+				decision: null,
+			},
+		]);
 	});
 });

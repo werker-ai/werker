@@ -51,7 +51,7 @@ function clip(text: string | null | undefined, limit: number) {
  * The text cut to `limit` characters keeping its start and its end,
  * which is where a task's item or latest request is.
  */
-function clip_ends(text: string, limit: number) {
+export function clip_ends(text: string, limit: number) {
 	const value = text.trim();
 
 	if (value.length <= limit) return value;

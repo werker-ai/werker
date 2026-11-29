@@ -1,4 +1,4 @@
-import type { GeneratedWorkflow } from '@werkerai/domain';
+import type { GeneratedWorkflow, StepDecide } from '@werkerai/domain';
 import { batch_limits } from './batch.ts';
 
 /**
@@ -12,6 +12,7 @@ export function workflow_step_problems(
 		name: string;
 		instructions: string;
 		for_each?: number | null | undefined;
+		decide?: StepDecide | null | undefined;
 	}[],
 	options: { instructions?: string } = {},
 ): string[] {
@@ -37,6 +38,11 @@ export function workflow_step_problems(
 
 		seen.add(name.toLowerCase());
 
+		if (step.decide)
+			problems.push(
+				...decide_problems(steps, index, label, step.decide),
+			);
+
 		if (step.for_each == null) return;
 
 		const { min, max } = batch_limits.concurrency;
@@ -56,6 +62,48 @@ export function workflow_step_problems(
 				`${label} runs once per item, so it must be the last step and follow the step that lists the items.`,
 			);
 	});
+
+	return problems;
+}
+
+/**
+ * Problems with the decide question on the step at `index`: it needs
+ * its question and what yes and no mean, and a step after it to
+ * decide about. Skipping a for_each step is the same as stopping, so
+ * the step before one may only go on or stop.
+ */
+function decide_problems(
+	steps: readonly { for_each?: number | null | undefined }[],
+	index: number,
+	label: string,
+	decide: StepDecide,
+): string[] {
+	const problems: string[] = [];
+
+	if (!decide.question.trim())
+		problems.push(`${label} needs a question to decide with.`);
+
+	if (!decide.if_true.trim() || !decide.if_false.trim())
+		problems.push(`${label} needs to say what yes and no mean.`);
+
+	if (decide.on_yes === decide.on_no)
+		problems.push(`${label} does the same for yes and no.`);
+
+	if (steps[index]!.for_each != null)
+		problems.push(
+			`${label} runs once per item, so it cannot decide what comes next.`,
+		);
+	else if (index === steps.length - 1)
+		problems.push(
+			`${label} is the last step, so there is nothing after it to decide about.`,
+		);
+	else if (
+		steps[index + 1]!.for_each != null &&
+		(decide.on_yes === 'skip_next' || decide.on_no === 'skip_next')
+	)
+		problems.push(
+			`${label} comes before a step that runs once per item, so it can only go on or stop.`,
+		);
 
 	return problems;
 }

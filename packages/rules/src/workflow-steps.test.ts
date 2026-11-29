@@ -123,3 +123,69 @@ test('reports undefined, unused and duplicate agents', () => {
 		'Agent "editor" is not used by any step.',
 	]);
 });
+
+const decide = {
+	question: 'Did it find any open pull requests?',
+	if_true: 'It lists at least one.',
+	if_false: 'It says there are none.',
+	on_yes: 'go_on',
+	on_no: 'stop',
+} as const;
+
+test('accepts a decide question on a step with one after it', () => {
+	expect(
+		workflow_step_problems([
+			{ name: 'find', instructions: 'Find PRs.', decide },
+			{ name: 'review', instructions: 'Review them.' },
+		]),
+	).toEqual([]);
+});
+
+test('a decide question needs its text and two different actions', () => {
+	expect(
+		workflow_step_problems([
+			{
+				name: 'find',
+				instructions: 'Find PRs.',
+				decide: {
+					...decide,
+					question: ' ',
+					if_false: '',
+					on_no: 'go_on',
+				},
+			},
+			{ name: 'review', instructions: 'Review them.' },
+		]),
+	).toEqual([
+		'Step "find" needs a question to decide with.',
+		'Step "find" needs to say what yes and no mean.',
+		'Step "find" does the same for yes and no.',
+	]);
+});
+
+test('a decide question needs a step after it to decide about', () => {
+	expect(
+		workflow_step_problems([
+			{ name: 'find', instructions: 'Find PRs.' },
+			{ name: 'review', instructions: 'Review.', decide },
+		]),
+	).toEqual([
+		'Step "review" is the last step, so there is nothing after it to decide about.',
+	]);
+});
+
+test('before a for_each step a decide question only goes on or stops', () => {
+	const steps = (on_no: 'stop' | 'skip_next') => [
+		{
+			name: 'find',
+			instructions: 'List PRs.',
+			decide: { ...decide, on_no },
+		},
+		{ name: 'review', instructions: 'Review one.', for_each: 3 },
+	];
+
+	expect(workflow_step_problems(steps('stop'))).toEqual([]);
+	expect(workflow_step_problems(steps('skip_next'))).toEqual([
+		'Step "find" comes before a step that runs once per item, so it can only go on or stop.',
+	]);
+});

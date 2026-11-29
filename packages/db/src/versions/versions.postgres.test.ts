@@ -23,7 +23,12 @@ import {
 } from '../factories.ts';
 import { save_generated_workflow } from '../generated-workflow.ts';
 import { update_factory_teams } from '../teams/edit.ts';
-import { insert_workflow, replace_workflow } from '../workflows.ts';
+import {
+	get_workflow,
+	insert_workflow,
+	replace_workflow,
+	workflow_snapshot,
+} from '../workflows.ts';
 import {
 	get_definition_version,
 	list_definition_versions,
@@ -232,6 +237,51 @@ integration(
 				{ version: 1, snapshot: { name: 'Report', steps: [] } },
 			]);
 			expect(saved.agent_names).toEqual({ [agent.id]: 'Analyst' });
+
+			// A decide question is saved with the step, read back, given
+			// to runs, and kept in the version; none is left out.
+			const decide = {
+				question: 'Did it find anything?',
+				if_true: 'It lists a finding.',
+				if_false: 'It says there is nothing.',
+				on_yes: 'go_on',
+				on_no: 'stop',
+			} as const;
+
+			await replace_workflow(db, tenant, workflow_id, {
+				name: 'Report',
+				description: '',
+				steps: [
+					{ ...step, agent_id: agent.id, decide },
+					{
+						name: 'Write',
+						instructions: 'Write.',
+						agent_id: agent.id,
+					},
+				],
+			});
+			expect(
+				(await get_workflow(db, tenant, workflow_id))?.steps.map(
+					(each) => each.decide,
+				),
+			).toEqual([decide, null]);
+			expect(
+				(await workflow_snapshot(db, tenant, workflow_id))?.snapshot
+					.steps,
+			).toMatchObject([{ decide }, { name: 'Write' }]);
+			expect(
+				(await workflow_snapshot(db, tenant, workflow_id))?.snapshot
+					.steps[1],
+			).not.toHaveProperty('decide');
+
+			const decided = (await versions(workflow)).at(-1)?.snapshot;
+
+			expect(decided).toMatchObject({
+				steps: [{ decide }, { name: 'Write' }],
+			});
+			expect(
+				decided && 'steps' in decided ? decided.steps[1] : null,
+			).not.toHaveProperty('decide');
 
 			// An agent saved without a version gets one before its first change.
 			const { rows } = await owner.query<{ id: string }>(

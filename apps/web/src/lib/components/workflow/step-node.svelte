@@ -6,6 +6,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import LoaderIcon from '@lucide/svelte/icons/loader-circle';
 	import MessageCircleQuestionIcon from '@lucide/svelte/icons/message-circle-question-mark';
+	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { get_canvas } from './canvas-context.js';
 	import NodeHandles from './node-handles.svelte';
@@ -31,6 +32,7 @@
 	const badge_colours: Partial<Record<StepState, string>> = {
 		done: 'bg-success text-success-foreground',
 		cancelled: 'bg-muted-foreground text-background',
+		skipped: 'bg-muted-foreground text-background',
 		running: 'bg-info text-info-foreground',
 		needs_input: 'bg-warning text-warning-foreground',
 	};
@@ -62,6 +64,8 @@
 				<LoaderIcon class="size-3 animate-spin" strokeWidth={3} />
 			{:else if state === 'needs_input'}
 				<MessageCircleQuestionIcon class="size-3" strokeWidth={3} />
+			{:else if state === 'skipped'}
+				<SkipForwardIcon class="size-3" strokeWidth={3} />
 			{:else}
 				<XIcon class="size-3" strokeWidth={3} />
 			{/if}
