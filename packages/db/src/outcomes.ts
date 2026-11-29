@@ -1,5 +1,6 @@
 import type { RunOutcomeLabel } from '@werkerai/domain';
 import type { Db } from './client.ts';
+import { notify_factory_turn } from './factory-rooms.ts';
 import { is_quiet } from './rooms/quiet.ts';
 import { outcome_statuses } from './statuses.ts';
 
@@ -36,19 +37,23 @@ export function read_outcome_source(
 	});
 }
 
-/** Sets what a run came to; null clears it. */
+/**
+ * Sets what a run came to; null clears it. A room turn's room is told,
+ * as the label is set after the turn's own update went out.
+ */
 export function save_run_outcome(
 	db: Db,
 	tenant_id: string,
 	run_id: string,
 	outcome: RunOutcomeLabel | null,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
-		client.query('UPDATE runs SET outcome = $2 WHERE id = $1', [
+	return db.with_tenant(tenant_id, async (client) => {
+		await client.query('UPDATE runs SET outcome = $2 WHERE id = $1', [
 			run_id,
 			outcome,
-		]),
-	);
+		]);
+		await notify_factory_turn(client, run_id);
+	});
 }
 
 /**
