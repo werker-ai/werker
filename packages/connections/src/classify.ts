@@ -140,8 +140,9 @@ export function metered_classifier(context: ClassifyContext) {
 
 /**
  * classify@1: label `state` against `questions` (choice, score or
- * bool), returning `{ answers }`. The contract is Werker's; the bound
- * connection and model decide which provider answers.
+ * bool), returning `{ answers }` and what the call spent. The
+ * contract is Werker's; the bound connection and model decide which
+ * provider answers.
  */
 function classify_through(adapter: string): CapabilityImplementation {
 	return {
@@ -153,9 +154,11 @@ function classify_through(adapter: string): CapabilityImplementation {
 		create: (context) => {
 			const call = classifier(context);
 
-			return async (args) => ({
-				answers: (await call(args)).answers,
-			});
+			return async (args) => {
+				const { answers, usage } = await call(args);
+
+				return { value: { answers }, usage };
+			};
 		},
 	};
 }

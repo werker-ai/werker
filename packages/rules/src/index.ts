@@ -169,7 +169,12 @@ export { account_limits, step_account } from './account.ts';
 
 export { intervention_count } from './interventions.ts';
 
-export { cost_parts, sandbox_cost, service_cost } from './costs.ts';
+export {
+	cost_parts,
+	model_cost_unknown,
+	sandbox_cost,
+	service_cost,
+} from './costs.ts';
 
 export {
 	enough_work,

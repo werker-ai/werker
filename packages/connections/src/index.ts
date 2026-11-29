@@ -18,7 +18,9 @@ export {
 
 export {
 	bind_capabilities,
+	type BoundCapability,
 	type CapabilityImplementation,
+	type MeteredHandler,
 	type ResolveSecret,
 } from './capability-bindings.ts';
 

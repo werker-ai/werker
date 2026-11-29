@@ -38,6 +38,8 @@ test('a bound capability becomes the tool the registry names', () => {
 				version: '1',
 				description: 'fixture',
 				run: async () => ({}),
+				metered: async () => ({ value: {}, usage: null }),
+				model: null,
 			},
 		],
 		null,

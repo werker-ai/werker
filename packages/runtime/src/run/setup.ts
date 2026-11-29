@@ -262,7 +262,7 @@ export async function set_up_run(
 
 	harness_ref = harness;
 	trace.follow(storage);
-	held.save_usage = usage_saver(scope, harness, trace.save);
+	held.save_usage = usage_saver(scope, harness, trace.save, tools);
 
 	return {
 		run,

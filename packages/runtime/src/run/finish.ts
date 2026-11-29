@@ -12,6 +12,7 @@ import { usage_rows } from '../usage.ts';
 import type { RunClaim } from './claim.ts';
 import { log } from './events.ts';
 import type { RunScope } from './scope.ts';
+import type { RunTools } from './tools.ts';
 
 /**
  * What a run holds that its end has to deal with. Each is set when it
@@ -98,12 +99,14 @@ export function run_ending(
 
 /**
  * `RunHeld.save_usage` once the harness is open: writes the whole
- * run's spans (whatever no step's end wrote), then its spend.
+ * run's spans (whatever no step's end wrote), then its spend, with
+ * each bound capability's calls on the model in `tool_models`.
  */
 export function usage_saver(
 	scope: RunScope,
 	harness: Pick<Harness, 'usage'>,
 	save_spans: () => Promise<void>,
+	{ tool_models }: Pick<RunTools, 'tool_models'>,
 ) {
 	return async () => {
 		// The whole run's spans too: whatever no step's end wrote.
@@ -114,7 +117,10 @@ export function usage_saver(
 				scope.db,
 				scope.tenant_id,
 				scope.run_id,
-				usage_rows(await harness.usage(BACKGROUND_CONTEXT)),
+				usage_rows(
+					await harness.usage(BACKGROUND_CONTEXT),
+					tool_models,
+				),
 			);
 		} catch (error) {
 			log(scope.run_id, `usage write failed: ${String(error)}`);

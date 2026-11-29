@@ -7,9 +7,10 @@ import {
 	str,
 	unknown,
 } from '@earendil-works/pi-schema';
-import type { Sandbox, Tool } from '@werkerai/connections';
+import type { BoundCapability, Sandbox } from '@werkerai/connections';
 import type { service_tools } from './service-tools.ts';
 import { define_tool } from './tool.ts';
+import { tool_usage } from './usage.ts';
 
 /** Argument and result shapes of each capability Werker can bind. */
 const shape_for = new Map(
@@ -32,7 +33,7 @@ const shape_for = new Map(
  * uses the run's tenant's key, inside the worker.
  */
 export function capability_extension(
-	tools: readonly Tool[],
+	tools: readonly BoundCapability[],
 	sandbox: Sandbox | null,
 	services: ReturnType<typeof service_tools> = [],
 	on_shell?: (ran: ShellRan) => void,
@@ -57,12 +58,20 @@ export function capability_extension(
 			replay: 'safe',
 			execute: async (args) => {
 				// The schema above leaves values open; tools take plain JSON.
-				const value = await tool.run(copyJson(args));
+				const { value, usage } = await tool.metered(copyJson(args));
 
-				return {
-					output: [{ type: 'text', text: JSON.stringify(value) }],
+				const result = {
+					output: [
+						{ type: 'text' as const, text: JSON.stringify(value) },
+					],
 					structuredOutput: value,
 				};
+
+				// Counted under the tool's name in the run's usage;
+				// `usage_rows` puts it on the bound model.
+				return usage
+					? { ...result, usage: tool_usage(usage) }
+					: result;
 			},
 		});
 	});

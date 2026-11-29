@@ -59,7 +59,14 @@ resolves the secret through a caller-supplied function.
   connection's key. They are not offered to the model directly, and
   Code Mode's own `models.*` is off, so scripts never name a provider.
   These calls run in the worker, scoped to the run's tenant (see
-  [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)).
+  [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)). Each
+  call's tokens and cost are added to the run's `run_usage` row for
+  the bound model (`typesafe/jev-latest`), so a run's cost and Admin →
+  Usage include them (`usage_rows` in
+  `packages/runtime/src/usage.ts`). Where the provider's catalog gives
+  the model no price, as for `jev-latest`, the tokens are stored and
+  the cost is shown as "Unknown" (`model_cost_unknown` in
+  `packages/rules/src/costs.ts`).
 - **shell@1:** runs a command in the run's own sandbox (see
   [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); every
   tenant has it when the instance has a sandbox host (Admin →

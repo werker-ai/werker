@@ -1,6 +1,11 @@
 import type { PriceList, SandboxUsage } from '@werkerai/domain';
 import { expect, test } from 'vitest';
-import { cost_parts, sandbox_cost, service_cost } from './costs.ts';
+import {
+	cost_parts,
+	model_cost_unknown,
+	sandbox_cost,
+	service_cost,
+} from './costs.ts';
 
 const prices: PriceList = {
 	sandboxes: [
@@ -135,4 +140,28 @@ test('no sandbox and no calls is complete at the model cost', () => {
 		total: 0.25,
 		complete: true,
 	});
+});
+
+test('a model with tokens and no catalog price has an unknown cost, not a free one', () => {
+	expect(
+		model_cost_unknown({
+			input_tokens: 900,
+			output_tokens: 4,
+			cost: 0,
+		}),
+	).toBe(true);
+	expect(
+		model_cost_unknown({
+			input_tokens: 900,
+			output_tokens: 4,
+			cost: 0.01,
+		}),
+	).toBe(false);
+	expect(
+		model_cost_unknown({
+			input_tokens: 0,
+			output_tokens: 0,
+			cost: 0,
+		}),
+	).toBe(false);
 });

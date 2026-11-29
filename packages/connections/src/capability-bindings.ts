@@ -2,8 +2,25 @@ import type {
 	CapabilityBinding,
 	CapabilityRef,
 	Connection,
+	JsonValue,
 } from '@werkerai/domain';
-import type { Tool, ToolHandler } from './tool-registry.ts';
+import type { ClassifyUsage } from './classify.ts';
+import type { Tool } from './tool-registry.ts';
+
+/** A capability call: its result, and what it spent when reported. */
+export type MeteredHandler = (args: JsonValue) => Promise<{
+	value: JsonValue;
+	usage: ClassifyUsage | null;
+}>;
+
+/**
+ * A bound capability: a tool whose calls also report what they spent,
+ * and the `provider/model` they spend it on, for model capabilities.
+ */
+export type BoundCapability = Tool & {
+	readonly metered: MeteredHandler;
+	readonly model: string | null;
+};
 
 /**
  * Code that serves one capability version through one adapter, such
@@ -17,7 +34,7 @@ export type CapabilityImplementation = CapabilityRef & {
 		secret: string | undefined;
 		/** The bound model, for model capabilities. */
 		model_id: string | undefined;
-	}): ToolHandler;
+	}): MeteredHandler;
 };
 
 export type ResolveSecret = (
@@ -33,7 +50,7 @@ export async function bind_capabilities(input: {
 	connections: readonly Connection[];
 	implementations: readonly CapabilityImplementation[];
 	resolve_secret: ResolveSecret;
-}): Promise<Tool[]> {
+}): Promise<BoundCapability[]> {
 	const connections = new Map(
 		input.connections.map((connection) => [
 			connection.id,
@@ -68,15 +85,22 @@ export async function bind_capabilities(input: {
 				? await input.resolve_secret(connection.secret_ref)
 				: undefined;
 
+			const metered = implementation.create({
+				connection,
+				secret,
+				model_id: binding.model_id,
+			});
+
 			return {
 				name: binding.name,
 				version: binding.version,
 				description: implementation.description,
-				run: implementation.create({
-					connection,
-					secret,
-					model_id: binding.model_id,
-				}),
+				run: async (args) => (await metered(args)).value,
+				metered,
+				// The key a provider's catalog and a run's usage use.
+				model: binding.model_id
+					? `${connection.adapter}/${binding.model_id}`
+					: null,
 			};
 		}),
 	);

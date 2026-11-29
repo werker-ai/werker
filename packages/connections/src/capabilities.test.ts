@@ -13,9 +13,12 @@ const echo_classifier: CapabilityImplementation = {
 	create:
 		({ connection, secret }) =>
 		async (args) => ({
-			connection: connection.id,
-			secret: secret ?? null,
-			args,
+			value: {
+				connection: connection.id,
+				secret: secret ?? null,
+				args,
+			},
+			usage: { input_tokens: 3, output_tokens: 1, cost_usd: 0 },
 		}),
 };
 
@@ -44,6 +47,29 @@ test('binds a capability to the connection the operator chose', async () => {
 		connection: 'local',
 		secret: 'secret-for-key',
 		args: { state: 'x' },
+	});
+});
+
+test('a bound capability reports what a call spent, on the bound model', async () => {
+	const [tool] = await bind_capabilities({
+		bindings: [
+			{
+				name: 'classify',
+				version: '1',
+				connection_id: 'local',
+				model_id: 'jev-latest',
+			},
+		],
+		connections: [{ id: 'local', adapter: 'test-adapter' }],
+		implementations: [echo_classifier],
+		resolve_secret: async () => undefined,
+	});
+
+	expect(tool!.model).toBe('test-adapter/jev-latest');
+	expect((await tool!.metered({ state: 'x' })).usage).toEqual({
+		input_tokens: 3,
+		output_tokens: 1,
+		cost_usd: 0,
 	});
 });
 

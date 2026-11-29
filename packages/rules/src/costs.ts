@@ -130,3 +130,15 @@ export function cost_parts(
 			sandbox_cost_total !== null && service_cost_total !== null,
 	};
 }
+
+/**
+ * Whether a model's recorded cost is unknown rather than free: it used
+ * tokens and its provider's catalog gives it no price, as for
+ * `typesafe/jev-latest`. Werker keeps no price table of its own.
+ */
+export const model_cost_unknown = (usage: {
+	input_tokens: number;
+	output_tokens: number;
+	cost: number;
+}) =>
+	usage.cost === 0 && usage.input_tokens + usage.output_tokens > 0;

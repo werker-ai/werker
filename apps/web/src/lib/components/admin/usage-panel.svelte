@@ -14,6 +14,7 @@
 		number_crunch,
 	} from '#lib/observability-format.js';
 	import { run_title } from '#lib/run/feed.js';
+	import { model_cost_unknown } from '@werkerai/rules';
 	import * as Card from '@werkerai/ui/card';
 	import * as Chart from '@werkerai/ui/chart';
 	import * as Empty from '@werkerai/ui/empty';
@@ -261,9 +262,18 @@
 									<Table.Cell class="text-end tabular-nums">
 										{number_crunch(model.output_tokens)}
 									</Table.Cell>
-									<Table.Cell class="text-end tabular-nums">
-										{money(model.cost)}
-									</Table.Cell>
+									{#if model_cost_unknown(model)}
+										<Table.Cell
+											class="text-end text-muted-foreground"
+											title={usage_copy.cost_unknown_note}
+										>
+											{usage_copy.cost_unknown}
+										</Table.Cell>
+									{:else}
+										<Table.Cell class="text-end tabular-nums">
+											{money(model.cost)}
+										</Table.Cell>
+									{/if}
 								</Table.Row>
 							{/each}
 						</Table.Body>

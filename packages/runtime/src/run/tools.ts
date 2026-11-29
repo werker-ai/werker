@@ -116,7 +116,19 @@ export async function bind_tools(
 			generator_tools.some((name) => name === tool.name),
 	);
 
-	return { registry, codemode, capabilities, given, inspection };
+	// Whose model a capability's spend is counted on (`usage_rows`).
+	const tool_models = Object.fromEntries(
+		bound.map((tool) => [tool.name, tool.model]),
+	);
+
+	return {
+		registry,
+		codemode,
+		capabilities,
+		given,
+		inspection,
+		tool_models,
+	};
 }
 
 export type RunTools = Awaited<ReturnType<typeof bind_tools>>;

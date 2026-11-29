@@ -76,4 +76,9 @@ export const usage_copy = {
 	run_tokens_value: (input: string, output: string) =>
 		`${input} in, ${output} out`,
 	run_cost: 'Cost',
+	cost_unknown: 'Unknown',
+	cost_unknown_note:
+		"The provider's catalog gives this model no price.",
+	run_cost_part_unknown: (cost: string) =>
+		`${cost}, plus models with no catalog price`,
 } as const;
