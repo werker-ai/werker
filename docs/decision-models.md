@@ -5,25 +5,46 @@ aliases: [classifier, jev, clef, system one, classify, decision model]
 
 # Decision models plan
 
-Planned. Werker can call a decision model, but nothing in the platform
-uses one to decide. This plan puts one in the places where a narrow
-judgment now costs a model turn. The plan will change.
+Werker uses decision models (classifiers such as Jev) wherever one
+stands in for a narrow judgment that would otherwise cost a model
+turn. Phases 1 to 6 and 8 are built; 7 was dropped. Each phase below
+says what is built, what was measured and what is not done.
 
-## What is built
+## Where this stands
 
-- `classify@1`: a JSON `state` and typed questions (choice, score or
-  bool) in, probabilities out, through the `typesafe` (Jev) and
-  `openai` adapters (`packages/connections/src/classify.ts`). Bound
-  automatically on a tenant's first OpenAI or TypeSafe connection
-  ([integrations](integrations.md)).
-- Used by the scores judge ([scores](scores.md)), the generation
-  check's judge ([generation check](generation-check.md)), and agents
-  as `tools.classify` from a Code Mode script, which the generator is
-  told in one line (`step_abilities` in
-  `packages/runtime/src/run/planning.ts`).
-- Not used for any decision the platform makes: choosing an agent or a
-  workflow, shaping, reusing a saved agent, reading along in a room
-  and the items a step lists are all model turns.
+As of 2026-11-29.
+
+| Phase                         | Status                                          |
+| ----------------------------- | ----------------------------------------------- |
+| 1. Foundation                 | Built: metering, the scores judge rebuilt       |
+| 2. Reading along in rooms     | Built, checked in a live room                   |
+| 3. Outcome of a turn          | Built, backfilled on the dev database           |
+| 4. Score rows                 | Built (`tools.classify_rows`); saving not shown |
+| 5. A decide step in workflows | Built, run both ways                            |
+| 6. Generation                 | Parts 1 and 2 built; 3 and 4 not built          |
+| 7. Shell gate                 | Dropped; gateway rules instead                  |
+| 8. Providers and bindings     | OpenRouter built; the others not yet            |
+
+Next, in order:
+
+1. The large-data test of `tools.classify_rows` (thousands of rows
+   that do not fit a model's context). Running on 2026-11-29; its
+   result goes in phase 4. If it shows no saving, phase 4 stays as a
+   tool agents may use, with no further work.
+2. A score question in `tools.classify_rows`, only if that test shows
+   a saving: ranking by degree is where the 300-row run spent its
+   extra turns.
+3. Other providers (phase 8): the classifier adapters derived from
+   pi-ai's catalogue rather than listed by hand; Cloudflare Workers
+   AI, Vercel AI Gateway, OpenCode and a llama.cpp endpoint; a
+   classifier connection check for each; each model re-run on the
+   outcome and saved-work checks before it is offered as a default,
+   since thresholds and wording were tuned on Jev only.
+
+Not pursued, with reasons in their phases: a score question for the
+read-along check (it already keeps every turn that should speak), the
+shaping question (phase 6, part 3), narrowing tools (phase 6, part 4)
+and the shell gate (phase 7).
 
 ## Why
 
