@@ -1,6 +1,7 @@
 import type { NeedState, PlanReport, WorkBrief } from './agents.ts';
 import type { RunOutcomeLabel } from './outcomes.ts';
 import type { RunPicks } from './picks.ts';
+import type { SavedOffer } from './saved-offers.ts';
 import type { CreationQuestion, Shaping } from './shaping.ts';
 import type { StepDecide } from './step-decide.ts';
 
@@ -228,6 +229,8 @@ export type RunDetail = RunSummary & {
 	readonly setup?: readonly NeedState[] | null;
 	/** Where shaping stands, for a described run that has stopped once. */
 	readonly shaping?: Shaping | null;
+	/** Saved work creation offers to run instead; null for none. */
+	readonly offers?: readonly SavedOffer[] | null;
 	/** The work is shaped with the person before it is saved. */
 	readonly shape?: boolean;
 	/** What the person picked when they described the work, if anything. */
@@ -249,6 +252,8 @@ export type RunOutcome = {
 	readonly setup?: readonly NeedState[] | null;
 	/** Where shaping stands, for a described run that has stopped once. */
 	readonly shaping?: Shaping | null;
+	/** Saved work creation offers to run instead; null for none. */
+	readonly offers?: readonly SavedOffer[] | null;
 	readonly started_at: string | null;
 	readonly finished_at: string | null;
 };
@@ -279,32 +284,6 @@ export type StepOutput = {
 	readonly summary: string;
 	/** Sandbox paths of the files it produced. */
 	readonly files: readonly string[];
-};
-
-/**
- * Where a run stopped for input (`runs.pause`): the step that asked,
- * what it asked, the outputs before it, and the user's answer once
- * given. When creation asked, before any step exists, `index` is -1
- * and `questions` holds what it asked, one per field.
- */
-export type RunPause = {
-	readonly index: number;
-	readonly questions?: readonly CreationQuestion[];
-	/**
-	 * The work being created needs these, which are not set up: nothing
-	 * is saved, and creation plans again when the run is continued.
-	 */
-	readonly setup?: readonly NeedState[];
-	/** Where shaping stands, while creation shapes the work. */
-	readonly shaping?: Shaping;
-	readonly needs: string;
-	readonly outputs: readonly StepOutput[];
-	readonly answer?: string;
-	/** Earlier answered questions from this step, oldest first. */
-	readonly history?: readonly {
-		readonly needs: string;
-		readonly answer: string;
-	}[];
 };
 
 /**

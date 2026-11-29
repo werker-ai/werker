@@ -229,6 +229,8 @@ export {
 	type RoleOverrideRow,
 } from './role-permissions.ts';
 
+export { list_saved_items, type SavedItem } from './saved-items.ts';
+
 export { tenant_id_by_name } from './tenants.ts';
 
 export {

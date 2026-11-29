@@ -146,7 +146,6 @@ export type {
 	RunModel,
 	RunOutcome,
 	RunOverview,
-	RunPause,
 	RunStatus,
 	RunSummary,
 	RunUsage,
@@ -380,6 +379,10 @@ export type {
 } from './previews.ts';
 
 export type { BatchItem, BatchJob } from './batches.ts';
+
+export type { RunPause } from './run-pause.ts';
+
+export type { SavedOffer } from './saved-offers.ts';
 
 export {
 	step_decide_actions,

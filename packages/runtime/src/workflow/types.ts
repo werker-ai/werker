@@ -18,6 +18,7 @@ import type {
 	PlanNeed,
 	PlanReport,
 	RunEventData,
+	SavedOffer,
 	Shaping,
 	StarterProposal,
 	StepAccount,
@@ -83,6 +84,8 @@ export type WorkflowResult = {
 		kind?: CreationOutcome | null;
 		/** What the work needs that is not set up; nothing was saved. */
 		setup?: readonly NeedState[];
+		/** Saved work offered to run instead of making something new. */
+		offers?: readonly SavedOffer[];
 	};
 };
 
@@ -393,7 +396,31 @@ export type WorkflowDependencies = {
 	 * has no answer, the run goes on as if the step had none.
 	 */
 	decide?: StepDecider | undefined;
+	/**
+	 * The saved work to offer before creation makes something new;
+	 * without it, or when it finds none, creation goes on as before.
+	 */
+	saved_offers?: SavedOfferer | undefined;
+	/**
+	 * The saved agents the generator is shown for a request; without
+	 * it, every one `store.agents()` lists.
+	 */
+	fit_agents?: AgentFitter | undefined;
 };
+
+/** Saved agents as the generator is shown them: name and role. */
+type SavedRole = { name: string; instructions: string };
+
+/** The saved agents whose roles may fit `request`, in order. */
+export type AgentFitter = (
+	request: string,
+	agents: readonly SavedRole[],
+) => Promise<readonly SavedRole[]>;
+
+/** Saved work that already does what `request` asks, best first. */
+export type SavedOfferer = (
+	request: string,
+) => Promise<readonly SavedOffer[]>;
 
 /**
  * classify@1's probability for a decide question's yes; null with why

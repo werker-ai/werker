@@ -66,7 +66,9 @@ async function wait_for_input(
 	{ outputs, paused }: Paused,
 ) {
 	const { db, tenant_id, run_id, run_attempts, events } = scope;
-	const { index, needs, questions, setup, brief, kind } = paused;
+
+	const { index, needs, questions, setup, brief, kind, offers } =
+		paused;
 
 	events.record('status', `needs input: ${needs}`);
 	await events.flushed();
@@ -85,6 +87,7 @@ async function wait_for_input(
 			...pause,
 			...(questions && { questions }),
 			...(setup && { setup }),
+			...(offers && { offers }),
 			...(index === -1 && {
 				shaping: next_shaping(run.pause?.shaping, {
 					questions,

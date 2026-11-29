@@ -26,6 +26,7 @@ import {
 	approve_brief as core_approve_brief,
 	archive_runs as core_archive_runs,
 	cancel_run as core_cancel_run,
+	decline_offers as core_decline_offers,
 	get_run as core_get_run,
 	get_run_batch as core_get_run_batch,
 	get_run_interventions as core_get_run_interventions,
@@ -35,6 +36,7 @@ import {
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
 	restore_run as core_restore_run,
+	run_offer as core_run_offer,
 	start_creation as core_start_creation,
 	follow_decisions,
 	follow_runs,
@@ -275,6 +277,61 @@ export const rerun_run = command(v.string(), async (id) => {
 
 	return run_id;
 });
+
+/**
+ * Runs saved work a creation offered, instead of making something new,
+ * and stops the creation. Returns the new run's ID.
+ */
+export const run_offer = command(
+	v.object({ run_id: v.string(), offer_id: v.string() }),
+	async ({ run_id, offer_id }) => {
+		const membership = membership_for('view:run');
+
+		const run = found(
+			await core_get_run(db, membership.tenant_id, run_id),
+		);
+
+		const offer = found(
+			run.offers?.find((each) => each.id === offer_id),
+		);
+
+		membership_for(
+			offer.kind === 'workflow' ? 'run:workflow' : 'run:agent',
+		);
+
+		const queued = await checked(() =>
+			core_run_offer(db, membership.tenant_id, run_id, offer_id),
+		);
+
+		if (!queued) error(409, runs_copy.inactive);
+
+		await audit_run(membership.tenant_id, queued, 'run.queued', {
+			model_id: run.model_id,
+			from: offer.kind,
+		});
+		await audit_run(membership.tenant_id, run_id, 'run.cancelled');
+
+		return queued;
+	},
+);
+
+/** Makes something new instead of the saved work a creation offered. */
+export const decline_offers = command(
+	v.object({ run_id: v.string(), resumes: v.number() }),
+	async ({ run_id, resumes }) => {
+		const membership = membership_for('run:workflow');
+
+		if (
+			!(await core_decline_offers(
+				db,
+				membership.tenant_id,
+				run_id,
+				resumes,
+			))
+		)
+			error(409, runs_copy.inactive);
+	},
+);
 
 /** Stops an execution, without deleting its definition or results. */
 export const cancel_run = command(v.string(), async (id) => {

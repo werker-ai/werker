@@ -82,6 +82,12 @@ export const creation_copy = {
 	setup_heading: 'Not set up yet',
 	setup_stopped: 'Stopped: something is not set up',
 	setup_title: 'This needs something that is not set up',
+	offers_title: 'Saved work may already do this',
+	offers_description:
+		'Run one of these as it is, or make something new from your request.',
+	offer_kind: { workflow: 'Workflow', agent: 'Agent' },
+	offer_run: 'Run this',
+	offer_new: 'Make something new',
 	setup_description:
 		'Nothing is saved or run yet. Set it up here, then continue.',
 	setup_continue: 'Check again and continue',

@@ -325,14 +325,43 @@ usage as an `outside` row.
 
 ### 6. Generation
 
-Each measured with `pnpm eval:generation` before it is on by default:
-
-- `/new`: score the request against saved workflows and agents and
-  offer "run this" before generating.
-- Reuse: score saved agents' roles against the task, instead of the
-  generator reading the list.
-- Shaping: whether the request needs questions at all.
-- Tools: which connections a step is offered (`step_abilities`).
+- **`/new` offers saved work.** Built. While a person follows
+  creation, before the generator starts, classify@1 is asked of each
+  saved workflow with steps and each agent with a task (up to 40):
+  "would running `saved` as it is do what `request` asks?", with the
+  request and the item's kind, name and what it does. Code offers at
+  most three at 0.7 and above. The creation then waits on `/new/[id]`:
+  "Run this" runs the saved item on the creation's model and stops the
+  creation as handed on; "Make something new" goes on as before and is
+  not asked again. No classifier, nothing saved, an error or nothing
+  at 0.7 goes on with no stop. Rules in
+  `packages/rules/src/saved-offers.ts`, the check in
+  `packages/runtime/src/run/saved-offers.ts`. `pnpm eval:generation`
+  cannot measure it (its runs are not shaped); a labelled set does
+  (`pnpm --filter @werkerai/worker eval:saved-offers`, 30 requests
+  against tenant-a's 34 saved items, labelled before judging,
+  2026-11-29): 13 right offers, no wrong one, 3 of 16 fits missed
+  (each at 0.57 to 0.58, so creation went on); none of the 9 near
+  misses (the same kind of work on another subject) was offered. About
+  16k classifier input tokens a request, against about $0.03 for an
+  average generated run.
+- **Reuse: the generator sees only agents that may fit.**
+  AGENT_FIT_RESULT
+- **Shaping: not built.** The shaping turn decides between a round of
+  questions and a brief, and proposes the brief the person approves
+  even when it asks nothing, so an answer to "does this need
+  questions?" could only save that turn by skipping the brief, which
+  is a change to what the person approves, not a decision model.
+  `pnpm eval:generation` could not measure it either: its runs are not
+  shaped.
+- **Tools: not built.** It would cut the tool text in a step's prompt,
+  not turns, and a dropped tool a step needs fails the step. Measured
+  on tenant-a (11 connections), 2026-11-29: a step's first turn,
+  system prompt, tools and task together, is 3.4k to 4.6k input
+  tokens, against 8.7k to 79k for an average step turn on the busiest
+  recent runs, 86% to 94% of it read from cache. The tool text is at
+  most that first turn, so at most about 5% to 30% of a step's input,
+  most of it at the cached price.
 
 ### 7. Shell gate
 

@@ -13,7 +13,8 @@
 		"start": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/main.ts",
 		"dev": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node --watch src/main.ts",
 		"eval:generation": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/eval/generation.ts",
-		"eval:images": "node src/eval/images.ts"
+		"eval:images": "node src/eval/images.ts",
+		"eval:saved-offers": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/eval/saved-offers.ts"
 	},
 	"dependencies": {
 		"@werkerai/core": "workspace:*",

@@ -34,6 +34,7 @@ import {
 import type { look_up_tool } from './look-up.ts';
 import type { propose_brief_tool } from './propose-brief.ts';
 import { request_details } from './request-details.ts';
+import { paused_for_offers } from './saved-offers.ts';
 import type { Phase, TaskRun } from './task.ts';
 import type { Shaped, WorkflowDependencies } from './types.ts';
 
@@ -77,6 +78,33 @@ export function plan_text(plan: PlanReport) {
  * The generator's conversation: created with its brief and tools the
  * first time, and found in the checkpoint when the phase runs again.
  */
+/**
+ * The saved agents the generator is shown: those whose roles may fit
+ * the work, when the instance has that on (`fit_agents`), else all.
+ */
+async function shown_agents(
+	{
+		store,
+		log,
+		fit_agents,
+	}: Pick<WorkflowDependencies, 'store' | 'log' | 'fit_agents'>,
+	description: string,
+) {
+	const listed = await store.agents();
+
+	if (!fit_agents || !description.trim()) return listed;
+
+	const shown = await fit_agents(description, listed);
+
+	if (shown.length !== listed.length)
+		log(
+			'agents-shown',
+			`saved agents shown to the generator: ${shown.length} of ${listed.length}`,
+		);
+
+	return shown;
+}
+
 async function generation_conversation(
 	{
 		store,
@@ -87,6 +115,7 @@ async function generation_conversation(
 		factories,
 		planner,
 		lookups,
+		fit_agents,
 		shaped = unshaped,
 	}: WorkflowDependencies,
 	{ generate_extension, ...own }: GenerateTools,
@@ -102,7 +131,10 @@ async function generation_conversation(
 
 	// Read once, before the conversation exists: its brief is
 	// then fixed for every replay.
-	const saved_agents = await store.agents();
+	const saved_agents = await shown_agents(
+		{ store, log, fit_agents },
+		task.input.description ?? '',
+	);
 
 	// Its own tools for where shaping stands: while the work is shaped
 	// with the person, nothing that saves; once it starts, nothing
@@ -297,6 +329,8 @@ export function generate_phase(
 
 	return async (task, runtime, context) => {
 		const run = { task, runtime, context };
+
+		if (await paused_for_offers(dependencies, run)) return;
 
 		const conversation_id = await generation_conversation(
 			dependencies,

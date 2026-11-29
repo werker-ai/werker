@@ -75,6 +75,18 @@ each step is told what done means and what was assumed, and asking is
 one round of at most four questions. The cases that stop to ask, the
 impossible ones and the plan cases (`plan-*`) read these.
 
+## Saved work check
+
+`pnpm --filter @werkerai/worker eval:saved-offers` checks what `/new`
+offers before it makes something new
+([decision models](decision-models.md), phase 6): each request in
+`apps/worker/src/eval/saved-offers-cases.ts`, labelled by hand with
+the saved items in `tenant-a` that would do it, is scored against the
+tenant's saved work as creation scores it. It reports right offers,
+wrong offers and fits missed at the 0.7 bar, and saves every score in
+`data/evals/`. It calls only classify@1 and needs no worker. The
+labels name tenant-a's saved items as they were on 2026-11-29.
+
 ## Rendering check
 
 `pnpm eval:rendering` renders each finished run's result from the

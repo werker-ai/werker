@@ -1,0 +1,43 @@
+import type { Db } from './client.ts';
+
+/** A saved workflow or agent that can be run as it is. */
+export type SavedItem = {
+	kind: 'workflow' | 'agent';
+	id: string;
+	name: string;
+	/** What it does: a workflow's description, an agent's task. */
+	does: string;
+};
+
+/**
+ * The tenant's saved work that runs as it is, newest change first, at
+ * most `limit`: workflows with steps, and agents with a task that are
+ * not a factory's members.
+ */
+export function list_saved_items(
+	db: Db,
+	tenant_id: string,
+	limit: number,
+) {
+	return db.with_tenant(tenant_id, async (client) => {
+		const { rows } = await client.query<SavedItem>(
+			`SELECT kind, id, name, does FROM (
+			   SELECT 'workflow' AS kind, w.id, w.name,
+			          w.description AS does, w.updated_at
+			   FROM workflows w
+			   WHERE EXISTS (SELECT 1 FROM workflow_steps s WHERE s.workflow_id = w.id)
+			     AND btrim(w.description) <> ''
+			   UNION ALL
+			   SELECT 'agent', a.id, a.name, a.task, a.updated_at
+			   FROM agents a
+			   WHERE btrim(coalesce(a.task, '')) <> ''
+			     AND NOT EXISTS (
+			       SELECT 1 FROM factory_members m WHERE m.agent_id = a.id)
+			 ) saved
+			 ORDER BY updated_at DESC LIMIT $1`,
+			[limit],
+		);
+
+		return rows;
+	});
+}

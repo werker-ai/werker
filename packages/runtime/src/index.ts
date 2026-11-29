@@ -9,3 +9,5 @@ export type {
 	WorkflowResult,
 	WorkflowTaskInput,
 } from './workflow.ts';
+
+export { score_saved_work } from './run/saved-offers.ts';

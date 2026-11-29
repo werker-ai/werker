@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CreationBrief from '#lib/components/creation/creation-brief.svelte';
 	import CreationLines from '#lib/components/creation/creation-lines.svelte';
+	import CreationOffers from '#lib/components/creation/creation-offers.svelte';
 	import CreationQuestions from '#lib/components/creation/creation-questions.svelte';
 	import CreationRequest from '#lib/components/creation/creation-request.svelte';
 	import CreationSetup from '#lib/components/creation/creation-setup.svelte';
@@ -134,6 +135,7 @@
 			status: 'queued',
 			questions: null,
 			setup: null,
+			offers: null,
 			shaping:
 				decision && shaping ? { ...shaping, decision } : shaping,
 		};
@@ -162,6 +164,8 @@
 
 	const heading = $derived.by(() => {
 		if (setup.length > 0) return creation_copy.setup_heading;
+
+		if (current.offers?.length) return creation_copy.offers_title;
 
 		if (questions.length > 0 || (brief && changing))
 			return shaping_copy.questions_heading;
@@ -352,6 +356,8 @@
 						onapproved={() => answered('approved')}
 					/>
 				{/if}
+			{:else if view.stage === 'asking' && waiting && current.offers?.length && current.resumes !== undefined}
+				<CreationOffers {run} {current} {permissions} {answered} />
 			{:else if view.stage === 'asking' && setup.length > 0 && current.resumes !== undefined}
 				<CreationSetup
 					run_id={run.id}

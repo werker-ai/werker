@@ -206,6 +206,19 @@ export {
 } from './scores.ts';
 
 export {
+	agent_fit_limits,
+	agent_fit_request,
+	fitting_agents,
+} from './agent-fit.ts';
+
+export {
+	saved_offer_limits,
+	saved_offer_request,
+	saved_offers,
+	saved_offers_text,
+} from './saved-offers.ts';
+
+export {
 	settled_answer,
 	settled_band,
 	type SettledAnswer,

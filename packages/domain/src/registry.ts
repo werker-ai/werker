@@ -527,6 +527,7 @@ export const things = {
 				'sandbox_host_memory_mb',
 				'sandbox_host_checked_at',
 				'sandbox_host_error',
+				'generation_agent_fit',
 			],
 			sandbox_provider_keys: ['adapter', 'sandbox_key'],
 			sandbox_images: [
