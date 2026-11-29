@@ -110,11 +110,6 @@ export type InstanceSettingsView = InstanceSettings & {
 	host_check: SandboxHostCheck;
 	/** Whether a sandbox provider API key is stored. */
 	sandbox_key_set: boolean;
-	/**
-	 * Show the generator only the saved agents whose roles classify@1
-	 * does not rule out; set in the database only, off by default.
-	 */
-	generation_agent_fit?: boolean;
 };
 
 /** The sandbox host's size, from the workers' last check of it. */

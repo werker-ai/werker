@@ -220,11 +220,7 @@ CREATE TABLE instance_settings (
 	sandbox_host_memory_mb integer,
 	sandbox_host_checked_at timestamptz,
 	-- Why the last check failed; null when it worked.
-	sandbox_host_error text,
-	-- Show the generator only the saved agents whose roles classify@1
-	-- does not rule out for the work (docs/decision-models.md, phase 6).
-	-- Off until measured with pnpm eval:generation.
-	generation_agent_fit boolean NOT NULL DEFAULT false
+	sandbox_host_error text
 );
 INSERT INTO instance_settings DEFAULT VALUES;
 GRANT SELECT ON instance_settings TO werker_app;

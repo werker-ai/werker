@@ -13,7 +13,7 @@ export async function read_instance_settings(db: Db) {
 		        sandbox_adapter, sandbox_key IS NOT NULL AS sandbox_key_set,
 		        sandbox_image, sandbox_memory_mb, sandbox_cpus,
 		        sandbox_pids_limit, sandbox_max_running, sandbox_stop_waiting,
-		        sandbox_network, sandbox_allowed_hosts, generation_agent_fit,
+		        sandbox_network, sandbox_allowed_hosts,
 		        json_build_object(
 		          'host', sandbox_host_checked,
 		          'cpus', sandbox_host_cpus,

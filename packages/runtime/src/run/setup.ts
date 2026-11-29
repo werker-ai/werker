@@ -173,19 +173,13 @@ function first_kind(run: RunModel['run']) {
 
 /**
  * What a workflow reaches outside the run: the queue for a for_each
- * step's jobs, and classify@1 for decide questions and, when the
- * instance has it on, for which saved agents the generator is shown.
+ * step's jobs, and classify@1 for decide questions and for which saved
+ * agents the generator is shown.
  */
-const step_calls = (
-	scope: RunScope,
-	settings: Pick<InstanceSettingsView, 'generation_agent_fit'>,
-) => ({
+const step_calls = (scope: RunScope) => ({
 	batch: run_batch(scope),
 	decide: step_decider(scope),
-	// Off until measured (instance_settings.generation_agent_fit).
-	...(settings.generation_agent_fit && {
-		fit_agents: agent_fitter(scope),
-	}),
+	fit_agents: agent_fitter(scope),
 });
 
 /**
@@ -241,7 +235,7 @@ export async function set_up_run(
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),
 		store: workflow_store(scope, saved_as),
-		...step_calls(scope, settings),
+		...step_calls(scope),
 		equipment: equipment_store(scope),
 		reports: step_reports(scope, opened.save_project, run.resumes),
 		abilities: step_abilities(tools.given, sandbox_settings, images),
