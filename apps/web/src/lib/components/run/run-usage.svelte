@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { usage_copy } from '#lib/messaging.js';
 	import { money, number_crunch } from '#lib/observability-format.js';
+	import { label_wait_ms } from '#lib/run/label-wait.js';
 	import { get_run_usage } from '#lib/runs.remote.js';
-	import {
-		model_cost_unknown,
-		outcome_label_timeout_ms,
-	} from '@werkerai/rules';
+	import { invalidate } from '$app/navigation';
+	import { model_cost_unknown } from '@werkerai/rules';
 	import { onMount } from 'svelte';
 
 	// Rows for the run's details list. Mounted once the run has stopped,
@@ -17,24 +16,21 @@
 
 	const usage = $derived(await get_run_usage(run_id));
 
-	// The outcome label's classifier call is added to the usage after
-	// the run stops, within the label's time limit. A run that stopped
-	// within that time is read once more after it.
+	// The outcome label and its classifier call are saved after the run
+	// stops, once the live stream has closed. A run that stopped within
+	// the label's time limit is read again after it (the page for its
+	// outcome and this for its usage), so both show without a reload.
 	onMount(() => {
-		if (!finished_at) return;
+		const wait = label_wait_ms(finished_at, Date.now());
 
-		const wait =
-			Date.parse(finished_at) +
-			outcome_label_timeout_ms +
-			1000 -
-			Date.now();
+		if (wait === null) return;
 
-		if (!(wait > 0)) return;
-
-		const timer = setTimeout(
-			() => void get_run_usage(run_id).refresh(),
-			wait,
-		);
+		// Only the run's own load (load_run_page depends on its path)
+		// and this query; nothing else on the page is read again.
+		const timer = setTimeout(() => {
+			void invalidate(`/runs/${run_id}`);
+			void get_run_usage(run_id).refresh();
+		}, wait);
 
 		return () => clearTimeout(timer);
 	});
