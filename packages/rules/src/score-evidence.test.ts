@@ -234,12 +234,15 @@ test('however long the run, the evidence stays within its limits', () => {
 					input_summary: `${index % 20} ${long}`,
 				}),
 			),
+			...Array.from({ length: 20 }, () =>
+				span({ output_summary: long }),
+			),
 			turn(long),
 		],
 	});
 
 	expect(evidence.task).toHaveLength(limits.task);
-	expect(evidence.task.endsWith('…')).toBe(true);
+	expect(evidence.task).toContain('…');
 	expect(evidence.result).toHaveLength(limits.result);
 	expect(evidence.error).toHaveLength(limits.error);
 	expect(evidence.steps).toHaveLength(limits.steps);
@@ -252,9 +255,97 @@ test('however long the run, the evidence stays within its limits', () => {
 	expect(evidence.trace.repeated_calls).toHaveLength(
 		limits.repeated_calls,
 	);
+	expect(evidence.trace.outputs).toHaveLength(limits.outputs);
+	expect(evidence.trace.outputs[0]?.output).toHaveLength(
+		limits.output,
+	);
 	expect(evidence.trace.final_answer).toHaveLength(
 		limits.final_answer,
 	);
 	// The whole of it, as the judge is sent it.
-	expect(JSON.stringify(evidence).length).toBeLessThan(26_000);
+	expect(JSON.stringify(evidence).length).toBeLessThan(33_000);
+});
+
+test('a long task keeps its start and its end, where an item or request is', () => {
+	const { task } = score_evidence(
+		input({
+			run: {
+				instructions: `Review each file.${'.'.repeat(5000)}Do this for one item: a.ts`,
+				status: 'done',
+				result: null,
+				error: null,
+			},
+		}),
+	);
+
+	expect(task).toHaveLength(limits.task);
+	expect(task.startsWith('Review each file.')).toBe(true);
+	expect(task.endsWith('Do this for one item: a.ts')).toBe(true);
+});
+
+test('the judge sees the successful calls, the latest first', () => {
+	const { trace } = score_evidence(
+		input({
+			spans: [
+				span({ tool_name: 'shell', output_summary: '3 files' }),
+				span({ is_error: true, error_text: 'denied' }),
+				span({ tool_name: 'classify', output_summary: 'yes' }),
+			],
+		}),
+	);
+
+	expect(trace.outputs).toEqual([
+		{ tool: 'classify', output: 'yes' },
+		{ tool: 'shell', output: '3 files' },
+	]);
+});
+
+test('a room turn is judged on what it was asked, not the room history', () => {
+	const long = 'x'.repeat(50_000);
+
+	const evidence = score_evidence(
+		input({
+			run: {
+				instructions: `Room messages so far: ${long}`,
+				status: 'done',
+				result: 'Done.',
+				error: null,
+			},
+			step_tasks: [{ name: 'Lead', instructions: long }],
+			step_results: [
+				{
+					position: 0,
+					resume: 0,
+					name: 'Lead',
+					status: 'done',
+					summary: 'Done.',
+					reason: null,
+				},
+			],
+			turn: {
+				message: { from: 'User', content: `${long}Ship it.` },
+				directive: long,
+				replies: Array.from({ length: 9 }, () => ({
+					from: 'Builder',
+					reply: long,
+				})),
+			},
+		}),
+	);
+
+	expect(evidence.task).toBe('');
+	expect(evidence.steps[0]?.task).toBe('');
+	expect(evidence.turn?.message.content).toHaveLength(
+		limits.turn_message,
+	);
+	expect(evidence.turn?.message.content.endsWith('Ship it.')).toBe(
+		true,
+	);
+	expect(evidence.turn?.directive).toHaveLength(
+		limits.turn_directive,
+	);
+	expect(evidence.turn?.replies).toHaveLength(limits.turn_replies);
+	expect(evidence.turn?.replies[0]?.reply).toHaveLength(
+		limits.turn_reply,
+	);
 });

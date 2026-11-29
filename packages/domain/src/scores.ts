@@ -167,11 +167,31 @@ export type EvidenceFailure = {
 };
 
 /**
+ * What a turn in a factory room was asked: the message it answers
+ * (for a follow-up, the one its first turn answered), what it was
+ * told to do, and the replies of the members it asked.
+ */
+export type ScoreTurn = {
+	readonly message: {
+		readonly from: string;
+		readonly content: string;
+	};
+	readonly directive: string;
+	readonly replies: readonly {
+		readonly from: string;
+		readonly reply: string;
+	}[];
+};
+
+/**
  * Everything the judge sees about a run: bounded, built only from
  * what is stored, and redacted before it is sent.
  */
 export type ScoreEvidence = {
+	/** Empty for a room turn: `turn` says what it was asked. */
 	readonly task: string;
+	/** Only for a turn in a factory room. */
+	readonly turn?: ScoreTurn;
 	readonly status: 'done' | 'failed';
 	readonly result: string;
 	readonly error: string;
@@ -194,6 +214,11 @@ export type ScoreEvidence = {
 			readonly tool: string;
 			readonly input: string;
 			readonly times: number;
+		}[];
+		/** The latest tool calls that succeeded, with what they returned. */
+		readonly outputs: readonly {
+			readonly tool: string;
+			readonly output: string;
 		}[];
 		/** The last thing the model said. */
 		readonly final_answer: string;

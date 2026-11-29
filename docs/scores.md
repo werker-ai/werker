@@ -101,20 +101,31 @@ or TypeSafe connection, is the cheaper call, and is the judge the
 ## What the judge sees
 
 Built only from what is stored, by `score_evidence`
-(`packages/rules/src/score-evidence.ts`), at most about 26,000
+(`packages/rules/src/score-evidence.ts`), at most about 33,000
 characters as JSON:
 
 | Part           | From                                     | Limit                                                                           |
 | -------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| Task           | `runs.instructions`                      | 2,000 characters                                                                |
+| Task           | `runs.instructions`                      | 2,000 characters: the first and last 1,000; empty for a room turn               |
+| Room turn      | `factory_turns`, `factory_messages`      | the message answered 1,500, the directive 600, 5 member replies of 600          |
 | Status, result | `runs.status`, `runs.result`             | 3,000 characters                                                                |
 | Error          | `runs.error`                             | 500 characters                                                                  |
 | Steps          | `runs.workflow`, `run_steps`             | 8 steps: task 300, report 600, reason 200, and 3 lines of what it worked around |
 | Trace counts   | `run_spans`                              | turns, tool calls, failed tool calls                                            |
 | Failed calls   | `run_spans` where `is_error`             | first 8: tool, error (300), exit code, step                                     |
 | Repeated calls | `run_spans` with the same tool and input | top 5 of those made 3 times or more                                             |
+| Tool output    | `run_spans` that succeeded               | the latest 6: tool, output (300)                                                |
 | Final answer   | the last turn's visible text             | 1,500 characters                                                                |
 
+- **A room turn** (a run with a `factory_turns` row) is judged on what
+  it was asked, read by `read_turn_request`
+  (`packages/db/src/rooms/turn-prompts.ts`): the message it answered
+  (for a follow-up, the one the first turn of its chain answered), the
+  directive it was given (the same texts its prompt was built from)
+  and, for a follow-up, the members' replies from the same query that
+  built its prompt. Its instructions are the room's messages with the
+  request last, so the head of them alone missed the request in 100 of
+  140 room turns measured.
 - A step's "worked around" lines are its own account
   (`run_steps.account`), when it gave one.
 - Every text is passed through the trace's redaction before it is sent
@@ -123,8 +134,8 @@ characters as JSON:
   `[REDACTED]`. Spans were already redacted when stored; the task,
   result and step reports are redacted here for the first time.
 - The judge does not see files, whole transcripts, tool output beyond
-  a failure's first 300 characters, thinking, the audit log or other
-  runs.
+  the first 300 characters of the latest 6 successful calls and of 8
+  failures, thinking, the audit log or other runs.
 
 ## Cost
 
@@ -166,11 +177,16 @@ Scores and per verdict on the run's page.
   `apps/web/src/lib/scores.remote.test.ts`); the card, the form and a
   run's verdicts in a browser
   (`apps/web/src/lib/components/scores/*.svelte.test.ts`).
-- **Not run:** a real judge. No classifier was called, so whether
-  `classify@1` gives sensible verdicts on this evidence, and whether
-  its provider reports tokens and cost, is not known. The pages were
-  not looked at in a browser against a real database, and the worker
-  loop was not run against Postgres.
+- The room-turn read on a disposable Postgres
+  (`packages/db/src/factory-rooms.postgres.test.ts`): the request and
+  directive of a first turn, and the replies of two follow-ups.
+- **Real judge, before this evidence:** 226 verdicts from
+  `typesafe/jev-latest` on the local database (2026-11-29). Most room
+  turns were judged without their request, "Result is grounded" failed
+  57 of 77 done runs, and about one reason in ten contradicted its
+  verdict ([decision models](decision-models.md#what-was-measured)).
+- **Not run:** a real judge on the current evidence and questions. The
+  worker loop was not run against Postgres.
 
 ## Limits
 

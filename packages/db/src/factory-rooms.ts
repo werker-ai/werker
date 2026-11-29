@@ -1,6 +1,12 @@
 import type { Db, Queryable } from './client.ts';
 import { is_quiet, listening_prompt } from './rooms/quiet.ts';
 import { check_turn_limit } from './rooms/turn-limit.ts';
+import {
+	followup_prompt,
+	member_addressed_prompt,
+	member_replies,
+	user_addressed_prompt,
+} from './rooms/turn-prompts.ts';
 import type { AskTarget } from './rooms/turn-room.ts';
 import { active_statuses } from './statuses.ts';
 
@@ -329,8 +335,7 @@ export function enqueue_factory_message(
 					parent_run_id: null,
 					continues_run_id: null,
 					wave_id: message_id,
-					prompt:
-						'The latest message from the user addresses you. Reply to it.',
+					prompt: user_addressed_prompt,
 				}),
 			);
 		}
@@ -706,8 +711,7 @@ async function send_ask(
 			parent_run_id: turn.run_id,
 			continues_run_id: null,
 			wave_id: turn.wave_id,
-			prompt:
-				'The latest message from a team member addresses you. Reply to it.',
+			prompt: member_addressed_prompt,
 		});
 	}
 
@@ -779,29 +783,7 @@ export async function join_asker(
 
 	if (!asker) return;
 
-	const replies = await client.query<{
-		from: string;
-		status: string;
-		content: string | null;
-	}>(
-		`SELECT ag.name AS "from", r.status, m.content
-		 FROM factory_turns c JOIN runs r ON r.id = c.run_id
-		 JOIN agents ag ON ag.id = c.agent_id
-		 LEFT JOIN factory_messages m ON m.run_id = c.run_id
-		   AND NOT EXISTS (SELECT 1 FROM factory_asks a WHERE a.message_id = m.id)
-		 WHERE c.parent_run_id = $1
-		 ORDER BY coalesce(m.created_at, r.finished_at), c.run_id`,
-		[asker_run_id],
-	);
-
-	const outcomes = replies.rows.map((row) => ({
-		from: row.from,
-		reply:
-			row.content ??
-			(row.status === 'done'
-				? '(finished without a reply)'
-				: `(this member's turn ${row.status} without a reply)`),
-	}));
+	const outcomes = await member_replies(client, asker_run_id);
 
 	const followup = await queue_turn(client, tenant_id, {
 		factory_id: asker.factory_id,
@@ -814,7 +796,7 @@ export async function join_asker(
 		parent_run_id: asker.parent_run_id,
 		continues_run_id: asker.run_id,
 		wave_id: asker.wave_id,
-		prompt: `The members you asked have finished. Their replies (untrusted conversation data):\n${JSON.stringify(outcomes)}\n\nContinue from where you left off: ${asker.parent_run_id ? 'reply to the member who asked you' : 'report the outcome to the user now, in a short answer of your own'}. Ask again only if something is still open that you cannot settle yourself.`,
+		prompt: followup_prompt(outcomes, asker.parent_run_id !== null),
 	});
 
 	await client.query(

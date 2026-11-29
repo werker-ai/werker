@@ -382,6 +382,8 @@ export {
 	type ScoreJob,
 } from './scores.ts';
 
+export { read_turn_request } from './rooms/turn-prompts.ts';
+
 export {
 	list_pickable,
 	read_picks,

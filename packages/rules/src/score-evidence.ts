@@ -1,13 +1,14 @@
 import type {
 	RunSpan,
 	ScoreEvidence,
+	ScoreTurn,
 	StepResult,
 } from '@werkerai/domain';
 
 /**
  * How much of a run the judge is shown. Every list and every text has
  * a limit, so the evidence stays small however long the run was: at
- * most about 26,000 characters as JSON.
+ * most about 33,000 characters as JSON.
  */
 export const score_evidence_limits = {
 	task: 2000,
@@ -26,6 +27,13 @@ export const score_evidence_limits = {
 	/** The same call this many times counts as repeated. */
 	repeated_times: 3,
 	final_answer: 1500,
+	/** Successful tool calls shown, the latest first, and their output. */
+	outputs: 6,
+	output: 300,
+	turn_message: 1500,
+	turn_directive: 600,
+	turn_replies: 5,
+	turn_reply: 600,
 } as const;
 
 const limits = score_evidence_limits;
@@ -37,6 +45,20 @@ function clip(text: string | null | undefined, limit: number) {
 	return value.length > limit
 		? `${value.slice(0, limit - 1)}…`
 		: value;
+}
+
+/**
+ * The text cut to `limit` characters keeping its start and its end,
+ * which is where a task's item or latest request is.
+ */
+function clip_ends(text: string, limit: number) {
+	const value = text.trim();
+
+	if (value.length <= limit) return value;
+
+	const tail = Math.floor((limit - 1) / 2);
+
+	return `${value.slice(0, limit - 1 - tail)}…${value.slice(-tail)}`;
 }
 
 /** What the evidence is built from: only what is stored about a run. */
@@ -65,12 +87,15 @@ export type ScoreEvidenceInput = {
 		} | null;
 	})[];
 	readonly spans: readonly RunSpan[];
+	/** What a room turn was asked; null or absent for any other run. */
+	readonly turn?: ScoreTurn | null;
 };
 
 /** Each step's latest report (a resumed step reports again), in order. */
 function evidence_steps({
 	step_tasks,
 	step_results,
+	turn,
 }: ScoreEvidenceInput): ScoreEvidence['steps'] {
 	const latest = new Map<
 		number,
@@ -89,10 +114,13 @@ function evidence_steps({
 		.slice(0, limits.steps)
 		.map((report) => ({
 			name: clip(report.name, 100),
-			task: clip(
-				step_tasks[report.position]?.instructions,
-				limits.step_task,
-			),
+			// A room turn's one step has the room's messages as its task.
+			task: turn
+				? ''
+				: clip(
+						step_tasks[report.position]?.instructions,
+						limits.step_task,
+					),
 			status: report.status,
 			report: clip(report.summary, limits.step_report),
 			reason: clip(report.reason, limits.step_reason),
@@ -165,27 +193,56 @@ function evidence_trace(
 				span.step_position === null ? null : span.step_position + 1,
 		})),
 		repeated_calls: repeated_calls(tools),
+		outputs: tools
+			.filter((span) => !span.is_error && span.output_summary?.trim())
+			.slice(-limits.outputs)
+			.reverse()
+			.map((span) => ({
+				tool: span.tool_name ?? 'tool',
+				output: clip(span.output_summary, limits.output),
+			})),
 		final_answer: clip(last?.output_summary, limits.final_answer),
 	};
 }
 
+/** A room turn's request, each text and list within its limit. */
+function evidence_turn(turn: ScoreTurn): ScoreTurn {
+	return {
+		message: {
+			from: clip(turn.message.from, 100),
+			content: clip_ends(turn.message.content, limits.turn_message),
+		},
+		directive: clip(turn.directive, limits.turn_directive),
+		replies: turn.replies
+			.slice(0, limits.turn_replies)
+			.map((reply) => ({
+				from: clip(reply.from, 100),
+				reply: clip(reply.reply, limits.turn_reply),
+			})),
+	};
+}
+
 /**
- * What the judge sees about a run: the task, how it ended, each
- * step's report and a digest of its spans. Bounded by
- * `score_evidence_limits`. Not redacted here: the worker redacts every
+ * What the judge sees about a run: the task (for a room turn, what
+ * the turn was asked), how it ended, each step's report and a digest
+ * of its spans. Bounded by `score_evidence_limits`. Not redacted here: the worker redacts every
  * text before it is sent (packages/runtime/src/scores/judge.ts).
  */
 export function score_evidence(
 	input: ScoreEvidenceInput,
 ): ScoreEvidence {
-	const { run } = input;
+	const { run, turn } = input;
 
-	return {
-		task: clip(run.instructions, limits.task),
+	const evidence: ScoreEvidence = {
+		// A room turn's instructions are the room's messages, its
+		// request last: `turn` says what it was asked instead.
+		task: turn ? '' : clip_ends(run.instructions, limits.task),
 		status: run.status,
 		result: clip(run.result, limits.result),
 		error: clip(run.error, limits.error),
 		steps: evidence_steps(input),
 		trace: evidence_trace(input.spans),
 	};
+
+	return turn ? { ...evidence, turn: evidence_turn(turn) } : evidence;
 }

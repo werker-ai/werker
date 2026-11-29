@@ -311,6 +311,7 @@ export type {
 	ScoreReason,
 	ScoreScopeKind,
 	ScoreSummary,
+	ScoreTurn,
 	ScoreVerdict,
 } from './scores.ts';
 

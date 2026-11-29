@@ -20,6 +20,10 @@ import {
 	factory_turn_room,
 	request_factory_ask,
 } from './factory-rooms.ts';
+import {
+	read_turn_request,
+	user_addressed_prompt,
+} from './rooms/turn-prompts.ts';
 import { list_decisions } from './run-reads.ts';
 import {
 	cancel_run,
@@ -327,7 +331,46 @@ integration(
 			expect(lead_prompt.rows[0]!.instructions).toContain(
 				'report the outcome to the user',
 			);
+			expect(lead_prompt.rows[0]!.instructions).toContain(
+				'Checking with Bo first.',
+			);
 			await done(lead_followup, 'We will use a queue and a cache.');
+
+			// What each turn was asked, as the scores judge is shown it.
+			expect(await read_turn_request(db, tenant, lead_turn)).toEqual({
+				message: { from: 'User', content: 'What should we build?' },
+				directive: user_addressed_prompt,
+				replies: [],
+			});
+			expect(
+				await read_turn_request(db, tenant, lead_followup),
+			).toEqual({
+				// A follow-up answers what its first turn was asked.
+				message: { from: 'User', content: 'What should we build?' },
+				directive: expect.stringContaining(
+					'report the outcome to the user',
+				),
+				// The replies its prompt was given, Ada's interim one too.
+				replies: [
+					{ from: 'Ada', reply: 'Checking with Bo first.' },
+					{ from: 'Bo', reply: 'Bo: cache the thumbnails.' },
+					{ from: 'Ada', reply: 'Ada: use a queue.' },
+				],
+			});
+			expect(
+				await read_turn_request(db, tenant, ada_followup),
+			).toEqual({
+				message: { from: 'Lead', content: 'One idea each, please.' },
+				directive: expect.stringContaining(
+					'reply to the member who asked you',
+				),
+				replies: [
+					{
+						from: 'Bo',
+						reply: "(this member's turn failed without a reply)",
+					},
+				],
+			});
 
 			const messages = await list_factory_messages(
 				db,

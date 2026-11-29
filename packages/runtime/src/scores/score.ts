@@ -2,6 +2,7 @@ import {
 	list_run_spans,
 	list_step_results,
 	read_score_job,
+	read_turn_request,
 	save_run_score,
 	type ClaimedScore,
 	type Db,
@@ -9,6 +10,7 @@ import {
 } from '@werkerai/db';
 import type {
 	RunSpan,
+	ScoreTurn,
 	ScoreVerdict,
 	StepResult,
 } from '@werkerai/domain';
@@ -36,6 +38,8 @@ export type ScoreStore = {
 		>[]
 	>;
 	spans: () => Promise<readonly RunSpan[]>;
+	/** What a room turn was asked; null for any other run. */
+	turn: () => Promise<ScoreTurn | null>;
 	/** Stores the verdict; false when another worker stored one first. */
 	save: (question: string, verdict: ScoreVerdict) => Promise<boolean>;
 };
@@ -53,6 +57,7 @@ export function score_store(
 		job: () => read_score_job(db, tenant_id, run_id, definition_id),
 		step_results: () => list_step_results(db, tenant_id, run_id),
 		spans: () => list_run_spans(db, tenant_id, run_id),
+		turn: () => read_turn_request(db, tenant_id, run_id),
 		save: (question, verdict) =>
 			save_run_score(
 				db,
@@ -120,6 +125,7 @@ async function verdict_for(
 			})),
 			step_results: await store.step_results(),
 			spans: await store.spans(),
+			turn: await store.turn(),
 		});
 
 		return await within(

@@ -2,6 +2,7 @@ import type { ScoreJob } from '@werkerai/db';
 import type {
 	JsonValue,
 	RunSpan,
+	ScoreTurn,
 	ScoreVerdict,
 } from '@werkerai/domain';
 import { expect, test, vi } from 'vitest';
@@ -50,7 +51,10 @@ const failed_call = {
 } satisfies RunSpan;
 
 /** A store over one queued job that keeps the verdict it is given. */
-function memory_store(queued: ScoreJob | undefined = job) {
+function memory_store(
+	queued: ScoreJob | undefined = job,
+	turn: ScoreTurn | null = null,
+) {
 	const saved: { question: string; verdict: ScoreVerdict }[] = [];
 
 	const store: ScoreStore = {
@@ -71,6 +75,7 @@ function memory_store(queued: ScoreJob | undefined = job) {
 			},
 		],
 		spans: async () => [failed_call],
+		turn: async () => turn,
 		save: async (question, verdict) => {
 			saved.push({ question, verdict });
 
@@ -234,6 +239,26 @@ test('the classify judge redacts the evidence and reports what it spent', async 
 	expect(sent).toContain('Did the run do what was asked?');
 	expect(sent).toContain('[REDACTED]');
 	expect(sent).not.toContain('abcdef1234567890');
+});
+
+test('a room turn is judged on what it was asked', async () => {
+	const judge = vi.fn<Judge>(async () => pass);
+
+	const { store } = memory_store(job, {
+		message: { from: 'User', content: 'Ship the fix.' },
+		directive: 'Reply to it.',
+		replies: [{ from: 'Builder', reply: 'Shipped.' }],
+	});
+
+	await score_claimed(store, async () => ({ judge }));
+
+	expect(judge.mock.calls[0]?.[1]).toMatchObject({
+		task: '',
+		turn: {
+			message: { content: 'Ship the fix.' },
+			replies: [{ from: 'Builder', reply: 'Shipped.' }],
+		},
+	});
 });
 
 test('a classifier answer without a usable verdict is not scored, never a fail', async () => {
