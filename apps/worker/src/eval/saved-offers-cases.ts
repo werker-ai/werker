@@ -6,6 +6,12 @@
  * chart-maker, release-notes-reviewer, pr-build-tester) do not do a
  * request on their own.
  */
+/**
+ * When the labels were written: only the saved items that existed then
+ * are scored, as later runs save more (34 in tenant-a).
+ */
+export const saved_offers_labelled_at = '2026-11-29T19:19:00Z';
+
 export const saved_offer_cases: readonly {
 	request: string;
 	fits: readonly string[];

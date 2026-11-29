@@ -39,11 +39,13 @@ export async function score_saved_work(
 	request: string,
 	spent: SavedScores['spent'],
 	timeout_ms = saved_offers_timeout_ms,
+	created_before: string | null = null,
 ): Promise<SavedScores> {
 	const items = await list_saved_items(
 		db,
 		tenant_id,
 		saved_offer_limits.items,
+		created_before,
 	);
 
 	const scores: SavedScores = {

@@ -6,7 +6,10 @@ import {
 import { score_saved_work } from '@werkerai/runtime';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { saved_offer_cases } from './saved-offers-cases.ts';
+import {
+	saved_offer_cases,
+	saved_offers_labelled_at,
+} from './saved-offers-cases.ts';
 
 // Scores each labelled request against the tenant's saved work the way
 // /new does (one classify@1 yes/no per item) and reports, at the 0.7
@@ -38,6 +41,7 @@ try {
 			request,
 			spent,
 			120_000,
+			saved_offers_labelled_at,
 		);
 
 		const scored = items.map((item, index) => ({
