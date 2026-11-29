@@ -8,9 +8,15 @@ agents and the steps, then runs them. Instead of wiring blocks
 together by hand, you describe the outcome.
 
 The agents work in sandboxes, where they can run code and produce
-files, rather than only calling APIs. Agents and workflows can be
-combined into software factories: chains of agents that take work from
-a request through to a finished result.
+files, rather than only calling APIs.
+
+Werker also orchestrates factories: a saved team of agents with a lead
+and specialists, in up to four teams. You talk to the lead in a room;
+it hands work to the specialists, they ask each other and you when
+they need to, and the team's runs, files and costs are kept together.
+Describe a team on `/new` and Werker writes it
+([factories](docs/agents-workflows-factories.md),
+[rooms](docs/factory-rooms.md)).
 
 Werker is open source (MIT), with self-hosted and managed cloud
 planned ([hosting plan](docs/hosting-plan.md)).

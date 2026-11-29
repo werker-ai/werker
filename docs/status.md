@@ -81,40 +81,10 @@ Platform
 - **How it works maps** ([maps](maps.md)).
 - **Public site** ([public site](site-plan.md)).
 
-## Not built
+## Not built and next
 
-- Runs cannot move between worker machines
-  ([database and events](database-and-events.md#not-built)).
-- The improvement loop that proposes changes from low scores and
-  workarounds; triggers on incoming work; verification.
-- Replaying equipment as a program with no model in the loop.
-- Decision models making the platform's own decisions; today
-  `classify@1` only judges scores and is a tool agents can call
-  ([decision models plan](decision-models.md)).
-- Instance model connections shared with tenants, tenants bringing
-  their own sandbox host, credits and billing
-  ([hosting plan](hosting-plan.md)).
-- [Live previews](sandboxes.md#live-previews-planned) of dev servers
-  inside a run's sandbox.
-- OAuth connections and a hosted app catalogue
-  ([integrations](integrations.md)).
-- Connections owned by a user or a factory. Every connection belongs
-  to the tenant, so every member's runs can use it
-  ([tenancy and access](tenancy-and-access.md)). Two users in one
-  tenant who each connect their own GitHub App would each reach the
-  other's repositories. Today a user who needs their own repositories
-  kept apart needs their own tenant. Open: owner per user, per
-  factory, or both.
-- Telemetry beyond the audit log: factory conversations, idempotency
-  keys for external actions, trace retention
-  ([observability](observability.md)).
-- Backend test coverage: database tests run with `pnpm test:postgres`
-  (17 files); there are no worker or sandbox tests.
-- Deployment of the hosted instance and the public site.
-
-## Next
-
-1. Make runs movable between workers, before running more than one
-   worker machine.
-2. Telemetry gaps and backend tests.
-3. Triggers and the improvement loop, once workflows finish reliably.
+Open work is tracked as
+[issues on GitHub](https://github.com/werker-ai/werker/issues): what
+is not built, the deployment, and the bugs known so far. The order for
+now: let runs move between worker machines (#5), then telemetry and
+backend tests (#16, #17), then triggers and the improvement loop (#7).
