@@ -89,7 +89,7 @@ async function read_workflow(client: Queryable, workflow_id: string) {
 		SavedWorkflowStep & { agent_instructions: string }
 	>(
 		`SELECT s.name, s.instructions, s.agent_id, a.name AS agent_name,
-		        a.instructions AS agent_instructions
+		        s.for_each, a.instructions AS agent_instructions
 		 FROM workflow_steps s JOIN agents a ON a.id = s.agent_id
 		 WHERE s.workflow_id = $1 ORDER BY s.position`,
 		[workflow_id],
@@ -127,6 +127,7 @@ export function get_workflow(
 				instructions: step.instructions,
 				agent_id: step.agent_id,
 				agent_name: step.agent_name,
+				for_each: step.for_each,
 			})),
 			runs,
 		};
@@ -158,6 +159,7 @@ export function workflow_snapshot(
 					name: step.agent_name,
 					instructions: step.agent_instructions,
 				},
+				...(step.for_each != null && { for_each: step.for_each }),
 			})),
 			// What the work was shaped with goes to every run of it.
 			...(workflow.brief && { brief: workflow.brief }),
@@ -218,6 +220,7 @@ export function replace_workflow(
 			name: string;
 			agent_id: string;
 			instructions: string;
+			for_each?: number | null | undefined;
 		}[];
 	},
 	by?: ChangeAuthor,
@@ -272,8 +275,8 @@ export function replace_workflow(
 				for (const [position, step] of workflow.steps.entries()) {
 					await client.query(
 						`INSERT INTO workflow_steps
-					   (workflow_id, position, tenant_id, name, agent_id, instructions)
-					 VALUES ($1, $2, $3, $4, $5, $6)`,
+					   (workflow_id, position, tenant_id, name, agent_id, instructions, for_each)
+					 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 						[
 							workflow_id,
 							position,
@@ -281,6 +284,7 @@ export function replace_workflow(
 							step.name,
 							step.agent_id,
 							step.instructions,
+							step.for_each ?? null,
 						],
 					);
 				}

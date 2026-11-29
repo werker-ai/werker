@@ -384,6 +384,7 @@ export const save_workflow = command(
 				name: v.string(),
 				agent_id: v.string(),
 				instructions: v.string(),
+				for_each: v.nullable(v.number()),
 			}),
 		),
 	}),

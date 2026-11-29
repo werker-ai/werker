@@ -212,3 +212,9 @@ export {
 	type LivePreview,
 	type PreviewEnd,
 } from './previews.ts';
+
+export {
+	batch_item_problems,
+	batch_limits,
+	job_instructions,
+} from './batch.ts';

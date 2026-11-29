@@ -1,4 +1,5 @@
 import type { GeneratedWorkflow } from '@werkerai/domain';
+import { batch_limits } from './batch.ts';
 
 /**
  * Problems that stop a list of steps being run as a workflow, as
@@ -7,7 +8,11 @@ import type { GeneratedWorkflow } from '@werkerai/domain';
  * "instructions" for the generator, "a task" in the builder.
  */
 export function workflow_step_problems(
-	steps: readonly { name: string; instructions: string }[],
+	steps: readonly {
+		name: string;
+		instructions: string;
+		for_each?: number | null | undefined;
+	}[],
 	options: { instructions?: string } = {},
 ): string[] {
 	const instructions = options.instructions ?? 'instructions';
@@ -31,6 +36,25 @@ export function workflow_step_problems(
 		}
 
 		seen.add(name.toLowerCase());
+
+		if (step.for_each == null) return;
+
+		const { min, max } = batch_limits.concurrency;
+
+		if (
+			!Number.isInteger(step.for_each) ||
+			step.for_each < min ||
+			step.for_each > max
+		)
+			problems.push(
+				`${label} runs ${min} to ${max} jobs at once, as a whole number.`,
+			);
+
+		// The step before it lists the items; nothing waits for the jobs.
+		if (index === 0 || index !== steps.length - 1)
+			problems.push(
+				`${label} runs once per item, so it must be the last step and follow the step that lists the items.`,
+			);
 	});
 
 	return problems;

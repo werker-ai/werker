@@ -60,6 +60,11 @@ export type WorkflowStep = {
 	readonly instructions: string;
 	/** Absent for steps given by hand without an agent. */
 	readonly agent?: StepAgent;
+	/**
+	 * Run once per item the step before it lists, this many jobs at
+	 * once at most; absent for an ordinary step.
+	 */
+	readonly for_each?: number;
 };
 
 /** The steps a run executes (`runs.workflow`). */

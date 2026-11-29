@@ -293,6 +293,60 @@ table; the Schedule card on its page).
 - A schedule missed while no worker was running fires once, then
   continues from now.
 
+## Once per item
+
+Built, not yet tried on a real model. A workflow's last step can run
+once per item that the step before it lists: one job per open pull
+request, for example, several at once.
+
+- **In the builder:** a step's "Run once per item the step before
+  lists" switch, with how many jobs may run at once (1 to 10, 3 by
+  default). Saved as `workflow_steps.for_each`, and in the workflow's
+  versions. It must be the last step and not the first
+  (`workflow_step_problems` in
+  `packages/rules/src/workflow-steps.ts`).
+- **Listing:** the step before it is told it lists items (`prompt_for`
+  in `packages/runtime/src/workflow/step-brief.ts`) and finishes done
+  with `items`: each a key, a label and the input its job needs. At
+  most 50, keys unique (`batch_item_problems` in
+  `packages/rules/src/batch.ts`). For a pull request the key is
+  `owner/repo#number@head-sha`, so a PR pushed to again gets a new
+  job.
+- **Queueing:** `finish_step` queues the jobs before it reports
+  (`queue_batch` in `packages/db/src/batches.ts`): a `run_batches` row
+  for the step, and per item a run of the same saved workflow, model
+  and project, holding only the for_each step with its item added as
+  untrusted data (`job_instructions`). `item_runs` keeps each key once
+  per workflow, ever: an item listed again, by a replayed step or by
+  tomorrow's scheduled run, gets no job. The step's summary says how
+  many were queued and how many were run before. A run of a workflow
+  that is not saved cannot queue jobs.
+- **The listing run then ends:** it does not run the for_each step
+  itself, and nothing waits for the jobs (`next_position`).
+- **At once:** `claim_next_run` takes a batch's job only while fewer
+  of that batch than its cap are running, on top of the tenant and
+  host limits.
+- **Each job** is an ordinary run: its own sandbox, started from the
+  workflow's image (`run_sandbox_image`), and a fresh clone through
+  the GitHub App connection with `github_git`
+  ([sandboxes](sandboxes.md)). A job that cannot go on finishes
+  `needs_input` and is listed in Decisions under its label and the
+  workflow's name; answering it resumes that job.
+- **The board:** the listing run's page shows its jobs under the
+  result (`apps/web/src/lib/components/run/run-batch.svelte`): each
+  item's status, its result or what it waits for, and a link to its
+  run. Refresh reads them again.
+
+Tested: rules and runtime unit tests, the builder and board
+components, and a Postgres test of queueing, replay, one job per key
+across runs, the cap in the claim and tenant isolation
+(`packages/db/src/batches.postgres.test.ts`); `pnpm db:rls-check`
+covers both tables.
+
+Not built: steps after a for_each step, or a summary once every job
+has finished; jobs that push, merge or comment; nested fan-out; a
+generated workflow choosing for_each (it is set in the builder).
+
 ## Workflow options
 
 A workflow can optionally have:

@@ -202,6 +202,7 @@ export {
 
 export {
 	get_run,
+	get_run_batch,
 	get_run_file,
 	get_run_overview,
 	get_run_plan,

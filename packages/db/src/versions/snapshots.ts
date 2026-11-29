@@ -23,9 +23,10 @@ const snapshot_sql = {
 	workflow: `SELECT jsonb_build_object(
 		'name', w.name, 'description', w.description,
 		'steps', coalesce((
-			SELECT jsonb_agg(jsonb_build_object(
+			SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
 				'name', s.name, 'agent_id', s.agent_id,
-				'instructions', s.instructions) ORDER BY s.position)
+				'instructions', s.instructions, 'for_each', s.for_each))
+				ORDER BY s.position)
 			FROM workflow_steps s WHERE s.workflow_id = w.id), '[]'::jsonb)) AS snapshot
 	 FROM workflows w WHERE w.id = $1::uuid`,
 	// Teams by name, in order; each member's team by name (none for the

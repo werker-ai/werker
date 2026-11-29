@@ -61,6 +61,8 @@ export type SavedWorkflowStep = {
 	readonly instructions: string;
 	readonly agent_id: string;
 	readonly agent_name: string;
+	/** As `WorkflowStep.for_each`; null for an ordinary step. */
+	readonly for_each?: number | null;
 };
 
 /** A saved workflow: ordered steps, each using an agent. */

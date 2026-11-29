@@ -1,7 +1,7 @@
 import { defineExtension } from '@earendil-works/pi-durable';
 import { arr, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
-import type { StepStatus } from '@werkerai/domain';
-import { step_account } from '@werkerai/rules';
+import type { StepStatus, WorkflowStep } from '@werkerai/domain';
+import { batch_item_problems, step_account } from '@werkerai/rules';
 import { define_tool } from '../tool.ts';
 import type { StepReport, WorkflowDependencies } from './types.ts';
 
@@ -10,6 +10,8 @@ export type CurrentStep = {
 	position: number;
 	name: string;
 	agent_id?: string;
+	/** The for_each step after it, whose items this step lists. */
+	lists_for?: WorkflowStep;
 };
 
 /**
@@ -73,6 +75,55 @@ const asked = {
 	],
 };
 
+const finish_step_parameters = obj({
+	status: oneOf(['done', 'needs_input', 'failed']),
+	summary: str(),
+	files: opt(arr(str())),
+	reason: opt(str()),
+	procedure: opt(str()),
+	checked: opt(arr(str())),
+	assumed: opt(arr(str())),
+	worked_around: opt(arr(str())),
+	items: opt(
+		arr(obj({ key: str(), label: str(), input: opt(str()) })),
+	),
+});
+
+/** Queues the listed items' jobs: what to add to the summary. */
+async function queue_jobs(
+	batch: WorkflowDependencies['batch'],
+	position: number,
+	step: WorkflowStep,
+	listed:
+		| readonly {
+				key: string;
+				label: string;
+				input?: string | undefined;
+		  }[]
+		| undefined,
+) {
+	if (!listed)
+		throw new Error(
+			'This step lists the items the next step runs for: give them in items, or an empty list for none.',
+		);
+
+	const items = listed.map((item) => ({
+		key: item.key.trim(),
+		label: item.label.trim(),
+		input: item.input?.trim() ?? '',
+	}));
+
+	const [problem] = batch_item_problems(items);
+
+	if (problem) throw new Error(problem);
+
+	if (!batch) throw new Error('This run cannot queue jobs.');
+
+	const { jobs, skipped } = await batch(position, step, items);
+
+	return `\n\n${step.name}: ${jobs} ${jobs === 1 ? 'job' : 'jobs'} queued; ${skipped} ${skipped === 1 ? 'item was' : 'items were'} run before.`;
+}
+
 /**
  * The tools a step's conversation has: finish_step and, in a factory
  * room, the two that ask other members. They act for the step running
@@ -81,7 +132,8 @@ const asked = {
 export function step_tools({
 	reports,
 	room,
-}: Pick<WorkflowDependencies, 'reports' | 'room'>) {
+	batch,
+}: Pick<WorkflowDependencies, 'reports' | 'room' | 'batch'>) {
 	// The step running now. Steps run one at a time, and a restarted
 	// phase sets it again before its model call is replayed.
 	let current: CurrentStep | null = null;
@@ -89,23 +141,22 @@ export function step_tools({
 	const finish_step = define_tool({
 		name: 'finish_step',
 		description:
-			'End this step and report how it went: done with a markdown summary, any files under /work to keep, and what you checked, assumed and worked around; needs_input with the question only the person who asked can answer; or failed with why.',
-		parameters: obj({
-			status: oneOf(['done', 'needs_input', 'failed']),
-			summary: str(),
-			files: opt(arr(str())),
-			reason: opt(str()),
-			procedure: opt(str()),
-			checked: opt(arr(str())),
-			assumed: opt(arr(str())),
-			worked_around: opt(arr(str())),
-		}),
+			'End this step and report how it went: done with a markdown summary, any files under /work to keep, and what you checked, assumed and worked around; needs_input with the question only the person who asked can answer; or failed with why. When your instructions say this step lists items, done needs `items`: each with a key that names it exactly, a label, and the input its job needs.',
+		parameters: finish_step_parameters,
 		// Saving the same report again replaces it, files included.
 		replay: 'safe',
 		execute: async (args) => {
 			if (!current) throw new Error('No step is running.');
 
 			const report = step_report(args);
+
+			if (current.lists_for && report.status === 'done')
+				report.summary += await queue_jobs(
+					batch,
+					current.position + 1,
+					current.lists_for,
+					args.items,
+				);
 
 			await reports.save(
 				current.position,

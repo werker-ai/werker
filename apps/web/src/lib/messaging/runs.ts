@@ -82,6 +82,17 @@ export const runs_copy = {
 	open_new_tab: 'Open in a new tab',
 	copy_id: 'Copy run ID',
 	result: 'Result',
+	jobs: 'Jobs',
+	jobs_description: (open: number, total: number) =>
+		open
+			? `${open} of ${total} still working or waiting on you.`
+			: `All ${total} finished.`,
+	jobs_label: 'One job per item, in the order they were queued',
+	job_item: 'Item',
+	job_status: 'Status',
+	job_result: 'Result',
+	job_waiting: 'Waiting on you',
+	refresh_jobs: 'Refresh',
 	error: 'Error',
 	saved_workflow: 'Saved workflow',
 	status_label: {

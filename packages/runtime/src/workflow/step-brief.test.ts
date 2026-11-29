@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
 	brief_note,
+	next_position,
 	output_text,
 	prompt_for,
 	step_instructions,
@@ -138,4 +139,19 @@ test('work saved without a brief tells its steps nothing more', () => {
 	expect(step_instructions(agent, null, null, null)).toBe(
 		step_instructions(agent, null),
 	);
+});
+
+test('the step before a for_each step lists its items, and the run ends after it', () => {
+	const steps = [
+		{ name: 'List', instructions: 'List the open PRs.' },
+		{ name: 'Check', instructions: 'Run the tests.', for_each: 3 },
+	];
+
+	expect(prompt_for(steps[0]!, [], undefined, steps[1])).toContain(
+		'This step lists the items that the next step, "Check", runs once each for: Run the tests.',
+	);
+	expect(prompt_for(steps[0]!, [])).not.toContain('lists the items');
+	expect(next_position(steps, 0)).toBeNull();
+	expect(next_position([steps[0]!, steps[0]!], 0)).toBe(1);
+	expect(next_position([steps[0]!], 0)).toBeNull();
 });

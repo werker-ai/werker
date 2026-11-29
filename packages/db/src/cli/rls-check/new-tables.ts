@@ -195,6 +195,23 @@ function new_tables(
 			can_update: true,
 			can_delete: false,
 		},
+		{
+			name: 'run_batches',
+			insert:
+				'INSERT INTO run_batches (tenant_id, parent_run_id, position, concurrency) VALUES ($1, $2, 7, 1)',
+			params: [factory.turn_run_id],
+			can_update: false,
+			can_delete: false,
+		},
+		{
+			// A job: the turn's run, in a batch of its own of a new workflow.
+			name: 'item_runs',
+			insert:
+				"WITH w AS (INSERT INTO workflows (tenant_id, name, description) VALUES ($1, 'Fixture', '') RETURNING id), b AS (INSERT INTO run_batches (tenant_id, parent_run_id, position, concurrency) VALUES ($1, $2, 8, 1) RETURNING id) INSERT INTO item_runs (run_id, tenant_id, batch_id, workflow_id, item_key, label) SELECT $2, $1, b.id, w.id, 'fixture', 'Fixture' FROM w, b",
+			params: [factory.turn_run_id],
+			can_update: false,
+			can_delete: false,
+		},
 		// After run_totals: its rows belong to a run's totals.
 		{
 			name: 'run_agent_totals',
@@ -219,6 +236,6 @@ export async function check_new_tables(
 	}
 
 	console.log(
-		'starters, changes by asking, versions, scores and run totals are scoped to their tenant, and the app role cannot change what its grants withhold',
+		'starters, changes by asking, versions, scores, run totals and batches are scoped to their tenant, and the app role cannot change what its grants withhold',
 	);
 }

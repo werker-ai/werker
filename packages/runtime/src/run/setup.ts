@@ -19,6 +19,7 @@ import { sandbox_target } from '../sandbox/host.ts';
 import { run_image_reader } from '../sandbox/images.ts';
 import { no_sandbox, open_sandbox } from '../sandbox/open.ts';
 import { workflow_extension } from '../workflow.ts';
+import { run_batch } from './batch.ts';
 import type { RunClaim } from './claim.ts';
 import {
 	load_connections,
@@ -219,6 +220,7 @@ export async function set_up_run(
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),
 		store: workflow_store(scope, saved_as),
+		batch: run_batch(scope),
 		equipment: equipment_store(scope),
 		reports: step_reports(scope, opened.save_project, run.resumes),
 		abilities: step_abilities(tools.given, sandbox_settings, images),

@@ -4,6 +4,7 @@ import {
 	code_fence,
 	directive,
 	emphasis,
+	markdown_line,
 	node_kind,
 	parse_markdown,
 	safe_href,
@@ -100,4 +101,12 @@ test('finds files shown with file directives', () => {
 	expect([
 		...shown_files('::file[./c.csv]\n\n::file(path="/work/d.png")'),
 	]).toEqual(['./c.csv', '/work/c.csv', '/work/d.png']);
+});
+
+test('markdown becomes one line of plain text for a table cell', () => {
+	expect(
+		markdown_line(
+			'## cv0 PR #57 — **BUILD: pass**\n\n- Repo: `spences10/cv0`\n- Tests: *pass*',
+		),
+	).toBe('cv0 PR #57 — BUILD: pass Repo: spences10/cv0 Tests: pass');
 });

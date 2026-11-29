@@ -8,6 +8,7 @@ import {
 	list_runs_page as db_list_runs_page,
 	list_step_results as db_list_step_results,
 	read_run_events as db_read_run_events,
+	list_batch,
 	load_run_plan,
 	load_run_workflow,
 	read_instance_settings,
@@ -178,6 +179,17 @@ export function get_run_workflow(
 	run_id: string,
 ) {
 	return load_run_workflow(db, tenant_id, run_id);
+}
+
+/** The jobs a run queued for its for_each step; empty for none. */
+export function get_run_batch(
+	db: Database,
+	tenant_id: string,
+	run_id: string,
+) {
+	return is_id(run_id)
+		? list_batch(db, tenant_id, run_id)
+		: Promise.resolve([]);
 }
 
 /** The instance's operator-set settings (read-only for the app). */

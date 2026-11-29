@@ -12,11 +12,13 @@
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import Trash2Icon from '@lucide/svelte/icons/trash-2';
 	import type { AgentSummary, Workflow } from '@werkerai/domain';
+	import { batch_limits } from '@werkerai/rules';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';
 	import * as Field from '@werkerai/ui/field';
 	import { Input } from '@werkerai/ui/input';
 	import * as Select from '@werkerai/ui/select';
+	import { Switch } from '@werkerai/ui/switch';
 	import { Textarea } from '@werkerai/ui/textarea';
 	import type { Snippet } from 'svelte';
 	import AgentPicker from './agent-picker.svelte';
@@ -264,8 +266,38 @@
 							bind:value={current.instructions}
 						/>
 						<Field.Description>
-							{workflows_copy.step_instructions_description}
+							{current.for_each === null
+								? workflows_copy.step_instructions_description
+								: workflows_copy.step_instructions_for_each}
 						</Field.Description>
+					</Field.Field>
+					<Field.Field>
+						<label class="flex items-center gap-3 text-sm">
+							<Switch
+								checked={current.for_each !== null}
+								onCheckedChange={(on) =>
+									(current.for_each = on
+										? batch_limits.concurrency.default
+										: null)}
+							/>
+							{workflows_copy.for_each}
+						</label>
+						<Field.Description>
+							{workflows_copy.for_each_description}
+						</Field.Description>
+						{#if current.for_each !== null}
+							<Field.Label for="step-for-each">
+								{workflows_copy.for_each_concurrency}
+							</Field.Label>
+							<Input
+								id="step-for-each"
+								type="number"
+								class="w-24"
+								min={batch_limits.concurrency.min}
+								max={batch_limits.concurrency.max}
+								bind:value={current.for_each}
+							/>
+						{/if}
 					</Field.Field>
 					<div class="flex flex-wrap gap-2">
 						<Button

@@ -151,11 +151,13 @@ test('a selected step is edited, moved and saved without its key', async () => {
 				name: 'Write',
 				agent_id: 'agent-b',
 				instructions: 'Summarise the numbers',
+				for_each: null,
 			},
 			{
 				name: 'Gather',
 				agent_id: 'agent-a',
 				instructions: 'Read every sheet',
+				for_each: null,
 			},
 		],
 	});
@@ -188,6 +190,21 @@ test('a step is removed, and one is added for an agent from the picker', async (
 		.element(page.getByRole('textbox', { name: 'Name' }))
 		.toHaveValue('Writer');
 
+	// It runs once per item the step before lists, three at a time.
+	await page
+		.getByRole('switch', {
+			name: 'Run once per item the step before lists',
+		})
+		.click();
+	await expect
+		.element(page.getByRole('spinbutton', { name: 'Jobs at once' }))
+		.toHaveValue(3);
+	await expect
+		.element(
+			page.getByText('A job gets only its item', { exact: false }),
+		)
+		.toBeVisible();
+
 	await button('Save').click();
 
 	expect(save_workflow).toHaveBeenCalledExactlyOnceWith(
@@ -197,8 +214,14 @@ test('a step is removed, and one is added for an agent from the picker', async (
 					name: 'Collect',
 					agent_id: 'agent-a',
 					instructions: 'Read the sales sheet',
+					for_each: null,
 				},
-				{ name: 'Writer', agent_id: 'agent-b', instructions: '' },
+				{
+					name: 'Writer',
+					agent_id: 'agent-b',
+					instructions: '',
+					for_each: 3,
+				},
 			],
 		}),
 	);

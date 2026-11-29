@@ -27,6 +27,7 @@ import {
 	archive_runs as core_archive_runs,
 	cancel_run as core_cancel_run,
 	get_run as core_get_run,
+	get_run_batch as core_get_run_batch,
 	get_run_interventions as core_get_run_interventions,
 	get_run_overview as core_get_run_overview,
 	get_run_usage as core_get_run_usage,
@@ -321,6 +322,13 @@ export const get_run_steps = query(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
 	return list_step_results(db, membership.tenant_id, id);
+});
+
+/** The jobs a run queued, one per item; empty when it queued none. */
+export const get_run_batch = query(v.string(), async (id) => {
+	const membership = membership_for('view:run');
+
+	return core_get_run_batch(db, membership.tenant_id, id);
 });
 
 /** What a run spent, per model; empty when nothing was recorded. */

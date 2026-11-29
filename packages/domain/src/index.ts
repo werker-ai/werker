@@ -374,3 +374,5 @@ export type {
 	ProjectPreview,
 	ProjectPreviewView,
 } from './previews.ts';
+
+export type { BatchItem, BatchJob } from './batches.ts';

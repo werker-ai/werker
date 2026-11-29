@@ -227,7 +227,11 @@ channel onboarding remains separate from model-provider setup.
 
 A daily dependency-update procedure (repo discovery, one parallel job
 per repo, local checks, pushes, CI monitoring, repairs or reverts, a
-grouped report) needs more than connections. Not built:
+grouped report) needs more than connections. One job per item is
+built: a saved workflow's last step can run once per item the step
+before lists, such as each open pull request, with jobs that read only
+([once per item](agents-workflows-factories.md#once-per-item)). Not
+built:
 
 - Importing a Pi `SKILL.md`. Saved instructions can carry the
   procedure.
@@ -235,15 +239,15 @@ grouped report) needs more than connections. Not built:
   inspect checkouts on a developer's machine.
 - A prepared development environment (Git, Node, pnpm, browsers). The
   default sandbox image is not one.
-- Dynamic job dispatch: one isolated job per selected repo.
 - Workspace continuity across turns: a factory turn is a run and
   completing it removes its sandbox.
 - Daily triggers for factory conversations: schedules target saved
   agents and workflows.
 - CI monitoring: a connected GitHub API enables the requests, not a
   watcher or a durable waiting policy.
-- Recovery records of repository, base and pushed SHAs and CI results,
-  and avoiding two active jobs for one repository.
+- Recovery records of repository, base and pushed SHAs and CI results.
+  One job per item key is kept; two jobs for one repository can still
+  run at once.
 
 ## Tested
 

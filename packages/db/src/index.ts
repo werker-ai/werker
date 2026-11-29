@@ -190,6 +190,12 @@ export {
 } from './run-reads.ts';
 
 export {
+	list_batch,
+	queue_batch,
+	type QueuedJob,
+} from './batches.ts';
+
+export {
 	add_sandbox_image,
 	claim_sandbox_image_probe,
 	list_sandbox_images,

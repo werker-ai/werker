@@ -165,6 +165,8 @@ export async function save_workflow(
 			name: string;
 			agent_id: string;
 			instructions: string;
+			/** Run once per listed item, this many at once; null for once. */
+			for_each?: number | null;
 		}[];
 	},
 	by?: ChangeAuthor,
@@ -175,6 +177,7 @@ export async function save_workflow(
 		name: step.name.trim(),
 		agent_id: step.agent_id,
 		instructions: step.instructions.trim(),
+		for_each: step.for_each ?? null,
 	}));
 
 	const problems = [

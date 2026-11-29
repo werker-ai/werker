@@ -5,7 +5,11 @@ import {
 } from '@earendil-works/pi-durable';
 import type { RunEventData, WorkflowStep } from '@werkerai/domain';
 import { failure_reason } from './failure.ts';
-import { prompt_for, step_instructions } from './step-brief.ts';
+import {
+	next_position,
+	prompt_for,
+	step_instructions,
+} from './step-brief.ts';
 import type { CurrentStep, StepTools } from './step-tools.ts';
 import { end_task, type Phase, type TaskRun } from './task.ts';
 import type { StepReport, WorkflowDependencies } from './types.ts';
@@ -34,14 +38,19 @@ function changed(
 }
 
 function current_step(
+	steps: readonly WorkflowStep[],
 	position: number,
-	step: WorkflowStep,
 ): CurrentStep {
-	const running = { position, name: step.name };
+	const step = steps[position]!;
+	const next = steps[position + 1];
 
-	return step.agent?.id
-		? { ...running, agent_id: step.agent.id }
-		: running;
+	return {
+		position,
+		name: step.name,
+		...(step.agent?.id && { agent_id: step.agent.id }),
+		// It lists the items its jobs run for.
+		...(next?.for_each && { lists_for: next }),
+	};
 }
 
 /**
@@ -217,10 +226,10 @@ async function step_done(
 		summary: report.summary,
 	});
 
-	const next = checkpoint.index + 1;
+	const next = next_position(checkpoint.steps, checkpoint.index);
 	await runtime.commit(
 		() =>
-			next < checkpoint.steps.length
+			next !== null
 				? {
 						status: 'running',
 						checkpoint: {
@@ -264,7 +273,9 @@ export function step_phase(
 
 		// Before anything else: a restarted phase replays its model
 		// call, and the step's tools must act for this step by then.
-		tools.set_current(current_step(checkpoint.index, step));
+		const current = current_step(checkpoint.steps, checkpoint.index);
+
+		tools.set_current(current);
 
 		// The step that asked for input gets the answer.
 		const resume = task.input.resume;
@@ -295,7 +306,12 @@ export function step_phase(
 		const submission = await handle.submit(
 			{
 				type: 'input',
-				content: prompt_for(step, checkpoint.outputs, answered),
+				content: prompt_for(
+					step,
+					checkpoint.outputs,
+					answered,
+					current.lists_for,
+				),
 				requestId: `${task.id}:step:${checkpoint.index}`,
 			},
 			context,

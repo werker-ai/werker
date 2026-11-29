@@ -276,3 +276,27 @@ export function shown_files(text: string) {
 
 	return shown;
 }
+
+// Kinds whose children are separate blocks, joined with a space.
+const block_lists = new Set([
+	'root',
+	'list',
+	'block_quote',
+	'table',
+	'table_row',
+]);
+
+/** A node's text without its markup, each block apart. */
+function plain(doc: MarkdownDoc, node: number): string {
+	const children = node_children(doc, node);
+
+	if (!children.length) return node_text(doc, node);
+
+	return children
+		.map((child) => plain(doc, child))
+		.join(block_lists.has(node_kind(doc, node)) ? ' ' : '');
+}
+
+/** Markdown as one line of plain text, for a table cell. */
+export const markdown_line = (text: string) =>
+	plain(parse_markdown(text), 0).replace(/\s+/g, ' ').trim();

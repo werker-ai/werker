@@ -103,6 +103,7 @@ test('a new step is named after its agent and asks nothing yet', () => {
 		name: 'Reviewer',
 		agent_id: 'agent-c',
 		instructions: '',
+		for_each: null,
 	});
 	expect(step_for({ id: 'agent-c', name: 'Reviewer' }).key).not.toBe(
 		step.key,
@@ -165,11 +166,13 @@ test('saving sends the workflow’s ID and the steps without their keys', () => 
 				name: 'Collect',
 				agent_id: 'agent-a',
 				instructions: 'Read the sales sheet',
+				for_each: null,
 			},
 			{
 				name: 'Write',
 				agent_id: 'agent-b',
 				instructions: 'Summarise the numbers',
+				for_each: null,
 			},
 		],
 	});

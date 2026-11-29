@@ -68,9 +68,16 @@ export function prompt_for(
 		answer: string;
 		history?: readonly { needs: string; answer: string }[];
 	},
+	/** The for_each step after it, whose items this step lists. */
+	lists_for?: WorkflowStep,
 ): string {
 	const earlier = outputs.map(output_text).join('\n\n');
 	const parts = [step.instructions];
+
+	if (lists_for)
+		parts.push(
+			`This step lists the items that the next step, "${lists_for.name}", runs once each for: ${lists_for.instructions}\nFinish done with every item in items. Give each a key that changes when the item needs doing again (for a pull request, owner/repo#number@head-sha), a short label, and in input what its job needs to know. An item whose key was run before is skipped.`,
+		);
 
 	if (earlier) parts.push(`Earlier steps produced:\n\n${earlier}`);
 
@@ -87,4 +94,17 @@ export function prompt_for(
 	}
 
 	return parts.join('\n\n');
+}
+
+/**
+ * The step to run after the one at `position`; null when the run is
+ * complete. A for_each step is not run here: its jobs were queued.
+ */
+export function next_position(
+	steps: readonly WorkflowStep[],
+	position: number,
+): number | null {
+	const next = steps[position + 1];
+
+	return next && !next.for_each ? position + 1 : null;
 }

@@ -7,6 +7,7 @@ import type {
 	ToolRegistration,
 } from '@earendil-works/pi-durable';
 import type {
+	BatchItem,
 	CreationBrief,
 	CreationOutcome,
 	CreationQuestion,
@@ -336,6 +337,17 @@ export type FactoryCreation = {
 	created(): Promise<{ id: string; name: string } | null>;
 };
 
+/**
+ * Queues the jobs of the for_each step at `position`, one per item the
+ * workflow has not run before: how many the batch has, and how many
+ * items were skipped as run before.
+ */
+export type BatchQueue = (
+	position: number,
+	step: WorkflowStep,
+	items: readonly BatchItem[],
+) => Promise<{ jobs: number; skipped: number }>;
+
 /** What the worker gives a run's workflow task to work with. */
 export type WorkflowDependencies = {
 	harness: () => Harness;
@@ -353,6 +365,8 @@ export type WorkflowDependencies = {
 	/** What the generator can look at before it plans. */
 	inspection: Inspection;
 	room?: Room | undefined;
+	/** Where a for_each step's jobs are queued; without it, none can be. */
+	batch?: BatchQueue | undefined;
 	/**
 	 * The model the generator plans with, when the tenant set one other
 	 * than the run's own. Steps always run on the run's model.

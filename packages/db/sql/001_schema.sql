@@ -2475,3 +2475,108 @@ ALTER TABLE definition_versions ADD CONSTRAINT definition_versions_entity_type_c
 
 DROP TABLE factory_presets;
 -- End of role presets as the default saved team.
+
+-- A workflow step run once per item (docs/agents-workflows-factories.md
+-- "Once per item"). `for_each` is how many of its jobs may run at once;
+-- null for an ordinary step. The step before it lists the items, and the
+-- run queues one child run per item it has not seen before.
+ALTER TABLE workflow_steps
+	ADD COLUMN for_each integer CHECK (for_each BETWEEN 1 AND 10);
+
+-- The jobs one run queued for its for_each step.
+CREATE TABLE run_batches (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	parent_run_id uuid NOT NULL,
+	-- The for_each step's position in the parent's workflow.
+	position integer NOT NULL CHECK (position >= 0),
+	concurrency integer NOT NULL CHECK (concurrency BETWEEN 1 AND 10),
+	created_at timestamptz NOT NULL DEFAULT now(),
+	FOREIGN KEY (tenant_id, parent_run_id) REFERENCES runs (tenant_id, id) ON DELETE CASCADE,
+	-- A replayed step finds its batch instead of making a second.
+	UNIQUE (parent_run_id, position)
+);
+
+-- One job: an item and the child run doing it. An item key is run once
+-- per workflow, ever, so an item listed again (tomorrow's run of the
+-- same schedule) gets no second job.
+CREATE TABLE item_runs (
+	run_id uuid PRIMARY KEY,
+	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
+	batch_id uuid NOT NULL REFERENCES run_batches (id) ON DELETE CASCADE,
+	workflow_id uuid NOT NULL REFERENCES workflows (id) ON DELETE CASCADE,
+	item_key text NOT NULL CHECK (btrim(item_key) <> ''),
+	label text NOT NULL,
+	FOREIGN KEY (tenant_id, run_id) REFERENCES runs (tenant_id, id) ON DELETE CASCADE,
+	UNIQUE (tenant_id, workflow_id, item_key)
+);
+CREATE INDEX item_runs_batch ON item_runs (batch_id);
+
+ALTER TABLE run_batches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE item_runs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON run_batches
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_isolation ON item_runs
+	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT ON run_batches, item_runs TO werker_app;
+
+-- As before, and a batch's job waits while as many of its batch as its
+-- concurrency are running.
+CREATE OR REPLACE FUNCTION claim_next_run(lease interval)
+RETURNS TABLE (run_id uuid, run_tenant_id uuid, run_attempts integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	PERFORM pg_advisory_xact_lock(hashtext('werker.claim_next_run'));
+	RETURN QUERY
+	UPDATE runs r
+	SET status = 'running',
+	    started_at = coalesce(r.started_at, now()),
+	    attempts = r.attempts + 1,
+	    lease_until = now() + lease
+	WHERE r.id = (
+		SELECT q.id FROM runs q
+		LEFT JOIN tenant_limits l ON l.tenant_id = q.tenant_id
+		CROSS JOIN instance_settings i
+		WHERE (q.status = 'queued'
+		       OR (q.status = 'running' AND q.lease_until < now()))
+		  -- No more sandboxes than the host is set to hold.
+		  AND (
+			i.sandbox_host IS NULL OR i.sandbox_max_running IS NULL
+			OR (
+				SELECT count(*) FROM runs a
+				WHERE (a.status = 'running' AND a.lease_until >= now())
+				   OR (a.status = 'needs_input' AND NOT i.sandbox_stop_waiting)
+			) < i.sandbox_max_running
+		  )
+		  AND (
+			coalesce(l.max_running_runs, i.default_tenant_run_limit) IS NULL
+			OR (
+				SELECT count(*) FROM runs a
+				WHERE a.tenant_id = q.tenant_id
+				  AND a.status = 'running'
+				  AND a.lease_until >= now()
+			) < coalesce(l.max_running_runs, i.default_tenant_run_limit)
+		  )
+		  -- No more of one batch's jobs at once than its concurrency.
+		  AND NOT EXISTS (
+			SELECT 1 FROM item_runs it
+			JOIN run_batches b ON b.id = it.batch_id
+			WHERE it.run_id = q.id
+			  AND (
+				SELECT count(*) FROM item_runs s
+				JOIN runs a ON a.id = s.run_id
+				WHERE s.batch_id = it.batch_id
+				  AND a.status = 'running'
+				  AND a.lease_until >= now()
+			  ) >= b.concurrency
+		  )
+		ORDER BY q.queued_at
+		FOR UPDATE OF q SKIP LOCKED
+		LIMIT 1
+	)
+	RETURNING r.id, r.tenant_id, r.attempts;
+END
+$$;
+-- End of once per item.

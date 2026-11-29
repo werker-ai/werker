@@ -13,6 +13,8 @@ export type DraftStep = {
 	name: string;
 	agent_id: string;
 	instructions: string;
+	/** Jobs at once when it runs once per listed item; null for once. */
+	for_each: number | null;
 };
 
 export type WorkflowDraft = {
@@ -29,6 +31,7 @@ type Editable = {
 		readonly name: string;
 		readonly agent_id: string;
 		readonly instructions: string;
+		readonly for_each?: number | null | undefined;
 	}[];
 };
 
@@ -41,6 +44,7 @@ export function draft_from_saved(saved: Workflow): WorkflowDraft {
 			name: step.name,
 			agent_id: step.agent_id,
 			instructions: step.instructions,
+			for_each: step.for_each ?? null,
 		})),
 	};
 }
@@ -53,6 +57,7 @@ const comparable = (value: Editable) =>
 			step.name,
 			step.agent_id,
 			step.instructions,
+			step.for_each ?? null,
 		]),
 	]);
 
@@ -74,6 +79,7 @@ export function step_for(agent: {
 		name: agent.name,
 		agent_id: agent.id,
 		instructions: '',
+		for_each: null,
 	};
 }
 
@@ -112,10 +118,13 @@ export function save_payload(
 		workflow_id,
 		name: draft.name,
 		description: draft.description,
-		steps: draft.steps.map(({ name, agent_id, instructions }) => ({
-			name,
-			agent_id,
-			instructions,
-		})),
+		steps: draft.steps.map(
+			({ name, agent_id, instructions, for_each }) => ({
+				name,
+				agent_id,
+				instructions,
+				for_each,
+			}),
+		),
 	};
 }

@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { expect, test, vi } from 'vitest';
 import { step_report, step_tools } from './step-tools.ts';
-import type { StepReports } from './types.ts';
+import type { StepReports, WorkflowDependencies } from './types.ts';
 
 // SAFETY: the step tools do not read the harness API.
 const api = {} as ToolExecutionApi;
@@ -93,9 +93,9 @@ test('finish_step is offered exactly as defined', () => {
 		replay: finish_step.replay,
 	}).toMatchInlineSnapshot(`
 		{
-		  "description": "End this step and report how it went: done with a markdown summary, any files under /work to keep, and what you checked, assumed and worked around; needs_input with the question only the person who asked can answer; or failed with why.",
+		  "description": "End this step and report how it went: done with a markdown summary, any files under /work to keep, and what you checked, assumed and worked around; needs_input with the question only the person who asked can answer; or failed with why. When your instructions say this step lists items, done needs \`items\`: each with a key that names it exactly, a label, and the input its job needs.",
 		  "name": "finish_step",
-		  "parameters": "{"type":"object","properties":{"status":{"enum":["done","needs_input","failed"]},"summary":{"type":"string"},"files":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"},"procedure":{"type":"string"},"checked":{"type":"array","items":{"type":"string"}},"assumed":{"type":"array","items":{"type":"string"}},"worked_around":{"type":"array","items":{"type":"string"}}},"required":["status","summary"],"additionalProperties":false}",
+		  "parameters": "{"type":"object","properties":{"status":{"enum":["done","needs_input","failed"]},"summary":{"type":"string"},"files":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"},"procedure":{"type":"string"},"checked":{"type":"array","items":{"type":"string"}},"assumed":{"type":"array","items":{"type":"string"}},"worked_around":{"type":"array","items":{"type":"string"}},"items":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"},"input":{"type":"string"}},"required":["key","label"],"additionalProperties":false}}},"required":["status","summary"],"additionalProperties":false}",
 		  "replay": "safe",
 		}
 	`);
@@ -186,4 +186,55 @@ test('a step has the room tools only in a room', () => {
 	expect(
 		names(step_tools({ reports: fake_reports(), room })),
 	).toEqual(['finish_step', 'ask_members', 'open_room']);
+});
+
+test('a step that lists items queues their jobs and says how many', async () => {
+	const reports = fake_reports();
+
+	const batch = vi.fn<NonNullable<WorkflowDependencies['batch']>>(
+		async () => ({ jobs: 1, skipped: 1 }),
+	);
+
+	const tools = step_tools({ reports, batch });
+
+	const check = {
+		name: 'Check',
+		instructions: 'Run the tests.',
+		for_each: 2,
+	};
+
+	tools.set_current({ position: 0, name: 'List', lists_for: check });
+
+	const finish = (items?: { key: string; label: string }[]) =>
+		tools.finish_step.execute(
+			{
+				status: 'done',
+				summary: 'Two open PRs.',
+				...(items && { items }),
+			},
+			api,
+			BACKGROUND_CONTEXT,
+		);
+
+	await expect(finish()).rejects.toThrow('give them in items');
+	await expect(
+		finish([
+			{ key: 'o/r#1@a', label: 'o/r#1' },
+			{ key: ' o/r#1@a', label: 'again' },
+		]),
+	).rejects.toThrow('Item 2 has the key of an earlier item');
+	expect(batch).not.toHaveBeenCalled();
+
+	await finish([
+		{ key: ' o/r#1@a ', label: 'o/r#1' },
+		{ key: 'o/r#2@b', label: 'o/r#2' },
+	]);
+
+	expect(batch).toHaveBeenCalledExactlyOnceWith(1, check, [
+		{ key: 'o/r#1@a', label: 'o/r#1', input: '' },
+		{ key: 'o/r#2@b', label: 'o/r#2', input: '' },
+	]);
+	expect(reports.save.mock.calls[0]?.[2].summary).toBe(
+		'Two open PRs.\n\nCheck: 1 job queued; 1 item was run before.',
+	);
 });

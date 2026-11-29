@@ -62,6 +62,12 @@ export const workflows_copy = {
 	step_instructions: 'Task',
 	step_instructions_description:
 		'What this step should produce. It also gets the output of every earlier step.',
+	step_instructions_for_each:
+		'What each job should produce. A job gets only its item from the step before, not that step’s whole output.',
+	for_each: 'Run once per item the step before lists',
+	for_each_description:
+		'The step before lists items, such as open pull requests; this step runs as one job per item it has not run before. It must be the last step.',
+	for_each_concurrency: 'Jobs at once',
 	move_earlier: 'Move earlier',
 	move_later: 'Move later',
 	remove_step: 'Remove step',

@@ -45,7 +45,13 @@ export type AgentSnapshot = {
 export type WorkflowSnapshot = {
 	name: string;
 	description: string;
-	steps: { name: string; agent_id: string; instructions: string }[];
+	steps: {
+		name: string;
+		agent_id: string;
+		instructions: string;
+		/** Absent for an ordinary step. */
+		for_each?: number;
+	}[];
 };
 
 export type FactorySnapshot = {

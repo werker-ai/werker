@@ -5,6 +5,7 @@
 	import PlanCard from '#lib/components/run/plan-card.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import RunAudit from '#lib/components/run/run-audit.svelte';
+	import RunBatch from '#lib/components/run/run-batch.svelte';
 	import RunDetailsCard from '#lib/components/run/run-details-card.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunInstructions from '#lib/components/run/run-instructions.svelte';
@@ -213,6 +214,7 @@
 					{/if}
 					{#if finished}
 						<RunResults run_id={run.id} result={current.result} />
+						<RunBatch run_id={run.id} />
 					{/if}
 					<section
 						class="grid min-w-0 gap-3"
