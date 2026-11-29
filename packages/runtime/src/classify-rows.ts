@@ -137,7 +137,7 @@ export function classify_rows_tool(classify: BoundCapability) {
 	return define_tool({
 		name: 'classify_rows',
 		description:
-			'classify_rows: ask one yes/no question of every row and get the best matches back. Args { rows: [{...}], question: { instructions, true, false }, fields?: [names sent of each row, default all], order?: "desc" | "asc", limit }. Write instructions about `row` (e.g. "Is `row.text` a complaint about delivery?") and describe yes and no as concrete situations. Resolves to { rows: [{ index, probability }], scored, cached, failed, stopped } where index is the row\'s position in what you passed: join it back in your script. A probability between 0.3 and 0.7 is unsettled; decide in your script.',
+			'classify_rows: ask one yes/no question of every row and get the best matches back. Args { rows: [{...}], question: { instructions, true, false }, fields?: [names sent of each row, default all], order?: "desc" | "asc", limit }. Write instructions about `row` (e.g. "Is `row.text` a complaint about delivery?") and describe yes and no as concrete situations. Resolves to { rows: [{ index, probability }], scored, cached, failed, stopped } where index is the row\'s position in what you passed: join it back in your script. Ask for the ranking you need with order and limit and use the order it returns; do not re-rank by hand. A probability between 0.3 and 0.7 is unsettled; decide in your script.',
 		parameters: obj({
 			rows: arr(map(unknown())),
 			question: obj({

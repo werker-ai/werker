@@ -34,7 +34,7 @@ test('classify is offered when the run has it', () => {
 	expect(step_abilities(['classify'], null)).toBe(
 		[
 			codemode,
-			'- Label or score data against questions with tools.classify from a codemode script. Ask one judgment per question, one a person could make at a glance; put in `state` only the fields that question needs; and make the decision in the script from the answers. A bool answer above 0.7 is yes, below 0.3 no, and in between unsettled. For one judgment over many rows (a CSV or JSON file in /work, read with tools.shell), pass the rows to tools.classify_rows rather than reading them one by one, and join the returned indexes back in the script.',
+			'- Label or score data against questions with tools.classify from a codemode script. Ask one judgment per question, one a person could make at a glance; put in `state` only the fields that question needs; and make the decision in the script from the answers. A bool answer above 0.7 is yes, below 0.3 no, and in between unsettled. For one judgment over many rows (a CSV or JSON file in /work, read with tools.shell), pass the rows to tools.classify_rows rather than reading them one by one, ask for the ranking you need with order and limit, and use its order rather than re-ranking by hand.',
 			no_shell,
 		].join('\n'),
 	);

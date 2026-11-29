@@ -253,14 +253,19 @@ binding (`with: 'classify'` in the tool registry). One yes/no question
 per row, 8 calls at once, 1,000 rows per call, 2M input tokens per
 run, no question asked twice about the same row in a run; the rows'
 indexes and probabilities come back, and the spend is on the
-classifier's model. The step prompt says when to use it. In a real run
-an agent wrote a 300-row feedback CSV in `/work` and asked for the 10
-most urgent: all 25 urgent rows scored 0.99 and the rest low, at 4
-model turns and 10,300 tokens; the same task done by reading took 5
-turns and 13,100. Both agents wrote the data and knew which rows were
-urgent, so this does not yet measure the saving; a fair test needs
-rows the agent did not write. Werker's own records and the one-query
-front end are not built.
+classifier's model. The step prompt says when to use it, and to take
+the ranking it needs from `order` and `limit`. A fair test,
+2026-11-29: 300 short support messages (about 7,000 tokens) decoded
+into `/work`, so the agent did not write them, with labels written
+first; the same task and model with and without the tool. Without it
+the run did as well, 10 of 10 needing action today, in 6 model turns
+against 15, at about the same cost ($0.026 of chat model each, plus
+$0.009 of classifier at $0.042/M with it): the model read every row.
+The tool scored the 300 in 8 seconds; its extra turns went on
+re-ranking the finalists by hand. The saving is expected only for data
+too large to read, which is not measured yet; that test, with
+thousands of rows or long texts, is next. Werker's own records and the
+one-query front end are not built.
 
 Code Mode for queries: an agent builds, on the fly, a query over data
 it has and asks a decision model about every row, and gets back only
