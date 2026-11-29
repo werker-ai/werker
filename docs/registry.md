@@ -49,27 +49,26 @@ says why.
 - thing `run`: One execution, with its step results and kept files.
   Why: A run is the work being done, not a part of a plan.
 - thing `factory`: A saved team: a lead and members that work in
-  rooms. Why: Creating a factory from a description is not designed
-  (docs/ui.md).
+  rooms. Why: Made from /new by define_factory beside a plan, not as a
+  step of one.
 - thing `factory_member`: An agent in a factory, with a role, a model
-  and allowed tools. Why: Creating a factory from a description is not
-  designed (docs/ui.md).
+  and allowed tools. Why: Written with its factory: from a starter, or
+  by the run that fits the team to its brief.
 - thing `factory_team`: A team inside a factory: a name, one line of
-  purpose, a lead and its members. Why: Creating a factory from a
-  description is not designed (docs/ui.md).
+  purpose, a lead and its members. Why: Written with its factory, or
+  changed by asking; plans do not make one.
 - thing `project`: The folder of files a workflow, agent or factory
   keeps between runs, with a version for each save. Why: Every run
   with a sandbox works in its project; the generator has nothing to
   choose (docs/projects.md).
 - thing `factory_starter`: A saved team (members and room settings)
-  new factories start from. Why: Creating a factory from a description
-  is not designed (docs/ui.md).
+  new factories start from. Why: A person saves a team as a starter;
+  plans do not make one.
 - thing `room`: A conversation in a factory, with its participants.
-  Why: Creating a factory from a description is not designed
-  (docs/ui.md).
+  Why: Opened in a factory by a person or a member, not by a plan.
 - thing `factory_message`: A message in a room, and a member’s ask of
-  other members. Why: Creating a factory from a description is not
-  designed (docs/ui.md).
+  other members. Why: Written in a room by a person or a member, not
+  by a plan.
 - thing `connection`: Where an external service is reached, and its
   key. Why: It holds credentials; a person connects a service.
 - thing `capability_binding`: Which connection and model serve a

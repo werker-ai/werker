@@ -12,8 +12,14 @@ const unquoted = (name: string) => name.replaceAll('"', '');
 /** The text between the bracket at `open` and the one that closes it. */
 function bracketed(sql: string, open: number) {
 	let depth = 0;
+	let quoted = false;
 
 	for (let at = open; at < sql.length; at++) {
+		// Brackets inside a string literal, such as a JSON default, do not count.
+		if (sql[at] === "'") quoted = !quoted;
+
+		if (quoted) continue;
+
 		if (sql[at] === '(') depth++;
 
 		if (sql[at] === ')') depth--;
@@ -28,9 +34,17 @@ function bracketed(sql: string, open: number) {
 function definitions(body: string) {
 	const parts: string[] = [];
 	let depth = 0;
+	let quoted = false;
 	let current = '';
 
 	for (const character of body) {
+		if (character === "'") quoted = !quoted;
+
+		if (quoted) {
+			current += character;
+			continue;
+		}
+
 		if (character === '(') depth++;
 
 		if (character === ')') depth--;

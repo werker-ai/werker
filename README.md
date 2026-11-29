@@ -41,6 +41,8 @@ pnpm db:reset      # wipe the local database, then rebuild it (migrations and de
 pnpm check         # formatting, linting, package boundaries, Svelte, and TypeScript (changes nothing)
 pnpm format        # format the repository and apply lint fixes
 pnpm test:unit     # boundary checks, package, browser, and Node tests
+pnpm test:postgres # database tests, on a throwaway Postgres container (needs Docker)
+pnpm db:schema     # regenerate packages/db/schema.sql from the migrations
 pnpm eval:images   # with a worker running: does planning pick a sandbox image that has what the work uses
 pnpm build         # production build of the web app and the public site
 pnpm start         # run the production Node server
@@ -53,7 +55,8 @@ pnpm --filter @werkerai/web exec playwright install chromium
 ```
 
 CI installs the browser and runs `pnpm check`, `pnpm test`,
-`pnpm build`, `pnpm docs:index` and `pnpm docs:lint`.
+`pnpm test:postgres`, `pnpm db:schema --check`, `pnpm build`,
+`pnpm docs:index` and `pnpm docs:lint`.
 
 ## Installing
 

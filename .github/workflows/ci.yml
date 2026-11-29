@@ -29,6 +29,9 @@ jobs:
           --with-deps chromium
       - run: pnpm check
       - run: pnpm test
+      # Both start a throwaway Postgres container with Docker.
+      - run: pnpm test:postgres
+      - run: pnpm db:schema --check
       - run: pnpm build
       - run: pnpm docs:index
       - run: pnpm docs:lint

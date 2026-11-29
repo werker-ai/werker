@@ -692,9 +692,8 @@ of each).
   classification and bots, which requests are recorded (methods,
   statuses, paths, fetch metadata, prefetch, DNT and GPC), referrer
   host, route path, visitor hash, country header.
-- `packages/db/src/page-views.postgres.test.ts` (against a disposable
-  Postgres, `WERKER_CONNECTIONS_PG_TEST=1`, port from
-  `WERKER_PG_TEST_PORT`): salt rotation, the app role cannot read or
+- `packages/db/src/page-views.postgres.test.ts`
+  (`pnpm test:postgres`): salt rotation, the app role cannot read or
   delete rows, the overview's counts, the 30-day window and the
   retention delete.
 - Not seen on a hosted instance.

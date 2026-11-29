@@ -1,5 +1,20 @@
--- Werker schema, squashed while the design is changing quickly.
--- Run as the database owner by `pnpm db:migrate`.
+-- Werker's schema: the first migration, and the baseline every
+-- install starts from. Run as the database owner by `pnpm db:migrate`.
+--
+-- Rules for foreign keys:
+-- - ON DELETE CASCADE: rows that are part of their parent (a
+--   workflow's steps, a factory's rooms, a run's events).
+-- - ON DELETE SET NULL: a link to something with a life of its own (the
+--   run that generated an agent, the starter a factory came from).
+-- - ON DELETE RESTRICT: a link that must stop the delete (an agent a
+--   step or member still uses).
+-- - No action (the default): the parent is never deleted (tenants;
+--   runs are archived and connections soft-deleted), or the code
+--   removes the children first. Links between a factory's rooms,
+--   messages, turns and members are DEFERRABLE, so deleting a factory
+--   can cascade in any order.
+-- - Every foreign key whose parent rows are deleted has an index
+--   starting with its columns, so the delete does not scan the table.
 
 DO $$
 BEGIN
@@ -60,7 +75,11 @@ CREATE TABLE connections (
 	deleted_at timestamptz,
 	revision integer NOT NULL DEFAULT 0,
 	secret_id uuid REFERENCES secrets (id),
-	created_at timestamptz NOT NULL DEFAULT now()
+	created_at timestamptz NOT NULL DEFAULT now(),
+	-- When the provider was last asked which models the key can use,
+	-- and why that failed; null when it worked.
+	models_checked_at timestamptz,
+	models_check_error text
 );
 
 -- Which connection (and model) serves a capability for a tenant, such
@@ -75,6 +94,14 @@ CREATE TABLE capability_bindings (
 	PRIMARY KEY (tenant_id, name, version)
 );
 
+-- Value lists more than one table uses, defined once. They match
+-- `run_statuses` and `sandbox_adapter_names` in packages/domain
+-- (checked by packages/db/src/schema-lists.test.ts).
+CREATE DOMAIN run_status AS text
+	CHECK (VALUE IN ('queued', 'running', 'done', 'failed', 'needs_input', 'cancelled'));
+CREATE DOMAIN sandbox_adapter AS text
+	CHECK (VALUE IN ('docker-gvisor', 'daytona', 'docker-cloud'));
+
 CREATE TABLE runs (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
@@ -85,8 +112,7 @@ CREATE TABLE runs (
 	workflow jsonb,
 	-- Generate the workflow from the instructions before running.
 	generate boolean NOT NULL DEFAULT false,
-	status text NOT NULL DEFAULT 'queued'
-		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input', 'cancelled')),
+	status run_status NOT NULL DEFAULT 'queued',
 	result text,
 	error text,
 	attempts integer NOT NULL DEFAULT 0,
@@ -106,7 +132,32 @@ CREATE TABLE runs (
 	-- What the run came to, once it stopped; null until labelled, or
 	-- when neither code nor the classifier could settle it.
 	outcome text
-		CHECK (outcome IN ('answered', 'delegated', 'quiet', 'blocked', 'failed'))
+		CHECK (outcome IN ('answered', 'delegated', 'quiet', 'blocked', 'failed')),
+	-- The saved workflow or agent the run belongs to (foreign keys below,
+	-- once those tables exist).
+	workflow_id uuid,
+	agent_id uuid,
+	-- Where a step waiting for input stopped: { index, outputs, needs },
+	-- with `answer` once given.
+	pause jsonb,
+	-- How many times the run has been resumed after input.
+	resumes integer NOT NULL DEFAULT 0,
+	-- Shape described work with the person before it is saved: questions
+	-- with recommended answers, then a brief they approve. False for a
+	-- run queued where nobody follows creation (a check, the command
+	-- line): it plans from the description at once.
+	shape boolean NOT NULL DEFAULT false,
+	-- What the person picked when they described the work on /new
+	-- (docs/ui.md): `@` mentions and `/` commands, sent as data, never
+	-- parsed out of the description. `project_id` is the project they
+	-- said to work in (foreign key below `projects`): the run loads it
+	-- and saves back to it. `picks` holds the rest: the connections,
+	-- agents and workflows to use, what to make, whether to start
+	-- without shaping, and the schedule to save. Null when nothing was
+	-- picked.
+	project_id uuid,
+	picks jsonb,
+	CONSTRAINT runs_tenant_id_id_unique UNIQUE (tenant_id, id)
 );
 
 CREATE INDEX runs_claimable_idx ON runs (queued_at)
@@ -198,8 +249,7 @@ CREATE TABLE instance_settings (
 	sandbox_allowed_hosts text[] NOT NULL DEFAULT '{}',
 	-- What runs the sandboxes: a Docker host with gVisor, or Daytona or
 	-- Docker Cloud Sandboxes (both hosted).
-	sandbox_adapter text NOT NULL DEFAULT 'docker-gvisor'
-		CHECK (sandbox_adapter IN ('docker-gvisor', 'daytona', 'docker-cloud')),
+	sandbox_adapter sandbox_adapter NOT NULL DEFAULT 'docker-gvisor',
 	-- Where every run's sandbox runs: a Docker host with gVisor, such as
 	-- ssh://user@box, or a hosted provider's API URL. Null: runs have no
 	-- sandbox (no shell or files).
@@ -232,14 +282,14 @@ GRANT SELECT ON instance_settings TO werker_app;
 -- access, and `instance_settings.sandbox_key` is always the key of
 -- the provider chosen now, or null when it has none.
 CREATE TABLE sandbox_provider_keys (
-	adapter text PRIMARY KEY
-		CHECK (adapter IN ('docker-gvisor', 'daytona', 'docker-cloud')),
+	adapter sandbox_adapter PRIMARY KEY,
 	sandbox_key text NOT NULL CHECK (btrim(sandbox_key) <> '')
 );
 
 -- Operator-set cap on how many runs a tenant may have running at once,
--- across all workers. Written by the owner role (`pnpm db:tenant-limit`);
--- the app role can only read it.
+-- across all workers. Written by the owner role (`pnpm db:tenant-limit`)
+-- and read by `claim_next_run`; the app role has no access, so no
+-- tenant sees another's cap.
 CREATE TABLE tenant_limits (
 	tenant_id uuid PRIMARY KEY REFERENCES auth.organization (id),
 	max_running_runs integer NOT NULL CHECK (max_running_runs > 0)
@@ -251,10 +301,11 @@ CREATE INDEX runs_running_tenant_idx ON runs (tenant_id)
 -- The one cross-tenant read: claim the next queued run, or a running
 -- run whose lease has expired (its worker died), from a tenant below
 -- its running-runs cap (its tenant_limits row, else
--- instance_settings.default_tenant_run_limit; null for no cap). Claims are serialised by
--- a transaction lock so concurrent workers cannot overshoot a cap.
--- Owned by the table owner, so it sees every tenant; it returns only
--- the claimed run.
+-- instance_settings.default_tenant_run_limit; null for no cap), and,
+-- for a job of a for_each batch, below its batch's concurrency
+-- (`run_batches`). Claims are serialised by a transaction lock so
+-- concurrent workers cannot overshoot a cap. Owned by the table owner,
+-- so it sees every tenant; it returns only the claimed run.
 CREATE FUNCTION claim_next_run(lease interval)
 RETURNS TABLE (run_id uuid, run_tenant_id uuid, run_attempts integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -290,6 +341,19 @@ BEGIN
 				  AND a.lease_until >= now()
 			) < coalesce(l.max_running_runs, i.default_tenant_run_limit)
 		  )
+		  -- No more of one batch's jobs at once than its concurrency.
+		  AND NOT EXISTS (
+			SELECT 1 FROM item_runs it
+			JOIN run_batches b ON b.id = it.batch_id
+			WHERE it.run_id = q.id
+			  AND (
+				SELECT count(*) FROM item_runs s
+				JOIN runs a ON a.id = s.run_id
+				WHERE s.batch_id = it.batch_id
+				  AND a.status = 'running'
+				  AND a.lease_until >= now()
+			  ) >= b.concurrency
+		  )
 		ORDER BY q.queued_at
 		FOR UPDATE OF q SKIP LOCKED
 		LIMIT 1
@@ -300,7 +364,6 @@ $$;
 
 REVOKE ALL ON FUNCTION claim_next_run(interval) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION claim_next_run(interval) TO werker_app;
-GRANT SELECT ON tenant_limits TO werker_app;
 
 -- Progress events a run publishes for live views. A notification only
 -- says which run changed; readers query the rows.
@@ -310,7 +373,10 @@ CREATE TABLE run_events (
 	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
 	at timestamptz NOT NULL DEFAULT now(),
 	kind text NOT NULL,
-	text text NOT NULL
+	text text NOT NULL,
+	-- Structured facts beside the text, for views that act on what
+	-- happened (which step, how it ended) without parsing the text.
+	data jsonb
 );
 
 CREATE INDEX run_events_run_idx ON run_events (run_id, id);
@@ -375,8 +441,6 @@ $$;
 REVOKE ALL ON FUNCTION tenant_id_by_name(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tenant_id_by_name(text) TO werker_app;
 
--- The sweep's one cross-tenant read: where sandboxes of an adapter run.
--- Returns only base URLs (hosts), nothing tenant-owned.
 -- The app role cannot write instance_settings directly. The web app
 -- changes them through this function, after checking the user is an
 -- instance admin; workers record the sandbox host check through the
@@ -611,7 +675,8 @@ CREATE TABLE agents (
 	-- The plan of the run that created it (as on `runs.plan`), for its
 	-- own page and its later runs. Null when made by hand, and on an
 	-- agent a plan reused.
-	plan jsonb
+	plan jsonb,
+	CONSTRAINT agents_tenant_id_id_unique UNIQUE (tenant_id, id)
 );
 
 CREATE TABLE workflows (
@@ -636,14 +701,25 @@ CREATE TABLE workflow_steps (
 	-- An agent in use by a step cannot be deleted.
 	agent_id uuid NOT NULL REFERENCES agents (id) ON DELETE RESTRICT,
 	instructions text NOT NULL CHECK (btrim(instructions) <> ''),
+	-- A step run once per item (docs/agents-workflows-factories.md
+	-- "Once per item"): how many of its jobs may run at once; null for
+	-- an ordinary step. The step before it lists the items, and the run
+	-- queues one child run per item it has not seen before
+	-- (`run_batches`, `item_runs`).
+	for_each integer CHECK (for_each BETWEEN 1 AND 10),
+	-- The step's decide question (docs/decision-models.md): asked of
+	-- classify@1 about its result once it is done, and what to do for
+	-- yes and for no (`StepDecide`, checked by workflow_step_problems).
+	-- Null for none.
+	decide jsonb CHECK (decide IS NULL OR jsonb_typeof(decide) = 'object'),
 	PRIMARY KEY (workflow_id, position)
 );
 
 CREATE INDEX workflow_steps_agent_idx ON workflow_steps (agent_id);
 
 ALTER TABLE runs
-	ADD COLUMN workflow_id uuid REFERENCES workflows (id) ON DELETE SET NULL,
-	ADD COLUMN agent_id uuid REFERENCES agents (id) ON DELETE SET NULL;
+	ADD FOREIGN KEY (workflow_id) REFERENCES workflows (id) ON DELETE SET NULL,
+	ADD FOREIGN KEY (agent_id) REFERENCES agents (id) ON DELETE SET NULL;
 
 CREATE INDEX runs_agent_idx ON runs (agent_id, queued_at DESC);
 
@@ -672,11 +748,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON agents, workflows, workflow_steps
 -- when and how the last check went on the connection). An admin can
 -- narrow that to an allowed list (`tenant_models`); no rows means
 -- every available model is allowed.
-
-ALTER TABLE connections
-	ADD COLUMN models_checked_at timestamptz,
-	-- Why the last check failed; null when it worked.
-	ADD COLUMN models_check_error text;
 
 CREATE TABLE connection_models (
 	connection_id uuid NOT NULL REFERENCES connections (id) ON DELETE CASCADE,
@@ -736,12 +807,6 @@ GRANT EXECUTE ON FUNCTION connection_tenants() TO werker_app;
 -- names are files of its project (`step_files`, below `projects`).
 -- A run whose step needs input stops as `needs_input` with where it
 -- stopped in `pause`; the user's answer queues it again.
-
-ALTER TABLE runs
-	-- { index, outputs, needs } while waiting; `answer` once given.
-	ADD COLUMN pause jsonb,
-	-- How many times the run has been resumed after input.
-	ADD COLUMN resumes integer NOT NULL DEFAULT 0;
 
 CREATE TABLE run_steps (
 	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
@@ -808,10 +873,6 @@ CREATE TRIGGER runs_notify_tenant_update
 CREATE TRIGGER run_steps_notify_tenant
 	AFTER INSERT OR UPDATE ON run_steps
 	FOR EACH ROW EXECUTE FUNCTION notify_tenant_runs();
-
--- Structured facts beside an event's text, for views that act on what
--- happened (which step, how it ended) without parsing the text.
-ALTER TABLE run_events ADD COLUMN data jsonb;
 
 -- What a run spent, per model: token counts and the provider catalog's
 -- cost. `session` rows are written by the worker from the run's durable
@@ -1005,27 +1066,51 @@ CREATE TABLE factories (
   -- message to read, and may speak up.
   listen boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
+  -- The saved team (`factory_starters`) it was created from, or first
+  -- saved as; deleting that clears it (foreign key below).
+  starter_id uuid,
+  -- The brief, kept apart from what it works on (`description`, the
+  -- purpose): `{ done: string[], assumed: string[] }`, what "done"
+  -- means and what was assumed when shaping approved it; null when it
+  -- has none.
+  brief jsonb
+    CHECK (brief IS NULL OR (jsonb_typeof(brief -> 'done') = 'array'
+      AND jsonb_typeof(brief -> 'assumed') = 'array')),
+  -- When the team or room settings last changed: a write to what the
+  -- factory says (name, description, brief, room settings), its
+  -- members, their agents' name or instructions, or its teams moves it
+  -- on (the touch triggers below). Linking a starter does not.
+  updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   UNIQUE (tenant_id, id)
 );
-
-ALTER TABLE agents ADD CONSTRAINT agents_tenant_id_id_unique UNIQUE (tenant_id, id);
 
 CREATE TABLE factory_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
   factory_id uuid NOT NULL,
   agent_id uuid NOT NULL,
-  role text NOT NULL CHECK (role IN ('lead', 'member')),
+  -- One factory lead (in no team); with more than one team, each has
+  -- one `team_lead`.
+  role text NOT NULL CHECK (role IN ('lead', 'team_lead', 'member')),
   responsibilities text NOT NULL,
   model_id text NOT NULL CHECK (btrim(model_id) <> ''),
   allowed_tools text[] NOT NULL DEFAULT '{}',
   -- The image this member's sandbox starts from, as the team's
   -- generator picked it from `sandbox_images`; null for the default.
   sandbox_image text,
+  -- Its team (`factory_teams`, foreign key below); null for the lead.
+  team_id uuid,
+  -- A removed member keeps its row, so its messages and turns still
+  -- name it; it is in no team and takes no new turn. Only a member
+  -- (not a lead) is removed.
+  removed_at timestamptz,
   FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, agent_id) REFERENCES agents(tenant_id, id) ON DELETE RESTRICT,
   UNIQUE (factory_id, agent_id),
-  UNIQUE (tenant_id, factory_id, agent_id)
+  UNIQUE (tenant_id, factory_id, agent_id),
+  CONSTRAINT factory_members_lead_has_no_team
+    CHECK (CASE WHEN removed_at IS NULL THEN (role = 'lead') = (team_id IS NULL)
+                ELSE role = 'member' AND team_id IS NULL END)
 );
 CREATE UNIQUE INDEX factory_one_lead ON factory_members(factory_id) WHERE role = 'lead';
 
@@ -1036,11 +1121,18 @@ CREATE TABLE factory_threads (
   subject text NOT NULL CHECK (btrim(subject) <> ''),
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'archived')),
   created_at timestamptz NOT NULL DEFAULT now(),
+  -- The team the room belongs to (foreign key below); null for the
+  -- leads' room.
+  team_id uuid,
   FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
   UNIQUE (tenant_id, factory_id, id)
 );
 
-ALTER TABLE runs ADD CONSTRAINT runs_tenant_id_id_unique UNIQUE (tenant_id, id);
+-- Deleting a factory (packages/db/src/factory-delete.ts) removes its
+-- rooms, messages, turns and asks through ON DELETE CASCADE, in an
+-- order Postgres picks. The links between those rows, and to the
+-- members, are DEFERRABLE: that delete checks them at commit, when all
+-- of them are gone; everywhere else they are checked at once.
 
 -- A thread is a room. Its participants are the members who have been
 -- addressed in it; everyone in the room is given its messages.
@@ -1052,6 +1144,7 @@ CREATE TABLE factory_thread_participants (
   PRIMARY KEY (thread_id, agent_id),
   FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id)
+    DEFERRABLE INITIALLY IMMEDIATE
 );
 
 -- One row per message in a room. `recipients` are the members it
@@ -1071,7 +1164,8 @@ CREATE TABLE factory_messages (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   CHECK ((author = 'user') = (author_agent_id IS NULL)),
   FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
-  FOREIGN KEY (tenant_id, factory_id, author_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id),
+  FOREIGN KEY (tenant_id, factory_id, author_agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id)
+    DEFERRABLE INITIALLY IMMEDIATE,
   FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
   UNIQUE (thread_id, idempotency_key)
 );
@@ -1090,9 +1184,12 @@ CREATE TABLE factory_turns (
   factory_id uuid NOT NULL,
   thread_id uuid NOT NULL,
   agent_id uuid NOT NULL,
-  message_id uuid NOT NULL REFERENCES factory_messages(id),
-  parent_run_id uuid REFERENCES factory_turns(run_id),
-  continues_run_id uuid REFERENCES factory_turns(run_id),
+  message_id uuid NOT NULL REFERENCES factory_messages(id)
+    DEFERRABLE INITIALLY IMMEDIATE,
+  parent_run_id uuid REFERENCES factory_turns(run_id)
+    DEFERRABLE INITIALLY IMMEDIATE,
+  continues_run_id uuid REFERENCES factory_turns(run_id)
+    DEFERRABLE INITIALLY IMMEDIATE,
   wave_id uuid NOT NULL,
   -- The message did not address this member: it reads, and usually
   -- stays quiet.
@@ -1100,6 +1197,7 @@ CREATE TABLE factory_turns (
   FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
   FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES factory_members(tenant_id, factory_id, agent_id)
+    DEFERRABLE INITIALLY IMMEDIATE
 );
 CREATE INDEX factory_turns_thread ON factory_turns(thread_id);
 CREATE INDEX factory_turns_parent ON factory_turns(parent_run_id);
@@ -1109,7 +1207,13 @@ CREATE INDEX factory_turns_wave ON factory_turns(wave_id);
 -- turn runs (for one attempt, so a retried turn does not ask twice) and
 -- sent when the turn finishes: `message_id` is the posted message. The
 -- asker gets `followup_run_id` once every asked member has replied.
--- `room_subject` opens a new room for the ask instead of using this one.
+-- `room_subject` opens a new room for the ask instead of using this
+-- one, in `room_team_id`'s team as the asker's runtime chose it (null
+-- for the leads' room). `room_team_id` is not a foreign key: a team
+-- removed before the ask is sent makes the room the leads' one
+-- (`send_ask` in packages/db/src/factory-rooms.ts). `stopped_at` is
+-- set when the room was stopped while the ask waited for replies: the
+-- asker gets no follow-up turn for it.
 CREATE TABLE factory_asks (
   run_id uuid PRIMARY KEY REFERENCES factory_turns(run_id) ON DELETE CASCADE,
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
@@ -1121,8 +1225,12 @@ CREATE TABLE factory_asks (
   targets jsonb NOT NULL,
   -- Members in the room the ask does not address, who read it.
   listeners jsonb NOT NULL DEFAULT '[]',
-  message_id uuid REFERENCES factory_messages(id),
-  followup_run_id uuid UNIQUE
+  message_id uuid REFERENCES factory_messages(id)
+    DEFERRABLE INITIALLY IMMEDIATE,
+  followup_run_id uuid UNIQUE REFERENCES factory_turns(run_id)
+    DEFERRABLE INITIALLY IMMEDIATE,
+  stopped_at timestamptz,
+  room_team_id uuid
 );
 
 ALTER TABLE factory_thread_participants ENABLE ROW LEVEL SECURITY;
@@ -1167,34 +1275,17 @@ CREATE POLICY tenant_isolation ON factory_threads
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON factories, factory_members, factory_threads TO werker_app;
 
--- A tenant's edited version of a built-in factory role preset. No row
--- means the built-in preset in packages/domain/src/factories.ts.
-CREATE TABLE factory_presets (
-  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
-  role text NOT NULL CHECK (role IN ('lead', 'member')),
-  name text NOT NULL CHECK (btrim(name) <> ''),
-  instructions text NOT NULL CHECK (btrim(instructions) <> ''),
-  responsibilities text NOT NULL CHECK (btrim(responsibilities) <> ''),
-  model_id text NOT NULL CHECK (btrim(model_id) <> ''),
-  allowed_tools text[] NOT NULL DEFAULT '{}',
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (tenant_id, role)
-);
-ALTER TABLE factory_presets ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON factory_presets
-  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
-  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-GRANT SELECT, INSERT, UPDATE, DELETE ON factory_presets TO werker_app;
-
--- Factory starters: a saved description of a whole team that new
--- factories are created from. `members` is a JSON array of
+-- Factory starters (saved teams): a saved description of a whole team
+-- that new factories are created from. `members` is a JSON array of
 -- { role, name, instructions, responsibilities, model_id,
--- allowed_tools }; the room settings mean what they mean on
--- `factories`. A starter holds no conversations, runs or equipment.
+-- allowed_tools, team }; `teams` is a JSON array of { name, purpose }
+-- that members name in `team`. The room settings mean what they mean
+-- on `factories`. A starter holds no conversations, runs or equipment.
 -- Models and tools are resolved against what the tenant offers when a
--- factory is created, so a starter can outlive either.
--- `factories.starter_id` is the starter a factory was created from, or
--- first saved as; deleting the starter clears it.
+-- factory is created, so a starter can outlive either. Every tenant
+-- has exactly one `is_default` starter, made with the tenant: what a
+-- new factory starts with when none is picked, and what a member added
+-- on the board starts as.
 CREATE TABLE factory_starters (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
@@ -1206,74 +1297,22 @@ CREATE TABLE factory_starters (
   listen boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  teams jsonb NOT NULL
+    DEFAULT '[{"name": "Team", "purpose": ""}]'
+    CHECK (jsonb_typeof(teams) = 'array' AND jsonb_array_length(teams) > 0),
+  is_default boolean NOT NULL DEFAULT false,
   UNIQUE (tenant_id, id)
 );
+CREATE UNIQUE INDEX factory_starters_default ON factory_starters (tenant_id) WHERE is_default;
 ALTER TABLE factory_starters ENABLE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON factory_starters
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON factory_starters TO werker_app;
 
-ALTER TABLE factories ADD COLUMN starter_id uuid;
 ALTER TABLE factories ADD CONSTRAINT factories_starter
   FOREIGN KEY (tenant_id, starter_id) REFERENCES factory_starters(tenant_id, id)
   ON DELETE SET NULL (starter_id);
--- End of factory starters.
-
--- Factory team setup: each time a factory's team is written from its
--- brief (`factories.description`). `run_id` is the run whose generator
--- writes the team; it is null when the run could not be queued, with
--- why in `error`. `applied_at` is set in the transaction that writes
--- the members, so a retried or re-claimed run writes them once. While
--- a setup's run is queued or running and has not written the team,
--- no turn is queued in the factory and no member is edited.
-CREATE TABLE factory_team_setups (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
-  factory_id uuid NOT NULL,
-  run_id uuid UNIQUE,
-  error text,
-  applied_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  CHECK ((run_id IS NULL) = (error IS NOT NULL)),
-  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE,
-  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id)
-);
-CREATE INDEX factory_team_setups_factory ON factory_team_setups(factory_id, created_at);
-ALTER TABLE factory_team_setups ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON factory_team_setups
-  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
-  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-GRANT SELECT, INSERT, UPDATE ON factory_team_setups TO werker_app;
-
--- Wake the pages that follow a factory when a setup starts or is applied.
-CREATE FUNCTION notify_factory_team_setup() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM pg_notify('factories_changed', NEW.tenant_id::text);
-  RETURN NULL;
-END;
-$$;
-CREATE TRIGGER factory_team_setup_changed AFTER INSERT OR UPDATE ON factory_team_setups
-  FOR EACH ROW EXECUTE FUNCTION notify_factory_team_setup();
-
--- A turn queued while the team is being written would run on the
--- members as they were. Dispatch and setup both take the factory's row
--- lock first, so this sees any setup that got there before it.
-CREATE FUNCTION refuse_turn_during_team_setup() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM factory_team_setups s JOIN runs r ON r.id = s.run_id
-    WHERE s.factory_id = NEW.factory_id AND s.applied_at IS NULL
-    AND r.status IN ('queued', 'running', 'needs_input')
-  ) THEN
-    RAISE EXCEPTION 'The team is being set up.' USING ERRCODE = '55006';
-  END IF;
-  RETURN NEW;
-END;
-$$;
-CREATE TRIGGER factory_turns_wait_for_team_setup BEFORE INSERT ON factory_turns
-  FOR EACH ROW EXECUTE FUNCTION refuse_turn_during_team_setup();
--- End of factory team setup.
 
 -- A tenant's change to what one of its roles may do. No row means the
 -- role's built-in permission in packages/auth/src/access.ts. The owner
@@ -1407,18 +1446,18 @@ REVOKE ALL ON FUNCTION list_instance_audit_events(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION list_instance_audit_events(integer) TO werker_app;
 
 -- Versions of saved definitions: a full snapshot of an agent, a
--- workflow, a factory or a factory role preset each time it changes,
+-- workflow, a factory or a factory starter each time it changes,
 -- written in the same transaction as the change
 -- (packages/db/src/versions/). `version` counts up from 1 for each
 -- definition. `source` and the actor mirror audit_events. Append-only:
 -- the app role can add and read versions, never change or delete them.
--- `entity_id` is a UUID, or a preset's role. No foreign key: versions
--- outlive the definition.
+-- `run_id` names the run that made or motivated a version. No foreign
+-- keys: versions outlive what they name.
 CREATE TABLE definition_versions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
   entity_type text NOT NULL
-    CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_preset')),
+    CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_starter')),
   entity_id text NOT NULL CHECK (btrim(entity_id) <> ''),
   version integer NOT NULL CHECK (version > 0),
   -- The whole definition as it was after the change.
@@ -1428,6 +1467,7 @@ CREATE TABLE definition_versions (
   actor_label text,
   reason text,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  run_id uuid,
   UNIQUE (tenant_id, entity_type, entity_id, version)
 );
 ALTER TABLE definition_versions ENABLE ROW LEVEL SECURITY;
@@ -1745,7 +1785,6 @@ $$;
 
 REVOKE ALL ON FUNCTION claim_next_run_score(interval) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION claim_next_run_score(interval) TO werker_app;
--- End of scores.
 
 -- What sandbox time and service calls cost, set by an instance admin:
 -- per sandbox adapter, a price per CPU-second and per GiB-second of
@@ -1842,8 +1881,7 @@ CREATE TABLE run_totals (
 	-- task asked again can be found.
 	task_key text,
 	task_title text,
-	status text NOT NULL
-		CHECK (status IN ('queued', 'running', 'done', 'failed', 'needs_input', 'cancelled')),
+	status run_status NOT NULL,
 	final boolean NOT NULL DEFAULT false,
 	finished_at timestamptz,
 	turns integer NOT NULL DEFAULT 0 CHECK (turns >= 0),
@@ -2006,12 +2044,6 @@ CREATE POLICY tenant_isolation ON step_files
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON step_files TO werker_app;
 
--- Shape described work with the person before it is saved: questions
--- with recommended answers, then a brief they approve. False for a
--- run queued where nobody follows creation (a check, the command
--- line): it plans from the description at once.
-ALTER TABLE runs ADD COLUMN shape boolean NOT NULL DEFAULT false;
-
 -- Previews: a project's version started in a sandbox of its own, so a
 -- person can open what was built (docs/projects.md). The web app asks
 -- by inserting a row; a worker claims it, starts the sandbox and
@@ -2107,128 +2139,18 @@ $$;
 REVOKE ALL ON FUNCTION live_project_previews() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION live_project_previews() TO werker_app;
 
--- What the person picked when they described the work on /new
--- (docs/ui.md): `@` mentions and `/` commands, sent as data, never
--- parsed out of the description. `project_id` is the project they
--- said to work in: the run loads it and saves back to it, whatever
--- the run turns out to belong to. `picks` holds the rest: the
--- connections, agents and workflows to use, what to make, whether to
--- start without shaping, and the schedule to save. Null when nothing
--- was picked.
-ALTER TABLE runs ADD COLUMN project_id uuid;
-ALTER TABLE runs ADD COLUMN picks jsonb;
+-- The project a run was told to work in (`runs.project_id`).
 ALTER TABLE runs ADD CONSTRAINT runs_project
 	FOREIGN KEY (tenant_id, project_id) REFERENCES projects (tenant_id, id)
 	ON DELETE SET NULL (project_id);
 CREATE INDEX runs_project_idx ON runs (project_id) WHERE project_id IS NOT NULL;
-
--- A room was stopped (docs/factory-rooms.md) while this ask waited
--- for replies: the member who asked gets no follow-up turn for it.
-ALTER TABLE factory_asks ADD COLUMN stopped_at timestamptz;
-
--- A factory's brief, kept apart from what it works on (docs/ui.md):
--- `{ done: string[], assumed: string[] }`, what "done" means and what
--- was assumed when shaping approved it; null when it has none.
--- `description` stays the purpose. Factories saved before this kept
--- both lists at the end of their description, as "Done means:" and
--- "Assumed:" with a line per item; this moves them here once.
-ALTER TABLE factories ADD COLUMN brief jsonb
-  CHECK (brief IS NULL OR (jsonb_typeof(brief -> 'done') = 'array'
-    AND jsonb_typeof(brief -> 'assumed') = 'array'));
-UPDATE factories f SET
-  description = regexp_replace(f.description, '\n\n(Done means|Assumed):\n- .*$', ''),
-  brief = jsonb_build_object(
-    'done', (SELECT coalesce(jsonb_agg(substr(line, 3)), '[]'::jsonb)
-             FROM regexp_split_to_table(coalesce(substring(f.description
-               FROM '\n\nDone means:\n((?:- [^\n]*\n?)+)'), ''), '\n') line
-             WHERE line LIKE '- %'),
-    'assumed', (SELECT coalesce(jsonb_agg(substr(line, 3)), '[]'::jsonb)
-                FROM regexp_split_to_table(coalesce(substring(f.description
-                  FROM '\n\nAssumed:\n((?:- [^\n]*\n?)+)'), ''), '\n') line
-                WHERE line LIKE '- %'))
-WHERE f.brief IS NULL AND f.description ~ '\n\n(Done means|Assumed):\n- ';
-
--- Starters as they evolve (docs/ui.md "Starters"). Every write to a
--- starter records a `factory_starter` version, and a version can name
--- the run that made or motivated it (`run_id`; no foreign key, as
--- versions outlive what they name).
-ALTER TABLE definition_versions DROP CONSTRAINT definition_versions_entity_type_check;
-ALTER TABLE definition_versions ADD CONSTRAINT definition_versions_entity_type_check
-  CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_preset', 'factory_starter'));
-ALTER TABLE definition_versions ADD COLUMN run_id uuid;
-
--- A change to a starter asked for in words: the run that proposes the
--- starter's team after it (`run_id`, null when it could not be queued,
--- with why in `error`), and the proposal it saved. `base_updated_at`
--- is the starter's `updated_at` when it was asked; the proposal is
--- stale once that differs. `offered_models` and `offered_tools` are
--- what the proposal may use, decided when it was queued. It is applied
--- (`applied_at`) or discarded (`discarded_at`) by a person, never both.
-CREATE TABLE starter_changes (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
-  starter_id uuid NOT NULL,
-  run_id uuid UNIQUE,
-  request text NOT NULL CHECK (btrim(request) <> ''),
-  proposal jsonb,
-  base_updated_at timestamptz NOT NULL,
-  offered_models text[] NOT NULL DEFAULT '{}',
-  offered_tools text[] NOT NULL DEFAULT '{}',
-  error text,
-  requested_by_user_id uuid,
-  requested_by_label text,
-  applied_at timestamptz,
-  discarded_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  CHECK (run_id IS NOT NULL OR error IS NOT NULL),
-  CHECK (applied_at IS NULL OR discarded_at IS NULL),
-  FOREIGN KEY (tenant_id, starter_id) REFERENCES factory_starters(tenant_id, id) ON DELETE CASCADE,
-  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id)
-);
-CREATE INDEX starter_changes_starter ON starter_changes(starter_id, created_at);
-ALTER TABLE starter_changes ENABLE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON starter_changes
-  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
-  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
-GRANT SELECT, INSERT, UPDATE ON starter_changes TO werker_app;
-
--- Wake the pages that follow starters when one or a change to one is
--- written.
-CREATE FUNCTION notify_starters_changed() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  PERFORM pg_notify('starters_changed', COALESCE(NEW.tenant_id, OLD.tenant_id)::text);
-  RETURN NULL;
-END;
-$$;
-CREATE TRIGGER starter_change_changed AFTER INSERT OR UPDATE ON starter_changes
-  FOR EACH ROW EXECUTE FUNCTION notify_starters_changed();
-CREATE TRIGGER factory_starter_changed AFTER INSERT OR UPDATE OR DELETE ON factory_starters
-  FOR EACH ROW EXECUTE FUNCTION notify_starters_changed();
--- End of starters as they evolve.
-
--- A change to the tenant's role presets by asking uses the same rows
--- and run as a starter's: `target` says which, and `base` keeps the
--- presets as they were when asked, so a proposal made before an edit
--- is not applied over it.
-ALTER TABLE starter_changes ALTER COLUMN starter_id DROP NOT NULL;
-ALTER TABLE starter_changes ADD COLUMN target text NOT NULL DEFAULT 'starter'
-  CHECK (target IN ('starter', 'presets'));
-ALTER TABLE starter_changes ADD COLUMN base jsonb;
-ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
-  CHECK ((target = 'presets') = (starter_id IS NULL)
-     AND (target = 'presets') = (base IS NOT NULL));
-CREATE INDEX starter_changes_presets ON starter_changes(tenant_id, created_at)
-  WHERE target = 'presets';
--- End of role presets by asking.
 
 -- Teams inside a factory (docs/factory-rooms.md "Teams"). A factory
 -- has one factory lead (`factory_members.role = 'lead'`, in no team)
 -- and one to four teams. With one team the factory lead leads it;
 -- with more, each team has one `team_lead`. A room belongs to one
 -- team (`factory_threads.team_id`), or to none: the leads' room.
--- Starters keep their teams as JSON (`factory_starters.teams`, members
--- name theirs in `team`). Every factory and starter saved before this
--- becomes one team called "Team".
+-- Starters keep their teams as JSON (`factory_starters.teams`).
 CREATE TABLE factory_teams (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES auth.organization(id),
@@ -2247,70 +2169,17 @@ CREATE POLICY tenant_isolation ON factory_teams
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON factory_teams TO werker_app;
 
-ALTER TABLE factory_members ADD COLUMN team_id uuid;
 ALTER TABLE factory_members ADD CONSTRAINT factory_members_team
-  FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES factory_teams(tenant_id, factory_id, id);
-ALTER TABLE factory_members DROP CONSTRAINT factory_members_role_check;
-ALTER TABLE factory_members ADD CONSTRAINT factory_members_role_check
-  CHECK (role IN ('lead', 'team_lead', 'member'));
+  FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES factory_teams(tenant_id, factory_id, id)
+  DEFERRABLE INITIALLY IMMEDIATE;
 CREATE UNIQUE INDEX factory_one_team_lead ON factory_members(team_id) WHERE role = 'team_lead';
 
-ALTER TABLE factory_threads ADD COLUMN team_id uuid;
 ALTER TABLE factory_threads ADD CONSTRAINT factory_threads_team
   FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES factory_teams(tenant_id, factory_id, id)
   ON DELETE SET NULL (team_id);
 
-ALTER TABLE factory_starters ADD COLUMN teams jsonb NOT NULL
-  DEFAULT '[{"name": "Team", "purpose": ""}]'
-  CHECK (jsonb_typeof(teams) = 'array' AND jsonb_array_length(teams) > 0);
-
--- Factories and their rooms so far: one team, holding every member
--- but the lead and every room.
-INSERT INTO factory_teams (tenant_id, factory_id, name, position)
-SELECT f.tenant_id, f.id, 'Team', 0 FROM factories f
-WHERE NOT EXISTS (SELECT 1 FROM factory_teams t WHERE t.factory_id = f.id);
-UPDATE factory_members m SET team_id = t.id
-FROM factory_teams t
-WHERE t.factory_id = m.factory_id AND m.role <> 'lead' AND m.team_id IS NULL;
-UPDATE factory_threads th SET team_id = t.id
-FROM factory_teams t
-WHERE t.factory_id = th.factory_id AND th.team_id IS NULL;
--- Starters so far: their members are in the one team.
-UPDATE factory_starters s SET members = (
-  SELECT coalesce(jsonb_agg(CASE WHEN m ->> 'role' = 'lead' THEN m
-                                 ELSE m || '{"team": "Team"}' END ORDER BY ord), '[]'::jsonb)
-  FROM jsonb_array_elements(s.members) WITH ORDINALITY AS e(m, ord))
-WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s.members) m WHERE m ? 'team');
-
-ALTER TABLE factory_members ADD CONSTRAINT factory_members_lead_has_no_team
-  CHECK ((role = 'lead') = (team_id IS NULL));
--- End of teams inside a factory.
-
--- The team of the room an ask opens (`room_subject`), as the asker's
--- runtime chose it from who is in it; null for the leads' room. Not a
--- foreign key: a team removed before the ask is sent makes the room
--- the leads' one (`send_ask` in packages/db/src/factory-rooms.ts).
-ALTER TABLE factory_asks ADD COLUMN room_team_id uuid;
-
--- A factory's team changed by asking (docs/factory-rooms.md "Changing
--- the team by asking"). A row of `starter_changes` can name a factory
--- instead of a starter (`target = 'factory'`, `factory_id`), with
--- `base_updated_at` the factory's `updated_at` when it was asked: the
--- proposal is stale once that differs. `auto_apply` marks the change
--- a factory's creation queues to fit its starting team to the brief:
--- it is applied as soon as it is proposed, and while its run works no
--- turn is queued in the factory. This replaces writing the team from
--- the brief (`factory_team_setups`), which is dropped.
-DROP TRIGGER factory_turns_wait_for_team_setup ON factory_turns;
-DROP FUNCTION refuse_turn_during_team_setup();
-DROP TABLE factory_team_setups;
-DROP FUNCTION notify_factory_team_setup();
-
--- When the factory's team or room settings last changed: a write to
--- what the factory says (name, description, brief, room settings), its
--- members, their agents' name or instructions, or its teams moves it
--- on. Linking a starter (`starter_id`) does not.
-ALTER TABLE factories ADD COLUMN updated_at timestamptz NOT NULL DEFAULT clock_timestamp();
+-- `factories.updated_at` moves on when the factory, its members, their
+-- agents' name or instructions, or its teams change.
 CREATE FUNCTION touch_factory() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.updated_at := clock_timestamp();
@@ -2341,22 +2210,72 @@ $$;
 CREATE TRIGGER factory_agent_touches AFTER UPDATE OF name, instructions ON agents
   FOR EACH ROW EXECUTE FUNCTION touch_factory_of_agent();
 
-ALTER TABLE starter_changes ADD COLUMN factory_id uuid;
-ALTER TABLE starter_changes ADD COLUMN auto_apply boolean NOT NULL DEFAULT false;
-ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_factory
-  FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE;
-ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target_check;
-ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target_check
-  CHECK (target IN ('starter', 'presets', 'factory'));
-ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target;
-ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
-  CHECK (num_nonnulls(starter_id, factory_id, base) = 1
-     AND (target = 'starter') = (starter_id IS NOT NULL)
-     AND (target = 'factory') = (factory_id IS NOT NULL)
-     AND (target = 'presets') = (base IS NOT NULL)
-     AND (NOT auto_apply OR target = 'factory'));
+-- A change to a starter's team, or to a factory's, asked for in words
+-- (docs/factory-rooms.md "Changing the team by asking"). `target` says
+-- which, with `starter_id` or `factory_id`. `run_id` is the run that
+-- proposes the team after it (null when it could not be queued, with
+-- why in `error`), and `proposal` what it saved. `base_updated_at` is
+-- the starter's or factory's `updated_at` when it was asked; the
+-- proposal is stale once that differs. `offered_models` and
+-- `offered_tools` are what the proposal may use, decided when it was
+-- queued. It is applied (`applied_at`) or discarded (`discarded_at`) by
+-- a person, never both. `auto_apply` marks the change a factory's
+-- creation queues to fit its starting team to the brief: it is applied
+-- as soon as it is proposed, and while its run works no turn is queued
+-- in the factory.
+CREATE TABLE starter_changes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES auth.organization(id),
+  starter_id uuid,
+  run_id uuid UNIQUE,
+  request text NOT NULL CHECK (btrim(request) <> ''),
+  proposal jsonb,
+  base_updated_at timestamptz NOT NULL,
+  offered_models text[] NOT NULL DEFAULT '{}',
+  offered_tools text[] NOT NULL DEFAULT '{}',
+  error text,
+  requested_by_user_id uuid,
+  requested_by_label text,
+  applied_at timestamptz,
+  discarded_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  target text NOT NULL DEFAULT 'starter'
+    CHECK (target IN ('starter', 'factory')),
+  factory_id uuid,
+  auto_apply boolean NOT NULL DEFAULT false,
+  CHECK (run_id IS NOT NULL OR error IS NOT NULL),
+  CHECK (applied_at IS NULL OR discarded_at IS NULL),
+  CONSTRAINT starter_changes_target
+    CHECK (num_nonnulls(starter_id, factory_id) = 1
+       AND (target = 'starter') = (starter_id IS NOT NULL)
+       AND (target = 'factory') = (factory_id IS NOT NULL)
+       AND (NOT auto_apply OR target = 'factory')),
+  FOREIGN KEY (tenant_id, starter_id) REFERENCES factory_starters(tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, run_id) REFERENCES runs(tenant_id, id),
+  CONSTRAINT starter_changes_factory
+    FOREIGN KEY (tenant_id, factory_id) REFERENCES factories(tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX starter_changes_starter ON starter_changes(starter_id, created_at);
 CREATE INDEX starter_changes_factory ON starter_changes(factory_id, created_at)
   WHERE factory_id IS NOT NULL;
+ALTER TABLE starter_changes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON starter_changes
+  USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+GRANT SELECT, INSERT, UPDATE ON starter_changes TO werker_app;
+
+-- Wake the pages that follow starters when one or a change to one is
+-- written.
+CREATE FUNCTION notify_starters_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_notify('starters_changed', COALESCE(NEW.tenant_id, OLD.tenant_id)::text);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER starter_change_changed AFTER INSERT OR UPDATE ON starter_changes
+  FOR EACH ROW EXECUTE FUNCTION notify_starters_changed();
+CREATE TRIGGER factory_starter_changed AFTER INSERT OR UPDATE OR DELETE ON factory_starters
+  FOR EACH ROW EXECUTE FUNCTION notify_starters_changed();
 
 -- A turn queued while a new factory's team is being fitted to its
 -- brief would run on the starting team. Dispatch and queueing the
@@ -2376,37 +2295,6 @@ END;
 $$;
 CREATE TRIGGER factory_turns_wait_for_team_fit BEFORE INSERT ON factory_turns
   FOR EACH ROW EXECUTE FUNCTION refuse_turn_during_team_fit();
-
--- A member removed from a factory (`removed_at`) keeps its row, so its
--- messages and turns still name it; it is in no team and takes no new
--- turn. Only a member (not a lead) is removed.
-ALTER TABLE factory_members ADD COLUMN removed_at timestamptz;
-ALTER TABLE factory_members DROP CONSTRAINT factory_members_lead_has_no_team;
-ALTER TABLE factory_members ADD CONSTRAINT factory_members_lead_has_no_team
-  CHECK (CASE WHEN removed_at IS NULL THEN (role = 'lead') = (team_id IS NULL)
-              ELSE role = 'member' AND team_id IS NULL END);
--- Deleting a factory (packages/db/src/factory-delete.ts) removes its
--- rooms, messages, turns and asks through ON DELETE CASCADE, in an
--- order Postgres picks. The links between those rows (and to the
--- members) are checked at commit there, when all of them are gone, so
--- the order does not matter; everywhere else they are checked at once,
--- as before.
-ALTER TABLE factory_members ALTER CONSTRAINT factory_members_team DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_thread_participants ALTER CONSTRAINT factory_thread_participants_tenant_id_factory_id_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_messages ALTER CONSTRAINT factory_messages_tenant_id_factory_id_author_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_continues_run_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_parent_run_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_message_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_turns ALTER CONSTRAINT factory_turns_tenant_id_factory_id_agent_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
-ALTER TABLE factory_asks ALTER CONSTRAINT factory_asks_message_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
--- End of a factory's team changed by asking.
-
--- Role presets become the tenant's default saved team: what a new
--- factory starts with when no saved team is picked, and what a member
--- added on the board starts as. It is an ordinary saved team, marked
--- `is_default`; every tenant has exactly one, made with the tenant.
-ALTER TABLE factory_starters ADD COLUMN is_default boolean NOT NULL DEFAULT false;
-CREATE UNIQUE INDEX factory_starters_default ON factory_starters (tenant_id) WHERE is_default;
 
 -- The built-in lead and specialist a tenant's default team starts as.
 CREATE FUNCTION default_starter_member(member_role text) RETURNS jsonb
@@ -2443,63 +2331,6 @@ $$;
 
 CREATE TRIGGER organization_default_starter AFTER INSERT ON auth.organization
 	FOR EACH ROW EXECUTE FUNCTION create_default_starter();
-
--- Tenants made before this get theirs from their presets, where they
--- edited them, and the built-ins otherwise.
-INSERT INTO factory_starters (tenant_id, name, description, members, is_default)
-SELECT o.id, 'New members',
-       'Who a new factory starts with, and what a member added to a team starts as.',
-       jsonb_build_array(
-         coalesce((SELECT jsonb_build_object('role', 'lead', 'name', p.name,
-                     'instructions', p.instructions, 'responsibilities', p.responsibilities,
-                     'model_id', p.model_id, 'allowed_tools', to_jsonb(p.allowed_tools))
-                   FROM factory_presets p WHERE p.tenant_id = o.id AND p.role = 'lead'),
-                  default_starter_member('lead')),
-         coalesce((SELECT jsonb_build_object('role', 'member', 'name', p.name,
-                     'instructions', p.instructions, 'responsibilities', p.responsibilities,
-                     'model_id', p.model_id, 'allowed_tools', to_jsonb(p.allowed_tools))
-                   FROM factory_presets p WHERE p.tenant_id = o.id AND p.role = 'member'),
-                  default_starter_member('member'))),
-       true
-FROM auth.organization o
-WHERE NOT EXISTS (SELECT 1 FROM factory_starters s WHERE s.tenant_id = o.id AND s.is_default);
-
--- The presets' own changes by asking and versions go: the default team
--- is changed and versioned as a saved team, from version 1.
-DELETE FROM starter_changes WHERE target = 'presets';
-ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target;
-ALTER TABLE starter_changes DROP CONSTRAINT starter_changes_target_check;
-DROP INDEX starter_changes_presets;
-ALTER TABLE starter_changes DROP COLUMN base;
-ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target_check
-  CHECK (target IN ('starter', 'factory'));
-ALTER TABLE starter_changes ADD CONSTRAINT starter_changes_target
-  CHECK (num_nonnulls(starter_id, factory_id) = 1
-     AND (target = 'starter') = (starter_id IS NOT NULL)
-     AND (target = 'factory') = (factory_id IS NOT NULL)
-     AND (NOT auto_apply OR target = 'factory'));
-
-DELETE FROM definition_versions WHERE entity_type = 'factory_preset';
-ALTER TABLE definition_versions DROP CONSTRAINT definition_versions_entity_type_check;
-ALTER TABLE definition_versions ADD CONSTRAINT definition_versions_entity_type_check
-  CHECK (entity_type IN ('agent', 'workflow', 'factory', 'factory_starter'));
-
-DROP TABLE factory_presets;
--- End of role presets as the default saved team.
-
--- A workflow step run once per item (docs/agents-workflows-factories.md
--- "Once per item"). `for_each` is how many of its jobs may run at once;
--- null for an ordinary step. The step before it lists the items, and the
--- run queues one child run per item it has not seen before.
-ALTER TABLE workflow_steps
-	ADD COLUMN for_each integer CHECK (for_each BETWEEN 1 AND 10);
-
--- A step's decide question (docs/decision-models.md, phase 5): asked of
--- classify@1 about the step's result once it is done, and what to do
--- for yes and for no (`StepDecide`, checked by workflow_step_problems).
--- Null for none.
-ALTER TABLE workflow_steps
-	ADD COLUMN decide jsonb CHECK (decide IS NULL OR jsonb_typeof(decide) = 'object');
 
 -- The jobs one run queued for its for_each step.
 CREATE TABLE run_batches (
@@ -2540,61 +2371,24 @@ CREATE POLICY tenant_isolation ON item_runs
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT ON run_batches, item_runs TO werker_app;
 
--- As before, and a batch's job waits while as many of its batch as its
--- concurrency are running.
-CREATE OR REPLACE FUNCTION claim_next_run(lease interval)
-RETURNS TABLE (run_id uuid, run_tenant_id uuid, run_attempts integer)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-	PERFORM pg_advisory_xact_lock(hashtext('werker.claim_next_run'));
-	RETURN QUERY
-	UPDATE runs r
-	SET status = 'running',
-	    started_at = coalesce(r.started_at, now()),
-	    attempts = r.attempts + 1,
-	    lease_until = now() + lease
-	WHERE r.id = (
-		SELECT q.id FROM runs q
-		LEFT JOIN tenant_limits l ON l.tenant_id = q.tenant_id
-		CROSS JOIN instance_settings i
-		WHERE (q.status = 'queued'
-		       OR (q.status = 'running' AND q.lease_until < now()))
-		  -- No more sandboxes than the host is set to hold.
-		  AND (
-			i.sandbox_host IS NULL OR i.sandbox_max_running IS NULL
-			OR (
-				SELECT count(*) FROM runs a
-				WHERE (a.status = 'running' AND a.lease_until >= now())
-				   OR (a.status = 'needs_input' AND NOT i.sandbox_stop_waiting)
-			) < i.sandbox_max_running
-		  )
-		  AND (
-			coalesce(l.max_running_runs, i.default_tenant_run_limit) IS NULL
-			OR (
-				SELECT count(*) FROM runs a
-				WHERE a.tenant_id = q.tenant_id
-				  AND a.status = 'running'
-				  AND a.lease_until >= now()
-			) < coalesce(l.max_running_runs, i.default_tenant_run_limit)
-		  )
-		  -- No more of one batch's jobs at once than its concurrency.
-		  AND NOT EXISTS (
-			SELECT 1 FROM item_runs it
-			JOIN run_batches b ON b.id = it.batch_id
-			WHERE it.run_id = q.id
-			  AND (
-				SELECT count(*) FROM item_runs s
-				JOIN runs a ON a.id = s.run_id
-				WHERE s.batch_id = it.batch_id
-				  AND a.status = 'running'
-				  AND a.lease_until >= now()
-			  ) >= b.concurrency
-		  )
-		ORDER BY q.queued_at
-		FOR UPDATE OF q SKIP LOCKED
-		LIMIT 1
-	)
-	RETURNING r.id, r.tenant_id, r.attempts;
-END
-$$;
--- End of once per item.
+-- Indexes for foreign keys whose parent rows are deleted (see the rules
+-- at the top): the delete looks the children up by these columns.
+CREATE INDEX connections_secret_idx ON connections (secret_id);
+CREATE INDEX factories_starter_idx ON factories (starter_id)
+	WHERE starter_id IS NOT NULL;
+CREATE INDEX factory_members_agent_idx ON factory_members (agent_id);
+CREATE INDEX factory_threads_team_idx ON factory_threads (team_id)
+	WHERE team_id IS NOT NULL;
+CREATE INDEX factory_thread_participants_agent_idx
+	ON factory_thread_participants (agent_id);
+CREATE INDEX factory_messages_author_idx ON factory_messages (author_agent_id)
+	WHERE author_agent_id IS NOT NULL;
+CREATE INDEX factory_turns_message_idx ON factory_turns (message_id);
+CREATE INDEX factory_turns_agent_idx ON factory_turns (agent_id);
+CREATE INDEX factory_turns_continues_idx ON factory_turns (continues_run_id)
+	WHERE continues_run_id IS NOT NULL;
+CREATE INDEX factory_asks_message_idx ON factory_asks (message_id)
+	WHERE message_id IS NOT NULL;
+CREATE INDEX item_runs_workflow_idx ON item_runs (workflow_id);
+CREATE INDEX run_scores_definition_idx ON run_scores (definition_id);
+CREATE INDEX step_files_project_idx ON step_files (project_id);

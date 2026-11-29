@@ -112,9 +112,17 @@ Local development uses Postgres from `compose.yaml` (`pnpm db:up`,
 port 54329). The worker reads model keys from the root `.env` through
 `nopeek`.
 
-The schema stays squashed in `packages/db/sql/001_schema.sql` while
-the design is changing; incremental migrations are not maintained yet.
-`pnpm db:migrate` applies the file once, so an edited `001` does not
+The schema is the migrations in `packages/db/sql/`, applied in name
+order by `pnpm db:migrate` and recorded in `schema_migrations`.
+`001_schema.sql` is the baseline; until the first deployment it is
+edited in place, each change folded into the statement it changes.
+After that, every change is a new numbered file and `001` is frozen.
+`packages/db/schema.sql` is the schema those files produce, generated
+by `pnpm db:schema` (CI fails when it is out of date) and never edited
+by hand. The rules for foreign keys and their indexes are at the top
+of `001_schema.sql`.
+
+`pnpm db:migrate` applies a file once, so an edited `001` does not
 reach an existing database: `pnpm db:reset` drops the local database
 (only on this machine) and rebuilds it: migrations, sandbox network
 through the gateway to `registry.npmjs.org`, and the dev seed. The

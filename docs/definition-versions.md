@@ -122,9 +122,8 @@ so the web app, the generator and any later caller are covered:
 
 - `packages/rules/src/version-diff.test.ts`: line changes, fields per
   kind, steps added, removed, moved and renamed, members by name.
-- `packages/db/src/versions/versions.postgres.test.ts` (against a
-  disposable Postgres, `WERKER_CONNECTIONS_PG_TEST=1`, port from
-  `WERKER_PG_TEST_PORT`): version numbers and authors, no version for
+- `packages/db/src/versions/versions.postgres.test.ts`
+  (`pnpm test:postgres`): version numbers and authors, no version for
   an unchanged or rolled-back write, tenant isolation, the app role
   cannot update or delete, the baseline version, factory and member
   versions together, restore of an agent and a factory, the refusal

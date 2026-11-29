@@ -37,9 +37,6 @@ type ThingEntry = Entry & {
 	readonly tables: Readonly<Record<string, TableColumns>>;
 };
 
-const not_designed =
-	'Creating a factory from a description is not designed (docs/ui.md).';
-
 /** Every kind of record that can be created, with the tables it owns. */
 export const things = {
 	agent: {
@@ -226,9 +223,10 @@ export const things = {
 	},
 	factory: {
 		status: 'built',
-		reason: not_designed,
+		reason:
+			'Made from /new by define_factory beside a plan, not as a step of one.',
 		summary: 'A saved team: a lead and members that work in rooms.',
-		created_by: ['user'],
+		created_by: ['user', 'generator'],
 		tables: {
 			factories: [
 				'id',
@@ -247,10 +245,11 @@ export const things = {
 	},
 	factory_member: {
 		status: 'built',
-		reason: not_designed,
+		reason:
+			'Written with its factory: from a starter, or by the run that fits the team to its brief.',
 		summary:
 			'An agent in a factory, with a role, a model and allowed tools.',
-		created_by: ['user'],
+		created_by: ['user', 'agent'],
 		tables: {
 			factory_members: [
 				'id',
@@ -269,7 +268,8 @@ export const things = {
 	},
 	factory_team: {
 		status: 'built',
-		reason: not_designed,
+		reason:
+			'Written with its factory, or changed by asking; plans do not make one.',
 		summary:
 			'A team inside a factory: a name, one line of purpose, a lead and its members.',
 		created_by: ['user', 'agent'],
@@ -339,7 +339,8 @@ export const things = {
 	},
 	factory_starter: {
 		status: 'built',
-		reason: not_designed,
+		reason:
+			'A person saves a team as a starter; plans do not make one.',
 		summary:
 			'A saved team (members and room settings) new factories start from.',
 		created_by: ['user'],
@@ -362,7 +363,8 @@ export const things = {
 	},
 	room: {
 		status: 'built',
-		reason: not_designed,
+		reason:
+			'Opened in a factory by a person or a member, not by a plan.',
 		summary: 'A conversation in a factory, with its participants.',
 		created_by: ['user', 'agent'],
 		tables: {
@@ -385,7 +387,8 @@ export const things = {
 	},
 	factory_message: {
 		status: 'built',
-		reason: not_designed,
+		reason:
+			'Written in a room by a person or a member, not by a plan.',
 		summary:
 			'A message in a room, and a member’s ask of other members.',
 		created_by: ['user', 'agent', 'system'],
@@ -614,7 +617,6 @@ export const record_tables = {
 			'discarded_at',
 			'created_at',
 			'target',
-			'base',
 			'factory_id',
 			'auto_apply',
 		],

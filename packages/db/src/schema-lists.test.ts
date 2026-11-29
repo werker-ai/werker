@@ -46,24 +46,36 @@ test("the schema's run status lists are domain's groups", () => {
 			: [];
 	});
 
-	expect(lists.length).toBeGreaterThan(5);
+	// The full list is the `run_status` type (below); these are the
+	// subsets functions and indexes test for.
+	expect(lists.length).toBeGreaterThan(3);
 
 	for (const list of lists) expect(groups).toContain(sorted(list));
 });
 
-test("the schema's sandbox provider checks list domain's providers", () => {
-	const lists = [
-		...schema.matchAll(/(?:sandbox_)?adapter IN \(([^)]*)\)/g),
-	].map((match) =>
-		[...(match[1] ?? '').matchAll(/'([a-z-]+)'/g)].map(
-			(word) => word[1] ?? '',
-		),
+/** The values a `CREATE DOMAIN <name>` allows, in the schema. */
+function domain_values(name: string) {
+	const check = new RegExp(
+		`CREATE DOMAIN ${name} AS text\\s+CHECK \\(VALUE IN \\(([^)]*)\\)`,
+	).exec(schema)?.[1];
+
+	return [...(check ?? '').matchAll(/'([a-z_-]+)'/g)].map(
+		(word) => word[1] ?? '',
 	);
+}
 
-	expect(lists).toHaveLength(2);
+test("the schema's run status type lists domain's run statuses", () => {
+	expect(sorted(domain_values('run_status'))).toBe(
+		sorted(run_statuses),
+	);
+});
 
-	for (const list of lists)
-		expect(sorted(list)).toBe(sorted(sandbox_adapter_names));
+test("the schema's sandbox adapter type lists domain's providers", () => {
+	expect(sorted(domain_values('sandbox_adapter'))).toBe(
+		sorted(sandbox_adapter_names),
+	);
+	// Every column of providers uses the one type.
+	expect(schema).not.toMatch(/adapter IN \(/);
 });
 
 test("the schema's run outcome check lists domain's labels", () => {

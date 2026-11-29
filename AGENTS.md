@@ -38,6 +38,12 @@ already works.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.
+- Schema changes: until the first deployment, edit
+  `packages/db/sql/001_schema.sql` in place, changing the
+  `CREATE TABLE` (or function, index) itself; never append `ALTER`,
+  `DROP` or data fix-up blocks. Follow the foreign-key rules at the
+  top of that file. Then run `pnpm db:schema` and commit the
+  regenerated `packages/db/schema.sql`, which is never edited by hand.
 - Follow the existing Svelte 5 and TypeScript patterns.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
@@ -83,13 +89,16 @@ already works.
   tests.
 - `pnpm test:boundaries`: checker regression tests.
 - `pnpm test:packages`: package tests.
-- Postgres tests (`*.postgres.test.ts`) run on throwaway containers,
-  never the development database. See
+- `pnpm test:postgres`: the `*.postgres.test.ts` files, on a throwaway
+  Postgres container, never the development database. See
   `.agents/skills/postgres-tests/SKILL.md`.
+- `pnpm db:schema`: regenerates `packages/db/schema.sql` from the
+  migrations; `--check` fails when it is out of date.
 - A cheap real-model check in the running app: see
   `.agents/skills/model-tryout/SKILL.md`.
 
-CI runs `pnpm check`, `pnpm test`, `pnpm build`, `pnpm docs:index` and
+CI runs `pnpm check`, `pnpm test`, `pnpm test:postgres`,
+`pnpm db:schema --check`, `pnpm build`, `pnpm docs:index` and
 `pnpm docs:lint` as separate steps.
 
 Browser tests use `*.svelte.test.ts`; Node tests use `*.test.ts`.

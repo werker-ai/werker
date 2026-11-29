@@ -201,10 +201,8 @@ Built 2026-11-27 at spike quality. A factory has one factory lead
 (`factory_teams`: name, one line of purpose, position).
 
 - **One team:** the factory lead leads it and it has no lead of its
-  own. Such a factory looks and behaves as before teams: one strip,
-  every member in every room, `@lead` and `@all` as before. Every
-  factory and starter saved before teams became one team called "Team"
-  (migration at the end of `packages/db/sql/001_schema.sql`).
+  own. It has one strip, every member is in every room, and `@lead`
+  and `@all` reach the lead and everyone.
 - **Two or more:** each team has exactly one team lead
   (`role = 'team_lead'`) and at most 4 members besides it.
 - **Limits** are rules in `packages/rules/src/teams/limits.ts`
@@ -442,13 +440,10 @@ them.
   factory's Teams page; light, dark and 400px. SvelteKit To-Do Factory
   (one team) looked as before, with a Teams link added.
 - `packages/db/src/factory-rooms.postgres.test.ts`: the whole flow
-  against a real database. It only runs with
-  `WERKER_FACTORY_PG_TEST=1` and a disposable database on port 55439.
+  against a real database (`pnpm test:postgres`).
 - `packages/db/src/factory-starters.postgres.test.ts`: a starter saved
   from a factory, updated, used for a new factory with its room
-  settings, and deleted, per tenant. It only runs with
-  `WERKER_CONNECTIONS_PG_TEST=1` and a disposable database on
-  `WERKER_PG_TEST_PORT`.
+  settings, and deleted, per tenant (`pnpm test:postgres`).
 - `packages/db/src/teams/change.postgres.test.ts`: a proposal applied
   to a factory (and refused when stale), removing a member (and its
   refusals), deleting a factory with its runs and totals left. Same

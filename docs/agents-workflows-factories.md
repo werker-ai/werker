@@ -245,19 +245,19 @@ only one so far is `::file[report.csv]`, the same as a ` ```file `
 block. The step prompt (`finishing` in
 `packages/runtime/src/workflow/step-brief.ts`) tells agents to show a
 kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
-they wrote ([generation check](generation-check.md)). A line still being
-written (`live` on `markdown.svelte`) is parsed as it streams
+they wrote ([generation check](generation-check.md)). A line still
+being written (`live` on `markdown.svelte`) is parsed as it streams
 (`apps/web/src/lib/markdown-stream.ts`, with `@mdsvex/parse` 1.1.0's
 `PFMParser` and `TreeBuilder`): each update feeds only the added text,
 and the line being written shows as it arrives. Text that does not
 extend the last is parsed again from the start; finished text is
 parsed whole, which gives the same nodes. So far only the generator's
 progress lines on `/new` and in a team's ask box stream; results and
-factory messages arrive whole. Links only
-open web and mail addresses, and images are shown as links, so model
-output cannot load URLs by itself. Files are served from
-`/runs/<id>/files/<file_id>` as untrusted: HTML as plain text, no type
-sniffing, and a sandboxing content security policy.
+factory messages arrive whole. Links only open web and mail addresses,
+and images are shown as links, so model output cannot load URLs by
+itself. Files are served from `/runs/<id>/files/<file_id>` as
+untrusted: HTML as plain text, no type sniffing, and a sandboxing
+content security policy.
 
 ## Harness
 
@@ -462,9 +462,9 @@ new member start as:
 
 The default is created with the tenant: a trigger on
 `auth.organization` calls `create_default_starter()`
-(`packages/db/sql/001_schema.sql`, end), so sign-up, admin, eval and
-test fixtures and the RLS check all get one the same way. It is named
-"New members" and holds a built-in "Factory lead" with no tools and an
+(`packages/db/sql/001_schema.sql`), so sign-up, admin, eval and test
+fixtures and the RLS check all get one the same way. It is named "New
+members" and holds a built-in "Factory lead" with no tools and an
 "Unassigned specialist" with `shell` and `classify`, both with no
 model, so the run's model or the tenant's first is used. There is no
 fallback at read time: `get_default_starter`
@@ -664,7 +664,7 @@ How it works:
   `factories.updated_at` when it was asked. Triggers move
   `factories.updated_at` on any write to the factory, its members,
   their agents' name or instructions, or its teams
-  (`packages/db/sql/001_schema.sql`, end).
+  (`packages/db/sql/001_schema.sql`).
 - **Ask:** `ask_change` (`packages/core/src/starters/changes.ts`), the
   same for a starter and a factory, queues a run on the planning
   model, else the lead's, with the models and tools the tenant offers
