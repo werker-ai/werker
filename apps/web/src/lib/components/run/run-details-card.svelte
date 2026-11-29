@@ -61,7 +61,7 @@
 				/>
 			</dd>
 			{#if finished}
-				<RunUsage run_id={run.id} />
+				<RunUsage run_id={run.id} finished_at={current.finished_at} />
 			{/if}
 			<RunInterventions run_id={run.id} />
 			<dt class="text-muted-foreground">{runs_copy.id}</dt>

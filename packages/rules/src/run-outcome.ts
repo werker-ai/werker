@@ -65,6 +65,13 @@ export function outcome_request(state: {
 const { yes, no } = settled_band;
 
 /**
+ * How long labelling a stopped run may take before it is left
+ * unlabelled. The label's classifier call is added to the run's usage
+ * within this time after the run stops.
+ */
+export const outcome_label_timeout_ms = 15_000;
+
+/**
  * The outcome from the classifier's two answers. A run that sent an
  * ask is delegated only when it clearly did not answer: sending an ask
  * alongside a full answer is still answered. Unsettled answers leave

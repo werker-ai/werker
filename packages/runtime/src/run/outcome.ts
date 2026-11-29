@@ -11,6 +11,7 @@ import type { RunOutcomeLabel } from '@werkerai/domain';
 import {
 	outcome_by_code,
 	outcome_from_answers,
+	outcome_label_timeout_ms,
 	outcome_request,
 	score_evidence,
 } from '@werkerai/rules';
@@ -24,7 +25,7 @@ import { within } from '../within.ts';
 import { log } from './events.ts';
 
 /** How long labelling one run may take before it is left unlabelled. */
-export const outcome_timeout_ms = 15_000;
+export const outcome_timeout_ms = outcome_label_timeout_ms;
 
 /** Longest text the classifier is sent. */
 const outcome_text = 4000;

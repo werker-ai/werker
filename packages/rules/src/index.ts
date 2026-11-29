@@ -249,6 +249,7 @@ export {
 export {
 	outcome_by_code,
 	outcome_from_answers,
+	outcome_label_timeout_ms,
 	outcome_request,
 	type OutcomeFacts,
 } from './run-outcome.ts';

@@ -2,13 +2,42 @@
 	import { usage_copy } from '#lib/messaging.js';
 	import { money, number_crunch } from '#lib/observability-format.js';
 	import { get_run_usage } from '#lib/runs.remote.js';
-	import { model_cost_unknown } from '@werkerai/rules';
+	import {
+		model_cost_unknown,
+		outcome_label_timeout_ms,
+	} from '@werkerai/rules';
+	import { onMount } from 'svelte';
 
 	// Rows for the run's details list. Mounted once the run has stopped,
-	// which is when the worker has recorded what it spent.
-	let { run_id }: { run_id: string } = $props();
+	// which is when the worker has recorded what its session spent.
+	let {
+		run_id,
+		finished_at,
+	}: { run_id: string; finished_at: string | null } = $props();
 
 	const usage = $derived(await get_run_usage(run_id));
+
+	// The outcome label's classifier call is added to the usage after
+	// the run stops, within the label's time limit. A run that stopped
+	// within that time is read once more after it.
+	onMount(() => {
+		if (!finished_at) return;
+
+		const wait =
+			Date.parse(finished_at) +
+			outcome_label_timeout_ms +
+			1000 -
+			Date.now();
+
+		if (!(wait > 0)) return;
+
+		const timer = setTimeout(
+			() => void get_run_usage(run_id).refresh(),
+			wait,
+		);
+
+		return () => clearTimeout(timer);
+	});
 
 	const input = $derived(
 		usage.reduce((sum, row) => sum + row.input_tokens, 0),
