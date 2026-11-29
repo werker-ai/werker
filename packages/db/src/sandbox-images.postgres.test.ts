@@ -1,13 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-	type Db,
-} from './client.ts';
+import { expect } from 'vitest';
+import type { Db } from './client.ts';
 import {
 	read_instance_settings,
 	update_instance_settings,
@@ -20,56 +12,22 @@ import {
 	remove_sandbox_image,
 	sandbox_image_probe_running,
 } from './sandbox-images.ts';
+import { pg_test, test_database } from './testing.ts';
 
-// Opt in against a disposable Postgres server, never the normal development DB.
-// Each case creates and drops its own database on this port.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT || '55440';
-
-const schema = readFileSync(
-	new URL('../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
-
-/** Runs `work` against a new database with the schema, then drops it. */
+/** Runs `work` against a new database, then drops it. */
 async function with_database(work: (db: Db) => Promise<void>) {
-	const name = `sandbox_images_${randomUUID().replaceAll('-', '')}`;
-
-	const server = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), 'postgres'),
-	});
-
-	await server.query(`CREATE DATABASE "${name}"`);
-
-	const owner = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), name),
-	});
-
-	const db = create_db(database_url(local_app_url(port), name));
+	const { db, drop } = await test_database();
 
 	try {
-		await owner.query(schema);
 		await work(db);
 	} finally {
-		await db.close();
-		await owner.end();
-		await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-		await server.end();
+		await drop();
 	}
 }
 
 const docker = 'docker-gvisor ssh://deploy@box';
 
-integration(
+pg_test(
 	'the default image is always listed, and cannot be removed',
 	() =>
 		with_database(async (db) => {
@@ -110,7 +68,7 @@ integration(
 	30_000,
 );
 
-integration(
+pg_test(
 	'an image is probed once where sandboxes run, and again when asked or when they run elsewhere',
 	() =>
 		with_database(async (db) => {

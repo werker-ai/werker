@@ -5,16 +5,10 @@ import type {
 	VersionedEntity,
 } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
-import { expect, test } from 'vitest';
+import { expect } from 'vitest';
 import { insert_agent, update_agent } from '../agents.ts';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-	type Db,
-} from '../client.ts';
+import type { Db } from '../client.ts';
 import {
 	insert_factory,
 	rename_factory,
@@ -23,6 +17,7 @@ import {
 } from '../factories.ts';
 import { save_generated_workflow } from '../generated-workflow.ts';
 import { update_factory_teams } from '../teams/edit.ts';
+import { pg_test, test_database } from '../testing.ts';
 import {
 	get_workflow,
 	insert_workflow,
@@ -34,25 +29,6 @@ import {
 	list_definition_versions,
 } from './reads.ts';
 import { restore_agent, restore_factory } from './restore.ts';
-
-// Opt in against a disposable Postgres server, never the normal development DB.
-// Each case creates and drops its own database on this dedicated port.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT || '55440';
-
-const schema = readFileSync(
-	new URL('../../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
 
 type Fixture = {
 	db: Db;
@@ -67,23 +43,9 @@ type Fixture = {
 async function with_database(
 	work: (fixture: Fixture) => Promise<void>,
 ) {
-	const name = `versions_${randomUUID().replaceAll('-', '')}`;
-
-	const server = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), 'postgres'),
-	});
-
-	await server.query(`CREATE DATABASE "${name}"`);
-
-	const owner = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), name),
-	});
-
-	const db = create_db(database_url(local_app_url(port), name));
+	const { owner, db, drop } = await test_database();
 
 	try {
-		await owner.query(schema);
-
 		const tenant = randomUUID();
 		const other = randomUUID();
 		await owner.query(
@@ -102,12 +64,7 @@ async function with_database(
 				).versions.toReversed(),
 		});
 	} finally {
-		await db.close();
-		await owner.end();
-		await server.query(
-			`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`,
-		);
-		await server.end();
+		await drop();
 	}
 }
 
@@ -119,7 +76,7 @@ const ada: ChangeAuthor = {
 	actor_label: 'ada@example.com',
 };
 
-integration(
+pg_test(
 	'agents and workflows get a version with each change, per tenant and append-only',
 	() =>
 		with_database(async ({ db, owner, tenant, other, versions }) => {
@@ -304,7 +261,7 @@ integration(
 		}),
 );
 
-integration(
+pg_test(
 	'a factory and its members are versioned together and restored, unless the team is working',
 	() =>
 		with_database(async ({ db, owner, tenant, versions }) => {
@@ -542,7 +499,7 @@ integration(
 		}),
 );
 
-integration(
+pg_test(
 	'what the generator saves is version 1, by the generator',
 	() =>
 		with_database(async ({ db, owner, tenant, versions }) => {
@@ -622,7 +579,7 @@ integration(
 		}),
 );
 
-integration(
+pg_test(
 	'renaming a factory records a version, only in its own tenant',
 	() =>
 		with_database(async ({ db, other, tenant, versions }) => {
@@ -669,7 +626,7 @@ integration(
 		}),
 );
 
-integration(
+pg_test(
 	'restoring a factory brings back its teams, roles and members',
 	() =>
 		with_database(async ({ db, owner, tenant, versions }) => {

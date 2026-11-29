@@ -1,14 +1,8 @@
 import type { FactoryTeamPlan } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-	type Db,
-} from '../client.ts';
+import { expect } from 'vitest';
+import type { Db } from '../client.ts';
 import {
 	get_factory,
 	insert_factory,
@@ -22,27 +16,9 @@ import {
 	queue_change,
 } from '../starters/changes.ts';
 import { save_starter_proposal } from '../starters/proposals.ts';
+import { pg_test, test_database } from '../testing.ts';
 import { apply_factory_change } from './change.ts';
 import { remove_factory_member } from './remove.ts';
-
-// Opt in against a disposable Postgres server, never the normal development DB.
-// Each case creates and drops its own database on this port.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT || '55440';
-
-const schema = readFileSync(
-	new URL('../../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
 
 type Place = {
 	owner: pg.Pool;
@@ -53,23 +29,9 @@ type Place = {
 
 /** A fresh database with one tenant and a connection, dropped afterwards. */
 async function with_database(run: (place: Place) => Promise<void>) {
-	const name = `factory_change_${randomUUID().replaceAll('-', '')}`;
-
-	const server = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), 'postgres'),
-	});
-
-	await server.query(`CREATE DATABASE "${name}"`);
-
-	const owner = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), name),
-	});
-
-	const db = create_db(database_url(local_app_url(port), name));
+	const { owner, db, drop } = await test_database();
 
 	try {
-		await owner.query(schema);
-
 		const tenant = randomUUID();
 
 		await owner.query(
@@ -87,10 +49,7 @@ async function with_database(run: (place: Place) => Promise<void>) {
 
 		await run({ owner, db, tenant, connection });
 	} finally {
-		await db.close();
-		await owner.end();
-		await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-		await server.end();
+		await drop();
 	}
 }
 
@@ -199,9 +158,9 @@ async function ask_across_rooms(
 	).rows[0]!.wave_id;
 
 	await owner.query(
-		`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, targets, message_id, followup_run_id)
-		 VALUES ($1, $2, 1, 'Text', '[]', $3, $4)`,
-		[run_id, tenant, asked, followup],
+		`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, targets, message_id)
+		 VALUES ($1, $2, 1, 'Text', '[]', $3)`,
+		[run_id, tenant, asked],
 	);
 	await owner.query(
 		`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, parent_run_id, wave_id)
@@ -225,6 +184,11 @@ async function ask_across_rooms(
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		[followup, tenant, factory_id, thread, lead, reply, run_id, wave],
 	);
+	// As in join_asker: the follow-up turn exists before the ask names it.
+	await owner.query(
+		'UPDATE factory_asks SET followup_run_id = $2 WHERE run_id = $1',
+		[run_id, followup],
+	);
 }
 
 const agent_of = (
@@ -232,7 +196,7 @@ const agent_of = (
 	name: string,
 ) => factory!.members.find((item) => item.name === name)!.agent_id;
 
-integration(
+pg_test(
 	'a proposal is applied to the factory’s rows, once, and refused once the factory changed',
 	() =>
 		with_database(async (place) => {
@@ -375,7 +339,7 @@ integration(
 		}),
 );
 
-integration(
+pg_test(
 	'a member is removed only when it does not lead, its team is idle and stands without it',
 	() =>
 		with_database(async (place) => {
@@ -479,7 +443,7 @@ integration(
 		}),
 );
 
-integration(
+pg_test(
 	'a deleted factory takes its team and rooms; its runs, totals, project and versions stay',
 	() =>
 		with_database(async (place) => {

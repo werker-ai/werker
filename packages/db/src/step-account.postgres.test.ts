@@ -1,38 +1,13 @@
 import { first_page } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-} from './client.ts';
+import { expect } from 'vitest';
 import { get_run, list_runs, list_runs_page } from './run-reads.ts';
 import {
 	list_step_results,
 	load_step_report,
 	save_step_report,
 } from './run-results.ts';
-
-// Opt in against a disposable Postgres server, never the normal
-// development DB. The case creates and drops its own database.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT ?? '55440';
-
-const schema = readFileSync(
-	new URL('../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
+import { pg_test, test_database } from './testing.ts';
 
 const report = {
 	resume: 0,
@@ -43,29 +18,12 @@ const report = {
 	files: [],
 };
 
-integration(
+pg_test(
 	'a step’s account is kept with its report, and a run counts its workarounds',
 	async () => {
-		const name = `account_${randomUUID().replaceAll('-', '')}`;
-
-		const server = new pg.Pool({
-			connectionString: database_url(
-				local_owner_url(port),
-				'postgres',
-			),
-		});
-
-		await server.query(`CREATE DATABASE "${name}"`);
-
-		const owner = new pg.Pool({
-			connectionString: database_url(local_owner_url(port), name),
-		});
-
-		const db = create_db(database_url(local_app_url(port), name));
+		const { owner, db, drop } = await test_database();
 
 		try {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
@@ -182,10 +140,7 @@ integration(
 				by_id((await list_runs_page(db, tenant, first_page)).rows),
 			).toEqual({ [worked_around]: 2, [clean]: 0 });
 		} finally {
-			await db.close();
-			await owner.end();
-			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-			await server.end();
+			await drop();
 		}
 	},
 	60_000,

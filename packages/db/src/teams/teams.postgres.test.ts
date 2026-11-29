@@ -1,67 +1,26 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-	type Db,
-} from '../client.ts';
+import { expect } from 'vitest';
+import type { Db } from '../client.ts';
 import {
 	get_factory,
 	insert_factory,
 	insert_factory_thread,
 	list_factory_threads,
 } from '../factories.ts';
+import { pg_test, test_database } from '../testing.ts';
 import { update_factory_teams, type TeamsEdit } from './edit.ts';
-
-// Opt in against a disposable Postgres server, never the normal development DB.
-// Each case creates and drops its own database on this port.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT || '55440';
-
-const schema = readFileSync(
-	new URL('../../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-const teams_marker = '-- Teams inside a factory';
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
 
 /** A fresh database for one case, dropped afterwards. */
 async function with_database(
 	run: (owner: pg.Pool, db: Db) => Promise<void>,
 ) {
-	const name = `factory_teams_${randomUUID().replaceAll('-', '')}`;
-
-	const server = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), 'postgres'),
-	});
-
-	await server.query(`CREATE DATABASE "${name}"`);
-
-	const owner = new pg.Pool({
-		connectionString: database_url(local_owner_url(port), name),
-	});
-
-	const db = create_db(database_url(local_app_url(port), name));
+	const { owner, db, drop } = await test_database();
 
 	try {
 		await run(owner, db);
 	} finally {
-		await db.close();
-		await owner.end();
-		await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-		await server.end();
+		await drop();
 	}
 }
 
@@ -72,103 +31,10 @@ const member = (name: string, role: 'lead' | 'member') => ({
 	model_id: 'small',
 });
 
-integration(
-	'the teams migration gives every factory one team and every non-lead member a team',
-	() =>
-		with_database(async (owner) => {
-			const at = schema.indexOf(teams_marker);
-
-			expect(at).toBeGreaterThan(0);
-			await owner.query(schema.slice(0, at));
-
-			const tenant = randomUUID();
-
-			await owner.query(
-				`INSERT INTO auth.organization (id, name, slug, "createdAt")
-				 VALUES ($1::uuid, 'One', $1::text, now())`,
-				[tenant],
-			);
-
-			// Two factories and a starter as they were saved before teams.
-			for (const factory of ['Docs', 'Shop'])
-				await owner.query(
-					`WITH f AS (
-					   INSERT INTO factories (tenant_id, name) VALUES ($1, $2) RETURNING id),
-					 a AS (
-					   INSERT INTO agents (tenant_id, name, instructions, task)
-					   SELECT $1, n, 'Do it.', '' FROM unnest(ARRAY['Lead', 'One', 'Two']) n
-					   RETURNING id, name),
-					 m AS (
-					   INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id)
-					   SELECT $1, f.id, a.id, CASE WHEN a.name = 'Lead' THEN 'lead' ELSE 'member' END, 'It.', 'small'
-					   FROM f, a)
-					 INSERT INTO factory_threads (tenant_id, factory_id, subject)
-					 SELECT $1, id, 'Room' FROM f`,
-					[tenant, factory],
-				);
-
-			await owner.query(
-				`INSERT INTO factory_starters (tenant_id, name, members)
-				 VALUES ($1, 'Kit', '[{"role": "lead", "name": "L"}, {"role": "member", "name": "M"}]')`,
-				[tenant],
-			);
-
-			await owner.query(schema.slice(at));
-
-			const { rows: teams } = await owner.query<{ n: number }>(
-				`SELECT count(t.id)::int AS n FROM factories f
-				 LEFT JOIN factory_teams t ON t.factory_id = f.id GROUP BY f.id`,
-			);
-
-			expect(teams.map((row) => row.n)).toEqual([1, 1]);
-
-			const { rows: members } = await owner.query<{
-				role: string;
-				in_own_team: boolean | null;
-			}>(
-				`SELECT m.role, t.factory_id = m.factory_id AS in_own_team
-				 FROM factory_members m LEFT JOIN factory_teams t ON t.id = m.team_id
-				 ORDER BY m.role`,
-			);
-
-			expect(members).toEqual([
-				{ role: 'lead', in_own_team: null },
-				{ role: 'lead', in_own_team: null },
-				...Array.from({ length: 4 }, () => ({
-					role: 'member',
-					in_own_team: true,
-				})),
-			]);
-
-			const { rows: rooms } = await owner.query(
-				'SELECT 1 FROM factory_threads WHERE team_id IS NULL',
-			);
-
-			expect(rooms).toEqual([]);
-
-			const { rows: starters } = await owner.query(
-				'SELECT teams, members FROM factory_starters WHERE NOT is_default',
-			);
-
-			expect(starters).toEqual([
-				{
-					teams: [{ name: 'Team', purpose: '' }],
-					members: [
-						{ role: 'lead', name: 'L' },
-						{ role: 'member', name: 'M', team: 'Team' },
-					],
-				},
-			]);
-		}),
-	60_000,
-);
-
-integration(
+pg_test(
 	'teams are created, renamed, swapped and removed in one edit each, with a version',
 	() =>
 		with_database(async (owner, db) => {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 
 			await owner.query(

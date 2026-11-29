@@ -1,47 +1,47 @@
 ---
 name: postgres-tests
 # prettier-ignore
-description: Use when testing a change to packages/db or a Postgres test, by running the *.postgres.test.ts files on throwaway Postgres containers.
+description: Use when testing a change to packages/db or writing or running a *.postgres.test.ts file, with `pnpm test:postgres`.
 ---
 
 # Postgres tests
 
-The `*.postgres.test.ts` files in `packages/db/src` skip unless a flag
-is set, and each needs its own disposable server. Never point them at
-the development database (`werkerai-postgres-1` on port 54329).
-
-## Most files: port 55440
-
-Each case creates and drops its own database there, after loading
-`packages/db/sql/001_schema.sql` itself.
-
 ```sh
-docker run -d --rm --name werker-pg-test -e POSTGRES_DB=werker \
-  -e POSTGRES_USER=werker -e POSTGRES_PASSWORD=werker \
-  -p 127.0.0.1:55440:5432 postgres:17
-until docker exec werker-pg-test pg_isready -U werker -d werker; do sleep 1; done
-cd packages/db
-WERKER_CONNECTIONS_PG_TEST=1 WERKER_PG_TEST_PORT=55440 \
-  npx vitest run --no-file-parallelism src/*.postgres.test.ts src/versions/*.postgres.test.ts
-docker stop werker-pg-test
+pnpm test:postgres                          # every *.postgres.test.ts
+pnpm test:postgres packages/db/src/usage    # only files matching the argument
 ```
 
-`--no-file-parallelism` is needed: run together, the files clash
-creating their databases on the one server and most fail.
+- One command from the repo root. It starts its own throwaway Postgres
+  container, migrates a template database, runs the tests one file at
+  a time and removes the container. Never use the development database
+  (`werkerai-postgres-1`, port 54329).
+- Without `WERKER_PG_TEST_URL` (set by that command) the tests skip,
+  so a plain `vp test` run does not touch Postgres.
 
-## factory-rooms: port 55439, migrated
+## Writing a test
 
-`factory-rooms.postgres.test.ts` uses a fixed database that must be
-migrated first, and its own flag.
+Use the helpers in `packages/db/src/testing.ts`:
 
-```sh
-docker run -d --rm --name werker-pg-rooms -e POSTGRES_DB=werker \
-  -e POSTGRES_USER=werker -e POSTGRES_PASSWORD=werker \
-  -p 127.0.0.1:55439:5432 postgres:17
-until docker exec werker-pg-rooms pg_isready -U werker -d werker; do sleep 1; done
-POSTGRES_PORT=55439 pnpm --filter @werkerai/db migrate
-cd packages/db && WERKER_FACTORY_PG_TEST=1 npx vitest run src/factory-rooms.postgres.test.ts
-docker stop werker-pg-rooms
+```ts
+import { pg_test, test_database } from './testing.ts';
+
+pg_test(
+	'what it shows',
+	async () => {
+		const { owner, db, drop } = await test_database();
+
+		try {
+			// owner: table owner, no row-level security. db: the app role.
+		} finally {
+			await drop();
+		}
+	},
+	30_000,
+);
 ```
 
-Stop the containers afterwards (`--rm` removes them).
+- `pg_test` is `test`, or `test.skip` when no test server is set.
+- `test_database()` copies a fresh, migrated database for the test.
+  `owner_url` and `app_url` are returned if a URL is needed.
+- A test creates its own tenants and rows and must not depend on
+  another file's data.

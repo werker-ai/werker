@@ -1,14 +1,7 @@
 import type { RunSpan } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import pg from 'pg';
-import { expect, test } from 'vitest';
+import { expect } from 'vitest';
 import { insert_audit_event } from './audit.ts';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-} from './client.ts';
 import {
 	read_daily_stats,
 	read_failures,
@@ -22,6 +15,7 @@ import {
 	read_run_meters,
 	write_prices,
 } from './spend.ts';
+import { pg_test, test_database } from './testing.ts';
 import { read_work_breakdown } from './totals/breakdown.ts';
 import { read_cost_detail, read_cost_rows } from './totals/costs.ts';
 import { read_work_metrics } from './totals/metrics.ts';
@@ -31,25 +25,6 @@ import {
 	write_run_interventions,
 	write_run_totals,
 } from './totals/write.ts';
-
-// Opt in against a disposable Postgres server, never the normal
-// development DB. The case creates and drops its own database.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT ?? '55440';
-
-const schema = readFileSync(
-	new URL('../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
 
 const span = (change: Partial<RunSpan>): RunSpan => ({
 	span_key: 'turn:1:0',
@@ -82,29 +57,12 @@ const span = (change: Partial<RunSpan>): RunSpan => ({
 	...change,
 });
 
-integration(
+pg_test(
 	'spans are per tenant, written once however often, and add up',
 	async () => {
-		const name = `spans_${randomUUID().replaceAll('-', '')}`;
-
-		const server = new pg.Pool({
-			connectionString: database_url(
-				local_owner_url(port),
-				'postgres',
-			),
-		});
-
-		await server.query(`CREATE DATABASE "${name}"`);
-
-		const owner = new pg.Pool({
-			connectionString: database_url(local_owner_url(port), name),
-		});
-
-		const db = create_db(database_url(local_app_url(port), name));
+		const { owner, db, drop } = await test_database();
 
 		try {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 			const other = randomUUID();
 			await owner.query(
@@ -627,10 +585,7 @@ integration(
 				),
 			).rejects.toThrow();
 		} finally {
-			await db.close();
-			await owner.end();
-			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-			await server.end();
+			await drop();
 		}
 	},
 	30_000,

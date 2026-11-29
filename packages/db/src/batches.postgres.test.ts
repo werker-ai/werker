@@ -1,32 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import pg from 'pg';
-import { expect, test } from 'vitest';
+import { expect } from 'vitest';
 import { list_batch, queue_batch } from './batches.ts';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-} from './client.ts';
-
-// Opt in against a disposable Postgres server, never the normal
-// development DB. The case creates and drops its own database.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT ?? '55440';
-
-const schema = readFileSync(
-	new URL('../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
+import { pg_test, test_database } from './testing.ts';
 
 const job = (key: string) => ({
 	key,
@@ -36,29 +11,12 @@ const job = (key: string) => ({
 	},
 });
 
-integration(
+pg_test(
 	'a batch queues one job per item ever, per workflow, and runs no more of them at once than its cap',
 	async () => {
-		const name = `batches_${randomUUID().replaceAll('-', '')}`;
-
-		const server = new pg.Pool({
-			connectionString: database_url(
-				local_owner_url(port),
-				'postgres',
-			),
-		});
-
-		await server.query(`CREATE DATABASE "${name}"`);
-
-		const owner = new pg.Pool({
-			connectionString: database_url(local_owner_url(port), name),
-		});
-
-		const db = create_db(database_url(local_app_url(port), name));
+		const { owner, db, drop } = await test_database();
 
 		try {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 			const other = randomUUID();
 			await owner.query(
@@ -175,10 +133,7 @@ integration(
 			// Another tenant sees none of it.
 			expect(await list_batch(db, other, today)).toEqual([]);
 		} finally {
-			await db.close();
-			await owner.end();
-			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-			await server.end();
+			await drop();
 		}
 	},
 	30_000,

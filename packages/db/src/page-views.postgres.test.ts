@@ -1,38 +1,13 @@
 import type { PageViewInput } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-} from './client.ts';
+import { expect } from 'vitest';
 import {
 	delete_old_page_views,
 	insert_page_view,
 	read_page_view_salt,
 	read_visitor_analytics,
 } from './page-views.ts';
-
-// Opt in against a disposable Postgres server, never the normal development DB.
-// The case creates and drops its own database on this port.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT || '55440';
-
-const schema = readFileSync(
-	new URL('../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
+import { pg_test, test_database } from './testing.ts';
 
 const view = (
 	change: Partial<PageViewInput> = {},
@@ -48,29 +23,12 @@ const view = (
 	...change,
 });
 
-integration(
+pg_test(
 	'page views are written and read only through functions, counted per day and pruned',
 	async () => {
-		const name = `page_views_${randomUUID().replaceAll('-', '')}`;
-
-		const server = new pg.Pool({
-			connectionString: database_url(
-				local_owner_url(port),
-				'postgres',
-			),
-		});
-
-		await server.query(`CREATE DATABASE "${name}"`);
-
-		const owner = new pg.Pool({
-			connectionString: database_url(local_owner_url(port), name),
-		});
-
-		const db = create_db(database_url(local_app_url(port), name));
+		const { owner, db, drop } = await test_database();
 
 		try {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
@@ -199,10 +157,7 @@ integration(
 				).rows[0],
 			).toEqual({ n: 2 });
 		} finally {
-			await db.close();
-			await owner.end();
-			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-			await server.end();
+			await drop();
 		}
 	},
 	30_000,

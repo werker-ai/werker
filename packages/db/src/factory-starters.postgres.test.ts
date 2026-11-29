@@ -1,12 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-} from './client.ts';
+import { expect } from 'vitest';
 import { get_factory, insert_factory } from './factories.ts';
 import {
 	delete_factory_starter,
@@ -17,25 +10,7 @@ import {
 	rename_factory_starter,
 	update_factory_starter_content,
 } from './factory-starters.ts';
-
-// Opt in against a disposable Postgres server, never the normal development DB.
-// The case creates and drops its own database on this port.
-const integration =
-	process.env.WERKER_CONNECTIONS_PG_TEST === '1' ? test : test.skip;
-
-const port = process.env.WERKER_PG_TEST_PORT || '55440';
-
-const schema = readFileSync(
-	new URL('../sql/001_schema.sql', import.meta.url),
-	'utf8',
-);
-
-function database_url(url: string, database: string) {
-	const parsed = new URL(url);
-	parsed.pathname = `/${database}`;
-
-	return parsed.href;
-}
+import { pg_test, test_database } from './testing.ts';
 
 const lead = {
 	role: 'lead' as const,
@@ -72,29 +47,12 @@ const as_members = (
 		agent: { name, instructions },
 	}));
 
-integration(
+pg_test(
 	'a starter is saved from a factory, updated, used for a new factory and deleted, per tenant',
 	async () => {
-		const name = `factory_starters_${randomUUID().replaceAll('-', '')}`;
-
-		const server = new pg.Pool({
-			connectionString: database_url(
-				local_owner_url(port),
-				'postgres',
-			),
-		});
-
-		await server.query(`CREATE DATABASE "${name}"`);
-
-		const owner = new pg.Pool({
-			connectionString: database_url(local_owner_url(port), name),
-		});
-
-		const db = create_db(database_url(local_app_url(port), name));
+		const { owner, db, drop } = await test_database();
 
 		try {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 			const other = randomUUID();
 			await owner.query(
@@ -263,38 +221,18 @@ integration(
 				(await list_factory_starters(db, tenant)).map(({ id }) => id),
 			).toEqual([second, (await get_default_starter(db, tenant)).id]);
 		} finally {
-			await db.close();
-			await owner.end();
-			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-			await server.end();
+			await drop();
 		}
 	},
 	30_000,
 );
 
-integration(
+pg_test(
 	'every new tenant gets one default team, which cannot be deleted',
 	async () => {
-		const name = `default_starter_${randomUUID().replaceAll('-', '')}`;
-
-		const server = new pg.Pool({
-			connectionString: database_url(
-				local_owner_url(port),
-				'postgres',
-			),
-		});
-
-		await server.query(`CREATE DATABASE "${name}"`);
-
-		const owner = new pg.Pool({
-			connectionString: database_url(local_owner_url(port), name),
-		});
-
-		const db = create_db(database_url(local_app_url(port), name));
+		const { owner, db, drop } = await test_database();
 
 		try {
-			await owner.query(schema);
-
 			const tenant = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
@@ -360,10 +298,7 @@ integration(
 				'The tenant has no default team.',
 			);
 		} finally {
-			await db.close();
-			await owner.end();
-			await server.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-			await server.end();
+			await drop();
 		}
 	},
 	30_000,

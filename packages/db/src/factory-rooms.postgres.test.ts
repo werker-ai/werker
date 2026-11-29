@@ -1,10 +1,4 @@
-import pg from 'pg';
-import { expect, test } from 'vitest';
-import {
-	create_db,
-	local_app_url,
-	local_owner_url,
-} from './client.ts';
+import { expect } from 'vitest';
 import {
 	insert_factory_thread,
 	list_factory_messages,
@@ -33,19 +27,12 @@ import {
 	insert_run,
 	pause_run,
 } from './runs.ts';
+import { pg_test, test_database } from './testing.ts';
 
-// Opt in only against an isolated, freshly migrated disposable database on this port.
-const integration =
-	process.env.WERKER_FACTORY_PG_TEST === '1' ? test : test.skip;
-
-integration(
+pg_test(
 	'a room: members asked together, a side room, a failed member, and follow-ups',
 	async () => {
-		const owner = new pg.Pool({
-			connectionString: local_owner_url('55439'),
-		});
-
-		const db = create_db(local_app_url('55439'));
+		const { owner, db, drop } = await test_database();
 
 		const one = async (sql: string, values: unknown[]) =>
 			(await owner.query<{ id: string }>(sql, values)).rows[0]!.id;
@@ -607,8 +594,7 @@ integration(
 				targets: [to(ada)],
 			});
 		} finally {
-			await db.close();
-			await owner.end();
+			await drop();
 		}
 	},
 	30_000,
