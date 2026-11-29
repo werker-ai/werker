@@ -69,7 +69,10 @@ export function classify_judge(call: ClassifierCall): Judge {
 		const result = await call(
 			copyJson({
 				state: redact_value(evidence, longest_text),
-				questions: score_questions(question),
+				questions: score_questions(
+					question,
+					evidence.turn !== undefined,
+				),
 			}),
 		);
 

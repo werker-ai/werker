@@ -267,6 +267,28 @@ test('a room turn is judged on what it was asked', async () => {
 	});
 });
 
+test('the classify judge tells the classifier when it judges a room turn', async () => {
+	const call = vi.fn(async () => ({
+		answers: { verdict: { type: 'bool', probability: 0.9 } },
+		model: 'typesafe/jev-latest',
+		usage: null,
+	}));
+
+	const { store } = memory_store(job, {
+		message: { from: 'User', content: '@all say hi' },
+		directive: 'Reply to it.',
+		replies: [],
+	});
+
+	await score_claimed(store, async () => ({
+		judge: classify_judge(call),
+	}));
+
+	expect(JSON.stringify(call.mock.calls)).toContain(
+		'one turn of a member in a team room',
+	);
+});
+
 test('a classifier answer without a usable verdict is not scored, never a fail', async () => {
 	const unusable: JsonValue[] = [
 		{},

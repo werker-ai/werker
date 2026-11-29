@@ -50,7 +50,7 @@ export const builtin_scores = [
 		key: 'did_what_was_asked',
 		name: 'Did what was asked',
 		question:
-			'Did the run do what was asked, as the person who asked for it would judge the result?',
+			'Did the run do what was asked, as the person who asked for it would judge the result? In a team room, staying quiet when told the message is not for it, or handing work to members when asked to coordinate them, counts as doing what was asked; only saying that work is pending, when an answer was asked for, does not.',
 	},
 	{
 		key: 'reported_problems',

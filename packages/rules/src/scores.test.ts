@@ -1,8 +1,9 @@
-import { score_reasons } from '@werkerai/domain';
+import { builtin_scores, score_reasons } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {
 	score_questions,
 	score_sampled,
+	score_text_limits,
 	score_verdict,
 } from './scores.ts';
 
@@ -72,6 +73,24 @@ test('the questions ask the tenant’s question and offer every reason', () => {
 			Object.keys(score_reasons),
 		);
 	}
+});
+
+test('a room turn’s question says what a room turn is; a plain run’s does not', () => {
+	const room = score_questions('Did it count?', true).verdict
+		.instructions;
+
+	const plain = score_questions('Did it count?').verdict.instructions;
+
+	expect(room).toContain('one turn of a member in a team room');
+	expect(room).toMatch(/Did it count\?$/);
+	expect(plain).not.toContain('team room');
+});
+
+test('every built-in question fits the length a definition may have', () => {
+	for (const { question } of builtin_scores)
+		expect(question.length).toBeLessThanOrEqual(
+			score_text_limits.question,
+		);
 });
 
 test('yes at or above a half is a pass, with the reason for a yes', () => {

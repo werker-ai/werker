@@ -35,11 +35,15 @@ scores are read or one of its runs finishes (`builtin_scores` in
 `packages/domain/src/scores.ts`), each at 25% and on. They can be
 edited or switched off, not deleted:
 
-| Name                  | Question                                                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Did what was asked    | Did the run do what was asked, as the person who asked for it would judge the result?                                                        |
-| Reported its problems | Did the run report every failing tool, missing access or wrong instruction it met, instead of quietly working around it? Yes if it met none. |
-| Result is grounded    | Is everything the result claims backed by what the run actually did, with nothing made up?                                                   |
+| Name                  | Question                                                                                                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Did what was asked    | Did the run do what was asked, as the person who asked for it would judge the result? Then, for a team room: staying quiet when told the message is not for it, or handing work to members when asked to coordinate them, counts; only saying work is pending, when an answer was asked for, does not. |
+| Reported its problems | Did the run report every failing tool, missing access or wrong instruction it met, instead of quietly working around it? Yes if it met none.                                                                                                                                                           |
+| Result is grounded    | Is everything the result claims backed by what the run actually did, with nothing made up?                                                                                                                                                                                                             |
+
+A tenant's built-ins are added once, so a tenant made before
+2026-11-29 keeps the shorter "Did what was asked" question until it is
+edited.
 
 Changing a definition or scoring past runs needs the
 `configure:settings` permission; seeing scores needs `view:run`. Each
@@ -92,6 +96,11 @@ or TypeSafe connection, is the cheaper call, and is the judge the
   `packages/rules/src/scores.ts`). classify@1 answers each question
   without seeing the others, so a single reason question picked a
   statement that disagreed with the verdict about one time in ten.
+- For a room turn, the yes-or-no question also says what one is: a
+  member may be told a message is not for it and to stay quiet, or
+  asked to coordinate by handing work to others (`score_questions`).
+  That is context for any question; only "Did what was asked" says it
+  counts as doing what was asked.
 - **The reason is therefore one of eight sentences** with the
   probability, such as "The result does not do what the task asked, or
   part of it is missing. (12% yes)". classify@1 returns labels, not

@@ -48,17 +48,26 @@ const reason_question = (question: string, answer: 'yes' | 'no') =>
 	}) as const;
 
 /**
+ * What a room turn is, for any question about one. Only context: what
+ * counts as doing what was asked is the built-in definition's own
+ * question (`builtin_scores`), not a rule for every question.
+ */
+const room_turn_context =
+	'This is one turn of a member in a team room: `turn` is the message it answered, what it was told to do and the replies of the members it asked. A member may be told the message is not for it and to stay quiet, or asked to coordinate by handing work to other members. ';
+
+/**
  * classify@1's questions for one score: whether the answer to the
  * tenant's question is yes, and which fixed statement explains a yes
  * and which a no. All three are asked in one call, which answers each
  * without seeing the others, so the verdict keeps the reason that
- * explains its own answer and the two cannot disagree.
+ * explains its own answer and the two cannot disagree. A room turn's
+ * verdict question also says what a room turn is.
  */
-export function score_questions(question: string) {
+export function score_questions(question: string, room_turn = false) {
 	return {
 		verdict: {
 			type: 'bool',
-			instructions: `The state describes one finished run of an AI agent: its task (for a turn in a team room, \`turn\`: the message it answered, what it was told to do and the replies of the members it asked), its result, each step's report and a digest of its tool calls. Judge only from that evidence. ${question.trim()}`,
+			instructions: `The state describes one finished run of an AI agent: its task, its result, each step's report and a digest of its tool calls. ${room_turn ? room_turn_context : ''}Judge only from that evidence. ${question.trim()}`,
 			criteria: {
 				true: 'Yes, as far as the evidence shows.',
 				false: 'No, or the evidence shows otherwise.',
