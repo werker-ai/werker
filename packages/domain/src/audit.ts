@@ -49,6 +49,7 @@ export const audit_actions = [
 	'factory.member_removed',
 	'factory.deleted',
 	'models.allowed_changed',
+	'models.classifier_changed',
 	'models.dictation_changed',
 	'models.planning_changed',
 	'project.preview_started',

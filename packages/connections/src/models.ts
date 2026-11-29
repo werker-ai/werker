@@ -375,13 +375,44 @@ export async function check_model_key(
 
 /** An adapter's classifier model IDs from its catalogue; often none. */
 export function adapter_classifier_models(adapter: string) {
+	return adapter_classifiers(adapter).map((model) => model.id);
+}
+
+/**
+ * An adapter's classifier models from its catalogue: ID, display name
+ * and price per million input tokens (0 when the catalogue gives none).
+ */
+export function adapter_classifiers(adapter: string) {
 	const create = provider_for.get(adapter);
 
 	if (!create) return [];
 
 	return (create().getAllModels?.() ?? [])
 		.filter((model) => model.type === 'classifier')
-		.map((model) => model.id);
+		.map((model) => ({
+			id: model.id,
+			name: model.name || model.id,
+			input_price: model.cost?.input ?? 0,
+		}));
+}
+
+/**
+ * The classifier a new connection serves classify@1 with when the
+ * tenant has none: a set choice where the catalogue offers dozens
+ * (OpenRouter: TypeSafe's Jev at its fixed version), else the
+ * catalogue's first. Undefined for an adapter without classifiers.
+ */
+const preferred_classifier = new Map([
+	['openrouter', 'typesafe/jev-1.14'],
+]);
+
+export function default_classifier_model(adapter: string) {
+	const models = adapter_classifier_models(adapter);
+	const preferred = preferred_classifier.get(adapter);
+
+	return preferred && models.includes(preferred)
+		? preferred
+		: models[0];
 }
 
 /** An adapter's chat models from its catalogue: ID and display name. */

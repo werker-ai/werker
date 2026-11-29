@@ -1,9 +1,12 @@
 import {
 	adapter_checks_key,
+	adapter_classifier_models,
+	adapter_classifiers,
 	adapter_lists_models,
 	adapter_offers_model,
 	adapter_origin,
 	check_model_key,
+	default_classifier_model,
 	fetch_available_models,
 	model_adapters,
 	models_for,
@@ -211,4 +214,19 @@ test('every model adapter has a catalogue origin and a way to check its key', ()
 			adapter,
 		).toBe(true);
 	}
+});
+
+test('a new OpenRouter connection classifies with Jev 1.14, others with their first', () => {
+	expect(default_classifier_model('openrouter')).toBe(
+		'typesafe/jev-1.14',
+	);
+	expect(default_classifier_model('typesafe')).toBe(
+		adapter_classifier_models('typesafe')[0],
+	);
+	expect(default_classifier_model('anthropic')).toBeUndefined();
+	expect(
+		adapter_classifiers('openrouter').find(
+			(model) => model.id === 'typesafe/jev-1.14',
+		)?.input_price,
+	).toBeGreaterThan(0);
 });

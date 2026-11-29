@@ -304,3 +304,8 @@ export {
 } from './planning-model.ts';
 
 export { decline_offers, run_offer } from './saved-offers.ts';
+
+export {
+	get_classifier_choice,
+	set_classifier,
+} from './classifier-choice.ts';

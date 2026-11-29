@@ -8,6 +8,7 @@
 	} from '#lib/admin.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
+	import ClassifierModel from '#lib/components/admin/classifier-model.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import DictationModel from '#lib/components/admin/dictation-model.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
@@ -219,6 +220,7 @@
 		<Tabs.Content value="models" class="grid gap-4">
 			<PlanningModel />
 			<DictationModel />
+			<ClassifierModel />
 			<ModelsPanel settings={model_settings} />
 		</Tabs.Content>
 

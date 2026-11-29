@@ -514,6 +514,22 @@ Other adapters (microsandbox, E2B, Docker's local `sbx`), installing
 microsandbox, per-tenant allowlists, and recording gateway requests in
 the audit log.
 
+Limits on what the gateway lets through (found 2026-11-29, while
+assessing a classifier shell gate,
+[decision models](decision-models.md) phase 7):
+
+- **Git history:** `git-receive-pack` is forwarded as it is
+  (`forward_git` in `packages/connections/src/gateway-script.ts`), and
+  the GitHub App can write contents, so a force push or a deleted
+  branch or tag reaches GitHub. A rule here would refuse a ref update
+  whose new value is all zeros (a deletion) or that changes a ref the
+  run did not create. On Daytona and Docker Cloud Sandboxes the
+  provider's proxy adds the token, so only the repository's own branch
+  protection applies.
+- **Service calls:** a request through a key reference is forwarded to
+  the connection's API with any method. A read-only connection (only
+  GET and HEAD) is not offered.
+
 ## Tested
 
 Hosts checked 2026-11-08: a Hetzner cloud VM (4 CPU, aarch64, no KVM)

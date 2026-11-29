@@ -18,10 +18,12 @@ import {
 	add_member as core_add_member,
 	allow_all_models as core_allow_all_models,
 	check_models as core_check_models,
+	get_classifier_choice as core_get_classifier_choice,
 	get_planning_model as core_get_planning_model,
 	remove_member as core_remove_member,
 	reset_role_permissions as core_reset_role_permissions,
 	set_allowed_models as core_set_allowed_models,
+	set_classifier as core_set_classifier,
 	set_planning_model as core_set_planning_model,
 	set_role_permission as core_set_role_permission,
 	get_instance_settings,
@@ -274,6 +276,38 @@ export const set_planning_model = command(
 			data: { model: chosen },
 		});
 		void get_planning_model().refresh();
+	},
+);
+
+/**
+ * The tenant's decision model (classify@1): which connection and
+ * model serve it, and every classifier its connections offer.
+ */
+export const get_classifier_choice = query(() => {
+	const membership = membership_for('view:connection');
+
+	return core_get_classifier_choice(db, membership.tenant_id);
+});
+
+/** Serves classify@1 with this connection's classifier model. */
+export const set_classifier = command(
+	v.object({
+		connection_id: v.pipe(v.string(), v.minLength(1)),
+		model_id: v.pipe(v.string(), v.minLength(1)),
+	}),
+	async (choice) => {
+		const membership = model_admin();
+
+		await checked(() =>
+			core_set_classifier(db, membership.tenant_id, choice),
+		);
+		await audit(membership.tenant_id, {
+			action: 'models.classifier_changed',
+			message: `Set the decision model to ${choice.model_id}.`,
+			entities: [],
+			data: { model: choice.model_id },
+		});
+		void get_classifier_choice().refresh();
 	},
 );
 

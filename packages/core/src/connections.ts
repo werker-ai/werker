@@ -1,8 +1,8 @@
 import {
 	adapter_chat_models,
-	adapter_classifier_models,
 	adapter_lists_models,
 	adapter_offers_model,
+	default_classifier_model,
 	model_adapters,
 	parse_master_key,
 	parse_seal_public_key,
@@ -214,7 +214,7 @@ export async function bind_default_classifier(
 	tenant_id: string,
 	connection: { id: string; adapter: string },
 ) {
-	const [model_id] = adapter_classifier_models(connection.adapter);
+	const model_id = default_classifier_model(connection.adapter);
 
 	if (!model_id) return undefined;
 

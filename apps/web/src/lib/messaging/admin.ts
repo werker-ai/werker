@@ -105,6 +105,12 @@ export const admin_copy = {
 	copy_id: 'Copy connection ID',
 	no_tools: 'No tools bound yet.',
 	models: 'Models',
+	classifier_model: 'Decision model',
+	classifier_model_description:
+		'Answers the yes/no questions Werker asks before it spends a model turn: whether to read along, which saved work fits, what a step decided. Without one, those steps are skipped.',
+	classifier_model_none: 'None connected',
+	classifier_label: (name: string, dollars: number) =>
+		dollars ? `${name} · $${dollars}/1M` : name,
 	planning_model: 'Planning model',
 	planning_model_description:
 		'Decides what each description on New needs and writes it. The model picked on New then only does the work.',

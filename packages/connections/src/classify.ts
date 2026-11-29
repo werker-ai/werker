@@ -166,4 +166,9 @@ function classify_through(adapter: string): CapabilityImplementation {
 
 /** Every classify@1 implementation, one per adapter with classifiers. */
 export const classify_implementations: readonly CapabilityImplementation[] =
-	[classify_through('typesafe'), classify_through('openai')];
+	[
+		classify_through('typesafe'),
+		classify_through('openai'),
+		// Decision models through /api/v1/systemone, priced per input token.
+		classify_through('openrouter'),
+	];

@@ -345,8 +345,22 @@ usage as an `outside` row.
   misses (the same kind of work on another subject) was offered. About
   16k classifier input tokens a request, against about $0.03 for an
   average generated run.
-- **Reuse: the generator sees only agents that may fit.**
-  AGENT_FIT_RESULT
+- **Reuse: the generator sees only agents that may fit.** Built, on
+  wherever classify@1 is bound. Before the generator plans, classify@1
+  is asked of each saved agent it would be shown (up to 40): "could
+  `agent`, as its role describes it, do the work `request` asks for,
+  or one stage of it?". Only a clear no (0.3 and below) is left out; a
+  yes, an unsettled answer or none keeps the agent, and without a
+  classifier every agent is shown, as before. Rules in
+  `packages/rules/src/agent-fit.ts`. `pnpm eval:generation` on
+  tenant-a (39 to 40 saved agents), once without it and once with it,
+  2026-11-29: the generator was shown 3 to 19 agents; its input fell
+  from 473k to 353k tokens over the 29 generation cases (25% less),
+  its turns from 51 to 49, and the cost stayed the same ($0.255 both,
+  the classifier priced at 0 in the catalogue; about 20k Jev tokens a
+  run). 23 and 25 of 29 passed, 26 and 29 of 34 with the factory
+  cases: one run each, so within noise. It saves input tokens, not
+  turns.
 - **Shaping: not built.** The shaping turn decides between a round of
   questions and a brief, and proposes the brief the person approves
   even when it asks nothing, so an answer to "does this need
@@ -365,9 +379,25 @@ usage as an `outside` row.
 
 ### 7. Shell gate
 
-Ask whether a command destroys something before `shell@1` runs it;
-block and say why. A classifier is a second check, never the only one:
-deterministic rules stay.
+Not built (assessed 2026-11-29). The idea was to ask classify@1
+whether a command destroys something before `shell@1` runs it. A run's
+shell is in a sandbox of its own, so only what outlasts the run
+matters:
+
+- **`/work`:** each step that finishes done saves it as a new commit
+  of the project on the worker (`save_project_version`), and earlier
+  versions are kept, so a wiped `/work` is a new version, not a loss
+  ([projects](projects.md)).
+- **Git history and service calls:** the gateway lets a push that
+  rewrites or deletes history, and a request with any method through a
+  key reference, through
+  ([sandboxes, not built](sandboxes.md#not-built)).
+
+A classifier on the command text would miss the same thing done from a
+script (`python tidy.py`, `npm run release`), and by the rule an
+unsure answer runs the command, so it could only ever be a second
+check. Those two are security work: deterministic rules where the
+change leaves the sandbox cover them whatever runs it.
 
 ### 8. Providers and bindings
 
@@ -390,18 +420,27 @@ key on 2026-11-29:
   `jev-latest` direct is. OpenRouter's live list is ahead of pi-ai's
   catalogue (for example `liquid/d1.2`, `google/gemini-decision-1`).
 
-What it needs:
+Built 2026-11-29:
 
-1. `openrouter` in `classify_implementations`
-   (`packages/connections/src/classify.ts`).
-2. Its connection check for a classifier: today's uses the `typesafe`
-   adapter and `jev-latest` (`packages/connections/src/managed.ts`).
-3. If the hourly model check is extended to OpenRouter, it lists with
-   `?output_modalities=all`; the default listing would mark every
-   decision model as not listed and stop offering it.
-4. Choosing the model: with dozens, "the adapter's first classifier"
-   (`bind_default_classifier` in `packages/core/src/connections.ts`)
-   is arbitrary, so this needs the binding screen below.
+- `openrouter` serves classify@1 (`classify_implementations` in
+  `packages/connections/src/classify.ts`). Its connection check asks
+  OpenRouter whether the key is accepted, and the hourly model check
+  does not list OpenRouter, so neither needed a change.
+- A new OpenRouter connection binds `typesafe/jev-1.14` when the
+  tenant has no classifier (`default_classifier_model` in
+  `packages/connections/src/models.ts`); other adapters keep their
+  catalogue's first.
+- Admin → Models has a "Decision model" row: every classifier the
+  tenant's connections offer, with its price per million input tokens;
+  choosing one rebinds classify@1.
+- Checked on tenant-a with OpenRouter's `~typesafe/jev-latest`, the
+  same model as `jev-latest` direct: the saved work check (scored
+  against the 34 items it was labelled with) gave 13 right offers, 1
+  wrong (a step agent at 0.70, on the bar) and 3 of 16 fits missed,
+  against 13, 0 and 3 direct; the outcome labels 37 of 49 right with
+  the same 1 wrong, against 38 (one run had since been stopped, which
+  code settles differently). A run's classifier calls now cost a real
+  amount ($0.000038 for 908 tokens) where direct Jev costs 0.
 
 **Then:** Cloudflare Workers AI (Clef, Clef Flash, Clef Omni, Jev),
 Vercel AI Gateway and OpenCode, which pi-ai 1.5.0 already lists, and a
