@@ -25,26 +25,23 @@ As of 2026-11-29.
 | 7. Shell gate                 | Dropped; gateway rules instead                  |
 | 8. Providers and bindings     | OpenRouter built; the others not yet            |
 
-Next, in order:
+Next: other providers (phase 8). The classifier adapters derived from
+pi-ai's catalogue rather than listed by hand; Cloudflare Workers AI,
+Vercel AI Gateway, OpenCode and a llama.cpp endpoint; a classifier
+connection check for each; each model re-run on the outcome and
+saved-work checks before it is offered as a default, since thresholds
+and wording were tuned on Jev only.
 
-1. The large-data test of `tools.classify_rows` (thousands of rows
-   that do not fit a model's context). Running on 2026-11-29; its
-   result goes in phase 4. If it shows no saving, phase 4 stays as a
-   tool agents may use, with no further work.
-2. A score question in `tools.classify_rows`, only if that test shows
-   a saving: ranking by degree is where the 300-row run spent its
-   extra turns.
-3. Other providers (phase 8): the classifier adapters derived from
-   pi-ai's catalogue rather than listed by hand; Cloudflare Workers
-   AI, Vercel AI Gateway, OpenCode and a llama.cpp endpoint; a
-   classifier connection check for each; each model re-run on the
-   outcome and saved-work checks before it is offered as a default,
-   since thresholds and wording were tuned on Jev only.
+`tools.classify_rows` showed no saving on 300 short rows or on 5,000
+long tickets (phase 4): in the large test both runs filtered the data
+with code before any model read it. It stays as a tool agents may use,
+with no further work. Not run: data where only reading can find the
+rows, with no words a script can match.
 
-Not pursued, with reasons in their phases: a score question for the
-read-along check (it already keeps every turn that should speak), the
-shaping question (phase 6, part 3), narrowing tools (phase 6, part 4)
-and the shell gate (phase 7).
+Not pursued, with reasons in their phases: a score question in
+`tools.classify_rows` or the read-along check (it already keeps every
+turn that should speak), the shaping question (phase 6, part 3),
+narrowing tools (phase 6, part 4) and the shell gate (phase 7).
 
 ## Why
 
@@ -283,10 +280,21 @@ the run did as well, 10 of 10 needing action today, in 6 model turns
 against 15, at about the same cost ($0.026 of chat model each, plus
 $0.009 of classifier at $0.042/M with it): the model read every row.
 The tool scored the 300 in 8 seconds; its extra turns went on
-re-ranking the finalists by hand. The saving is expected only for data
-too large to read, which is not measured yet; that test, with
-thousands of rows or long texts, is next. Werker's own records and the
-one-query front end are not built.
+re-ranking the finalists by hand. Data too large to read, 2026-11-29:
+5,000 long support tickets (about 1.9 MB, some 480k tokens) written
+into `/work` by a seeded script the task carried, 30 needing action
+today among routine questions and the same near misses, labels written
+first; DeepSeek V4.1 Flash both times. Without the tool, 10 of 10 in
+25 turns and 262 s, $0.056 of chat model (63k input, 487k read from
+cache); with it, 10 of 10 in 32 turns and 300 s, $0.057 of chat model
+(57k input, 649k from cache), plus 96k Jev tokens ($0.004 at $0.042/M;
+24k of them `classify_rows`, the rest the run's other classifier
+calls). Neither run read the file into the model: both filtered it
+with code first, and with the tool the agent scored only the
+candidates its filter kept. So no saving here either. Every pressing
+ticket carried words a filter finds; the tool should pay off only when
+what matters is not in words a script can match. Werker's own records
+and the one-query front end are not built.
 
 Code Mode for queries: an agent builds, on the fly, a query over data
 it has and asks a decision model about every row, and gets back only
