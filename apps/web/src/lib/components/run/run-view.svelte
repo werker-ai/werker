@@ -111,7 +111,7 @@
 	{@attach stream.follow}
 >
 	<header class="flex flex-wrap items-start justify-between gap-4">
-		<div class="grid max-w-3xl min-w-0 flex-1 basis-80 gap-2">
+		<div class="grid min-w-0 flex-1 basis-80 gap-2">
 			<div class="flex items-center gap-3">
 				<h1 class="text-2xl font-semibold tracking-tight">
 					{run.workflow_name ?? run.agent_name ?? run_kind_label(run)}

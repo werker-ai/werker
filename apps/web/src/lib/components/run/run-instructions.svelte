@@ -1,6 +1,7 @@
 <script lang="ts">
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import { runs_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import { instruction_parts } from '#lib/run/output.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import * as Collapsible from '@werkerai/ui/collapsible';
@@ -27,7 +28,7 @@
 	</p>
 {:else}
 	<Collapsible.Root
-		class="group/instructions rounded-lg border bg-muted/30"
+		class="group/instructions min-w-0 rounded-lg border bg-muted/30"
 	>
 		<Collapsible.Trigger
 			class="flex w-full items-center gap-2 px-3 py-2 text-start text-xs text-muted-foreground hover:text-foreground"
@@ -44,20 +45,32 @@
 				class="size-3.5 shrink-0 transition-transform group-data-[state=open]/instructions:rotate-90"
 			/>
 		</Collapsible.Trigger>
-		<Collapsible.Content class="grid grid-cols-1 border-t">
-			{#each parts as part, index (index)}
-				{#if part.kind === 'json'}
-					<div class="border-y bg-background/50 first:border-t-0">
-						<RunCode code={part.code} language="json" />
-					</div>
-				{:else}
-					<p
-						class="px-3 py-2 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-muted-foreground"
+		<Collapsible.Content forceMount>
+			{#snippet child({ props, open })}
+				{#if open}
+					<div
+						{...props}
+						class="grid grid-cols-1 border-t"
+						transition:slide_open
 					>
-						{part.text}
-					</p>
+						{#each parts as part, index (index)}
+							{#if part.kind === 'json'}
+								<div
+									class="border-y bg-background/50 first:border-t-0"
+								>
+									<RunCode code={part.code} language="json" />
+								</div>
+							{:else}
+								<p
+									class="px-3 py-2 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-muted-foreground"
+								>
+									{part.text}
+								</p>
+							{/if}
+						{/each}
+					</div>
 				{/if}
-			{/each}
+			{/snippet}
 		</Collapsible.Content>
 	</Collapsible.Root>
 {/if}
