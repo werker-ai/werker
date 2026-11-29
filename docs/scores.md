@@ -84,14 +84,18 @@ tenant's chat model because it is already bound for the first OpenAI
 or TypeSafe connection, is the cheaper call, and is the judge the
 [generation check](generation-check.md) already measures.
 
-- It is asked two things: whether the answer to the definition's
-  question is yes (a probability; 0.5 or more is a pass), and which
-  one of eight fixed statements best explains it (`score_reasons` in
-  `packages/domain/src/scores.ts`).
+- It is asked, in one call, whether the answer to the definition's
+  question is yes (a probability; 0.5 or more is a pass), which one of
+  eight fixed statements best explains a yes, and which a no
+  (`score_reasons` in `packages/domain/src/scores.ts`). The verdict
+  keeps the statement for its own answer (`score_verdict` in
+  `packages/rules/src/scores.ts`). classify@1 answers each question
+  without seeing the others, so a single reason question picked a
+  statement that disagreed with the verdict about one time in ten.
 - **The reason is therefore one of eight sentences** with the
   probability, such as "The result does not do what the task asked, or
   part of it is missing. (12% yes)". classify@1 returns labels, not
-  prose. The statement can disagree with the verdict.
+  prose.
 - **No judge:** a tenant without `classify@1` bound, or whose bound
   connection cannot serve it, gets `not_scored` with "Not scored: no
   judge available (…)". A judge that fails, answers nothing usable or

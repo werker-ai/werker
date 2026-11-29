@@ -35,18 +35,21 @@ export type ClassifierCall = (args: JsonValue) => Promise<{
 	usage: ClassifyUsage | null;
 }>;
 
+/** A reason question's answer; one of another shape is no reason. */
+const reason_answer = v.fallback(
+	v.optional(v.object({ choice: v.string() })),
+	undefined,
+);
+
 /**
  * classify@1's answers to `score_questions`, as far as a verdict needs
- * them: the bool question's probability and the choice question's
- * label. Anything else in the answers is ignored; a reason of another
- * shape is treated as no reason.
+ * them: the bool question's probability and the reason questions'
+ * labels. Anything else in the answers is ignored.
  */
 const classifier_answers = v.object({
 	verdict: v.object({ probability: v.number() }),
-	reason: v.fallback(
-		v.optional(v.object({ choice: v.string() })),
-		undefined,
-	),
+	reason_if_yes: reason_answer,
+	reason_if_no: reason_answer,
 });
 
 /** No string in the evidence is longer than this, so redaction cuts nothing. */
@@ -82,7 +85,8 @@ export function classify_judge(call: ClassifierCall): Judge {
 		const parsed = answers.success
 			? score_verdict({
 					probability: answers.output.verdict.probability,
-					choice: answers.output.reason?.choice,
+					if_yes: answers.output.reason_if_yes?.choice,
+					if_no: answers.output.reason_if_no?.choice,
 				})
 			: null;
 

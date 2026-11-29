@@ -94,6 +94,15 @@ Each phase ships on its own, in this order. Sizes are rough.
 
 ### 1. Foundation
 
+Built. Metering (`usage_rows` in `packages/runtime/src/usage.ts`) was
+checked in the app on 2026-11-29: a run's one `tools.classify` call
+was stored as `typesafe/jev-latest`, 354 tokens in and 38 out, and its
+cost shows as "Unknown". Not yet checked with a real model: room-turn
+evidence (`read_turn_request` in
+`packages/db/src/rooms/turn-prompts.ts`), a reason asked for each
+answer (`score_questions`) and successful tool output in the evidence
+(`trace.outputs`). See [scores](scores.md).
+
 - **Meter it.** Record each in-run `classify@1` call's tokens and cost
   in `run_usage` under its model, as chat models are, so a run's cost
   and Observability include it. Reuses `ClassifyUsage` in

@@ -60,31 +60,49 @@ test('the questions ask the tenant’s question and offer every reason', () => {
 
 	expect(questions.verdict.type).toBe('bool');
 	expect(questions.verdict.instructions).toMatch(/Did it count\?$/);
-	expect(Object.keys(questions.reason.criteria)).toEqual(
-		Object.keys(score_reasons),
-	);
+
+	for (const [reason, answer] of [
+		[questions.reason_if_yes, 'yes'],
+		[questions.reason_if_no, 'no'],
+	] as const) {
+		expect(reason.instructions).toContain(
+			`is ${answer}: Did it count?`,
+		);
+		expect(Object.keys(reason.criteria)).toEqual(
+			Object.keys(score_reasons),
+		);
+	}
 });
 
-test('yes at or above a half is a pass, with the reason picked', () => {
+test('yes at or above a half is a pass, with the reason for a yes', () => {
 	expect(
 		score_verdict({
 			probability: 0.91,
-			choice: 'result_matches_task',
+			if_yes: 'result_matches_task',
+			if_no: 'result_misses_task',
 		}),
 	).toEqual({
 		status: 'pass',
 		reason: `${score_reasons.result_matches_task} (91% yes)`,
 	});
 	expect(
-		score_verdict({ probability: 0.5, choice: undefined })?.status,
-	).toBe('pass');
+		score_verdict({
+			probability: 0.5,
+			if_yes: undefined,
+			if_no: 'result_misses_task',
+		}),
+	).toEqual({
+		status: 'pass',
+		reason: 'The judge gave no reason. (50% yes)',
+	});
 });
 
-test('below a half is a fail', () => {
+test('below a half is a fail, with the reason for a no', () => {
 	expect(
 		score_verdict({
 			probability: 0.12,
-			choice: 'problem_worked_around',
+			if_yes: 'no_problems',
+			if_no: 'problem_worked_around',
 		}),
 	).toEqual({
 		status: 'fail',
@@ -94,7 +112,13 @@ test('below a half is a fail', () => {
 
 test('an unknown or missing reason still gives a verdict', () => {
 	for (const choice of ['constructor', '', undefined])
-		expect(score_verdict({ probability: 0, choice })).toEqual({
+		expect(
+			score_verdict({
+				probability: 0,
+				if_yes: choice,
+				if_no: choice,
+			}),
+		).toEqual({
 			status: 'fail',
 			reason: 'The judge gave no reason. (0% yes)',
 		});
@@ -103,6 +127,10 @@ test('an unknown or missing reason still gives a verdict', () => {
 test('a missing or impossible probability is no verdict, never a fail', () => {
 	for (const probability of [undefined, 1.4, -0.1, Number.NaN])
 		expect(
-			score_verdict({ probability, choice: 'no_problems' }),
+			score_verdict({
+				probability,
+				if_yes: 'no_problems',
+				if_no: 'no_problems',
+			}),
 		).toBeNull();
 });

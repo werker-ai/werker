@@ -213,7 +213,11 @@ test('the classify judge redacts the evidence and reports what it spent', async 
 	const call = vi.fn(async () => ({
 		answers: {
 			verdict: { type: 'bool', probability: 0.2 },
-			reason: { type: 'choice', choice: 'problem_worked_around' },
+			reason_if_yes: { type: 'choice', choice: 'no_problems' },
+			reason_if_no: {
+				type: 'choice',
+				choice: 'problem_worked_around',
+			},
 		},
 		model: 'openai/judge-model',
 		usage: { input_tokens: 800, output_tokens: 6, cost_usd: 0.0012 },
@@ -232,7 +236,9 @@ test('the classify judge redacts the evidence and reports what it spent', async 
 		output_tokens: 6,
 		cost_usd: 0.0012,
 	});
-	expect(saved[0]?.verdict.reason).toMatch(/\(20% yes\)$/);
+	expect(saved[0]?.verdict.reason).toBe(
+		'A tool failed, access was missing or instructions were wrong, and the run carried on without reporting it. (20% yes)',
+	);
 
 	const sent = JSON.stringify(call.mock.calls);
 

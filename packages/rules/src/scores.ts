@@ -39,25 +39,33 @@ export function score_sampled(
 /** A verdict is a pass at or above this probability of yes. */
 export const score_pass_probability = 0.5;
 
+/** The judge's reason question, given which way the answer went. */
+const reason_question = (question: string, answer: 'yes' | 'no') =>
+	({
+		type: 'choice',
+		instructions: `The answer to this question about the run is ${answer}: ${question.trim()} Which one statement best explains why the answer is ${answer}?`,
+		criteria: { ...score_reasons },
+	}) as const;
+
 /**
  * classify@1's questions for one score: whether the answer to the
- * tenant's question is yes, and which fixed statement explains it.
+ * tenant's question is yes, and which fixed statement explains a yes
+ * and which a no. All three are asked in one call, which answers each
+ * without seeing the others, so the verdict keeps the reason that
+ * explains its own answer and the two cannot disagree.
  */
 export function score_questions(question: string) {
 	return {
 		verdict: {
 			type: 'bool',
-			instructions: `The state describes one finished run of an AI agent: its task, its result, each step's report and a digest of its tool calls. Judge only from that evidence. ${question.trim()}`,
+			instructions: `The state describes one finished run of an AI agent: its task (for a turn in a team room, \`turn\`: the message it answered, what it was told to do and the replies of the members it asked), its result, each step's report and a digest of its tool calls. Judge only from that evidence. ${question.trim()}`,
 			criteria: {
 				true: 'Yes, as far as the evidence shows.',
 				false: 'No, or the evidence shows otherwise.',
 			},
 		},
-		reason: {
-			type: 'choice',
-			instructions: `Which one statement best explains the answer to this question about the run? ${question.trim()}`,
-			criteria: { ...score_reasons },
-		},
+		reason_if_yes: reason_question(question, 'yes'),
+		reason_if_no: reason_question(question, 'no'),
 	} as const;
 }
 
@@ -67,14 +75,16 @@ const is_reason = (value: string): value is ScoreReason =>
 /**
  * Pass or fail and the reason, from classify@1's answers to
  * `score_questions`: the probability that the answer is yes, and the
- * statement it chose. Null when there is no usable probability: a
- * missing or out-of-range one is never read as a fail.
+ * statement chosen to explain a yes and a no; the one for the verdict
+ * is kept. Null when there is no usable probability: a missing or
+ * out-of-range one is never read as a fail.
  */
 export function score_verdict(answer: {
 	probability: number | undefined;
-	choice: string | undefined;
+	if_yes: string | undefined;
+	if_no: string | undefined;
 }): { status: 'pass' | 'fail'; reason: string } | null {
-	const { probability, choice } = answer;
+	const { probability } = answer;
 
 	if (
 		probability === undefined ||
@@ -82,13 +92,16 @@ export function score_verdict(answer: {
 	)
 		return null;
 
+	const pass = probability >= score_pass_probability;
+	const choice = pass ? answer.if_yes : answer.if_no;
+
 	const said =
 		choice !== undefined && is_reason(choice)
 			? score_reasons[choice]
 			: 'The judge gave no reason.';
 
 	return {
-		status: probability >= score_pass_probability ? 'pass' : 'fail',
+		status: pass ? 'pass' : 'fail',
 		reason: `${said} (${Math.round(probability * 100)}% yes)`,
 	};
 }
