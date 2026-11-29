@@ -50,9 +50,9 @@ catalog:
   layerchart: 2.9.2
   d3-scale: 4.0.3
   # Markdown results: the PFM parser only; its nodes render as components
-  '@mdsvex/parse': 1.0.0
+  '@mdsvex/parse': 1.1.0
   # The public site's pages and blog posts (apps/site)
-  mdsvex: 1.0.1
+  mdsvex: 1.1.0
   # The public site's head tags and JSON-LD
   svead: 0.2.0
   schema-dts: 2.1.0
