@@ -27,6 +27,7 @@ runs them. [Status and next steps](status.md) says what is built.
 - [Factory rooms](factory-rooms.md)
 - [Versions of agents, workflows and factories](definition-versions.md)
 - [Scores](scores.md)
+- [Decision models plan](decision-models.md)
 - [Audit log, costs, run traces and analytics](observability.md)
 - [Tenancy and access](tenancy-and-access.md)
 - [Executable boundary checks](guardrails.md)

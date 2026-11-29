@@ -88,6 +88,9 @@ Platform
 - The improvement loop that proposes changes from low scores and
   workarounds; triggers on incoming work; verification.
 - Replaying equipment as a program with no model in the loop.
+- Decision models making the platform's own decisions; today
+  `classify@1` only judges scores and is a tool agents can call
+  ([decision models plan](decision-models.md)).
 - Instance model connections shared with tenants, tenants bringing
   their own sandbox host, credits and billing
   ([hosting plan](hosting-plan.md)).
