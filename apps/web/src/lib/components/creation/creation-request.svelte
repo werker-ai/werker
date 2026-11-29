@@ -25,7 +25,7 @@
 		{creation_copy.request}
 	</h2>
 	<p
-		class="creation-request rounded-xl border bg-card px-4 py-3 text-sm whitespace-pre-wrap"
+		class="creation-request rounded-xl border bg-card px-4 py-3 text-sm wrap-anywhere whitespace-pre-wrap"
 	>
 		{instructions}
 	</p>
