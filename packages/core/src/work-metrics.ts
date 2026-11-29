@@ -19,13 +19,16 @@ import { work_figures } from '@werkerai/rules';
 import { is_id } from './ids.ts';
 import { range_start } from './observability.ts';
 
-/** When the period before a range starts: as long again, earlier. */
-function previous_start(range: ObservabilityRange) {
+/**
+ * When the period before a range starts: as long again before `start`,
+ * so the two periods are exactly the same length.
+ */
+function previous_start(range: ObservabilityRange, start: Date) {
 	const days =
 		observability_ranges.find((option) => option.key === range)
 			?.days ?? 7;
 
-	return new Date(range_start(range).valueOf() - days * 86_400_000);
+	return new Date(start.valueOf() - days * 86_400_000);
 }
 
 /**
@@ -40,6 +43,9 @@ export async function get_work_metrics(
 	scope: WorkScope,
 	range: ObservabilityRange,
 ): Promise<WorkSummary> {
+	// Read the clock once: two readings would make the periods differ.
+	const start = range_start(range);
+
 	const periods =
 		'id' in scope && !is_id(scope.id)
 			? { current: no_work, previous: no_work }
@@ -47,8 +53,8 @@ export async function get_work_metrics(
 					db,
 					tenant_id,
 					scope,
-					previous_start(range),
-					range_start(range),
+					previous_start(range, start),
+					start,
 				);
 
 	const pair = { range, ...periods };
