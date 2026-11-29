@@ -106,6 +106,13 @@ or TypeSafe connection, is the cheaper call, and is the judge the
   asked to coordinate by handing work to others (`score_questions`).
   That is context for any question; only "Did what was asked" says it
   counts as doing what was asked.
+- **One cut at 0.5, no "unsure".** TypeSafe suggests treating a yes or
+  no question's probability between 0.3 and 0.7 as undecided. In a
+  re-judge of 181 local runs (2026-11-29), 33 to 49% of each score's
+  verdicts fell in that band, and in a hand check of 10 room turns it
+  held 3 wrong verdicts and 3 right ones. Storing it as `not_scored`
+  would drop right verdicts as often as wrong ones, so a verdict is a
+  pass or a fail at 0.5, with its probability shown in the reason.
 - **The reason is therefore one of eight sentences** with the
   probability, such as "The result does not do what the task asked, or
   part of it is missing. (12% yes)". classify@1 returns labels, not
