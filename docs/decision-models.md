@@ -138,13 +138,43 @@ with the run's scores.
 
 ### 4. Score rows
 
-`classify_rows`: rows from a query, one question, the rows back
-ordered by probability, as Workday's database function did. In the
-worker, not a Postgres function: keys stay out of the database and the
-tenant's RLS scope applies. First uses: runs ("which failed
-silently?"), the Decisions inbox, and the items a once-per-item step
-lists, filtered before `queue_batch` (`packages/db/src/batches.ts`).
-Agents get it as `tools.classify` over a list.
+Code Mode for queries: an agent builds, on the fly, a query over data
+it has and asks a decision model about every row, and gets back only
+the rows that matter, with their scores. The rows never pass through
+the model's context. This is the use of Workday's demo, a `SELECT`
+with a Jev function in it ordered by score
+([slide at 9:36](https://youtu.be/5hhlNHRVxB4?t=576)), not its form.
+
+- **`tools.classify_rows`, in the worker.** Rows, one question per row
+  field, an order and a limit in; the top rows and their probabilities
+  out. The worker runs the calls at once up to a cap, stops at a cost
+  or row limit, keeps repeated questions from being asked twice in a
+  run, and meters every call as in phase 1. It extends `classify@1`'s
+  binding, not a new provider path.
+- **The query runs where the data is.** Data the run made or fetched
+  is in its sandbox: a Code Mode script queries it there through
+  `tools.shell` (with a query tool the sandbox image has, over a CSV
+  or JSON file in `/work`), passes the rows to `tools.classify_rows`,
+  and can join the scores back in a second query. The sandbox needs no
+  key.
+- **Werker's own records** (runs, the Decisions inbox, the items a
+  once-per-item step lists) through fixed, tenant-scoped reads in the
+  worker, not SQL written by the agent against Postgres. The items can
+  be filtered before `queue_batch` (`packages/db/src/batches.ts`).
+- **The step prompt** tells agents when to reach for it: a judgment
+  over many items that would otherwise be read one by one
+  (`step_abilities` in `packages/runtime/src/run/planning.ts`).
+
+Then, on top: the agent writes one query with the question in it, as
+in the demo, and Werker splits it into the steps above: the query
+where the data is, the decision-model calls in the worker. The model
+function does not run inside the query engine itself. In the sandbox
+it would need the key by reference, which only the gateway gives, and
+Daytona and Docker Cloud Sandboxes do not have it
+([sandboxes](sandboxes.md#network-and-key-references-the-gateway)). In
+the worker it would run a query an agent wrote in the worker process,
+which [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox) rules
+out for code a run generates.
 
 ### 5. A decide step in workflows
 
