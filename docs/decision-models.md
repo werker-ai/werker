@@ -88,6 +88,34 @@ times out or answers nothing usable falls back to the current path. It
 never fails or stops a run. Every call is metered on the run it
 serves.
 
+## How a decision model is used
+
+From TypeSafe's guidance (`.agents/skills/typesafe-ai/SKILL.md` and
+the live docs it links), and from what the scores judge got wrong.
+Every phase follows these.
+
+- **The model judges; code decides.** Each question asks for one
+  judgment a person could make at a glance. The decision is a truth
+  table in code over the answers. A question that asks the model to
+  decide ("Did the run do what was asked?") is split into the
+  judgments it depends on.
+- **Code answers what it already knows.** Stored facts are read, not
+  asked: whether a turn was listening (`factory_turns.listening`),
+  whether it stayed quiet (`is_quiet`), whether it called a tool.
+- **Only the fields the question needs.** Unrelated fields in the
+  state lower accuracy. With the request and result alone, Jev got 9
+  of 10 hand-checked room turns right; with the judge's full evidence,
+  6 of 10 (2026-11-29).
+- **One judgment per question.** No "or" lists, and no clause added
+  per failing case.
+- **0.3 to 0.7 is unsettled.** Above 0.7 reads as yes, below 0.3 as
+  no, and the band between is its own row in the truth table, not a
+  forced pass or fail.
+- **A Choice comes with a companion yes/no** asking whether any option
+  fits.
+- **Tested on real runs before it is used:** hand-checked cases,
+  including hard ones, and cases not used while tuning.
+
 ## Phases
 
 Each phase ships on its own, in this order. Sizes are rough.
@@ -121,6 +149,22 @@ still passed or failed at 0.5. See [scores](scores.md).
   the output is in the evidence, and the built-in is retired.
 - Proof: unit tests for the evidence, then a real Jev pass over the
   local runs compared with the hand-checked sample.
+
+Still to do in this phase:
+
+- **The judge built as above.** Each definition gets only the evidence
+  it needs: "Did what was asked" the request, status, result and
+  error; "Reported its problems" the steps and trace. Room turns are
+  decided in code from stored facts and two or three yes/no judgments.
+  Being measured read-only first: lean evidence alone, then the truth
+  table version. Tenants' own definitions: lean by default, with an
+  opt-in to include what the run did (a new column, not yet agreed).
+- **Agents told how to ask.** `step_abilities`
+  (`packages/runtime/src/run/planning.ts`) tells agents only that
+  `tools.classify` exists. Add a line on how to use it: one judgment
+  per question, only the fields it needs, and decide in code.
+- **Re-score the database once**, after both, with the stored built-in
+  question updated for existing tenants.
 
 ### 2. Reading along in rooms
 
