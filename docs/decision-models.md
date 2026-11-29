@@ -188,12 +188,19 @@ Still to do in this phase:
   Being measured read-only first: lean evidence alone, then the truth
   table version. Tenants' own definitions: lean by default, with an
   opt-in to include what the run did (a new column, not yet agreed).
-- **Agents told how to ask.** `step_abilities`
-  (`packages/runtime/src/run/planning.ts`) tells agents only that
-  `tools.classify` exists. Add a line on how to use it: one judgment
-  per question, only the fields it needs, and decide in code.
-- **Re-score the database once**, after both, with the stored built-in
-  question updated for existing tenants.
+- **Agents told how to ask.** Done: `step_abilities`
+  (`packages/runtime/src/run/planning.ts`) tells agents to ask one
+  judgment per question, send only the fields it needs, decide in
+  their script, and read 0.3 to 0.7 as unsettled. Not yet measured on
+  generated agents.
+- **Re-score the database once.** Done on the local database,
+  2026-11-29: every scorable run judged again for the two active
+  built-ins. "Did what was asked": on the 79 runs scored before, 38
+  passed and now 53; reasons contradicting the verdict, 7 of 79 before
+  and 3 of 228 after. "Reported its problems": 44 of 69 both times,
+  but 11 fails give "The run met a problem and reported it", a reason
+  for yes: none of its fixed reasons fits a run that reported only
+  some of its problems.
 
 ### 2. Reading along in rooms
 

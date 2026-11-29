@@ -44,7 +44,7 @@ export function step_abilities(
 
 	if (tools.includes('classify')) {
 		lines.push(
-			'- Label or score data against questions with tools.classify from a codemode script.',
+			'- Label or score data against questions with tools.classify from a codemode script. Ask one judgment per question, one a person could make at a glance; put in `state` only the fields that question needs; and make the decision in the script from the answers. A bool answer above 0.7 is yes, below 0.3 no, and in between unsettled.',
 		);
 	}
 
