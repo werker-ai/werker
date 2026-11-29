@@ -117,8 +117,16 @@ export async function bind_tools(
 	);
 
 	// Whose model a capability's spend is counted on (`usage_rows`).
+	// classify_rows spends on classify@1's model.
 	const tool_models = Object.fromEntries(
-		bound.map((tool) => [tool.name, tool.model]),
+		bound.flatMap((tool) =>
+			tool.name === 'classify'
+				? [
+						[tool.name, tool.model],
+						['classify_rows', tool.model],
+					]
+				: [[tool.name, tool.model]],
+		),
 	);
 
 	return {

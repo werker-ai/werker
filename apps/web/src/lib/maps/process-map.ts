@@ -177,6 +177,7 @@ export const process_stages = [
 		tools: [
 			'codemode',
 			'classify',
+			'classify_rows',
 			'shell',
 			'connections_list',
 			'connection_request',

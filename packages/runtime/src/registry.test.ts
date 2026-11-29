@@ -45,8 +45,10 @@ test('a bound capability becomes the tool the registry names', () => {
 		null,
 	);
 
+	// classify@1 also gives classify_rows, from the same binding.
 	expect(extension.tools?.map((tool) => tool.name)).toEqual([
 		'classify',
+		'classify_rows',
 	]);
 	expect(Object.keys(tools)).toContain('classify');
 });

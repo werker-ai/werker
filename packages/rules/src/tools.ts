@@ -76,7 +76,11 @@ export function configured_tools(facts: ToolFacts): ToolName[] {
 		facts.sandbox?.provider_git === true &&
 		facts.sandbox.network !== 'none';
 
-	const given = (name: ToolName) => {
+	const given = (name: ToolName): boolean => {
+		const entry = tools[name];
+
+		if ('with' in entry) return given(entry.with);
+
 		if (name === 'shell') return facts.sandbox !== null;
 
 		if (name === 'github_git')
@@ -98,6 +102,7 @@ export function run_tools(facts: ToolFacts): ToolName[] {
 		(name) =>
 			configured.has(name) ||
 			(!('only' in tools[name]) &&
+				!('with' in tools[name]) &&
 				!versions.has(name) &&
 				!service_tool_names.has(name)),
 	);

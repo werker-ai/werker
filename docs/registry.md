@@ -121,6 +121,7 @@ be met.
 - `ask_members`: provides team; only in a factory turn
 - `open_room`: provides team; only in a factory turn
 - `classify`: provides classify; a factory member can be allowed it
+- `classify_rows`: provides classify
 - `shell`: provides shell, files, web, provider_api; a factory member
   can be allowed it
 - `connections_list`: provides http_service, mcp_service; the

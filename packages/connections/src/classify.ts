@@ -14,7 +14,8 @@ const json: v.GenericSchema<JsonValue> = v.lazy(() =>
 	]),
 );
 
-const json_object = v.record(v.string(), json);
+/** A JSON object, checked to hold only plain JSON. */
+export const json_object = v.record(v.string(), json);
 
 /** classify@1's arguments, as its description states them. */
 const classify_args = v.object({

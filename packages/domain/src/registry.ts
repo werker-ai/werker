@@ -944,6 +944,8 @@ type ToolEntry = {
 	 * connected before it plans. Only for tools that change nothing.
 	 */
 	readonly generator_reads?: boolean;
+	/** Given exactly when this other tool is: it is made from that binding. */
+	readonly with?: 'classify';
 };
 
 /** Every tool a conversation can be given, by its name. */
@@ -959,6 +961,8 @@ export const tools = {
 	ask_members: { provides: ['team'], only: 'factory_turn' },
 	open_room: { provides: ['team'], only: 'factory_turn' },
 	classify: { provides: ['classify'], member_selectable: true },
+	// Bound with classify@1: the same binding, asked of many rows.
+	classify_rows: { provides: ['classify'], with: 'classify' },
 	shell: {
 		provides: ['shell', 'files', 'web', 'provider_api'],
 		member_selectable: true,

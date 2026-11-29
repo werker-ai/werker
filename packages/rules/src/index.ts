@@ -237,3 +237,12 @@ export {
 	outcome_request,
 	type OutcomeFacts,
 } from './run-outcome.ts';
+
+export {
+	classify_rows_limits,
+	ranked_rows,
+	row_key,
+	row_request,
+	row_state,
+	type RowQuestion,
+} from './classify-rows.ts';

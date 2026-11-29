@@ -22,7 +22,7 @@ test('a bound classifier and a sandbox host each add their tool', () => {
 			adapters: ['openai'],
 			sandbox: { network: 'none' },
 		}),
-	).toEqual(['classify', 'shell']);
+	).toEqual(['classify', 'classify_rows', 'shell']);
 });
 
 test('a shell binding without a sandbox host adds no shell', () => {

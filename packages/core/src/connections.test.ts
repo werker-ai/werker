@@ -128,9 +128,15 @@ test('a tenant’s tools and abilities come from its bindings, connections and s
 
 	// No sandbox host: no shell, and no Git even with GitHub connected.
 	await expect(list_tenant_tools(db, 'tenant')).resolves.toEqual({
-		tools: ['classify', 'connections_list', 'connection_request'],
+		tools: [
+			'classify',
+			'classify_rows',
+			'connections_list',
+			'connection_request',
+		],
 		labels: [
 			'classify@1',
+			'classify_rows@1',
 			'connections_list@1',
 			'connection_request@1',
 		],

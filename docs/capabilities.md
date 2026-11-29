@@ -67,6 +67,12 @@ resolves the secret through a caller-supplied function.
   the model no price, as for `jev-latest`, the tokens are stored and
   the cost is shown as "Unknown" (`model_cost_unknown` in
   `packages/rules/src/costs.ts`).
+- **tools.classify_rows:** given with `classify@1`, the same binding
+  asked one yes/no question about each of many rows (a script's rows,
+  such as a CSV it read from `/work`). It returns the top rows'
+  indexes and probabilities, never the rows, so they do not pass
+  through the model; limits are in `classify_rows_limits`
+  (`packages/rules/src/classify-rows.ts`).
 - **shell@1:** runs a command in the run's own sandbox (see
   [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); every
   tenant has it when the instance has a sandbox host (Admin →

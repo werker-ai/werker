@@ -26,6 +26,7 @@ export {
 
 export {
 	classify_implementations,
+	json_object,
 	metered_classifier,
 	type ClassifyUsage,
 } from './classify.ts';

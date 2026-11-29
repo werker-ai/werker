@@ -8,6 +8,7 @@ import {
 	unknown,
 } from '@earendil-works/pi-schema';
 import type { BoundCapability, Sandbox } from '@werkerai/connections';
+import { classify_rows_tool } from './classify-rows.ts';
 import type { service_tools } from './service-tools.ts';
 import { define_tool } from './tool.ts';
 import { tool_usage } from './usage.ts';
@@ -76,10 +77,16 @@ export function capability_extension(
 		});
 	});
 
+	// classify@1 is also offered over many rows at once.
+	const rows = tools.flatMap((tool) =>
+		tool.name === 'classify' ? [classify_rows_tool(tool)] : [],
+	);
+
 	return defineExtension({
 		name: 'werker-capabilities',
 		tools: [
 			...bound,
+			...rows,
 			...services,
 			...(sandbox ? [shell_tool(sandbox, on_shell)] : []),
 		],

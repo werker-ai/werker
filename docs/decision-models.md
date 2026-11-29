@@ -246,6 +246,22 @@ delegated got 36 right and 6 wrong.
 
 ### 4. Score rows
 
+Built 2026-11-29, the first part: `tools.classify_rows`
+(`packages/runtime/src/classify-rows.ts`, the pure parts in
+`packages/rules/src/classify-rows.ts`), given with `classify@1`'s
+binding (`with: 'classify'` in the tool registry). One yes/no question
+per row, 8 calls at once, 1,000 rows per call, 2M input tokens per
+run, no question asked twice about the same row in a run; the rows'
+indexes and probabilities come back, and the spend is on the
+classifier's model. The step prompt says when to use it. In a real run
+an agent wrote a 300-row feedback CSV in `/work` and asked for the 10
+most urgent: all 25 urgent rows scored 0.99 and the rest low, at 4
+model turns and 10,300 tokens; the same task done by reading took 5
+turns and 13,100. Both agents wrote the data and knew which rows were
+urgent, so this does not yet measure the saving; a fair test needs
+rows the agent did not write. Werker's own records and the one-query
+front end are not built.
+
 Code Mode for queries: an agent builds, on the fly, a query over data
 it has and asks a decision model about every row, and gets back only
 the rows that matter, with their scores. The rows never pass through
