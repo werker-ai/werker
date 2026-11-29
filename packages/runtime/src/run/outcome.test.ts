@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
 	read_outcome_source: vi.fn(),
 	read_turn_request: vi.fn(async () => null),
 	save_run_outcome: vi.fn(async () => {}),
+	add_run_usage: vi.fn(async () => {}),
 	tenant_classifier: vi.fn(),
 }));
 
@@ -13,9 +14,11 @@ vi.mock('@werkerai/db', () => ({
 	read_outcome_source: mocks.read_outcome_source,
 	read_turn_request: mocks.read_turn_request,
 	save_run_outcome: mocks.save_run_outcome,
+	add_run_usage: mocks.add_run_usage,
 }));
 
-vi.mock('../classifier.ts', () => ({
+vi.mock('../classifier.ts', async (actual) => ({
+	...(await actual<typeof import('../classifier.ts')>()),
 	tenant_classifier: mocks.tenant_classifier,
 }));
 
@@ -66,6 +69,32 @@ test('the classifier labels a done run code cannot settle', async () => {
 	);
 
 	expect(await label_outcome(db, key, 't', 'r')).toBe('answered');
+});
+
+test("the classifier's spend is added to the run's usage", async () => {
+	mocks.read_outcome_source.mockResolvedValue(source);
+	mocks.tenant_classifier.mockResolvedValue({
+		call: vi.fn(async () => ({
+			answers: {
+				answered: { probability: 0.92 },
+				blocked: { probability: 0.03 },
+			},
+			model: 'typesafe/jev',
+			usage: { input_tokens: 120, output_tokens: 6, cost_usd: 0.001 },
+		})),
+	});
+
+	await label_outcome(db, key, 't', 'r');
+	expect(mocks.add_run_usage).toHaveBeenCalledWith(db, 't', 'r', [
+		{
+			model: 'typesafe/jev',
+			input_tokens: 120,
+			output_tokens: 6,
+			cache_read_tokens: 0,
+			cache_write_tokens: 0,
+			cost: 0.001,
+		},
+	]);
 });
 
 test('no classifier, an unsettled answer or a failure leaves it unlabelled', async () => {

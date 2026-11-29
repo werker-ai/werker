@@ -701,6 +701,7 @@ export const record_tables = {
 		columns: [
 			'run_id',
 			'model',
+			'source',
 			'tenant_id',
 			'input_tokens',
 			'output_tokens',

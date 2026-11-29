@@ -87,13 +87,14 @@ export function run_ending(
 			run_attempts,
 		);
 
-		// After the result is committed: neither totals nor scores fail
-		// or hold up a run. The run's totals are what the metrics per
-		// piece of work read.
+		// After the result is committed: neither the label, totals nor
+		// scores fail or hold up a run. The label's call is spend on the
+		// run, so it comes before the totals the metrics per piece of
+		// work read.
+		await label_outcome(db, scope.master_key, tenant_id, run_id);
 		await record_totals_after_run(db, tenant_id, run_id);
 		// Queuing is all that happens here; a worker judges later.
 		await queue_scores_after_run(db, tenant_id, run_id);
-		await label_outcome(db, scope.master_key, tenant_id, run_id);
 	};
 
 	return { held, finish };

@@ -232,6 +232,7 @@ export {
 export { tenant_id_by_name } from './tenants.ts';
 
 export {
+	add_run_usage,
 	list_run_usage,
 	read_usage_overview,
 	save_run_usage,

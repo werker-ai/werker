@@ -1,12 +1,14 @@
 import { copyJson } from '@earendil-works/chord';
-import type { ClassifyUsage } from '@werkerai/connections';
-import { read_listening_turn, save_run_usage } from '@werkerai/db';
+import { read_listening_turn } from '@werkerai/db';
 import {
 	listen_gate_request,
 	listen_gate_skips,
 } from '@werkerai/rules';
 import * as v from 'valibot';
-import { tenant_classifier } from '../classifier.ts';
+import {
+	save_classifier_usage,
+	tenant_classifier,
+} from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 import { within } from '../within.ts';
 import { log } from './events.ts';
@@ -50,7 +52,7 @@ export async function listen_gate(
 			timeout_ms,
 		);
 
-		await save_usage(scope, result.model, result.usage);
+		await save_classifier_usage(db, tenant_id, run_id, result);
 
 		const answers = v.safeParse(gate_answers, result.answers);
 
@@ -73,31 +75,3 @@ export async function listen_gate(
 const gate_answers = v.object({
 	about_member: v.object({ probability: v.number() }),
 });
-
-/**
- * The check's spend on the run's usage, under the classifier's model.
- * A turn that then runs and itself calls classify@1 replaces this row
- * with its own total.
- */
-function save_usage(
-	{
-		db,
-		tenant_id,
-		run_id,
-	}: Pick<RunScope, 'db' | 'tenant_id' | 'run_id'>,
-	model: string,
-	usage: ClassifyUsage | null,
-) {
-	if (!usage) return Promise.resolve();
-
-	return save_run_usage(db, tenant_id, run_id, [
-		{
-			model,
-			input_tokens: usage.input_tokens,
-			output_tokens: usage.output_tokens,
-			cache_read_tokens: 0,
-			cache_write_tokens: 0,
-			cost: usage.cost_usd,
-		},
-	]);
-}

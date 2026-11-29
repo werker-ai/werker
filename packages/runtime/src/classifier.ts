@@ -2,8 +2,13 @@ import {
 	metered_classifier,
 	open_secret,
 	secret_context,
+	type ClassifyUsage,
 } from '@werkerai/connections';
-import { list_capability_bindings, type Db } from '@werkerai/db';
+import {
+	add_run_usage,
+	list_capability_bindings,
+	type Db,
+} from '@werkerai/db';
 
 /**
  * The tenant's classify@1, called with the bound connection's own key,
@@ -55,4 +60,32 @@ export async function tenant_classifier(
 				cause instanceof Error ? cause.message : String(cause),
 		};
 	}
+}
+
+/**
+ * A classify@1 call made for a run outside its session (the read-along
+ * check, a decide step, the outcome label), added to the run's usage
+ * under the classifier's model. The session total written when the run
+ * finishes never replaces it.
+ */
+export function save_classifier_usage(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	spent: { model: string; usage: ClassifyUsage | null },
+) {
+	const { model, usage } = spent;
+
+	if (!usage) return Promise.resolve();
+
+	return add_run_usage(db, tenant_id, run_id, [
+		{
+			model,
+			input_tokens: usage.input_tokens,
+			output_tokens: usage.output_tokens,
+			cache_read_tokens: 0,
+			cache_write_tokens: 0,
+			cost: usage.cost_usd,
+		},
+	]);
 }

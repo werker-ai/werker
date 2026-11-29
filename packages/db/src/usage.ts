@@ -2,8 +2,10 @@ import type { RunUsage, UsageOverview } from '@werkerai/domain';
 import type { Db } from './client.ts';
 
 /**
- * Sets what a run has spent so far, per model. The worker passes the
- * run's whole total each time, so a row is replaced, not added to.
+ * Sets what a run's session has spent so far, per model. The worker
+ * passes the session's whole total each time, so a row is replaced,
+ * not added to. Calls made outside the session are kept apart
+ * (`add_run_usage`) and never replaced here.
  */
 export function save_run_usage(
 	db: Db,
@@ -11,24 +13,58 @@ export function save_run_usage(
 	run_id: string,
 	usage: readonly RunUsage[],
 ) {
+	return write_usage(db, tenant_id, run_id, usage, 'session');
+}
+
+/**
+ * Adds a call made for the run outside its session (the read-along
+ * check, a decide step, the outcome label) to what the run has spent.
+ */
+export function add_run_usage(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	usage: readonly RunUsage[],
+) {
+	return write_usage(db, tenant_id, run_id, usage, 'outside');
+}
+
+/** A `session` row is replaced; an `outside` row is added to. */
+const usage_upsert = {
+	session: `SET input_tokens = EXCLUDED.input_tokens,
+	     output_tokens = EXCLUDED.output_tokens,
+	     cache_read_tokens = EXCLUDED.cache_read_tokens,
+	     cache_write_tokens = EXCLUDED.cache_write_tokens,
+	     cost = EXCLUDED.cost, updated_at = now()`,
+	outside: `SET input_tokens = run_usage.input_tokens + EXCLUDED.input_tokens,
+	     output_tokens = run_usage.output_tokens + EXCLUDED.output_tokens,
+	     cache_read_tokens = run_usage.cache_read_tokens + EXCLUDED.cache_read_tokens,
+	     cache_write_tokens = run_usage.cache_write_tokens + EXCLUDED.cache_write_tokens,
+	     cost = run_usage.cost + EXCLUDED.cost, updated_at = now()`,
+} as const;
+
+function write_usage(
+	db: Db,
+	tenant_id: string,
+	run_id: string,
+	usage: readonly RunUsage[],
+	source: keyof typeof usage_upsert,
+) {
 	if (!usage.length) return Promise.resolve();
 
 	return db.with_tenant(tenant_id, async (client) => {
 		for (const row of usage) {
 			await client.query(
 				`INSERT INTO run_usage
-				   (run_id, model, tenant_id, input_tokens, output_tokens,
-				    cache_read_tokens, cache_write_tokens, cost)
-				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-				 ON CONFLICT (run_id, model) DO UPDATE
-				 SET input_tokens = EXCLUDED.input_tokens,
-				     output_tokens = EXCLUDED.output_tokens,
-				     cache_read_tokens = EXCLUDED.cache_read_tokens,
-				     cache_write_tokens = EXCLUDED.cache_write_tokens,
-				     cost = EXCLUDED.cost, updated_at = now()`,
+				   (run_id, model, source, tenant_id, input_tokens,
+				    output_tokens, cache_read_tokens, cache_write_tokens, cost)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+				 ON CONFLICT (run_id, model, source) DO UPDATE
+				 ${usage_upsert[source]}`,
 				[
 					run_id,
 					row.model,
+					source,
 					tenant_id,
 					row.input_tokens,
 					row.output_tokens,
@@ -41,7 +77,7 @@ export function save_run_usage(
 	});
 }
 
-/** What one run spent, per model. */
+/** What one run spent, per model: its session and outside calls. */
 export function list_run_usage(
 	db: Db,
 	tenant_id: string,
@@ -49,10 +85,13 @@ export function list_run_usage(
 ) {
 	return db.with_tenant(tenant_id, async (client) => {
 		const { rows } = await client.query<RunUsage>(
-			`SELECT model, input_tokens::float, output_tokens::float,
-			        cache_read_tokens::float, cache_write_tokens::float,
-			        cost::float
-			 FROM run_usage WHERE run_id = $1 ORDER BY model`,
+			`SELECT model, sum(input_tokens)::float AS input_tokens,
+			        sum(output_tokens)::float AS output_tokens,
+			        sum(cache_read_tokens)::float AS cache_read_tokens,
+			        sum(cache_write_tokens)::float AS cache_write_tokens,
+			        sum(cost)::float AS cost
+			 FROM run_usage WHERE run_id = $1
+			 GROUP BY model ORDER BY model`,
 			[run_id],
 		);
 

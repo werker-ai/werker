@@ -814,12 +814,16 @@ CREATE TRIGGER run_steps_notify_tenant
 ALTER TABLE run_events ADD COLUMN data jsonb;
 
 -- What a run spent, per model: token counts and the provider catalog's
--- cost. Written by the worker from the run's durable session total, so
--- writing it again (after a restart or a resume) replaces the row.
+-- cost. `session` rows are written by the worker from the run's durable
+-- session total, so writing one again (after a restart or a resume)
+-- replaces it. `outside` rows add up calls made for the run outside its
+-- session (the read-along check, a decide step, the outcome label), so
+-- the session total never overwrites them. A run's spend is the sum.
 CREATE TABLE run_usage (
 	run_id uuid NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
 	-- `provider/model`, as the harness reports it.
 	model text NOT NULL,
+	source text NOT NULL DEFAULT 'session' CHECK (source IN ('session', 'outside')),
 	tenant_id uuid NOT NULL REFERENCES auth.organization (id),
 	input_tokens bigint NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
 	output_tokens bigint NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
@@ -828,7 +832,7 @@ CREATE TABLE run_usage (
 	-- US dollars at catalog prices; 0 when the catalog has no price.
 	cost numeric(14, 6) NOT NULL DEFAULT 0 CHECK (cost >= 0),
 	updated_at timestamptz NOT NULL DEFAULT now(),
-	PRIMARY KEY (run_id, model)
+	PRIMARY KEY (run_id, model, source)
 );
 
 CREATE INDEX run_usage_tenant_idx ON run_usage (tenant_id, updated_at);

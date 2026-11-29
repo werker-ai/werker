@@ -15,7 +15,10 @@ import {
 	score_evidence,
 } from '@werkerai/rules';
 import * as v from 'valibot';
-import { tenant_classifier } from '../classifier.ts';
+import {
+	save_classifier_usage,
+	tenant_classifier,
+} from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 import { within } from '../within.ts';
 import { log } from './events.ts';
@@ -120,6 +123,8 @@ async function judged(
 		),
 		timeout_ms,
 	);
+
+	await save_classifier_usage(db, tenant_id, run_id, answer);
 
 	const answers = v.safeParse(outcome_answers, answer.answers);
 

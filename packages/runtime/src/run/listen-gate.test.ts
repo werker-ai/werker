@@ -4,16 +4,17 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	read_listening_turn: vi.fn(),
-	save_run_usage: vi.fn(async () => {}),
+	add_run_usage: vi.fn(async () => {}),
 	tenant_classifier: vi.fn(),
 }));
 
 vi.mock('@werkerai/db', () => ({
 	read_listening_turn: mocks.read_listening_turn,
-	save_run_usage: mocks.save_run_usage,
+	add_run_usage: mocks.add_run_usage,
 }));
 
-vi.mock('../classifier.ts', () => ({
+vi.mock('../classifier.ts', async (actual) => ({
+	...(await actual<typeof import('../classifier.ts')>()),
 	tenant_classifier: mocks.tenant_classifier,
 }));
 
@@ -56,7 +57,7 @@ test('a clear no skips the turn and its spend is saved on the run', async () => 
 		skip: true,
 		about_member: 0.08,
 	});
-	expect(mocks.save_run_usage).toHaveBeenCalledWith({}, 't', 'r', [
+	expect(mocks.add_run_usage).toHaveBeenCalledWith({}, 't', 'r', [
 		expect.objectContaining({
 			model: 'typesafe/jev-latest',
 			input_tokens: 90,
