@@ -109,15 +109,37 @@ Every phase follows these.
   sent an ask to members passed even when it was not asked to
   coordinate.
 - **Only the fields the question needs.** Unrelated fields in the
-  state lower accuracy. Same question, 10 hand-checked room turns: 6
-  right with the judge's full evidence, 7 with only the request,
-  status, result and error. On 25 runs where the ways disagreed,
-  hand-labelled afterwards, 7 and 13 (2026-11-29).
+  state lower accuracy. "Did what was asked", same question, measured
+  2026-11-29 with Jev: 10 hand-checked room turns, 6 right with the
+  judge's full evidence and 7 with only the request, status, result
+  and error; 25 runs where the ways disagreed, labelled afterwards, 7
+  and 13; 30 runs drawn at random and labelled first, 24 and 26.
+- **Code answers what it already knows.** Stored facts are read, not
+  asked: whether a run failed, whether a turn was listening
+  (`factory_turns.listening`) and stayed quiet (`is_quiet`). In the 30
+  random runs these settled 7, all right, with no call. A fact is not
+  a decision on its own: passing every turn that sent an ask to
+  members also passed the two turns that sent one when they had been
+  asked for something themselves, and a yes/no question on whether the
+  request asked it to coordinate did not separate them. Two yes/no
+  questions in place of the one ("does the result give what was
+  asked?", "does it only say the work is pending?") did no better than
+  the one on the same lean state (25 against 26 of the 30).
 - **One judgment per question.** No "or" lists, and no clause added
-  per failing case.
-- **0.3 to 0.7 is unsettled.** Above 0.7 reads as yes, below 0.3 as
-  no, and the band between is its own row in the truth table, not a
-  forced pass or fail.
+  per failing case. One measured exception: "Did what was asked" keeps
+  its sentence on what counts in a room (staying quiet when told,
+  handing on when asked to coordinate, not only saying work is
+  pending). With code deciding failed runs and quiet listening turns,
+  on 30 random and 6 known-bad runs it got 32 of 36 right and caught 8
+  of 8 that should fail; without the sentence, 28 and 6, missing two
+  turns that only said the work was coming (2026-11-29).
+- **0.3 to 0.7 is unsettled, except for a stored score.** A decision
+  in code (a gate, routing, the later phases) reads above 0.7 as yes,
+  below 0.3 as no, and gives the band between its own row in the truth
+  table, not a forced pass or fail. A score's verdict passes or fails
+  at 0.5 and shows its probability: a third to a half of verdicts fall
+  in the band, and storing them as unsettled dropped right verdicts as
+  often as wrong ones ([scores](scores.md)).
 - **A Choice comes with a companion yes/no** asking whether any option
   fits.
 - **Tested on real runs before it is used:** hand-checked cases,
