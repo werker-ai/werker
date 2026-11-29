@@ -101,11 +101,18 @@ Every phase follows these.
   judgments it depends on.
 - **Code answers what it already knows.** Stored facts are read, not
   asked: whether a turn was listening (`factory_turns.listening`),
-  whether it stayed quiet (`is_quiet`), whether it called a tool.
+  whether it stayed quiet (`is_quiet`), whether it called a tool. With
+  those facts and two yes/no questions ("does the result give what was
+  asked?", "does it only say the work is pending?") in a table, 8 of
+  the 10 and 19 of the 25 were right. Its two misses on turns that
+  should fail both came from one fact read as a decision: a turn that
+  sent an ask to members passed even when it was not asked to
+  coordinate.
 - **Only the fields the question needs.** Unrelated fields in the
-  state lower accuracy. With the request and result alone, Jev got 9
-  of 10 hand-checked room turns right; with the judge's full evidence,
-  6 of 10 (2026-11-29).
+  state lower accuracy. Same question, 10 hand-checked room turns: 6
+  right with the judge's full evidence, 7 with only the request,
+  status, result and error. On 25 runs where the ways disagreed,
+  hand-labelled afterwards, 7 and 13 (2026-11-29).
 - **One judgment per question.** No "or" lists, and no clause added
   per failing case.
 - **0.3 to 0.7 is unsettled.** Above 0.7 reads as yes, below 0.3 as
