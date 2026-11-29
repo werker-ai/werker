@@ -134,7 +134,7 @@
 	data-submit-scope
 >
 	<header class="flex flex-wrap items-start justify-between gap-4">
-		<div class="grid min-w-0 flex-1 gap-1">
+		<div class="grid max-w-3xl min-w-0 flex-1 gap-1">
 			<EditableTitle
 				value={workflow.name}
 				label={workflows_copy.workflow_name}
