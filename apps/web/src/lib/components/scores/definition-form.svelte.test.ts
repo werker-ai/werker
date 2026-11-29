@@ -49,6 +49,7 @@ test('a new score needs a name and a question, then saves what was entered', asy
 		scope_id: null,
 		sample_percent: 30,
 		enabled: true,
+		include_trace: false,
 	});
 });
 
@@ -68,7 +69,7 @@ test('editing starts from the definition and can switch it off', async () => {
 	await expect
 		.element(page.getByRole('combobox', { name: 'Agent' }))
 		.toHaveTextContent('Counter');
-	await page.getByRole('switch').click();
+	await page.getByRole('switch', { name: 'Score new runs' }).click();
 	await page.getByRole('button', { name: 'Save' }).click();
 
 	expect(onsave).toHaveBeenCalledWith({
@@ -78,6 +79,7 @@ test('editing starts from the definition and can switch it off', async () => {
 		scope_id: 'a1',
 		sample_percent: 40,
 		enabled: false,
+		include_trace: true,
 	});
 });
 
