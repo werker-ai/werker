@@ -28,6 +28,26 @@ export const factory_default_turn_limit = 24;
  */
 export const factory_quiet_reply = '(quiet)';
 
+/** A room member as the read-along check sees it. */
+export type ListeningMember = {
+	readonly name: string;
+	readonly role: string;
+	readonly responsibilities: string;
+};
+
+/**
+ * What a member reads in a listening turn: the message that does not
+ * address it, and who it does address.
+ */
+export type ListeningTurn = {
+	readonly message: {
+		readonly from: string;
+		readonly content: string;
+	};
+	readonly member: ListeningMember;
+	readonly addressed: readonly ListeningMember[];
+};
+
 /**
  * The most members besides the lead a one-team factory is given by a
  * change by asking, unless it already has more.

@@ -4,9 +4,11 @@ import {
 	type ClaimedRun,
 	type Db,
 } from '@werkerai/db';
+import { factory_quiet_reply } from '@werkerai/domain';
 import { lease_renew_ms, run_claim } from './claim.ts';
 import { recorder } from './events.ts';
 import { end_after_error, run_ending } from './finish.ts';
+import { listen_gate } from './listen-gate.ts';
 import type { RunScope } from './scope.ts';
 import { set_up_run } from './setup.ts';
 import { take_turns } from './turns.ts';
@@ -60,6 +62,22 @@ export async function execute(
 		});
 		await claim.keep();
 		scope.context.abortSignal?.throwIfAborted();
+
+		// A listening turn on a message clearly not its member's ends
+		// quiet before a sandbox or model is set up.
+		const gate = await listen_gate(scope);
+
+		if (gate?.skip) {
+			await ending.finish(
+				'done',
+				`skipped reading along: not this member's (${Math.round(gate.about_member * 100)}%)`,
+				factory_quiet_reply,
+				null,
+			);
+
+			return;
+		}
+
 		const setup = await set_up_run(scope, claim, ending.held);
 
 		try {

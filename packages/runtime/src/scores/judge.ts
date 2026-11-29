@@ -1,11 +1,6 @@
 import { copyJson } from '@earendil-works/chord';
-import {
-	metered_classifier,
-	open_secret,
-	secret_context,
-	type ClassifyUsage,
-} from '@werkerai/connections';
-import { list_capability_bindings, type Db } from '@werkerai/db';
+import type { ClassifyUsage } from '@werkerai/connections';
+import type { Db } from '@werkerai/db';
 import type {
 	JsonValue,
 	ScoreEvidence,
@@ -17,6 +12,7 @@ import {
 	score_verdict,
 } from '@werkerai/rules';
 import * as v from 'valibot';
+import { tenant_classifier } from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 
 /** Answers a score's question about a run from its evidence. */
@@ -105,55 +101,20 @@ export function classify_judge(call: ClassifierCall): Judge {
 }
 
 /**
- * The tenant's judge: its classify@1 binding, called with the bound
- * connection's own key, opened here for this call only. Unavailable
- * when classify@1 is not bound, or its connection cannot serve it.
+ * The tenant's judge: its classify@1 binding (`tenant_classifier`).
+ * Unavailable when classify@1 is not bound, or its connection cannot
+ * serve it.
  */
 export async function tenant_judge(
 	db: Db,
 	master_key: Buffer,
 	tenant_id: string,
 ): Promise<JudgeSource> {
-	const binding = (
-		await list_capability_bindings(db, tenant_id)
-	).find(
-		(bound) => bound.name === 'classify' && bound.version === '1',
-	);
+	const source = await tenant_classifier(db, master_key, tenant_id);
 
-	if (!binding) {
-		return {
-			unavailable:
-				'Not scored: no judge available (classify@1 is not bound for this tenant).',
-		};
-	}
-
-	try {
-		const connection = {
-			id: binding.connection_id,
-			adapter: binding.adapter,
-		};
-
-		return {
-			judge: classify_judge(
-				metered_classifier({
-					connection: binding.base_url
-						? { ...connection, base_url: binding.base_url }
-						: connection,
-					secret:
-						binding.secret_id && binding.sealed
-							? open_secret(
-									master_key,
-									binding.sealed,
-									secret_context(tenant_id, binding.secret_id),
-								)
-							: undefined,
-					model_id: binding.model_id,
-				}),
-			),
-		};
-	} catch (cause) {
-		return {
-			unavailable: `Not scored: no judge available (${cause instanceof Error ? cause.message : String(cause)}).`,
-		};
-	}
+	return 'call' in source
+		? { judge: classify_judge(source.call) }
+		: {
+				unavailable: `Not scored: no judge available (${source.unavailable}).`,
+			};
 }

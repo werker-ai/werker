@@ -20,6 +20,7 @@ import {
 	factory_turn_room,
 	request_factory_ask,
 } from './factory-rooms.ts';
+import { read_listening_turn } from './rooms/listening.ts';
 import {
 	read_turn_request,
 	user_addressed_prompt,
@@ -448,6 +449,22 @@ integration(
 					)
 				).rows,
 			).toEqual([{ listening: true, parent_run_id: null }]);
+			// What the read-along check is given about it.
+			expect(await read_listening_turn(db, tenant, reading)).toEqual({
+				message: { from: 'User', content: 'And the database?' },
+				member: {
+					name: 'Bo',
+					role: 'member',
+					responsibilities: 'Bo',
+				},
+				addressed: [
+					{ name: 'Ada', role: 'member', responsibilities: 'Ada' },
+					{ name: 'Lead', role: 'lead', responsibilities: 'Lead' },
+				],
+			});
+			expect(
+				await read_listening_turn(db, tenant, lead_turn),
+			).toBeNull();
 			// Staying quiet posts nothing.
 			await done(reading, 'quiet: nothing to add.');
 			expect(

@@ -204,6 +204,15 @@ Still to do in this phase:
 
 ### 2. Reading along in rooms
 
+Built 2026-11-29, on wherever `classify@1` is bound
+([factory rooms](factory-rooms.md)): the listening run asks before it
+sets anything up, and ends quiet below 0.3. Replayed over the 91 local
+listening turns: it would skip 19 (39 below 0.5; 55 if "the addressed
+members can cover it" above 0.7 also skips). None of the 91 spoke: the
+23 that posted a message posted "exactly (quiet)", before `is_quiet`
+read that as quiet, so the replay cannot show a lost turn. Not yet
+checked on turns that should speak, nor in a real room.
+
 Before a listening turn is queued, ask whether the message is squarely
 the member's and not covered by those it addresses; queue the turn
 only when it may be. Reuses `listening_prompt` and `is_quiet`

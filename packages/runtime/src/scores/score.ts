@@ -16,6 +16,7 @@ import type {
 } from '@werkerai/domain';
 import { score_by_code, score_evidence } from '@werkerai/rules';
 import { redact_text } from '../redact.ts';
+import { within } from '../within.ts';
 import type { JudgeSource } from './judge.ts';
 
 /** How long one judge call may take before the score is given up. */
@@ -76,22 +77,6 @@ const not_scored = (reason: string): ScoreVerdict => ({
 	output_tokens: null,
 	cost_usd: null,
 });
-
-/** The promise, or a rejection once `ms` have passed. */
-function within<T>(work: Promise<T>, ms: number) {
-	let timer: ReturnType<typeof setTimeout> | undefined;
-
-	const late = new Promise<never>((_, reject) => {
-		timer = setTimeout(
-			() => reject(new Error(`no answer in ${ms / 1000} s`)),
-			ms,
-		);
-	});
-
-	return Promise.race([work, late]).finally(() =>
-		clearTimeout(timer),
-	);
-}
 
 /**
  * The verdict on a job: the judge's, or `not_scored` with why. Never

@@ -384,6 +384,8 @@ export {
 
 export { read_turn_request } from './rooms/turn-prompts.ts';
 
+export { read_listening_turn } from './rooms/listening.ts';
+
 export {
 	list_pickable,
 	read_picks,
