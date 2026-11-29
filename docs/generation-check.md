@@ -254,7 +254,7 @@ What the check cannot see, on `/runs/<id>` of these cases' runs:
 Each case ran once, and results vary between runs. Cases added since
 2026-11-09 were not all run.
 
-## Not built
+## Open work
 
-Several runs per case for a pass rate, more cases (longer workflows,
-multi-file programs, partial failures), and running it in CI.
+Pass rates over several runs, more cases and CI:
+[#41](https://github.com/werker-ai/werker/issues/41).

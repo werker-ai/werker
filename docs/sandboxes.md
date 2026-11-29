@@ -20,7 +20,8 @@ Where agent code runs. Three adapters are built:
 operator's own host, and two that host the sandboxes:
 [Daytona](#whats-built-daytona-hosted) and
 [Docker Cloud Sandboxes](#whats-built-docker-cloud-sandboxes-hosted).
-Other adapters are planned ([Not built](#not-built)).
+Other adapters are not built
+([#21](https://github.com/werker-ai/werker/issues/21)).
 
 ## Why sandbox
 
@@ -239,8 +240,9 @@ command -v runsc         # gVisor installed
   a sandbox's setting cannot override them.
 - **Image:** the wrapper needs `sh`, `base64`, `mktemp`, `head` and
   `tr`. The default `node:22-alpine` has them.
-- **Not built:** choosing a region (the organisation's default is
-  used), a self-hosted Daytona address, and Daytona's newer `v2` API.
+- **Limits:** the organisation's default region is used, the address
+  is Daytona's own, and the `v2` API is not used
+  ([#21](https://github.com/werker-ai/werker/issues/21)).
 
 ## What's built: Docker Cloud Sandboxes (hosted)
 
@@ -310,8 +312,9 @@ command -v runsc         # gVisor installed
   [limits page](https://docs.docker.com/ai/sandboxes-api/limits/), not
   tested): 10 sandboxes running at once and 50 stored, stopped ones
   included.
-- **Not built:** private images, choosing a region, Docker's volumes
-  and snapshots, and Docker's local `sbx` sandboxes.
+- **Limits:** private images, choosing a region, Docker's volumes and
+  snapshots, and Docker's local `sbx` sandboxes are not supported
+  ([#21](https://github.com/werker-ai/werker/issues/21)).
 
 ## Images
 
@@ -376,11 +379,11 @@ work needs.
   first command of a run on `continuumio/anaconda3:latest` took 67.9 s
   the first time the image was used and 7.2 s in the next run.
 
-Not built: choosing an image by hand on an agent, workflow or member
-(only planning picks one); an image per step (one run has one
-sandbox); private images; building an image from a list of packages;
-copying a member's image into a factory starter or a restored version
-(both fall back to the default).
+Only planning picks an image, and one run has one sandbox, so an image
+per step is not possible. Private images, building an image from a
+list of packages and copying a member's image into a factory starter
+or a restored version (both fall back to the default) are not built
+([#22](https://github.com/werker-ai/werker/issues/22)).
 
 The image check is `pnpm eval:images`
 ([generation check](generation-check.md#sandbox-image-check)).
@@ -448,7 +451,8 @@ in the [table above](#what-the-built-providers-support).
   network), or passing the site through Werker's own address, where
   agent-written pages would share Werker's cookies. Neither is done;
   it needs a separate preview host name and a proxy on the operator's
-  side ([live previews](#live-previews-planned)).
+  side (live previews:
+  [#13](https://github.com/werker-ai/werker/issues/13)).
 
 ## Sweep
 
@@ -471,64 +475,25 @@ script checks it is a regular file under `/work` after following
 links, and not over the size limit, then prints it as base64. The path
 is an argument to the script, never part of it.
 
-## Live previews (planned)
-
-**Not built.** Let a user open a dev server an agent is running inside
-its sandbox, inspect the result, and ask the agent for changes without
-deploying the generated app.
-
-What is built instead is narrower:
-[seeing a project running](projects.md#seeing-a-project-running)
-starts a saved version of a project in a sandbox of its own, on a
-hosted provider's address. It is not the run's sandbox, has no live
-reload from an agent's edits, and does not work on Docker with gVisor.
-
-The plan:
-
-- An agent starts a dev server while working on an app. Werker offers
-  a **Preview** action on the run, and changes can appear through the
-  dev server's live reload.
-- The connection would be: browser, then an authenticated preview
-  gateway, then the run sandbox's dev server. Werker manages it; SSH
-  forwarding is one possible transport, not something the user runs.
-- A preview belongs to a run and its tenant, and opening it checks
-  access to that run; an unguessable URL alone is not authorization.
-- Generated apps are untrusted, so previews are served on a separate
-  browser origin, without Werker session cookies or provider
-  credentials.
-- HTTP and WebSockets are forwarded, only to the registered dev-server
-  endpoint of that sandbox, never to arbitrary worker, host or
-  internal-network addresses.
-- It needs an explicit lifetime that works with pause, completion and
-  cleanup (the `needs_input` state keeps sandbox files, but waiting
-  sandboxes can be stopped). A stopped or expired preview should say
-  what happened rather than leave a broken link.
-
-Open: how agents register a server and its readiness; how access is
-authenticated on the separate origin; how routing works for local,
-self-hosted and hosted installs; and when review ends.
-
-## Not built
-
-Other adapters (microsandbox, E2B, Docker's local `sbx`), installing
-microsandbox, per-tenant allowlists, and recording gateway requests in
-the audit log.
-
-Limits on what the gateway lets through (found 2026-11-29, while
-assessing a classifier shell gate,
-[decision models](decision-models.md) phase 7):
+## Gateway limits
 
 - **Git history:** `git-receive-pack` is forwarded as it is
   (`forward_git` in `packages/connections/src/gateway-script.ts`), and
   the GitHub App can write contents, so a force push or a deleted
-  branch or tag reaches GitHub. A rule here would refuse a ref update
-  whose new value is all zeros (a deletion) or that changes a ref the
-  run did not create. On Daytona and Docker Cloud Sandboxes the
-  provider's proxy adds the token, so only the repository's own branch
-  protection applies.
+  branch or tag reaches GitHub. On Daytona and Docker Cloud Sandboxes
+  the provider's proxy adds the token, so only the repository's own
+  branch protection applies.
 - **Service calls:** a request through a key reference is forwarded to
   the connection's API with any method. A read-only connection (only
   GET and HEAD) is not offered.
+
+Open work: rules for both
+([#23](https://github.com/werker-ai/werker/issues/23)), per-tenant
+allowlists and recording gateway requests in the audit log
+([#21](https://github.com/werker-ai/werker/issues/21),
+[#24](https://github.com/werker-ai/werker/issues/24)), live previews
+of a run's dev server
+([#13](https://github.com/werker-ai/werker/issues/13)).
 
 ## Tested
 

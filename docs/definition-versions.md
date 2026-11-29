@@ -12,11 +12,11 @@ who changed it, when and why. A person can read what each version
 changed and set the definition back to any earlier one.
 
 The [audit log](observability.md#audit-log) records that an edit
-happened. A version holds what the definition was. The planned
-improvement loop
-([workflow options](agents-workflows-factories.md#workflow-options))
-needs versions to propose changes a person can review and undo;
-nothing proposes changes yet.
+happened. A version holds what the definition was. Nothing proposes
+changes yet; an improvement loop
+([workflow options](agents-workflows-factories.md#workflow-options),
+[#7](https://github.com/werker-ai/werker/issues/7)) would build on
+versions.
 
 ## What a version holds
 

@@ -375,13 +375,13 @@ them.
   (`stop_room` in `packages/db/src/room-stop.ts`). The room panel has
   a `/stop` button for a role that may stop runs.
 
-## Not built
+## Open work
 
-- Members do not read each other's replies as they arrive, only the
-  user's messages and what members ask. In the video they read every
-  message.
-- A member cannot stay quiet without a turn: the quiet marker is a
-  convention in the prompt, matched leniently, not a tool.
+Members reading each other's replies and a quiet tool:
+[#45](https://github.com/werker-ai/werker/issues/45).
+
+## Not checked
+
 - `/stop` across rooms (the rooms opened from this one) has only been
   read, not run: the browser check stopped turns in one room.
 - Teams: a team lead asking across teams and the leads' room were run

@@ -26,7 +26,8 @@ offerings are not open to anyone yet.
    the domain, upgrades and backups. The customer gets a tenant (a
    private workspace), adds their own provider keys and their own
    users. Flat fee, no credits. Branding and a custom domain for an
-   agency (white-label) could be added to this later; not decided.
+   agency (white-label) could be added to this later
+   ([#35](https://github.com/werker-ai/werker/issues/35)).
 3. **Hosted, everything included.** For people who do not want
    provider accounts. They sign up, pay, and use the operator's keys
    and sandboxes. Paid with prepaid credits, because the operator
@@ -71,15 +72,10 @@ Postgres ([Daytona](sandboxes.md#whats-built-daytona-hosted)).
   hosted instance their cost lands on the operator's Daytona account,
   whichever offering the tenant is on.
 - Model keys belong to one tenant each. A key every tenant can use (an
-  instance connection) is not built.
-- What is recorded today, and what is planned, is in
+  instance connection) is not built
+  ([#10](https://github.com/werker-ai/werker/issues/10)).
+- What is recorded is in
   [audit log, costs, run traces and analytics](observability.md).
-
-## Credits
-
-- Price = provider cost × a fixed markup (markup not set).
-- Prepaid only; runs stop when the balance reaches zero.
-- Provider prices come from a model price list.
 
 ## From the start
 
@@ -89,14 +85,15 @@ Postgres ([Daytona](sandboxes.md#whats-built-daytona-hosted)).
 - A connection can belong to the operator or to a customer, so the
   same code serves every offering.
 
-## Order
+## Open work
 
-Self-hosted first. Then the operator's own hosted instance, used by
-the operator. Then "hosted, their keys" for a few customers added by
-hand. "Everything included" waits until credits work.
-
-## Not built
-
-Recording sandbox and service costs, instance model connections,
-sign-up, email, credits and payment, branding and custom domains, and
-customers managing their own clients.
+Credits and payment:
+[#12](https://github.com/werker-ai/werker/issues/12). Instance model
+connections: [#10](https://github.com/werker-ai/werker/issues/10).
+Sign-up and email:
+[#32](https://github.com/werker-ai/werker/issues/32). Tenants' own
+sandbox host: [#11](https://github.com/werker-ai/werker/issues/11).
+White-label, branding, custom domains and the order of offerings:
+[#35](https://github.com/werker-ai/werker/issues/35). Deployment:
+[#2](https://github.com/werker-ai/werker/issues/2). Backups:
+[#3](https://github.com/werker-ai/werker/issues/3).

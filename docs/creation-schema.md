@@ -101,11 +101,12 @@ rates and email me what changed."
   `pnpm db:reset`; see [self-hosting](self-hosting.md) before
   resetting a populated installation.
 
-## Not built
+## Open work
 
-- Snapshots of what a model is shown (each tool's schema, the
-  generator brief, the step prompt) compared with committed copies.
-- A rule on which files may queue a run.
-- A record of the tools a run called, shown on the saved item.
-- The `planned` registry entries: the `event` trigger,
-  `standing_input`, `memory`, `file_input` and `delivery`.
+Snapshots and a rule on files that queue a run:
+[#42](https://github.com/werker-ai/werker/issues/42). Tools a run
+called, on the saved item:
+[#43](https://github.com/werker-ai/werker/issues/43). The `planned`
+registry entries: [#44](https://github.com/werker-ai/werker/issues/44)
+and, for the `event` trigger,
+[#7](https://github.com/werker-ai/werker/issues/7).

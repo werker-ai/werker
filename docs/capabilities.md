@@ -121,9 +121,12 @@ corresponding allowed tool names. The flows, credential sealing, Code
 Mode tools for services, Git gateway and limits are in
 [connections](integrations.md).
 
-## Not built yet
+## Open work
 
-Other capabilities, operator UI for capability bindings, and recording
-capability calls in the audit log. See
-[connections](integrations.md#scope-and-status) for GitHub App/OAuth,
-a hosted app catalog and notification routing.
+Binding screen and other capabilities:
+[#38](https://github.com/werker-ai/werker/issues/38). Capability calls
+in the audit log:
+[#24](https://github.com/werker-ai/werker/issues/24). GitHub App and
+OAuth, a hosted app catalog:
+[#14](https://github.com/werker-ai/werker/issues/14). Notification
+routing: [#39](https://github.com/werker-ai/werker/issues/39).

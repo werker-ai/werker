@@ -8,8 +8,8 @@ aliases: [scores, judge, run scores, score definitions]
 A judge answers a tenant's question about a sample of its finished
 runs, pass or fail, and the results are shown. A run can finish as
 done while its setup is broken
-([things to handle](agents-workflows-factories.md#things-to-handle));
-a score is a signal about how a run went beyond its final status.
+([known limits](agents-workflows-factories.md#known-limits)); a score
+is a signal about how a run went beyond its final status.
 
 The design follows Warp's "scores": a judge with a prompt, a scope and
 a sampling rate grades stored agent runs after the fact, and the
@@ -239,9 +239,12 @@ Scores and per verdict on the run's page.
   re-score runs. A verdict keeps the question it was asked.
 - No retention: verdicts are kept as long as their run.
 
-## Not built
+## Open work
 
-Automatic proposals from failing scores (the improvement loop),
-replaying a run against a changed setup, a free-text reason from a
-chat-model judge, scores per step, alerts on a falling pass rate, and
-a trend over time.
+Trend, alerts, scores per step and a free-text reason:
+[#28](https://github.com/werker-ai/werker/issues/28). Replaying a run
+against a changed setup:
+[#26](https://github.com/werker-ai/werker/issues/26). Automatic
+proposals from failing scores:
+[#7](https://github.com/werker-ai/werker/issues/7). Judge evidence and
+reasons: [#29](https://github.com/werker-ai/werker/issues/29).

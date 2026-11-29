@@ -19,14 +19,14 @@ What Werker records about what happened. Each record answers a
 different question. Spike quality: the records are written and read on
 one machine; none of it has run on a hosted instance.
 
-| Record            | Question it answers                          | Store                  | State   |
-| ----------------- | -------------------------------------------- | ---------------------- | ------- |
-| Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built   |
-| Usage             | What did this run spend on models?           | Postgres               | Built   |
-| Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built   |
-| Scores            | Did this run do what it should have?         | Postgres               | Built   |
-| Visitor analytics | Who visits the site, and from where?         | Postgres               | Built   |
-| Telemetry         | Is the system healthy?                       | OpenTelemetry          | Planned |
+| Record            | Question it answers                          | Store                  | State     |
+| ----------------- | -------------------------------------------- | ---------------------- | --------- |
+| Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built     |
+| Usage             | What did this run spend on models?           | Postgres               | Built     |
+| Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built     |
+| Scores            | Did this run do what it should have?         | Postgres               | Built     |
+| Visitor analytics | Who visits the site, and from where?         | Postgres               | Built     |
+| Telemetry         | Is the system healthy?                       | OpenTelemetry          | Not built |
 
 ## Audit log
 
@@ -158,17 +158,12 @@ The lists of actions and entity types are in
   next stopped or deleted (60 seconds running, 100 stopped and 30
   running gives 90 seconds).
 
-### Not built
+### Open work
 
-- What an edited agent, workflow or factory contained before and
-  after: the audit log says that it was saved. The content is kept as
-  [versions](definition-versions.md), which also restore it.
-- External actions with an idempotency key, so a step run again after
-  a restart does not repeat them. That was the original reason for the
-  audit log and is still planned.
-- Factory conversations: rooms opened, messages sent and the runs they
-  start.
-- The role and permission used on each event.
+Capability calls, gateway requests and the role and permission used on
+each event: [#24](https://github.com/werker-ai/werker/issues/24).
+External actions with an idempotency key, and factory conversations:
+[#16](https://github.com/werker-ai/werker/issues/16).
 
 ### Tested
 
@@ -198,8 +193,9 @@ row instead of adding to it.
   day, per model, and the runs that spent most (`read_usage_overview`
   in `packages/db/src/usage.ts`).
 
-Not built: the spend of an attempt that crashed before its first
-second was stored is not recorded.
+Open work: the spend of an attempt that crashed before its first
+second was stored, prices per tenant and a default size for Docker
+hosts ([#25](https://github.com/werker-ai/werker/issues/25)).
 
 ## The cost of a unit of work
 
@@ -266,12 +262,11 @@ in three parts:
   some was, the money is marked `*`.
 - **Turns against `run_usage`:** the run page says so when the turns
   add up to a model cost more than 1% away from `run_usage`.
-- These records are what [credits](hosting-plan.md#credits) would be
-  charged from.
+- These records are what credits would be charged from
+  ([#12](https://github.com/werker-ai/werker/issues/12)).
 
-Not built: prices per tenant and a default size for Docker hosts. A
-new price list changes the cost of runs that end after it, not of runs
-already ended (see `run_totals` below).
+A new price list changes the cost of runs that end after it, not of
+runs already ended (see `run_totals` below).
 
 ## Metrics per piece of work
 
@@ -326,9 +321,11 @@ Over the pieces of work that **began** in the period (`WorkMetrics` in
   Observability → Overview for the tenant, over the chosen range; and
   each workflow's, agent's and factory's own page, over the last 30
   days.
-- **Not built:** replaying the same work under another model or
-  configuration (the comparison below only splits runs that already
-  happened), and a trend line over more than two periods.
+- **Limits:** the comparison below only splits runs that already
+  happened; there is no replay under another model or configuration
+  ([#26](https://github.com/werker-ai/werker/issues/26)) and no trend
+  line over more than two periods
+  ([#28](https://github.com/werker-ai/werker/issues/28)).
 
 ### Comparing by version, model and task
 
@@ -570,13 +567,11 @@ span drawer shows a tool's stored output. Copy is in
   the shell inside Code Mode) sets `durationMs`; the fallbacks above
   cover a missing one.
 
-### Not built
+### Open work
 
-Searching traces for an error beyond the recent-failures list, signals
-for the [improvement loop](agents-workflows-factories.md) (repeated
-calls, success after errors), exit codes of shell commands run inside
-Code Mode (they are on `shell.ran` audit events, not the nested span),
-and trace retention.
+Trace search, signals and exit codes of nested shell commands:
+[#27](https://github.com/werker-ai/werker/issues/27). Trace retention:
+[#16](https://github.com/werker-ai/werker/issues/16).
 
 ## Scores
 
@@ -704,18 +699,6 @@ of each).
 
 ## Telemetry
 
-Not built. Planned:
-
-- Pi Durable emits OpenTelemetry spans and metrics
-  (`pi.durable.phase.duration`, `pi.durable.tasks.active`) and reports
-  through `onReport`, including `task_parked` for a task that has
-  crashed its process too many times.
-- Record the Pi Durable version on every run, so failures can be
-  matched to upgrades. Its API changes between releases.
-- Watch for parked tasks and storage errors.
-- Run Pi Durable's storage conformance suite before upgrading.
-
-## Not decided
-
-Trace retention, where telemetry is sent, and which signals the
-improvement loop uses first.
+Not built. Pi Durable's OpenTelemetry output, its version on every run
+and watching for parked tasks are in
+[#16](https://github.com/werker-ai/werker/issues/16).

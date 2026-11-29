@@ -24,8 +24,10 @@ docs/                  Architecture and development documentation
 ```
 
 Workspace packages use the `@werkerai` npm scope. The project domain
-is `werker.cloud`: the public site is planned at the apex and the app
-at `app.werker.cloud` ([public site](site-plan.md)).
+is `werker.cloud`: the public site is intended at the apex and the app
+at `app.werker.cloud`; neither is deployed
+([#2](https://github.com/werker-ai/werker/issues/2))
+([public site](site-plan.md)).
 
 Source entrypoints are under each package's `src/index.ts`.
 

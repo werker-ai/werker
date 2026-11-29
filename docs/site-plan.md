@@ -123,15 +123,11 @@ Analytics with the app's own
 to `app_url` in `apps/site/src/lib/site.ts`; it does not post in
 development.
 
-## Not done
+## Open work
 
-- Deployment: nothing serves `apps/site/build/` yet. The web server
-  must answer `/pricing` with `pricing.html`, and serve `.md` files as
-  `text/markdown`.
-- A link to the source repository.
-- A theme switch: the site follows the system setting.
-- Offering names: the [hosting plan](hosting-plan.md) names them
-  "Self-hosted", "Hosted, their keys" and "Hosted, everything
-  included". `/pricing` says "Hosted, your keys", and the landing page
-  says "Hosted white-label" and "Cloud"; both should be changed to
-  match.
+Deployment: [#2](https://github.com/werker-ai/werker/issues/2). A link
+to the source repository:
+[#1](https://github.com/werker-ai/werker/issues/1). A theme switch:
+[#37](https://github.com/werker-ai/werker/issues/37). Offering names
+that match the hosting plan:
+[#36](https://github.com/werker-ai/werker/issues/36).

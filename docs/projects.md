@@ -298,28 +298,16 @@ The previewed site is code an agent wrote.
 - Run it and Stop are audit events of the person:
   `project.preview_started` and `project.preview_stopped`.
 
-## Not built
+## Open work
 
-- Several projects for one factory. A factory has one. A run on `/new`
-  can name one project with `@`
-  ([which project a run uses](#which-project-a-run-uses)).
-- For previews: a preview on Docker with gVisor; an idle timeout;
-  extending a preview's time; opening a preview from a run's page; a
-  list of running previews; preview time on a cost page; pnpm, yarn or
-  bun for a `package.json` (always `npm`); a host check in a sandbox
-  without node (no proxy then, so Vite 5.4.12 and later refuse the
-  address); a project that listens only on `::1` (the proxy forwards
-  to `127.0.0.1`); absolute URLs in a page that name
-  `localhost:<port>` (only a redirect's `Location` is rewritten).
-- Renaming or deleting a project, and restoring an older version.
-- A project named after the work: a run from `/new` that reuses a
-  saved agent saves into that agent's project, under the agent's name.
-- Saving when a step fails or a run is stopped: only a step that
-  finishes done saves.
-- Faster transfer for an adapter that has its own upload (Docker with
-  gVisor can pipe bytes through `docker exec`).
-- An audit event for a save; the run's activity records it.
-- Tests against a database for `packages/db/src/projects.ts`.
+Project management and several projects per factory:
+[#18](https://github.com/werker-ai/werker/issues/18). Saving on
+failure or stop, audit event, faster transfer:
+[#19](https://github.com/werker-ai/werker/issues/19). Previews:
+[#20](https://github.com/werker-ai/werker/issues/20),
+[#13](https://github.com/werker-ai/werker/issues/13). Database tests
+for `packages/db/src/projects.ts`:
+[#17](https://github.com/werker-ai/werker/issues/17).
 
 ## Tested
 

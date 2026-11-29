@@ -37,11 +37,13 @@ Built, first version:
 - Editing the agent's role or task sets its equipment aside. The agent
   page shows the equipment and can discard it.
 
-Not built: replaying a saved program with no model in the loop, which
-is where the cost saving is. Today the agent still reasons on every
-run, with the procedure in hand. One procedure per agent also assumes
-an agent does one kind of job; a general agent reused for different
-jobs carries the procedure of whichever job reported last.
+Today the agent still reasons on every run, with the procedure in
+hand. Replaying a saved program with no model in the loop, which is
+where the cost saving is, is not built
+([#8](https://github.com/werker-ai/werker/issues/8)). One procedure
+per agent assumes an agent does one kind of job; a general agent
+reused for different jobs carries the procedure of whichever job
+reported last.
 
 ## Workflow
 
@@ -343,9 +345,9 @@ across runs, the cap in the claim and tenant isolation
 (`packages/db/src/batches.postgres.test.ts`); `pnpm db:rls-check`
 covers both tables.
 
-Not built: steps after a for_each step, or a summary once every job
-has finished; jobs that push, merge or comment; nested fan-out; a
-generated workflow choosing for_each (it is set in the builder).
+Open work: steps after a for_each step, a summary, jobs that push,
+merge or comment, nested fan-out and generator support
+([#46](https://github.com/werker-ai/werker/issues/46)).
 
 ## Decide what comes next
 
@@ -382,20 +384,15 @@ Tested: rules, runtime and builder unit tests, and a Postgres test of
 saving, reading and versions
 (`packages/db/src/versions/versions.postgres.test.ts`).
 
-Not built: the generator choosing a question; Choice questions; going
-to any step other than the next but one.
+Open work: generator-written questions, Choice questions and other
+jumps ([#47](https://github.com/werker-ai/werker/issues/47)).
 
 ## Workflow options
 
-A workflow can optionally have:
-
-1. **A trigger:** it runs on a schedule (built, above) or on incoming
-   work, such as a new issue (planned), rather than when someone
-   starts it.
-2. **Verification:** checks between steps and before it finishes.
-3. **An improvement loop:** it evaluates its past runs, finds
-   recurring problems and proposes changes to its steps or skills,
-   which are reviewed before they apply.
+A workflow runs on a schedule (above) or when someone starts it. A
+trigger on incoming work, verification between steps and an
+improvement loop that proposes changes to its steps or skills are not
+built ([#7](https://github.com/werker-ai/werker/issues/7)).
 
 ## Factory
 
@@ -473,7 +470,7 @@ fallback at read time: `get_default_starter`
 It is edited, changed by asking and versioned as any saved team, and
 shows a Default badge on `/factories/teams`. It cannot be deleted
 (`delete_factory_starter`). Choosing another team as the default is
-not built.
+not built ([#48](https://github.com/werker-ai/werker/issues/48)).
 
 The migration that added it built each existing tenant's default from
 its `factory_presets` rows, else the built-ins, then dropped
@@ -510,12 +507,9 @@ agent, a workflow and a team.
   `/new/<run>` and `/runs/<run>` of that run redirect there
   afterwards.
 
-Not built or not checked:
-
-- The run that made a team is listed with the runs as "planning": it
-  never gets a workflow of its own.
-- Whether the generator picks a team too often or too rarely:
-  `pnpm eval:generation` has no team case.
+Open work: labelling the planning run and a team case in the
+generation check
+([#49](https://github.com/werker-ai/werker/issues/49)).
 
 ### Starters
 
@@ -636,16 +630,17 @@ Tested:
   it created a factory from it with its three members and no team
   written from the brief. Light, dark and 400px wide.
 
-Not built or not checked:
+Not checked:
 
 - The Postgres tests for the new tables were not written; the db
   functions were run once against local Postgres in a rolled-back
   transaction.
 - The empty state with factory cards was checked only as a component:
   the tenant had starters by then.
-- Telling the person which models were replaced or tools dropped when
-  a factory is created from a starter; sharing starters between
-  tenants; built-in starters.
+
+Open work: telling the person which models were replaced or tools
+dropped, sharing starters between tenants and built-in starters
+([#48](https://github.com/werker-ai/werker/issues/48)).
 
 ### A factory's team changed by asking
 
@@ -731,14 +726,8 @@ How it works:
   `factory.starter_changed` actions with `target` in their data,
   `factory.member_removed`, `factory.deleted`.
 
-Not built:
-
-- Trying a failed fit again: the factory page shows why it failed
-  (`components/factory/team-fit.svelte`) and links to the Team page,
-  where the team can be changed by asking; no server function queues
-  the fit itself again.
-- Renaming a factory: there is no server function for it, so its Team
-  page has no Rename.
+Open work: trying a failed fit again and renaming a factory
+([#49](https://github.com/werker-ai/werker/issues/49)).
 
 Tested:
 
@@ -760,16 +749,16 @@ Tested:
   and a new turn for it refused; deleting a factory with an ask across
   rooms, with its runs, totals, usage, project and versions left.
 
-Not built or not checked:
+Not checked:
 
 - Not run on a real model. `pnpm eval:images` now creates the factory
   and calls `fit_factory_team`; it was not run.
 - The web UI: asking, the diff, removing a member, deleting a factory
   and showing removed members' names in a room.
-- Restoring a factory version brings a removed member back as a new
-  member with a new agent: the old agent's history stays with it.
-- A deleted factory's change runs stay as runs but are no longer
-  marked as changes, so Run again is not refused for them.
+
+Open work: restoring a factory version and the change runs of a
+deleted factory
+([#50](https://github.com/werker-ai/werker/issues/50)).
 
 ### Sources
 
@@ -781,24 +770,13 @@ Not built or not checked:
   factory", 01:56, 06:06–10:26 and 13:35–14:23 for the template,
   factory, back-port loop, and 19:16–23:17 for the owner agent.
 
-## Build order
-
-1. Workflows that run to completion.
-2. Triggers.
-3. Improvement from the histories of real runs.
-
-A large control plane built before workflows reliably complete
-produces little evidence to learn from, so the order matters.
-
-## Things to handle
+## Known limits
 
 - A successful run can hide a broken setup: an agent works around
   stale instructions or failing tools and still reports success. A
-  step can now say so itself
-  ([the agent's account](#the-agents-account)), which depends on the
-  agent saying it. The improvement loop needs the run's history, not
-  only its final result.
+  step can say so itself ([the agent's account](#the-agents-account)),
+  which depends on the agent saying it.
 - Durable recovery can repeat external actions, such as opening a pull
-  request or sending a notification, after a restart. Those actions
-  need deduplication.
+  request or sending a notification, after a restart
+  ([#16](https://github.com/werker-ai/werker/issues/16)).
 - Pi Durable is experimental and its API changes between releases.

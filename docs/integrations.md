@@ -16,10 +16,12 @@ and remote MCP servers. They use direct keys and tokens, with named
 connections, connection checks, credential replacement and
 disconnection, and service connections usable from runs.
 
-Not built: browser OAuth, a hosted app catalog such as Composio,
-connected CLI provisioning and automatic notification routing. A
-generic API or MCP connection can provide access to an app without a
-built-in app adapter.
+Not built: browser OAuth and a hosted app catalog such as Composio
+([#14](https://github.com/werker-ai/werker/issues/14)), connected CLI
+provisioning and automatic notification routing
+([#39](https://github.com/werker-ai/werker/issues/39)). A generic API
+or MCP connection can provide access to an app without a built-in app
+adapter.
 
 ## Starting on a VPS
 
@@ -205,7 +207,8 @@ The Code Mode tools are:
 Mutating requests are not marked replay-safe. Interrupted external
 actions still require reconciliation rather than an automatic retry.
 
-Per-factory connection assignment is not built.
+Per-factory connection assignment is not built
+([#15](https://github.com/werker-ai/werker/issues/15)).
 
 ## Notifications versus agent actions
 
@@ -220,34 +223,20 @@ These are different capabilities:
 
 A Slack token or Discord webhook alone does not implement either
 experience. Generic API/MCP tools address the second; automatic
-notification routing remains planned. Dedicated WhatsApp or other
-channel onboarding remains separate from model-provider setup.
+notification routing is not built
+([#39](https://github.com/werker-ai/werker/issues/39)). Dedicated
+WhatsApp or other channel onboarding remains separate from
+model-provider setup.
 
-## Dependency-update factory: what is missing
+## Dependency-update factory
 
 A daily dependency-update procedure (repo discovery, one parallel job
 per repo, local checks, pushes, CI monitoring, repairs or reverts, a
 grouped report) needs more than connections. One job per item is
 built: a saved workflow's last step can run once per item the step
 before lists, such as each open pull request, with jobs that read only
-([once per item](agents-workflows-factories.md#once-per-item)). Not
-built:
-
-- Importing a Pi `SKILL.md`. Saved instructions can carry the
-  procedure.
-- A choice between local checkouts and fresh clones. A VPS cannot
-  inspect checkouts on a developer's machine.
-- A prepared development environment (Git, Node, pnpm, browsers). The
-  default sandbox image is not one.
-- Workspace continuity across turns: a factory turn is a run and
-  completing it removes its sandbox.
-- Daily triggers for factory conversations: schedules target saved
-  agents and workflows.
-- CI monitoring: a connected GitHub API enables the requests, not a
-  watcher or a durable waiting policy.
-- Recovery records of repository, base and pushed SHAs and CI results.
-  One job per item key is kept; two jobs for one repository can still
-  run at once.
+([once per item](agents-workflows-factories.md#once-per-item)). What
+is missing: [#40](https://github.com/werker-ai/werker/issues/40).
 
 ## Tested
 

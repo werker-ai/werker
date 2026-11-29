@@ -242,20 +242,11 @@ Tested:
   run page with the brief on the Plan card; and an agent started with
   "just do it now" from a card of two free-text questions.
 
-Not built or not checked:
+Not checked: in a browser, a factory, "Change answers", a lookup line,
+a second round of questions, and "just do it now" pressed while the
+planner works. A lookup through an MCP connection has unit tests only.
 
-- In a browser: a factory, "Change answers", a lookup line, a second
-  round of questions, and "just do it now" pressed while the planner
-  works. A lookup through an MCP connection has unit tests only.
-- "Just do it now" pressed while the planner works is not stored on
-  the run.
-- The saved brief cannot be edited as a brief. For a factory it is
-  kept in `factories.brief`; for an agent or workflow it is shown on
-  the run's Plan card only.
-- An agent the planner reused keeps its own plan: the brief is on the
-  run and its steps, not on that agent.
-- Whether the planner asks too much or too little: no eval case covers
-  shaping, and `pnpm eval:generation` has no team case.
+Open work: [#51](https://github.com/werker-ai/werker/issues/51).
 
 ## Mentions and commands on `/new`
 
@@ -326,17 +317,16 @@ Tested:
   project. Badges were checked lined up while typing, wrapping, at a
   narrow window, scrolled, and in light and dark.
 
-Not built or not checked:
+Not checked: in a real run, `/agent`, `/workflow`, `/factory`,
+`/schedule`, a mentioned agent, workflow, GitHub or MCP connection
+(unit and component tests only), and a rerun of saved work going back
+to its mentioned project.
 
-- In a real run: `/agent`, `/workflow`, `/factory`, `/schedule`, a
-  mentioned agent, workflow, GitHub or MCP connection (unit and
-  component tests only); a rerun of saved work going back to its
-  mentioned project.
-- The mentionable lists are read once per page load; saved agents,
-  workflows and projects are capped at 200 each, and the menu shows at
-  most 40 options.
-- No other text box has mentions or commands beyond `/new` and a
-  factory's composers.
+Limits: the mentionable lists are read once per page load; saved
+agents, workflows and projects are capped at 200 each, and the menu
+shows at most 40 options. No other text box has mentions or commands
+beyond `/new` and a factory's composers
+([#52](https://github.com/werker-ai/werker/issues/52)).
 
 ## Dictation
 
@@ -365,9 +355,10 @@ Tested: checks and unit tests pass. The OpenAI calls were run from a
 test page (credential minted, speech sent over WebRTC, words returned
 one by one).
 
-Not built: the mic button was not clicked in the app. Dictation is not
-metered or shown in usage, nothing limits how often a member starts
-it, and it is only on `/new`.
+Not checked: the mic button was not clicked in the app. Dictation is
+not metered or shown in usage, nothing limits how often a member
+starts it, and it is only on `/new`
+([#53](https://github.com/werker-ai/werker/issues/53)).
 
 ## Planning model
 
@@ -390,10 +381,6 @@ writes it. The model picked on `/new` then only does the work.
 Tested: one run in a browser (run `de074cfd`: GPT-5.6 Sol planned,
 GPT-5.6 Luna did the step).
 
-Not built:
-
-- A change to a factory's team by asking uses the planning model, as a
-  starter's does; nothing in the web app says which model it was.
-- Two connections of one provider: the run's connection's key is used
-  for both models.
-- A check when a run is queued; it is resolved when the run starts.
+Open work: which model planned, two connections of one provider and a
+check when a run is queued
+([#54](https://github.com/werker-ai/werker/issues/54)).

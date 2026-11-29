@@ -231,13 +231,14 @@ Limits:
   tenant gets 404 for the run.
 - **Concurrency caps:** see [above](#running-several-runs-at-once).
 
-## Not built
+## Limits
 
-- Runs cannot move between worker machines: durable state is a local
-  SQLite file, so a worker on another machine that claims an expired
-  run does not have its history.
-- The web app and worker stop when the database restarts instead of
-  reconnecting.
+- Durable state is a local SQLite file, so a worker on another machine
+  that claims an expired run does not have its history
+  ([#5](https://github.com/werker-ai/werker/issues/5)).
+- The pools have no `error` handler, so a dropped idle connection can
+  end the process
+  ([#6](https://github.com/werker-ai/werker/issues/6)).
 - HTTP/2 for the six-connection limit is left to a reverse proxy.
 
 ## Compared with SQLite and polling

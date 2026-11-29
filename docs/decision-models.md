@@ -25,12 +25,10 @@ As of 2026-11-29.
 | 7. Shell gate                 | Dropped; gateway rules instead                  |
 | 8. Providers and bindings     | OpenRouter built; the others not yet            |
 
-Next: other providers (phase 8). The classifier adapters derived from
-pi-ai's catalogue rather than listed by hand; Cloudflare Workers AI,
-Vercel AI Gateway, OpenCode and a llama.cpp endpoint; a classifier
-connection check for each; each model re-run on the outcome and
-saved-work checks before it is offered as a default, since thresholds
-and wording were tuned on Jev only.
+Open work: other providers
+([#30](https://github.com/werker-ai/werker/issues/30)), pricing and
+switching ([#31](https://github.com/werker-ai/werker/issues/31)),
+judge evidence ([#29](https://github.com/werker-ai/werker/issues/29)).
 
 `tools.classify_rows` showed no saving on 300 short rows or on 5,000
 long tickets (phase 4): in the large test both runs filtered the data
@@ -197,16 +195,10 @@ still passed or failed at 0.5. See [scores](scores.md).
 - Proof: unit tests for the evidence, then a real Jev pass over the
   local runs compared with the hand-checked sample.
 
-Still to do in this phase:
+Also in this phase (open work:
+[#29](https://github.com/werker-ai/werker/issues/29)):
 
-- **The judge built as above.** Each definition gets only the evidence
-  it needs: "Did what was asked" the request, status, result and
-  error; "Reported its problems" the steps and trace. Room turns are
-  decided in code from stored facts and two or three yes/no judgments.
-  Being measured read-only first: lean evidence alone, then the truth
-  table version. Tenants' own definitions: lean by default, with an
-  opt-in to include what the run did (a new column, not yet agreed).
-- **Agents told how to ask.** Done: `step_abilities`
+- **Agents told how to ask.** `step_abilities`
   (`packages/runtime/src/run/planning.ts`) tells agents to ask one
   judgment per question, send only the fields it needs, decide in
   their script, and read 0.3 to 0.7 as unsettled. Not yet measured on
@@ -420,7 +412,7 @@ matters:
 - **Git history and service calls:** the gateway lets a push that
   rewrites or deletes history, and a request with any method through a
   key reference, through
-  ([sandboxes, not built](sandboxes.md#not-built)).
+  ([gateway limits](sandboxes.md#gateway-limits)).
 
 A classifier on the command text would miss the same thing done from a
 script (`python tidy.py`, `npm run release`), and by the rule an
@@ -471,15 +463,7 @@ Built 2026-11-29:
   code settles differently). A run's classifier calls now cost a real
   amount ($0.000038 for 908 tokens) where direct Jev costs 0.
 
-**Then:** Cloudflare Workers AI (Clef, Clef Flash, Clef Omni, Jev),
-Vercel AI Gateway and OpenCode, which pi-ai 1.5.0 already lists, and a
-llama.cpp `/v1/systemone` endpoint for self-hosters with open weights
-(pi-ai's `llama-cpp-classify` API). Add them to `provider_for` in
-`packages/connections/src/models.ts`, with a binding per purpose, fast
-for gates and accurate for judging, and the binding screen that
-[capabilities](capabilities.md) lists as not built. Which model is
-chosen should come from Werker's own labelled runs, not published
-leaderboards, which measure different tasks.
+Other providers: [#30](https://github.com/werker-ai/werker/issues/30).
 
 ## Out of scope
 
@@ -490,11 +474,7 @@ leaderboards, which measure different tasks.
   ([equipment](agents-workflows-factories.md#equipment)).
 - Cloudflare sandboxes and hosting the worker on Cloudflare.
 
-## Questions
+## Open work
 
-- **Price of `jev-latest`.** The catalogue says 0. Recommendation:
-  store tokens and show cost as unknown while the catalogue price is
-  0, rather than keep a price table of Werker's own.
-- **Switching it on.** Recommendation: on by default where a
-  classifier is bound, with a factory or tenant setting to turn each
-  gate off, as `factories.listen` does for reading along.
+Price of `jev-latest` and switching it on:
+[#31](https://github.com/werker-ai/werker/issues/31).

@@ -3,11 +3,10 @@ title: Status and next steps
 aliases: [roadmap, progress, gaps, next steps, todo]
 ---
 
-# Status and next steps
+# Status
 
-What is built, what is not, and what is next. Werker runs end to end
-on one machine; none of it is deployed or hardened. Each owning doc
-says what was tested and how.
+What is built. Werker runs end to end on one machine; none of it is
+deployed or hardened. Each owning doc says what was tested and how.
 
 ## Goals
 
@@ -81,10 +80,7 @@ Platform
 - **How it works maps** ([maps](maps.md)).
 - **Public site** ([public site](site-plan.md)).
 
-## Not built and next
+## Open work
 
-Open work is tracked as
-[issues on GitHub](https://github.com/werker-ai/werker/issues): what
-is not built, the deployment, and the bugs known so far. The order for
-now: let runs move between worker machines (#5), then telemetry and
-backend tests (#16, #17), then triggers and the improvement loop (#7).
+What is not built, the deployment and known bugs are
+[issues on GitHub](https://github.com/werker-ai/werker/issues).
