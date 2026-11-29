@@ -307,10 +307,21 @@ out for code a run generates.
 
 ### 5. A decide step in workflows
 
-A step that asks one question about the step before's summary and goes
-on, skips the next step or stops. Rules in
-`packages/rules/src/workflow-steps.ts`, saved with the workflow's
-versions like `for_each`.
+Built. A step can end with "Then decide what comes next": a yes/no
+question about its result, written in the builder with what yes and no
+mean, and for each answer go on, skip the next step or stop the run as
+done. Code decides: 0.7 and above is yes, 0.3 and below is no; the
+band between, no classifier, or a failed or timed-out call goes on, so
+a question never makes a run worse. Not on the last step or a for_each
+step; before a for_each step it can only go on or stop. Details in
+[workflows](agents-workflows-factories.md#decide-what-comes-next).
+
+Tried on Honeybee Haiku in the local app, 2026-11-29, asking about
+step 1's three facts. "Does it list three facts about honeybees?" (yes
+stops): yes at 0.99, the run stopped done without the haiku. "Does it
+mention wasps?" (no goes on): no at 0.03, the haiku was written. Each
+run's classifier calls (the question and the outcome label) are on its
+usage as an `outside` row.
 
 ### 6. Generation
 

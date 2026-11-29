@@ -350,10 +350,10 @@ generated workflow choosing for_each (it is set in the builder).
 
 ## Decide what comes next
 
-Built, not yet tried on a real model. A step can end with a yes/no
-question about its result, and the answer decides whether the run goes
-on, skips the next step or stops as done
-([decision models](decision-models.md), phase 5).
+Built, and tried once each way on a real run
+([decision models](decision-models.md), phase 5). A step can end with
+a yes/no question about its result, and the answer decides whether the
+run goes on, skips the next step or stops as done.
 
 - **In the builder:** a step's "Then decide what comes next" switch,
   with the question, what yes and what no mean, and an action for each
