@@ -32,7 +32,9 @@
 		<h1
 			class="border-s-4 border-primary ps-3 text-3xl font-semibold tracking-tight sm:text-4xl"
 		>
-			{#if edit_title}{@render edit_title()}{:else}{title}{/if}
+			<span data-motion-title class="inline-block max-w-full">
+				{#if edit_title}{@render edit_title()}{:else}{title}{/if}
+			</span>
 		</h1>
 		{#if edit_description}
 			<p

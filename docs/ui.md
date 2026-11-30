@@ -174,6 +174,21 @@ An agent, a workflow and a factory have the same page
   conversation and creation pages keep to the same width. Lists,
   dashboards and canvases fill the screen.
 
+## Moving between pages
+
+A navigation is shown as one view transition (`lib/page-motion.ts`,
+styles in `routes/layout.css`), where the browser has them and reduced
+motion is off.
+
+- **Another page:** the content fades and slides in; the sidebar and
+  the top bar stay. A list row's name becomes the page's title, and
+  back.
+- **Another tab:** what is under the tabs fades in, on every page with
+  tabs (one rule, by the Tabs primitive's `data-slot`).
+- **`/new`, its creation and the run or factory made:** the heading
+  and the request move into place.
+- The old page is held for at most 400 ms while the new one loads.
+
 ## The `/new` page
 
 The person describes the work on `/new` (or in the command palette,

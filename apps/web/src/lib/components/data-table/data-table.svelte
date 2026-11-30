@@ -310,6 +310,7 @@
 	<Table.Row
 		{...props}
 		class={[href && 'cursor-pointer']}
+		data-opens={href?.(row)}
 		onclick={(event) => open(event, row)}
 	>
 		{#if bulk_actions}
@@ -345,7 +346,9 @@
 		{/if}
 		{#each columns as column (column.key)}
 			<Table.Cell class={[column.class, column.cell_class]}>
-				{#if column.text}
+				{#if column.text && column.key === 'name'}
+					<span data-motion-name>{column.text(row)}</span>
+				{:else if column.text}
 					{column.text(row)}
 				{:else}
 					{@render cell?.(row, column.key)}

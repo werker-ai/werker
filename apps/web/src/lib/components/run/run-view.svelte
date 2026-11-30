@@ -2,6 +2,7 @@
 	import RunTrace from '#lib/components/observability/run-trace.svelte';
 	import PageColumns from '#lib/components/page-columns.svelte';
 	import PageFrame from '#lib/components/page-frame.svelte';
+	import PageHeader from '#lib/components/page-header.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import PlanCard from '#lib/components/run/plan-card.svelte';
@@ -110,64 +111,58 @@
 </svelte:head>
 
 <PageFrame {@attach stream.follow}>
-	<header class="flex flex-wrap items-start justify-between gap-4">
-		<div class="grid min-w-0 flex-1 basis-80 gap-2">
-			<div class="flex items-center gap-3">
-				<h1 class="text-2xl font-semibold tracking-tight">
-					{run.workflow_name ?? run.agent_name ?? run_kind_label(run)}
-				</h1>
-				<RunStatusBadge status={current.status} />
-				<RunWorkarounds count={run.worked_around} />
-				{#if run.archived_at}
-					<Badge variant="outline">{runs_copy.archived}</Badge>
-				{/if}
-				{#if !finished}
-					<span
-						class="flex items-center gap-1.5 text-xs text-muted-foreground"
-					>
-						<span class="relative flex size-2">
-							<span
-								class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75"
-							></span>
-							<span
-								class="relative inline-flex size-2 rounded-full bg-success"
-							></span>
-						</span>
-						{runs_copy.live}
-					</span>
-				{/if}
-			</div>
-			{#if run.workflow_id || run.agent_id}
-				<p class="text-sm">
-					<span class="text-muted-foreground">
-						{run.workflow_id
-							? runs_copy.saved_workflow
-							: runs_copy.saved_agent}:
-					</span>
-					<a
-						href={run.workflow_id
-							? `/workflows/${run.workflow_id}`
-							: `/agents/${run.agent_id}`}
-						class="font-medium underline-offset-4 hover:underline"
-					>
-						{run.workflow_name ?? run.agent_name}
-					</a>
-				</p>
+	<PageHeader
+		title={run.workflow_name ?? run.agent_name ?? run_kind_label(run)}
+	>
+		{#snippet facts()}
+			<RunStatusBadge status={current.status} />
+			<RunWorkarounds count={run.worked_around} />
+			{#if run.archived_at}
+				<Badge variant="outline">{runs_copy.archived}</Badge>
 			{/if}
-		</div>
-		<RunActions
-			run={{ ...run, status: current.status }}
-			{permissions}
-			archived={run.archived_at !== null}
-			onstopped={() => {
-				stream.live = {
-					...current,
-					status: 'cancelled',
-					finished_at: new Date().toISOString(),
-				};
-			}}
-		/>
-	</header>
+			{#if !finished}
+				<span
+					class="flex items-center gap-1.5 text-xs text-muted-foreground"
+				>
+					<span class="relative flex size-2">
+						<span
+							class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75"
+						></span>
+						<span
+							class="relative inline-flex size-2 rounded-full bg-success"
+						></span>
+					</span>
+					{runs_copy.live}
+				</span>
+			{/if}
+			{#if run.workflow_id || run.agent_id}
+				<a
+					href={run.workflow_id
+						? `/workflows/${run.workflow_id}`
+						: `/agents/${run.agent_id}`}
+					class="underline underline-offset-4 hover:text-foreground"
+				>
+					{run.workflow_id
+						? runs_copy.saved_workflow
+						: runs_copy.saved_agent}
+				</a>
+			{/if}
+		{/snippet}
+		{#snippet actions()}
+			<RunActions
+				run={{ ...run, status: current.status }}
+				{permissions}
+				archived={run.archived_at !== null}
+				onstopped={() => {
+					stream.live = {
+						...current,
+						status: 'cancelled',
+						finished_at: new Date().toISOString(),
+					};
+				}}
+			/>
+		{/snippet}
+	</PageHeader>
 
 	{#if run.is_workflow && canvas_steps.length > 0}
 		<div class="min-w-0">
@@ -186,7 +181,7 @@
 				onnavigate?.({ view, span: null });
 			}
 		}
-		class="min-w-0 gap-4"
+		class="creation-rest min-w-0 gap-4"
 	>
 		<Tabs.List>
 			<Tabs.Trigger value="activity">

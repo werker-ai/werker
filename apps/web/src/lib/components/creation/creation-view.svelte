@@ -11,6 +11,7 @@
 	import Hint from '#lib/components/hint.svelte';
 	import PageColumns from '#lib/components/page-columns.svelte';
 	import PageFrame from '#lib/components/page-frame.svelte';
+	import PageHeader from '#lib/components/page-header.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import { creation_view, saved_page } from '#lib/creation.js';
 	import {
@@ -232,27 +233,20 @@
 	{/if}
 </svelte:head>
 
-{#snippet header()}
-	<header class="flex flex-wrap items-start justify-between gap-4">
-		<h1
-			class="creation-heading text-2xl font-semibold tracking-tight"
-		>
-			{heading}
-		</h1>
-		{#if view.stage !== 'saved'}
-			<RunActions
-				run={{ ...run, status: current.status }}
-				{permissions}
-				onstopped={() => {
-					live = {
-						...current,
-						status: 'cancelled',
-						finished_at: new Date().toISOString(),
-					};
-				}}
-			/>
-		{/if}
-	</header>
+{#snippet actions()}
+	{#if view.stage !== 'saved'}
+		<RunActions
+			run={{ ...run, status: current.status }}
+			{permissions}
+			onstopped={() => {
+				live = {
+					...current,
+					status: 'cancelled',
+					finished_at: new Date().toISOString(),
+				};
+			}}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet request()}
@@ -382,13 +376,16 @@
 		{@attach follow_creation}
 		{@attach follow_progress}
 	>
-		{@render header()}
+		<header class="flex flex-wrap items-start justify-between gap-4">
+			<h1 class="text-2xl font-semibold tracking-tight">{heading}</h1>
+			{@render actions()}
+		</header>
 		{@render request()}
 		{@render work()}
 	</div>
 {:else}
 	<PageFrame {@attach follow_creation} {@attach follow_progress}>
-		{@render header()}
+		<PageHeader title={heading} {actions} />
 		<PageColumns>
 			<div class="grid min-w-0 gap-8">{@render work()}</div>
 			{#snippet side()}

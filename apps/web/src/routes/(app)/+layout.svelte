@@ -22,11 +22,12 @@
 		team_page_copy,
 		workflows_copy,
 	} from '#lib/messaging.js';
+	import { page_motion } from '#lib/page-motion.js';
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
 	import { get_agent, get_workflow } from '#lib/workflows.remote.js';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import * as Breadcrumb from '@werkerai/ui/breadcrumb';
@@ -50,6 +51,8 @@
 		if (type !== 'popstate')
 			panel?.scrollTo({ top: 0, behavior: 'instant' });
 	});
+
+	onNavigate((navigation) => page_motion(navigation));
 
 	// The tenant's runs, followed on every page: the sidebar counts
 	// them and RunWatch announces changes. Read without awaiting, so no
@@ -184,7 +187,7 @@
 		class="min-w-0 md:h-[calc(100svh-1rem)] md:overflow-y-auto"
 	>
 		<header
-			class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6"
+			class="motion-header sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6"
 		>
 			<Hint text={app_copy.toggle_sidebar}>
 				{#snippet child(props)}
@@ -248,7 +251,7 @@
 				<Kbd class="hidden sm:inline-flex">{shortcut('K')}</Kbd>
 			</Button>
 		</header>
-		<div class="flex min-w-0 flex-1 flex-col">
+		<div class="motion-page flex min-w-0 flex-1 flex-col">
 			{@render children()}
 		</div>
 	</Sidebar.Inset>

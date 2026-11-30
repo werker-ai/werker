@@ -33,6 +33,11 @@ If none fits, add a named function to `motion.ts` (same shape: a
 duration of 0 under reduced motion, `cubicOut`, about 150–250 ms) and
 add it to the table above.
 
+A change between pages or tabs is already animated
+(`apps/web/src/lib/page-motion.ts`, `docs/ui.md`): do not add a
+transition to a whole page. A list whose rows open a page gets the
+name moving into the title from a column with the key `name`.
+
 ## Where to put it
 
 - On the element whose presence changes the height: the wrapper inside

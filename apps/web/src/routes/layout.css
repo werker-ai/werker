@@ -2,19 +2,77 @@
 @import '@werkerai/ui/theme.css';
 
 /*
- * New → creation (routes/(app)/new/+layout.svelte): the parts with the
- * same name on both pages move and resize into each other; the rest of
- * the page fades. Only named while one of those pages is shown.
+ * How a navigation is shown (lib/page-motion.ts sets `data-motion` on
+ * the root for as long as it lasts).
+ *
+ * Another page: the old one fades, the new one fades in from
+ * just below, and the sidebar and top bar stay as they are.
  */
-.creation-heading {
+html[data-motion='page'] .motion-page {
+	view-transition-name: page;
+}
+
+html[data-motion='page'] .motion-header {
+	view-transition-name: page-header;
+}
+
+html[data-motion='page']::view-transition-old(root),
+::view-transition-old(page-header) {
+	display: none;
+}
+
+html[data-motion='page']::view-transition-new(root),
+::view-transition-new(page-header),
+::view-transition-group(page-header) {
+	animation: none;
+}
+
+/* A long page scrolled up stays under the top bar. */
+::view-transition-group(page-header) {
+	z-index: 1;
+}
+
+::view-transition-group(page) {
+	animation: none;
+}
+
+::view-transition-old(page) {
+	animation: motion-out 120ms ease-in both;
+}
+
+::view-transition-new(page) {
+	animation: motion-in 220ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+/* A list row's name becomes the page's title, and back. */
+::view-transition-group(item-name) {
+	z-index: 2;
+	animation-duration: 300ms;
+	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(item-name),
+::view-transition-new(item-name) {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	object-position: left center;
+}
+
+/*
+ * New → creation → what was made: the parts with the same name on both
+ * pages move and resize into each other; the rest of the page fades.
+ */
+html[data-motion='creation']
+	:is(.creation-heading, [data-motion-title]) {
 	view-transition-name: creation-heading;
 }
 
-.creation-request {
+html[data-motion='creation'] .creation-request {
 	view-transition-name: creation-request;
 }
 
-.creation-rest {
+html[data-motion='creation'] .creation-rest {
 	view-transition-name: creation-rest;
 }
 
@@ -36,22 +94,33 @@
 }
 
 ::view-transition-old(creation-rest) {
-	animation: creation-out 140ms ease-in both;
+	animation: motion-out 140ms ease-in both;
 }
 
 ::view-transition-new(creation-rest) {
-	animation: creation-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 160ms
-		both;
+	animation: motion-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
 }
 
-@keyframes creation-out {
+/*
+ * Every tab, everywhere: what is under it comes in. While a page is
+ * moving it comes in with the page, so not on its own as well.
+ */
+[data-slot='tabs-content'][data-state='active'] {
+	animation: motion-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+html[data-motion] [data-slot='tabs-content'][data-state='active'] {
+	animation-duration: 0s;
+}
+
+@keyframes motion-out {
 	to {
 		opacity: 0;
 		transform: translateY(8px);
 	}
 }
 
-@keyframes creation-in {
+@keyframes motion-in {
 	from {
 		opacity: 0;
 		transform: translateY(12px);
@@ -59,6 +128,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	[data-slot='tabs-content'][data-state='active'] {
+		animation: none;
+	}
+
 	::view-transition-group(*),
 	::view-transition-old(*),
 	::view-transition-new(*) {
