@@ -11,11 +11,13 @@ agents can run code and produce files. Agents and workflows can be
 combined into software factories.
 
 Spike quality: generation, durable runs, sandboxes, sign-in and
-tenants work end to end on one machine; none of it is hardened or
-deployed, and the design is still changing.
-[Status and next steps](docs/status.md) lists what is built and what
-is not. Describe planned behaviour as planned, rather than implying it
-already works.
+tenants work end to end on one machine. The site and the app are
+deployed on Coolify ([self-hosting](docs/self-hosting.md#on-coolify));
+none of it is hardened, and the design is still changing.
+[The status epic](https://github.com/werker-ai/werker/issues/59) lists
+what is built and what is not; status and open work go in GitHub
+issues, not in `docs/`. Describe planned behaviour as planned, rather
+than implying it already works.
 
 ## Code
 

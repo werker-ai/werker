@@ -5,11 +5,13 @@ title: Werker documentation
 # Werker documentation
 
 Werker turns a description of work into agents and a workflow, and
-runs them. [Status and next steps](status.md) says what is built.
+runs them.
+[The status epic](https://github.com/werker-ai/werker/issues/59) says
+what is built.
 
 - [Getting started and commands](../README.md)
 - [Self-hosting](self-hosting.md)
-- [Status and next steps](status.md)
+- [Status and open work](https://github.com/werker-ai/werker/issues/59)
 - [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)
 - [UI design](ui.md)

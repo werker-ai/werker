@@ -24,10 +24,9 @@ docs/                  Architecture and development documentation
 ```
 
 Workspace packages use the `@werkerai` npm scope. The project domain
-is `werker.cloud`: the public site is intended at the apex and the app
-at `app.werker.cloud`; neither is deployed
-([#2](https://github.com/werker-ai/werker/issues/2))
-([public site](site-plan.md)).
+is `werker.cloud`: the public site is at the apex and the app at
+`app.werker.cloud`, both deployed on Coolify
+([public site](site-plan.md), [Coolify](self-hosting.md#on-coolify)).
 
 Source entrypoints are under each package's `src/index.ts`.
 
@@ -111,8 +110,9 @@ checks, and root tooling type checks.
 ## Configuration and deployment
 
 Local development uses Postgres from `compose.yaml` (`pnpm db:up`,
-port 54329). The worker reads model keys from the root `.env` through
-`nopeek`.
+port 54329). In development (`pnpm dev`) the worker reads
+`WERKER_SECRET_KEY` from the root `.env` through `nopeek`;
+`pnpm start` reads an `.env` if there is one.
 
 The schema is the migrations in `packages/db/sql/`, applied in name
 order by `pnpm db:migrate` and recorded in `schema_migrations`.

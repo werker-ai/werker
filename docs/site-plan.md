@@ -7,14 +7,16 @@ aliases:
 # Public site
 
 The landing page, the pages about Werker and the blog are a separate
-app, `apps/site`, It is planned at `werker.cloud`, with the app
-(`apps/web`) at `app.werker.cloud`. Neither is deployed.
+app, `apps/site`. It is deployed at `werker.cloud`, with the app
+(`apps/web`) at `app.werker.cloud`, as two Coolify applications
+([Coolify](self-hosting.md#on-coolify)).
 
 ## Why two apps
 
 - The site is static files: no server, database or sign-in. Its policy
   in `tools/checks/policy.ts` allows only `@werkerai/ui`.
-- A change to a page or post does not rebuild or redeploy the app.
+- The site builds without the app. On Coolify a push to `main`
+  currently redeploys both.
 - The app's session cookie belongs to `app.werker.cloud` and is not
   sent to the site.
 - A self-hosted install gets the app only. Its `/` redirects to the
@@ -106,8 +108,8 @@ Each is built from the same lists as the pages
 | `/architecture`  | Processes, Postgres, packages, known limits  | [architecture](architecture.md)                                  |
 | `/observability` | Usage, traces, costs, audit log, scores      | [observability](observability.md), [scores](scores.md)           |
 | `/pricing`       | The three offerings; no prices               | [hosting plan](hosting-plan.md)                                  |
-| `/status`        | Each built thing and how far it was tested   | [status](status.md)                                              |
-| `/fit`           | Who it suits today and who should wait       | [status](status.md)                                              |
+| `/status`        | Each built thing and how far it was tested   | [status epic](https://github.com/werker-ai/werker/issues/59)     |
+| `/fit`           | Who it suits today and who should wait       | [status epic](https://github.com/werker-ai/werker/issues/59)     |
 | `/faq`           | Short answers                                | The pages above                                                  |
 
 The pages restate these docs for an outside reader. Nothing keeps them
@@ -125,8 +127,8 @@ development.
 
 ## Open work
 
-Deployment: [#2](https://github.com/werker-ai/werker/issues/2). A link
-to the source repository:
+On `werker.cloud` markdown files are served as
+`application/octet-stream`. A link to the source repository:
 [#1](https://github.com/werker-ai/werker/issues/1). A theme switch:
 [#37](https://github.com/werker-ai/werker/issues/37). Offering names
 that match the hosting plan:

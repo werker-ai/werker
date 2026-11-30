@@ -5,8 +5,8 @@ aliases: [install, private VPS installation]
 
 # Self-hosting
 
-A private, single-server installation. It is not a hardened public
-deployment.
+A private, single-server installation with Docker Compose, or a
+deployment [on Coolify](#on-coolify). Neither is hardened.
 
 ## Requirements
 
@@ -161,6 +161,73 @@ is no scheduled backup. The database schema is still squashed into
 `001_schema.sql`; rebuilding against later source does **not** safely
 upgrade an existing database. Do not reset a populated installation to
 work around that.
+
+## On Coolify
+
+How `werker.cloud` and `app.werker.cloud` are deployed (Coolify
+4.7.10, 2026-11-30). No Dockerfile: Coolify builds the repository with
+Railpack, through a GitHub App source. A push to `main` redeploys
+both.
+
+On a server with Docker 27.0.3 builds failed with
+`netip.ParsePrefix("invalid Prefix")`; they worked after an upgrade to
+29.10.1.
+
+For both applications choose branch `main`, base directory `/` and
+build pack **Railpack**. Coolify picks Docker Compose by itself,
+because it finds the development `compose.yaml`.
+
+| Setting           | App                                 | Public site (optional)               |
+| ----------------- | ----------------------------------- | ------------------------------------ |
+| Output type       | Web application                     | Static site                          |
+| Port              | 3000                                | 80                                   |
+| Publish directory | none                                | `/apps/site/build`                   |
+| Build command     | `pnpm --filter @werkerai/web build` | `pnpm --filter @werkerai/site build` |
+| Start command     | `pnpm start`                        | none                                 |
+| Persistent volume | `/app/data`                         | none                                 |
+
+1. Add a PostgreSQL 17 database and **start it** before the first
+   deployment of the app.
+2. Add the app with the settings above, its domain and the volume. The
+   volume holds run files and projects.
+3. Add its environment variables:
+
+   ```sh
+   # Available at build time and at runtime
+   ORIGIN=https://app.example.com
+   # Build time: projects need Git in the running container
+   RAILPACK_DEPLOY_APT_PACKAGES=git
+   # Runtime. <HOST> is what follows the @ in the owner URL.
+   WERKER_OWNER_DATABASE_URL=<Coolify's internal Postgres URL>
+   WERKER_DATABASE_URL=postgresql://werker_app:<HEX 1>@<HOST>
+   WERKER_AUTH_DATABASE_URL=postgresql://werker_auth:<HEX 2>@<HOST>?options=-c%20search_path%3Dauth
+   WERKER_AUTH_SECRET=<BASE64 1>
+   WERKER_SECRET_KEY=<BASE64 2>
+   WERKER_SETUP_CODE=<HEX 3>
+   WERKER_SANDBOX_NAMESPACE=prod
+   # Optional: the public site's origin, for its page views
+   WERKER_SITE_ORIGIN=https://example.com
+   ```
+
+   Each `<HEX>` is its own `openssl rand -hex 24`, each `<BASE64>` its
+   own `openssl rand -base64 32`. `<HOST>` includes the port and
+   database name, without any `?` part. `pnpm start` sets the two
+   database users' passwords to the ones in these URLs.
+
+4. Deploy, open `/setup` and enter `WERKER_SETUP_CODE` to create the
+   first administrator.
+5. In **Admin → Sandboxes** choose Daytona or Docker Cloud. The
+   default is the server's Docker socket, which this container does
+   not have.
+
+Keep `WERKER_SECRET_KEY` outside Coolify as well: without it the
+stored provider keys cannot be read.
+
+Differences from the Docker install: web and worker run in one
+container and both get every variable, including the master key and
+the database owner's URL. `pnpm start` does not pass the stop signal
+on, so a redeploy cuts off both. Volume names start with Coolify's
+resource ID, so a recreated application starts with an empty volume.
 
 ## Current limits
 

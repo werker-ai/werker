@@ -23,8 +23,8 @@ In scope:
 - Code execution on the web app or the worker.
 
 Werker is early and not hardened for public deployment
-([status](docs/status.md)). Reports about the gaps it already lists
-are still welcome.
+([status](https://github.com/werker-ai/werker/issues/59)). Reports
+about the gaps it already lists are still welcome.
 
 ## Supported versions
 

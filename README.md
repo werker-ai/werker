@@ -51,7 +51,7 @@ pnpm test:postgres # database tests, on a throwaway Postgres container (needs Do
 pnpm db:schema     # regenerate packages/db/schema.sql from the migrations
 pnpm eval:images   # with a worker running: does planning pick a sandbox image that has what the work uses
 pnpm build         # production build of the web app and the public site
-pnpm start         # run the production Node server
+pnpm start         # production: set up the database, then run the built web app and the worker
 ```
 
 Install Chromium before running browser tests for the first time:
@@ -72,7 +72,7 @@ To run Werker on a server, see the
 ## Documentation
 
 - [Documentation index](docs/index.md)
-- [Status and next steps](docs/status.md)
+- [Status and open work](https://github.com/werker-ai/werker/issues/59)
 - [Architecture](docs/architecture.md)
 - [Executable checks](docs/guardrails.md)
 - [Agent guidance](AGENTS.md)
