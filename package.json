@@ -8,7 +8,7 @@
 		"dev": "pnpm db:up && pnpm db:migrate && pnpm dev:seed && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker dev",
 		"build": "pnpm --filter @werkerai/web --filter @werkerai/site build",
 		"dev:site": "pnpm --filter @werkerai/site dev",
-		"start": "pnpm --filter @werkerai/web start",
+		"start": "node packages/db/src/cli/provision.ts && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker start",
 		"preview": "pnpm --filter @werkerai/web preview",
 		"worker": "pnpm --filter @werkerai/worker start",
 		"enqueue": "pnpm --filter @werkerai/worker enqueue",

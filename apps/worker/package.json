@@ -10,7 +10,7 @@
 		"add-user": "node src/add-user.ts",
 		"dev:seed": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY,WERKER_SANDBOX_HOST -- node src/dev-seed.ts",
 		"connect": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY,OPENAI_API_KEY,FIREWORKS_API_KEY,TYPESAFE_API_KEY -- node src/connect.ts",
-		"start": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/main.ts",
+		"start": "node --env-file-if-exists=../../.env src/main.ts",
 		"dev": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node --watch src/main.ts",
 		"eval:generation": "pnpx nopeek run ../../.env --only=WERKER_SECRET_KEY -- node src/eval/generation.ts",
 		"eval:images": "node src/eval/images.ts",
