@@ -39,6 +39,13 @@ export {
 } from './dictation.ts';
 
 export {
+	email_password_context,
+	send_email,
+	type EmailProblem,
+	type EmailServer,
+} from './email/smtp.ts';
+
+export {
 	adapter_chat_models,
 	adapter_checks_key,
 	adapter_classifier_models,

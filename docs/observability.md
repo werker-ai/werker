@@ -69,6 +69,7 @@ The lists of actions and entity types are in
 | `role.permission_changed`, `role.permissions_reset`                           | user   | Web app                          |
 | `instance.settings_changed`                                                   | user   | Web app                          |
 | `instance.sandbox_key_saved`, `instance.sandbox_key_removed`                  | user   | Web app                          |
+| `instance.email_saved`, `instance.email_removed`                              | user   | Web app                          |
 | `instance.prices_changed`                                                     | user   | Web app                          |
 | `run.queued`, `run.cancelled`, `run.answered`, `run.archived`, `run.restored` | user   | Web app                          |
 | `run.queued`                                                                  | system | Worker, for a schedule           |

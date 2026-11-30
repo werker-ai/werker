@@ -23,6 +23,30 @@ provisioning and automatic notification routing
 or MCP connection can provide access to an app without a built-in app
 adapter.
 
+## Email
+
+One SMTP connection for the whole instance, not per tenant, set by an
+instance administrator in **Admin → Email**. Presets fill in the
+server for Resend, Brevo and Mailgun; any other SMTP server can be
+typed. Verifying the sending domain is done with the provider.
+
+- The password is sealed to the install's public key, so only a worker
+  can open it. Changing the server or username needs it again: a
+  stored password is never sent to a server it was not entered for
+  (`packages/db/sql/002_email.sql`).
+- Email is queued in Postgres (`emails`) and sent by a worker, which
+  claims each one (`packages/runtime/src/email.ts`). An email queued
+  with more than one attempt is tried again after 1 minute, then
+  after 10. Addresses are kept 30 days after it is sent or given up
+  on; the words are removed at once.
+- The connection is always encrypted (TLS or STARTTLS) and the
+  server's certificate is checked.
+- **Send test** sends one email through the same queue.
+
+Nothing else sends email yet: no waiting list, invites or password
+recovery ([#32](https://github.com/werker-ai/werker/issues/32)).
+Bounces reported after the server accepts an email are not read.
+
 ## Starting on a VPS
 
 [Self-hosting](self-hosting.md) creates the install's internal secrets

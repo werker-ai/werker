@@ -115,6 +115,11 @@ export const external_owners: readonly {
 			'model providers are reached through @werkerai/connections',
 	},
 	{
+		package: 'nodemailer',
+		owners: ['@werkerai/connections'],
+		reason: 'mail servers are reached through @werkerai/connections',
+	},
+	{
 		package: '@daytona/sdk',
 		owners: ['@werkerai/connections'],
 		reason:
@@ -208,4 +213,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	// sandbox/docker-cloud/sandboxes.ts)
 	'allowNetworks',
 	'denyNetworks',
+	// Nodemailer's errors (packages/connections/src/email/smtp.ts)
+	'responseCode',
 ]);

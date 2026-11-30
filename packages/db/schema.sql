@@ -74,6 +74,38 @@ CREATE FUNCTION public.claim_due_schedule() RETURNS TABLE(schedule_id uuid, sche
 $$;
 
 --
+-- Name: claim_next_email(interval); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.claim_next_email(lease interval) RETURNS TABLE(email_id uuid, recipient text, email_subject text, email_body text, attempt integer, most_attempts integer)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+	UPDATE emails e
+	SET status = 'failed', body = '', finished_at = now(),
+	    error = 'A worker stopped while sending this email.'
+	WHERE e.status = 'sending' AND e.lease_until < now()
+	  AND e.attempts >= e.max_attempts;
+
+	RETURN QUERY
+	UPDATE emails e
+	SET status = 'sending', attempts = e.attempts + 1,
+	    lease_until = now() + lease
+	WHERE e.id = (
+		SELECT q.id FROM emails q
+		WHERE (q.status = 'queued' AND q.send_after <= now())
+		   OR (q.status = 'sending' AND q.lease_until < now())
+		ORDER BY q.send_after
+		FOR UPDATE SKIP LOCKED
+		LIMIT 1
+	)
+	RETURNING e.id, e.to_address, e.subject, e.body, e.attempts,
+	          e.max_attempts;
+END
+$$;
+
+--
 -- Name: claim_next_run(interval); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -262,6 +294,43 @@ CREATE FUNCTION public.delete_old_page_views(keep_days integer) RETURNS integer
     RETURNING 1
   )
   SELECT count(*)::int FROM gone;
+$$;
+
+--
+-- Name: email_status(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.email_status(wanted uuid) RETURNS TABLE(status text, error text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	SELECT e.status, e.error FROM emails e WHERE e.id = wanted;
+$$;
+
+--
+-- Name: finish_email(uuid, integer, text, interval); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.finish_email(finished uuid, finished_attempt integer, problem text, retry_in interval) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+	UPDATE emails e SET
+		status = CASE WHEN problem IS NULL THEN 'sent'
+			WHEN retry_in IS NULL THEN 'failed' ELSE 'queued' END,
+		body = CASE WHEN problem IS NULL OR retry_in IS NULL
+			THEN '' ELSE e.body END,
+		error = problem,
+		lease_until = NULL,
+		send_after = now() + COALESCE(retry_in, interval '0'),
+		finished_at = CASE WHEN problem IS NULL OR retry_in IS NULL
+			THEN now() END
+	WHERE e.id = finished AND e.status = 'sending'
+	  AND e.attempts = finished_attempt;
+
+	DELETE FROM emails e WHERE e.finished_at < now() - interval '30 days';
+END
 $$;
 
 --
@@ -539,6 +608,25 @@ END
 $$;
 
 --
+-- Name: queue_email(text, text, text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.queue_email(recipient text, email_subject text, email_body text, most_attempts integer) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+	email_id uuid;
+BEGIN
+	INSERT INTO emails (to_address, subject, body, max_attempts)
+	VALUES (recipient, email_subject, email_body, most_attempts)
+	RETURNING emails.id INTO email_id;
+	PERFORM pg_notify('email_queued', '');
+	RETURN email_id;
+END
+$$;
+
+--
 -- Name: record_instance_audit_event(jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -647,6 +735,17 @@ END;
 $$;
 
 --
+-- Name: remove_email_settings(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.remove_email_settings() RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	DELETE FROM email_settings;
+$$;
+
+--
 -- Name: remove_sandbox_image(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -705,6 +804,40 @@ CREATE FUNCTION public.runs_needing_totals(most integer) RETURNS TABLE(run_id uu
 	   OR (NOT t.final AND r.status IN ('done', 'failed', 'cancelled'))
 	ORDER BY r.queued_at
 	LIMIT most
+$$;
+
+--
+-- Name: save_email_settings(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.save_email_settings(change jsonb) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+	kept text;
+BEGIN
+	SELECT s.password INTO kept FROM email_settings s
+	WHERE s.host = change->>'host' AND s.username = change->>'username';
+
+	IF COALESCE(change->>'password', kept) IS NULL THEN
+		RETURN false;
+	END IF;
+
+	INSERT INTO email_settings
+		(host, port, security, username, password, from_name, from_address)
+	VALUES (
+		change->>'host', (change->>'port')::integer, change->>'security',
+		change->>'username', COALESCE(change->>'password', kept),
+		change->>'from_name', change->>'from_address'
+	)
+	ON CONFLICT (id) DO UPDATE SET
+		host = EXCLUDED.host, port = EXCLUDED.port,
+		security = EXCLUDED.security, username = EXCLUDED.username,
+		password = EXCLUDED.password, from_name = EXCLUDED.from_name,
+		from_address = EXCLUDED.from_address;
+	RETURN true;
+END
 $$;
 
 --
@@ -1154,6 +1287,50 @@ CREATE TABLE public.definition_versions (
     CONSTRAINT definition_versions_entity_type_check CHECK ((entity_type = ANY (ARRAY['agent'::text, 'workflow'::text, 'factory'::text, 'factory_starter'::text]))),
     CONSTRAINT definition_versions_source_check CHECK ((source = ANY (ARRAY['user'::text, 'system'::text, 'agent'::text]))),
     CONSTRAINT definition_versions_version_check CHECK ((version > 0))
+);
+
+--
+-- Name: email_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.email_settings (
+    id boolean DEFAULT true NOT NULL,
+    host text NOT NULL,
+    port integer NOT NULL,
+    security text NOT NULL,
+    username text NOT NULL,
+    password text NOT NULL,
+    from_name text NOT NULL,
+    from_address text NOT NULL,
+    CONSTRAINT email_settings_from_address_check CHECK ((btrim(from_address) <> ''::text)),
+    CONSTRAINT email_settings_host_check CHECK ((btrim(host) <> ''::text)),
+    CONSTRAINT email_settings_id_check CHECK (id),
+    CONSTRAINT email_settings_password_check CHECK ((btrim(password) <> ''::text)),
+    CONSTRAINT email_settings_port_check CHECK (((port >= 1) AND (port <= 65535))),
+    CONSTRAINT email_settings_security_check CHECK ((security = ANY (ARRAY['tls'::text, 'starttls'::text]))),
+    CONSTRAINT email_settings_username_check CHECK ((btrim(username) <> ''::text))
+);
+
+--
+-- Name: emails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.emails (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    to_address text NOT NULL,
+    subject text NOT NULL,
+    body text NOT NULL,
+    status text DEFAULT 'queued'::text NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    max_attempts integer NOT NULL,
+    send_after timestamp with time zone DEFAULT now() NOT NULL,
+    lease_until timestamp with time zone,
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT emails_max_attempts_check CHECK ((max_attempts > 0)),
+    CONSTRAINT emails_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'sending'::text, 'sent'::text, 'failed'::text]))),
+    CONSTRAINT emails_to_address_check CHECK ((btrim(to_address) <> ''::text))
 );
 
 --
@@ -2143,6 +2320,20 @@ ALTER TABLE ONLY public.definition_versions
     ADD CONSTRAINT definition_versions_tenant_id_entity_type_entity_id_version_key UNIQUE (tenant_id, entity_type, entity_id, version);
 
 --
+-- Name: email_settings email_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_settings
+    ADD CONSTRAINT email_settings_pkey PRIMARY KEY (id);
+
+--
+-- Name: emails emails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.emails
+    ADD CONSTRAINT emails_pkey PRIMARY KEY (id);
+
+--
 -- Name: factories factories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2598,6 +2789,12 @@ CREATE INDEX audit_events_tenant ON public.audit_events USING btree (tenant_id, 
 --
 
 CREATE INDEX connections_secret_idx ON public.connections USING btree (secret_id);
+
+--
+-- Name: emails_open_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX emails_open_idx ON public.emails USING btree (send_after) WHERE (status = ANY (ARRAY['queued'::text, 'sending'::text]));
 
 --
 -- Name: factories_starter_idx; Type: INDEX; Schema: public; Owner: -
@@ -4368,6 +4565,13 @@ REVOKE ALL ON FUNCTION public.claim_due_schedule() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.claim_due_schedule() TO werker_app;
 
 --
+-- Name: FUNCTION claim_next_email(lease interval); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.claim_next_email(lease interval) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.claim_next_email(lease interval) TO werker_app;
+
+--
 -- Name: FUNCTION claim_next_run(lease interval); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4410,6 +4614,20 @@ REVOKE ALL ON FUNCTION public.delete_old_page_views(keep_days integer) FROM PUBL
 GRANT ALL ON FUNCTION public.delete_old_page_views(keep_days integer) TO werker_app;
 
 --
+-- Name: FUNCTION email_status(wanted uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.email_status(wanted uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.email_status(wanted uuid) TO werker_app;
+
+--
+-- Name: FUNCTION finish_email(finished uuid, finished_attempt integer, problem text, retry_in interval); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.finish_email(finished uuid, finished_attempt integer, problem text, retry_in interval) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.finish_email(finished uuid, finished_attempt integer, problem text, retry_in interval) TO werker_app;
+
+--
 -- Name: FUNCTION list_instance_audit_events(most integer); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4436,6 +4654,13 @@ GRANT ALL ON FUNCTION public.page_view_overview(time_zone text) TO werker_app;
 
 REVOKE ALL ON FUNCTION public.page_view_salt() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.page_view_salt() TO werker_app;
+
+--
+-- Name: FUNCTION queue_email(recipient text, email_subject text, email_body text, most_attempts integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.queue_email(recipient text, email_subject text, email_body text, most_attempts integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.queue_email(recipient text, email_subject text, email_body text, most_attempts integer) TO werker_app;
 
 --
 -- Name: FUNCTION record_instance_audit_event(event jsonb); Type: ACL; Schema: public; Owner: -
@@ -4466,6 +4691,13 @@ REVOKE ALL ON FUNCTION public.record_sandbox_image_probe(reference text, provide
 GRANT ALL ON FUNCTION public.record_sandbox_image_probe(reference text, provider text, found text, failure text) TO werker_app;
 
 --
+-- Name: FUNCTION remove_email_settings(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.remove_email_settings() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.remove_email_settings() TO werker_app;
+
+--
 -- Name: FUNCTION remove_sandbox_image(reference text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4478,6 +4710,13 @@ GRANT ALL ON FUNCTION public.remove_sandbox_image(reference text) TO werker_app;
 
 REVOKE ALL ON FUNCTION public.runs_needing_totals(most integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.runs_needing_totals(most integer) TO werker_app;
+
+--
+-- Name: FUNCTION save_email_settings(change jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.save_email_settings(change jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.save_email_settings(change jsonb) TO werker_app;
 
 --
 -- Name: FUNCTION set_instance_prices(prices jsonb); Type: ACL; Schema: public; Owner: -
@@ -4589,6 +4828,12 @@ GRANT SELECT,INSERT,UPDATE ON TABLE public.connections TO werker_app;
 --
 
 GRANT SELECT,INSERT ON TABLE public.definition_versions TO werker_app;
+
+--
+-- Name: TABLE email_settings; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.email_settings TO werker_app;
 
 --
 -- Name: TABLE factories; Type: ACL; Schema: public; Owner: -

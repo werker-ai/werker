@@ -507,9 +507,19 @@ export const things = {
 		status: 'built',
 		reason: 'An operator setting.',
 		summary:
-			'Worker concurrency and the sandbox: host, network, limits, and the images a sandbox can start from with what a probe found installed in each.',
+			'Worker concurrency, the email connection and the sandbox: host, network, limits, and the images a sandbox can start from with what a probe found installed in each.',
 		created_by: ['operator'],
 		tables: {
+			email_settings: [
+				'id',
+				'host',
+				'port',
+				'security',
+				'username',
+				'password',
+				'from_name',
+				'from_address',
+			],
 			instance_settings: [
 				'id',
 				'worker_concurrency',
@@ -635,6 +645,24 @@ export const record_tables = {
 			'level',
 			'message',
 			'data',
+		],
+	},
+	emails: {
+		reason:
+			'Emails to send and how each went: queued by the web app, sent by a worker.',
+		columns: [
+			'id',
+			'to_address',
+			'subject',
+			'body',
+			'status',
+			'attempts',
+			'max_attempts',
+			'send_after',
+			'lease_until',
+			'error',
+			'created_at',
+			'finished_at',
 		],
 	},
 	page_views: {

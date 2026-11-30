@@ -79,9 +79,10 @@ says why.
   work.
 - thing `role_override`: A tenant’s change to what a role may do. Why:
   Access, not work.
-- thing `instance_settings`: Worker concurrency and the sandbox: host,
-  network, limits, and the images a sandbox can start from with what a
-  probe found installed in each. Why: An operator setting.
+- thing `instance_settings`: Worker concurrency, the email connection
+  and the sandbox: host, network, limits, and the images a sandbox can
+  start from with what a probe found installed in each. Why: An
+  operator setting.
 - thing `tenant_limit`: How many runs a tenant may have running at
   once. Why: An operator setting.
 - thing `instance_prices`: What sandbox time and service calls cost,
@@ -176,6 +177,8 @@ what the connection can do.
   to its brief by one applied automatically.
 - `audit_events`: What people, the system and agents did, written as
   it happens.
+- `emails`: Emails to send and how each went: queued by the web app,
+  sent by a worker.
 - `page_views`: Visitor analytics: one row per page view, written by
   the web app; no IP address or cookie.
 - `page_view_salt`: Today's random salt for visitor hashes, replaced

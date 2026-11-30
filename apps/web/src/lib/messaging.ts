@@ -61,3 +61,5 @@ export * from './messaging/team-board.ts';
 export * from './messaging/team-rooms.ts';
 
 export * from './messaging/team-page.ts';
+
+export * from './messaging/email.ts';

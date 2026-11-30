@@ -206,6 +206,18 @@ export {
 } from './sandbox-images.ts';
 
 export {
+	claim_next_email,
+	email_queued_channel,
+	finish_email,
+	queue_email,
+	read_email_server,
+	read_email_settings,
+	read_email_status,
+	remove_email_settings,
+	save_email_settings,
+} from './email.ts';
+
+export {
 	read_instance_settings,
 	read_sandbox_key,
 	record_sandbox_host_check,

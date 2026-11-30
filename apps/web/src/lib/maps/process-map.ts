@@ -243,6 +243,7 @@ export const process_stages = [
 			'audit_event_entities',
 			'page_views',
 			'page_view_salt',
+			'emails',
 		],
 		sources: ['docs/tenancy-and-access.md'],
 	},

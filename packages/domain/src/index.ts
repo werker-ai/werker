@@ -119,6 +119,18 @@ export {
 	sandbox_networks,
 } from './instance.ts';
 
+export {
+	email_preset_names,
+	email_presets,
+	email_securities,
+	type ClaimedEmail,
+	type EmailPreset,
+	type EmailPresetName,
+	type EmailSecurity,
+	type EmailSettings,
+	type EmailStatus,
+} from './email.ts';
+
 export type {
 	InstanceSettings,
 	InstanceSettingsView,

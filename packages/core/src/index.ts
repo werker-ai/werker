@@ -292,6 +292,13 @@ export {
 } from './scores.ts';
 
 export {
+	get_email_settings,
+	remove_email_settings,
+	save_email_settings,
+	send_test_email,
+} from './email.ts';
+
+export {
 	get_dictation_model,
 	list_dictation_models,
 	set_dictation_model,

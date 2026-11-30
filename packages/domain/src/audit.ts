@@ -17,6 +17,8 @@ export const audit_actions = [
 	'instance.settings_changed',
 	'instance.sandbox_key_saved',
 	'instance.sandbox_key_removed',
+	'instance.email_saved',
+	'instance.email_removed',
 	'instance.prices_changed',
 	'run.queued',
 	'run.cancelled',

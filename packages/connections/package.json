@@ -14,6 +14,7 @@
 		"@earendil-works/pi-ai": "catalog:",
 		"@werkerai/domain": "workspace:*",
 		"@werkerai/rules": "workspace:*",
+		"nodemailer": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

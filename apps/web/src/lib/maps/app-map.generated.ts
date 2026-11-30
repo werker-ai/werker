@@ -17,7 +17,7 @@ export const app_map = {
 	},
 	'@werkerai/connections': {
 		depends_on: ['@werkerai/domain', '@werkerai/rules'],
-		owns: ['@earendil-works/pi-ai', '@daytona/sdk'],
+		owns: ['@earendil-works/pi-ai', 'nodemailer', '@daytona/sdk'],
 		runtime_agnostic: false,
 	},
 	'@werkerai/auth': {

@@ -1,20 +1,21 @@
 <script lang="ts">
 	import {
-		get_connections,
-		get_instance,
-		get_members,
-		get_models,
-		get_permission_matrix,
+	    get_connections,
+	    get_instance,
+	    get_members,
+	    get_models,
+	    get_permission_matrix,
 	} from '#lib/admin.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ClassifierModel from '#lib/components/admin/classifier-model.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
 	import DictationModel from '#lib/components/admin/dictation-model.svelte';
+	import EmailSettings from '#lib/components/admin/email/settings.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import {
-		available,
-		usable,
+	    available,
+	    usable,
 	} from '#lib/components/admin/model-allowance.js';
 	import ModelsPanel from '#lib/components/admin/models-panel.svelte';
 	import PlanningModel from '#lib/components/admin/planning-model.svelte';
@@ -25,12 +26,13 @@
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import {
-		admin_copy,
-		analytics_copy,
-		audit_copy,
-		product,
-		sandboxes_copy,
-		usage_copy,
+	    admin_copy,
+	    analytics_copy,
+	    audit_copy,
+	    email_copy,
+	    product,
+	    sandboxes_copy,
+	    usage_copy,
 	} from '#lib/messaging.js';
 	import { get_capabilities } from '#lib/runs.remote.js';
 	import { page } from '$app/state';
@@ -74,6 +76,7 @@
 		'usage',
 		'audit',
 		'sandboxes',
+		'email',
 		'analytics',
 	];
 
@@ -184,6 +187,7 @@
 				<Tabs.Trigger value="sandboxes">
 					{sandboxes_copy.tab}
 				</Tabs.Trigger>
+				<Tabs.Trigger value="email">{email_copy.tab}</Tabs.Trigger>
 				<Tabs.Trigger value="analytics">
 					{analytics_copy.tab}
 				</Tabs.Trigger>
@@ -256,6 +260,12 @@
 						/>
 					</div>
 					<PriceSettings />
+				{/if}
+			</Tabs.Content>
+
+			<Tabs.Content value="email">
+				{#if tab === 'email'}
+					<EmailSettings email={data.email} />
 				{/if}
 			</Tabs.Content>
 

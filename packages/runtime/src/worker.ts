@@ -9,6 +9,7 @@ import {
 import { mkdirSync } from 'node:fs';
 import { start_connection_checks } from './connection-check.ts';
 import { start_dictation_grants } from './dictation.ts';
+import { start_emails } from './email.ts';
 import { start_model_checks } from './model-check.ts';
 import { start_previews } from './preview/loop.ts';
 import { lease } from './run/claim.ts';
@@ -231,6 +232,8 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		options.master_key,
 	);
 
+	const stop_emails = await start_emails(db, options.master_key);
+
 	const stop_previews = await start_previews({
 		db,
 		master_key: options.master_key,
@@ -251,6 +254,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			stop_model_checks();
 			stop_connection_checks();
 			stop_dictation_grants();
+			stop_emails();
 			stop_previews();
 			stop_scoring();
 			stop_totals();
