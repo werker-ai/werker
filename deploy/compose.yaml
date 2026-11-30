@@ -13,9 +13,13 @@ x-app: &app
 services:
   # Generates the install's secrets once, then hands each service its
   # own on a separate volume. Only this job and `migrate` see them all.
+  # One-shot jobs: they run once and exit. `restart: 'no'` says so
+  # explicitly, since Coolify gives a service without it
+  # `unless-stopped` and would restart them forever.
   configure:
     <<: *app
     command: configure
+    restart: 'no'
     volumes:
       - secrets:/var/lib/werker/install
       - secrets-postgres:/var/lib/werker/postgres
@@ -44,6 +48,7 @@ services:
   migrate:
     <<: *app
     command: migrate
+    restart: 'no'
     depends_on:
       postgres:
         condition: service_healthy
