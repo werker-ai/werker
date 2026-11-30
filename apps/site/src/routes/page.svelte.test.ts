@@ -65,3 +65,16 @@ test('each reel says what it shows, and can be played or paused', async () => {
 			.toBeInTheDocument();
 	}
 });
+
+test('the first button goes to the waiting list', async () => {
+	await render(Page);
+
+	await expect
+		.element(
+			page.getByRole('link', { name: 'Join the waiting list' }),
+		)
+		.toHaveAttribute('href', '#waiting-list');
+	await expect
+		.element(page.getByRole('region', { name: 'Interested?' }))
+		.toBeVisible();
+});

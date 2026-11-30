@@ -6,6 +6,8 @@ export const waiting_list_copy = {
 	placeholder: 'you@example.com',
 	join: 'Join the waiting list',
 	joining: 'Joining…',
+	/** The header's button, where there is little room. */
+	join_short: 'Join',
 	interest: 'What do you want?',
 	interests: {
 		use: 'I want to use Werker',

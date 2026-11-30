@@ -59,7 +59,6 @@ export const landing_copy = {
 	title: 'Describe the work. AI agents do it.',
 	lead: 'Type what you want done. Werker builds the agents, runs them in a sandbox and gives you the result.',
 	start: { label: 'Run it on your server', slug: 'self-hosting' },
-	how: { label: 'How it works', slug: 'how-it-works' },
 	hero: {
 		reel: 'create-workflow',
 		label:

@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { chrome_copy, page_label } from '#lib/messaging.ts';
+	import {
+		chrome_copy,
+		page_label,
+		waiting_list_copy,
+	} from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -40,12 +44,16 @@
 				</a>
 			{/each}
 		</nav>
-		<Button
-			variant="outline"
-			href={`${site.app_url}/sign-in`}
-			class="ml-auto"
-		>
-			{chrome_copy.sign_in}
-		</Button>
+		<div class="ml-auto flex gap-2">
+			<Button variant="outline" href={`${site.app_url}/sign-in`}>
+				{chrome_copy.sign_in}
+			</Button>
+			<Button
+				href={`${resolve('/')}#waiting-list`}
+				aria-label={waiting_list_copy.join}
+			>
+				{waiting_list_copy.join_short}
+			</Button>
+		</div>
 	</div>
 </header>

@@ -16,7 +16,7 @@
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 
-	const { hero, shown, state, offerings, start, how } = landing_copy;
+	const { hero, shown, state, offerings, start } = landing_copy;
 	const last = shown.length - 1;
 </script>
 
@@ -51,14 +51,15 @@
 					{landing_copy.lead}
 				</p>
 				<div class="mt-4 flex flex-wrap gap-3">
-					<Button href={resolve('/[slug]', { slug: start.slug })}>
-						{start.label}
+					<Button size="lg" href="#waiting-list">
+						{waiting_list_copy.join}
 					</Button>
 					<Button
+						size="lg"
 						variant="outline"
-						href={resolve('/[slug]', { slug: how.slug })}
+						href={resolve('/[slug]', { slug: start.slug })}
 					>
-						{how.label}
+						{start.label}
 					</Button>
 				</div>
 			</div>
@@ -159,7 +160,7 @@
 
 	<section
 		id="waiting-list"
-		class="grid gap-x-10 gap-y-6 border-t py-16 lg:grid-cols-12"
+		class="grid scroll-mt-6 gap-x-10 gap-y-6 border-t py-16 lg:grid-cols-12"
 		aria-labelledby="waiting-title"
 	>
 		<div class="lg:col-span-5">
