@@ -742,7 +742,10 @@ CREATE FUNCTION public.remove_email_settings() RETURNS void
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-	DELETE FROM email_settings;
+	UPDATE instance_settings SET
+		email_host = NULL, email_port = NULL, email_security = NULL,
+		email_username = NULL, email_password = NULL,
+		email_from_name = NULL, email_from_address = NULL;
 $$;
 
 --
@@ -814,29 +817,19 @@ CREATE FUNCTION public.save_email_settings(change jsonb) RETURNS boolean
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-DECLARE
-	kept text;
 BEGIN
-	SELECT s.password INTO kept FROM email_settings s
-	WHERE s.host = change->>'host' AND s.username = change->>'username';
-
-	IF COALESCE(change->>'password', kept) IS NULL THEN
-		RETURN false;
-	END IF;
-
-	INSERT INTO email_settings
-		(host, port, security, username, password, from_name, from_address)
-	VALUES (
-		change->>'host', (change->>'port')::integer, change->>'security',
-		change->>'username', COALESCE(change->>'password', kept),
-		change->>'from_name', change->>'from_address'
-	)
-	ON CONFLICT (id) DO UPDATE SET
-		host = EXCLUDED.host, port = EXCLUDED.port,
-		security = EXCLUDED.security, username = EXCLUDED.username,
-		password = EXCLUDED.password, from_name = EXCLUDED.from_name,
-		from_address = EXCLUDED.from_address;
-	RETURN true;
+	UPDATE instance_settings SET
+		email_host = change->>'host',
+		email_port = (change->>'port')::integer,
+		email_security = change->>'security',
+		email_username = change->>'username',
+		email_password = COALESCE(change->>'password', email_password),
+		email_from_name = change->>'from_name',
+		email_from_address = change->>'from_address'
+	WHERE change->>'password' IS NOT NULL
+	   OR (email_host = change->>'host'
+	       AND email_username = change->>'username');
+	RETURN FOUND;
 END
 $$;
 
@@ -1290,28 +1283,6 @@ CREATE TABLE public.definition_versions (
 );
 
 --
--- Name: email_settings; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.email_settings (
-    id boolean DEFAULT true NOT NULL,
-    host text NOT NULL,
-    port integer NOT NULL,
-    security text NOT NULL,
-    username text NOT NULL,
-    password text NOT NULL,
-    from_name text NOT NULL,
-    from_address text NOT NULL,
-    CONSTRAINT email_settings_from_address_check CHECK ((btrim(from_address) <> ''::text)),
-    CONSTRAINT email_settings_host_check CHECK ((btrim(host) <> ''::text)),
-    CONSTRAINT email_settings_id_check CHECK (id),
-    CONSTRAINT email_settings_password_check CHECK ((btrim(password) <> ''::text)),
-    CONSTRAINT email_settings_port_check CHECK (((port >= 1) AND (port <= 65535))),
-    CONSTRAINT email_settings_security_check CHECK ((security = ANY (ARRAY['tls'::text, 'starttls'::text]))),
-    CONSTRAINT email_settings_username_check CHECK ((btrim(username) <> ''::text))
-);
-
---
 -- Name: emails; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1544,8 +1515,22 @@ CREATE TABLE public.instance_settings (
     sandbox_host_memory_mb integer,
     sandbox_host_checked_at timestamp with time zone,
     sandbox_host_error text,
+    email_host text,
+    email_port integer,
+    email_security text,
+    email_username text,
+    email_password text,
+    email_from_name text,
+    email_from_address text,
     CONSTRAINT instance_settings_check CHECK (((sandbox_network <> 'open'::text) OR ((sandbox_adapter)::text <> 'docker-gvisor'::text))),
+    CONSTRAINT instance_settings_check1 CHECK ((num_nulls(email_host, email_port, email_security, email_username, email_password, email_from_name, email_from_address) = ANY (ARRAY[0, 7]))),
     CONSTRAINT instance_settings_default_tenant_run_limit_check CHECK ((default_tenant_run_limit > 0)),
+    CONSTRAINT instance_settings_email_from_address_check CHECK ((btrim(email_from_address) <> ''::text)),
+    CONSTRAINT instance_settings_email_host_check CHECK ((btrim(email_host) <> ''::text)),
+    CONSTRAINT instance_settings_email_password_check CHECK ((btrim(email_password) <> ''::text)),
+    CONSTRAINT instance_settings_email_port_check CHECK (((email_port >= 1) AND (email_port <= 65535))),
+    CONSTRAINT instance_settings_email_security_check CHECK ((email_security = ANY (ARRAY['tls'::text, 'starttls'::text]))),
+    CONSTRAINT instance_settings_email_username_check CHECK ((btrim(email_username) <> ''::text)),
     CONSTRAINT instance_settings_id_check CHECK (id),
     CONSTRAINT instance_settings_sandbox_cpus_check CHECK ((sandbox_cpus > (0)::double precision)),
     CONSTRAINT instance_settings_sandbox_host_check CHECK ((btrim(sandbox_host) <> ''::text)),
@@ -2318,13 +2303,6 @@ ALTER TABLE ONLY public.definition_versions
 
 ALTER TABLE ONLY public.definition_versions
     ADD CONSTRAINT definition_versions_tenant_id_entity_type_entity_id_version_key UNIQUE (tenant_id, entity_type, entity_id, version);
-
---
--- Name: email_settings email_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.email_settings
-    ADD CONSTRAINT email_settings_pkey PRIMARY KEY (id);
 
 --
 -- Name: emails emails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4828,12 +4806,6 @@ GRANT SELECT,INSERT,UPDATE ON TABLE public.connections TO werker_app;
 --
 
 GRANT SELECT,INSERT ON TABLE public.definition_versions TO werker_app;
-
---
--- Name: TABLE email_settings; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT ON TABLE public.email_settings TO werker_app;
 
 --
 -- Name: TABLE factories; Type: ACL; Schema: public; Owner: -

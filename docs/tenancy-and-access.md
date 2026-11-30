@@ -133,8 +133,8 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   who made them, and shown in Admin → Audit to roles with `view:audit`
   ([audit log](observability.md#audit-log)).
 - **Members:** Admin → Members adds a person by email (creating their
-  user with a password the admin types, since Werker sends no email),
-  changes a role and removes a member: `add_member`,
+  user with a password the admin types, since Werker sends no
+  invites), changes a role and removes a member: `add_member`,
   `change_member_role` and `remove_member` in
   `packages/core/src/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`

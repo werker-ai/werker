@@ -33,7 +33,7 @@ typed. Verifying the sending domain is done with the provider.
 - The password is sealed to the install's public key, so only a worker
   can open it. Changing the server or username needs it again: a
   stored password is never sent to a server it was not entered for
-  (`packages/db/sql/002_email.sql`).
+  (`packages/db/sql/003_email_settings.sql`).
 - Email is queued in Postgres (`emails`) and sent by a worker, which
   claims each one (`packages/runtime/src/email.ts`). An email queued
   with more than one attempt is tried again after 1 minute, then
@@ -43,9 +43,9 @@ typed. Verifying the sending domain is done with the provider.
   server's certificate is checked.
 - **Send test** sends one email through the same queue.
 
-Nothing else sends email yet: no waiting list, invites or password
-recovery ([#32](https://github.com/werker-ai/werker/issues/32)).
-Bounces reported after the server accepts an email are not read.
+Nothing else sends email yet: no invites or password recovery
+([#32](https://github.com/werker-ai/werker/issues/32)). Bounces
+reported after the server accepts an email are not read.
 
 ## Starting on a VPS
 

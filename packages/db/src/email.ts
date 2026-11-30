@@ -8,13 +8,17 @@ import type { Db } from './client.ts';
 /** Channel notified when an email is queued. */
 export const email_queued_channel = 'email_queued';
 
+const columns = `email_host AS host, email_port AS port, email_security AS security,
+		        email_username AS username, email_from_name AS from_name,
+		        email_from_address AS from_address`;
+
 /** The instance's email settings; null while email is not set up. */
 export async function read_email_settings(
 	db: Db,
 ): Promise<EmailSettings | null> {
 	const { rows } = await db.query<EmailSettings>(
-		`SELECT host, port, security, username, from_name, from_address
-		 FROM email_settings`,
+		`SELECT ${columns}
+		 FROM instance_settings WHERE email_host IS NOT NULL`,
 	);
 
 	return rows[0] ?? null;
@@ -25,9 +29,8 @@ export async function read_email_server(db: Db) {
 	const { rows } = await db.query<
 		EmailSettings & { password: string }
 	>(
-		`SELECT host, port, security, username, password, from_name,
-		        from_address
-		 FROM email_settings`,
+		`SELECT ${columns}, email_password AS password
+		 FROM instance_settings WHERE email_host IS NOT NULL`,
 	);
 
 	return rows[0] ?? null;
