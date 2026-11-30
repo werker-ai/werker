@@ -1,6 +1,6 @@
 import type { ReelName } from '#lib/messaging.ts';
 
-const stills = import.meta.glob<string>('./reels/*.jpg', {
+const stills = import.meta.glob<string>('./reels/*.webp', {
 	eager: true,
 	import: 'default',
 	query: '?url',
@@ -12,7 +12,7 @@ export type Theme = (typeof themes)[number];
 
 /** A reel's first frame, shown until the reel runs. */
 export function reel_still(name: ReelName, theme: Theme) {
-	const still = stills[`./reels/${name}-${theme}.jpg`];
+	const still = stills[`./reels/${name}-${theme}.webp`];
 
 	if (!still)
 		throw new Error(

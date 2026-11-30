@@ -3,9 +3,11 @@
  * to show until the reel runs.
  *
  *   pnpm reels:build && pnpm reels:stills
+
  */
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { scenes, serve_stage } from './serve.ts';
 
 const to = fileURLToPath(
@@ -13,6 +15,26 @@ const to = fileURLToPath(
 );
 
 const stage = serve_stage(5241);
+
+/** The screenshot as WebP, made by the browser. */
+async function webp(page: Page, png: Buffer) {
+	const encoded = await page.evaluate(async (source) => {
+		const response = await fetch(`data:image/png;base64,${source}`);
+		const image = await createImageBitmap(await response.blob());
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		canvas.getContext('2d')?.drawImage(image, 0, 0);
+
+		const blob = await canvas.convertToBlob({
+			type: 'image/webp',
+			quality: 0.8,
+		});
+
+		return [...new Uint8Array(await blob.arrayBuffer())];
+	}, png.toString('base64'));
+
+	return Buffer.from(encoded);
+}
+
 const browser = await chromium.launch();
 
 for (const scene of scenes)
@@ -36,11 +58,10 @@ for (const scene of scenes)
 		);
 		await page.goto(stage.address(scene, theme));
 		await ready.promise;
-		await page.screenshot({
-			path: `${to}${scene}-${theme}.jpg`,
-			type: 'jpeg',
-			quality: 82,
-		});
+		writeFileSync(
+			`${to}${scene}-${theme}.webp`,
+			await webp(page, await page.screenshot()),
+		);
 		await page.close();
 		console.log(scene, theme);
 	}
