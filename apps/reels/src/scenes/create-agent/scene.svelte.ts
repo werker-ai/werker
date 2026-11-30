@@ -3,7 +3,6 @@ import { goto } from '../../kit/navigation.ts';
 import type { Director } from '../../stage/director.svelte.ts';
 import type { Scene } from '../../stage/types.ts';
 import {
-	agent_id,
 	brief,
 	creating_run,
 	event,
@@ -33,7 +32,7 @@ const lines = async (director: Director) => {
 		status({ status: 'running', resumes: 0 }),
 	);
 	send(director, { type: 'generating' });
-	await director.wait(500);
+	await director.wait(300);
 	director.emit(
 		events_path,
 		'run-event',
@@ -43,13 +42,13 @@ const lines = async (director: Director) => {
 			'Reading your request: a feedback CSV in, a one-page summary out.',
 		),
 	);
-	await director.wait(1000);
+	await director.wait(700);
 	director.emit(
 		events_path,
 		'run-event',
 		line('0.0.1', 'looking', '', true),
 	);
-	await director.wait(900);
+	await director.wait(500);
 	director.emit(
 		events_path,
 		'run-event',
@@ -59,7 +58,7 @@ const lines = async (director: Director) => {
 			'This is one job, so one agent is enough.',
 		),
 	);
-	await director.wait(900);
+	await director.wait(700);
 };
 
 const ask = async (director: Director) => {
@@ -222,5 +221,3 @@ export const scene: Scene = {
 		await director.wait(1500);
 	},
 };
-
-void agent_id;

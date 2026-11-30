@@ -141,8 +141,9 @@ export const scene: Scene = {
 		const card = await director.find('text=Result');
 		card.scrollIntoView({ block: 'start' });
 		await director.wait(300);
-		const box = card.closest('[data-slot=card]') ?? card;
-		await director.zoom_to(box.parentElement ?? box, 1.2, 800);
-		await director.wait(3000);
+		await director.zoom('[data-slot=chart]', 1.5, 800);
+		await director.wait(1600);
+		await director.wide(800);
+		await director.wait(1200);
 	},
 };

@@ -131,16 +131,17 @@ async function team_appears(director: Director) {
 	director.emit(events, 'threads', []);
 	director.emit(events, 'status', idle);
 	await director.wait(700);
-	await director.zoom('text=Bookings site', 1.5);
-	await director.wait(500);
+	// On the team from the start, so each member is seen to join.
+	void director.zoom('[aria-label="Team now"]', 1.25);
 
 	for (const members of [2, 3, 4, 5]) {
 		state.members = members;
 		await director.wait(450);
 	}
 
-	await director.zoom('[aria-label="Team now"]', 1.25);
-	await director.wait(1500);
+	await director.wait(900);
+	await director.wide(900);
+	await director.wait(1200);
 }
 
 export const scene: Scene = {
@@ -159,7 +160,9 @@ export const scene: Scene = {
 	data: (pathname) => (pathname === `/new/${run_id}` ? { run } : {}),
 	script: async (director) => {
 		await director.click('textarea');
+		void director.zoom('textarea', 1.5, 500);
 		await director.type(request);
+		await director.wide(500);
 		await director.click('button[type=submit]');
 		await director.wait(500);
 		await read_request(director);
