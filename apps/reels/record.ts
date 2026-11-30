@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { colour_filter, colour_flags } from './colour.ts';
 import type { Input } from './src/stage/types.ts';
 
 const name = process.argv[2] ?? 'smoke';
@@ -152,15 +153,14 @@ const ffmpeg = spawn(
 		'-i',
 		'-',
 		'-vf',
-		'scale=1920:1080',
+		colour_filter('1920:1080'),
 		'-c:v',
 		'libx264',
 		'-crf',
 		'18',
 		'-preset',
 		'medium',
-		'-pix_fmt',
-		'yuv420p',
+		...colour_flags,
 		'-movflags',
 		'+faststart',
 		file,

@@ -14,5 +14,11 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": ["src", "record.ts", "vite.config.ts"]
+	"include": [
+		"src",
+		"record.ts",
+		"publish.ts",
+		"colour.ts",
+		"vite.config.ts"
+	]
 }

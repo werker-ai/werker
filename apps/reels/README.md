@@ -22,6 +22,9 @@ pnpm reels:record <scene> --theme=dark            # out/<scene>-dark.mp4
 pnpm reels:record <scene> --out=out-check         # another folder
 ```
 
+`pnpm reels:publish [<scene>]` compresses `out/` into
+`apps/site/src/lib/reels/`, where the site reads them.
+
 Recording needs `ffmpeg` and Playwright's Chromium. Preview:
 `http://localhost:5240/?scene=<name>&theme=dark`; the camera only
 shows in a recording. A target that is not found fails the recording.
