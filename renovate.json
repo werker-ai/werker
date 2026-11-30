@@ -1,0 +1,139 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended"],
+	"minimumReleaseAge": "2 days",
+	"packageRules": [
+		{
+			"description": "Keep Svelte packages aligned across the workspace",
+			"matchManagers": ["npm"],
+			"matchPackageNames": [
+				"/^@sveltejs\\//",
+				"svelte",
+				"svelte-check"
+			],
+			"groupName": "Svelte packages",
+			"groupSlug": "svelte-packages"
+		},
+		{
+			"description": "Update Vite+, its aliased Vite core and the overrides that pin it together",
+			"matchManagers": ["npm"],
+			"matchPackageNames": [
+				"vite-plus",
+				"@voidzero-dev/vite-plus-core"
+			],
+			"groupName": "Vite+ toolchain",
+			"groupSlug": "vite-plus-toolchain"
+		},
+		{
+			"description": "Vite+ pins exact Vitest and Oxlint versions: move these with a Vite+ update, not on their own",
+			"matchManagers": ["npm"],
+			"matchPackageNames": [
+				"vitest",
+				"/^@vitest\\//",
+				"@oxlint/plugins"
+			],
+			"enabled": false
+		},
+		{
+			"description": "Keep Playwright and browser test integration aligned across the workspace",
+			"matchManagers": ["npm"],
+			"matchPackageNames": [
+				"/^@playwright\\//",
+				"playwright",
+				"vitest-browser-svelte"
+			],
+			"groupName": "Browser test tooling",
+			"groupSlug": "browser-test-tooling"
+		},
+		{
+			"description": "Keep Pi packages aligned across workspace packages",
+			"matchManagers": ["npm"],
+			"matchPackageNames": ["/^@earendil-works\\//"],
+			"groupName": "Pi packages",
+			"groupSlug": "pi-packages"
+		},
+		{
+			"description": "Keep the syntax highlighter, its theme and its languages aligned",
+			"matchManagers": ["npm"],
+			"matchPackageNames": ["/^@twinkleplop\\//"],
+			"groupName": "Syntax highlighting",
+			"groupSlug": "syntax-highlighting"
+		},
+		{
+			"description": "Keep mdsvex and its parser aligned",
+			"matchManagers": ["npm"],
+			"matchPackageNames": ["mdsvex", "/^@mdsvex\\//"],
+			"groupName": "mdsvex",
+			"groupSlug": "mdsvex"
+		},
+		{
+			"description": "Keep the Postgres client and its types aligned",
+			"matchManagers": ["npm"],
+			"matchPackageNames": ["pg", "@types/pg"],
+			"groupName": "Postgres client",
+			"groupSlug": "postgres-client"
+		},
+		{
+			"description": "Keep the chart packages and their types aligned",
+			"matchManagers": ["npm"],
+			"matchPackageNames": [
+				"layerchart",
+				"/^d3-/",
+				"/^@types\\/d3-/"
+			],
+			"groupName": "Charts",
+			"groupSlug": "charts"
+		},
+		{
+			"description": "Update the packages the shadcn-svelte primitives use together",
+			"matchManagers": ["npm"],
+			"matchPackageNames": [
+				"bits-ui",
+				"@internationalized/date",
+				"clsx",
+				"mode-watcher",
+				"svelte-sonner",
+				"tailwind-merge",
+				"tailwind-variants",
+				"tw-animate-css",
+				"vaul-svelte"
+			],
+			"groupName": "UI primitives",
+			"groupSlug": "ui-primitives"
+		},
+		{
+			"description": "Svelte tooling needs the TypeScript 6 compiler API (not present in TS 7)",
+			"matchManagers": ["npm"],
+			"matchDepNames": ["typescript"],
+			"allowedVersions": "<7"
+		},
+		{
+			"description": "Keep Node types on the Node major the app runs on (.nvmrc)",
+			"matchManagers": ["npm"],
+			"matchDepNames": ["@types/node"],
+			"allowedVersions": "<25"
+		},
+		{
+			"description": "Update Node in .nvmrc and the Dockerfile together, on the Node 24 line",
+			"matchManagers": ["nvm", "dockerfile"],
+			"matchDepNames": ["node"],
+			"groupName": "Node",
+			"groupSlug": "node",
+			"allowedVersions": "<25"
+		},
+		{
+			"description": "A Postgres major needs a data migration and is repeated in scratch-postgres.ts",
+			"matchDatasources": ["docker"],
+			"matchDepNames": ["postgres"],
+			"matchUpdateTypes": ["major"],
+			"enabled": false
+		},
+		{
+			"description": "Group GitHub Actions updates",
+			"matchManagers": ["github-actions"],
+			"matchDatasources": ["github-tags", "github-releases"],
+			"groupName": "GitHub Actions",
+			"groupSlug": "github-actions"
+		}
+	]
+}
