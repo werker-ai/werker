@@ -28,6 +28,8 @@ const ease = (t: number) =>
 export class Director {
 	cursor = $state({ x: 640, y: 780, pressed: false });
 	card = $state<string | null>(null);
+	/** The page has settled, and the script starts. */
+	ready = false;
 	/** What the recorder crops to. Preview ignores it. */
 	camera: Camera = whole_frame;
 	/** What the camera is on, and where that was when it turned to it. */
@@ -214,6 +216,26 @@ export class Director {
 		if (real) await real({ type: 'key', key });
 		else preview_key(key);
 		await this.wait(80);
+	}
+
+	/** Scrolls the page until an element is just under its top bar. */
+	async scroll_to(target: Target, ms = 700) {
+		const el = await this.find(target);
+		const panel = el.closest('[data-slot=sidebar-inset]');
+		const bar = panel?.querySelector('header');
+
+		if (!panel || !bar) return;
+
+		const from = panel.scrollTop;
+
+		const down =
+			el.getBoundingClientRect().top -
+			bar.getBoundingClientRect().bottom -
+			24;
+
+		await this.tween(ms, (at) => {
+			panel.scrollTop = from + down * at;
+		});
 	}
 
 	/** Zooms on an element. */

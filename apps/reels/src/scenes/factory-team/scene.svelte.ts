@@ -102,7 +102,7 @@ const save_member = (input: {
 
 async function overview(d: Director) {
 	await d.wait(900);
-	await d.zoom('[aria-label="Team now"]', 1.35);
+	await d.zoom('[aria-label="Team now"]', 1.15);
 	await d.wait(700);
 	await d.wide();
 	await d.click('text=Setup');
@@ -111,7 +111,7 @@ async function overview(d: Director) {
 }
 
 async function open_member(d: Director) {
-	await d.zoom('article:has([aria-label="Edit Check"])', 1.4);
+	await d.zoom('article:has([aria-label="Edit Check"])', 1.2);
 	await d.click('[aria-label="Edit Check"]');
 	await d.wait(500);
 	await d.zoom('[role="dialog"]', 1.2);

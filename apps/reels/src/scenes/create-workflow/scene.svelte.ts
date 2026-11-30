@@ -59,7 +59,7 @@ async function stream_creation(director: Director) {
 
 	for (const line of lines) {
 		send(director, 'run-event', line);
-		await director.wait(500);
+		await director.wait(300);
 	}
 
 	send(director, 'run-event', generated_event());
@@ -68,10 +68,10 @@ async function stream_creation(director: Director) {
 /** One step goes waiting, running, done; the canvas follows. */
 async function play_step(director: Director, index: number) {
 	send(director, 'run-event', step_event(index, 'started'));
-	await director.wait(1500);
+	await director.wait(850);
 	send(director, 'run-event', output_event(index));
 	send(director, 'run-event', step_event(index, 'done'));
-	await director.wait(450);
+	await director.wait(250);
 }
 
 const ordered_runs = () => ({
@@ -81,6 +81,7 @@ const ordered_runs = () => ({
 
 export const scene: Scene = {
 	start: '/new',
+	sidebar: true,
 	handlers: {
 		watch_runs: ordered_runs,
 		queue_run: async () => {
@@ -121,9 +122,8 @@ export const scene: Scene = {
 		await director.click('button[type=submit]');
 
 		await director.find('[data-motion-title]');
-		await director.wait(500);
-		void stream_creation(director);
-		await director.wait(3000);
+		await director.wait(400);
+		await stream_creation(director);
 
 		// The page opens the run by itself once the work is saved.
 		await director.find('[role=figure]');
@@ -141,10 +141,10 @@ export const scene: Scene = {
 		send(director, 'run-status', done_outcome);
 		await director.wide();
 		await director.wait(500);
-		const card = await director.find('text=Result');
-		card.scrollIntoView({ block: 'start' });
-		await director.wait(300);
-		await director.zoom('[data-slot=chart]', 1.5, 800);
+		await director.scroll_to('text=Result');
+		const heading = await director.find('text=Result');
+		const card = heading.closest('[data-slot=card]') ?? heading;
+		await director.zoom_to(card, 1.15, 700);
 		await director.wait(1600);
 		await director.wide(800);
 		await director.wait(1200);

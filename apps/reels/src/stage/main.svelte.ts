@@ -1,6 +1,7 @@
 import '@fontsource-variable/space-grotesk';
 import { pages, type Shown } from '@werkerai/web/reels';
 import { mount } from 'svelte';
+import { install_clock } from '../kit/clock.ts';
 import { install_events } from '../kit/events.ts';
 import { set_handlers } from '../kit/handlers.ts';
 import { goto, set_find, type Arrival } from '../kit/navigation.ts';
@@ -46,6 +47,7 @@ async function start() {
 	const load = scenes[`../scenes/${name}/scene.svelte.ts`];
 
 	if (!load) throw new Error(`[reel] no scene ${name}`);
+	install_clock();
 	install_events();
 	keep_to_itself();
 	const { scene } = await load();
@@ -107,7 +109,15 @@ async function start() {
 		props: { director, shown },
 	});
 	window.__reel = director;
+
+	if (!scene.sidebar) {
+		const toggle = await director.find('[data-sidebar=trigger]');
+
+		if (toggle instanceof HTMLElement) toggle.click();
+	}
+
 	await director.wait(600);
+	director.ready = true;
 	await window.__reel_ready?.();
 	await scene.script(director);
 	await window.__reel_done?.();

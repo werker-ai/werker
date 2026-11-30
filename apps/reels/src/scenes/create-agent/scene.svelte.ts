@@ -180,7 +180,8 @@ const activity = async (director: Director) => {
 };
 
 export const scene: Scene = {
-	start: '/new',
+	// The request is already typed: the hero shows the typing.
+	start: `/new?q=${encodeURIComponent(request)}`,
 	handlers: {
 		queue_run: () => goto(`/new/${run_id}`),
 		answer_creation: () => forget(events_path),
@@ -202,9 +203,7 @@ export const scene: Scene = {
 		return pathname.startsWith('/new/') ? { run: creating_run } : {};
 	},
 	script: async (director) => {
-		await director.click('textarea');
-		await director.zoom('textarea', 1.5);
-		await director.type(request);
+		await director.wait(500);
 		await director.click('button[type=submit]');
 		await director.wide();
 		await lines(director);

@@ -6,7 +6,7 @@ export const stage = { width: 1280, height: 720 };
 
 /** What the stage's window exposes to whoever is playing it. */
 export type ReelWindow = Window & {
-	__reel?: { camera: Camera };
+	__reel?: { camera: Camera; ready: boolean };
 	__reel_ready?: () => Promise<void>;
 	__reel_done?: () => Promise<void>;
 	__reel_failed?: (message: string) => Promise<void>;

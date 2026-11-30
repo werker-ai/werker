@@ -17,7 +17,7 @@
 	"include": [
 		"src",
 		"record.ts",
-		"publish.ts",
+		"stills.ts",
 		"build-live.ts",
 		"colour.ts",
 		"vite.config.ts"

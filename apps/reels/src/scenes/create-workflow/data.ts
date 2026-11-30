@@ -66,10 +66,10 @@ export const steps = [
 			'Read each competitor’s pricing page and list every plan with its price.',
 	},
 	{
-		name: 'Compare with last week',
+		name: 'Compare with last time',
 		agent: 'Analyst',
 		instructions:
-			'Match plans to last Monday’s prices and work out what moved.',
+			'Match plans to the last prices seen and work out what moved.',
 	},
 	{
 		name: 'Chart the changes',
@@ -176,7 +176,7 @@ export const running_outcome: RunOutcome = {
 
 const chart = JSON.stringify({
 	type: 'bar',
-	title: 'Price change since last Monday (%)',
+	title: 'Price change since the last check (%)',
 	x: 'competitor',
 	y: ['change'],
 	data: [
@@ -201,7 +201,7 @@ export const done_outcome: RunOutcome = {
 	...running_outcome,
 	status: 'done',
 	result,
-	finished_at: '2026-11-30T08:02:10Z',
+	finished_at: '2026-11-30T09:02:10Z',
 };
 
 export const csv_file: RunFile = {

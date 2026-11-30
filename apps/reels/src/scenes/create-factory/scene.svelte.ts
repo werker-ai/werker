@@ -132,7 +132,7 @@ async function team_appears(director: Director) {
 	director.emit(events, 'status', idle);
 	await director.wait(700);
 	// On the team from the start, so each member is seen to join.
-	void director.zoom('[aria-label="Team now"]', 1.25);
+	void director.zoom('[aria-label="Team now"]', 1.15);
 
 	for (const members of [2, 3, 4, 5]) {
 		state.members = members;
@@ -145,7 +145,8 @@ async function team_appears(director: Director) {
 }
 
 export const scene: Scene = {
-	start: '/new',
+	// The request is already typed: the hero shows the typing.
+	start: `/new?q=${encodeURIComponent(request)}`,
 	handlers: {
 		queue_run: async () => {
 			await goto(`/new/${run_id}`);
@@ -159,10 +160,7 @@ export const scene: Scene = {
 	},
 	data: (pathname) => (pathname === `/new/${run_id}` ? { run } : {}),
 	script: async (director) => {
-		await director.click('textarea');
-		void director.zoom('textarea', 1.5, 500);
-		await director.type(request);
-		await director.wide(500);
+		await director.wait(500);
 		await director.click('button[type=submit]');
 		await director.wait(500);
 		await read_request(director);

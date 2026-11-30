@@ -6,6 +6,8 @@ export type Scene = {
 	start: string;
 	/** One handler per remote function, by name (kit/handlers.ts). */
 	handlers: Handlers;
+	/** The app's sidebar starts as icons; `true` keeps it open. */
+	sidebar?: boolean;
 	/** Extra page data for a path, over the defaults in defaults.ts. */
 	data?: (pathname: string) => object;
 	/** What happens. The reel ends when it resolves. */

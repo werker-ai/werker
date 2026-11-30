@@ -10,13 +10,13 @@ export const themes = ['light', 'dark'] as const;
 
 export type Theme = (typeof themes)[number];
 
-/** A reel's still, shown until the reel runs. */
+/** A reel's first frame, shown until the reel runs. */
 export function reel_still(name: ReelName, theme: Theme) {
 	const still = stills[`./reels/${name}-${theme}.jpg`];
 
 	if (!still)
 		throw new Error(
-			`No ${theme} still of ${name}. Run pnpm reels:publish ${name}.`,
+			`No ${theme} still of ${name}. Run pnpm reels:stills.`,
 		);
 
 	return still;

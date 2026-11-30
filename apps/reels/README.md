@@ -24,8 +24,9 @@ pnpm reels:record <scene> --out=out-check         # another folder
 
 `pnpm reels:build` builds the stage into
 `apps/site/static/reels/build/` (not in git), which the site needs to
-run them. `pnpm reels:publish [<scene>]` takes a still of each
-recording into `apps/site/src/lib/reels/`.
+run them. After it, `pnpm reels:stills` takes each reel's first frame
+into `apps/site/src/lib/reels/`, which the site shows until the reel
+runs.
 
 Recording needs `ffmpeg` and Playwright's Chromium. Preview:
 `http://localhost:5240/?scene=<name>&theme=dark`; the camera only

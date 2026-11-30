@@ -89,7 +89,7 @@
 
 			if (win.__reel_failed !== fail) win.__reel_failed = fail;
 
-			if (!win.__reel) {
+			if (!win.__reel?.ready) {
 				if (performance.now() - started > start_within)
 					void fail('The stage did not start.');
 
