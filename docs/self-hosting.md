@@ -58,7 +58,7 @@ Open **http://localhost:5231**. Use that exact hostname and port: this
 recipe configures them as the authentication origin and builds the web
 image for that origin.
 
-### A public domain instead (not yet tested)
+### A public domain instead
 
 ```sh
 deploy/install.sh --domain werker.example.com

@@ -16,8 +16,7 @@ aliases:
 # Audit log, costs, run traces and analytics
 
 What Werker records about what happened. Each record answers a
-different question. Spike quality: the records are written and read on
-one machine; none of it has run on a hosted instance.
+different question.
 
 | Record            | Question it answers                          | Store                  | State     |
 | ----------------- | -------------------------------------------- | ---------------------- | --------- |
@@ -158,26 +157,6 @@ The lists of actions and entity types are in
   next stopped or deleted (60 seconds running, 100 stopped and 30
   running gives 90 seconds).
 
-### Open work
-
-Capability calls, gateway requests and the role and permission used on
-each event: [#24](https://github.com/werker-ai/werker/issues/24).
-External actions with an idempotency key, and factory conversations:
-[#16](https://github.com/werker-ai/werker/issues/16).
-
-### Tested
-
-- Unit tests for the schedule, script, web app and sign-in events,
-  with the database calls mocked.
-- Against a throwaway Postgres on 2026-11-23: `pnpm add-user` (twice
-  for the same person, recorded once), `pnpm connect`, `pnpm enqueue`,
-  a due schedule queuing an agent's run, and the lookup that finds a
-  failed sign-in's tenant. Sandbox time per run was checked there too.
-- Admin → Audit seen working with real runs on 2026-11-23. Browser
-  component tests cover paging and the run's table without the run
-  column.
-- Not tested end to end: signing in and editing through a browser.
-
 ## Usage
 
 When a run finishes, stops or waits for input, the worker writes what
@@ -192,10 +171,6 @@ row instead of adding to it.
 - Admin → Usage shows a tenant's last 30 days: tokens and cost per
   day, per model, and the runs that spent most (`read_usage_overview`
   in `packages/db/src/usage.ts`).
-
-Open work: the spend of an attempt that crashed before its first
-second was stored, prices per tenant and a default size for Docker
-hosts ([#25](https://github.com/werker-ai/werker/issues/25)).
 
 ## The cost of a unit of work
 
@@ -422,8 +397,7 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   reruns, the sweep), `packages/rules/src/work-metrics.test.ts` (rates
   and changes), `packages/core/src/work-metrics.test.ts`, the tenant
   isolation check (`pnpm db:rls-check`) and browser component tests of
-  the five tiles, the comparison and the Costs table. Seen in a
-  browser against the local database on 2026-11-26.
+  the five tiles, the comparison and the Costs table.
 
 ## Interventions
 
@@ -546,33 +520,6 @@ include nested calls. A turn ends when its last tool call ends. The
 span drawer shows a tool's stored output. Copy is in
 `observability_copy` in `apps/web/src/lib/messaging.ts`.
 
-### Tested
-
-- Extraction against a hand-built conversation
-  (`packages/runtime/src/spans.test.ts`), redaction
-  (`redact.test.ts`), trace building and per-step totals
-  (`packages/rules/src/trace.test.ts`, `spans.test.ts`), rate maths
-  (`costs.test.ts`), roll-ups per agent, workflow and factory
-  (`packages/core/src/observability.test.ts`), and the queries on a
-  throwaway Postgres (`packages/db/src/spans.postgres.test.ts`: per
-  tenant, written once, percentiles, failures with their span, sandbox
-  size from audit events, prices only through the function).
-- Seen in a browser on 2026-11-23 with fixture rows in a throwaway
-  database: the run page's Trace tab, a failure's drawer opened from
-  its link, Observability Overview, Tools and Costs, and saving prices
-  (recorded as `instance.prices_changed`).
-- Seen on 2026-11-24 with a real run: the Trace tab following the run
-  as the worker wrote its spans (commits `311fcdf`, `825b2a6`).
-- Not confirmed: whether every Werker tool (Code Mode, `finish_step`,
-  the shell inside Code Mode) sets `durationMs`; the fallbacks above
-  cover a missing one.
-
-### Open work
-
-Trace search, signals and exit codes of nested shell commands:
-[#27](https://github.com/werker-ai/werker/issues/27). Trace retention:
-[#16](https://github.com/werker-ai/werker/issues/16).
-
 ## Scores
 
 A judge (`classify@1`) answers each of a tenant's questions about a
@@ -598,7 +545,6 @@ signed-out page view in the same table, under the same rules as below
 when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
 `Origin` header is all that is checked, so a script can post made-up
 views; the path must be a plain pathname of at most 300 characters.
-Unit tested; not run between two deployed origins.
 
 ### What is recorded
 
@@ -680,22 +626,6 @@ views, average visitors a day, signed-in share and share from other
 sites; page views and visitors per day; and tables of top pages,
 referrers, devices, browsers, signed in or not, and countries (top 100
 of each).
-
-### Tested
-
-- `apps/web/src/lib/server/page-views.test.ts`: user agent
-  classification and bots, which requests are recorded (methods,
-  statuses, paths, fetch metadata, prefetch, DNT and GPC), referrer
-  host, route path, visitor hash, country header.
-- `packages/db/src/page-views.postgres.test.ts`
-  (`pnpm test:postgres`): salt rotation, the app role cannot read or
-  delete rows, the overview's counts, the 30-day window and the
-  retention delete.
-- Not seen on a hosted instance.
-- By hand on 2026-11-23 under `vite dev` against a throwaway database:
-  curl page loads were recorded with route, referrer host, device,
-  browser and country; a bot, a `DNT` request, a prefetch and an asset
-  were not. Admin → Analytics showed the chart and tables.
 
 ## Telemetry
 

@@ -5,12 +5,12 @@ aliases: [process map, app map, how it works, maps]
 
 # How it works maps
 
-Built 2026-11-25. `/how-it-works` (sidebar, Help; also in the command
-palette) draws two maps with Svelte Flow. Choosing a stage shows it in
-full in a panel beside the map, which stays open as other stages are
-chosen. Under each map the stages are also listed by name, each
-opening the same panel, so they can be reached without the canvas and
-found by a search of the page.
+`/how-it-works` (sidebar, Help; also in the command palette) draws two
+maps with Svelte Flow. Choosing a stage shows it in full in a panel
+beside the map, which stays open as other stages are chosen. Under
+each map the stages are also listed by name, each opening the same
+panel, so they can be reached without the canvas and found by a search
+of the page.
 
 ## The two maps
 

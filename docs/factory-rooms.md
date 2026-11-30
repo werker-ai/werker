@@ -196,9 +196,9 @@ live.
 
 ## Teams
 
-Built 2026-11-27 at spike quality. A factory has one factory lead
-(`factory_members.role = 'lead'`, in no team) and 1 to 4 teams
-(`factory_teams`: name, one line of purpose, position).
+A factory has one factory lead (`factory_members.role = 'lead'`, in no
+team) and 1 to 4 teams (`factory_teams`: name, one line of purpose,
+position).
 
 - **One team:** the factory lead leads it and it has no lead of its
   own. It has one strip, every member is in every room, and `@lead`
@@ -287,17 +287,12 @@ What the person sees (two or more teams):
   turns. The board is read-only while the team is being fitted to its
   brief, which the factory page shows above the conversations, or why
   it failed (`components/factory/team-fit.svelte`). Breadcrumbs read
-  Factories › the factory › Team. Component tests only
-  (`components/team-page/team-page.svelte.test.ts`,
-  `components/starter/members.svelte.test.ts`); not tried in a browser
-  yet.
+  Factories › the factory › Team.
 
 ## Changing the team by asking
 
-Built 2026-11-28, server side only: the factory's team is changed the
-way a starter's is. It replaces the separate run that wrote a team
-from its brief (table `factory_team_setups`, dropped). The details,
-what is tested and what is not are in
+The factory's team is changed the way a starter's is. The details are
+in
 [a factory's team changed by asking](agents-workflows-factories.md#a-factorys-team-changed-by-asking).
 
 - **Ask, apply, discard:** a request queues a run that proposes the
@@ -374,79 +369,3 @@ them.
   The composer says how many turns it stopped, here and elsewhere
   (`stop_room` in `packages/db/src/room-stop.ts`). The room panel has
   a `/stop` button for a role that may stop runs.
-
-## Open work
-
-Members reading each other's replies and a quiet tool:
-[#45](https://github.com/werker-ai/werker/issues/45).
-
-## Not checked
-
-- `/stop` across rooms (the rooms opened from this one) has only been
-  read, not run: the browser check stopped turns in one room.
-- Teams: a team lead asking across teams and the leads' room were run
-  once on a real model (DeepSeek V4.1 Flash, 2026-11-28), not in an
-  eval.
-
-## Tests
-
-- Unit tests: the fold rule (`lib/factory/fold.test.ts`), marks and
-  colours (`marks.test.ts`), member state, room pill and times
-  (`status.test.ts`), the purpose line (`purpose.test.ts`), the follow
-  rule (`follow.test.ts`), hidden files last (`files.test.ts`), room
-  messages (`room-view.test.ts`) and the toast rule
-  (`lib/run/feed.test.ts`), all under `apps/web/src/lib`.
-- Browser component tests: the strip (`status-strip.svelte.test.ts`),
-  the fold and bubbles (`thread-messages.svelte.test.ts`), the waiting
-  card (`waiting-card.svelte.test.ts`), following
-  (`followed-feed.svelte.test.ts`) and the room page.
-- Checked in a browser on 2026-11-27 on a local factory: the factory
-  page and the room in light and dark at 1440px and at 400px; the
-  brief folds; the strip showed members working, waiting for another
-  member and idle, and changed live; Run it started a preview and gave
-  its link; the room folded member-to-member messages and showed
-  replies to the person in full; live rows appeared while turns ran
-  and went when they finished; the feed followed new messages at the
-  bottom and stayed put with "New messages" shown when scrolled up;
-  the composer stayed at the bottom; no toast appeared for the room's
-  own turns. `/stop`: two queued turns stopped, then one running turn;
-  no follow-up started. `@` menu picked a member and addressed it, and
-  `/status` sent the request to the lead.
-- Not checked: a question waiting for the person in a browser (no turn
-  was in `needs_input`; the waiting card and its answer are component
-  tests only), and `/stop` from the panel button. No database test
-  covers `/stop`.
-
-- Teams, unit: limits, who may ask whom, readers, mentions, room team
-  (`packages/rules/src/teams/*.test.ts`); the team diff
-  (`packages/rules/src/starters/team-diff.test.ts`); `@backend`
-  reaching Backend's lead and no listener from another team
-  (`packages/core/src/teams/teams.test.ts`); refused cross-team asks,
-  listeners and room instructions
-  (`packages/runtime/src/run/room.test.ts`); board operations and
-  keyboard moves (`apps/web/src/lib/factory/board/`,
-  `components/teams/keyboard.test.ts`); browser components for the
-  board (add team, move by keyboard), the per-team strip, the team
-  badge and `@backend` in a team room. On Postgres
-  (`packages/db/src/teams/teams.postgres.test.ts`): the one-team
-  migration on old-shape data, and team edits. Same switches as the
-  starters test.
-- Teams, in Chrome on 2026-11-27 (real model runs): built starter
-  "Shop rebuild" with Frontend, Backend and QA on the board (add team,
-  rename, keyboard move), Try it made a factory with the three teams;
-  a Frontend room message with `@backend` was answered by Backend Lead
-  (and Team Lead, the room's default recipient), and no other team
-  took a turn; the per-team strip, badges and a keyboard move on the
-  factory's Teams page; light, dark and 400px. SvelteKit To-Do Factory
-  (one team) looked as before, with a Teams link added.
-- `packages/db/src/factory-rooms.postgres.test.ts`: the whole flow
-  against a real database (`pnpm test:postgres`).
-- `packages/db/src/factory-starters.postgres.test.ts`: a starter saved
-  from a factory, updated, used for a new factory with its room
-  settings, and deleted, per tenant (`pnpm test:postgres`).
-- `packages/db/src/teams/change.postgres.test.ts`: a proposal applied
-  to a factory (and refused when stale), removing a member (and its
-  refusals), deleting a factory with its runs and totals left. Same
-  switches as the starters test.
-- `pnpm eval:generation --only factory`: five cases on real models,
-  described in [the generation check](generation-check.md).

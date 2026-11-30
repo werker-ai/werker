@@ -1,7 +1,7 @@
 /**
  * A saved workflow or agent that creation found already does what a
  * request asks (classify@1, 0.7 or above), offered to run instead of
- * making something new (docs/decision-models.md, phase 6).
+ * making something new (docs/decision-models.md).
  */
 export type SavedOffer = {
 	readonly kind: 'workflow' | 'agent';

@@ -11,8 +11,6 @@ saves `/work` back when a step finishes. Every file Werker keeps is a
 file of a project: the files a step names in its result are recorded
 as files of the version that step saved (`step_files`), not copied.
 
-What has been run is under [Tested](#tested).
-
 ## Which project a run uses
 
 `run_owner` in `packages/db/src/projects.ts` decides, in this order:
@@ -40,11 +38,8 @@ tenant when the run is queued and kept as `runs.project_id`; the
 planner is told to plan the work as a change to it. The run loads it
 into `/work` and saves back to it as its next version, and later runs
 of the agent or workflow that run saved go back to it, ahead of a
-project of that agent's or workflow's own. Checked in a browser on
-2026-11-27: a run that mentioned `preview-test-static` loaded its 2
-files and saved a third back to it. A later run of that saved work
-going back to it has not been run. If the project is deleted the
-column is cleared and the usual order applies.
+project of that agent's or workflow's own. If the project is deleted
+the column is cleared and the usual order applies.
 
 ## How files move
 
@@ -130,7 +125,7 @@ text, a version picker, Download zip and Run it
 Run it, in the drawer, starts the version being browsed in a sandbox
 of its own and shows a link to the running site. The site runs in the
 sandbox and is served from the sandbox provider's address, not from
-Werker. What was run is under [Tested](#tested).
+Werker.
 
 ### What the person sees
 
@@ -297,90 +292,3 @@ The previewed site is code an agent wrote.
   shows preview time yet.
 - Run it and Stop are audit events of the person:
   `project.preview_started` and `project.preview_stopped`.
-
-## Open work
-
-Project management and several projects per factory:
-[#18](https://github.com/werker-ai/werker/issues/18). Saving on
-failure or stop, audit event, faster transfer:
-[#19](https://github.com/werker-ai/werker/issues/19). Previews:
-[#20](https://github.com/werker-ai/werker/issues/20),
-[#13](https://github.com/werker-ai/werker/issues/13). Database tests
-for `packages/db/src/projects.ts`:
-[#17](https://github.com/werker-ai/werker/issues/17).
-
-## Tested
-
-- 2026-11-27, before step files pointed into projects: two runs of one
-  agent on a real model on Docker Cloud Sandboxes. The first made the
-  project (4 files); the second loaded it into a new sandbox, changed
-  it and saved a second version.
-- Not run on Docker with gVisor or Daytona through a worker.
-- 2026-11-27, previews on Docker Cloud Sandboxes with network `open`,
-  image `node:22-alpine`, through the running worker, asked for with
-  `start_project_preview` from a script and once from the drawer in a
-  browser:
-  - a site of plain files (no preview file): running in 14 s; the
-    address returned the project's `index.html`;
-  - a Node project with `werker.preview.json` and one npm dependency:
-    installed and running in 16 s; the request it received carried no
-    cookie;
-  - asking again while running returned the same preview;
-  - Stop: the row was `stopped` 2 to 4 s later and the address
-    returned 404;
-  - a start command that exits: failed with the Node error it printed;
-  - a project of a Python script, a CSV and a PNG: failed at once with
-    "Nothing here can be started", no sandbox;
-  - a worker restarted while a preview ran: its sweep left the
-    sandbox, and the preview was expired by that worker when its time
-    was set to the past;
-  - a sandbox left behind by a row marked ended: removed by the sweep;
-  - a worker restarted while starting a preview: marked failed after
-    96 s;
-  - afterwards the Docker account listed no sandboxes of this install.
-- 2026-11-27, the proxy, on Docker Cloud Sandboxes with network
-  `open`, through the running worker and `start_project_preview`: a
-  SvelteKit to-do project (Vite 5.4.21, `werker.preview.json`,
-  port 5173) was running in 26 s at the proxy's port. The address
-  returned SvelteKit's page, not Vite's "Blocked request";
-  `/@vite/client` returned 200; a Vite HMR WebSocket upgrade with
-  Vite's token returned 101. The page is SvelteKit's 500: the
-  project's `+page.svelte` uses `lang="ts"` with no preprocessor in
-  `svelte.config.js` (Vite logged the parse error when the same
-  version ran locally in `node:22-alpine`, where the project's own
-  port answered 403 to a foreign host name and the proxy's answered).
-- Previews not run: on Daytona; a sandbox without node; the 30 minutes
-  passing for real (the time was set to the past); a Python project; a
-  Vite project without a preview file; an Astro or Next project;
-  network `none` or `gateway`.
-- `pnpm db:rls-check` was not run for `project_previews`: the local
-  database has one tenant and the check needs two. Isolation and
-  grants were checked by hand as the app role.
-
-## Tests
-
-- `packages/connections/src/projects/store.test.ts`: versions, deleted
-  files, ignored files, joining two runs' versions, zip and tar
-  packing, links, refused names.
-- `packages/connections/src/sandbox/transfer.test.ts`: files larger
-  than one piece, in and out.
-- `apps/web/src/lib/project/tree.test.ts`: paths as folders.
-- `packages/runtime/src/files.test.ts`: named files as files of a
-  version, and the ones refused.
-- `pnpm db:rls-check`: tenant isolation of `projects`, `project_saves`
-  and `project_previews`.
-- `packages/runtime/src/preview/plan.test.ts`: the preview file, what
-  is assumed without it, and nothing to start.
-- `packages/runtime/src/preview/proxy.test.ts`: which port is
-  published, the note without node, the proxy script passes
-  `node --check`, and the running proxy gets a request and a WebSocket
-  upgrade with a foreign host name past a server that answers only
-  `localhost:<port>`.
-- `packages/rules/src/previews.test.ts`: when a preview ends.
-- `packages/domain/src/previews.test.ts`: which addresses are shown as
-  a link.
-- `packages/connections/src/sandbox/docker-cloud/ports.test.ts`,
-  `daytona.test.ts`, `docker-gvisor/adapter.test.ts`: the address of a
-  port on each adapter.
-- `apps/web/src/lib/components/project/preview-panel.svelte.test.ts`:
-  the drawer's box in each state.

@@ -100,13 +100,3 @@ rates and email me what changed."
 - A new column reaches an existing database only through
   `pnpm db:reset`; see [self-hosting](self-hosting.md) before
   resetting a populated installation.
-
-## Open work
-
-Snapshots and a rule on files that queue a run:
-[#42](https://github.com/werker-ai/werker/issues/42). Tools a run
-called, on the saved item:
-[#43](https://github.com/werker-ai/werker/issues/43). The `planned`
-registry entries: [#44](https://github.com/werker-ai/werker/issues/44)
-and, for the `event` trigger,
-[#7](https://github.com/werker-ai/werker/issues/7).

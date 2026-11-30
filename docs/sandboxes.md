@@ -71,8 +71,8 @@ after it. Nothing a run generates executes in the worker process.
   the sandbox and sends code and tool calls into it; nothing is synced
   back out.
 
-Gap: durable run state is a SQLite file per run on the worker's disk
-(`data/runs/<id>.sqlite`). It is not yet held to its tenant the way
+Limit: durable run state is a SQLite file per run on the worker's disk
+(`data/runs/<id>.sqlite`). It is not held to its tenant the way
 Postgres rows are by row-level security.
 
 ## Options
@@ -150,11 +150,6 @@ command -v runsc         # gVisor installed
     `manage:secrets`. A new value takes up to 30 seconds to apply.
   - A secret whose sandbox is already gone is not swept; its token
     expires within the hour.
-  - Tested 2026-11-28 with scripts against both providers: a private
-    repository cloned with that URL, a new value reached a running
-    sandbox (Docker about 2 seconds, Daytona about 30), and two Docker
-    sandboxes' secrets stayed apart. A Werker run on Docker cloned the
-    repository through `github_git`.
 - With `open`, a plan's `web` need is met for any site. `open` is what
   Admin picks when a hosted provider is chosen: their sandboxes hold
   no keys and are not on the operator's network.
@@ -486,92 +481,3 @@ is an argument to the script, never part of it.
 - **Service calls:** a request through a key reference is forwarded to
   the connection's API with any method. A read-only connection (only
   GET and HEAD) is not offered.
-
-Open work: rules for both
-([#23](https://github.com/werker-ai/werker/issues/23)), per-tenant
-allowlists and recording gateway requests in the audit log
-([#21](https://github.com/werker-ai/werker/issues/21),
-[#24](https://github.com/werker-ai/werker/issues/24)), live previews
-of a run's dev server
-([#13](https://github.com/werker-ai/werker/issues/13)).
-
-## Tested
-
-Hosts checked 2026-11-08: a Hetzner cloud VM (4 CPU, aarch64, no KVM)
-fits Docker with gVisor; a bare-metal PC (16 CPU, x86_64, KVM) fits
-gVisor and microVMs. Neither had `runsc` installed; both ran Docker
-with cgroup v2.
-
-**Docker with gVisor**, on the cloud VM, 2026-11-09 (gVisor
-release-20261102.0, Docker 27, Ubuntu 24.04, arm64):
-
-| Check                         | Result                                          |
-| ----------------------------- | ----------------------------------------------- |
-| Kernel seen in the container  | `4.19.0-gvisor` (host `6.8.0`)                  |
-| Start and stop, `alpine`      | about 330 ms (runc: about 370 ms)               |
-| Node script, `node:22-alpine` | about 1 s including start                       |
-| `--network none`              | outbound request blocked                        |
-| Default network               | outbound request reached                        |
-| `--memory 64m`                | process killed (exit 137) past the cap          |
-| `--cpus 0.5`                  | CPU-bound script took 2.5 times as long         |
-| Host files                    | `/etc/docker` not visible in the container      |
-| `--pids-limit`                | 512 or lower: gVisor fails to start; 1024 works |
-
-- Killing the worker as a run logged `done`: the next worker resumed
-  it without repeating the command and deleted the sandbox.
-- Over SSH from a remote worker, through one kept-open connection:
-  create about 1.3 s, each command about 0.9 s.
-- Gateway, with `registry.npmjs.org` allowed:
-  `npm view left-pad version` worked, `https://example.com` was
-  blocked, a request through a key reference got 200 from OpenAI's
-  API, a wrong token got 403, and no key was in the sandbox's
-  environment.
-
-**Daytona**, 2026-11-23, through a worker with `pnpm eval:generation`
-(model `gpt-5.6-luna`), image `node:22-alpine`, network `none`:
-
-- Of 8 cases that needed a shell, 6 passed. `word-frequency-pipeline`
-  failed because the image has no Python. `access-log-report` wrote
-  its log but its step did not list the file to keep.
-- Afterwards the account held no sandboxes.
-- The images check passed 7 of 7 on 2026-11-26
-  ([generation check](generation-check.md#sandbox-image-check)).
-- Not run: the allowed-sites network, CPU and memory limits, stopping
-  and restarting the sandbox of a run that waits for input, and
-  network `open`.
-
-**Docker Cloud Sandboxes**, 2026-11-24, the adapter driven by a script
-on `node:22-alpine` with network `none`. It also ran through a worker
-with the images check on 2026-11-26
-([generation check](generation-check.md#sandbox-image-check)).
-
-| Check                                            | Result                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------- |
-| First command, which creates the sandbox         | 6.4 s                                                           |
-| A later command                                  | about 0.5 s                                                     |
-| Exit code, stdout and stderr                     | reported separately                                             |
-| Network `none`                                   | `https://example.com` blocked                                   |
-| A command that leaves a process running          | returned in 1 s                                                 |
-| A 400-second command                             | completed (polled 177 times)                                    |
-| Reading a 9 MB file                              | same SHA-256 as in the sandbox                                  |
-| Reading a link out of `/work`, or a missing file | refused with the usual messages                                 |
-| 5 MB of output                                   | cut at 3 MB, with a note on stderr                              |
-| Stopping a command                               | rejected in 2 s; a `sleep` it had started kept running          |
-| Stop, then a command from a new worker           | 46 s (Docker took about 35 s to stop); files and processes kept |
-| Delete                                           | sandbox gone, none left on the account                          |
-
-- Previews, 2026-11-27: a Node server on port 8080 answered at its
-  address with 200, and the address returned 404 after the sandbox was
-  deleted.
-- Sweep, 2026-11-27: a worker restarted while a preview ran left its
-  sandbox, and a sandbox whose preview row was marked ended was
-  removed. A sandbox planted with a finished run's label was removed
-  in an earlier test.
-- Images, 2026-11-26: Docker Cloud to Daytona and back, all three
-  images probed on each within a minute, the same worker process
-  throughout. `continuumio/anaconda3:latest` took 60 s to probe on
-  Daytona; `jupyter/scipy-notebook:latest` failed to probe on Docker
-  Cloud Sandboxes because it runs as a user that cannot create
-  `/work`.
-- Not run: allowed sites with the account denying by default, and
-  network `open` with either hosted provider.

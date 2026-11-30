@@ -5,10 +5,9 @@ aliases: [factory, software factory, workflow, agent model]
 
 # Agents, workflows and factories
 
-Agents, workflows, equipment, schedules and factories are built at
-spike quality. Factories add saved teams, [rooms](factory-rooms.md)
-where members talk to each other, and a decisions inbox; sandbox
-execution inside a factory is still to be validated.
+How agents, workflows, equipment, schedules and factories work.
+Factories add saved teams, [rooms](factory-rooms.md) where members
+talk to each other, and a decisions inbox.
 
 ## Agent
 
@@ -23,8 +22,6 @@ factory members can additionally restrict their allowed tools.
 
 Equipment is how an agent learns: the procedure it worked out on a
 run, given to its later runs so they do not work the job out again.
-
-Built, first version:
 
 - A step that finishes as done can report a `procedure` with
   `finish_step`: the commands, code and checks that worked, as
@@ -165,10 +162,10 @@ done, with its answer as the summary. Every report is kept in
 
 ### The agent's account
 
-Not yet seen with a real model run. A done step can also give a short
-account of its own work, for the person who has to trust the result
-without reading the transcript. Three optional `finish_step` lists of
-one-line statements (`StepAccount` in `packages/domain/src/runs.ts`):
+A done step can also give a short account of its own work, for the
+person who has to trust the result without reading the transcript.
+Three optional `finish_step` lists of one-line statements
+(`StepAccount` in `packages/domain/src/runs.ts`):
 
 - `checked`: what it verified and how (the evidence).
 - `assumed`: what it took as true without checking.
@@ -296,9 +293,8 @@ table; the Schedule card on its page).
 
 ## Once per item
 
-Built, not yet tried on a real model. A workflow's last step can run
-once per item that the step before it lists: one job per open pull
-request, for example, several at once.
+A workflow's last step can run once per item that the step before it
+lists: one job per open pull request, for example, several at once.
 
 - **In the builder:** a step's "Run once per item the step before
   lists" switch, with how many jobs may run at once (1 to 10, 3 by
@@ -339,21 +335,10 @@ request, for example, several at once.
   item's status, its result or what it waits for, and a link to its
   run. Refresh reads them again.
 
-Tested: rules and runtime unit tests, the builder and board
-components, and a Postgres test of queueing, replay, one job per key
-across runs, the cap in the claim and tenant isolation
-(`packages/db/src/batches.postgres.test.ts`); `pnpm db:rls-check`
-covers both tables.
-
-Open work: steps after a for_each step, a summary, jobs that push,
-merge or comment, nested fan-out and generator support
-([#46](https://github.com/werker-ai/werker/issues/46)).
-
 ## Decide what comes next
 
-Built, and tried once each way on a real run
-([decision models](decision-models.md), phase 5). A step can end with
-a yes/no question about its result, and the answer decides whether the
+Uses a [decision model](decision-models.md). A step can end with a
+yes/no question about its result, and the answer decides whether the
 run goes on, skips the next step or stops as done.
 
 - **In the builder:** a step's "Then decide what comes next" switch,
@@ -379,13 +364,6 @@ run goes on, skips the next step or stops as done.
   ("decided: no (0.12): stopped the run", "unsettled (0.55): went
   on"), the step list shows it under the step, and a skipped step is
   marked skipped.
-
-Tested: rules, runtime and builder unit tests, and a Postgres test of
-saving, reading and versions
-(`packages/db/src/versions/versions.postgres.test.ts`).
-
-Open work: generator-written questions, Choice questions and other
-jumps ([#47](https://github.com/werker-ai/werker/issues/47)).
 
 ## Workflow options
 
@@ -437,8 +415,7 @@ fitted to its brief
 ([changed by asking](#a-factorys-team-changed-by-asking)); with one,
 the factory gets the starter's team.
 
-The dialog needs `run:workflow`, as `/new` does. Not tested in a
-browser yet.
+The dialog needs `run:workflow`, as `/new` does.
 
 ### The default team
 
@@ -507,10 +484,6 @@ agent, a workflow and a team.
   `/new/<run>` and `/runs/<run>` of that run redirect there
   afterwards.
 
-Open work: labelling the planning run and a team case in the
-generation check
-([#49](https://github.com/werker-ai/werker/issues/49)).
-
 ### Starters
 
 A starter is a tenant's saved team: name, a one-paragraph purpose, its
@@ -522,8 +495,7 @@ factory created from it gets the same teams, leads and members
 (`starter_team` in `packages/core/src/factory-starters.ts`; a picked
 starter on `/new` in `packages/runtime/src/run/picked.ts`). It follows
 the template, factory, back-port loop in the video listed under
-[sources](#sources). Built 2026-11-27 at spike quality; the page is
-`/factories/teams`, titled Teams.
+[sources](#sources). The page is `/factories/teams`, titled Teams.
 
 What is built:
 
@@ -551,8 +523,8 @@ What is built:
   searchable model picker, tools as toggles with what each does, "How
   this member will be told", Save only once something changed); room
   settings; outcomes; Try it; Rename; Delete; History.
-- **Teams on the board** (built 2026-11-27): the members section is
-  the team board (`apps/web/src/lib/components/teams/`, operations in
+- **Teams on the board:** the members section is the team board
+  (`apps/web/src/lib/components/teams/`, operations in
   `apps/web/src/lib/factory/board/ops.ts`): add a team (created with
   its lead; going from one team to two gives the first team a lead
   too), rename it or change its purpose, remove it, move members
@@ -609,48 +581,14 @@ What is built:
   `factory.starter_change_discarded`. Run again is refused for a
   starter-change run.
 
-Tested:
-
-- Unit: diffs, drift, proposal rules and settling, outcomes, the
-  purpose line (`packages/rules/src/starters/*.test.ts`,
-  `factory-starters.test.ts`); core with the database mocked
-  (`packages/core/src/starters/*.test.ts`); the run, tool and brief
-  (`packages/runtime/src/workflow/starter/*.test.ts`,
-  `run/starter-change.test.ts`); team edits
-  (`apps/web/src/lib/factory/team.test.ts`).
-- Browser components: starter card, diff, ask states, member cards and
-  team actions, member editor, factory cards with Save as starter
-  (`apps/web/src/lib/components/starter/*.svelte.test.ts`).
-- In Chrome on 2026-11-27 (dev tenant, real model runs): saved
-  "SvelteKit To-Do Factory" as a starter; asked "Make the reviewer
-  also check keyboard accessibility", saw the diff, applied it and saw
-  it in the change log with its run; changed the factory's turn limit,
-  saw the drift notice and diff, copied it back; built "Release notes
-  team" with three members (added, edited, made a new lead); Try it on
-  it created a factory from it with its three members and no team
-  written from the brief. Light, dark and 400px wide.
-
-Not checked:
-
-- The Postgres tests for the new tables were not written; the db
-  functions were run once against local Postgres in a rolled-back
-  transaction.
-- The empty state with factory cards was checked only as a component:
-  the tenant had starters by then.
-
-Open work: telling the person which models were replaced or tools
-dropped, sharing starters between tenants and built-in starters
-([#48](https://github.com/werker-ai/werker/issues/48)).
-
 ### A factory's team changed by asking
 
 A factory's team is changed the way a [starter](#starters) is: a model
 proposes the team as it should be after a request, shown as a diff,
 and the person applies or discards it. A new factory's team is fitted
-to its brief the same way, applied at once. Built 2026-11-28 at spike
-quality. The web UI is the factory's Team page
-(`/factories/<id>/team`, see [factory rooms](factory-rooms.md#teams));
-it passed its component tests but has not been tried in a browser.
+to its brief the same way, applied at once. The web UI is the
+factory's Team page (`/factories/<id>/team`, see
+[factory rooms](factory-rooms.md#teams)).
 
 How it works:
 
@@ -725,40 +663,6 @@ How it works:
   rest need `update:agent`. Audit: the `factory.starter_change_*` and
   `factory.starter_changed` actions with `target` in their data,
   `factory.member_removed`, `factory.deleted`.
-
-Open work: trying a failed fit again and renaming a factory
-([#49](https://github.com/werker-ai/werker/issues/49)).
-
-Tested:
-
-- Unit: reading a factory as content, matching a proposal to its rows,
-  images (`packages/rules/src/starters/factory.test.ts`); removal
-  refusals (`packages/rules/src/teams/removal.test.ts`); the run's
-  store with the database mocked, including the fit applied at once
-  and a fit that could not be applied
-  (`packages/runtime/src/run/starter-change.test.ts`); creation
-  queuing the fit (`packages/runtime/src/run/factory.test.ts`).
-- Scripted model on Pi Durable: a fit that names an image not listed,
-  fixed and applied; a person's change saved and not applied
-  (`packages/runtime/src/workflow/starter/factory.test.ts`).
-- Postgres (`packages/db/src/teams/change.postgres.test.ts`, same
-  switches as the starters test): a stale proposal refused, then one
-  applied with a new team, a renamed and a removed member and a
-  version with the request; removing a member while the team works, a
-  lead and the last member refused, a removed member's message kept
-  and a new turn for it refused; deleting a factory with an ask across
-  rooms, with its runs, totals, usage, project and versions left.
-
-Not checked:
-
-- Not run on a real model. `pnpm eval:images` now creates the factory
-  and calls `fit_factory_team`; it was not run.
-- The web UI: asking, the diff, removing a member, deleting a factory
-  and showing removed members' names in a room.
-
-Open work: restoring a factory version and the change runs of a
-deleted factory
-([#50](https://github.com/werker-ai/werker/issues/50)).
 
 ### Sources
 

@@ -108,11 +108,11 @@ or TypeSafe connection, is the cheaper call, and is the judge the
   counts as doing what was asked.
 - **One cut at 0.5, no "unsure".** TypeSafe suggests treating a yes or
   no question's probability between 0.3 and 0.7 as undecided. In a
-  re-judge of 181 local runs (2026-11-29), 33 to 49% of each score's
-  verdicts fell in that band, and in a hand check of 10 room turns it
-  held 3 wrong verdicts and 3 right ones. Storing it as `not_scored`
-  would drop right verdicts as often as wrong ones, so a verdict is a
-  pass or a fail at 0.5, with its probability shown in the reason.
+  re-judge of 181 runs, 33 to 49% of each score's verdicts fell in
+  that band, and in a hand check of 10 room turns it held 3 wrong
+  verdicts and 3 right ones. Storing it as `not_scored` would drop
+  right verdicts as often as wrong ones, so a verdict is a pass or a
+  fail at 0.5, with its probability shown in the reason.
 - **The reason is therefore one of eight sentences** with the
   probability, such as "The result does not do what the task asked, or
   part of it is missing. (12% yes)". classify@1 returns labels, not
@@ -197,35 +197,6 @@ Scores and per verdict on the run's page.
   or failed and has been queued for at least one score: each verdict,
   its reason, the judge and its cost.
 
-## Tested
-
-- Sampling, the classifier questions and the verdict rule
-  (`packages/rules/src/scores.test.ts`); the evidence and its limits
-  (`score-evidence.test.ts`).
-- The worker's scoring with a stub judge and an in-memory store
-  (`packages/runtime/src/scores/score.test.ts`): evidence built,
-  verdict stored once, no judge, a failing or silent judge, redaction
-  on the way to the classifier, queuing by sample.
-- The queries on a disposable Postgres
-  (`packages/db/src/scores.postgres.test.ts`): built-ins once, scope,
-  per tenant, queued once, claim and lease, first verdict stands,
-  backfill, counts.
-- Use cases and remote functions with the database mocked
-  (`packages/core/src/scores.test.ts`,
-  `apps/web/src/lib/scores.remote.test.ts`); the card, the form and a
-  run's verdicts in a browser
-  (`apps/web/src/lib/components/scores/*.svelte.test.ts`).
-- The room-turn read on a disposable Postgres
-  (`packages/db/src/factory-rooms.postgres.test.ts`): the request and
-  directive of a first turn, and the replies of two follow-ups.
-- **Real judge, before this evidence:** 226 verdicts from
-  `typesafe/jev-latest` on the local database (2026-11-29). Most room
-  turns were judged without their request, "Result is grounded" failed
-  57 of 77 done runs, and about one reason in ten contradicted its
-  verdict ([decision models](decision-models.md#what-was-measured)).
-- **Not run:** a real judge on the current evidence and questions. The
-  worker loop was not run against Postgres.
-
 ## Limits
 
 - A worker that dies between committing a run's result and queuing its
@@ -238,13 +209,3 @@ Scores and per verdict on the run's page.
 - Definitions cannot be deleted, and editing a question does not
   re-score runs. A verdict keeps the question it was asked.
 - No retention: verdicts are kept as long as their run.
-
-## Open work
-
-Trend, alerts, scores per step and a free-text reason:
-[#28](https://github.com/werker-ai/werker/issues/28). Replaying a run
-against a changed setup:
-[#26](https://github.com/werker-ai/werker/issues/26). Automatic
-proposals from failing scores:
-[#7](https://github.com/werker-ai/werker/issues/7). Judge evidence and
-reasons: [#29](https://github.com/werker-ai/werker/issues/29).

@@ -6,7 +6,7 @@ aliases: [tenants, rbac, roles, permissions, row-level security, rls]
 # Tenancy and access
 
 [What's built](#whats-built) lists the parts that work; the rest is
-planned design. The starting lists below will grow.
+the design they follow.
 
 ## Tenants
 
@@ -149,16 +149,3 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
 - **Settings:** `WERKER_AUTH_SECRET` signs cookies and is required in
   production; `WERKER_AUTH_DATABASE_URL` and `ORIGIN` (Better Auth's
   base URL) are optional locally.
-
-Open work: instance connections for model and service keys
-([#10](https://github.com/werker-ai/werker/issues/10)); creating a
-tenant from the web app, public sign-up and inviting members by email
-([#32](https://github.com/werker-ai/werker/issues/32)); a member
-changing their own password and managing instance admins from the app
-([#33](https://github.com/werker-ai/werker/issues/33)); the boundary
-check against comparing role names
-([#34](https://github.com/werker-ai/werker/issues/34)); the role and
-permission used on each audit event
-([#24](https://github.com/werker-ai/werker/issues/24)); a parent
-tenant field for nested white-label tenants
-([#35](https://github.com/werker-ai/werker/issues/35)).

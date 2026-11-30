@@ -19,10 +19,10 @@ Describe a team on `/new` and Werker writes it
 [rooms](docs/factory-rooms.md)).
 
 Werker is open source (MIT), with self-hosted and managed cloud
-planned ([hosting plan](docs/hosting-plan.md)).
+planned
+([hosting plan](https://github.com/werker-ai/werker/issues/77)).
 
-Domain: [werker.cloud](https://werker.cloud) (nothing is live there
-yet). npm scope: `@werkerai`.
+Domain: [werker.cloud](https://werker.cloud). npm scope: `@werkerai`.
 
 ## Getting started
 

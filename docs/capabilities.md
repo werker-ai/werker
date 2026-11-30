@@ -6,7 +6,6 @@ aliases: [providers, adapters, tool registry]
 # Connections, capabilities and tools
 
 How Werker reaches external services without hard-coding providers.
-Early design; it will change.
 
 ## Layers
 
@@ -120,13 +119,3 @@ runs without a capability-binding step; factory members still need the
 corresponding allowed tool names. The flows, credential sealing, Code
 Mode tools for services, Git gateway and limits are in
 [connections](integrations.md).
-
-## Open work
-
-Binding screen and other capabilities:
-[#38](https://github.com/werker-ai/werker/issues/38). Capability calls
-in the audit log:
-[#24](https://github.com/werker-ai/werker/issues/24). GitHub App and
-OAuth, a hosted app catalog:
-[#14](https://github.com/werker-ai/werker/issues/14). Notification
-routing: [#39](https://github.com/werker-ai/werker/issues/39).

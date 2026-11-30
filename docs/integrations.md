@@ -50,11 +50,8 @@ Each entry is saved through an implemented adapter: a model provider,
 `github`, `http` or `mcp`. Listed services are presets for those
 adapters (for example Slack and GitLab as HTTP APIs; Linear, Stripe
 and GitHub's MCP server as remote MCP). **HTTP API** and **Remote MCP
-server** take any other endpoint. Presets that need no credential
-(Context7, DeepWiki, Svelte, Cloudflare Docs) listed their tools
-through Werker's MCP client on 2026-11-17; the others were checked
-only for rejecting an invalid credential, not with a live account
-([Tested](#tested)).
+server** take any other endpoint. Context7, DeepWiki, Svelte and
+Cloudflare Docs need no credential.
 
 A successful connection check only establishes the access it tested.
 It does not prove a model has credit, a GitHub token can push every
@@ -109,8 +106,6 @@ Two kinds of GitHub connection; both stay available.
 
 API access covers repository metadata, Renovate PRs, commits and CI
 checks. Reading a PR does not imply permission to push a branch.
-Created and used on 2026-11-28 with one App: a run listed its
-repositories and cloned a private one.
 
 ### HTTP APIs and MCP
 
@@ -237,14 +232,3 @@ built: a saved workflow's last step can run once per item the step
 before lists, such as each open pull request, with jobs that read only
 ([once per item](agents-workflows-factories.md#once-per-item)). What
 is missing: [#40](https://github.com/werker-ai/werker/issues/40).
-
-## Tested
-
-Focused tests cover private form fields and permissions, connection
-CRUD and stale-check handling against the PostgreSQL schema, tenant
-isolation, HTTP/MCP transport behaviour and Git smart HTTP
-clone/fetch/push against a local fixture. They use synthetic
-credentials, not live accounts.
-
-No real GitHub account, third-party MCP server or production sandbox
-image has been checked.

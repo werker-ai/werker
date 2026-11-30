@@ -117,27 +117,3 @@ so the web app, the generator and any later caller are covered:
   keeps its own snapshot of the steps in `runs.workflow`.
 - There is no way to give a reason when editing in the web app; only
   restores and the generator set one.
-
-## Tested
-
-- `packages/rules/src/version-diff.test.ts`: line changes, fields per
-  kind, steps added, removed, moved and renamed, members by name.
-- `packages/db/src/versions/versions.postgres.test.ts`
-  (`pnpm test:postgres`): version numbers and authors, no version for
-  an unchanged or rolled-back write, tenant isolation, the app role
-  cannot update or delete, the baseline version, factory and member
-  versions together, restore of an agent and a factory, the refusal
-  while a team is working, and the generator's version 1.
-- `apps/web/src/lib/components/history/version-history.svelte.test.ts`
-  (browser): the list, the changes shown, restore after confirmation,
-  a refused restore, and no Restore without permission.
-- `packages/core/src/versions.test.ts` (the database functions
-  mocked): what a history compares, unknown kinds and IDs, the model
-  check before a restore, the reason given, a workflow step whose
-  agent is gone.
-
-Not tested: the remote functions in
-`apps/web/src/lib/history.remote.ts` (permissions, the audit event,
-the refresh), the model check against a real tenant's models, and the
-sheet on the four pages. Not looked at in a browser against a real
-database.

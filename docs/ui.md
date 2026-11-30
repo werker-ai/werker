@@ -227,27 +227,6 @@ generator-side flow (`request_details`, `propose_brief`,
   (`enqueue --describe`, unless `--shape`) and the generation check do
   not, and plan at once.
 
-Tested:
-
-- Unit tests for the rules, tools and brief; browser component tests
-  for the card, the brief and the stages
-  (`creation-shaping.svelte.test.ts`).
-- Five real runs on 2026-11-27 with `gpt-5.6-luna`. Three through the
-  core functions the page calls: a factory through questions, a
-  changed answer, a brief and "just do it now"; an agent that looked
-  up a version through Tavily and went straight to a brief; an agent
-  started from the question card with "just do it now". Two in a
-  browser as the dev user: an agent through the card (one answer
-  changed, one typed), the brief and "just do it now" there, to its
-  run page with the brief on the Plan card; and an agent started with
-  "just do it now" from a card of two free-text questions.
-
-Not checked: in a browser, a factory, "Change answers", a lookup line,
-a second round of questions, and "just do it now" pressed while the
-planner works. A lookup through an MCP connection has unit tests only.
-
-Open work: [#51](https://github.com/werker-ai/werker/issues/51).
-
 ## Mentions and commands on `/new`
 
 Typing `@` at the start of a word, or `/` at the start of the message,
@@ -301,27 +280,6 @@ stays plain text. The same menu is in a factory's composers
   into `/work` and saves back to it, and so do later runs of the agent
   or workflow it saved. See [projects](projects.md).
 
-Tested:
-
-- Unit tests for the menu, the ranges, the picks and the planner's
-  lines; browser component tests for both composers
-  (`composer.svelte.test.ts`, `message-composer.svelte.test.ts`,
-  `start-conversation.svelte.test.ts`), including a picked mention
-  drawn in a badge.
-- In a browser on 2026-11-27 as the dev user with `gpt-5.6-luna`:
-  `@tavily` and `@preview-test-static` picked with Enter and Tab,
-  Escape on an unknown `@word`, `/now` picked with the arrows. The run
-  was queued with those picks and `shape = false`, its `picked` event
-  carried the Tavily and project lines, it planned with no questions,
-  loaded the project's 2 files and saved a third back to the same
-  project. Badges were checked lined up while typing, wrapping, at a
-  narrow window, scrolled, and in light and dark.
-
-Not checked: in a real run, `/agent`, `/workflow`, `/factory`,
-`/schedule`, a mentioned agent, workflow, GitHub or MCP connection
-(unit and component tests only), and a rerun of saved work going back
-to its mentioned project.
-
 Limits: the mentionable lists are read once per page load; saved
 agents, workflows and projects are capped at 200 each, and the menu
 shows at most 40 options. No other text box has mentions or commands
@@ -351,15 +309,6 @@ dictation ends. It stops itself after five minutes.
   `dictation_answered` (`packages/runtime/src/dictation.ts`,
   `packages/core/src/dictation.ts`). The credential is not stored.
 
-Tested: checks and unit tests pass. The OpenAI calls were run from a
-test page (credential minted, speech sent over WebRTC, words returned
-one by one).
-
-Not checked: the mic button was not clicked in the app. Dictation is
-not metered or shown in usage, nothing limits how often a member
-starts it, and it is only on `/new`
-([#53](https://github.com/werker-ai/werker/issues/53)).
-
 ## Planning model
 
 A tenant setting in Admin → Models
@@ -377,10 +326,3 @@ writes it. The model picked on `/new` then only does the work.
 - **When it cannot be used** (no longer offered or allowed, or its
   connection has no key): the run's model plans, and the worker's log
   says why. Nothing tells the person in the web app.
-
-Tested: one run in a browser (run `de074cfd`: GPT-5.6 Sol planned,
-GPT-5.6 Luna did the step).
-
-Open work: which model planned, two connections of one provider and a
-check when a run is queued
-([#54](https://github.com/werker-ai/werker/issues/54)).

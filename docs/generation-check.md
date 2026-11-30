@@ -69,23 +69,22 @@ they plan at once and never stop for a brief
 ([shaping](ui.md#shaping-on-new)). No case covers the questions, the
 brief or `look_up`.
 
-The generator's brief changed on 2026-11-27 and the check was not run
-again afterwards: `define_workflow` refuses a plan without `done`,
-each step is told what done means and what was assumed, and asking is
-one round of at most four questions. The cases that stop to ask, the
-impossible ones and the plan cases (`plan-*`) read these.
+`define_workflow` refuses a plan without `done`, each step is told
+what done means and what was assumed, and asking is one round of at
+most four questions. The cases that stop to ask, the impossible ones
+and the plan cases (`plan-*`) read these.
 
 ## Saved work check
 
 `pnpm --filter @werkerai/worker eval:saved-offers` checks what `/new`
 offers before it makes something new
-([decision models](decision-models.md), phase 6): each request in
+([decision models](decision-models.md)): each request in
 `apps/worker/src/eval/saved-offers-cases.ts`, labelled by hand with
 the saved items in `tenant-a` that would do it, is scored against the
 tenant's saved work as creation scores it. It reports right offers,
 wrong offers and fits missed at the 0.7 bar, and saves every score in
 `data/evals/`. It calls only classify@1 and needs no worker. The
-labels name tenant-a's saved items as they were on 2026-11-29.
+labels name tenant-a's saved items.
 
 ## Rendering check
 
@@ -168,18 +167,17 @@ cases do not cover live sandbox execution or browser rendering.
 
 ## Sandbox image check
 
-`pnpm eval:images` (`apps/worker/src/eval/images.ts`, added
-2026-11-26) checks that work which depends on what is installed gets a
+`pnpm eval:images` (`apps/worker/src/eval/images.ts`) checks that work
+which depends on what is installed gets a
 [sandbox image](sandboxes.md#images) that has it. A worker must be
 running, with a sandbox provider and the listed images probed. Options
 as for `eval:generation` (`--tenant`, `--model`, `--only`,
 `--timeout-min`). It calls no judge.
 
 - **Cases** (`apps/worker/src/eval/images/cases.ts`): six
-  descriptions. `lighthouse-word-chart` is the run that started this
-  (it failed on 2026-11-25 with only `node:22-alpine` listed). Four
-  name what they use (`pandas`, `matplotlib`, `numpy`), one is Node
-  work for the default image, and two ask for separate stages.
+  descriptions. Four name what they use (`pandas`, `matplotlib`,
+  `numpy`), one is Node work for the default image, and two ask for
+  separate stages.
 - **A case passes** when its run finishes; its plan's image is one a
   probe found to have what the case uses (a word listed after "Not
   installed" does not count); the audit log's `sandbox.created` event
@@ -198,34 +196,6 @@ as for `eval:generation` (`--tenant`, `--model`, `--only`,
   lead must report the number the analyst worked out (`RESULT=42925`).
   The factory is kept for inspection.
 
-### Image check results
-
-2026-11-26, `gpt-5.6-luna`, images `node:22-alpine` (default),
-`python:3.13-slim` and `continuumio/anaconda3:latest`. Reports are in
-`data/evals/` (`images-*.json`).
-
-| Checked, on Docker Cloud Sandboxes through a worker          | Result   |
-| ------------------------------------------------------------ | -------- |
-| Plan picked an image found to have what the case uses        | 10 of 10 |
-| Sandbox started from the image the plan picked               | 12 of 12 |
-| Second run of a workflow the plan created, on the same image | 3 of 3   |
-| Second run of an agent the plan created, on the same image   | 1 of 1   |
-| Factory member with the shell given an image with pandas     | 2 of 2   |
-| That member's turn started its sandbox from its image        | 2 of 2   |
-
-- Python cases all got `continuumio/anaconda3:latest`;
-  `node-fibonacci` got the default. `python:3.13-slim` was never
-  picked: its probe says it has no numpy, pandas or matplotlib.
-- Docker Cloud Sandboxes, all seven cases: 5 of 7.
-  `lighthouse-word-chart` was stopped by hand after 13 minutes (its
-  first step made 167 tool calls trimming a story to 150 words);
-  `node-fibonacci` ran but its result gave the output as `NaN`.
-  Neither is about images. Nothing limits how many tool calls one step
-  makes.
-- Daytona, same day, same images: 7 of 7. Both workflows kept the
-  image on their second run, and the factory's analyst used it.
-- Not run: Docker with gVisor, and several runs per case.
-
 ## Checking the run page by hand
 
 What the check cannot see, on `/runs/<id>` of these cases' runs:
@@ -238,23 +208,3 @@ What the check cannot see, on `/runs/<id>` of these cases' runs:
   lists each step's report.
 - A result with HTML, a `javascript:` link or an image shows them as
   text or plain links; nothing runs or loads.
-
-## Results
-
-| Date       | Check                          | Model          | Passed |
-| ---------- | ------------------------------ | -------------- | ------ |
-| 2026-11-09 | Generation, 8 cases            | `gpt-5.6-luna` | 8 of 8 |
-| 2026-11-09 | Judge controls                 | `gpt-5.6-luna` | 5 of 5 |
-| 2026-11-23 | Plan cases (4)                 | `gpt-5.6-luna` | 4 of 4 |
-| 2026-11-23 | `setup-slack`                  | `gpt-5.6-luna` | Passed |
-| 2026-11-23 | Web cases (2), connected       | `gpt-5.6-luna` | 2 of 2 |
-| 2026-11-26 | Images, Docker Cloud Sandboxes | `gpt-5.6-luna` | 5 of 7 |
-| 2026-11-26 | Images, Daytona                | `gpt-5.6-luna` | 7 of 7 |
-
-Each case ran once, and results vary between runs. Cases added since
-2026-11-09 were not all run.
-
-## Open work
-
-Pass rates over several runs, more cases and CI:
-[#41](https://github.com/werker-ai/werker/issues/41).

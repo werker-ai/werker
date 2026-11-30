@@ -5,15 +5,14 @@ aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 
 # Database, queue and live updates
 
-How runs are queued, claimed, resumed and followed live. Built; what
-was run is listed under [Tested](#tested).
+How runs are queued, claimed, resumed and followed live.
 
 ## Postgres, multi-tenant
 
 - Werker uses Postgres, not SQLite.
 - Every offering is multi-tenant: a self-hosted instance can serve one
   user, one team or several tenants, the same as the
-  [hosted offerings](hosting-plan.md#offerings).
+  [hosted offerings](https://github.com/werker-ai/werker/issues/77).
 - Postgres provides the two things below that SQLite does not:
   row-locking for a shared queue and LISTEN/NOTIFY for pub/sub.
 
@@ -97,10 +96,6 @@ user is an instance admin.
   cannot overshoot a cap. Each run gets its own sandbox, so the cap
   also bounds a tenant's sandboxes.
 - Leases are 30 seconds, renewed every 10.
-
-Tested: with a cap of 1 (per tenant, and separately as the instance
-default) and 3 runs at once, tenant-a's first run and tenant-b's run
-ran together, and tenant-a's second started when its first finished.
 
 ## Live updates (pub/sub)
 
@@ -209,27 +204,6 @@ Limits:
   every handler is woken as if everything changed.
 - Waiting streams also wake on a fallback timeout and re-read, in case
   a notification never arrived.
-
-## Tested
-
-- **Crash and resume (2026-11-08):** `kill -9` after a run's first
-  tool result, then a restart once the lease expired: the run was
-  claimed again (attempt 2), the finished step came back from storage
-  without a new model call, and the remaining steps ran.
-- **Workflow resume:** a three-step workflow completed with each step
-  using earlier outputs. After `kill -9` once step 2 had started, step
-  1 did not run again, step 2 resumed in its existing conversation
-  (same request ID) and step 3 ran. A failed step ends the workflow
-  `failed` with the outputs so far.
-- **Generation resume:** `kill -9` during generation: the run was
-  claimed again and generation resumed in the same conversation.
-- **Row-level security:** no tenant set returns no rows; one tenant
-  cannot read another's connection; inserting a row for another tenant
-  is refused (`pnpm db:rls-check`).
-- **Live run view:** against the production build, every step event,
-  each step's output and the final status arrived in order; another
-  tenant gets 404 for the run.
-- **Concurrency caps:** see [above](#running-several-runs-at-once).
 
 ## Limits
 
