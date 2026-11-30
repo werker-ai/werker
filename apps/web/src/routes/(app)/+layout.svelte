@@ -154,7 +154,7 @@
 		class="min-w-0 md:h-[calc(100svh-1rem)] md:overflow-y-auto"
 	>
 		<header
-			class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6"
+			class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6"
 		>
 			<Hint text={app_copy.toggle_sidebar}>
 				{#snippet child(props)}

@@ -154,6 +154,33 @@ test('a failed check shows what the worker reported', async () => {
 		.toBeVisible();
 });
 
+test('a failed check is not shown for a provider picked but not saved', async () => {
+	await render(SandboxSettings, {
+		settings: {
+			...docker_host,
+			host_check: {
+				...docker_host.host_check,
+				error: 'spawn docker ENOENT',
+			},
+		},
+	});
+
+	await expect
+		.element(page.getByText('spawn docker ENOENT'))
+		.toBeVisible();
+
+	await page
+		.getByRole('radio', { name: /Docker Cloud Sandboxes/ })
+		.click();
+
+	await expect
+		.element(page.getByText('spawn docker ENOENT'))
+		.not.toBeInTheDocument();
+	await expect
+		.element(page.getByText('Check failed'))
+		.not.toBeInTheDocument();
+});
+
 test('an open network is offered for a hosted provider and not for a Docker host', async () => {
 	const hosted = await render(SandboxSettings, {
 		settings: docker_cloud,

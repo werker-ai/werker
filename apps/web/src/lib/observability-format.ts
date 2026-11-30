@@ -7,7 +7,7 @@
 import { parse_time } from '#lib/duration.js';
 import { observability_copy } from '#lib/messaging.js';
 
-/** 940, 12.3k, 4.1m. */
+/** 0.5, 940, 12.3k, 4.1m. */
 export const number_crunch = (num: number | string): string => {
 	if (!num || num === '' || num === '0') return '0';
 
@@ -18,12 +18,13 @@ export const number_crunch = (num: number | string): string => {
 
 	if (Number.isNaN(num_absolute)) return '0';
 
+	// An average can be below one; it has no suffix of its own.
+	if (num_absolute < 1) return String(Number(num_value.toFixed(1)));
+
 	const magnitude = Math.min(
 		Math.floor(Math.log10(num_absolute) / 3),
 		suffixes.length - 1,
 	);
-
-	if (magnitude === 0 && num_absolute < 1) return '0';
 
 	const abbreviation = (num_absolute / 10 ** (magnitude * 3)).toFixed(
 		magnitude === 0 ? 0 : 1,

@@ -22,4 +22,6 @@ test('axis labels drop trailing zeros', () => {
 test('counts are short', () => {
 	expect(number_crunch(940)).toBe('940');
 	expect(number_crunch(12_300)).toBe('12.3k');
+	expect(number_crunch(14 / 30)).toBe('0.5');
+	expect(number_crunch(0.01)).toBe('0');
 });

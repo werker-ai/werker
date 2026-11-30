@@ -6,6 +6,7 @@
 		type SandboxDraft,
 	} from '#lib/components/admin/sandbox/draft.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import { relative_time } from '#lib/observability-format.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CloudIcon from '@lucide/svelte/icons/cloud';
@@ -59,7 +60,10 @@
 		adapter === settings.sandbox_adapter,
 	);
 
-	const status = $derived(host_status(settings));
+	// So does the last check.
+	const status = $derived(
+		provider_saved ? host_status(settings) : null,
+	);
 
 	const status_classes = {
 		off: '',
@@ -108,13 +112,15 @@
 					{sandboxes_copy.checked(relative_time(check.checked_at))}
 				</span>
 			{/if}
-			<Badge
-				variant={status === 'failed' ? 'destructive' : 'outline'}
-				class={status_classes[status]}
-			>
-				{#if status === 'ok'}<CheckIcon />{/if}
-				{sandboxes_copy[`status_${status}`]}
-			</Badge>
+			{#if status}
+				<Badge
+					variant={status === 'failed' ? 'destructive' : 'outline'}
+					class={status_classes[status]}
+				>
+					{#if status === 'ok'}<CheckIcon />{/if}
+					{sandboxes_copy[`status_${status}`]}
+				</Badge>
+			{/if}
 		</Card.Action>
 	</Card.Header>
 	<Card.Content class="grid gap-5">
@@ -254,10 +260,12 @@
 		{/if}
 
 		{#if status === 'failed'}
-			<Alert.Root variant="destructive">
-				<Alert.Title>{sandboxes_copy.status_failed}</Alert.Title>
-				<Alert.Description>{check.error}</Alert.Description>
-			</Alert.Root>
+			<div transition:slide_open>
+				<Alert.Root variant="destructive">
+					<Alert.Title>{sandboxes_copy.status_failed}</Alert.Title>
+					<Alert.Description>{check.error}</Alert.Description>
+				</Alert.Root>
+			</div>
 		{:else if status === 'checking'}
 			<p class="text-sm text-muted-foreground">
 				{sandboxes_copy.status_checking_hint}
