@@ -1,4 +1,3 @@
-import site_page from './site.html?url';
 import type {
 	FactoryMessage,
 	FactoryThread,
@@ -9,6 +8,7 @@ import type {
 	ProjectPreviewView,
 	ProjectSave,
 } from '@werkerai/domain';
+import { emit } from '../../kit/events.ts';
 import type { Director } from '../../stage/director.svelte.ts';
 import type { Scene } from '../../stage/types.ts';
 import {
@@ -27,6 +27,7 @@ import {
 	thread_id,
 	turn,
 } from '../factory-work/data.ts';
+import site_page from './site.html?url';
 
 const site_address = 'https://cancel-bookings.preview.example';
 const thread_path = `/factories/${factory_id}/threads/${thread_id}/activity`;
@@ -137,11 +138,16 @@ const project_detail = () => ({
 		.map((file) => ({ path: file.path, change: 'added' as const })),
 });
 
-const publish = (d: Director) => {
-	d.emit(thread_path, 'thread', detail());
-	d.emit(thread_path, 'status', idle_status([], true));
-	d.emit(factory_path, 'status', idle_status([], true));
-};
+// Sent before the page opens, so it opens with the work finished.
+emit(thread_path, 'thread', detail());
+
+emit(thread_path, 'status', idle_status([], true));
+
+emit(factory_path, 'change', { change: null, events: [] });
+
+emit(factory_path, 'threads', []);
+
+emit(factory_path, 'status', idle_status([], true));
 
 export const scene: Scene = {
 	start: `/factories/${factory_id}/threads/${thread_id}`,
@@ -167,9 +173,6 @@ export const scene: Scene = {
 		},
 	},
 	script: async (d) => {
-		d.emit(factory_path, 'change', { change: null, events: [] });
-		d.emit(factory_path, 'threads', []);
-		publish(d);
 		await d.wait(500);
 		await run_it(d);
 		await open_site(d);

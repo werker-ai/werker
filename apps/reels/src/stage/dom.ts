@@ -1,3 +1,5 @@
+import { mark_focus } from './marks.ts';
+
 export const visible = (el: Element) => {
 	const box = el.getBoundingClientRect();
 
@@ -22,6 +24,24 @@ export const page_box = (el: Element) => {
 		box.width,
 		box.height,
 	);
+};
+
+/**
+ * The app's page, which scrolls under its top bar, and how far above
+ * or below what is seen of it an element is; null outside the page.
+ */
+export const page_panel = (el: Element) => {
+	const panel = el.closest('[data-slot=sidebar-inset]');
+	const bar = panel?.querySelector('header');
+
+	if (!panel || !bar || bar.contains(el)) return null;
+	const box = el.getBoundingClientRect();
+
+	return {
+		panel,
+		above: box.top - bar.getBoundingClientRect().bottom,
+		below: box.bottom - panel.getBoundingClientRect().bottom,
+	};
 };
 
 const by_text = (text: string, root: Document) =>
@@ -87,6 +107,7 @@ export const preview_up = (el: Element) => {
 
 	// A tab's own focus() is the real one (quiet.ts).
 	if (view === window) el.focus();
+	else mark_focus(el);
 	// A label's own click would focus its field for real.
 	const clicked = el.closest('label')?.control ?? el;
 

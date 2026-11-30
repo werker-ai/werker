@@ -33,5 +33,7 @@ jobs:
       - run: pnpm test:postgres
       - run: pnpm db:schema --check
       - run: pnpm build
+      # Plays every reel, from the stage the site's build just made.
+      - run: pnpm reels:play
       - run: pnpm docs:index
       - run: pnpm docs:lint

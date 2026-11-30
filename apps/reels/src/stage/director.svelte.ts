@@ -9,6 +9,7 @@ import {
 } from './camera.ts';
 import {
 	page_box,
+	page_panel,
 	preview_down,
 	preview_key,
 	preview_up,
@@ -16,6 +17,7 @@ import {
 	shown_element,
 } from './dom.ts';
 import { mark_hover } from './marks.ts';
+import { Pace } from './pace.ts';
 
 /** A selector, `text=Label`, or either behind `tab:`. */
 export type Target = string;
@@ -30,6 +32,10 @@ export class Director {
 	card = $state<string | null>(null);
 	/** The page has settled, and the script starts. */
 	ready = false;
+	#pace = new Pace(() => performance.now());
+	/** Holds the script where it is, and lets it go on. */
+	pause = () => this.#pace.hold();
+	resume = () => this.#pace.go_on();
 	/** What the recorder crops to. Preview ignores it. */
 	camera: Camera = whole_frame;
 	/** What the camera is on, and where that was when it turned to it. */
@@ -90,8 +96,17 @@ export class Director {
 			'iframe[data-reel-tab]',
 		);
 
-	wait = (ms: number) =>
-		new Promise<void>((done) => setTimeout(done, ms));
+	async wait(ms: number) {
+		const end = this.#pace.now() + ms;
+
+		for (;;) {
+			await this.#pace.passing();
+			const left = end - this.#pace.now();
+
+			if (left <= 0) return;
+			await new Promise((done) => setTimeout(done, left));
+		}
+	}
 
 	/** Sends a server event to a page's EventSource. */
 	emit = emit;
@@ -103,11 +118,13 @@ export class Director {
 		ms: number,
 		step: (at: number) => void | Promise<void>,
 	) {
-		const start = performance.now();
+		const start = this.#pace.now();
 
 		for (;;) {
+			await this.#pace.passing();
+
 			const at =
-				ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
+				ms > 0 ? Math.min(1, (this.#pace.now() - start) / ms) : 1;
 
 			await step(ease(at));
 
@@ -143,7 +160,7 @@ export class Director {
 	/** Moves the cursor to the middle of an element. */
 	async move(target: Target, ms = 550) {
 		const el = await this.find(target);
-		el.scrollIntoView({ block: 'nearest' });
+		await this.#bring(el);
 		const from = { ...this.cursor };
 		const aim = page_box(el);
 
@@ -221,20 +238,33 @@ export class Director {
 	/** Scrolls the page until an element is just under its top bar. */
 	async scroll_to(target: Target, ms = 700) {
 		const el = await this.find(target);
-		const panel = el.closest('[data-slot=sidebar-inset]');
-		const bar = panel?.querySelector('header');
+		const page = page_panel(el);
 
-		if (!panel || !bar) return;
+		if (page) await this.#scroll(page.panel, page.above - 24, ms);
+	}
 
+	/** Scrolls the page only as far as an element needs to be seen. */
+	async #bring(el: Element) {
+		const page = page_panel(el);
+
+		// In a dialog, a menu or a tab.
+		if (!page) {
+			el.scrollIntoView({ block: 'nearest' });
+
+			return;
+		}
+
+		if (page.above < 0)
+			await this.#scroll(page.panel, page.above - 24, 450);
+		else if (page.below > 0)
+			await this.#scroll(page.panel, page.below + 24, 450);
+	}
+
+	async #scroll(panel: Element, by: number, ms: number) {
 		const from = panel.scrollTop;
 
-		const down =
-			el.getBoundingClientRect().top -
-			bar.getBoundingClientRect().bottom -
-			24;
-
 		await this.tween(ms, (at) => {
-			panel.scrollTop = from + down * at;
+			panel.scrollTop = from + by * at;
 		});
 	}
 
@@ -257,7 +287,7 @@ export class Director {
 
 	#look(looking: { el: Element; to: Camera } | null, ms: number) {
 		this.#looking = looking;
-		this.#move = { from: this.camera, start: performance.now(), ms };
+		this.#move = { from: this.camera, start: this.#pace.now(), ms };
 	}
 
 	/** Cuts to the whole frame: what it was on is gone. */
@@ -276,7 +306,7 @@ export class Director {
 		const { from, start, ms } = this.#move;
 
 		const at =
-			ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
+			ms > 0 ? Math.min(1, (this.#pace.now() - start) / ms) : 1;
 
 		this.camera = between(from, to, ease(Math.max(0, at)));
 

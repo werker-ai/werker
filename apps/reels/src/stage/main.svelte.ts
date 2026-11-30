@@ -116,7 +116,8 @@ async function start() {
 		if (toggle instanceof HTMLElement) toggle.click();
 	}
 
-	await director.wait(600);
+	// The sidebar has closed and the first page has drawn.
+	await director.wait(350);
 	director.ready = true;
 	await window.__reel_ready?.();
 	await scene.script(director);

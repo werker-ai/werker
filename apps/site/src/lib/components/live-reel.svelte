@@ -31,12 +31,15 @@
 
 	const theme = $derived(mode.current === 'dark' ? 'dark' : 'light');
 
-	const live = $derived(
-		near &&
-			!failed &&
-			(chosen === 'play' ||
-				(chosen === null && !prefersReducedMotion.current)),
+	/** It was running here, so a pause holds it instead of ending it. */
+	let begun = $state(false);
+
+	const wanted = $derived(
+		chosen === 'play' ||
+			(chosen === null && !prefersReducedMotion.current),
 	);
+
+	const live = $derived(near && !failed && (wanted || begun));
 
 	/** Keeps the frame's scale, and says when it is the one nearest the middle. */
 	function track(frame: HTMLElement) {
@@ -48,7 +51,11 @@
 
 		const removed = add_live_reel({
 			frame,
-			set_near: (value) => (near = value),
+			set_near: (value) => {
+				near = value;
+
+				if (!value) begun = false;
+			},
 		});
 
 		return () => {
@@ -61,15 +68,12 @@
 	function play(iframe: HTMLIFrameElement) {
 		const wrap = iframe.parentElement;
 
-		let restart: ReturnType<typeof setTimeout> | undefined;
+		let ended = 0;
 		let frame_id = 0;
 		const started = performance.now();
 
 		const done = async () => {
-			restart = setTimeout(() => {
-				ready = false;
-				round++;
-			}, restart_after);
+			ended = performance.now();
 		};
 
 		const fail = async (message: string) => {
@@ -97,6 +101,21 @@
 			}
 
 			ready = true;
+			begun = true;
+
+			if (wanted) win.__reel.resume();
+			else win.__reel.pause();
+
+			if (
+				ended &&
+				wanted &&
+				performance.now() - ended > restart_after
+			) {
+				ready = false;
+				round++;
+
+				return;
+			}
 
 			if (wrap)
 				wrap.style.transform = camera_transform(
@@ -109,13 +128,12 @@
 
 		return () => {
 			cancelAnimationFrame(frame_id);
-			clearTimeout(restart);
 			ready = false;
 		};
 	}
 
 	const toggle = () => {
-		chosen = live ? 'pause' : 'play';
+		chosen = live && wanted ? 'pause' : 'play';
 		failed = false;
 	};
 </script>
@@ -174,9 +192,9 @@
 		variant="secondary"
 		size="icon-sm"
 		class="absolute right-3 bottom-3 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
-		aria-label={live ? reel_copy.pause : reel_copy.play}
+		aria-label={live && wanted ? reel_copy.pause : reel_copy.play}
 		onclick={toggle}
 	>
-		{#if live}<PauseIcon />{:else}<PlayIcon />{/if}
+		{#if live && wanted}<PauseIcon />{:else}<PlayIcon />{/if}
 	</Button>
 </figure>

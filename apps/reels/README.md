@@ -28,6 +28,9 @@ run them. After it, `pnpm reels:stills` takes each reel's first frame
 into `apps/site/src/lib/reels/`, which the site shows until the reel
 runs.
 
+`pnpm reels:play` plays every built reel to its end, as CI does, so a
+change to the app that breaks one is caught.
+
 Recording needs `ffmpeg` and Playwright's Chromium. Preview:
 `http://localhost:5240/?scene=<name>&theme=dark`; the camera only
 shows in a recording. A target that is not found fails the recording.

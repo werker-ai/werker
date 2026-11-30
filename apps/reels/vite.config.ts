@@ -73,6 +73,17 @@ export default defineConfig({
 	optimizeDeps: {
 		entries: ['index.html', '../web/src/lib/**/*.svelte'],
 	},
+	build: {
+		rolldownOptions: {
+			output: {
+				codeSplitting: {
+					// What most pages use comes as one file, not as dozens
+					// of small ones.
+					groups: [{ name: 'shared', minShareCount: 10 }],
+				},
+			},
+		},
+	},
 	resolve: {
 		dedupe: ['svelte'],
 		alias: {

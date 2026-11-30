@@ -10,6 +10,7 @@
 		"reels:build": "pnpm --filter @werkerai/reels build:live",
 		"reels:dev": "pnpm --filter @werkerai/reels dev",
 		"reels:record": "pnpm --filter @werkerai/reels record",
+		"reels:play": "pnpm --filter @werkerai/reels play",
 		"reels:stills": "pnpm --filter @werkerai/reels stills",
 		"dev:site": "pnpm --filter @werkerai/site dev",
 		"start": "node packages/db/src/cli/provision.ts && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker start",

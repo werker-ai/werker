@@ -133,8 +133,10 @@ async function add_team(d: Director) {
 	await d.click('[data-slot="popover-content"] input');
 	d.select();
 	await d.type('Docs');
-	await d.key('Enter');
-	await d.wait(600);
+	await d.click(
+		'[data-slot="popover-content"] button[type="submit"]',
+	);
+	await d.wait(900);
 }
 
 async function move_member(d: Director) {
@@ -172,8 +174,8 @@ export const scene: Scene = {
 		await change_member(d);
 		await add_team(d);
 		await move_member(d);
-		(await d.find('text=Members')).scrollIntoView({ block: 'start' });
 		await d.wide();
+		await d.scroll_to('text=Members');
 		await d.wait(1200);
 	},
 };
