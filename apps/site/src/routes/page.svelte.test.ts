@@ -8,7 +8,9 @@ test('introduces Werker and says how early it is', async () => {
 
 	await expect
 		.element(
-			page.getByRole('heading', { name: 'Describe the work.' }),
+			page.getByRole('heading', {
+				name: 'Describe the work. AI agents do it.',
+			}),
 		)
 		.toBeVisible();
 	await expect
@@ -48,4 +50,21 @@ test('sends a reader on to the page with the detail', async () => {
 			}),
 		)
 		.toHaveAttribute('href', '/status');
+});
+
+test('each video says what it shows, and can be played or paused', async () => {
+	await render(Page);
+
+	const videos = [...document.querySelectorAll('video')];
+	expect(videos.length).toBeGreaterThan(0);
+
+	for (const video of videos) {
+		expect(video.getAttribute('aria-label')).toBeTruthy();
+		expect(video.preload).toBe('none');
+	}
+
+	const controls = page.getByRole('button', { name: /the video$/ });
+
+	// A light and a dark recording share one button.
+	expect(controls.all()).toHaveLength(videos.length / 2);
 });

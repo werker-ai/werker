@@ -5,3 +5,5 @@ export * from './messaging/landing.ts';
 export * from './messaging/chrome.ts';
 
 export * from './messaging/blog.ts';
+
+export * from './messaging/reels.ts';

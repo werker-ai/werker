@@ -1,16 +1,21 @@
 <script lang="ts">
+	import Reel from '#lib/components/reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
-	import { landing_copy, product } from '#lib/messaging.ts';
+	import {
+		landing_copy,
+		product,
+		reel_copy,
+	} from '#lib/messaging.ts';
 	import {
 		software_data,
 		website_data,
 	} from '#lib/structured-data.ts';
 	import { resolve } from '$app/paths';
-	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 
-	const { example, run, state, offerings, more, paths } =
-		landing_copy;
+	const { hero, shown, state, offerings, start, how } = landing_copy;
+	const last = shown.length - 1;
 </script>
 
 <Seo
@@ -22,264 +27,147 @@
 {#snippet read_more(link: { label: string; slug: string })}
 	<a
 		href={resolve('/[slug]', { slug: link.slug })}
-		class="mt-6 inline-flex items-center gap-2 font-medium text-primary underline-offset-4 hover:underline"
+		class="mt-4 inline-block font-medium text-primary underline underline-offset-4 hover:decoration-2"
 	>
 		{link.label}
-		<ArrowRight class="size-4" aria-hidden="true" />
 	</a>
 {/snippet}
 
-<div class="mx-auto max-w-7xl px-5 sm:px-10">
-	<main>
-		<section
-			class="grid items-center gap-x-10 gap-y-4 py-14 lg:grid-cols-[1fr_1.1fr] lg:py-24"
+<main class="mx-auto max-w-7xl px-5 sm:px-10">
+	<!-- The headline and the top of the video share the first screen. -->
+	<section class="pt-8 pb-24 lg:pt-12 lg:pb-40">
+		<div
+			class="grid items-end gap-x-12 gap-y-5 lg:grid-cols-[1.35fr_1fr]"
 		>
 			<h1
-				class="font-display text-6xl leading-none font-semibold tracking-tighter text-balance sm:text-8xl"
+				class="font-display text-5xl leading-none font-semibold tracking-tighter text-balance sm:text-6xl xl:text-7xl"
 			>
-				{product.tagline}
+				{landing_copy.title}
 			</h1>
-			<p
-				class="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl lg:col-start-1"
-			>
-				{landing_copy.lead}
-			</p>
-
-			<!--
-				The logo's W unfolded: nodes joined by handoffs, and only
-				the last node, the result, takes the accent.
-			-->
-			<figure
-				class="mt-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0"
-				aria-labelledby="example-label"
-			>
-				<div
-					class="rounded-2xl bg-brand-ground p-6 text-brand-ink sm:p-10"
-				>
-					<p id="example-label" class="sr-only">{example.label}</p>
-					<p class="text-sm text-brand-ink/60">{example.you}</p>
-					<p
-						class="mt-2 max-w-2xl font-display text-2xl leading-snug tracking-tight sm:text-3xl"
+			<div>
+				<p class="text-lg text-muted-foreground">
+					{landing_copy.lead}
+				</p>
+				<div class="mt-4 flex flex-wrap gap-3">
+					<Button href={resolve('/[slug]', { slug: start.slug })}>
+						{start.label}
+					</Button>
+					<Button
+						variant="outline"
+						href={resolve('/[slug]', { slug: how.slug })}
 					>
-						{example.description}
-					</p>
-
-					<p class="mt-10 text-sm text-brand-ink/60">
-						{example.werker}
-					</p>
-					<ol class="chain mt-5 grid xl:grid-cols-4">
-						{#each example.steps as step, index (step.name)}
-							<li class="flex gap-4 xl:flex-col" style:--i={index}>
-								<div class="flex flex-col items-center xl:flex-row">
-									<span
-										class="node size-5 shrink-0 rounded-full bg-brand-ink"
-									></span>
-									<span
-										class="link min-h-8 w-1 flex-1 bg-brand-ink xl:h-1 xl:min-h-0 xl:w-auto"
-									></span>
-								</div>
-								<div class="label pb-6 xl:pr-6 xl:pb-0">
-									<p class="font-medium">{step.name}</p>
-									<p class="text-sm text-brand-ink/60">
-										{step.agent}
-									</p>
-								</div>
-							</li>
-						{/each}
-						<li
-							class="flex gap-4 xl:flex-col"
-							style:--i={example.steps.length}
-						>
-							<div class="flex items-center">
-								<span
-									class="node size-5 shrink-0 rounded-full bg-brand"
-								></span>
-							</div>
-							<div class="label">
-								<p class="font-medium">{example.result}</p>
-								<p class="text-sm text-brand-ink/60">
-									{example.result_note}
-								</p>
-							</div>
-						</li>
-					</ol>
+						{how.label}
+					</Button>
 				</div>
-				<figcaption class="mt-3 text-sm text-muted-foreground">
-					{example.note}
-				</figcaption>
-			</figure>
-		</section>
-
-		<section
-			class="grid gap-8 border-t py-16 md:grid-cols-12"
-			aria-labelledby="run-title"
-		>
-			<div class="md:col-span-4">
-				<h2
-					id="run-title"
-					class="font-display text-3xl font-semibold tracking-tight"
-				>
-					{run.title}
-				</h2>
-				{@render read_more(more.run)}
 			</div>
-			<ol class="md:col-span-8">
-				{#each run.steps as step, index (step.name)}
-					<li
-						class="grid grid-cols-[2.5rem_1fr] gap-x-4 border-b py-5 first:pt-0 last:border-b-0 last:pb-0"
-					>
+		</div>
+		<div class="wide mt-8">
+			<Reel name={hero.reel} label={hero.label} />
+		</div>
+		<p class="mt-3 text-sm text-muted-foreground">{reel_copy.note}</p>
+	</section>
+
+	<!--
+		The logo's rule, down the page: nodes joined by handoffs, and only
+		the last, the result, takes the accent.
+	-->
+	<section aria-labelledby="shown-title">
+		<h2 id="shown-title" class="sr-only">
+			{landing_copy.shown_title}
+		</h2>
+		<ol>
+			{#each shown as item, index (item.reel)}
+				<li class="relative pb-28 lg:pb-48">
+					<!-- The line runs behind the video to the next node. -->
+					{#if index < last}
 						<span
-							class="font-display text-xl text-muted-foreground tabular-nums"
-							aria-hidden="true"
-						>
-							{index + 1}
-						</span>
-						<div>
-							<h3 class="text-lg font-medium">{step.name}</h3>
-							<p class="mt-1 max-w-xl text-muted-foreground">
-								{step.detail}
-							</p>
-						</div>
-					</li>
-				{/each}
-			</ol>
-		</section>
-
-		<section
-			class="grid gap-8 border-t py-16 md:grid-cols-12"
-			aria-labelledby="state-title"
-		>
-			<div class="md:col-span-4">
-				<h2
-					id="state-title"
-					class="font-display text-3xl font-semibold tracking-tight"
-				>
-					{state.title}
-				</h2>
-				<p class="mt-4 text-muted-foreground">{state.lead}</p>
-				{@render read_more(more.state)}
-			</div>
-			<div class="grid gap-10 sm:grid-cols-2 md:col-span-8">
-				<div>
-					<h3 class="font-medium">{state.built_title}</h3>
-					<ul class="mt-4 grid gap-3">
-						{#each state.built as item (item)}
-							<li class="flex gap-3">
-								<span
-									class="mt-2 size-2 shrink-0 rounded-full bg-foreground"
-								></span>
-								{item}
-							</li>
-						{/each}
-					</ul>
-				</div>
-				<div>
-					<h3 class="font-medium">{state.missing_title}</h3>
-					<ul class="mt-4 grid gap-3 text-muted-foreground">
-						{#each state.missing as item (item)}
-							<li class="flex gap-3">
-								<span
-									class="mt-2 size-2 shrink-0 rounded-full border border-muted-foreground"
-								></span>
-								{item}
-							</li>
-						{/each}
-					</ul>
-				</div>
-			</div>
-		</section>
-
-		<section
-			class="grid gap-8 border-t py-16 md:grid-cols-12"
-			aria-labelledby="offerings-title"
-		>
-			<div class="md:col-span-4">
-				<h2
-					id="offerings-title"
-					class="font-display text-3xl font-semibold tracking-tight"
-				>
-					{offerings.title}
-				</h2>
-				<p class="mt-4 text-muted-foreground">{offerings.lead}</p>
-				{@render read_more(more.offerings)}
-			</div>
-			<ul class="md:col-span-8">
-				{#each offerings.list as offering (offering.name)}
-					<li
-						class="border-b py-5 first:pt-0 last:border-b-0 last:pb-0"
+							class="absolute top-4 -bottom-4 left-2 w-1 bg-foreground"
+						></span>
+					{/if}
+					<span
+						class={[
+							'absolute top-2 left-0 size-5 rounded-full lg:top-3',
+							index === last
+								? 'bg-brand ring-4 ring-brand-ground'
+								: 'bg-foreground',
+						]}
+					></span>
+					<div
+						class="grid gap-x-12 gap-y-3 pl-10 lg:grid-cols-[1.35fr_1fr]"
 					>
-						<div class="flex flex-wrap items-center gap-3">
-							<h3 class="text-lg font-medium">{offering.name}</h3>
-							<Badge variant="secondary">{offering.status}</Badge>
+						<h3
+							class="font-display text-3xl leading-tight font-semibold tracking-tight text-balance lg:text-5xl"
+						>
+							{item.title}
+						</h3>
+						<div class="lg:pt-2">
+							<p class="max-w-prose text-lg text-muted-foreground">
+								{item.detail}
+							</p>
+							{#if item.more}{@render read_more(item.more)}{/if}
 						</div>
-						<p class="mt-1 max-w-xl text-muted-foreground">
+					</div>
+					<div class="wide mt-8 lg:mt-10">
+						<Reel name={item.reel} label={item.label} />
+					</div>
+				</li>
+			{/each}
+		</ol>
+	</section>
+
+	<div class="grid gap-x-10 gap-y-12 border-t py-16 lg:grid-cols-12">
+		<section class="lg:col-span-4" aria-labelledby="state-title">
+			<h2
+				id="state-title"
+				class="font-display text-3xl font-semibold tracking-tight"
+			>
+				{state.title}
+			</h2>
+			<p class="mt-3 max-w-prose text-muted-foreground">
+				{state.lead}
+			</p>
+			{@render read_more(state.more)}
+		</section>
+		<section class="lg:col-span-8" aria-labelledby="offerings-title">
+			<h2
+				id="offerings-title"
+				class="font-display text-3xl font-semibold tracking-tight"
+			>
+				{offerings.title}
+			</h2>
+			<p class="mt-3 max-w-prose text-muted-foreground">
+				{offerings.lead}
+			</p>
+			<ul class="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-3">
+				{#each offerings.list as offering (offering.name)}
+					<li>
+						<h3 class="text-lg font-medium">{offering.name}</h3>
+						<Badge variant="secondary" class="mt-2">
+							{offering.status}
+						</Badge>
+						<p class="mt-3 text-muted-foreground">
 							{offering.detail}
 						</p>
 					</li>
 				{/each}
 			</ul>
+			{@render read_more(offerings.more)}
 		</section>
-
-		<section
-			class="grid gap-8 border-t py-16 md:grid-cols-12"
-			aria-labelledby="paths-title"
-		>
-			<div class="md:col-span-4">
-				<h2
-					id="paths-title"
-					class="font-display text-3xl font-semibold tracking-tight"
-				>
-					{paths.title}
-				</h2>
-				<p class="mt-4 text-muted-foreground">{paths.lead}</p>
-			</div>
-			<ul class="grid gap-x-10 sm:grid-cols-2 md:col-span-8">
-				{#each paths.list as path (path.slug)}
-					<li class="border-b py-5">
-						<h3 class="text-lg font-medium">
-							<a
-								href={resolve('/[slug]', { slug: path.slug })}
-								class="underline-offset-4 hover:underline"
-							>
-								{path.name}
-							</a>
-						</h3>
-						<p class="mt-1 text-muted-foreground">{path.detail}</p>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	</main>
-</div>
+	</div>
+</main>
 
 <style>
 	/*
-	 * The one moment of motion: on load the work is handed along the
-	 * chain, node by node, and arrives at the result.
+	 * Wider than the text, centred on the page: as wide as fits, but not
+	 * so tall that the title above it leaves the screen.
 	 */
-	@media (prefers-reduced-motion: no-preference) {
-		.chain .node,
-		.chain .label {
-			animation: arrive 0.4s ease-out both;
-			animation-delay: calc(var(--i) * 0.5s + 0.3s);
-		}
-
-		.chain .link {
-			animation: hand-off 0.3s ease-out both;
-			animation-delay: calc(var(--i) * 0.5s + 0.5s);
-		}
-	}
-
-	@keyframes arrive {
-		from {
-			opacity: 0;
-			scale: 0.6;
-		}
-	}
-
-	@keyframes hand-off {
-		from {
-			opacity: 0;
-		}
+	.wide {
+		position: relative;
+		left: 50%;
+		width: max(
+			100%,
+			min(96rem, 100vw - 5rem, (100svh - 12rem) * 16 / 9)
+		);
+		translate: -50%;
 	}
 </style>
