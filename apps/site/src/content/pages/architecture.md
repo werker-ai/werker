@@ -3,7 +3,7 @@ title: Architecture
 description:
   What Werker is made of, how runs stay durable on Postgres, and the
   architectural limits that matter before you run or trust it.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 Werker is two processes and one Postgres database. A web app serves
@@ -12,7 +12,7 @@ work queue and the live-update signals, so there is no separate queue
 or cache service to run. The main limit is that a run's durable state
 is a file on the worker's own disk, so a run cannot move between
 worker machines. The whole system is spike quality: it works end to
-end on one machine and is not hardened or deployed.
+end on one machine, and Werker's own instance is live on one server.
 
 ## The two processes
 
@@ -120,7 +120,7 @@ documentation index and lint checks. Tests need no credentials.
   changes.
 - **The web app and worker stop when the database restarts.** A
   dropped connection ends both processes instead of reconnecting. This
-  matters once anything is deployed.
+  is not fixed yet.
 - **Little automated testing of the backend.** Tenant isolation, the
   worker, capabilities, sandboxes, schedules and the usage queries
   were tested by hand. The standard test run starts no database,

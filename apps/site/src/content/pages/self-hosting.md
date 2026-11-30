@@ -3,15 +3,15 @@ title: Self-hosting Werker
 description:
   What you need to run Werker on your own Linux server with Docker
   Compose, what the install does, and what is not ready.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 You can run Werker on one Linux server (a VPS or bare metal) with
 Docker Compose, using one install script. It is a private,
 single-server install of a spike: the install, the first-administrator
 setup and saving and testing a provider key have been run end to end,
-but a complete AI run on a fresh install has not, and the install is
-not hardened for the public internet.
+but a complete AI run on a fresh install has not. Werker's own
+instance is live over HTTPS on Coolify, a separate way to deploy it.
 
 ## What you need
 
@@ -177,8 +177,8 @@ execution in Docker, a working gVisor runtime.
 
 ## What is not ready
 
-- Public internet use: the install is not hardened, and the `--domain`
-  option has not issued a real certificate.
+- Public HTTPS from the install script: the `--domain` option has not
+  issued a real certificate.
 - Upgrades: there are no automatic upgrades. The database schema is
   still one squashed file, so rebuilding against newer source does not
   safely upgrade an existing database. Do not reset a populated

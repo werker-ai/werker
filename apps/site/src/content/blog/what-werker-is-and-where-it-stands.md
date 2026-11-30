@@ -3,7 +3,7 @@ title: What Werker is, and where it stands
 description:
   The first post on the Werker site. What is being built, why it is
   self-hosted first, and what does and does not work today.
-updated: 2026-11-26
+updated: 2026-11-30
 published: 2026-11-26
 ---
 
@@ -52,9 +52,9 @@ and in what order.
 ## Where it stands
 
 Werker is at the quality of a spike. It works end to end on one
-machine, and a private single-server install exists. It is not
-hardened, it is not deployed for the public, and the design is still
-changing.
+machine, and a private single-server install exists. Since 2026-11-30
+this site and Werker's own instance of the app are live on one server.
+Nothing hosted is open to customers, and the design is still changing.
 
 Working today, among other things:
 
@@ -67,9 +67,10 @@ Working today, among other things:
 - Sign-in, tenants and roles.
 - Tokens and an estimated cost per run, run traces and an audit log.
 
-Not built: billing, anything hosted, triggers on incoming events, and
-most automated tests of the backend. The [status page](/status) lists
-each thing with how far it has been tested.
+Not built: billing, anything hosted for customers, triggers on
+incoming events, and most automated tests of the backend. The
+[status page](/status) lists each thing with how far it has been
+tested.
 
 ## How this site is written
 

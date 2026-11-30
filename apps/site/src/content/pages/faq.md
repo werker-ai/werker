@@ -3,7 +3,7 @@ title: Questions and answers
 description:
   Short answers about what Werker is, what it runs on, what it costs,
   how safe it is and how far along it is.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 Short answers, each with a link to the page that has the detail.
@@ -26,8 +26,8 @@ you can edit it, run it again or put it on a schedule.
 ## Can I use it today?
 
 Yes, on your own server. A private single-server install works.
-Nothing hosted is open, and Werker is not hardened for a public
-deployment. See [status](/status).
+Werker's own instance is live, but nothing hosted is open to customers
+yet. See [status](/status).
 
 ## Is Werker open source?
 
@@ -112,9 +112,10 @@ incoming event, such as a webhook, is not built.
 
 ## Is it ready for production?
 
-No. It works end to end on one machine and has not been hardened.
-Backups, upgrades and account recovery need further work, and most of
-the backend has no automated tests. See [is Werker for you?](/fit).
+No. It works end to end on one machine and is live on Werker's own
+server. Backups, upgrades and account recovery need further work, and
+most of the backend has no automated tests. See
+[is Werker for you?](/fit).
 
 ## Has it had a security audit?
 

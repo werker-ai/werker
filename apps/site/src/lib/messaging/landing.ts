@@ -69,7 +69,7 @@ export const landing_copy = {
 	shown,
 	state: {
 		title: 'Where it stands',
-		lead: 'Werker is early. It works end to end on one machine and is not hardened for public deployment.',
+		lead: 'Werker is early. It works end to end and is live on our own server. The design is still changing.',
 		more: { label: 'Everything built and not built', slug: 'status' },
 	},
 	offerings: {

@@ -3,14 +3,14 @@ title: How Werker works
 description:
   What happens between describing some work and getting a result in
   Werker, what the pieces are called, and which parts are built.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 You describe work in the web app, Werker generates an agent or a
 workflow of several agents from the description, saves it, and runs it
 in a sandbox. The core path (describe, generate, run, result) works
-end to end on one machine at spike quality: it is not hardened or
-deployed. Factories, the newest part, are the least settled.
+end to end on one machine at spike quality. Werker's own instance is
+live and has run agents in a sandbox.
 
 ## From description to result
 
@@ -93,7 +93,7 @@ rules of an edit. This was tested with unit, component and
 disposable-database tests and has not been looked at in a browser.
 Runs do not record which version they ran.
 
-## Factories: the least settled area
+## Factories
 
 A factory is a persistent workspace for a team of agents. Terms:
 

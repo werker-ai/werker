@@ -23,7 +23,7 @@ export const xml_text = (text: string) =>
 	);
 
 const state_note =
-	'Werker is early: it works end to end on one machine and is not hardened or deployed. Each page says what is built, how far it has been tested and what is planned.';
+	'Werker is early: it works end to end on one machine, and its own instance is live on one server. Each page says what is built, how far it has been tested and what is planned.';
 
 /**
  * The index an agent reads first (llmstxt.org): what Werker is, then

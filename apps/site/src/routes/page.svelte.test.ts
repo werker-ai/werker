@@ -17,7 +17,7 @@ test('introduces Werker and says how early it is', async () => {
 		.element(
 			page
 				.getByRole('region', { name: 'Where it stands' })
-				.getByText(/not hardened for public deployment/),
+				.getByText(/Werker is early/),
 		)
 		.toBeVisible();
 });

@@ -3,15 +3,14 @@ title: Sandboxes and security
 description:
   Where Werker agent code runs, what it can reach, where your keys are
   kept, how tenants are separated, and what has not been done.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 Agent code runs in a sandbox created for that run and deleted after
 it, never in the worker process. Provider keys are sealed so the web
 app cannot read them, and each tenant's rows are separated by Postgres
-row-level security. Werker has had no security hardening for the
-public internet, and parts of the sandbox options have not been run,
-as listed below.
+row-level security. Werker's own instance is live over HTTPS. Parts of
+the sandbox options have not been run, as listed below.
 
 ## One sandbox per run
 
@@ -137,8 +136,8 @@ instance administrators see it.
 
 ## What has not been done
 
-- No security hardening for the public internet. Werker is a spike,
-  and the HTTPS option has not issued a real certificate.
+- The install script's `--domain` option has not issued a real
+  certificate. Werker's own instance is live over HTTPS on Coolify.
 - No external audit or penetration test has been done. Nothing in the
   project records one.
 - The durable run state, one SQLite file per run on the worker's disk,

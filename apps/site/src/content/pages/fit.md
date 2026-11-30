@@ -3,14 +3,13 @@ title: Is Werker for you?
 description:
   Who Werker suits today, who should wait, and the reason for each,
   based on what is built and what is missing.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 Werker suits you today if you want to try describing work and having
 agents do it in sandboxes, on a server you control, and you can live
 with early software. It does not suit you yet if you need a hosted
-service, a hardened public deployment, or something to depend on in
-production.
+service or something to depend on in production.
 
 ## It may suit you today if
 
@@ -33,17 +32,17 @@ production.
 
 ## Wait if
 
-| You need                                                          | Why Werker is not ready                                                                       |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| A hosted service you sign up for                                  | Nothing hosted is open, and sign-up, billing and credits are not built                        |
-| An install exposed to the public internet                         | It has not been hardened, and the HTTPS option has not been tested with a real certificate    |
-| Backups, restore and upgrades you can rely on                     | These need further work; there is no tested upgrade path                                      |
-| Account recovery by email                                         | Werker sends no email                                                                         |
-| More than one worker machine                                      | A run's durable state is a file on the worker's disk, so a run cannot move to another machine |
-| Runs started by incoming events, such as a webhook or a new issue | Triggers are not built; runs start from the web app, a schedule or a script                   |
-| Sign-in with OAuth to outside services                            | Connections use keys or tokens you paste in                                                   |
-| A long record of reliability                                      | Generated workflows have been measured on a small set of cases, each run once                 |
-| Software that has had a security review                           | Nothing in the project records one                                                            |
+| You need                                                          | Why Werker is not ready                                                                                          |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A hosted service you sign up for                                  | Nothing hosted is open, and sign-up, billing and credits are not built                                           |
+| Public HTTPS from the install script                              | The script's HTTPS option has not issued a real certificate; Werker's own instance is live over HTTPS on Coolify |
+| Backups, restore and upgrades you can rely on                     | These need further work; there is no tested upgrade path                                                         |
+| Account recovery by email                                         | Werker sends no email                                                                                            |
+| More than one worker machine                                      | A run's durable state is a file on the worker's disk, so a run cannot move to another machine                    |
+| Runs started by incoming events, such as a webhook or a new issue | Triggers are not built; runs start from the web app, a schedule or a script                                      |
+| Sign-in with OAuth to outside services                            | Connections use keys or tokens you paste in                                                                      |
+| A long record of reliability                                      | Generated workflows have been measured on a small set of cases, each run once                                    |
+| Software that has had a security review                           | Nothing in the project records one                                                                               |
 
 ## What kind of work fits
 
