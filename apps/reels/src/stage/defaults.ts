@@ -40,6 +40,16 @@ export const base_handlers = {
 			label: 'Claude Opus 5.5',
 			adapter: 'anthropic',
 		},
+		{
+			id: 'claude-sonnet-5-5',
+			label: 'Claude Sonnet 5.5',
+			adapter: 'anthropic',
+		},
+		{
+			id: 'claude-haiku-5-5',
+			label: 'Claude Haiku 5.5',
+			adapter: 'anthropic',
+		},
 	],
 	get_capabilities: () => [],
 	get_dictation_ready: () => false,

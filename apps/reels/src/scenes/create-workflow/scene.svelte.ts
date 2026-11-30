@@ -126,11 +126,14 @@ export const scene: Scene = {
 		await director.wait(3000);
 
 		// The page opens the run by itself once the work is saved.
-		const canvas = await director.find('[role=figure]');
+		await director.find('[role=figure]');
 		await director.wide(500);
-		canvas.scrollIntoView({ block: 'start' });
-		await director.wait(400);
-		await director.zoom_to(canvas, 1.08, 700);
+		// The title and all four steps fit the frame together.
+		const last = await director.find('text=Write the report');
+		last
+			.closest('.svelte-flow__node')
+			?.scrollIntoView({ block: 'end' });
+		await director.wait(600);
 
 		for (let index = 0; index < steps.length; index++)
 			await play_step(director, index);

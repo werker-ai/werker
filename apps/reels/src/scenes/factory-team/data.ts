@@ -12,15 +12,15 @@ export const factory_id = 'bookings';
 export const model_id = 'claude-opus-5-5';
 
 const member = (
-	id: string,
 	name: string,
 	role: FactoryMember['role'],
 	responsibilities: string,
 	instructions: string,
 	allowed_tools: string[],
+	model_id = 'claude-opus-5-5',
 ): FactoryMember => ({
-	id: `m-${id}`,
-	agent_id: `a-${id}`,
+	id: `m-${name.toLowerCase()}`,
+	agent_id: `a-${name.toLowerCase()}`,
 	name,
 	instructions,
 	role,
@@ -32,7 +32,6 @@ const member = (
 
 export const first_members: FactoryMember[] = [
 	member(
-		'maya',
 		'Maya',
 		'lead',
 		'Plans the work, hands it out and reports back.',
@@ -40,36 +39,36 @@ export const first_members: FactoryMember[] = [
 		[],
 	),
 	member(
-		'build',
 		'Build',
 		'member',
 		'Frontend: pages, forms and styling.',
 		'Build the booking pages in Svelte. Keep them fast and accessible.',
 		['shell'],
+		'claude-sonnet-5-5',
 	),
 	member(
-		'server',
 		'Server',
 		'member',
 		'Backend: the booking API and database.',
 		'Write the API and the database changes. Never double-book a slot.',
 		['shell'],
+		'claude-sonnet-5-5',
 	),
 	member(
-		'check',
 		'Check',
 		'member',
 		'QA: tests the site before it ships.',
 		'Test every change. Report what failed and how to repeat it.',
 		['shell'],
+		'claude-haiku-5-5',
 	),
 	member(
-		'write',
 		'Write',
 		'member',
 		'Docs: guides and the help pages.',
 		'Write short, plain help pages for guests and staff.',
 		[],
+		'claude-haiku-5-5',
 	),
 ];
 
