@@ -22,8 +22,8 @@ const clamp = (value: number, max: number) =>
 
 /**
  * The CSS transform that shows the stage's 1280x720 frame, scaled by
- * `fit` to the frame it is in, through the camera. The same clamping
- * as the recorder in apps/reels/record.ts.
+ * `fit` to the frame it is in, through the camera. It never
+ * shows past the stage's edges.
  */
 export function camera_transform(fit: number, camera?: Camera) {
 	if (!camera) return `scale(${fit})`;

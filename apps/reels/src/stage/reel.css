@@ -3,7 +3,7 @@
 @source '../../../web/src';
 @source '../../../../packages/ui/src';
 
-/* A recording has no scrollbars; a live reel should not either. */
+/* A reel shows no scrollbars. */
 * {
 	scrollbar-width: none;
 }

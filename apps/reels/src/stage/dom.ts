@@ -83,7 +83,7 @@ const is_text_field = (el: Element | null): el is TextField => {
 	);
 };
 
-/** What a preview types into: the field last clicked, focused or not. */
+/** What a reel types into: the field last clicked, focused or not. */
 let field: TextField | undefined;
 
 const typed_field = () => {
@@ -93,11 +93,11 @@ const typed_field = () => {
 	return is_text_field(el) ? el : undefined;
 };
 
-/** A preview has no real mouse: the events one would cause. */
-export const preview_down = (el: Element) =>
+/** A reel has no real mouse: the events one would cause. */
+export const mouse_down = (el: Element) =>
 	press(el, ['pointerdown', 'mousedown']);
 
-export const preview_up = (el: Element) => {
+export const mouse_up = (el: Element) => {
 	press(el, ['pointerup', 'mouseup']);
 
 	if (is_text_field(el)) field = el;
@@ -128,8 +128,8 @@ export const select_field = () => {
 	el?.setSelectionRange(0, el.value.length);
 };
 
-/** A preview has no real keyboard: writes into the field. */
-export const preview_key = (key: string) => {
+/** A reel has no real keyboard: writes into the field. */
+export const press_key = (key: string) => {
 	const el = typed_field();
 
 	if (!el) return;

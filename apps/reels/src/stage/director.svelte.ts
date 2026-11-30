@@ -10,9 +10,9 @@ import {
 import {
 	page_box,
 	page_panel,
-	preview_down,
-	preview_key,
-	preview_up,
+	mouse_down,
+	press_key,
+	mouse_up,
 	select_field,
 	shown_element,
 } from './dom.ts';
@@ -21,8 +21,6 @@ import { Pace } from './pace.ts';
 
 /** A selector, `text=Label`, or either behind `tab:`. */
 export type Target = string;
-
-const recorder = () => window.__reel_input;
 
 const ease = (t: number) =>
 	t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -36,7 +34,7 @@ export class Director {
 	/** Holds the script where it is, and lets it go on. */
 	pause = () => this.#pace.hold();
 	resume = () => this.#pace.go_on();
-	/** What the recorder crops to. Preview ignores it. */
+	/** What the site shows of the frame. */
 	camera: Camera = whole_frame;
 	/** What the camera is on, and where that was when it turned to it. */
 	#looking: { el: Element; to: Camera } | null = null;
@@ -136,7 +134,7 @@ export class Director {
 	/**
 	 * Waits for an element. A selector, or `text=Label` for the smallest
 	 * visible element whose text is the label. Fails after 5 seconds, so
-	 * a changed UI fails the recording. A `tab:` prefix looks inside the
+	 * a changed UI fails the reel. A `tab:` prefix looks inside the
 	 * open tab: `tab:input`, `tab:text=Cancel booking`.
 	 */
 	async find(target: Target): Promise<Element> {
@@ -173,7 +171,7 @@ export class Director {
 		)
 			this.#look(null, ms);
 
-		await this.tween(ms, async (at) => {
+		await this.tween(ms, (at) => {
 			// Read each frame: the element may still be moving into place.
 			const box = page_box(el);
 
@@ -184,11 +182,6 @@ export class Director {
 
 			this.cursor.x = from.x + (to.x - from.x) * at;
 			this.cursor.y = from.y + (to.y - from.y) * at;
-			await recorder()?.({
-				type: 'move',
-				x: this.cursor.x,
-				y: this.cursor.y,
-			});
 		});
 
 		return el;
@@ -199,15 +192,10 @@ export class Director {
 		const el = await this.move(target, ms);
 		await this.wait(120);
 		this.cursor.pressed = true;
-		const real = recorder();
-
-		if (real) await real({ type: 'down' });
-		else preview_down(el);
+		mouse_down(el);
 		await this.wait(90);
 		this.cursor.pressed = false;
-
-		if (real) await real({ type: 'up' });
-		else preview_up(el);
+		mouse_up(el);
 
 		await this.wait(160);
 	}
@@ -215,10 +203,7 @@ export class Director {
 	/** Types into whatever has focus. Click the field first. */
 	async type(text: string, per_char = 28) {
 		for (const key of text) {
-			const real = recorder();
-
-			if (real) await real({ type: 'key', key });
-			else preview_key(key);
+			press_key(key);
 			await this.wait(per_char);
 		}
 	}
@@ -228,10 +213,7 @@ export class Director {
 
 	/** Presses one key, for example `Enter`. */
 	async key(key: string) {
-		const real = recorder();
-
-		if (real) await real({ type: 'key', key });
-		else preview_key(key);
+		press_key(key);
 		await this.wait(80);
 	}
 
@@ -310,8 +292,7 @@ export class Director {
 
 		this.camera = between(from, to, ease(Math.max(0, at)));
 
-		// A recorder moves the real mouse; here nothing is under one.
-		if (!recorder()) mark_hover(this.cursor.x, this.cursor.y);
+		mark_hover(this.cursor.x, this.cursor.y);
 
 		requestAnimationFrame(this.#follow);
 	};

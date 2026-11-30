@@ -9,7 +9,6 @@
 		"build": "pnpm --filter @werkerai/web --filter @werkerai/site build",
 		"reels:build": "pnpm --filter @werkerai/reels build:live",
 		"reels:dev": "pnpm --filter @werkerai/reels dev",
-		"reels:record": "pnpm --filter @werkerai/reels record",
 		"reels:play": "pnpm --filter @werkerai/reels play",
 		"reels:stills": "pnpm --filter @werkerai/reels stills",
 		"dev:site": "pnpm --filter @werkerai/site dev",

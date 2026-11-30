@@ -6,7 +6,6 @@
 	"scripts": {
 		"dev": "vp dev",
 		"build:live": "node build-live.ts",
-		"record": "node record.ts",
 		"play": "node play.ts",
 		"stills": "node stills.ts",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"

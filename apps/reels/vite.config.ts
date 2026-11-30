@@ -62,8 +62,7 @@ const fake_navigation = (): Plugin => ({
 });
 
 export default defineConfig({
-	// No hot reload: an edit to one scene would reload the recording of
-	// another.
+	// No hot reload: a scene plays from its start.
 	server: {
 		port: 5240,
 		strictPort: true,

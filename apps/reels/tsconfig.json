@@ -16,12 +16,10 @@
 	},
 	"include": [
 		"src",
-		"record.ts",
 		"stills.ts",
 		"play.ts",
 		"serve.ts",
 		"build-live.ts",
-		"colour.ts",
 		"vite.config.ts"
 	]
 }

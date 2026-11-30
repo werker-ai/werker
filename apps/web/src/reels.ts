@@ -1,5 +1,5 @@
 /**
- * What `apps/reels` records: the app's frame and its pages. Nothing in
+ * What `apps/reels` plays: the app's frame and its pages. Nothing in
  * the app imports this, so it is not in the build. Its types are in
  * `reels-types.d.ts`.
  */
