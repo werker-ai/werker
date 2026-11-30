@@ -146,7 +146,9 @@ export const scene: Scene = {
 		const card = heading.closest('[data-slot=card]') ?? heading;
 		await director.zoom_to(card, 1.15, 700);
 		await director.wait(1600);
-		await director.wide(800);
-		await director.wait(1200);
+		await director.wide(600);
+		// On to the file the run kept.
+		await director.scroll_to('text=Files', 900);
+		await director.wait(2000);
 	},
 };

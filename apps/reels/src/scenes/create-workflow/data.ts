@@ -215,7 +215,7 @@ export const csv_file: RunFile = {
 };
 
 export const csv_text = [
-	'competitor,plan,last_week,this_week,change_pct',
+	'competitor,plan,before,now,change_pct',
 	'Brightly,Team,49,45,-8',
 	'Kestrel,Pro,79,89,12',
 	'Orbit,Starter,19,19,0',
