@@ -11,7 +11,7 @@
 	import { date_and_time } from '#lib/observability-format.js';
 	import { get_projects } from '#lib/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
-	import { watch_runs } from '#lib/runs.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import DownloadIcon from '@lucide/svelte/icons/download';
@@ -23,34 +23,9 @@
 
 	const projects = $derived(await get_projects());
 
-	// Follows the database through the stream every page already holds:
-	// a run that finishes may have saved a project, so the list is read
+	// A run that finishes may have saved a project, so the list is read
 	// again when the tenant's runs change.
-	const feed = watch_runs();
-
-	onMount(() => {
-		const changes = feed[Symbol.asyncIterator]();
-
-		void (async () => {
-			try {
-				// The first value is the runs as they are now, not a change.
-				let first = true;
-
-				for (;;) {
-					const next = await changes.next();
-
-					if (next.done) return;
-
-					if (!first) void get_projects().refresh();
-					first = false;
-				}
-			} catch {
-				// The stream failed for good; the page keeps what it has.
-			}
-		})();
-
-		return () => void changes.return?.(undefined);
-	});
+	onMount(() => follow_runs(() => void get_projects().refresh()));
 
 	// The project whose files are open in the drawer: `?project=<id>`,
 	// so a row is a link and the drawer can be linked to.

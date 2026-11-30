@@ -8,7 +8,7 @@
 		type Mentionable,
 		type Picks,
 	} from '#lib/new-picks.js';
-	import { get_creation_run, queue_run } from '#lib/runs.remote.js';
+	import { get_run_detail, queue_run } from '#lib/runs.remote.js';
 	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { RunModel } from '@werkerai/domain';
@@ -86,7 +86,7 @@
 		{#if run_id}
 			<svelte:boundary>
 				<CreationView
-					run={await get_creation_run(run_id)}
+					run={await get_run_detail(run_id)}
 					permissions={page.data.run_permissions}
 					can_admin={page.data.can_admin}
 					instance_admin={page.data.instance_admin}

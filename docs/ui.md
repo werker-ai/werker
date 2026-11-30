@@ -147,6 +147,28 @@ Limits:
 - The agent pickers in the workflow builder and the factory form load
   the newest 200 agents (`list_agents`).
 
+## One page for saved work
+
+An agent, a workflow and a factory have the same page
+(`apps/web/src/lib/components/item/`):
+
+- **Header:** name, one line of purpose, when it works, its latest
+  run's state, and its main action. A factory's action is the message
+  box on its first tab. An agent's line is the first line of its task.
+- **Waiting first:** a question the latest run asked, or its failure,
+  is above the tabs (`current-run.svelte`).
+- **Tabs:** Overview, Setup, Runs, Files, Performance, in `?tab=`. A
+  factory's first tab is Conversations, and it has no Runs. A tab is
+  read when it is opened; an agent's Setup stays mounted, so an
+  unsaved edit is kept.
+- **Overview:** an agent's latest result; a workflow's steps with how
+  far its latest run got (`step-plan.ts`), then its latest result.
+  Beside it: what it does, recent runs, files.
+- **Setup:** read first, with Edit.
+- **Width:** `page-frame.svelte` caps the page at 90rem, centred;
+  `page-columns.svelte` is the main and side column. The run page uses
+  both.
+
 ## The `/new` page
 
 The person describes the work on `/new` (or in the command palette,

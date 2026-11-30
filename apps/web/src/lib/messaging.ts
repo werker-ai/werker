@@ -22,6 +22,8 @@ export * from './messaging/app.ts';
 
 export * from './messaging/schedule.ts';
 
+export * from './messaging/item.ts';
+
 export * from './messaging/plan.ts';
 
 export * from './messaging/equipment-audit.ts';

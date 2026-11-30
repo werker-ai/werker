@@ -1,5 +1,7 @@
 <script lang="ts">
 	import RunTrace from '#lib/components/observability/run-trace.svelte';
+	import PageColumns from '#lib/components/page-columns.svelte';
+	import PageFrame from '#lib/components/page-frame.svelte';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import PlanCard from '#lib/components/run/plan-card.svelte';
@@ -107,10 +109,7 @@
 	<title>{runs_copy.title} | {product.name}</title>
 </svelte:head>
 
-<div
-	class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6"
-	{@attach stream.follow}
->
+<PageFrame {@attach stream.follow}>
 	<header class="flex flex-wrap items-start justify-between gap-4">
 		<div class="grid min-w-0 flex-1 basis-80 gap-2">
 			<div class="flex items-center gap-3">
@@ -138,7 +137,6 @@
 					</span>
 				{/if}
 			</div>
-			<RunInstructions text={run.instructions} />
 			{#if run.workflow_id || run.agent_id}
 				<p class="text-sm">
 					<span class="text-muted-foreground">
@@ -199,89 +197,87 @@
 			</Tabs.Trigger>
 		</Tabs.List>
 		<Tabs.Content value="activity" class="min-w-0">
-			<div
-				class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
-			>
-				<div class="grid min-w-0 gap-6">
-					{#if current.status === 'needs_input' && current.needs && current.resumes !== undefined}
-						<NeedsInput
-							run_id={run.id}
-							needs={current.needs}
-							resumes={current.resumes}
-							setup={current.setup}
-							onanswered={() => stream.restart()}
-						/>
+			<PageColumns>
+				<RunInstructions text={run.instructions} />
+				{#if current.status === 'needs_input' && current.needs && current.resumes !== undefined}
+					<NeedsInput
+						run_id={run.id}
+						needs={current.needs}
+						resumes={current.resumes}
+						setup={current.setup}
+						onanswered={() => stream.restart()}
+					/>
+				{/if}
+				{#if finished}
+					<RunResults run_id={run.id} result={current.result} />
+					<RunBatch run_id={run.id} />
+				{/if}
+				<section
+					class="grid min-w-0 gap-3"
+					aria-labelledby="activity"
+				>
+					<h2 id="activity" class="text-sm font-medium">
+						{runs_copy.activity}
+					</h2>
+					{#if activity.length === 0}
+						<Empty.Root class="border border-dashed">
+							<Empty.Header>
+								<Empty.Description>
+									{finished
+										? runs_copy.no_events_finished
+										: runs_copy.no_events}
+								</Empty.Description>
+							</Empty.Header>
+						</Empty.Root>
+					{:else}
+						<ol class="flex min-w-0 flex-col gap-2">
+							{#each activity as event (event.id)}
+								<li class="flex flex-col">
+									<RunEventItem {event} />
+								</li>
+							{/each}
+						</ol>
 					{/if}
-					{#if finished}
-						<RunResults run_id={run.id} result={current.result} />
-						<RunBatch run_id={run.id} />
-					{/if}
-					<section
-						class="grid min-w-0 gap-3"
-						aria-labelledby="activity"
-					>
-						<h2 id="activity" class="text-sm font-medium">
-							{runs_copy.activity}
-						</h2>
-						{#if activity.length === 0}
-							<Empty.Root class="border border-dashed">
-								<Empty.Header>
-									<Empty.Description>
-										{finished
-											? runs_copy.no_events_finished
-											: runs_copy.no_events}
-									</Empty.Description>
-								</Empty.Header>
-							</Empty.Root>
-						{:else}
-							<ol class="flex min-w-0 flex-col gap-2">
-								{#each activity as event (event.id)}
-									<li class="flex flex-col">
-										<RunEventItem {event} />
-									</li>
-								{/each}
-							</ol>
+				</section>
+				{#if can_view_audit}
+					<RunAudit run_id={run.id} />
+				{/if}
+				{#snippet side()}
+					<aside class="grid min-w-0 gap-4">
+						{#if current.error}
+							<Alert.Root variant="destructive">
+								<Alert.Title>{runs_copy.error}</Alert.Title>
+								<Alert.Description class="wrap-anywhere">
+									{current.error}
+								</Alert.Description>
+							</Alert.Root>
 						{/if}
-					</section>
-					{#if can_view_audit}
-						<RunAudit run_id={run.id} />
-					{/if}
-				</div>
 
-				<aside class="grid gap-4 lg:sticky lg:top-20">
-					{#if current.error}
-						<Alert.Root variant="destructive">
-							<Alert.Title>{runs_copy.error}</Alert.Title>
-							<Alert.Description class="wrap-anywhere">
-								{current.error}
-							</Alert.Description>
-						</Alert.Root>
-					{/if}
+						{#if plan.generating || plan.steps.length > 0}
+							<Card.Root class="gap-3 py-4">
+								<Card.Header class="px-4">
+									<Card.Title class="text-sm">
+										{runs_copy.steps}
+									</Card.Title>
+								</Card.Header>
+								<Card.Content class="px-4">
+									<RunSteps {plan} />
+								</Card.Content>
+							</Card.Root>
+						{/if}
 
-					{#if plan.generating || plan.steps.length > 0}
-						<Card.Root class="gap-3 py-4">
-							<Card.Header class="px-4">
-								<Card.Title class="text-sm"
-									>{runs_copy.steps}</Card.Title
-								>
-							</Card.Header>
-							<Card.Content class="px-4">
-								<RunSteps {plan} />
-							</Card.Content>
-						</Card.Root>
-					{/if}
+						{#if report && (report.plan.schedule || report.plan.needs.length > 0 || report.plan.unsupported.length > 0 || report.plan.sandbox_image || report.plan.brief?.done.length)}
+							<PlanCard plan={report.plan} saved={report.saved} />
+						{/if}
 
-					{#if report && (report.plan.schedule || report.plan.needs.length > 0 || report.plan.unsupported.length > 0 || report.plan.sandbox_image || report.plan.brief?.done.length)}
-						<PlanCard plan={report.plan} saved={report.saved} />
-					{/if}
+						<RunDetailsCard {run} {current} {finished} />
 
-					<RunDetailsCard {run} {current} {finished} />
-
-					{#if current.status === 'done' || current.status === 'failed'}
-						<RunScores run_id={run.id} />
-					{/if}
-				</aside>
-			</div>
+						{#if current.status === 'done' || current.status === 'failed'}
+							<RunScores run_id={run.id} />
+						{/if}
+					</aside>
+				{/snippet}
+			</PageColumns>
 		</Tabs.Content>
 		<Tabs.Content value="trace" class="min-w-0">
 			{#if view === 'trace'}
@@ -297,4 +293,4 @@
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>
-</div>
+</PageFrame>

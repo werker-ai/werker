@@ -1,13 +1,18 @@
 <script lang="ts">
 	import EditableTitle from '#lib/components/editable-title.svelte';
+	import ConversationCounts from '#lib/components/factory/conversation-counts.svelte';
 	import ConversationList from '#lib/components/factory/conversation-list.svelte';
-	import FactoryBrief from '#lib/components/factory/factory-brief.svelte';
 	import FactoryRail from '#lib/components/factory/factory-rail.svelte';
+	import FactorySetup from '#lib/components/factory/setup.svelte';
 	import StartConversation from '#lib/components/factory/start-conversation.svelte';
 	import StatusStrip from '#lib/components/factory/status-strip.svelte';
 	import TeamFit from '#lib/components/factory/team-fit.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
+	import ItemFiles from '#lib/components/item/files.svelte';
+	import ItemTabs from '#lib/components/item/tabs.svelte';
 	import FactoryWork from '#lib/components/metrics/factory-work.svelte';
+	import PageColumns from '#lib/components/page-columns.svelte';
+	import PageFrame from '#lib/components/page-frame.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import {
 		create_factory_thread,
@@ -21,8 +26,8 @@
 	import {
 		factories_copy,
 		factory_detail_copy,
-		factory_page_copy,
 		factory_team_copy,
+		item_copy,
 		product,
 		team_rooms_copy,
 	} from '#lib/messaging.js';
@@ -31,7 +36,6 @@
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { has_teams } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
-	import * as Tabs from '@werkerai/ui/tabs';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { fromStore, toStore } from 'svelte/store';
@@ -97,7 +101,12 @@
 		told.rest || told.line.length > 120 ? factory.description : '',
 	);
 
-	let tab = $state('work');
+	const tabs = [
+		{ value: 'conversations', label: item_copy.tab.conversations },
+		{ value: 'setup', label: item_copy.tab.setup },
+		{ value: 'files', label: item_copy.tab.files },
+		{ value: 'performance', label: item_copy.tab.performance },
+	];
 
 	async function rename(input: {
 		name: string;
@@ -118,7 +127,7 @@
 	<title>{factory.name} | {product.name}</title>
 </svelte:head>
 
-<div class="flex w-full min-w-0 flex-col gap-4 p-4 md:p-6">
+<PageFrame>
 	<PageHeader title={factory.name} description={told.line} one_line>
 		{#snippet edit_title()}
 			<EditableTitle
@@ -144,6 +153,10 @@
 						description: with_line(factory.description, line),
 					})}
 			/>
+		{/snippet}
+		{#snippet facts()}
+			<span>{item_copy.by_message}</span>
+			<ConversationCounts rooms={activity.status?.rooms ?? []} />
 		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
@@ -177,8 +190,6 @@
 		{/snippet}
 	</PageHeader>
 
-	<FactoryBrief brief={factory.brief} {more} />
-
 	<StatusStrip {marks} status={activity.status} shape={factory} />
 
 	{#if !activity.change}
@@ -191,20 +202,10 @@
 		<TeamFit {factory_id} state={activity.change} />
 	{/if}
 
-	<Tabs.Root bind:value={tab} class="gap-4">
-		<Tabs.List aria-label={factory_page_copy.tabs}>
-			<Tabs.Trigger value="work"
-				>{factory_page_copy.work}</Tabs.Trigger
-			>
-			<Tabs.Trigger value="metrics">
-				{factory_page_copy.metrics}
-			</Tabs.Trigger>
-		</Tabs.List>
-		<Tabs.Content value="work">
-			<div
-				class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]"
-			>
-				<div class="grid min-w-0 gap-4">
+	<ItemTabs {tabs}>
+		{#snippet children(tab)}
+			{#if tab === 'conversations'}
+				<PageColumns>
 					{#if can_start && lead}
 						{#key factory_id}
 							<StartConversation
@@ -247,14 +248,25 @@
 							{factory_detail_copy.loading_conversations}
 						</p>
 					{/if}
+					{#snippet side()}
+						<FactoryRail
+							{factory_id}
+							{marks}
+							status={activity.status}
+						/>
+					{/snippet}
+				</PageColumns>
+			{:else if tab === 'setup'}
+				<FactorySetup {factory} {more} />
+			{:else if tab === 'files'}
+				<ItemFiles owner={{ kind: 'factory', id: factory_id }} />
+			{:else}
+				<div class="grid gap-6">
+					{#key factory_id}
+						<FactoryWork {factory_id} />
+					{/key}
 				</div>
-				<FactoryRail {factory_id} {marks} status={activity.status} />
-			</div>
-		</Tabs.Content>
-		<Tabs.Content value="metrics" class="grid gap-6">
-			{#key factory_id}
-				<FactoryWork {factory_id} />
-			{/key}
-		</Tabs.Content>
-	</Tabs.Root>
-</div>
+			{/if}
+		{/snippet}
+	</ItemTabs>
+</PageFrame>

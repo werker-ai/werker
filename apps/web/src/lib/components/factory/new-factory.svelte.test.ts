@@ -12,7 +12,7 @@ vi.mock('#lib/runs.remote.js', async () => {
 
 	return {
 		queue_run: fake_queue_run(mocks.submitted),
-		get_creation_run: vi.fn(),
+		get_run_detail: vi.fn(),
 	};
 });
 

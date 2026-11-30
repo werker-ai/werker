@@ -23,6 +23,7 @@
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
 	import { provide_shortcut } from '#lib/shortcut.js';
+	import { get_agent, get_workflow } from '#lib/workflows.remote.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -108,7 +109,29 @@
 			: undefined,
 	);
 
-	// Reuse the page's queries for meaningful factory breadcrumbs. The
+	const agent = $derived(
+		data.membership && page.route.id === '/(app)/agents/[id]'
+			? get_agent(page.params.id ?? '')
+			: undefined,
+	);
+
+	const workflow = $derived(
+		data.membership &&
+			page.route.id?.startsWith('/(app)/workflows/[id]')
+			? get_workflow(page.params.id ?? '')
+			: undefined,
+	);
+
+	// A run is called by the agent or workflow it runs.
+	const item_name = $derived(
+		agent?.current?.name ??
+			workflow?.current?.name ??
+			page.data.run?.workflow_name ??
+			page.data.run?.agent_name ??
+			undefined,
+	);
+
+	// Reuse the page's queries for meaningful breadcrumbs. The
 	// threads segment has no index route, so it is not a navigation target.
 	const crumbs = $derived(
 		page.url.pathname
@@ -125,6 +148,7 @@
 					(segment === page.params.thread_id
 						? thread?.current?.thread.subject
 						: undefined) ??
+					(segment === page.params.id ? item_name : undefined) ??
 					titles.get(segment) ??
 					segment.slice(0, 8),
 				href: `/${parts.slice(0, index + 1).join('/')}`,

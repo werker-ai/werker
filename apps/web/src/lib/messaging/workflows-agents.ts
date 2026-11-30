@@ -28,8 +28,6 @@ export const workflows_copy = {
 	made_from: 'Made from',
 	source_run: 'The run that generated it',
 	step_agent: (name: string) => `Agent: ${name}`,
-	recent_runs: 'Recent runs',
-	no_runs: 'Not run yet.',
 	untitled: 'Untitled workflow',
 	builder: 'Builder',
 	open_builder: 'Open builder',
@@ -119,8 +117,6 @@ export const agents_copy = {
 	task: 'Task',
 	task_description:
 		'What this agent does when run on its own. Workflow steps supply their own tasks.',
-	recent_runs: 'Recent runs',
-	no_runs: 'This agent has not run on its own yet.',
 	instructions_description:
 		'Standing instructions for the role. Runs already queued keep the old version.',
 	workflows: 'Workflows',

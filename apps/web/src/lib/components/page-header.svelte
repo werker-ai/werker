@@ -9,6 +9,7 @@
 		actions,
 		edit_title,
 		edit_description,
+		facts,
 	}: {
 		title: string;
 		description?: string;
@@ -19,6 +20,8 @@
 		edit_title?: Snippet;
 		/** Shown in place of the description, even when it is empty. */
 		edit_description?: Snippet;
+		/** Short facts under the description, such as when it works. */
+		facts?: Snippet;
 	} = $props();
 </script>
 
@@ -49,6 +52,13 @@
 					{description}
 				</Hint>
 			</p>
+		{/if}
+		{#if facts}
+			<div
+				class="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-sm text-muted-foreground"
+			>
+				{@render facts()}
+			</div>
 		{/if}
 	</div>
 	{@render actions?.()}

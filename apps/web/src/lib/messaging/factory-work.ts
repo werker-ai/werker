@@ -10,9 +10,6 @@ export const factory_page_copy = {
 	cost_today: (cost: string) => `Today ${cost}`,
 	cost_partial: 'Some sandbox or service time is not counted yet.',
 	loading_status: 'Checking what the team is doing…',
-	tabs: 'Factory views',
-	work: 'Work',
-	metrics: 'Metrics',
 	pill: {
 		working: 'working',
 		waiting: 'waiting on you',

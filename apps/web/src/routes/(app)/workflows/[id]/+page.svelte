@@ -1,26 +1,79 @@
 <script lang="ts">
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
+	import CurrentRun from '#lib/components/item/current-run.svelte';
+	import ItemFiles from '#lib/components/item/files.svelte';
+	import LastRun from '#lib/components/item/last-run.svelte';
+	import LatestResult from '#lib/components/item/latest-result.svelte';
+	import ItemRuns from '#lib/components/item/runs.svelte';
+	import ItemSide from '#lib/components/item/side.svelte';
+	import ItemTabs from '#lib/components/item/tabs.svelte';
+	import When from '#lib/components/item/when.svelte';
 	import WorkBreakdown from '#lib/components/metrics/work-breakdown.svelte';
 	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
+	import PageColumns from '#lib/components/page-columns.svelte';
+	import PageFrame from '#lib/components/page-frame.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
+	import LatestSteps from '#lib/components/workflow/latest-steps.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
-	import { product, workflows_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
-	import { get_run_models } from '#lib/runs.remote.js';
+	import { purpose } from '#lib/factory/purpose.js';
+	import {
+		item_copy,
+		product,
+		workflows_copy,
+	} from '#lib/messaging.js';
+	import { get_projects } from '#lib/projects.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
+	import {
+		get_run_detail,
+		get_run_models,
+		get_run_steps,
+	} from '#lib/runs.remote.js';
 	import { get_workflow } from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
 	import PencilRulerIcon from '@lucide/svelte/icons/pencil-ruler';
 	import { Button } from '@werkerai/ui/button';
-	import * as Card from '@werkerai/ui/card';
+	import { onMount } from 'svelte';
 
 	const [workflow, models] = $derived(
 		await Promise.all([
 			get_workflow(page.params.id ?? ''),
 			get_run_models(),
 		]),
+	);
+
+	const owner = $derived({
+		kind: 'workflow' as const,
+		id: workflow.id,
+	});
+
+	const latest = $derived(workflow.runs.at(0));
+
+	const finished = $derived(
+		workflow.runs.find((run) => run.status === 'done'),
+	);
+
+	const can_edit = $derived(page.data.edit_permissions.workflow);
+
+	const tabs = [
+		{ value: 'overview', label: item_copy.tab.overview },
+		{ value: 'setup', label: item_copy.tab.setup },
+		{ value: 'runs', label: item_copy.tab.runs },
+		{ value: 'files', label: item_copy.tab.files },
+		{ value: 'performance', label: item_copy.tab.performance },
+	];
+
+	onMount(() =>
+		follow_runs(() => {
+			void get_workflow(page.params.id ?? '').refresh();
+			void get_projects().refresh();
+
+			if (latest) {
+				void get_run_detail(latest.id).refresh();
+				void get_run_steps(latest.id).refresh();
+			}
+		}),
 	);
 
 	const canvas_steps = $derived(
@@ -37,17 +90,22 @@
 	<title>{workflow.name} | {product.name}</title>
 </svelte:head>
 
-<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
+<PageFrame>
 	<PageHeader
 		title={workflow.name}
-		description={workflow.description}
+		description={purpose(workflow.description).line}
+		one_line
 	>
+		{#snippet facts()}
+			<When target={{ workflow_id: workflow.id }} />
+			<LastRun run={latest} />
+		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
 				<HistorySheet
 					type="workflow"
 					id={workflow.id}
-					can_restore={page.data.edit_permissions.workflow}
+					can_restore={can_edit}
 				/>
 				<Button
 					variant="outline"
@@ -66,51 +124,54 @@
 		{/snippet}
 	</PageHeader>
 
-	<WorkflowCanvas title={workflow.name} steps={canvas_steps} />
+	{#if latest}
+		<CurrentRun run={latest} />
+	{/if}
 
-	<WorkMetrics scope={{ kind: 'workflow', id: workflow.id }} />
-
-	<WorkBreakdown scope={{ kind: 'workflow', id: workflow.id }} />
-
-	<div class="grid items-start gap-6 xl:grid-cols-2">
-		<ScheduleCard
-			target={{ workflow_id: workflow.id }}
-			{models}
-			can_edit={page.data.edit_permissions.workflow}
-		/>
-
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>{workflows_copy.recent_runs}</Card.Title>
-			</Card.Header>
-			<Card.Content>
-				{#if workflow.runs.length === 0}
-					<p class="text-sm text-muted-foreground">
-						{workflows_copy.no_runs}
-					</p>
+	{#key workflow.id}
+		<ItemTabs {tabs}>
+			{#snippet children(tab)}
+				{#if tab === 'overview'}
+					<PageColumns>
+						<LatestSteps steps={workflow.steps} run={latest} />
+						<LatestResult run={finished} />
+						{#snippet side()}
+							<ItemSide
+								{owner}
+								about={workflow.description}
+								runs={workflow.runs}
+							/>
+						{/snippet}
+					</PageColumns>
+				{:else if tab === 'setup'}
+					<div class="grid min-w-0 gap-6">
+						<WorkflowCanvas
+							title={workflow.name}
+							steps={canvas_steps}
+						/>
+						<div class="max-w-2xl">
+							<ScheduleCard
+								target={{ workflow_id: workflow.id }}
+								{models}
+								{can_edit}
+							/>
+						</div>
+					</div>
+				{:else if tab === 'runs'}
+					<ItemRuns
+						runs={workflow.runs}
+						marked={workflow.source_run_id}
+						marked_label={workflows_copy.source_run}
+					/>
+				{:else if tab === 'files'}
+					<ItemFiles {owner} />
 				{:else}
-					<ul class="divide-y rounded-lg border">
-						{#each workflow.runs as run (run.id)}
-							<li>
-								<a
-									href={`/runs/${run.id}`}
-									class="flex items-center gap-3 px-4 py-3 text-sm hover:bg-accent"
-								>
-									<RunStatusBadge status={run.status} />
-									<span class="flex-1 text-muted-foreground">
-										{date_and_time(run.queued_at)}
-									</span>
-									{#if run.id === workflow.source_run_id}
-										<span class="text-xs text-muted-foreground">
-											{workflows_copy.source_run}
-										</span>
-									{/if}
-								</a>
-							</li>
-						{/each}
-					</ul>
+					<div class="grid gap-6">
+						<WorkMetrics scope={owner} />
+						<WorkBreakdown scope={owner} />
+					</div>
 				{/if}
-			</Card.Content>
-		</Card.Root>
-	</div>
-</div>
+			{/snippet}
+		</ItemTabs>
+	{/key}
+</PageFrame>

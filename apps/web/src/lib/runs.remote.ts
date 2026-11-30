@@ -252,8 +252,8 @@ export const get_run_interventions = query(v.string(), async (id) => {
 	);
 });
 
-/** A run being created, for the New factory dialog to follow it. */
-export const get_creation_run = query(v.string(), async (id) => {
+/** A run with its result, for what shows one outside its own page. */
+export const get_run_detail = query(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
 	return found(await core_get_run(db, membership.tenant_id, id));

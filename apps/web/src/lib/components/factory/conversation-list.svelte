@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { conversation_groups } from '#lib/factory/conversations.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import { at_time, room_pill, short } from '#lib/factory/status.js';
 	import {
 		factory_detail_copy,
 		factory_page_copy,
+		item_copy,
 	} from '#lib/messaging.js';
 	import { line_enter } from '#lib/motion.js';
 	import MessagesSquareIcon from '@lucide/svelte/icons/messages-square';
@@ -45,8 +47,8 @@
 		new Map(rooms.map((room) => [room.thread_id, room])),
 	);
 
-	// The newest first: that is where the work is.
-	const ordered = $derived([...threads].reverse());
+	// What needs the person first, then what is being worked on.
+	const groups = $derived(conversation_groups(threads, state_of));
 
 	const pill_class = {
 		working: 'border-info text-info',
@@ -59,12 +61,24 @@
 	class="grid gap-3"
 	aria-label={factory_detail_copy.conversations}
 >
-	<h2 class="text-sm font-medium text-muted-foreground">
-		{factory_detail_copy.conversations}
-	</h2>
-	{#if threads.length > 0}
-		<ul class="divide-y rounded-xl border bg-card">
-			{#each ordered as thread (thread.id)}
+	{#each groups as group (group.kind)}
+		<h2
+			class={[
+				'text-sm font-medium',
+				group.kind === 'waiting'
+					? 'text-warning'
+					: 'text-muted-foreground',
+			]}
+		>
+			{item_copy.group[group.kind]}
+		</h2>
+		<ul
+			class={[
+				'divide-y rounded-xl border bg-card',
+				group.kind === 'waiting' && 'border-warning/60',
+			]}
+		>
+			{#each group.threads as thread (thread.id)}
 				{@const room = state_of.get(thread.id)}
 				{@const pill = room_pill(room)}
 				{@const author = room?.last?.author_agent_id
@@ -132,5 +146,5 @@
 				</Empty.Description>
 			</Empty.Header>
 		</Empty.Root>
-	{/if}
+	{/each}
 </section>

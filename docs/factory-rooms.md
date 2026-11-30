@@ -157,11 +157,11 @@ live.
 
 - **Header:** the name, one line of purpose (the description's first
   paragraph, clamped to one line, all of it on hover), History and
-  Team (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`).
-  The Team button opens the team sheet.
-- **Brief:** folded by default; "Done means" and "Assumed" as lists
-  from `factories.brief`, and the whole description under "What it
-  works on" when one line cannot hold it
+  Team (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`),
+  and how many conversations wait for the person or are worked on.
+- **Brief** (Setup tab): folded by default; "Done means" and "Assumed"
+  as lists from `factories.brief`, and the whole description under
+  "What it works on" when one line cannot hold it
   (`components/factory/factory-brief.svelte`).
 - **Status strip:** each member with its colour and mark, its state
   and one line of what it is doing (working for how long and on what,
@@ -171,12 +171,14 @@ live.
   rules in `lib/factory/status.ts`). Today is from the page's own
   midnight; `*` marks a cost whose sandbox or service part is not
   counted yet.
-- **Tabs:** Work (default) and Metrics. Metrics holds the
-  `FactoryWork` metrics and the rooms table.
-- **Work tab, left:** the start-conversation composer and the
-  conversations, newest first, each with its subject, a state pill
-  (working, waiting on you, answered) and its latest message to or
-  from the person with its author
+- **Tabs:** Conversations (default), Setup (brief and team), Files and
+  Performance (the `FactoryWork` metrics and the rooms table), as in
+  [one page for saved work](ui.md#one-page-for-saved-work).
+- **Conversations tab, left:** the start-conversation composer and the
+  conversations in three groups, Waiting for you, Working and Earlier
+  (`lib/factory/conversations.ts`), newest first in each, each with
+  its subject, a state pill (working, waiting on you, answered) and
+  its latest message to or from the person with its author
   (`components/factory/conversation-list.svelte`). While a new
   factory's team is being
   [fitted to its brief](agents-workflows-factories.md#a-factorys-team-changed-by-asking),
@@ -184,14 +186,14 @@ live.
   (`team_fitting` in `apps/web/src/lib/factory/fit.ts`). How the fit
   went is on the page's activity stream (`change`); the page does not
   show it yet.
-- **Work tab, right** (`factory-rail.svelte`): a "Waiting on you" card
-  per open question, answered in place with the same `answer_run` form
-  /decisions leads to (`waiting-card.svelte`), and the project card:
-  name, version number and time, the files the newest version changed
-  (files in hidden folders such as `.svelte-kit/` last,
-  `lib/factory/files.ts`), file count, Browse files
-  (`/projects?project=<id>`) and Run it, which starts the existing
-  preview and shows `project-preview.svelte` under it
+- **Conversations tab, right** (`factory-rail.svelte`): a "Waiting on
+  you" card per open question, answered in place with the same
+  `answer_run` form /decisions leads to (`waiting-card.svelte`), and
+  the project card: name, version number and time, the files the
+  newest version changed (files in hidden folders such as
+  `.svelte-kit/` last, `lib/factory/files.ts`), file count, Browse
+  files (`/projects?project=<id>`) and Run it, which starts the
+  existing preview and shows `project-preview.svelte` under it
   (`project-card.svelte`). Without a project it says so in one line.
 
 ## Teams
