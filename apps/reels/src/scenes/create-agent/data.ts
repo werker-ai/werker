@@ -7,8 +7,8 @@ import type {
 	RunOutcome,
 } from '@werkerai/domain';
 
-export const run_id = 'r-feedback';
-export const agent_id = 'a-feedback';
+export const run_id = 'feedback-run';
+export const agent_id = 'feedback-agent';
 export const events_path = `/runs/${run_id}/events`;
 
 export const request =

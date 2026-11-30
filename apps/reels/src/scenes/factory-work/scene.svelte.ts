@@ -30,6 +30,7 @@ type Room = {
 	turns: FactoryTurn[];
 	participants: string[];
 	has_project: boolean;
+	cost: number;
 };
 
 const room = $state<Room>({
@@ -37,6 +38,7 @@ const room = $state<Room>({
 	turns: [],
 	participants: ['maya'],
 	has_project: false,
+	cost: 0,
 });
 
 const thread_path = `/factories/${factory_id}/threads/${thread_id}/activity`;
@@ -44,7 +46,7 @@ const factory_path = `/factories/${factory_id}/activity`;
 
 const detail = () => ({
 	thread: { ...thread } satisfies FactoryThread,
-	cost: { cost: 0.42, complete: true },
+	cost: { cost: Math.round(room.cost * 100) / 100, complete: true },
 	participants: [...room.participants],
 	opened_from: null,
 	messages: $state.snapshot(room.messages),
@@ -125,6 +127,10 @@ export const scene: Scene = {
 			files: files satisfies ProjectFile[],
 		}),
 		get_project_file: () => ({ text: cancel_page }),
+		watch_project_preview: () => ({
+			support: { available: true },
+			preview: null,
+		}),
 		get_room_metrics: () => [],
 		get_work_metrics: () => no_summary,
 		get_work_breakdown: () => [],
@@ -175,7 +181,29 @@ async function hand_out(d: Director) {
 			turn(run, who, 'm2', 'running', { parent_run_id: 'maya-1' }),
 		);
 	publish(d);
-	await d.wait(2200);
+	run_cost(d);
+	await d.wait(900);
+	const row = await d.find('text=View run');
+	await d.zoom_to(
+		row.parentElement?.parentElement?.parentElement ?? row,
+		1.45,
+		800,
+	);
+	await d.wait(1600);
+	await d.wide(600);
+}
+
+/** The conversation's cost rises while members work, up to $0.42. */
+function run_cost(d: Director) {
+	const tick = () => {
+		if (room.cost >= 0.42) return;
+		room.cost = Math.min(0.42, room.cost + 0.012);
+		d.emit(thread_path, 'thread', detail());
+		setTimeout(tick, 400);
+	};
+
+	room.cost = 0.03;
+	setTimeout(tick, 400);
 }
 
 async function answer_question(d: Director) {

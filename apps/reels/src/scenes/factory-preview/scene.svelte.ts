@@ -1,3 +1,4 @@
+import site_page from './site.html?url';
 import type {
 	FactoryMessage,
 	FactoryThread,
@@ -31,7 +32,16 @@ const site_address = 'https://cancel-bookings.preview.example';
 const thread_path = `/factories/${factory_id}/threads/${thread_id}/activity`;
 const factory_path = `/factories/${factory_id}/activity`;
 
-const messages: FactoryMessage[] = [
+const started = Date.now() - 140_000;
+
+// Spread over a couple of minutes, so "Team worked for" reads right.
+const spread = (list: FactoryMessage[]): FactoryMessage[] =>
+	list.map((m, i) => ({
+		...m,
+		created_at: new Date(started + i * 24_000).toISOString(),
+	}));
+
+const messages: FactoryMessage[] = spread([
 	message('m1', null, ['maya'], subject, null),
 	message(
 		'm2',
@@ -62,7 +72,7 @@ const messages: FactoryMessage[] = [
 		'Done. Guests can cancel at /cancel with their booking code, and all 9 checks pass. The files are saved in the project.',
 		'maya-3',
 	),
-];
+]);
 
 const turns: FactoryTurn[] = [
 	turn('maya-1', 'maya', 'm1', 'done'),
@@ -202,11 +212,7 @@ async function open_site(d: Director) {
 	await d.zoom_to(await preview_panel(d), 1.9, 400);
 	await d.click('text=Open the running site');
 	await d.wide(60);
-	await d.open_tab(
-		'Cancel your stay',
-		site_address,
-		'/src/scenes/factory-preview/site.html',
-	);
+	await d.open_tab('Cancel your stay', site_address, site_page);
 }
 
 async function cancel_booking(d: Director) {

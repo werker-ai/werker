@@ -131,9 +131,7 @@ async function add_team(d: Director) {
 	await d.click('text=Add team');
 	await d.wait(300);
 	await d.click('[data-slot="popover-content"] input');
-	const name = document.activeElement;
-
-	if (name instanceof HTMLInputElement) name.select();
+	d.select();
 	await d.type('Docs');
 	await d.key('Enter');
 	await d.wait(600);

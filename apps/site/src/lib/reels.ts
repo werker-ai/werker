@@ -1,11 +1,5 @@
 import type { ReelName } from '#lib/messaging.ts';
 
-const videos = import.meta.glob<string>('./reels/*.mp4', {
-	eager: true,
-	import: 'default',
-	query: '?url',
-});
-
 const stills = import.meta.glob<string>('./reels/*.jpg', {
 	eager: true,
 	import: 'default',
@@ -14,21 +8,20 @@ const stills = import.meta.glob<string>('./reels/*.jpg', {
 
 export const themes = ['light', 'dark'] as const;
 
-/**
- * A reel's video and its still, recorded by `apps/reels`. Their
- * addresses are hashed, so a new recording is never read from a cache.
- */
-export function reel_files(
-	name: ReelName,
-	theme: (typeof themes)[number],
-) {
-	const video = videos[`./reels/${name}-${theme}.mp4`];
+export type Theme = (typeof themes)[number];
+
+/** A reel's still, shown until the reel runs. */
+export function reel_still(name: ReelName, theme: Theme) {
 	const still = stills[`./reels/${name}-${theme}.jpg`];
 
-	if (!video || !still)
+	if (!still)
 		throw new Error(
-			`No ${theme} reel ${name}. Run pnpm reels:publish ${name}.`,
+			`No ${theme} still of ${name}. Run pnpm reels:publish ${name}.`,
 		);
 
-	return { video, still };
+	return still;
 }
+
+/** The scene itself, built by `pnpm reels:build` (`apps/reels`). */
+export const reel_page = (name: ReelName, theme: Theme) =>
+	`/reels/build/index.html?scene=${name}&theme=${theme}`;

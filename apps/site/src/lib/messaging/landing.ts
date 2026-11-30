@@ -4,7 +4,7 @@ type Shown = {
 	readonly reel: ReelName;
 	readonly title: string;
 	readonly detail: string;
-	/** Read out in place of the video. */
+	/** Read out in place of the reel. */
 	readonly label: string;
 	readonly more?: { readonly label: string; readonly slug: string };
 };

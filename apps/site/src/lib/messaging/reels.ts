@@ -1,4 +1,4 @@
-/** The reels `apps/reels` records; the names are its scenes. */
+/** The reels; the names are the scenes of `apps/reels`. */
 export type ReelName =
 	| 'create-agent'
 	| 'create-workflow'
@@ -8,7 +8,7 @@ export type ReelName =
 	| 'factory-preview';
 
 export const reel_copy = {
-	play: 'Play the video',
-	pause: 'Pause the video',
-	note: 'Recorded from the app, sped up, with made-up data.',
+	play: 'Play the demo',
+	pause: 'Pause the demo',
+	note: 'The real app, sped up, with made-up data.',
 } as const;

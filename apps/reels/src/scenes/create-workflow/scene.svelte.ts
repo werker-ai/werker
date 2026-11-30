@@ -114,21 +114,23 @@ export const scene: Scene = {
 				? Promise.resolve(new Response(csv_text))
 				: real_fetch(input, init);
 
-		await director.click('textarea');
-		await director.zoom('textarea', 1.4);
+		await director.click('textarea', 300);
+		void director.zoom('textarea', 1.4, 500);
 		await director.type(request, 8);
 		await director.wide();
 		await director.click('button[type=submit]');
 
-		await director.find('.creation-heading');
+		await director.find('[data-motion-title]');
 		await director.wait(500);
 		void stream_creation(director);
 		await director.wait(3000);
 
 		// The page opens the run by itself once the work is saved.
-		await director.find('[role=figure]');
-		await director.wait(600);
-		await director.zoom('[role=figure]', 1.12, 800);
+		const canvas = await director.find('[role=figure]');
+		await director.wide(500);
+		canvas.scrollIntoView({ block: 'start' });
+		await director.wait(400);
+		await director.zoom_to(canvas, 1.08, 700);
 
 		for (let index = 0; index < steps.length; index++)
 			await play_step(director, index);
@@ -139,16 +141,8 @@ export const scene: Scene = {
 		const card = await director.find('text=Result');
 		card.scrollIntoView({ block: 'start' });
 		await director.wait(300);
-		await director.zoom_to(
-			card.closest('[data-slot=card]') ?? card,
-			1.15,
-			800,
-		);
-		await director.wait(2200);
-		await director.wide();
-		window.scrollTo(0, 0);
-		document.querySelector('main')?.scrollTo(0, 0);
-		await director.click('text=Edit workflow');
-		await director.wait(2200);
+		const box = card.closest('[data-slot=card]') ?? card;
+		await director.zoom_to(box.parentElement ?? box, 1.2, 800);
+		await director.wait(3000);
 	},
 };

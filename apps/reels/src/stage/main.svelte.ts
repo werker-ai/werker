@@ -7,6 +7,7 @@ import { set_go } from '../kit/navigation.ts';
 import { page } from '../kit/state.svelte.ts';
 import { base_data, base_handlers } from './defaults.ts';
 import { Director } from './director.svelte.ts';
+import { keep_to_itself } from './quiet.ts';
 import './reel.css';
 import Stage from './stage.svelte';
 import type { Scene } from './types.ts';
@@ -46,6 +47,7 @@ async function start() {
 
 	if (!load) throw new Error(`[reel] no scene ${name}`);
 	install_events();
+	keep_to_itself();
 	const { scene } = await load();
 	set_handlers({ ...base_handlers, ...scene.handlers });
 

@@ -5,6 +5,7 @@ import {
 	preview_down,
 	preview_key,
 	preview_up,
+	select_field,
 	shown_element,
 } from './dom.ts';
 
@@ -182,9 +183,15 @@ export class Director {
 		}
 	}
 
+	/** Selects what is in the field, so typing replaces it. */
+	select = select_field;
+
 	/** Presses one key, for example `Enter`. */
 	async key(key: string) {
-		await recorder()?.({ type: 'key', key });
+		const real = recorder();
+
+		if (real) await real({ type: 'key', key });
+		else preview_key(key);
 		await this.wait(80);
 	}
 

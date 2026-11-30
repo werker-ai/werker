@@ -52,19 +52,16 @@ test('sends a reader on to the page with the detail', async () => {
 		.toHaveAttribute('href', '/status');
 });
 
-test('each video says what it shows, and can be played or paused', async () => {
+test('each reel says what it shows, and can be played or paused', async () => {
 	await render(Page);
 
-	const videos = [...document.querySelectorAll('video')];
-	expect(videos.length).toBeGreaterThan(0);
+	const reels = page.getByRole('figure').all();
+	expect(reels).toHaveLength(6);
 
-	for (const video of videos) {
-		expect(video.getAttribute('aria-label')).toBeTruthy();
-		expect(video.preload).toBe('none');
+	for (const reel of reels) {
+		expect(reel.element().getAttribute('aria-label')).toBeTruthy();
+		await expect
+			.element(reel.getByRole('button', { name: /the demo$/ }))
+			.toBeInTheDocument();
 	}
-
-	const controls = page.getByRole('button', { name: /the video$/ });
-
-	// A light and a dark recording share one button.
-	expect(controls.all()).toHaveLength(videos.length / 2);
 });

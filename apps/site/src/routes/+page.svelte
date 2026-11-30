@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Reel from '#lib/components/reel.svelte';
+	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import {
 		landing_copy,
@@ -62,7 +62,7 @@
 			</div>
 		</div>
 		<div class="wide mt-8">
-			<Reel name={hero.reel} label={hero.label} />
+			<LiveReel name={hero.reel} label={hero.label} />
 		</div>
 		<p class="mt-3 text-sm text-muted-foreground">{reel_copy.note}</p>
 	</section>
@@ -108,7 +108,7 @@
 						</div>
 					</div>
 					<div class="wide mt-8 lg:mt-10">
-						<Reel name={item.reel} label={item.label} />
+						<LiveReel name={item.reel} label={item.label} />
 					</div>
 				</li>
 			{/each}

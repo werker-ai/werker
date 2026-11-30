@@ -7,6 +7,7 @@
 	"scripts": {
 		"dev": "pnpm db:up && pnpm db:migrate && pnpm dev:seed && pnpm --parallel --filter @werkerai/web --filter @werkerai/worker dev",
 		"build": "pnpm --filter @werkerai/web --filter @werkerai/site build",
+		"reels:build": "pnpm --filter @werkerai/reels build:live",
 		"reels:dev": "pnpm --filter @werkerai/reels dev",
 		"reels:record": "pnpm --filter @werkerai/reels record",
 		"reels:publish": "pnpm --filter @werkerai/reels publish:site",

@@ -46,28 +46,87 @@ const press = (el: Element, kinds: readonly string[]) => {
 		);
 };
 
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+/** In its own window: a tab has its own copies of the DOM classes. */
+const is_text_field = (el: Element | null): el is TextField => {
+	const view = el?.ownerDocument.defaultView;
+
+	return (
+		!!view &&
+		(el instanceof view.HTMLTextAreaElement ||
+			el instanceof view.HTMLInputElement)
+	);
+};
+
+/** What a preview types into: the field last clicked, focused or not. */
+let field: TextField | undefined;
+
+const typed_field = () => {
+	if (field?.isConnected) return field;
+	const el = document.activeElement;
+
+	return is_text_field(el) ? el : undefined;
+};
+
 /** A preview has no real mouse: the events one would cause. */
 export const preview_down = (el: Element) =>
 	press(el, ['pointerdown', 'mousedown']);
 
 export const preview_up = (el: Element) => {
 	press(el, ['pointerup', 'mouseup']);
+
+	if (is_text_field(el)) field = el;
 	const view = el.ownerDocument.defaultView;
 
 	if (!view || !(el instanceof view.HTMLElement)) return;
-	el.focus();
-	el.click();
+
+	// A tab's own focus() is the real one (quiet.ts).
+	if (view === window) el.focus();
+	// A label's own click would focus its field for real.
+	const clicked = el.closest('label')?.control ?? el;
+
+	// `detail: 1`, a mouse's click: a menu opened on pointerdown takes a
+	// click without it for a key press, and closes again.
+	clicked.dispatchEvent(
+		new MouseEvent('click', {
+			bubbles: true,
+			cancelable: true,
+			detail: 1,
+		}),
+	);
 };
 
-/** A preview has no real keyboard: writes into what has focus. */
-export const preview_key = (key: string) => {
-	const el = document.activeElement;
+/** Selects what is in the field being typed into. */
+export const select_field = () => {
+	const el = typed_field();
+	el?.setSelectionRange(0, el.value.length);
+};
 
-	if (
-		!(el instanceof HTMLTextAreaElement) &&
-		!(el instanceof HTMLInputElement)
-	)
+/** A preview has no real keyboard: writes into the field. */
+export const preview_key = (key: string) => {
+	const el = typed_field();
+
+	if (!el) return;
+
+	if (key.length > 1) {
+		const pressed = new KeyboardEvent('keydown', {
+			key,
+			bubbles: true,
+			cancelable: true,
+		});
+
+		// As a browser does when nothing on the page handles it.
+		if (
+			el.dispatchEvent(pressed) &&
+			key === 'Enter' &&
+			el.type !== 'textarea'
+		)
+			el.form?.requestSubmit();
+
 		return;
+	}
+
 	el.setRangeText(
 		key,
 		el.selectionStart ?? el.value.length,

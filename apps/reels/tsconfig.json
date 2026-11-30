@@ -18,6 +18,7 @@
 		"src",
 		"record.ts",
 		"publish.ts",
+		"build-live.ts",
 		"colour.ts",
 		"vite.config.ts"
 	]

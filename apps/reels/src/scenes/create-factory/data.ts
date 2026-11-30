@@ -17,7 +17,7 @@ import type {
 export const request =
 	'A team that builds and maintains our bookings website';
 
-export const run_id = 'run-bookings';
+export const run_id = 'bookings-run';
 export const factory_id = 'bookings';
 export const run_path = `/runs/${run_id}/events`;
 

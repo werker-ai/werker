@@ -1,0 +1,180 @@
+<!-- A scene of `apps/reels`: the app's own pages with made-up data, running in the page. The one nearest the middle of the screen runs, unless the visitor asked for less motion. -->
+<script lang="ts">
+	import {
+		camera_transform,
+		stage,
+		type ReelWindow,
+	} from '#lib/live-reel-camera.ts';
+	import { add_live_reel } from '#lib/live-reel-stage.ts';
+	import { reel_copy, type ReelName } from '#lib/messaging.ts';
+	import { reel_page, reel_still, themes } from '#lib/reels.ts';
+	import PauseIcon from '@lucide/svelte/icons/pause';
+	import PlayIcon from '@lucide/svelte/icons/play';
+	import { Button } from '@werkerai/ui/button';
+	import { mode } from 'mode-watcher';
+	import { prefersReducedMotion } from 'svelte/motion';
+
+	let { name, label }: { name: ReelName; label: string } = $props();
+
+	/** Wait after the end of the scene before it plays again. */
+	const restart_after = 2000;
+
+	/** Give up on a stage that has not started by then. */
+	const start_within = 20000;
+
+	let near = $state(false);
+	let chosen = $state<'play' | 'pause' | null>(null);
+	let failed = $state(false);
+	let ready = $state(false);
+	let round = $state(0);
+	let fit = $state(0.5);
+
+	const theme = $derived(mode.current === 'dark' ? 'dark' : 'light');
+
+	const live = $derived(
+		near &&
+			!failed &&
+			(chosen === 'play' ||
+				(chosen === null && !prefersReducedMotion.current)),
+	);
+
+	/** Keeps the frame's scale, and says when it is the one nearest the middle. */
+	function track(frame: HTMLElement) {
+		const resized = new ResizeObserver(() => {
+			fit = frame.clientWidth / stage.width;
+		});
+
+		resized.observe(frame);
+
+		const removed = add_live_reel({
+			frame,
+			set_near: (value) => (near = value),
+		});
+
+		return () => {
+			resized.disconnect();
+			removed();
+		};
+	}
+
+	/** Follows the stage's camera for as long as the iframe is there. */
+	function play(iframe: HTMLIFrameElement) {
+		const wrap = iframe.parentElement;
+
+		let restart: ReturnType<typeof setTimeout> | undefined;
+		let frame_id = 0;
+		const started = performance.now();
+
+		const done = async () => {
+			restart = setTimeout(() => {
+				ready = false;
+				round++;
+			}, restart_after);
+		};
+
+		const fail = async (message: string) => {
+			console.error('[live-reel]', name, message);
+			failed = true;
+		};
+
+		const tick = () => {
+			frame_id = requestAnimationFrame(tick);
+			// The window is replaced when the stage's page loads, so the
+			// hooks are set on every frame until they are there.
+			const win: ReelWindow | null = iframe.contentWindow;
+
+			if (!win) return;
+
+			if (win.__reel_done !== done) win.__reel_done = done;
+
+			if (win.__reel_failed !== fail) win.__reel_failed = fail;
+
+			if (!win.__reel) {
+				if (performance.now() - started > start_within)
+					void fail('The stage did not start.');
+
+				return;
+			}
+
+			ready = true;
+
+			if (wrap)
+				wrap.style.transform = camera_transform(
+					fit,
+					win.__reel.camera,
+				);
+		};
+
+		tick();
+
+		return () => {
+			cancelAnimationFrame(frame_id);
+			clearTimeout(restart);
+			ready = false;
+		};
+	}
+
+	const toggle = () => {
+		chosen = live ? 'pause' : 'play';
+		failed = false;
+	};
+</script>
+
+<figure
+	{@attach track}
+	aria-label={label}
+	class="group relative m-0 overflow-hidden rounded-xl border bg-card shadow-2xl shadow-foreground/10"
+>
+	<div class="relative aspect-video">
+		{#each themes as still_theme (still_theme)}
+			<img
+				src={reel_still(name, still_theme)}
+				alt=""
+				width="1280"
+				height="720"
+				loading="lazy"
+				class={[
+					'absolute inset-0 size-full',
+					still_theme === 'light'
+						? 'dark:hidden'
+						: 'hidden dark:block',
+				]}
+			/>
+		{/each}
+		{#if live}
+			{#key `${theme}-${round}`}
+				<div
+					class={[
+						'pointer-events-none absolute top-0 left-0 origin-top-left',
+						ready ? 'opacity-100' : 'opacity-0',
+					]}
+					style:width="{stage.width}px"
+					style:height="{stage.height}px"
+					style:transform={camera_transform(fit)}
+					aria-hidden="true"
+				>
+					<iframe
+						{@attach play}
+						title=""
+						src={reel_page(name, theme)}
+						tabindex="-1"
+						inert
+						aria-hidden="true"
+						class="pointer-events-none block border-0"
+						width={stage.width}
+						height={stage.height}
+					></iframe>
+				</div>
+			{/key}
+		{/if}
+	</div>
+	<Button
+		variant="secondary"
+		size="icon-sm"
+		class="absolute right-3 bottom-3 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
+		aria-label={live ? reel_copy.pause : reel_copy.play}
+		onclick={toggle}
+	>
+		{#if live}<PauseIcon />{:else}<PlayIcon />{/if}
+	</Button>
+</figure>

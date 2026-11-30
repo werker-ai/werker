@@ -1,7 +1,7 @@
 # Reels
 
-Videos of the web app for the public site, recorded from the app's
-real pages with made-up data. Never deployed.
+The web app's real pages with made-up data, played by scripts. The
+public site runs them live in an iframe; they can also be recorded.
 
 - `src/scenes/<name>/scene.svelte.ts` exports `scene: Scene`
   (`src/stage/types.ts`): the first page, the data and the script.
@@ -22,8 +22,10 @@ pnpm reels:record <scene> --theme=dark            # out/<scene>-dark.mp4
 pnpm reels:record <scene> --out=out-check         # another folder
 ```
 
-`pnpm reels:publish [<scene>]` compresses `out/` into
-`apps/site/src/lib/reels/`, where the site reads them.
+`pnpm reels:build` builds the stage into
+`apps/site/static/reels/build/` (not in git), which the site needs to
+run them. `pnpm reels:publish [<scene>]` takes a still of each
+recording into `apps/site/src/lib/reels/`.
 
 Recording needs `ffmpeg` and Playwright's Chromium. Preview:
 `http://localhost:5240/?scene=<name>&theme=dark`; the camera only

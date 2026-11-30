@@ -2,3 +2,8 @@
 @import '@werkerai/web/layout.css';
 @source '../../../web/src';
 @source '../../../../packages/ui/src';
+
+/* A recording has no scrollbars; a live reel should not either. */
+* {
+	scrollbar-width: none;
+}

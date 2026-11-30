@@ -80,8 +80,8 @@ export const workspace_policy = {
 	// The public site: static pages and the blog. Only UI, so it can
 	// never reach the database, sign-in or a use case.
 	'@werkerai/site': { workspaces: ['@werkerai/ui'] },
-	// Records videos of the web app's real pages for the site. Never
-	// deployed, and nothing may import it.
+	// Plays the web app's real pages with made-up data, for the site to
+	// run in an iframe. Nothing may import it.
 	'@werkerai/reels': {
 		workspaces: ['@werkerai/web', '@werkerai/domain', '@werkerai/ui'],
 		apps: ['@werkerai/web'],

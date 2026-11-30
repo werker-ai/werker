@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vp dev",
+		"build:live": "node build-live.ts",
 		"record": "node record.ts",
 		"publish:site": "node publish.ts",
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"

@@ -134,7 +134,7 @@ const save = async (director: Director) => {
 			{ name: 'Summarise feedback', instructions: brief.summary },
 		],
 	});
-	await director.wait(2200);
+	await director.wait(1800);
 };
 
 const activity = async (director: Director) => {
@@ -160,6 +160,14 @@ const activity = async (director: Director) => {
 		'Cleaned 212 comments and grouped them into 5 themes.',
 	);
 	await director.wait(900);
+
+	for (const change of ['started', 'done'] as const)
+		send(director, {
+			type: 'step',
+			index: 0,
+			name: 'Summarise feedback',
+			change,
+		});
 	director.emit(
 		events_path,
 		'run-status',
@@ -205,7 +213,12 @@ export const scene: Scene = {
 		await draft_brief(director);
 		await save(director);
 		await activity(director);
-		await director.zoom('table', 1.35, 900);
+		const card = await director.find('text=Result');
+		await director.zoom_to(
+			card.closest('[data-slot=card]') ?? card,
+			1.3,
+			900,
+		);
 		await director.wait(1500);
 	},
 };

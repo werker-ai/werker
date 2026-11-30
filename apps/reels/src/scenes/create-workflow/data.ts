@@ -10,14 +10,14 @@ import type {
 	WorkflowInput,
 } from '@werkerai/domain';
 
-export const run_id = 'run-price-watch';
+export const run_id = 'run-prices';
 export const workflow_id = 'wf-price-watch';
 export const events_path = `/runs/${run_id}/events`;
 
 export const request =
-	'Every Monday, compare our competitors’ prices, chart what changed and write me a report.';
+	'Compare our competitors’ prices, chart what changed and write me a report.';
 
-export const workflow_name = 'Weekly price watch';
+export const workflow_name = 'Price watch';
 
 const queued_at = '2026-11-30T09:00:00Z';
 
