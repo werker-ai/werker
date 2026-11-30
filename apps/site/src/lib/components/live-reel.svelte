@@ -135,6 +135,8 @@
 				loading="lazy"
 				class={[
 					'absolute inset-0 size-full',
+					// Never seen through the reel.
+					ready && 'invisible',
 					still_theme === 'light'
 						? 'dark:hidden'
 						: 'hidden dark:block',

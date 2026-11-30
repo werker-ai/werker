@@ -2,6 +2,7 @@ import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite-plus';
+import { marked_css } from './src/kit/marked-css.ts';
 import { remote_source } from './src/kit/remote-source.ts';
 
 const here = (path: string) =>
@@ -22,6 +23,13 @@ const fake_remotes = (): Plugin => ({
 
 		return remote_source(file, here('./src/kit/remote.ts'));
 	},
+});
+
+/** After Tailwind has written the CSS, before Vite bundles it. */
+const mark_states = (): Plugin => ({
+	name: 'reels-mark-states',
+	transform: (code, id) =>
+		/\.css(\?|$)/.test(id) ? marked_css(code) : undefined,
 });
 
 /** `$app/navigation`, under the names SvelteKit exports. */
@@ -77,6 +85,7 @@ export default defineConfig({
 		fake_remotes(),
 		fake_navigation(),
 		tailwindcss(),
+		mark_states(),
 		svelte({
 			configFile: false,
 			preprocess: vitePreprocess(),

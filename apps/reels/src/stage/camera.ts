@@ -17,55 +17,26 @@ export const whole_frame: Camera = {
 	zoom: 1,
 };
 
-/** Space left around an element the camera frames. */
+/** Space a point needs around it to count as shown. */
 const margin = 24;
 
 const clamp = (value: number, least: number, most: number) =>
 	Math.max(least, Math.min(most, value));
 
-/** The part of a box that is in the frame. */
-const in_frame = ({ x, y, width, height }: Box): Box => {
-	const left = clamp(x, 0, frame.width);
-	const top = clamp(y, 0, frame.height);
-
-	return {
-		x: left,
-		y: top,
-		width: clamp(x + width, 0, frame.width) - left,
-		height: clamp(y + height, 0, frame.height) - top,
-	};
-};
-
-/**
- * The camera on a box: as close as asked, but never so close that part
- * of the box is cut off.
- */
-export function camera_on(box: Box, closest: number): Camera {
-	const seen = in_frame(box);
-
-	if (seen.width <= 0 || seen.height <= 0) return whole_frame;
-
-	const zoom = Math.max(
-		1,
-		Math.min(
-			closest,
-			frame.width / (seen.width + margin * 2),
-			frame.height / (seen.height + margin * 2),
-		),
-	);
-
+/** The camera on the middle of a box, as close as asked. */
+export function camera_on(box: Box, zoom: number): Camera {
 	// As the picture is cut: it never shows past the frame's edges.
 	const half_width = frame.width / zoom / 2;
 	const half_height = frame.height / zoom / 2;
 
 	return {
 		x: clamp(
-			seen.x + seen.width / 2,
+			box.x + box.width / 2,
 			half_width,
 			frame.width - half_width,
 		),
 		y: clamp(
-			seen.y + seen.height / 2,
+			box.y + box.height / 2,
 			half_height,
 			frame.height - half_height,
 		),

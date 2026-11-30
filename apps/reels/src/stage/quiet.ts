@@ -1,3 +1,5 @@
+import { mark_focus } from './marks.ts';
+
 /** Scrolls one box so that `el` is in it. */
 const scroll_box = (box: Element, el: Element, block: string) => {
 	const is_page = box === document.scrollingElement;
@@ -30,7 +32,10 @@ export function keep_to_itself() {
 	if (window === window.parent) return;
 
 	Object.assign(HTMLElement.prototype, {
-		focus(this: HTMLElement) {
+		focus(this: HTMLElement, options?: FocusOptions) {
+			mark_focus(this);
+
+			if (!options?.preventScroll) this.scrollIntoView();
 			this.dispatchEvent(new FocusEvent('focus'));
 			this.dispatchEvent(
 				new FocusEvent('focusin', { bubbles: true }),

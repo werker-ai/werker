@@ -15,6 +15,7 @@ import {
 	select_field,
 	shown_element,
 } from './dom.ts';
+import { mark_hover } from './marks.ts';
 
 /** A selector, `text=Label`, or either behind `tab:`. */
 export type Target = string;
@@ -29,8 +30,8 @@ export class Director {
 	card = $state<string | null>(null);
 	/** What the recorder crops to. Preview ignores it. */
 	camera: Camera = whole_frame;
-	/** What the camera is on: read each frame, as it may move. */
-	#looking: { el: Element; zoom: number } | null = null;
+	/** What the camera is on, and where that was when it turned to it. */
+	#looking: { el: Element; to: Camera } | null = null;
 	/** The camera move under way, from where and since when. */
 	#move = { from: whole_frame, start: 0, ms: 0 };
 	/** A browser tab covering the frame, or null. */
@@ -215,14 +216,14 @@ export class Director {
 		await this.wait(80);
 	}
 
-	/** Zooms on an element, and stays on it while it moves. */
+	/** Zooms on an element. */
 	async zoom(target: Target, zoom = 1.6, ms = 700) {
 		await this.zoom_to(await this.find(target), zoom, ms);
 	}
 
 	/** Zooms on an element the script already has. */
 	async zoom_to(el: Element, zoom = 1.6, ms = 700) {
-		this.#look({ el, zoom }, ms);
+		this.#look({ el, to: camera_on(page_box(el), zoom) }, ms);
 		await this.wait(ms);
 	}
 
@@ -232,7 +233,7 @@ export class Director {
 		await this.wait(ms);
 	}
 
-	#look(looking: { el: Element; zoom: number } | null, ms: number) {
+	#look(looking: { el: Element; to: Camera } | null, ms: number) {
 		this.#looking = looking;
 		this.#move = { from: this.camera, start: performance.now(), ms };
 	}
@@ -249,18 +250,16 @@ export class Director {
 		if (this.#looking && !this.#looking.el.isConnected)
 			this.#look(null, 380);
 
-		const to = this.#looking
-			? camera_on(page_box(this.#looking.el), this.#looking.zoom)
-			: whole_frame;
-
+		const to = this.#looking?.to ?? whole_frame;
 		const { from, start, ms } = this.#move;
-		const at = ms > 0 ? (performance.now() - start) / ms : 1;
 
-		// After the move, drift after the element instead of jumping.
-		this.camera =
-			at < 1
-				? between(from, to, ease(Math.max(0, at)))
-				: between(this.camera, to, 0.15);
+		const at =
+			ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
+
+		this.camera = between(from, to, ease(Math.max(0, at)));
+
+		// A recorder moves the real mouse; here nothing is under one.
+		if (!recorder()) mark_hover(this.cursor.x, this.cursor.y);
 
 		requestAnimationFrame(this.#follow);
 	};
