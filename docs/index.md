@@ -11,6 +11,7 @@ what is built.
 
 - [Getting started and commands](../README.md)
 - [Self-hosting](self-hosting.md)
+- [Examples](examples.md)
 - [Status and open work](https://github.com/werker-ai/werker/issues/59)
 - [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)
