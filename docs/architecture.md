@@ -10,6 +10,7 @@ title: Werker architecture
 apps/web/              SvelteKit UI and Node server; calls core, and
                        uses rules for pure logic the browser shares
 apps/site/             Public site and blog; static files, UI only
+apps/reels/            Records videos of the web app; never deployed
 apps/worker/           Starts the run engine; enqueue script
 packages/ui/           Theme, logo and UI primitives; no dependencies
 packages/domain/       Shared types; no dependencies
@@ -44,6 +45,7 @@ Source entrypoints are under each package's `src/index.ts`.
 | ui          | nothing                              |
 | web         | core, domain, rules, ui              |
 | site        | ui                                   |
+| reels       | web, domain, ui                      |
 | worker      | runtime, core, domain                |
 
 Each workspace may depend only on the workspaces its policy lists in
@@ -80,6 +82,9 @@ One line each; the README has the detail.
 - **`apps/site`:** the public landing page, pages and blog,
   prerendered to static files ([public site](site-plan.md)). The app's
   `/` redirects to the dashboard or to sign-in.
+- **`apps/reels`:** records videos of `apps/web`'s pages with made-up
+  data, for the public site ([reels](../apps/reels/README.md)). Not
+  built or deployed.
 - **`apps/worker`:** `src/main.ts` starts the run engine;
   `src/enqueue.ts` queues a run or workflow.
 

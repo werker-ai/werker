@@ -16,8 +16,8 @@ const package_name = (name: string | RegExp) =>
 		? `${name.source.replace(/^\^/, '').replace(/\\\//g, '/')}*`
 		: name;
 
-/** Repository tooling has a policy but is not part of the app. */
-const tooling = 'werker';
+/** Tooling has a policy but is not part of the product. */
+const tooling = new Set(['werker', '@werkerai/reels']);
 
 /**
  * The package boundaries as data for the web app's map of the code.
@@ -32,7 +32,7 @@ export function app_map(): Record<string, AppMapWorkspace> {
 
 	return Object.fromEntries(
 		Object.entries(policies)
-			.filter(([name]) => name !== tooling)
+			.filter(([name]) => !tooling.has(name))
 			.map(([name, policy]) => [
 				name,
 				{

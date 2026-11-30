@@ -26,8 +26,8 @@ import {
 } from './registry.ts';
 import {
 	effect_lines,
-	no_effect_message,
 	in_runes_scope,
+	no_effect_message,
 } from './runes.ts';
 import {
 	oversized,
@@ -183,6 +183,18 @@ function within(directory: string, file: string) {
 
 	return (
 		path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path)
+	);
+}
+
+/** Whether `target` is an app the importing workspace may not import. */
+function private_app(
+	root: string,
+	target: Workspace,
+	policy?: WorkspacePolicy,
+) {
+	return (
+		within(resolve(root, 'apps'), target.path) &&
+		!policy?.apps?.includes(target.manifest.name)
 	);
 }
 
@@ -399,7 +411,7 @@ export function inspect_boundaries(
 					continue;
 				}
 
-				if (within(resolve(root, 'apps'), target.path)) {
+				if (private_app(root, target, policy)) {
 					report(
 						line,
 						'Application workspaces are not package APIs.',

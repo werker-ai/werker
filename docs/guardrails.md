@@ -25,7 +25,9 @@ The policy is `tools/checks/policy.ts`.
 - Workspace imports must be declared by the importing workspace.
 - Imports must match the target package's public exports.
 - Relative imports cannot reach outside their workspace.
-- Application workspaces cannot be imported as package APIs.
+- Application workspaces cannot be imported as package APIs, except
+  where a policy's `apps` names one (`apps/reels` imports `apps/web`'s
+  exports).
 - Unknown `@werkerai/*` workspace imports are rejected.
 - Names: application-owned variables, functions, parameters and type
   or class members use snake_case (no `UPPER_CASE` constants); types,
@@ -38,10 +40,10 @@ The policy is `tools/checks/policy.ts`.
   upstream names: the shadcn-svelte primitives in
   `packages/ui/src/components/ui/`, `packages/ui/src/hooks/` and
   `packages/ui/src/highlighter.ts`.
-- `$effect` is not used in `apps/web/src/`, `apps/site/src/` or
-  `packages/ui/src/`: derive state with `$derived`, update it in event
-  handlers, and set up DOM or library work with `{@attach}` or
-  `onMount` (`tools/checks/runes.ts`).
+- `$effect` is not used in `apps/web/src/`, `apps/site/src/`,
+  `apps/reels/src/` or `packages/ui/src/`: derive state with
+  `$derived`, update it in event handlers, and set up DOM or library
+  work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).
 - Nested ternaries: outside `vendored_paths`, a ternary cannot sit
   directly in another ternary's condition or branch, in scripts or
   Svelte template expressions. Use if/return, `$derived.by`, `{#if}`

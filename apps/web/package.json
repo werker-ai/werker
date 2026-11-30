@@ -6,6 +6,13 @@
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
+	"exports": {
+		"./reels": {
+			"types": "./src/reels-types.d.ts",
+			"default": "./src/reels.ts"
+		},
+		"./layout.css": "./src/routes/layout.css"
+	},
 	"scripts": {
 		"dev": "vp dev",
 		"build": "vp build",

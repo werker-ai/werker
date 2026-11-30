@@ -5,6 +5,7 @@ import { line_of, script_regions } from './source.ts';
 const runes_scopes: readonly string[] = [
 	'apps/web/src/',
 	'apps/site/src/',
+	'apps/reels/src/',
 	'packages/ui/src/',
 ];
 

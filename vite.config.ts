@@ -109,7 +109,11 @@ export default defineConfig({
 	test: {
 		environment: 'node',
 		expect: { requireAssertions: true },
-		include: ['packages/**/*.test.ts', 'apps/worker/**/*.test.ts'],
+		include: [
+			'packages/**/*.test.ts',
+			'apps/worker/**/*.test.ts',
+			'apps/reels/**/*.test.ts',
+		],
 		// packages/ui has browser tests, run from its own config.
 		exclude: ['**/node_modules/**', 'packages/ui/**'],
 	},

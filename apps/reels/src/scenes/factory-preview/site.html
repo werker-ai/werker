@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Cancel your stay</title>
+		<style>
+			:root {
+				--bg: #f4efe6;
+				--card: #fffdf8;
+				--ink: #2b2a26;
+				--muted: #7a7466;
+				--line: #e0d8c8;
+				--accent: #1f6f5c;
+				--accent-ink: #fff;
+				--ok: #1f6f5c;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--bg: #17201d;
+					--card: #1f2b27;
+					--ink: #eef2ee;
+					--muted: #9bada5;
+					--line: #324540;
+					--accent: #5fc4a6;
+					--accent-ink: #0f1a16;
+					--ok: #7fdcc0;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				min-height: 100vh;
+				background: var(--bg);
+				color: var(--ink);
+				font-family: Georgia, 'Times New Roman', serif;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+			}
+			header {
+				width: 100%;
+				padding: 22px 48px;
+				display: flex;
+				justify-content: space-between;
+				font-size: 22px;
+				letter-spacing: 0.04em;
+				border-bottom: 1px solid var(--line);
+			}
+			header span:last-child {
+				font-family: system-ui, sans-serif;
+				font-size: 14px;
+				color: var(--muted);
+				letter-spacing: 0;
+				align-self: center;
+			}
+			main {
+				margin-top: 70px;
+				width: 560px;
+				padding: 44px;
+				background: var(--card);
+				border: 1px solid var(--line);
+				border-radius: 14px;
+				box-shadow: 0 12px 40px rgb(0 0 0 / 0.08);
+			}
+			h1 {
+				margin: 0 0 8px;
+				font-size: 40px;
+				font-weight: 500;
+			}
+			p.lead {
+				margin: 0 0 28px;
+				color: var(--muted);
+				font-family: system-ui, sans-serif;
+				font-size: 16px;
+			}
+			label {
+				display: block;
+				font-family: system-ui, sans-serif;
+				font-size: 14px;
+				margin-bottom: 8px;
+			}
+			input {
+				width: 100%;
+				padding: 14px 16px;
+				font-size: 20px;
+				font-family: ui-monospace, monospace;
+				background: var(--bg);
+				color: var(--ink);
+				border: 1px solid var(--line);
+				border-radius: 8px;
+			}
+			input:focus {
+				outline: 2px solid var(--accent);
+				outline-offset: 1px;
+			}
+			button {
+				margin-top: 20px;
+				width: 100%;
+				padding: 15px;
+				font-size: 18px;
+				font-family: system-ui, sans-serif;
+				font-weight: 600;
+				background: var(--accent);
+				color: var(--accent-ink);
+				border: 0;
+				border-radius: 8px;
+				cursor: pointer;
+			}
+			.done {
+				display: none;
+				text-align: center;
+			}
+			.done .tick {
+				width: 64px;
+				height: 64px;
+				margin: 0 auto 18px;
+				border-radius: 50%;
+				background: var(--ok);
+				color: var(--accent-ink);
+				display: grid;
+				place-items: center;
+				font-size: 34px;
+				font-family: system-ui, sans-serif;
+			}
+			.done h2 {
+				margin: 0 0 8px;
+				font-size: 34px;
+				font-weight: 500;
+			}
+			.done p {
+				margin: 0;
+				color: var(--muted);
+				font-family: system-ui, sans-serif;
+			}
+			main.cancelled form {
+				display: none;
+			}
+			main.cancelled .done {
+				display: block;
+			}
+			main.cancelled h1,
+			main.cancelled .lead {
+				display: none;
+			}
+		</style>
+	</head>
+	<body>
+		<header><span>Harbour Hotel</span><span>Bookings</span></header>
+		<main id="main">
+			<h1>Cancel your stay</h1>
+			<p class="lead">
+				Enter the booking code from your confirmation email.
+			</p>
+			<form id="form">
+				<label for="code">Booking code</label>
+				<input id="code" autocomplete="off" placeholder="BK-0000" />
+				<button type="submit">Cancel booking</button>
+			</form>
+			<div class="done">
+				<div class="tick">&#10003;</div>
+				<h2>Your booking is cancelled</h2>
+				<p id="note">A confirmation email is on its way.</p>
+			</div>
+		</main>
+		<script>
+			document
+				.getElementById('form')
+				.addEventListener('submit', (e) => {
+					e.preventDefault();
+					const code = document.getElementById('code').value.trim();
+					if (!code) return;
+					document.getElementById('note').textContent =
+						code +
+						' is released. A confirmation email is on its way.';
+					document.getElementById('main').classList.add('cancelled');
+				});
+		</script>
+	</body>
+</html>

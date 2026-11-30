@@ -11,6 +11,8 @@ export type WorkspacePolicy = {
 	readonly workspaces: readonly string[];
 	/** No Node built-ins outside tests: the code must run anywhere. */
 	readonly runtime_agnostic?: boolean;
+	/** Apps whose public exports it may import. No other app is an API. */
+	readonly apps?: readonly string[];
 };
 
 export const workspace_policy = {
@@ -78,6 +80,12 @@ export const workspace_policy = {
 	// The public site: static pages and the blog. Only UI, so it can
 	// never reach the database, sign-in or a use case.
 	'@werkerai/site': { workspaces: ['@werkerai/ui'] },
+	// Records videos of the web app's real pages for the site. Never
+	// deployed, and nothing may import it.
+	'@werkerai/reels': {
+		workspaces: ['@werkerai/web', '@werkerai/domain', '@werkerai/ui'],
+		apps: ['@werkerai/web'],
+	},
 } satisfies Record<string, WorkspacePolicy>;
 
 /**

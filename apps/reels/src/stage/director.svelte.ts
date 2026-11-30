@@ -1,0 +1,230 @@
+import { emit } from '../kit/events.ts';
+import { goto } from '../kit/navigation.ts';
+import {
+	page_box,
+	preview_down,
+	preview_key,
+	preview_up,
+	shown_element,
+} from './dom.ts';
+
+/** The viewport every scene is laid out in, in CSS pixels. */
+export const frame = { width: 1280, height: 720 };
+
+/** A selector, `text=Label`, or either behind `tab:`. */
+export type Target = string;
+
+const recorder = () => window.__reel_input;
+
+const ease = (t: number) =>
+	t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+
+export class Director {
+	cursor = $state({ x: 640, y: 780, pressed: false });
+	card = $state<string | null>(null);
+	/** What the recorder crops to. Preview ignores it. */
+	camera = { x: 640, y: 360, zoom: 1 };
+	/** A browser tab covering the frame, or null. */
+	tab = $state<{
+		title: string;
+		address: string;
+		src: string;
+	} | null>(null);
+
+	constructor() {
+		// A link that opens a new tab opens none here: the script shows
+		// the tab itself with `open_tab`.
+		window.open = () => null;
+		document.addEventListener(
+			'click',
+			(event) => {
+				if (
+					event.target instanceof Element &&
+					event.target.closest('a[target="_blank"]')
+				)
+					event.preventDefault();
+			},
+			true,
+		);
+	}
+
+	/** Covers the frame with a plain browser tab showing `src`. */
+	async open_tab(title: string, address: string, src: string) {
+		this.tab = { title, address, src };
+
+		for (let tries = 0; tries < 100; tries++) {
+			const frame_el = this.tab_frame();
+
+			const ready =
+				frame_el?.contentDocument?.readyState === 'complete' &&
+				frame_el.contentDocument.body;
+
+			if (ready) break;
+			await this.wait(50);
+		}
+
+		await this.wait(500);
+	}
+
+	/** Takes the tab away again. */
+	async close_tab() {
+		this.tab = null;
+		await this.wait(300);
+	}
+
+	tab_frame = () =>
+		document.querySelector<HTMLIFrameElement>(
+			'iframe[data-reel-tab]',
+		);
+
+	wait = (ms: number) =>
+		new Promise<void>((done) => setTimeout(done, ms));
+
+	/** Sends a server event to a page's EventSource. */
+	emit = emit;
+
+	go = (path: string) => goto(path);
+
+	/** Calls `step` with 0..1, eased, once per frame. */
+	async tween(
+		ms: number,
+		step: (at: number) => void | Promise<void>,
+	) {
+		const start = performance.now();
+
+		for (;;) {
+			const at =
+				ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
+
+			await step(ease(at));
+
+			if (at === 1) return;
+			await new Promise((done) => requestAnimationFrame(done));
+		}
+	}
+
+	/**
+	 * Waits for an element. A selector, or `text=Label` for the smallest
+	 * visible element whose text is the label. Fails after 5 seconds, so
+	 * a changed UI fails the recording. A `tab:` prefix looks inside the
+	 * open tab: `tab:input`, `tab:text=Cancel booking`.
+	 */
+	async find(target: Target): Promise<Element> {
+		const inside = target.startsWith('tab:');
+		const query = inside ? target.slice(4) : target;
+
+		for (let tries = 0; tries < 50; tries++) {
+			const root = inside
+				? this.tab_frame()?.contentDocument
+				: document;
+
+			const found = root && shown_element(query, root);
+
+			if (found) return found;
+			await this.wait(100);
+		}
+
+		throw new Error(`[reel] not found: ${target}`);
+	}
+
+	/** Moves the cursor to the middle of an element. */
+	async move(target: Target, ms = 550) {
+		const el = await this.find(target);
+		el.scrollIntoView({ block: 'nearest' });
+		const from = { ...this.cursor };
+		await this.tween(ms, async (at) => {
+			// Read each frame: the element may still be moving into place.
+			const box = page_box(el);
+
+			const to = {
+				x: box.x + box.width / 2,
+				y: box.y + box.height / 2,
+			};
+
+			this.cursor.x = from.x + (to.x - from.x) * at;
+			this.cursor.y = from.y + (to.y - from.y) * at;
+			await recorder()?.({
+				type: 'move',
+				x: this.cursor.x,
+				y: this.cursor.y,
+			});
+		});
+
+		return el;
+	}
+
+	/** Moves to an element and clicks it. */
+	async click(target: Target, ms = 550) {
+		const el = await this.move(target, ms);
+		await this.wait(120);
+		this.cursor.pressed = true;
+		const real = recorder();
+
+		if (real) await real({ type: 'down' });
+		else preview_down(el);
+		await this.wait(90);
+		this.cursor.pressed = false;
+
+		if (real) await real({ type: 'up' });
+		else preview_up(el);
+
+		await this.wait(160);
+	}
+
+	/** Types into whatever has focus. Click the field first. */
+	async type(text: string, per_char = 28) {
+		for (const key of text) {
+			const real = recorder();
+
+			if (real) await real({ type: 'key', key });
+			else preview_key(key);
+			await this.wait(per_char);
+		}
+	}
+
+	/** Presses one key, for example `Enter`. */
+	async key(key: string) {
+		await recorder()?.({ type: 'key', key });
+		await this.wait(80);
+	}
+
+	/** Zooms the recording on an element. */
+	async zoom(target: Target, zoom = 1.6, ms = 700) {
+		await this.zoom_to(await this.find(target), zoom, ms);
+	}
+
+	/** Zooms on an element the script already has. */
+	async zoom_to(el: Element, zoom = 1.6, ms = 700) {
+		const box = page_box(el);
+		await this.look(
+			box.x + box.width / 2,
+			box.y + box.height / 2,
+			zoom,
+			ms,
+		);
+	}
+
+	/** Back to the whole frame. */
+	wide = (ms = 700) =>
+		this.look(frame.width / 2, frame.height / 2, 1, ms);
+
+	async look(x: number, y: number, zoom: number, ms: number) {
+		const from = { ...this.camera };
+		await this.tween(ms, (at) => {
+			this.camera = {
+				x: from.x + (x - from.x) * at,
+				y: from.y + (y - from.y) * at,
+				zoom: from.zoom + (zoom - from.zoom) * at,
+			};
+		});
+	}
+
+	/** A full-frame title, for one to four words. */
+	async title(text: string, ms = 1100) {
+		this.camera = { x: 640, y: 360, zoom: 1 };
+		this.card = text;
+		await this.wait(ms);
+		this.card = null;
+		await this.wait(250);
+	}
+}

@@ -168,6 +168,37 @@ await test('packages cannot import application workspaces', (context) => {
 	);
 });
 
+await test('an app may be imported only where the policy names it', (context) => {
+	const root = fixture(
+		context,
+		{
+			'apps/reels/src/index.ts': "import {} from '@werkerai/web';",
+			'apps/worker/src/index.ts': "import {} from '@werkerai/web';",
+		},
+		{},
+	);
+
+	for (const name of ['reels', 'worker'])
+		writeFileSync(
+			join(root, `apps/${name}/package.json`),
+			JSON.stringify({
+				name: `@werkerai/${name}`,
+				dependencies: { '@werkerai/web': 'workspace:*' },
+			}),
+		);
+
+	const private_imports = inspect_boundaries(root).issues.filter(
+		(issue) =>
+			issue.message ===
+			'Application workspaces are not package APIs.',
+	);
+
+	assert.deepEqual(
+		private_imports.map((issue) => issue.file),
+		['apps/worker/src/index.ts'],
+	);
+});
+
 await test('rejects unknown workspace names', (context) => {
 	const root = fixture(context, {
 		'packages/core/src/index.ts':

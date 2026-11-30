@@ -1,0 +1,4 @@
+/* Tailwind looks for class names under the Vite root, which is apps/reels. */
+@import '@werkerai/web/layout.css';
+@source '../../../web/src';
+@source '../../../../packages/ui/src';
