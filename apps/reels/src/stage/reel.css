@@ -7,3 +7,21 @@
 * {
 	scrollbar-width: none;
 }
+
+/* The cursor is over the page, and no part of its transitions. */
+[data-reel] {
+	view-transition-name: reel;
+}
+
+::view-transition-group(reel) {
+	z-index: 9;
+	animation: none;
+}
+
+::view-transition-old(reel) {
+	display: none;
+}
+
+::view-transition-new(reel) {
+	animation: none;
+}

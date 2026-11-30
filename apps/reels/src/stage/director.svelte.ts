@@ -1,6 +1,13 @@
 import { emit } from '../kit/events.ts';
 import { goto } from '../kit/navigation.ts';
 import {
+	between,
+	camera_on,
+	shows,
+	whole_frame,
+	type Camera,
+} from './camera.ts';
+import {
 	page_box,
 	preview_down,
 	preview_key,
@@ -8,9 +15,6 @@ import {
 	select_field,
 	shown_element,
 } from './dom.ts';
-
-/** The viewport every scene is laid out in, in CSS pixels. */
-export const frame = { width: 1280, height: 720 };
 
 /** A selector, `text=Label`, or either behind `tab:`. */
 export type Target = string;
@@ -24,7 +28,11 @@ export class Director {
 	cursor = $state({ x: 640, y: 780, pressed: false });
 	card = $state<string | null>(null);
 	/** What the recorder crops to. Preview ignores it. */
-	camera = { x: 640, y: 360, zoom: 1 };
+	camera: Camera = whole_frame;
+	/** What the camera is on: read each frame, as it may move. */
+	#looking: { el: Element; zoom: number } | null = null;
+	/** The camera move under way, from where and since when. */
+	#move = { from: whole_frame, start: 0, ms: 0 };
 	/** A browser tab covering the frame, or null. */
 	tab = $state<{
 		title: string;
@@ -33,6 +41,7 @@ export class Director {
 	} | null>(null);
 
 	constructor() {
+		this.#follow();
 		// A link that opens a new tab opens none here: the script shows
 		// the tab itself with `open_tab`.
 		window.open = () => null;
@@ -133,6 +142,17 @@ export class Director {
 		const el = await this.find(target);
 		el.scrollIntoView({ block: 'nearest' });
 		const from = { ...this.cursor };
+		const aim = page_box(el);
+
+		// Never click where the camera does not look.
+		if (
+			!shows(this.camera, {
+				x: aim.x + aim.width / 2,
+				y: aim.y + aim.height / 2,
+			})
+		)
+			this.#look(null, ms);
+
 		await this.tween(ms, async (at) => {
 			// Read each frame: the element may still be moving into place.
 			const box = page_box(el);
@@ -195,40 +215,59 @@ export class Director {
 		await this.wait(80);
 	}
 
-	/** Zooms the recording on an element. */
+	/** Zooms on an element, and stays on it while it moves. */
 	async zoom(target: Target, zoom = 1.6, ms = 700) {
 		await this.zoom_to(await this.find(target), zoom, ms);
 	}
 
 	/** Zooms on an element the script already has. */
 	async zoom_to(el: Element, zoom = 1.6, ms = 700) {
-		const box = page_box(el);
-		await this.look(
-			box.x + box.width / 2,
-			box.y + box.height / 2,
-			zoom,
-			ms,
-		);
+		this.#look({ el, zoom }, ms);
+		await this.wait(ms);
 	}
 
 	/** Back to the whole frame. */
-	wide = (ms = 700) =>
-		this.look(frame.width / 2, frame.height / 2, 1, ms);
-
-	async look(x: number, y: number, zoom: number, ms: number) {
-		const from = { ...this.camera };
-		await this.tween(ms, (at) => {
-			this.camera = {
-				x: from.x + (x - from.x) * at,
-				y: from.y + (y - from.y) * at,
-				zoom: from.zoom + (zoom - from.zoom) * at,
-			};
-		});
+	async wide(ms = 700) {
+		this.#look(null, ms);
+		await this.wait(ms);
 	}
+
+	#look(looking: { el: Element; zoom: number } | null, ms: number) {
+		this.#looking = looking;
+		this.#move = { from: this.camera, start: performance.now(), ms };
+	}
+
+	/** Cuts to the whole frame: what it was on is gone. */
+	#cut() {
+		this.#look(null, 0);
+		this.camera = whole_frame;
+	}
+
+	#follow = () => {
+		// The page changed under the camera, or the element closed: pull
+		// back while the page's own transition plays.
+		if (this.#looking && !this.#looking.el.isConnected)
+			this.#look(null, 380);
+
+		const to = this.#looking
+			? camera_on(page_box(this.#looking.el), this.#looking.zoom)
+			: whole_frame;
+
+		const { from, start, ms } = this.#move;
+		const at = ms > 0 ? (performance.now() - start) / ms : 1;
+
+		// After the move, drift after the element instead of jumping.
+		this.camera =
+			at < 1
+				? between(from, to, ease(Math.max(0, at)))
+				: between(this.camera, to, 0.15);
+
+		requestAnimationFrame(this.#follow);
+	};
 
 	/** A full-frame title, for one to four words. */
 	async title(text: string, ms = 1100) {
-		this.camera = { x: 640, y: 360, zoom: 1 };
+		this.#cut();
 		this.card = text;
 		await this.wait(ms);
 		this.card = null;

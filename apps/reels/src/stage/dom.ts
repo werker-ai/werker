@@ -7,6 +7,10 @@ export const visible = (el: Element) => {
 /** An element's box in the page's own coordinates, also inside a tab. */
 export const page_box = (el: Element) => {
 	const box = el.getBoundingClientRect();
+
+	// Not for the stage's own elements: the site runs the stage in an
+	// iframe too, and where that is on the site is not its concern.
+	if (el.ownerDocument === document) return box;
 	const outer = el.ownerDocument.defaultView?.frameElement;
 
 	if (!outer) return box;

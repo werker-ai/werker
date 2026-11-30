@@ -3,7 +3,7 @@ import { pages, type Shown } from '@werkerai/web/reels';
 import { mount } from 'svelte';
 import { install_events } from '../kit/events.ts';
 import { set_handlers } from '../kit/handlers.ts';
-import { set_go } from '../kit/navigation.ts';
+import { goto, set_find, type Arrival } from '../kit/navigation.ts';
 import { page } from '../kit/state.svelte.ts';
 import { base_data, base_handlers } from './defaults.ts';
 import { Director } from './director.svelte.ts';
@@ -57,23 +57,35 @@ async function start() {
 		current: undefined,
 	});
 
-	const go = async (path: string) => {
+	const find = async (path: string): Promise<Arrival> => {
 		const url = new URL(path, location.origin);
 		const route = routes.find((r) => r.pattern.test(url.pathname));
 
 		if (!route) throw new Error(`[reel] no page ${path}`);
 		const match = route.pattern.exec(url.pathname);
 		const component = (await route.load()).default;
-		page.url = url;
-		page.params = Object.fromEntries(
-			route.names.map((key, i) => [key, match?.[i + 1] ?? '']),
-		);
-		page.route = { id: `/(app)${route.id}` };
-		page.data = { ...base_data, ...scene.data?.(url.pathname) };
-		shown.current = component;
+
+		const place = {
+			url,
+			params: Object.fromEntries(
+				route.names.map((key, i) => [key, match?.[i + 1] ?? '']),
+			),
+			route: { id: `/(app)${route.id}` },
+		};
+
+		return {
+			place,
+			show: () => {
+				page.url = place.url;
+				page.params = place.params;
+				page.route = place.route;
+				page.data = { ...base_data, ...scene.data?.(url.pathname) };
+				shown.current = component;
+			},
+		};
 	};
 
-	set_go(go);
+	set_find(find);
 
 	// Links change page in the stage instead of loading it.
 	document.addEventListener('click', (event) => {
@@ -83,10 +95,10 @@ async function start() {
 
 		if (!link || event.defaultPrevented) return;
 		event.preventDefault();
-		void go(link.getAttribute('href') ?? '/');
+		void goto(link.getAttribute('href') ?? '/');
 	});
 
-	await go(scene.start);
+	(await find(scene.start)).show();
 	const target = document.getElementById('app');
 
 	if (!target) throw new Error('[reel] no #app');
