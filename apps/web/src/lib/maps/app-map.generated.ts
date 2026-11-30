@@ -71,7 +71,7 @@ export const app_map = {
 		runtime_agnostic: false,
 	},
 	'@werkerai/site': {
-		depends_on: ['@werkerai/ui'],
+		depends_on: ['@werkerai/ui', '@werkerai/rules'],
 		owns: [],
 		runtime_agnostic: false,
 	},

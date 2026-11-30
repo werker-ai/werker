@@ -10,18 +10,20 @@
 		"dev": "vp dev",
 		"build": "pnpm --filter @werkerai/reels build:live && vp build",
 		"preview": "vp preview",
+		"start": "node --env-file-if-exists=../../.env build",
 		"prepare": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"test:unit": "vp test run --project=client --project=server"
 	},
 	"dependencies": {
+		"@werkerai/rules": "workspace:*",
 		"@werkerai/ui": "workspace:*"
 	},
 	"devDependencies": {
 		"@fontsource-variable/space-grotesk": "catalog:",
 		"@lucide/svelte": "catalog:",
 		"@resvg/resvg-wasm": "catalog:",
-		"@sveltejs/adapter-static": "catalog:",
+		"@sveltejs/adapter-node": "catalog:",
 		"@sveltejs/kit": "catalog:",
 		"@sveltejs/vite-devtools-svelte": "catalog:",
 		"@sveltejs/vite-plugin-svelte": "catalog:",

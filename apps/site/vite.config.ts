@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-static';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
@@ -6,8 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
+import { site } from './src/lib/site.ts';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	// A fixed port so the site can run beside the web app (5230).
 	server: {
 		port: 5232,
@@ -28,10 +29,18 @@ export default defineConfig({
 		// build time; the colours come from the theme in packages/ui.
 		mdsvex({ extensions: ['.md'] }),
 		sveltekit({
-			// Every page is prerendered: the build is plain files, with no
-			// server, database or sign-in.
+			// Every page is prerendered; the server only runs the waiting
+			// list's remote functions. No database or sign-in.
 			adapter: adapter(),
 			preprocess: vitePreprocess(),
+			experimental: { remoteFunctions: true },
+			env: { dir: '../..' },
+			// Where forms may be sent from: the site itself.
+			paths: {
+				origin:
+					process.env.ORIGIN ||
+					(command === 'build' ? site.url : undefined),
+			},
 		}),
 	],
 	test: {
@@ -60,4 +69,4 @@ export default defineConfig({
 			},
 		],
 	},
-});
+}));

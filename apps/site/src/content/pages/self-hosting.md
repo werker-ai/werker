@@ -185,8 +185,7 @@ execution in Docker, a working gVisor runtime.
   install to work around it.
 - Restore: backup is a manual archive, restore has not been rehearsed,
   and nothing runs on a schedule.
-- Account recovery: there is no email or password recovery. Werker
-  sends no email.
+- Account recovery: there is no email or password recovery.
 - A complete AI run on a fresh install has not been run.
 - The web app and worker stop when Postgres restarts, instead of
   reconnecting.

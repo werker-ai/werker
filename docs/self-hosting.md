@@ -179,11 +179,11 @@ because it finds the development `compose.yaml`.
 
 | Setting           | App                                 | Public site (optional)               |
 | ----------------- | ----------------------------------- | ------------------------------------ |
-| Output type       | Web application                     | Static site                          |
-| Port              | 3000                                | 80                                   |
-| Publish directory | none                                | `/apps/site/build`                   |
+| Output type       | Web application                     | Web application                      |
+| Port              | 3000                                | 3000                                 |
+| Publish directory | none                                | none                                 |
 | Build command     | `pnpm --filter @werkerai/web build` | `pnpm --filter @werkerai/site build` |
-| Start command     | `pnpm start`                        | none                                 |
+| Start command     | `pnpm start`                        | `pnpm --filter @werkerai/site start` |
 | Persistent volume | `/app/data`                         | none                                 |
 
 1. Add a PostgreSQL 17 database and **start it** before the first

@@ -13,8 +13,10 @@ app, `apps/site`. It is deployed at `werker.cloud`, with the app
 
 ## Why two apps
 
-- The site is static files: no server, database or sign-in. Its policy
-  in `tools/checks/policy.ts` allows only `@werkerai/ui`.
+- The site has no database or sign-in, and its server only runs the
+  [waiting list](#waiting-list). Its policy in
+  `tools/checks/policy.ts` allows only `@werkerai/ui` and the pure
+  `@werkerai/rules`.
 - The site builds without the app. On Coolify a push to `main`
   currently redeploys both.
 - The app's session cookie belongs to `app.werker.cloud` and is not
@@ -33,8 +35,8 @@ either is deployed.
 
 ## How the site is built
 
-- SvelteKit with `@sveltejs/adapter-static`; every route is
-  prerendered (`apps/site/src/routes/+layout.ts`). `pnpm build` writes
+- SvelteKit with `@sveltejs/adapter-node`; every route is prerendered
+  (`apps/site/src/routes/+layout.ts`). `pnpm build` writes
   `apps/site/build/`.
 - `pnpm dev:site` serves it on port 5232.
 - Pages and posts are markdown in `apps/site/src/content/pages/` and
@@ -115,6 +117,25 @@ Each is built from the same lists as the pages
 The pages restate these docs for an outside reader. Nothing keeps them
 in step: when a doc's facts change, change the page and its `updated`
 date.
+
+## Waiting list
+
+To see who wants to use Werker and who wants it hosted. The form on
+the landing page and the page `/waiting-list` use remote functions
+(`apps/site/src/lib/waiting-list.remote.ts`), and the site's server
+calls Resend itself: the app has no part in it.
+
+- Joining emails a link; a button on the linked page adds the address
+  to a Resend segment, one per answer. Opening the link does not.
+- The site keeps no list. What was asked for is signed into the link,
+  in the fragment, and lasts 7 days.
+- Set `RESEND_API_KEY` (sending access), `RESEND_CONTACTS_KEY` (full
+  access) and the segment IDs `RESEND_USE_SEGMENT` and
+  `RESEND_HOST_SEGMENT` on the site. Without any of them the form says
+  sign-ups are closed.
+- One address is emailed at most every 10 minutes for each answer, and
+  100 emails an hour in all, counted in the process: a restart
+  forgets.
 
 ## Visitor analytics
 

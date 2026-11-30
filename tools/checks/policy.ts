@@ -77,9 +77,12 @@ export const workspace_policy = {
 			'@werkerai/domain',
 		],
 	},
-	// The public site: static pages and the blog. Only UI, so it can
-	// never reach the database, sign-in or a use case.
-	'@werkerai/site': { workspaces: ['@werkerai/ui'] },
+	// The public site: pages, the blog and its own waiting list. UI and
+	// pure rules only, so it can never reach the database, sign-in or a
+	// use case.
+	'@werkerai/site': {
+		workspaces: ['@werkerai/ui', '@werkerai/rules'],
+	},
 	// Plays the web app's real pages with made-up data, for the site to
 	// run in an iframe. Nothing may import it.
 	'@werkerai/reels': {

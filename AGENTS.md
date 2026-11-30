@@ -31,9 +31,10 @@ than implying it already works.
 - Apps stay thin: `apps/web` calls `packages/core`, and imports
   `@werkerai/rules` for pure logic the browser and the server share
   (never a copy of a rule); `apps/worker` starts `packages/runtime`;
-  `apps/site` (the public site, static files) uses only `packages/ui`;
-  `apps/reels` plays `apps/web`'s pages with made-up data, for the
-  site to run in an iframe ([reels](apps/reels/README.md)).
+  `apps/site` (the public site) uses only `packages/ui` and
+  `@werkerai/rules`; `apps/reels` plays `apps/web`'s pages with
+  made-up data, for the site to run in an iframe
+  ([reels](apps/reels/README.md)).
 - The app and the public site are separate: signed-in pages go in
   `apps/web`, public pages and blog posts in `apps/site`
   ([public site](docs/site-plan.md)). A page or post is a markdown

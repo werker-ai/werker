@@ -203,9 +203,6 @@ catalogs:
     '@sveltejs/adapter-node':
       specifier: 6.0.1
       version: 6.0.1
-    '@sveltejs/adapter-static':
-      specifier: 4.0.1
-      version: 4.0.1
     '@sveltejs/kit':
       specifier: 3.4.1
       version: 3.4.1
@@ -444,6 +441,9 @@ importers:
 
   apps/site:
     dependencies:
+      '@werkerai/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@werkerai/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -457,9 +457,9 @@ importers:
       '@resvg/resvg-wasm':
         specifier: 'catalog:'
         version: 2.6.2
-      '@sveltejs/adapter-static':
+      '@sveltejs/adapter-node':
         specifier: 'catalog:'
-        version: 4.0.1(@sveltejs/kit@3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3))
+        version: 6.0.1(@sveltejs/kit@3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3))
       '@sveltejs/kit':
         specifier: 'catalog:'
         version: 3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3)
@@ -2023,11 +2023,6 @@ packages:
 
   '@sveltejs/adapter-node@6.0.1':
     resolution: {integrity: sha512-Pt/YcMakEkTjdQXaAvxrjrDnoGX4zU7pAZICnoLfpI+CawLGigq5upjFW9rVK2QY7yfpR1xeRG/kgI+syzPB3w==}
-    peerDependencies:
-      '@sveltejs/kit': ^3.0.0-next.0
-
-  '@sveltejs/adapter-static@4.0.1':
-    resolution: {integrity: sha512-svOU1OcBiJ9Kn1cdxHDmJIsBy1/iQe9STPvUFkO2/iinxPFS7r8fc9TiCaWWUgbrE+7ox6Bt4MURv3RPi7sunQ==}
     peerDependencies:
       '@sveltejs/kit': ^3.0.0-next.0
 
@@ -5435,10 +5430,6 @@ snapshots:
       acorn: 8.19.0
 
   '@sveltejs/adapter-node@6.0.1(@sveltejs/kit@3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3))':
-    dependencies:
-      '@sveltejs/kit': 3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3)
-
-  '@sveltejs/adapter-static@4.0.1(@sveltejs/kit@3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3))':
     dependencies:
       '@sveltejs/kit': 3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3)
 

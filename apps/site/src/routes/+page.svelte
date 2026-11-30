@@ -1,10 +1,12 @@
 <script lang="ts">
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
+	import WaitingListForm from '#lib/components/waiting-list-form.svelte';
 	import {
 		landing_copy,
 		product,
 		reel_copy,
+		waiting_list_copy,
 	} from '#lib/messaging.ts';
 	import {
 		software_data,
@@ -154,6 +156,27 @@
 			{@render read_more(offerings.more)}
 		</section>
 	</div>
+
+	<section
+		id="waiting-list"
+		class="grid gap-x-10 gap-y-6 border-t py-16 lg:grid-cols-12"
+		aria-labelledby="waiting-title"
+	>
+		<div class="lg:col-span-5">
+			<h2
+				id="waiting-title"
+				class="font-display text-3xl font-semibold tracking-tight"
+			>
+				{waiting_list_copy.title}
+			</h2>
+			<p class="mt-3 max-w-prose text-muted-foreground">
+				{waiting_list_copy.lead}
+			</p>
+		</div>
+		<div class="lg:col-span-7">
+			<WaitingListForm />
+		</div>
+	</section>
 </main>
 
 <style>

@@ -37,7 +37,7 @@ service or something to depend on in production.
 | A hosted service you sign up for                                  | Nothing hosted is open, and sign-up, billing and credits are not built                                           |
 | Public HTTPS from the install script                              | The script's HTTPS option has not issued a real certificate; Werker's own instance is live over HTTPS on Coolify |
 | Backups, restore and upgrades you can rely on                     | These need further work; there is no tested upgrade path                                                         |
-| Account recovery by email                                         | Werker sends no email                                                                                            |
+| Account recovery by email                                         | Not built                                                                                                        |
 | More than one worker machine                                      | A run's durable state is a file on the worker's disk, so a run cannot move to another machine                    |
 | Runs started by incoming events, such as a webhook or a new issue | Triggers are not built; runs start from the web app, a schedule or a script                                      |
 | Sign-in with OAuth to outside services                            | Connections use keys or tokens you paste in                                                                      |

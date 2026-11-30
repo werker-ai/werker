@@ -4,7 +4,7 @@ description:
   Self-hosting is free under the MIT licence and is the only offering
   that exists. Two hosted offerings are planned and have no prices
   yet.
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 Werker is free to self-host: it is planned as open source under the
@@ -74,7 +74,7 @@ cost of the models, the sandboxes and the services a run calls.
 - Prices. None have been set.
 - Sign-up. Today a tenant is created by the operator from the command
   line.
-- Email, credits, payment and billing.
+- Credits, payment and billing.
 - AI provider keys shared by every tenant on an instance, which the
   everything-included offering needs.
 

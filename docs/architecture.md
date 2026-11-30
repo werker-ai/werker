@@ -9,7 +9,7 @@ title: Werker architecture
 ```text
 apps/web/              SvelteKit UI and Node server; calls core, and
                        uses rules for pure logic the browser shares
-apps/site/             Public site and blog; static files, UI only
+apps/site/             Public site, blog and waiting list; UI and rules only
 apps/reels/            The web app's pages as scripted demos for the site
 apps/worker/           Starts the run engine; enqueue script
 packages/ui/           Theme, logo and UI primitives; no dependencies
