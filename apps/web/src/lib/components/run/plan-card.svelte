@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { plan_copy, shaping_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleSlashIcon from '@lucide/svelte/icons/circle-slash';
 	import type { PlanReport } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
+	import * as Collapsible from '@werkerai/ui/collapsible';
 
 	let {
 		plan,
@@ -100,16 +103,30 @@
 		<!-- What was agreed in the brief the work was shaped with. -->
 		{#each [{ title: shaping_copy.done, lines: plan.brief?.done ?? [] }, { title: shaping_copy.assumed, lines: plan.brief?.assumed ?? [] }] as list (list.title)}
 			{#if list.lines.length > 0}
-				<div class="grid gap-2">
-					<h3 class="text-xs font-medium text-muted-foreground">
+				<Collapsible.Root class="group/list">
+					<Collapsible.Trigger
+						class="flex w-full items-center gap-1.5 rounded text-start text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+					>
+						<ChevronRightIcon
+							class="size-3.5 shrink-0 transition-transform group-data-[state=open]/list:rotate-90 motion-reduce:transition-none"
+						/>
 						{list.title}
-					</h3>
-					<ul class="grid list-disc gap-1 ps-5">
-						{#each list.lines as line, index (index)}
-							<li class="wrap-anywhere">{line}</li>
-						{/each}
-					</ul>
-				</div>
+						<span class="tabular-nums">({list.lines.length})</span>
+					</Collapsible.Trigger>
+					<Collapsible.Content forceMount>
+						{#snippet child({ props, open })}
+							{#if open}
+								<div {...props} transition:slide_open>
+									<ul class="grid list-disc gap-1 ps-5 pt-2">
+										{#each list.lines as line, index (index)}
+											<li class="wrap-anywhere">{line}</li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+						{/snippet}
+					</Collapsible.Content>
+				</Collapsible.Root>
 			{/if}
 		{/each}
 

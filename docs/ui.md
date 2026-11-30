@@ -154,7 +154,9 @@ An agent, a workflow and a factory have the same page
 
 - **Header:** name, one line of purpose, when it works, its latest
   run's state, and its main action. A factory's action is the message
-  box on its first tab. An agent's line is the first line of its task.
+  box on its first tab. An agent's line is the first sentence of its
+  role; a generated workflow's is its steps' names
+  (`purpose-line.ts`). The model beside Run is the one it last ran on.
 - **Waiting first:** a question the latest run asked, or its failure,
   is above the tabs (`current-run.svelte`).
 - **Tabs:** Overview, Setup, Runs, Files, Performance, in `?tab=`. A
@@ -163,8 +165,10 @@ An agent, a workflow and a factory have the same page
   unsaved edit is kept.
 - **Overview:** an agent's latest result; a workflow's steps with how
   far its latest run got (`step-plan.ts`), then its latest result.
-  Beside it: what it does, recent runs, files.
-- **Setup:** read first, with Edit.
+  Beside it: what done means, else what it does, then recent runs and
+  files.
+- **Setup:** read first, with Edit. A workflow lists its steps' tasks
+  under the canvas.
 - **Width:** `page-frame.svelte` caps the page at 90rem, centred;
   `page-columns.svelte` is the main and side column. The run page uses
   both.

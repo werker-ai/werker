@@ -24,18 +24,13 @@
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose, with_line } from '#lib/factory/purpose.js';
 	import {
-		factories_copy,
 		factory_detail_copy,
 		factory_team_copy,
 		item_copy,
 		product,
-		team_rooms_copy,
 	} from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import UsersIcon from '@lucide/svelte/icons/users';
-	import { has_teams } from '@werkerai/rules';
-	import { Button } from '@werkerai/ui/button';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { fromStore, toStore } from 'svelte/store';
@@ -92,13 +87,11 @@
 		),
 	);
 
-	const teamed = $derived(has_teams(factory));
-
 	const told = $derived(purpose(factory.description));
 
 	// Under Brief: the whole description when one line cannot hold it.
 	const more = $derived(
-		told.rest || told.line.length > 120 ? factory.description : '',
+		told.rest || told.line.length > 70 ? factory.description : '',
 	);
 
 	const tabs = [
@@ -143,6 +136,7 @@
 			<EditableTitle
 				value={told.line}
 				label={factory_detail_copy.edit_description}
+				class="line-clamp-1"
 				editable={page.data.edit_permissions.agent}
 				placeholder={page.data.edit_permissions.agent
 					? factory_detail_copy.no_description
@@ -165,32 +159,9 @@
 					id={factory_id}
 					can_restore={page.data.edit_permissions.agent}
 				/>
-				<Button
-					variant="outline"
-					size="sm"
-					href={`/factories/${factory_id}/team`}
-					aria-label={teamed
-						? team_rooms_copy.teams_label(
-								factory.teams.length,
-								factory.members.length,
-							)
-						: undefined}
-				>
-					<UsersIcon />{factories_copy.team}
-					<span class="text-muted-foreground">
-						{teamed
-							? team_rooms_copy.teams_count(
-									factory.teams.length,
-									factory.members.length,
-								)
-							: factory.members.length}
-					</span>
-				</Button>
 			</div>
 		{/snippet}
 	</PageHeader>
-
-	<StatusStrip {marks} status={activity.status} shape={factory} />
 
 	{#if !activity.change}
 		<p role="status" class="text-muted-foreground">
@@ -249,11 +220,18 @@
 						</p>
 					{/if}
 					{#snippet side()}
-						<FactoryRail
-							{factory_id}
-							{marks}
-							status={activity.status}
-						/>
+						<div class="grid min-w-0 content-start gap-4">
+							<StatusStrip
+								{marks}
+								status={activity.status}
+								shape={factory}
+							/>
+							<FactoryRail
+								{factory_id}
+								{marks}
+								status={activity.status}
+							/>
+						</div>
 					{/snippet}
 				</PageColumns>
 			{:else if tab === 'setup'}

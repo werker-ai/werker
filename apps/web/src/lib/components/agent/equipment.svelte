@@ -1,7 +1,7 @@
 <!-- The procedure an agent worked out on a run, and discarding it. -->
 <script lang="ts">
-	import LongText from '#lib/components/agent/long-text.svelte';
 	import Hint from '#lib/components/hint.svelte';
+	import LongText from '#lib/components/item/long-text.svelte';
 	import { equipment_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability-format.js';
 	import { discard_equipment } from '#lib/workflows.remote.js';

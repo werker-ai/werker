@@ -16,6 +16,8 @@
 		step_count: number;
 		/** Unsaved builder changes: running would use the saved steps. */
 		dirty?: boolean;
+		/** The model it last ran on; used first while it is offered. */
+		last_model?: string | undefined;
 	};
 
 	let {
@@ -24,6 +26,7 @@
 		models,
 		step_count,
 		dirty = false,
+		last_model,
 	}: Props = $props();
 
 	// Agents and workflows share model selection and execution controls.
@@ -37,9 +40,13 @@
 
 	const fields = $derived(run_form.fields);
 
-	// No default model setting yet, so start on the first offered.
+	// No default model setting yet: the one it last ran on, else the
+	// first offered.
 	const model_id = $derived(
-		fields.model_id.value() || (models[0]?.id ?? ''),
+		fields.model_id.value() ||
+			(models.find((offered) => offered.id === last_model)?.id ??
+				models[0]?.id ??
+				''),
 	);
 
 	const model = $derived(models.find((m) => m.id === model_id));

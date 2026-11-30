@@ -50,11 +50,5 @@
 	{/if}
 	{#if status?.project}
 		<ProjectCard project={status.project} {can_run} />
-	{:else if status}
-		<p
-			class="rounded-xl border border-dashed p-4 text-sm text-muted-foreground"
-		>
-			{copy.no_project}
-		</p>
 	{/if}
 </aside>

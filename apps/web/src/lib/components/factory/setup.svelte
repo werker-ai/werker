@@ -25,7 +25,7 @@
 </script>
 
 <div class="grid min-w-0 gap-6">
-	<FactoryBrief brief={factory.brief} {more} />
+	<FactoryBrief brief={factory.brief} {more} open />
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{item_copy.team}</Card.Title>

@@ -1,6 +1,6 @@
 <!-- An agent's role or task, to read. -->
 <script lang="ts">
-	import LongText from '#lib/components/agent/long-text.svelte';
+	import LongText from '#lib/components/item/long-text.svelte';
 	import { item_copy } from '#lib/messaging.js';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { Button } from '@werkerai/ui/button';

@@ -156,17 +156,17 @@ live.
 `apps/web/src/routes/(app)/factories/[id]/+page.svelte`.
 
 - **Header:** the name, one line of purpose (the description's first
-  paragraph, clamped to one line, all of it on hover), History and
-  Team (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`),
-  and how many conversations wait for the person or are worked on.
-- **Brief** (Setup tab): folded by default; "Done means" and "Assumed"
-  as lists from `factories.brief`, and the whole description under
-  "What it works on" when one line cannot hold it
+  paragraph, clamped to one line; Setup has all of it) and History
+  (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`), and how
+  many conversations wait for the person or are worked on.
+- **Brief** (Setup tab): open; "Done means" and "Assumed" as lists
+  from `factories.brief`, and the whole description under "What it
+  works on" when one line cannot hold it
   (`components/factory/factory-brief.svelte`).
-- **Status strip:** each member with its colour and mark, its state
-  and one line of what it is doing (working for how long and on what,
-  waiting for whom or to start, waiting for your answer, idle), then
-  "N waiting on you" and "Today $x"
+- **Status strip** (Conversations tab, right): each member with its
+  colour and mark, its state and one line of what it is doing (working
+  for how long and on what, waiting for whom or to start, waiting for
+  your answer, idle), then "N waiting on you" and "Today $x"
   (`components/factory/status-strip.svelte`, `member-state.svelte`,
   rules in `lib/factory/status.ts`). Today is from the page's own
   midnight; `*` marks a cost whose sandbox or service part is not
@@ -194,7 +194,7 @@ live.
   `.svelte-kit/` last, `lib/factory/files.ts`), file count, Browse
   files (`/projects?project=<id>`) and Run it, which starts the
   existing preview and shows `project-preview.svelte` under it
-  (`project-card.svelte`). Without a project it says so in one line.
+  (`project-card.svelte`). Without a project there is no card.
 
 ## Teams
 

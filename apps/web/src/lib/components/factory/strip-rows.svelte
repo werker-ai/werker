@@ -37,7 +37,7 @@
 <ul class="grid min-w-0 divide-y">
 	{#each rows as row, index (row.team_id ?? 'factory')}
 		<li
-			class="grid min-w-0 gap-x-4 gap-y-1.5 px-4 py-2.5 text-sm sm:grid-cols-[9rem_auto_minmax(0,1fr)] sm:items-center"
+			class="grid min-w-0 gap-1.5 px-4 py-2.5 text-sm"
 			data-testid="strip-row"
 		>
 			<span class="grid min-w-0">

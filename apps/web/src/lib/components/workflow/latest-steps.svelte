@@ -17,10 +17,13 @@
 	let {
 		steps,
 		run,
+		linked,
 	}: {
 		/** The saved steps, shown until it has run. */
 		steps: readonly SavedWorkflowStep[];
 		run: RunSummary | undefined;
+		/** Links to the run; not when its result below does. */
+		linked: boolean;
 	} = $props();
 
 	// A run keeps its own copy of the steps, which may have changed since.
@@ -33,6 +36,12 @@
 			: [null, []],
 	);
 
+	const under = $derived(
+		(snapshot?.steps ?? []).length
+			? snapshot?.steps.map((step) => step.agent?.name ?? '')
+			: steps.map((step) => step.agent_name),
+	);
+
 	const plan = $derived(
 		step_plan(snapshot?.steps ?? steps, results, run?.status ?? null),
 	);
@@ -43,7 +52,7 @@
 		<Card.Title class="text-base">
 			{run ? item_copy.current_run : item_copy.steps}
 		</Card.Title>
-		{#if run}
+		{#if run && linked}
 			<Card.Action>
 				<Button variant="outline" size="sm" href={`/runs/${run.id}`}>
 					{item_copy.open_run}
@@ -52,6 +61,6 @@
 		{/if}
 	</Card.Header>
 	<Card.Content class="px-5">
-		<RunSteps {plan} />
+		<RunSteps {plan} {under} />
 	</Card.Content>
 </Card.Root>

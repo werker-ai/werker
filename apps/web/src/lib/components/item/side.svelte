@@ -1,6 +1,6 @@
 <!-- Beside an item's overview: what it does, its latest runs, its files. -->
 <script lang="ts">
-	import { item_copy } from '#lib/messaging.js';
+	import { item_copy, shaping_copy } from '#lib/messaging.js';
 	import { project_of } from '#lib/project/owned.js';
 	import { get_projects } from '#lib/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
@@ -10,11 +10,14 @@
 	let {
 		owner,
 		about,
+		done = [],
 		runs,
 	}: {
 		owner: Pick<ProjectOwner, 'kind' | 'id'>;
 		/** What it does, in a sentence or two. */
 		about: string;
+		/** What done means, as agreed when it was made; shown instead. */
+		done?: readonly string[];
 		runs: readonly RunSummary[];
 	} = $props();
 
@@ -25,10 +28,22 @@
 
 <aside class="grid min-w-0 content-start gap-6">
 	<section class="grid gap-2 text-sm">
-		<h2 class="font-medium">{item_copy.what_it_does}</h2>
-		<p class="line-clamp-6 wrap-anywhere text-muted-foreground">
-			{about}
-		</p>
+		<h2 class="font-medium">
+			{done.length ? shaping_copy.done : item_copy.what_it_does}
+		</h2>
+		{#if done.length}
+			<ul
+				class="grid list-disc gap-1 ps-4 wrap-anywhere text-muted-foreground"
+			>
+				{#each done.slice(0, 4) as line, index (index)}
+					<li>{line}</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="line-clamp-6 wrap-anywhere text-muted-foreground">
+				{about}
+			</p>
+		{/if}
 		<a class="w-fit text-primary hover:underline" href="?tab=setup">
 			{item_copy.view_setup}
 		</a>

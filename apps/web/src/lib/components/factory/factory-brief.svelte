@@ -9,13 +9,13 @@
 	let {
 		brief,
 		more = '',
+		open = $bindable(false),
 	}: {
 		brief: WorkBrief | null;
 		/** The description past its first paragraph. */
 		more?: string;
+		open?: boolean;
 	} = $props();
-
-	let open = $state(false);
 
 	const lists = $derived(
 		[

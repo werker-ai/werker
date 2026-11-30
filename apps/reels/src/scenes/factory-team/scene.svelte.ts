@@ -105,6 +105,7 @@ async function overview(d: Director) {
 	await d.zoom('[data-slot="tabs-list"]', 1.5);
 	await d.wait(500);
 	await d.wide();
+	await d.click('text=Setup');
 	await d.click('a[href="/factories/bookings/team"]');
 	await d.wait(500);
 }

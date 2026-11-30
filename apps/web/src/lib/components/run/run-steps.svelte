@@ -8,7 +8,14 @@
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
 
-	let { plan }: { plan: RunPlan } = $props();
+	let {
+		plan,
+		under,
+	}: {
+		plan: RunPlan;
+		/** A line under each step in place of its task, in step order. */
+		under?: readonly string[];
+	} = $props();
 
 	const icons: Record<StepState, typeof CircleCheckIcon> = {
 		pending: CircleDashedIcon,
@@ -50,7 +57,7 @@
 					{step.index}. {step.name}
 				</span>
 				<span class="line-clamp-2 text-xs text-muted-foreground">
-					{step.error ?? step.instructions}
+					{step.error ?? under?.[step.index - 1] ?? step.instructions}
 				</span>
 				{#if step.decision}
 					<span class="text-xs text-muted-foreground">

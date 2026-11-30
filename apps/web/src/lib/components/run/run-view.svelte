@@ -253,7 +253,8 @@
 							</Alert.Root>
 						{/if}
 
-						{#if plan.generating || plan.steps.length > 0}
+						<!-- A workflow's steps are on its canvas above. -->
+						{#if plan.generating || (plan.steps.length > 0 && !(run.is_workflow && canvas_steps.length > 0))}
 							<Card.Root class="gap-3 py-4">
 								<Card.Header class="px-4">
 									<Card.Title class="text-sm">

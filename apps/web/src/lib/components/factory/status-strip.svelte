@@ -48,11 +48,11 @@
 {#if rows.length}
 	<section
 		aria-label={copy.team_now}
-		class="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[minmax(0,1fr)_16rem]"
+		class="grid overflow-hidden rounded-xl border bg-card"
 	>
 		<StripRows {rows} {marks} {status} />
 		<div
-			class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t px-4 py-2.5 text-xs lg:border-s lg:border-t-0"
+			class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-t px-4 py-2.5 text-xs"
 		>
 			{#if status}
 				<span class="font-semibold tabular-nums">
@@ -67,12 +67,10 @@
 {:else}
 	<section
 		aria-label={copy.team_now}
-		class="grid overflow-hidden rounded-xl border bg-card sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
+		class="grid divide-y overflow-hidden rounded-xl border bg-card"
 	>
 		{#each [...marks.values()] as member (member.agent_id)}
-			<div
-				class="grid min-w-0 gap-1 border-b px-4 py-2.5 text-sm last:border-b-0 sm:border-e lg:border-b-0"
-			>
+			<div class="grid min-w-0 gap-1 px-4 py-2.5 text-sm">
 				<span class="flex min-w-0 items-center gap-2">
 					<MemberMarkView {member} />
 					<span class={['truncate font-medium', member.tone.text]}>
@@ -94,7 +92,7 @@
 			</div>
 		{/each}
 		<div
-			class="flex min-w-0 flex-wrap items-center gap-2 px-4 py-2.5 sm:col-span-2 lg:col-span-1 lg:flex-col lg:items-end lg:justify-center"
+			class="flex min-w-0 flex-wrap items-center gap-2 px-4 py-2.5"
 		>
 			{@render totals()}
 		</div>

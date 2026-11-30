@@ -4,6 +4,7 @@
 	import ItemFiles from '#lib/components/item/files.svelte';
 	import LastRun from '#lib/components/item/last-run.svelte';
 	import LatestResult from '#lib/components/item/latest-result.svelte';
+	import { workflow_line } from '#lib/components/item/purpose-line.js';
 	import ItemRuns from '#lib/components/item/runs.svelte';
 	import ItemSide from '#lib/components/item/side.svelte';
 	import ItemTabs from '#lib/components/item/tabs.svelte';
@@ -16,8 +17,8 @@
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
 	import LatestSteps from '#lib/components/workflow/latest-steps.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
+	import StepTexts from '#lib/components/workflow/step-texts.svelte';
 	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
-	import { purpose } from '#lib/factory/purpose.js';
 	import {
 		item_copy,
 		product,
@@ -52,6 +53,10 @@
 
 	const finished = $derived(
 		workflow.runs.find((run) => run.status === 'done'),
+	);
+
+	const last = $derived(
+		latest ? await get_run_detail(latest.id) : undefined,
 	);
 
 	const can_edit = $derived(page.data.edit_permissions.workflow);
@@ -93,7 +98,7 @@
 <PageFrame>
 	<PageHeader
 		title={workflow.name}
-		description={purpose(workflow.description).line}
+		description={workflow_line(workflow)}
 		one_line
 	>
 		{#snippet facts()}
@@ -119,6 +124,7 @@
 					workflow_id={workflow.id}
 					{models}
 					step_count={workflow.steps.length}
+					last_model={last?.model_id}
 				/>
 			</div>
 		{/snippet}
@@ -133,11 +139,16 @@
 			{#snippet children(tab)}
 				{#if tab === 'overview'}
 					<PageColumns>
-						<LatestSteps steps={workflow.steps} run={latest} />
+						<LatestSteps
+							steps={workflow.steps}
+							run={latest}
+							linked={latest?.id !== finished?.id}
+						/>
 						<LatestResult run={finished} />
 						{#snippet side()}
 							<ItemSide
 								{owner}
+								done={workflow.brief?.done}
 								about={workflow.description}
 								runs={workflow.runs}
 							/>
@@ -149,7 +160,10 @@
 							title={workflow.name}
 							steps={canvas_steps}
 						/>
-						<div class="max-w-2xl">
+						<div
+							class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]"
+						>
+							<StepTexts steps={workflow.steps} />
 							<ScheduleCard
 								target={{ workflow_id: workflow.id }}
 								{models}

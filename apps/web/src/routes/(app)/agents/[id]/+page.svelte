@@ -6,6 +6,7 @@
 	import ItemFiles from '#lib/components/item/files.svelte';
 	import LastRun from '#lib/components/item/last-run.svelte';
 	import LatestResult from '#lib/components/item/latest-result.svelte';
+	import { agent_line } from '#lib/components/item/purpose-line.js';
 	import ItemRuns from '#lib/components/item/runs.svelte';
 	import ItemSide from '#lib/components/item/side.svelte';
 	import ItemTabs from '#lib/components/item/tabs.svelte';
@@ -16,7 +17,6 @@
 	import PageFrame from '#lib/components/page-frame.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
-	import { short } from '#lib/factory/status.js';
 	import { agents_copy, item_copy, product } from '#lib/messaging.js';
 	import { get_projects } from '#lib/projects.remote.js';
 	import { follow_runs } from '#lib/run/follow-runs.js';
@@ -56,10 +56,10 @@
 		agent.runs.find((run) => run.status === 'done'),
 	);
 
-	// The first line says what it does, until agents have a line of
-	// their own.
-	const line = $derived(
-		short(agent.task || agent.instructions, 140).replace(/:$/, ''),
+	const line = $derived(agent_line(agent.instructions, agent.task));
+
+	const last = $derived(
+		latest ? await get_run_detail(latest.id) : undefined,
 	);
 
 	const can_edit = $derived(page.data.edit_permissions.agent);
@@ -125,6 +125,7 @@
 						{models}
 						step_count={1}
 						{dirty}
+						last_model={last?.model_id}
 					/>
 				{/if}
 			</div>
@@ -145,6 +146,7 @@
 						{#snippet side()}
 							<ItemSide
 								{owner}
+								done={agent.brief?.done}
 								about={agent.instructions || agent.task}
 								runs={agent.runs}
 							/>
