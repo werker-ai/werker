@@ -1,4 +1,5 @@
 import type { ClaimedEmail, EmailSettings } from '@werkerai/domain';
+import { email_html } from '@werkerai/rules';
 import nodemailer from 'nodemailer';
 import * as v from 'valibot';
 import { secret_context } from '../secrets.ts';
@@ -42,6 +43,7 @@ export const smtp_message = (
 	to: { name: '', address: email.to },
 	subject: email.subject,
 	text: email.body,
+	html: email_html(email.body),
 	messageId: `<${email.id}@${server.from_address.split('@').at(-1)}>`,
 	headers: { 'Resend-Idempotency-Key': email.id },
 });

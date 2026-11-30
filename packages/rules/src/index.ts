@@ -1,4 +1,10 @@
 export {
+	email_html,
+	email_text,
+	type EmailWords,
+} from './email-layout.ts';
+
+export {
 	unmet_capabilities,
 	type CapabilityMismatch,
 } from './capabilities.ts';

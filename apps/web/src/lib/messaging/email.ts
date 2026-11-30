@@ -37,6 +37,9 @@ export const email_copy = {
 		`The mail server accepted the email to ${to}.`,
 	test_email: {
 		subject: 'Werker test email',
-		body: 'This is a test email from Werker. Email is set up.',
+		heading: 'Email is set up',
+		paragraphs: [
+			'This is a test email from Werker. Every email is sent the same way.',
+		],
 	},
 };

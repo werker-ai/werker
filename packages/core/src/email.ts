@@ -14,7 +14,11 @@ import {
 	email_securities,
 	type EmailSettings,
 } from '@werkerai/domain';
-import { is_email_address } from '@werkerai/rules';
+import {
+	email_text,
+	is_email_address,
+	type EmailWords,
+} from '@werkerai/rules';
 
 /** How long the web app waits for a worker to send the test email. */
 const test_wait_ms = 30_000;
@@ -130,7 +134,7 @@ export function remove_email_settings(db: Db) {
 export async function send_test_email(
 	db: Db,
 	to: string,
-	words: { subject: string; body: string },
+	words: EmailWords,
 	options: { wait_ms?: number } = {},
 ) {
 	const address = check_address(to);
@@ -140,7 +144,8 @@ export async function send_test_email(
 
 	const id = await queue_email(db, {
 		to: address,
-		...words,
+		subject: words.subject,
+		body: email_text(words),
 		max_attempts: 1,
 	});
 
