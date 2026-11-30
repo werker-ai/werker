@@ -1,10 +1,16 @@
+/** A plural noun as it reads after a count: "1 agent", "2 agents". */
+const counted = (count: number, noun: string) =>
+	count === 1
+		? noun.replace(/ies$/, 'y').replace(/([^s])s$/, '$1')
+		: noun;
+
 /** Shared by every data table (components/data-table). */
 export const table_copy = {
 	search: (noun: string) => `Search ${noun}`,
 	count: (shown: number, total: number, noun: string) =>
 		shown === total
-			? `${total} ${noun}`
-			: `${shown} of ${total} ${noun}`,
+			? `${total} ${counted(total, noun)}`
+			: `${shown} of ${total} ${counted(total, noun)}`,
 	clear: 'Clear',
 	select_all: (noun: string) => `Select all shown ${noun}`,
 	select: (row: string) => `Select ${row}`,
@@ -26,7 +32,7 @@ export const table_copy = {
 		last: number,
 		total: number,
 		noun: string,
-	) => `${first}–${last} of ${total} ${noun}`,
+	) => `${first}–${last} of ${total} ${counted(total, noun)}`,
 	first_page: 'First page',
 	previous_page: 'Previous page',
 	next_page: 'Next page',

@@ -139,10 +139,10 @@ live.
   `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
   motion.
 - **Side panel** (`room-panel.svelte`): Team (each member's state),
-  Waiting on you (each open question; Answer jumps to the card in this
-  room or opens the other room), Project (the project card, compact)
-  and This conversation (turns, cost, started, and `/stop` as a button
-  for a role that may stop runs).
+  Waiting for you (each open question; Answer jumps to the card in
+  this room or opens the other room), Project (the project card,
+  compact) and This conversation (turns, cost, started, and `/stop` as
+  a button for a role that may stop runs).
 - **No toasts for this room:** while a room is open, the "Run
   finished/failed/waiting" notices for its own turns are not shown;
   runs elsewhere, including the factory's other rooms, still are
@@ -166,7 +166,7 @@ live.
 - **Status strip** (Conversations tab, right): each member with its
   colour and mark, its state and one line of what it is doing (working
   for how long and on what, waiting for whom or to start, waiting for
-  your answer, idle), then "N waiting on you" and "Today $x"
+  your answer, idle), then "N waiting for you" and "Today $x"
   (`components/factory/status-strip.svelte`, `member-state.svelte`,
   rules in `lib/factory/status.ts`). Today is from the page's own
   midnight; `*` marks a cost whose sandbox or service part is not
@@ -177,7 +177,7 @@ live.
 - **Conversations tab, left:** the start-conversation composer and the
   conversations in three groups, Waiting for you, Working and Earlier
   (`lib/factory/conversations.ts`), newest first in each, each with
-  its subject, a state pill (working, waiting on you, answered) and
+  its subject, a state pill (working, waiting for you, answered) and
   its latest message to or from the person with its author
   (`components/factory/conversation-list.svelte`). While a new
   factory's team is being

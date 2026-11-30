@@ -16,9 +16,11 @@
 	import { get_starter_overview } from '#lib/factory-starters.remote.js';
 	import {
 		app_copy,
+		creation_copy,
 		factories_copy,
 		team_board_copy,
 		team_page_copy,
+		workflows_copy,
 	} from '#lib/messaging.js';
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
@@ -70,6 +72,7 @@
 			(item) => [item.href.slice(1), item.title] as const,
 		),
 		['presets', factories_copy.presets] as const,
+		['builder', workflows_copy.builder] as const,
 		['teams', team_board_copy.page_title] as const,
 		['team', team_page_copy.factory_title] as const,
 	]);
@@ -122,13 +125,16 @@
 			: undefined,
 	);
 
-	// A run is called by the agent or workflow it runs.
+	// A run is called by the agent or workflow it runs; one being
+	// created has neither yet.
 	const item_name = $derived(
 		agent?.current?.name ??
 			workflow?.current?.name ??
 			page.data.run?.workflow_name ??
 			page.data.run?.agent_name ??
-			undefined,
+			(page.route.id === '/(app)/new/[id]'
+				? creation_copy.title
+				: undefined),
 	);
 
 	// Reuse the page's queries for meaningful breadcrumbs. The

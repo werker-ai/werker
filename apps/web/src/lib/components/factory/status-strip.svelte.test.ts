@@ -71,7 +71,7 @@ test('each member shows its colour, its state and what it is doing', async () =>
 		.toBeVisible();
 	await expect.element(strip.getByText('Idle')).toBeVisible();
 	await expect
-		.element(strip.getByText('1 waiting on you'))
+		.element(strip.getByText('1 waiting for you'))
 		.toBeVisible();
 	await expect.element(strip.getByText('Today $0.42')).toBeVisible();
 });
@@ -89,7 +89,7 @@ test('before the first status arrives it says it is checking', async () => {
 		)
 		.toBeVisible();
 	await expect
-		.element(page.getByText(/waiting on you/))
+		.element(page.getByText(/waiting for you/))
 		.not.toBeInTheDocument();
 });
 
@@ -173,7 +173,7 @@ test('with teams the strip has the factory row, one row per team and the totals'
 	expect(rows.elements()).toHaveLength(3);
 	await expect.element(strip.getByText('1 working')).toBeVisible();
 	await expect
-		.element(strip.getByText('1 waiting on you'))
+		.element(strip.getByText('1 waiting for you'))
 		.toBeVisible();
 	await expect.element(strip.getByText('Today $0.42')).toBeVisible();
 });

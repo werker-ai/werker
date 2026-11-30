@@ -39,7 +39,7 @@ test('each job is a row with its status, its result or what it waits for, and it
 
 	await expect
 		.element(
-			page.getByText('1 of 2 still working or waiting on you.'),
+			page.getByText('1 of 2 still working or waiting for you.'),
 		)
 		.toBeVisible();
 	await expect
@@ -49,7 +49,7 @@ test('each job is a row with its status, its result or what it waits for, and it
 		.element(page.getByText('BUILD: pass, tests pass.'))
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('link', { name: 'Waiting on you' }))
+		.element(page.getByRole('link', { name: 'Waiting for you' }))
 		.toHaveAttribute('href', '/runs/job-2');
 	await expect
 		.element(page.getByText('The install needs NPM_TOKEN.'))

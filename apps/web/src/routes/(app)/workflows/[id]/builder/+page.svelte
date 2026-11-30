@@ -2,7 +2,10 @@
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import WorkflowEditor from '#lib/components/workflow/workflow-editor.svelte';
 	import { product, workflows_copy } from '#lib/messaging.js';
-	import { get_run_models } from '#lib/runs.remote.js';
+	import {
+		get_run_detail,
+		get_run_models,
+	} from '#lib/runs.remote.js';
 	import { get_agents, get_workflow } from '#lib/workflows.remote.js';
 	import { page } from '$app/state';
 
@@ -14,6 +17,12 @@
 			get_agents(),
 			get_run_models(),
 		]),
+	);
+
+	const latest = $derived(workflow.runs.at(0));
+
+	const last = $derived(
+		latest ? await get_run_detail(latest.id) : undefined,
 	);
 </script>
 
@@ -35,6 +44,7 @@
 					{models}
 					step_count={workflow.steps.length}
 					{dirty}
+					last_model={last?.model_id}
 				/>
 			{/snippet}
 		</WorkflowEditor>

@@ -148,7 +148,7 @@
 				value={workflow.description}
 				label={workflows_copy.workflow_description}
 				placeholder={workflows_copy.workflow_description}
-				class="text-sm text-muted-foreground"
+				class="line-clamp-1 text-sm text-muted-foreground"
 				save={(description) =>
 					rename({ name: workflow.name, description })}
 			/>

@@ -34,7 +34,7 @@ test('a table given every row pages them itself, and its search reaches every pa
 		.element(page.getByRole('cell', { name: 'Job 51', exact: true }))
 		.toBeVisible();
 	await page.getByRole('searchbox').fill('Job 120');
-	await expect.element(page.getByText('1–1 of 1 jobs')).toBeVisible();
+	await expect.element(page.getByText('1–1 of 1 job')).toBeVisible();
 	await expect
 		.element(page.getByRole('cell', { name: 'Job 120', exact: true }))
 		.toBeVisible();

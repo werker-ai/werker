@@ -2,6 +2,7 @@
 <script lang="ts">
 	import EditableTitle from '#lib/components/editable-title.svelte';
 	import StarterActions from '#lib/components/factory/starter-actions.svelte';
+	import PageFrame from '#lib/components/page-frame.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import Actions from '#lib/components/starter/actions.svelte';
 	import Ask from '#lib/components/starter/ask.svelte';
@@ -104,7 +105,7 @@
 	{/if}
 {/snippet}
 
-<div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
+<PageFrame>
 	{#if source.kind === 'starter'}
 		<div class="flex flex-wrap items-center gap-3">
 			<a
@@ -152,7 +153,7 @@
 
 	<!-- Beside the board only where two team columns still fit. -->
 	<div
-		class="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+		class="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_24rem]"
 	>
 		<div class="grid min-w-0 gap-6">
 			<Ask
@@ -217,4 +218,4 @@
 			/>
 		</aside>
 	</div>
-</div>
+</PageFrame>

@@ -164,7 +164,7 @@
      not scroll; its header stays at the top, the composer at the
      bottom, and only the feed (and, beside it, the panel) scrolls. -->
 <div
-	class="grid h-[calc(100svh-4rem)] w-full min-w-0 grid-rows-[minmax(0,1fr)] gap-6 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:h-[calc(100svh-5rem)] md:px-6 md:pt-6 lg:grid-cols-[minmax(0,1fr)_24rem]"
+	class="mx-auto grid h-[calc(100svh-4rem)] w-full max-w-[90rem] min-w-0 grid-rows-[minmax(0,1fr)] gap-6 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:h-[calc(100svh-5rem)] md:px-6 md:pt-6 lg:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]"
 >
 	<div class="flex min-h-0 min-w-0 flex-col gap-4">
 		<header

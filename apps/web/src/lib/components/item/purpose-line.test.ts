@@ -8,6 +8,9 @@ test('an agent is described by the first sentence of its role', () => {
 			'Perform this audit once.',
 		),
 	).toBe('Careful website auditor');
+	expect(agent_line('You coordinate requests.', '')).toBe(
+		'Coordinate requests',
+	);
 	expect(
 		agent_line('Report new releases from official sources.', ''),
 	).toBe('Report new releases from official sources');

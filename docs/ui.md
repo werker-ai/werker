@@ -170,8 +170,9 @@ An agent, a workflow and a factory have the same page
 - **Setup:** read first, with Edit. A workflow lists its steps' tasks
   under the canvas.
 - **Width:** `page-frame.svelte` caps the page at 90rem, centred;
-  `page-columns.svelte` is the main and side column. The run page uses
-  both.
+  `page-columns.svelte` is the main and side column. The run, team,
+  conversation and creation pages keep to the same width. Lists,
+  dashboards and canvases fill the screen.
 
 ## The `/new` page
 

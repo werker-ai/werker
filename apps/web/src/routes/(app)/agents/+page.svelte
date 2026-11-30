@@ -4,10 +4,12 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
+	import { agent_line } from '#lib/components/item/purpose-line.js';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import {
 		agents_copy,
+		item_copy,
 		product,
 		table_copy,
 	} from '#lib/messaging.js';
@@ -37,8 +39,8 @@
 		},
 		{
 			key: 'instructions',
-			label: agents_copy.instructions,
-			text: (agent) => agent.instructions,
+			label: item_copy.what_it_does,
+			text: (agent) => agent_line(agent.instructions, agent.task),
 			class: 'hidden sm:table-cell',
 			cell_class: 'max-w-md truncate text-muted-foreground',
 		},

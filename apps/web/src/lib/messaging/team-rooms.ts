@@ -14,7 +14,7 @@ export const team_rooms_copy = {
 	/** A member's state as a mark's dot says it. */
 	state: {
 		working: 'working',
-		needs_input: 'waiting on you',
+		needs_input: 'waiting for you',
 		waiting: 'waiting',
 		idle: 'idle',
 	},

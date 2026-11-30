@@ -5,11 +5,11 @@ const line_limit = 140;
 
 /**
  * What an agent is for, in a line: the first sentence of its role,
- * without "You are a". Agents have no description of their own.
+ * without "You" or "You are a". Agents have no description of their own.
  */
 export function agent_line(instructions: string, task: string) {
 	const said = short(instructions || task, 400)
-		.replace(/^you are (an? |the )?/i, '')
+		.replace(/^you (are (an? |the )?)?/i, '')
 		.replace(/[.:](?=\s|$).*$/, '');
 
 	return short(
