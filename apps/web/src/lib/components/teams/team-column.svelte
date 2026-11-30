@@ -130,6 +130,7 @@
 <section
 	class={[
 		'grid min-w-0 content-start gap-3',
+		plain && '@container',
 		!plain && ['w-76 shrink-0 rounded-xl border p-3', tone.bubble],
 	]}
 	aria-label={plain ? undefined : copy.team_label(team.name)}
@@ -202,7 +203,7 @@
 	{/if}
 	<ul
 		bind:this={list}
-		class={['grid gap-2', plain && 'sm:grid-cols-2']}
+		class={['grid gap-2', plain && '@2xl:grid-cols-2']}
 	>
 		{#if view.lead}
 			<li class="min-w-0">

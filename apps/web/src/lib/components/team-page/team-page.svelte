@@ -150,8 +150,9 @@
 		{/snippet}
 	</PageHeader>
 
+	<!-- Beside the board only where two team columns still fit. -->
 	<div
-		class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
+		class="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]"
 	>
 		<div class="grid min-w-0 gap-6">
 			<Ask
