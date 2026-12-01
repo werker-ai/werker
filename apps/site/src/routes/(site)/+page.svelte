@@ -29,7 +29,7 @@
 
 {#snippet read_more(link: { label: string; slug: string })}
 	<a
-		href={resolve('/[slug]', { slug: link.slug })}
+		href={resolve('/(site)/[slug]', { slug: link.slug })}
 		class="mt-4 inline-block font-medium text-primary underline underline-offset-4 hover:decoration-2"
 	>
 		{link.label}
@@ -60,7 +60,7 @@
 					<Button
 						size="lg"
 						variant="outline"
-						href={resolve('/[slug]', { slug: start.slug })}
+						href={resolve('/(site)/[slug]', { slug: start.slug })}
 					>
 						{start.label}
 					</Button>

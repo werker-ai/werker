@@ -30,7 +30,7 @@
 >
 	{#snippet before()}
 		<a
-			href={resolve('/blog')}
+			href={resolve('/(site)/blog')}
 			class="mb-6 inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
 		>
 			{blog_copy.back}

@@ -164,7 +164,7 @@
 </script>
 
 <div
-	class="mt-6 h-[min(40rem,75dvh)] overflow-hidden rounded-lg border bg-card"
+	class="min-h-0 flex-1 overflow-hidden border-t bg-card"
 	role="group"
 	aria-label={docs_copy.graph.label}
 >

@@ -31,7 +31,7 @@
 				{#each pages as entry (entry.slug)}
 					<li>
 						<a
-							href={resolve('/[slug]', { slug: entry.slug })}
+							href={resolve('/(site)/[slug]', { slug: entry.slug })}
 							class="text-muted-foreground hover:text-foreground"
 						>
 							{page_label(entry.slug) ?? entry.title}
@@ -48,7 +48,7 @@
 				</li>
 				<li>
 					<a
-						href={resolve('/blog')}
+						href={resolve('/(site)/blog')}
 						class="text-muted-foreground hover:text-foreground"
 					>
 						{chrome_copy.blog}

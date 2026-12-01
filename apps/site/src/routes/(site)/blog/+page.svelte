@@ -52,7 +52,9 @@
 							class="font-display text-2xl font-semibold tracking-tight"
 						>
 							<a
-								href={resolve('/blog/[slug]', { slug: post.slug })}
+								href={resolve('/(site)/blog/[slug]', {
+									slug: post.slug,
+								})}
 								class="underline-offset-4 hover:underline"
 							>
 								{post.title}

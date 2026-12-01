@@ -42,7 +42,7 @@
 				{chrome_copy.page.next_title}
 			</p>
 			<a
-				href={resolve('/[slug]', { slug: data.next.slug })}
+				href={resolve('/(site)/[slug]', { slug: data.next.slug })}
 				class="mt-1 inline-block font-display text-2xl font-semibold tracking-tight underline-offset-4 hover:underline"
 			>
 				{data.next.title}

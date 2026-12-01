@@ -56,6 +56,11 @@ either is deployed.
 `/docs` is this folder. The site reads `docs/*.md` when it is built
 (`apps/site/src/lib/server/docs.ts`) and keeps no copy.
 
+- **Layout:** the docs have their own, full width, with a sidebar and
+  a top bar (`apps/site/src/routes/docs/+layout.svelte`). Every other
+  page is in `apps/site/src/routes/(site)/`, whose layout adds the
+  header and footer. The sidebar's edge drags
+  (`@werkerai/ui/sidebar-resize`).
 - **Order:** `docs/index.md` is `/docs`; the rest follow the order it
   lists them. A doc it leaves out fails a test.
 - **Description:** a doc's first paragraph, so start a doc with a
@@ -69,9 +74,8 @@ either is deployed.
   (`apps/site/src/lib/docs/search.ts`).
 - **Link graph:** `/docs/graph`, drawn with layerchart and d3-force.
 - **Credit:** the section is modelled on
-  [wiki0](https://github.com/spences10/wiki0), and each docs page says
-  so with the command to run it. None of wiki0's code runs on the
-  site.
+  [wiki0](https://github.com/spences10/wiki0), and the sidebar says so
+  with the command to run it. None of wiki0's code runs on the site.
 
 ### Adding a page or a post
 

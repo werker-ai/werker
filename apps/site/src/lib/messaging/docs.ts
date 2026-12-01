@@ -1,7 +1,9 @@
 export const docs_copy = {
 	title: 'Docs',
 	nav_label: 'Docs',
-	open_nav: 'All docs',
+	toggle_sidebar: 'Show or hide the sidebar',
+	resize_sidebar: 'Resize sidebar',
+	switch_theme: 'Switch theme',
 	filter: 'Filter docs',
 	no_match: 'No docs match.',
 	on_this_page: 'On this page',
@@ -28,8 +30,8 @@ export const docs_copy = {
 	},
 	/** The credit: this section is modelled on wiki0. */
 	wiki0: {
-		title: 'Like these docs?',
-		body: 'They are modelled on wiki0, which opens any repository\u2019s markdown like this.',
+		title: 'Want this for your repo?',
+		body: 'These docs are modelled on wiki0, which opens any repository\u2019s markdown like this.',
 		command: 'pnpx @wiki0/cli ui .',
 		link: 'Get wiki0',
 	},

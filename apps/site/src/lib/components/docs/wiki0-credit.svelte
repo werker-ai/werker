@@ -8,7 +8,7 @@
 </script>
 
 <section
-	class="mt-12 grid max-w-md gap-2 border-t pt-5 text-sm"
+	class="grid gap-2 border-t p-2 pt-3 text-xs"
 	aria-label={copy.title}
 >
 	<h2 class="font-medium">{copy.title}</h2>

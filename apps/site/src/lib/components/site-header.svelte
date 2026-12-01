@@ -13,11 +13,11 @@
 
 	const links = [
 		...chrome_copy.header.map((slug) => ({
-			href: resolve('/[slug]', { slug }),
+			href: resolve('/(site)/[slug]', { slug }),
 			label: page_label(slug) ?? slug,
 		})),
 		{ href: resolve('/docs/[[slug]]', {}), label: docs_copy.title },
-		{ href: resolve('/blog'), label: chrome_copy.blog },
+		{ href: resolve('/(site)/blog'), label: chrome_copy.blog },
 	];
 
 	const current = (href: string) =>
@@ -29,7 +29,7 @@
 	<div
 		class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-10"
 	>
-		<a href={resolve('/')} aria-label={chrome_copy.home}>
+		<a href={resolve('/(site)')} aria-label={chrome_copy.home}>
 			<Logo wordmark class="font-display" />
 		</a>
 		<nav
@@ -51,7 +51,7 @@
 				{chrome_copy.sign_in}
 			</Button>
 			<Button
-				href={`${resolve('/')}#waiting-list`}
+				href={`${resolve('/(site)')}#waiting-list`}
 				aria-label={waiting_list_copy.join}
 			>
 				{waiting_list_copy.join_short}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DocGraph from '#lib/components/docs/doc-graph.svelte';
+	import DocGraph from '#lib/components/docs/graph.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { docs_copy } from '#lib/messaging.ts';
 	import type { PageProps } from './$types';
@@ -15,13 +15,16 @@
 	path="/docs/graph"
 />
 
-<main>
-	<h1 class="font-display text-4xl font-semibold tracking-tight">
-		{copy.title}
-	</h1>
-	<p class="mt-3 max-w-2xl text-muted-foreground">
-		{copy.description}
-		{copy.help}
-	</p>
+<!-- The graph fills what the top bar leaves. -->
+<div class="flex h-[calc(100dvh-3.5rem)] flex-col">
+	<div class="px-5 py-4 lg:px-10">
+		<h1 class="font-display text-2xl font-semibold tracking-tight">
+			{copy.title}
+		</h1>
+		<p class="mt-1 text-sm text-muted-foreground">
+			{copy.description}
+			{copy.help}
+		</p>
+	</div>
 	<DocGraph docs={data.docs} edges={data.edges} />
-</main>
+</div>

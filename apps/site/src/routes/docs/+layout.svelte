@@ -1,72 +1,104 @@
 <script lang="ts">
-	import DocNav from '#lib/components/docs/doc-nav.svelte';
-	import DocPalette from '#lib/components/docs/doc-palette.svelte';
-	import Wiki0Credit from '#lib/components/docs/wiki0-credit.svelte';
-	import { docs_copy } from '#lib/messaging.ts';
+	import DocPalette from '#lib/components/docs/palette.svelte';
+	import DocSidebar from '#lib/components/docs/sidebar.svelte';
+	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
+	import { site } from '#lib/site.ts';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import MenuIcon from '@lucide/svelte/icons/menu';
+	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import SunIcon from '@lucide/svelte/icons/sun';
+	import * as Breadcrumb from '@werkerai/ui/breadcrumb';
 	import { Button } from '@werkerai/ui/button';
 	import { Kbd } from '@werkerai/ui/kbd';
-	import * as Sheet from '@werkerai/ui/sheet';
+	import { is_apple, shortcut_label } from '@werkerai/ui/shortcut';
+	import * as Sidebar from '@werkerai/ui/sidebar';
+	import { SidebarWidth } from '@werkerai/ui/sidebar-resize';
+	import { toggleMode } from 'mode-watcher';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
+	const width = new SidebarWidth('werker-docs-sidebar-width');
+
 	let searching = $state(false);
-	let nav_open = $state(false);
+
+	// Pages are built ahead, so only the browser knows its platform.
+	// Until it has said, the label is hidden but keeps its space.
+	let apple = $state<boolean | null>(null);
+
+	onMount(() => {
+		apple = is_apple(navigator.userAgent);
+		width.restore();
+	});
+
+	const crumb = $derived(
+		page.route.id === '/docs/graph'
+			? docs_copy.graph.title
+			: page.data.doc?.title,
+	);
 </script>
 
 <DocPalette docs={data.docs} bind:open={searching} />
 
-<div
-	class="mx-auto grid max-w-7xl px-5 sm:px-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10"
+<Sidebar.Provider
+	style={width.style}
+	data-resizing={width.resizing || undefined}
+	class="data-resizing:**:data-[slot^=sidebar-]:transition-none"
 >
-	<div
-		class="sticky top-0 z-10 -mx-5 flex gap-2 border-b bg-background px-5 py-3 sm:-mx-10 sm:px-10 lg:hidden"
-	>
-		<Sheet.Root bind:open={nav_open}>
-			<Sheet.Trigger>
-				{#snippet child({ props })}
-					<Button variant="outline" {...props}>
-						<MenuIcon />
-						{docs_copy.open_nav}
-					</Button>
-				{/snippet}
-			</Sheet.Trigger>
-			<Sheet.Content side="left" class="overflow-y-auto p-5">
-				<Sheet.Title>{docs_copy.title}</Sheet.Title>
-				<DocNav
-					docs={data.docs}
-					current={page.url.pathname}
-					onpick={() => (nav_open = false)}
-				/>
-			</Sheet.Content>
-		</Sheet.Root>
-		{@render search()}
-	</div>
-	<aside class="hidden border-e lg:block">
-		<div
-			class="sticky top-0 grid max-h-dvh scrollbar-thin gap-4 overflow-y-auto py-8 pe-5"
+	<DocSidebar docs={data.docs} current={page.url.pathname} {width} />
+	<Sidebar.Inset class="min-w-0">
+		<header
+			class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur"
 		>
-			{@render search()}
-			<DocNav docs={data.docs} current={page.url.pathname} />
+			<Sidebar.Trigger
+				class="-ms-1"
+				aria-label={docs_copy.toggle_sidebar}
+			/>
+			<Breadcrumb.Root class="hidden min-w-0 md:block">
+				<Breadcrumb.List class="flex-nowrap">
+					<Breadcrumb.Item>
+						<Breadcrumb.Link href={resolve('/docs/[[slug]]', {})}>
+							{docs_copy.title}
+						</Breadcrumb.Link>
+					</Breadcrumb.Item>
+					{#if crumb}
+						<Breadcrumb.Separator />
+						<Breadcrumb.Item class="min-w-0">
+							<Breadcrumb.Page class="truncate">
+								{crumb}
+							</Breadcrumb.Page>
+						</Breadcrumb.Item>
+					{/if}
+				</Breadcrumb.List>
+			</Breadcrumb.Root>
+			<Button
+				variant="outline"
+				class="ms-auto min-w-0 flex-1 justify-start text-muted-foreground md:max-w-72"
+				onclick={() => (searching = true)}
+			>
+				<SearchIcon />
+				<span class="truncate">{docs_copy.search.open}</span>
+				<Kbd class={['ms-auto', apple === null && 'invisible']}>
+					{shortcut_label(apple ?? false)('K')}
+				</Kbd>
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon"
+				aria-label={docs_copy.switch_theme}
+				onclick={toggleMode}
+			>
+				<SunIcon class="hidden dark:block" />
+				<MoonIcon class="dark:hidden" />
+			</Button>
+			<Button variant="ghost" href={`${site.app_url}/sign-in`}>
+				{chrome_copy.sign_in}
+			</Button>
+		</header>
+		<div id="content" class="min-w-0 flex-1">
+			{@render children()}
 		</div>
-	</aside>
-	<div class="min-w-0 py-8">
-		{@render children()}
-		<Wiki0Credit />
-	</div>
-</div>
-
-{#snippet search()}
-	<Button
-		variant="outline"
-		class="flex-1 justify-start text-muted-foreground"
-		onclick={() => (searching = true)}
-	>
-		<SearchIcon />
-		{docs_copy.search.open}
-		<Kbd class="ms-auto">⌘K</Kbd>
-	</Button>
-{/snippet}
+	</Sidebar.Inset>
+</Sidebar.Provider>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DocOutline from '#lib/components/docs/doc-outline.svelte';
+	import DocOutline from '#lib/components/docs/outline.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import { doc_path } from '#lib/docs/links.ts';
 	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
@@ -22,8 +22,10 @@
 	data={doc_data(data.doc, path)}
 />
 
-<div class="grid gap-10 xl:grid-cols-[minmax(0,1fr)_13rem]">
-	<main class="min-w-0">
+<div
+	class="grid gap-10 px-5 py-8 lg:px-10 xl:grid-cols-[minmax(0,1fr)_15rem]"
+>
+	<div class="mx-auto w-full max-w-3xl min-w-0">
 		<article class="prose prose-doc">
 			<data.document />
 		</article>
@@ -37,10 +39,10 @@
 				{chrome_copy.page.markdown}
 			</a>
 		</p>
-	</main>
+	</div>
 	<aside class="text-sm">
 		<div
-			class="grid gap-8 xl:sticky xl:top-8 xl:max-h-[calc(100dvh-4rem)] xl:overflow-y-auto"
+			class="grid scrollbar-thin gap-8 xl:sticky xl:top-22 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"
 		>
 			{#if data.headings.length > 1}
 				<!-- A new doc starts with nothing marked as read. -->
