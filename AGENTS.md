@@ -12,7 +12,8 @@ combined into software factories.
 
 Spike quality: generation, durable runs, sandboxes, sign-in and
 tenants work end to end on one machine. The site and the app are
-deployed on Coolify ([self-hosting](docs/self-hosting.md#on-coolify));
+deployed on Coolify
+([self-hosting](apps/site/src/content/docs/self-hosting.md#on-coolify));
 none of it is hardened, and the design is still changing.
 [The status epic](https://github.com/werker-ai/werker/issues/59) lists
 what is built and what is not; status and open work go in GitHub
@@ -41,9 +42,11 @@ than implying it already works.
 - The app and the public site are separate: signed-in pages go in
   `apps/web`, public pages and blog posts in `apps/site`
   ([public site](docs/site-plan.md)). A page or post is a markdown
-  file in `apps/site/src/content/`, and `docs/` is the site's `/docs`;
-  state what is built, how far it has been tested and what is planned,
-  as separate things.
+  file in `apps/site/src/content/`; state what is built, how far it
+  has been tested and what is planned, as separate things.
+- Two sets of docs: `apps/site/src/content/docs/` is for people using
+  Werker, `docs/` is for working on its code. Update the right one, or
+  both. See `.agents/skills/two-docs/SKILL.md`.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.

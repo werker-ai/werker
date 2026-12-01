@@ -53,7 +53,7 @@ bringing in another project's renderer before it had read the skills,
   that or name it in the plan as staying.
 - **Follow it to the edges.** Find what lists or describes the thing
   you changed (navigation, sitemap, `llms.txt`, maps, docs, tests, CI)
-  and update it.
+  and update it. Which docs: `.agents/skills/two-docs/SKILL.md`.
 
 Caring about the whole is not a licence to widen the task: a problem
 outside the agreed scope is reported, not fixed on the way past.
