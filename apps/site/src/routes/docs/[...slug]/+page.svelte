@@ -1,16 +1,35 @@
 <script lang="ts">
 	import DocOutline from '#lib/components/docs/outline.svelte';
 	import Seo from '#lib/components/seo.svelte';
-	import { doc_path } from '#lib/docs/links.ts';
+	import { highlight_search } from '#lib/docs/highlight.ts';
+	import {
+		doc_file,
+		doc_path,
+		find_parameter,
+	} from '#lib/docs/links.ts';
 	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
 	import { doc_card } from '#lib/og/cards.ts';
 	import { page_data } from '#lib/structured-data.ts';
+	import { page } from '$app/state';
+	import * as CodeBlock from '@werkerai/ui/code-block';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const path = $derived(doc_path(data.doc.slug));
+	const file = $derived(doc_file(data.doc.slug));
 	const markdown = $derived(`/docs/${data.doc.slug}.md`);
+
+	/** Shows what a search found here, until the next page. */
+	function show_found(article: Element) {
+		const { hash } = page.url;
+
+		return highlight_search(
+			article,
+			page.url.searchParams.get(find_parameter) ?? '',
+			decodeURIComponent(hash.slice(1)),
+		);
+	}
 </script>
 
 <Seo
@@ -26,10 +45,15 @@
 	class="grid gap-10 px-5 py-8 lg:px-10 xl:grid-cols-[minmax(0,1fr)_15rem]"
 >
 	<div class="mx-auto w-full max-w-3xl min-w-0">
-		<article class="prose prose-doc">
-			<data.document />
-		</article>
-		<p class="mt-12 border-t pt-5 text-sm text-muted-foreground">
+		<!-- A new doc is a new article, so its marks are its own. -->
+		{#key data.doc.slug}
+			<article class="prose prose-doc" {@attach show_found}>
+				<data.document />
+			</article>
+		{/key}
+		<div
+			class="mt-12 flex flex-wrap items-center gap-x-5 gap-y-1 border-t pt-5 text-sm text-muted-foreground"
+		>
 			<!-- A file, not a page: the browser loads it itself. -->
 			<a
 				href={markdown}
@@ -38,7 +62,14 @@
 			>
 				{chrome_copy.page.markdown}
 			</a>
-		</p>
+			<span class="flex min-w-0 items-center gap-1">
+				<code class="truncate text-xs">{file}</code>
+				<CodeBlock.CopyButton
+					value={file}
+					aria-label={docs_copy.copy_path}
+				/>
+			</span>
+		</div>
 	</div>
 	<aside class="text-sm">
 		<div

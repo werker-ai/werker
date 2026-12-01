@@ -82,7 +82,10 @@ stale.
 - **Search:** ⌘K or Ctrl+K on a docs page. The browser fetches every
   section once, from `/docs/search.json`, and ranks them itself
   (`apps/site/src/lib/docs/search.ts`). Docs for users rank above
-  those about the code.
+  those about the code. `/docs/search?q=` lists more. A result opens
+  its section with the words and the section marked
+  (`apps/site/src/lib/docs/highlight.ts`, CSS custom highlights, from
+  `?find=`).
 - **Links to other sites** open in a new tab
   (`apps/site/src/lib/components/document-link.svelte`), in pages and
   posts too.

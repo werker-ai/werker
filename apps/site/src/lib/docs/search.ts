@@ -1,5 +1,5 @@
 /** Searching the docs in the browser, one section at a time. */
-import { is_engineering } from './links.ts';
+import { doc_path, find_parameter, is_engineering } from './links.ts';
 import type { DocLink } from './types.ts';
 
 /** A heading of a doc and the text under it. */
@@ -16,7 +16,7 @@ export type DocHit = {
 	readonly excerpt: string;
 };
 
-const excerpt_length = 120;
+const excerpt_length = 180;
 
 /** What a word counts for, by where it is found. */
 const weights = { name: 4, heading: 4, text: 1 } as const;
@@ -38,7 +38,8 @@ export function doc_matches(doc: DocLink, typed: string) {
 	return names_of(doc).includes(text) || doc.slug.includes(text);
 }
 
-const words_of = (query: string) =>
+/** The words of a search, as they are looked for. */
+export const search_words = (query: string) =>
 	query.toLowerCase().match(/[\p{L}\p{N}_@./-]+/gu) ?? [];
 
 function count(text: string, word: string) {
@@ -102,7 +103,7 @@ export function search_docs(
 	query: string,
 	limit: number,
 ): DocHit[] {
-	const words = words_of(query);
+	const words = search_words(query);
 
 	if (words.length === 0) return [];
 
@@ -125,4 +126,16 @@ export function search_docs(
 			section,
 			excerpt: excerpt(section, words),
 		}));
+}
+
+/** Where a section is read, with a search's words marked if given. */
+export function section_href(
+	{ slug, id }: Pick<DocSection, 'slug' | 'id'>,
+	query = '',
+) {
+	const find = query.trim()
+		? `?${find_parameter}=${encodeURIComponent(query.trim())}`
+		: '';
+
+	return `${doc_path(slug)}${find}${id && `#${id}`}`;
 }

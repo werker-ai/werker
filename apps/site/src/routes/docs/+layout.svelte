@@ -33,11 +33,13 @@
 		width.restore();
 	});
 
-	const crumb = $derived(
-		page.route.id === '/docs/graph'
-			? docs_copy.graph.title
-			: page.data.doc?.title,
-	);
+	const crumb = $derived.by(() => {
+		if (page.route.id === '/docs/graph') return docs_copy.graph.title;
+
+		return page.route.id === '/docs/search'
+			? docs_copy.search.title
+			: page.data.doc?.title;
+	});
 </script>
 
 <DocPalette

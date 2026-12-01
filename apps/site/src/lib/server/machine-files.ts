@@ -118,6 +118,7 @@ export function sitemap() {
 			sitemap_entry(doc_path(doc.slug), doc.updated),
 		),
 		sitemap_entry('/docs/graph'),
+		sitemap_entry('/docs/search'),
 		sitemap_entry('/blog', posts[0]?.updated),
 		...posts.map((post) =>
 			sitemap_entry(`/blog/${post.slug}`, post.updated),

@@ -330,7 +330,7 @@
 			{/if}
 			{#if active_node}
 				<div
-					class="pointer-events-none absolute start-3 top-3 max-w-xs rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground"
+					class="pointer-events-none absolute inset-s-3 top-3 max-w-xs rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground"
 				>
 					<p class="font-medium">{active_node.title}</p>
 					<p class="text-xs break-all text-muted-foreground">

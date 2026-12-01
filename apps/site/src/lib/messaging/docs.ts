@@ -13,6 +13,7 @@ export const docs_copy = {
 	},
 	filter: 'Filter docs',
 	no_match: 'No docs match.',
+	copy_path: 'Copy path',
 	on_this_page: 'On this page',
 	linked_from: 'Linked from',
 	/** Read out after a link to another site. */
@@ -29,12 +30,22 @@ export const docs_copy = {
 			`linked with ${count} ${count === 1 ? 'doc' : 'docs'}`,
 	},
 	search: {
+		title: 'Search',
 		open: 'Search docs',
 		description: 'Search the docs and jump to the section',
 		placeholder: 'Search docs…',
 		loading: 'Loading…',
 		failed: 'Search could not be loaded.',
 		empty: 'Nothing matches that.',
+		type: 'Type what you are looking for.',
+		all: 'See all results',
+		found: (count: number, more: boolean) => {
+			if (count === 0) return 'Nothing matches that.';
+
+			if (more) return `The best ${count} docs`;
+
+			return count === 1 ? '1 doc' : `${count} docs`;
+		},
 		sections: 'Sections',
 		documents: 'Docs',
 		more: 'More',

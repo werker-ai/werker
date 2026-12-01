@@ -14,8 +14,21 @@ const engineering = 'engineering/';
 export const is_engineering = (slug: string) =>
 	slug.startsWith(engineering);
 
+/** A doc's file in the repository. */
+export const doc_file = (slug: string) =>
+	`${content_folder.slice(1)}/docs/${slug}.md`;
+
 /** A doc's address. */
 export const doc_path = (slug: string) => `/docs/${slug}`;
+
+/** The results of a search, or the empty search page. */
+export const search_href = (query: string) =>
+	query.trim()
+		? `/docs/search?q=${encodeURIComponent(query)}`
+		: '/docs/search';
+
+/** The parameter a doc is opened with to show what was searched for. */
+export const find_parameter = 'find';
 
 /** Where the docs start. */
 export const first_doc_path = doc_path('getting-started');

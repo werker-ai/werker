@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	doc_matches,
 	search_docs,
+	section_href,
 	type DocSection,
 } from './search.ts';
 
@@ -83,5 +84,19 @@ describe('doc_matches', () => {
 
 	it('does not find it by anything else', () => {
 		expect(doc_matches(doc, 'sandbox')).toBe(false);
+	});
+});
+
+describe('section_href', () => {
+	it('opens a section, with what was searched for when given', () => {
+		const at = { slug: 'engineering/ui', id: 'lists' };
+
+		expect(section_href(at)).toBe('/docs/engineering/ui#lists');
+		expect(section_href(at, ' a b ')).toBe(
+			'/docs/engineering/ui?find=a%20b#lists',
+		);
+		expect(section_href({ slug: 'projects', id: '' }, '')).toBe(
+			'/docs/projects',
+		);
 	});
 });

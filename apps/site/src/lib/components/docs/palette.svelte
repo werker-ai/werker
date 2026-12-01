@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { doc_path } from '#lib/docs/links.ts';
+	import { doc_path, search_href } from '#lib/docs/links.ts';
 	import {
 		doc_matches,
 		search_docs,
-		type DocSection,
+		section_href,
 	} from '#lib/docs/search.ts';
+	import { doc_search_sections } from '#lib/docs/sections.svelte.ts';
 	import type { DocLink } from '#lib/docs/types.ts';
 	import { docs_copy } from '#lib/messaging.ts';
 	import { goto } from '$app/navigation';
@@ -16,6 +17,7 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import * as Command from '@werkerai/ui/command';
 	import { mode, setMode } from 'mode-watcher';
+	import Marked from './marked.svelte';
 
 	type Props = { docs: readonly DocLink[]; open?: boolean };
 
@@ -25,39 +27,22 @@
 	const most_hits = 8;
 
 	let query = $state('');
-	let sections = $state.raw<readonly DocSection[]>([]);
 
-	let progress = $state<'unread' | 'loading' | 'ready' | 'failed'>(
-		'unread',
+	const hits = $derived(
+		search_docs(doc_search_sections.all, query, most_hits),
 	);
-
-	const hits = $derived(search_docs(sections, query, most_hits));
 
 	const matches = $derived(
 		docs.filter((doc) => doc_matches(doc, query)),
 	);
 
 	const empty_text = $derived.by(() => {
+		const { progress } = doc_search_sections;
+
 		if (progress === 'loading') return copy.loading;
 
 		return progress === 'failed' ? copy.failed : copy.empty;
 	});
-
-	/** The docs' text is read once, the first time it is searched. */
-	async function load_sections() {
-		if (progress === 'loading' || progress === 'ready') return;
-		progress = 'loading';
-
-		try {
-			const response = await fetch(resolve('/docs/search.json'));
-
-			if (!response.ok) throw new Error(response.statusText);
-			sections = await response.json();
-			progress = 'ready';
-		} catch {
-			progress = 'failed';
-		}
-	}
 
 	function go(href: string) {
 		open = false;
@@ -71,9 +56,6 @@
 			open = !open;
 		}
 	}
-
-	const section_href = ({ slug, id }: DocSection) =>
-		`${doc_path(slug)}${id ? `#${id}` : ''}`;
 </script>
 
 <svelte:window onkeydown={on_keydown} />
@@ -87,7 +69,7 @@
 	<Command.Input
 		bind:value={query}
 		placeholder={copy.placeholder}
-		{@attach () => void load_sections()}
+		{@attach () => void doc_search_sections.load()}
 	/>
 	<Command.List>
 		<Command.Empty>{empty_text}</Command.Empty>
@@ -96,20 +78,29 @@
 				{#each hits as { section, excerpt } (section.slug)}
 					<Command.Item
 						value={`section ${section.slug}`}
-						onSelect={() => go(section_href(section))}
+						onSelect={() => go(section_href(section, query))}
 					>
 						<SearchIcon />
 						<span class="grid min-w-0">
 							<span class="truncate">
-								{section.title}
-								{#if section.heading}› {section.heading}{/if}
+								<Marked text={section.title} {query} />
+								{#if section.heading}
+									› <Marked text={section.heading} {query} />
+								{/if}
 							</span>
 							<span class="truncate text-xs text-muted-foreground">
-								{excerpt}
+								<Marked text={excerpt} {query} />
 							</span>
 						</span>
 					</Command.Item>
 				{/each}
+				<Command.Item
+					value="all results"
+					onSelect={() => go(search_href(query))}
+				>
+					<SearchIcon />
+					{copy.all}
+				</Command.Item>
 			</Command.Group>
 		{/if}
 		{#if matches.length > 0}

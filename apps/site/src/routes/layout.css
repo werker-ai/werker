@@ -140,3 +140,15 @@
 	font-weight: 600;
 	white-space: nowrap;
 }
+
+/* What a search found in a doc (src/lib/docs/highlight.ts). */
+.prose-doc [data-found] {
+	/* A bar beside it: the page's colour over all but its edge. */
+	box-shadow:
+		-0.875rem 0 0 var(--background),
+		-1.0625rem 0 0 var(--primary);
+}
+
+::highlight(doc-search) {
+	background: color-mix(in oklab, var(--primary) 30%, transparent);
+}
