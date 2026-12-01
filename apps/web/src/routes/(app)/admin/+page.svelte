@@ -24,6 +24,7 @@
 	import SandboxImagesCard from '#lib/components/admin/sandbox/images-card.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
+	import WorkspaceName from '#lib/components/admin/workspace-name.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import {
 		admin_copy,
@@ -130,10 +131,11 @@
 <div class="flex flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={admin_copy.title}
-		description={admin_copy.description(
-			data.membership?.tenant_name ?? '',
-		)}
+		description={admin_copy.description}
 	>
+		{#snippet facts()}
+			<WorkspaceName name={data.membership?.tenant_name ?? ''} />
+		{/snippet}
 		{#snippet actions()}
 			<Badge variant="outline" class="gap-1.5 py-1">
 				<ShieldIcon />

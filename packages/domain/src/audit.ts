@@ -14,6 +14,7 @@ export const audit_actions = [
 	'member.removed',
 	'role.permission_changed',
 	'role.permissions_reset',
+	'workspace.renamed',
 	'instance.settings_changed',
 	'instance.sandbox_key_saved',
 	'instance.sandbox_key_removed',

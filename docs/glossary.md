@@ -167,6 +167,7 @@ what a role may do, and what is missing.
 - **Also:** members, add a person, invite, owner, admin, viewer,
   instance administrator
 - **Sections:**
+  [Naming a tenant](../apps/site/src/content/docs/users-and-access.md#naming-a-tenant),
   [Adding people](../apps/site/src/content/docs/users-and-access.md#adding-people),
   [Roles](../apps/site/src/content/docs/users-and-access.md#roles),
   [A new tenant](../apps/site/src/content/docs/users-and-access.md#a-new-tenant),

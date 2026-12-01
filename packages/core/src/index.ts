@@ -11,6 +11,7 @@ export {
 	list_members,
 	list_role_permissions,
 	remove_member,
+	rename_tenant,
 	reset_role_permissions,
 	set_role_permission,
 	sign_in_email,

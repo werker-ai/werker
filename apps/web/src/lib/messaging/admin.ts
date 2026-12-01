@@ -1,7 +1,10 @@
 export const admin_copy = {
 	title: 'Admin',
-	description: (tenant: string) =>
-		`Access and connections for ${tenant}.`,
+	description: 'Access and connections.',
+	workspace_name: 'Workspace name',
+	rename_workspace: 'Rename workspace',
+	workspace_renamed: (name: string) =>
+		`The workspace is now ${name}.`,
 	your_role: 'Your role',
 	members: 'Members',
 	members_noun: 'members',

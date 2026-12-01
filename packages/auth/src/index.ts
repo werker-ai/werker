@@ -24,6 +24,7 @@ export {
 	list_tenant_members,
 	remove_tenant_member,
 	set_tenant_member_role,
+	set_tenant_name,
 	sign_in_email,
 	sign_in_tenant,
 	sign_out,

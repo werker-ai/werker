@@ -275,6 +275,24 @@ export async function remove_tenant_member(
 }
 
 /**
+ * Changes a tenant's name; its slug stays, as operator scripts find it
+ * by that. The caller checks the actor may.
+ */
+export async function set_tenant_name(
+	auth: Auth,
+	tenant_id: string,
+	name: string,
+) {
+	const { adapter } = await auth.$context;
+
+	await adapter.update({
+		model: 'organization',
+		where: [{ field: 'id', value: tenant_id }],
+		update: { name },
+	});
+}
+
+/**
  * Operator action: makes sure a user exists, then adds them to the
  * tenant with this slug. A new tenant is created with the user as its
  * owner. An existing membership is left as it is, and someone in

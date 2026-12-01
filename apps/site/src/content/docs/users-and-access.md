@@ -28,6 +28,13 @@ An **instance administrator** looks after the whole install, such as
 [sandboxes](sandboxes.md). The first account is one. It does not give
 access to other tenants.
 
+## Naming a tenant
+
+The name at the top of the sidebar, under "werker", is changed in
+**Admin**: click the name beside **Workspace name**, type, and press
+Enter. An owner or admin can, unless the role's permissions were
+changed.
+
 ## Adding people
 
 In **Admin → Members**, add someone by email and type a password for

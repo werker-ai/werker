@@ -14,6 +14,7 @@ import {
 	roles,
 	current_user as session_user,
 	set_tenant_member_role,
+	set_tenant_name,
 	sign_in_email,
 	sign_in_tenant,
 	sign_out,
@@ -34,6 +35,7 @@ import type {
 	Role,
 	RolePermissions,
 } from '@werkerai/domain';
+import { workspace_name_problem } from '@werkerai/rules';
 import type { Database } from './database.ts';
 import { installation_setup } from './installation.ts';
 
@@ -384,4 +386,25 @@ export async function remove_member(
 	);
 
 	await remove_tenant_member(auth, actor.tenant_id, member.user_id);
+}
+
+/** Changes the name of the actor's tenant; gives the saved name. */
+export async function rename_tenant(
+	auth: Auth,
+	actor: Membership,
+	name: string,
+) {
+	if (!has_permission(actor, 'configure:settings')) {
+		throw new TypeError('You cannot change the name.');
+	}
+
+	const problem = workspace_name_problem(name);
+
+	if (problem) throw new TypeError(problem);
+
+	const saved = name.trim();
+
+	await set_tenant_name(auth, actor.tenant_id, saved);
+
+	return saved;
 }

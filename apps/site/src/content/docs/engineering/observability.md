@@ -72,6 +72,7 @@ The lists of actions and entity types are in
 | `member.added`, `member.role_changed`, `member.removed`                       | user   | Web app                          |
 | `member.added`                                                                | system | `pnpm add-user`                  |
 | `role.permission_changed`, `role.permissions_reset`                           | user   | Web app                          |
+| `workspace.renamed`                                                           | user   | Web app                          |
 | `instance.settings_changed`                                                   | user   | Web app                          |
 | `instance.sandbox_key_saved`, `instance.sandbox_key_removed`                  | user   | Web app                          |
 | `instance.email_saved`, `instance.email_removed`                              | user   | Web app                          |

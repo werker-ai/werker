@@ -7,6 +7,7 @@ import {
 	add_tenant_member,
 	add_user_to_tenant,
 	remove_tenant_member,
+	set_tenant_name,
 	sign_in_tenant,
 } from './session.ts';
 
@@ -127,8 +128,19 @@ test('the operator adding someone again leaves their membership', async () => {
 	).toMatchObject({ member_added: false, role: 'owner' });
 });
 
-test('accepting an invitation and switching tenant are off over HTTP', async () => {
-	for (const path of ['accept-invitation', 'set-active']) {
+test('a tenant is renamed, and is still found by its slug', async () => {
+	const first = await tenant('first', 'ada@example.test');
+	await tenant('second', 'bob@example.test');
+
+	await set_tenant_name(auth, first, 'Acme');
+	expect(rows.organization).toMatchObject([
+		{ name: 'Acme', slug: 'first' },
+		{ name: 'second', slug: 'second' },
+	]);
+});
+
+test('accepting an invitation, switching tenant and renaming one are off over HTTP', async () => {
+	for (const path of ['accept-invitation', 'set-active', 'update']) {
 		const response = await auth.handler(
 			new Request(
 				`http://werker.test/api/auth/organization/${path}`,

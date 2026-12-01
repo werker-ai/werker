@@ -116,6 +116,10 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   another tenant without naming it. Being an instance admin adds no
   tenant. Better Auth's `session."activeOrganizationId"` is not read,
   and its `set-active` and `accept-invitation` endpoints are off.
+- **Name:** `rename_tenant` in `packages/core/src/access.ts`, needing
+  `configure:settings`, changes the organization's name, not the slug
+  operator scripts use. Better Auth's `organization/update` is off. A
+  new tenant's name is its slug. Two tenants may have the same name.
 - **What an instance shares today:** sandboxes only. Admin → Sandboxes
   (instance admins) sets where every tenant's sandboxes run, including
   the hosted providers' keys. Model and service keys belong to one
