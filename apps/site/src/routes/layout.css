@@ -66,12 +66,6 @@
 	text-decoration-thickness: 2px;
 }
 
-/* A link out of the docs, such as to the code on GitHub. */
-.prose-doc a[href^='https:']::after {
-	content: ' \2197' / '';
-	text-decoration: none;
-}
-
 .prose strong {
 	font-weight: 600;
 }

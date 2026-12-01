@@ -15,6 +15,8 @@ export const docs_copy = {
 	no_match: 'No docs match.',
 	on_this_page: 'On this page',
 	linked_from: 'Linked from',
+	/** Read out after a link to another site. */
+	new_tab: ' (opens in a new tab)',
 	graph: {
 		title: 'Link graph',
 		description:
