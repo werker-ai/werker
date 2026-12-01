@@ -10,6 +10,7 @@ export const app_copy = {
 	agents: 'Agents',
 	files: 'Projects',
 	settings: 'Settings',
+	docs: 'Docs',
 	admin: 'Admin',
 	search: 'Search…',
 	search_placeholder: 'Type a command or search…',

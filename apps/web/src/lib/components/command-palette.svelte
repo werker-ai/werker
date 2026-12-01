@@ -3,6 +3,7 @@
 	import PaletteServices from '#lib/components/admin/palette-services.svelte';
 	import {
 		account_nav,
+		docs_link,
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
@@ -175,6 +176,14 @@
 				{item.title}
 			</Command.LinkItem>
 		{/each}
+		<Command.LinkItem
+			href={docs_link.href}
+			target="_blank"
+			onSelect={() => (open = false)}
+		>
+			<docs_link.icon />
+			{docs_link.title}
+		</Command.LinkItem>
 	</Command.Group>
 	{#if can_admin && !wants_services}
 		<Command.Separator />

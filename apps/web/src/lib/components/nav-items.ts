@@ -6,6 +6,7 @@ import {
 	runs_copy,
 } from '#lib/messaging.js';
 import ActivityIcon from '@lucide/svelte/icons/activity';
+import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import BotIcon from '@lucide/svelte/icons/bot';
 import FactoryIcon from '@lucide/svelte/icons/factory';
 import FolderIcon from '@lucide/svelte/icons/folder';
@@ -61,6 +62,13 @@ export const admin_nav = {
 	title: app_copy.admin,
 	href: '/admin',
 	icon: ShieldIcon,
+};
+
+/** Werker's docs, on its public site: they open in a new tab. */
+export const docs_link = {
+	title: app_copy.docs,
+	href: 'https://werker.cloud/docs/getting-started',
+	icon: BookOpenIcon,
 };
 
 /** Pages that explain Werker, not ones that hold the tenant's work. */

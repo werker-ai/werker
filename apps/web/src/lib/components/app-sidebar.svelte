@@ -2,6 +2,7 @@
 	import Hint from '#lib/components/hint.svelte';
 	import {
 		account_nav,
+		docs_link,
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
@@ -35,7 +36,7 @@
 	const groups = $derived([
 		{ label: app_copy.nav_workspace, items: workspace_nav },
 		{ label: app_copy.nav_account, items: account_nav(can_admin) },
-		{ label: maps_copy.nav_group, items: help_nav },
+		{ label: maps_copy.nav_group, items: [...help_nav, docs_link] },
 	]);
 
 	const is_active = (href: string) =>
@@ -92,6 +93,9 @@
 										<a
 											{...props}
 											href={item.href}
+											target={item.href === docs_link.href
+												? '_blank'
+												: undefined}
 											aria-current={page.url.pathname === item.href
 												? 'page'
 												: undefined}
