@@ -28,7 +28,12 @@ const ease = (t: number) =>
 	t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
 export class Director {
-	cursor = $state({ x: 640, y: 780, pressed: false });
+	/** It comes in from under the middle of the frame. */
+	cursor = $state({
+		x: innerWidth / 2,
+		y: innerHeight + 60,
+		pressed: false,
+	});
 	card = $state<string | null>(null);
 	/** The page has settled, and the script starts. */
 	ready = false;

@@ -52,8 +52,7 @@
 	<svg
 		class="cursor"
 		class:pressed={director.cursor.pressed}
-		style:left="{director.cursor.x}px"
-		style:top="{director.cursor.y}px"
+		style:translate="{director.cursor.x}px {director.cursor.y}px"
 		viewBox="0 0 24 24"
 		width="26"
 		height="26"
@@ -131,6 +130,10 @@
 		margin: -2px 0 0 -4px;
 		filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35));
 		transform-origin: 4px 2px;
+		/* Its own layer: a move does not lay out or paint the page. */
+		top: 0;
+		left: 0;
+		will-change: translate;
 		transition: scale 90ms;
 	}
 	.cursor.pressed {
