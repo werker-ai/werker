@@ -6,6 +6,10 @@
 export const site = {
 	url: 'https://werker.cloud',
 	app_url: 'https://app.werker.cloud',
+	/** The source, where links out of the docs lead. */
+	repository: 'https://github.com/werker-ai/werker',
+	/** The project the docs pages are modelled on. */
+	wiki0_url: 'https://wiki0.app',
 	/** Who the site's email is from, at a domain verified in Resend. */
 	email_from: 'Werker <noreply@mail.werker.cloud>',
 	/** BCP 47 language of every page. */

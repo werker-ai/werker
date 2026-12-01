@@ -4,9 +4,15 @@
  * blog's feed. Each is built from the same lists as the pages.
  */
 import { pages, posts } from '#lib/content.ts';
+import { doc_path } from '#lib/docs/links.ts';
 import { blog_copy, product } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
-import { page_markdown, post_markdown } from './markdown.ts';
+import { docs } from './docs.ts';
+import {
+	doc_markdown,
+	page_markdown,
+	post_markdown,
+} from './markdown.ts';
 
 const xml_escapes = new Map([
 	['&', '&amp;'],
@@ -40,6 +46,11 @@ export function llms_index() {
 			`- [${post.title}](${absolute_url(`/blog/${post.slug}.md`)}): ${post.description}`,
 	);
 
+	const doc_lines = docs.map(
+		(doc) =>
+			`- [${doc.title}](${absolute_url(`/docs/${doc.slug}.md`)}): ${doc.description}`,
+	);
+
 	return [
 		`# ${product.name}`,
 		'',
@@ -52,6 +63,10 @@ export function llms_index() {
 		'## Pages',
 		'',
 		...page_lines,
+		'',
+		'## Docs',
+		'',
+		...doc_lines,
 		...(post_lines.length > 0
 			? ['', '## Blog', '', ...post_lines]
 			: []),
@@ -59,10 +74,11 @@ export function llms_index() {
 	].join('\n');
 }
 
-/** Every page and post as one markdown file. */
+/** Every page, doc and post as one markdown file. */
 export function llms_full() {
 	const documents = [
 		...pages.map((page) => page_markdown(page.slug)),
+		...docs.map((doc) => doc_markdown(doc.slug)),
 		...posts.map((post) => post_markdown(post.slug)),
 	].filter((text) => text !== undefined);
 
@@ -98,6 +114,8 @@ export function sitemap() {
 		...pages.map((page) =>
 			sitemap_entry(`/${page.slug}`, page.updated),
 		),
+		...docs.map((doc) => sitemap_entry(doc_path(doc.slug))),
+		sitemap_entry('/docs/graph'),
 		sitemap_entry('/blog', posts[0]?.updated),
 		...posts.map((post) =>
 			sitemap_entry(`/blog/${post.slug}`, post.updated),

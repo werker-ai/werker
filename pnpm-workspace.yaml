@@ -49,6 +49,9 @@ catalog:
   '@fontsource-variable/space-grotesk': 5.3.0
   layerchart: 2.9.2
   d3-scale: 4.0.3
+  # The link graph of the site's docs; layerchart runs it
+  d3-force: 3.0.1
+  '@types/d3-force': 3.0.10
   # Markdown results: the PFM parser only; its nodes render as components
   '@mdsvex/parse': 1.1.0
   # The public site's pages and blog posts (apps/site)

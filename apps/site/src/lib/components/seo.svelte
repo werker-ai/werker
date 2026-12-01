@@ -5,6 +5,7 @@
 		card_height,
 		card_path,
 		card_width,
+		type Card,
 	} from '#lib/og/cards.ts';
 	import { absolute_url, site } from '#lib/site.ts';
 	import {
@@ -22,14 +23,23 @@
 		path: string;
 		/** The same page as markdown, such as `/pricing.md`. */
 		markdown?: string;
+		/** The share card, when it is not found by the page's path. */
+		card?: Card;
 		/** What the page is, in schema.org terms. */
 		data?: SchemaOrgProps['schema'];
 	};
 
-	let { title, description, path, markdown, data }: Props = $props();
+	let {
+		title,
+		description,
+		path,
+		markdown,
+		card: own_card,
+		data,
+	}: Props = $props();
 
 	// The share card drawn for this page (src/lib/og/cards.ts).
-	const card = $derived(card_for_path(path));
+	const card = $derived(own_card ?? card_for_path(path));
 
 	const seo_config: SeoConfig = $derived({
 		title: title

@@ -48,6 +48,7 @@ export const chrome_copy = {
 		site: 'Agents and workflows from a description',
 		page: 'About Werker',
 		blog: 'Blog',
+		docs: 'Docs',
 		domain: 'werker.cloud',
 		note: 'Open source · Self-hosted first',
 	},

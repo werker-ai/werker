@@ -4,7 +4,9 @@
  * so the source text is in no browser bundle.
  */
 import { pages, posts, slug_of } from '#lib/content.ts';
+import { doc_path, with_absolute_links } from '#lib/docs/links.ts';
 import { absolute_url } from '#lib/site.ts';
+import { doc_source, find_doc } from './docs.ts';
 
 const page_sources = import.meta.glob<string>(
 	'/src/content/pages/*.md',
@@ -43,7 +45,7 @@ export type DocumentHead = {
 	readonly description: string;
 	readonly path: string;
 	/** `Updated 2026-11-26`, or the published date of a post. */
-	readonly dated: string;
+	readonly dated?: string;
 };
 
 /** A document as standalone markdown, with its title and address on top. */
@@ -53,7 +55,7 @@ export const standalone = (head: DocumentHead, source: string) =>
 		'',
 		`> ${head.description}`,
 		'',
-		`Source: ${absolute_url(head.path)} (${head.dated})`,
+		`Source: ${absolute_url(head.path)}${head.dated ? ` (${head.dated})` : ''}`,
 		'',
 		strip_frontmatter(source),
 		'',
@@ -92,6 +94,27 @@ export function post_markdown(slug: string) {
 			dated: `published ${post.published}`,
 		},
 		source,
+	);
+}
+
+/** The doc at `/docs/<slug>` as markdown, or undefined for no such doc. */
+export function doc_markdown(slug: string) {
+	const doc = find_doc(slug);
+	const source = doc_source(slug);
+
+	if (!doc || source === undefined) return undefined;
+
+	return standalone(
+		{
+			title: doc.title,
+			description: doc.description,
+			path: doc_path(slug),
+		},
+		// The title above is the doc's own first line.
+		with_absolute_links(strip_frontmatter(source)).replace(
+			/^# .*\n+/,
+			'',
+		),
 	);
 }
 

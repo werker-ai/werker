@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { pages } from '#lib/content.ts';
-	import { chrome_copy, page_label } from '#lib/messaging.ts';
+	import {
+		chrome_copy,
+		docs_copy,
+		page_label,
+	} from '#lib/messaging.ts';
 	import { resolve } from '$app/paths';
 
 	const { footer } = chrome_copy;
@@ -34,6 +38,14 @@
 						</a>
 					</li>
 				{/each}
+				<li>
+					<a
+						href={resolve('/docs/[[slug]]', {})}
+						class="text-muted-foreground hover:text-foreground"
+					>
+						{docs_copy.title}
+					</a>
+				</li>
 				<li>
 					<a
 						href={resolve('/blog')}

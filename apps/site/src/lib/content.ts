@@ -18,9 +18,16 @@ const day = v.union([
 	),
 ]);
 
+/** The most characters a description may have. */
+export const description_length = 200;
+
 const page_frontmatter = v.object({
 	title: v.pipe(v.string(), v.minLength(1)),
-	description: v.pipe(v.string(), v.minLength(1), v.maxLength(200)),
+	description: v.pipe(
+		v.string(),
+		v.minLength(1),
+		v.maxLength(description_length),
+	),
 	updated: day,
 });
 

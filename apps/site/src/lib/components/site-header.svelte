@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		chrome_copy,
+		docs_copy,
 		page_label,
 		waiting_list_copy,
 	} from '#lib/messaging.ts';
@@ -15,6 +16,7 @@
 			href: resolve('/[slug]', { slug }),
 			label: page_label(slug) ?? slug,
 		})),
+		{ href: resolve('/docs/[[slug]]', {}), label: docs_copy.title },
 		{ href: resolve('/blog'), label: chrome_copy.blog },
 	];
 

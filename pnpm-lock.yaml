@@ -260,6 +260,9 @@ catalogs:
     '@twinkleplop/yaml':
       specifier: 0.1.7
       version: 0.1.7
+    '@types/d3-force':
+      specifier: 3.0.10
+      version: 3.0.10
     '@types/d3-scale':
       specifier: 4.0.9
       version: 4.0.9
@@ -290,6 +293,9 @@ catalogs:
     clsx:
       specifier: 2.1.1
       version: 2.1.1
+    d3-force:
+      specifier: 3.0.1
+      version: 3.0.1
     d3-scale:
       specifier: 4.0.3
       version: 4.0.3
@@ -472,6 +478,9 @@ importers:
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.4(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))
+      '@types/d3-force':
+        specifier: 'catalog:'
+        version: 3.0.10
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
@@ -481,6 +490,12 @@ importers:
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3(@voidzero-dev/vite-plus-core@1.5.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8))(jiti@2.7.0)(playwright@1.64.0)(typescript@6.0.3)(vitest@5.1.0)(yaml@2.9.1)
+      d3-force:
+        specifier: 'catalog:'
+        version: 3.0.1
+      layerchart:
+        specifier: 'catalog:'
+        version: 2.9.2(@sveltejs/kit@3.4.1(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.1(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)(typescript@6.0.3))(svelte@5.59.1)(zod@4.6.7)
       mdsvex:
         specifier: 'catalog:'
         version: 1.1.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)
@@ -2326,6 +2341,9 @@ packages:
 
   '@types/d3-drag@3.0.7':
     resolution: {integrity: sha512-HE3jVKlzU9AaMazNufooRJ5ZpWmLIoc90A37WU2JMmeq28w1FQqCZswHZ3xR+SuxYftzHq6WU6KJHvqxKzTxxQ==}
+
+  '@types/d3-force@3.0.10':
+    resolution: {integrity: sha512-ZYeSaCF3p73RdOKcjj+swRlZfnYpK1EbaDiYICEEp5Q6sUiqFaFQ9qgoshp5CzIyyb/yD09kD9o2zEltCexlgw==}
 
   '@types/d3-interpolate@3.0.4':
     resolution: {integrity: sha512-mgLPETlrpVV1YRJIglr4Ez47g7Yxjl1lj7YKsiMCb27VJH9W8NVM6Bb9d8kkpG/uAQS5AmbA48q2IAolKKo1MA==}
@@ -5779,6 +5797,8 @@ snapshots:
   '@types/d3-drag@3.0.7':
     dependencies:
       '@types/d3-selection': 3.0.12
+
+  '@types/d3-force@3.0.10': {}
 
   '@types/d3-interpolate@3.0.4':
     dependencies:

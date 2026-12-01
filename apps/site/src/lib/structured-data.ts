@@ -4,6 +4,7 @@
  * writes them into the page as JSON-LD.
  */
 import type { PageMeta, PostMeta } from '#lib/content.ts';
+import type { Doc } from '#lib/docs/types.ts';
 import { product } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
 import type {
@@ -47,6 +48,18 @@ export const page_data = (page: PageMeta) =>
 		description: page.description,
 		url: absolute_url(`/${page.slug}`),
 		dateModified: page.updated,
+		inLanguage: site.language,
+		author: organisation,
+		publisher: organisation,
+		about: { '@type': 'SoftwareApplication', name: product.name },
+	}) satisfies TechArticle;
+
+export const doc_data = (doc: Doc, path: string) =>
+	({
+		'@type': 'TechArticle',
+		headline: doc.title,
+		description: doc.description,
+		url: absolute_url(path),
 		inLanguage: site.language,
 		author: organisation,
 		publisher: organisation,

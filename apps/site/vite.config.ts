@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
@@ -6,7 +7,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { mdsvex } from 'mdsvex';
 import { defineConfig } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
+import { doc_href } from './src/lib/docs/links.ts';
 import { site } from './src/lib/site.ts';
+
+const docs_folder = fileURLToPath(
+	new URL('../../docs/', import.meta.url),
+);
 
 export default defineConfig(({ command }) => ({
 	// A fixed port so the site can run beside the web app (5230).
@@ -31,6 +37,9 @@ export default defineConfig(({ command }) => ({
 			extensions: ['.md'],
 			heading_ids: true,
 			components: ['#lib/markdown-components.ts'],
+			// The docs link to each other as files in the repository.
+			rewrite: (url, { filename }) =>
+				filename?.startsWith(docs_folder) ? doc_href(url) : undefined,
 		}),
 		sveltekit({
 			// Every page is prerendered; the server only runs the waiting
