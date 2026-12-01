@@ -121,6 +121,18 @@ an API key.
   [What has been tested](../apps/site/src/content/docs/cli.md#what-has-been-tested),
   [Not built](../apps/site/src/content/docs/cli.md#not-built)
 
+### MCP
+
+[MCP](../apps/site/src/content/docs/mcp.md): Connect an assistant such
+as Claude Code or Codex to Werker, to start and follow work by asking.
+
+- **Also:** model context protocol, claude code, codex, assistant,
+  connector
+- **Sections:**
+  [Connecting](../apps/site/src/content/docs/mcp.md#connecting),
+  [What it can do](../apps/site/src/content/docs/mcp.md#what-it-can-do),
+  [What has been tested](../apps/site/src/content/docs/mcp.md#what-has-been-tested)
+
 ### Self-hosting
 
 [Self-hosting](../apps/site/src/content/docs/self-hosting.md): What
@@ -459,17 +471,20 @@ and built.
   [Row-level security](../apps/site/src/content/docs/engineering/workspaces-and-access.md#row-level-security),
   [What's built](../apps/site/src/content/docs/engineering/workspaces-and-access.md#whats-built)
 
-### API and CLI
+### API, CLI and MCP
 
-[API and CLI](../apps/site/src/content/docs/engineering/api-and-cli.md):
-How operations are shared by the app, the HTTP API and the CLI, and
-how API keys are checked.
+[API, CLI and MCP](../apps/site/src/content/docs/engineering/api-and-cli.md):
+How operations are shared by the app, the HTTP API, the CLI and MCP,
+how API keys are checked, and how scripts are run.
 
-- **Also:** operations, http api, api keys, werker command, cli
+- **Also:** operations, http api, api keys, werker command, cli, mcp,
+  code mode
 - **Sections:**
   [Operations](../apps/site/src/content/docs/engineering/api-and-cli.md#operations),
   [HTTP API](../apps/site/src/content/docs/engineering/api-and-cli.md#http-api),
-  [CLI](../apps/site/src/content/docs/engineering/api-and-cli.md#cli)
+  [CLI](../apps/site/src/content/docs/engineering/api-and-cli.md#cli),
+  [MCP](../apps/site/src/content/docs/engineering/api-and-cli.md#mcp),
+  [Scripts](../apps/site/src/content/docs/engineering/api-and-cli.md#scripts)
 
 ### Audit log, costs, run traces and analytics
 

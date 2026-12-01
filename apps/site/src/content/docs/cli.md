@@ -74,4 +74,6 @@ work have only been tested with made-up servers or not at all.
 
 - Sending files to a run.
 - Following a factory's room; read it again instead.
-- MCP.
+
+An assistant that speaks MCP can connect without the CLI
+([MCP](mcp.md)).
