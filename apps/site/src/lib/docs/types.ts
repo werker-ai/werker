@@ -4,9 +4,10 @@ export type DocLink = {
 	readonly title: string;
 };
 
-export type Doc = DocLink & {
-	/** The doc's first paragraph, cut to fit a description. */
-	readonly description: string;
+/** Docs under one heading of the sidebar. */
+export type DocGroup = {
+	readonly title: string;
+	readonly docs: readonly DocLink[];
 };
 
 export type DocHeading = {

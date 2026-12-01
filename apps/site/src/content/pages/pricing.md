@@ -38,8 +38,8 @@ What you pay for yourself:
 The MIT licence allows you to change Werker and to run it under your
 own name.
 
-[Self-hosting](/self-hosting) lists what the install needs and what is
-not ready.
+[Self-hosting](/docs/self-hosting) lists what the install needs and
+what is not ready.
 
 ## Hosted, your keys (planned)
 

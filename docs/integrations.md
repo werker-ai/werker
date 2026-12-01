@@ -49,24 +49,14 @@ reported after the server accepts an email are not read.
 
 ## Starting on a VPS
 
-[Self-hosting](self-hosting.md) creates the install's internal secrets
-and takes the first administrator through account setup. Connections
-belong to a tenant; they are not global provider environment
-variables. `pnpm connect` is available for operator setup; the web app
-needs no shell or `.env` edit.
+[Self-hosting](../apps/site/src/content/docs/self-hosting.md) creates
+the install's internal secrets and takes the first administrator
+through account setup. Connections belong to a tenant; they are not
+global provider environment variables. `pnpm connect` is available for
+operator setup; the web app needs no shell or `.env` edit.
 
-**Admin → Connections** lists the tenant's connections, with a search
-and filters by category and status. The flow is:
-
-1. Choose **Add connection** and pick a service from the searchable
-   catalogue. An admin can also open the command palette (Ctrl K) from
-   any page and choose **Connect a service…** for the same catalogue.
-2. Enter the key or token in the private form, not in a conversation.
-   A listed service supplies its own endpoint and authentication, so
-   its form asks only for a name and a credential.
-3. Werker checks access and saves the connection.
-4. Inspect its status, test again, reconnect or disconnect it from the
-   connected list.
+Adding a connection, step by step, is in the
+[site's docs](../apps/site/src/content/docs/connections.md#adding-one).
 
 The catalogue is a fixed list in
 `apps/web/src/lib/connection-catalog.ts`, not a hosted app directory.
@@ -168,7 +158,7 @@ credential to check it beforehand; a failed check is reported and
 recorded on the connection. The form warns that the saved credential
 will be sent to the newly chosen endpoint. Which service holds which
 key is in
-[self-hosting](self-hosting.md#which-service-holds-which-secret).
+[self-hosting](../apps/site/src/content/docs/self-hosting.md#which-service-holds-which-secret).
 Instance-level sandbox keys are sealed the same way
 ([sandboxes](sandboxes.md#whats-built-daytona-hosted)).
 

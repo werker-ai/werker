@@ -1,136 +1,109 @@
 /**
- * The repository's docs (`docs/*.md`), which are the only copy: the
- * site reads them when it is built. Server only, so their text is in
- * no browser bundle but the search file's.
+ * The docs for people using Werker (src/content/docs). Server only, so
+ * their text is in no browser bundle but the search file's.
  */
-import { description_length, slug_of } from '#lib/content.ts';
+import { read_page, slug_of, type PageMeta } from '#lib/content.ts';
+import { doc_groups } from '#lib/docs/groups.ts';
 import { docs_linked_from } from '#lib/docs/links.ts';
 import type { DocSection } from '#lib/docs/search.ts';
 import type {
-	Doc,
 	DocEdge,
+	DocGroup,
 	DocHeading,
 	DocLink,
 } from '#lib/docs/types.ts';
 import type { DocumentText } from 'mdsvex';
-import * as v from 'valibot';
 
-const folder = '../../../../../docs';
-
-const metadata_files = import.meta.glob('../../../../../docs/*.md', {
+const metadata_files = import.meta.glob('/src/content/docs/*.md', {
 	query: '?metadata',
 	import: 'metadata',
 	eager: true,
 });
 
 const text_files = import.meta.glob<DocumentText>(
-	'../../../../../docs/*.md',
+	'/src/content/docs/*.md',
 	{ query: '?text', import: 'default', eager: true },
 );
 
 const source_files = import.meta.glob<string>(
-	'../../../../../docs/*.md',
+	'/src/content/docs/*.md',
 	{ query: '?raw', import: 'default', eager: true },
 );
 
-const frontmatter = v.object({
-	title: v.pipe(v.string(), v.minLength(1)),
-});
-
-const file_of = (slug: string) => `${folder}/${slug}.md`;
-
-/** Text cut at a word to the length a description may have. */
-function shorten(text: string) {
-	const line = text.replace(/\s+/g, ' ').trim();
-
-	if (line.length <= description_length) return line;
-	const cut = line.slice(0, description_length - 1);
-
-	return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
-}
-
-function first_paragraph(text: DocumentText | undefined) {
-	const section = text?.sections.find((entry) => entry.text);
-
-	return section?.text.split('\n\n')[0] ?? '';
-}
-
-const read_doc = ([file, metadata]: [string, unknown]): Doc => {
-	const result = v.safeParse(frontmatter, metadata);
-
-	if (!result.success)
-		throw new Error(
-			`${file}: frontmatter ${v.summarize(result.issues)}`,
-		);
-
-	return {
-		slug: slug_of(file),
-		title: result.output.title,
-		description: shorten(first_paragraph(text_files[file])),
-	};
-};
+const file_of = (slug: string) => `/src/content/docs/${slug}.md`;
 
 /** A doc's markdown, frontmatter included, or undefined. */
 export const doc_source = (slug: string) =>
 	source_files[file_of(slug)];
 
-// `docs/index.md` comes first, then the docs in the order it lists.
-const listed = [
-	'index',
-	...docs_linked_from(doc_source('index') ?? ''),
-];
+/** The slug of every file there is, grouped or not. */
+export const doc_slugs = Object.keys(source_files).map(slug_of);
 
-const position = (slug: string) => {
-	const index = listed.indexOf(slug);
+const doc_meta = new Map(
+	Object.entries(metadata_files).map((entry) => {
+		const doc = read_page(entry);
 
-	return index < 0 ? listed.length : index;
-};
-
-/** Every doc, in the order `docs/index.md` lists them. */
-export const docs: readonly Doc[] = Object.entries(metadata_files)
-	.map(read_doc)
-	.sort(
-		(a, b) =>
-			position(a.slug) - position(b.slug) ||
-			a.title.localeCompare(b.title),
-	);
-
-export const find_doc = (slug: string) =>
-	docs.find((doc) => doc.slug === slug);
-
-export const doc_links: readonly DocLink[] = docs.map(
-	({ slug, title }) => ({ slug, title }),
+		return [doc.slug, doc];
+	}),
 );
+
+export const find_doc = (slug: string) => doc_meta.get(slug);
+
+/** Every doc, in the order of its group. */
+export const docs: readonly PageMeta[] = doc_groups.flatMap(
+	({ slugs }) => slugs.flatMap((slug) => find_doc(slug) ?? []),
+);
+
+const doc_link = ({ slug, title }: PageMeta): DocLink => ({
+	slug,
+	title,
+});
+
+/** The docs as the sidebar lists them. */
+export const doc_menu: readonly DocGroup[] = doc_groups.map(
+	({ title, slugs }) => ({
+		title,
+		docs: slugs.flatMap((slug) => {
+			const doc = find_doc(slug);
+
+			return doc ? [doc_link(doc)] : [];
+		}),
+	}),
+);
+
+const sections_of = (slug: string) =>
+	text_files[file_of(slug)]?.sections ?? [];
 
 /** The headings under a doc's title that "On this page" lists. */
 export const doc_headings = (slug: string): DocHeading[] =>
-	(text_files[file_of(slug)]?.sections ?? []).flatMap(
-		({ id, heading, depth }) =>
-			id && (depth === 2 || depth === 3)
-				? [{ id, text: heading, depth }]
-				: [],
+	sections_of(slug).flatMap(({ id, heading, depth }) =>
+		id && (depth === 2 || depth === 3)
+			? [{ id, text: heading, depth }]
+			: [],
 	);
 
 /** Every link from one doc to another, each pair once. */
 export const doc_edges: readonly DocEdge[] = docs.flatMap(
 	({ slug }) =>
-		docs_linked_from(doc_source(slug) ?? '')
-			.filter((target) => target !== slug)
-			.map((target) => ({ source: slug, target })),
+		docs_linked_from(doc_source(slug) ?? '').flatMap((target) =>
+			target === slug ? [] : [{ source: slug, target }],
+		),
 );
 
 /** The docs that link to one. */
 export const linked_from = (slug: string): DocLink[] =>
-	doc_links.filter((doc) =>
+	docs.flatMap((doc) =>
 		doc_edges.some(
 			(edge) => edge.source === doc.slug && edge.target === slug,
-		),
+		)
+			? [doc_link(doc)]
+			: [],
 	);
 
 /** Every section of every doc, for searching. */
 export const doc_sections: readonly DocSection[] = docs.flatMap(
 	({ slug, title }) =>
-		(text_files[file_of(slug)]?.sections ?? []).map((section) => ({
+		sections_of(slug).map((section) => ({
 			slug,
 			title,
 			// A doc's own title is its start, not a place in it.

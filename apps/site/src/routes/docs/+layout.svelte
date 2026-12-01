@@ -1,9 +1,9 @@
 <script lang="ts">
 	import DocPalette from '#lib/components/docs/palette.svelte';
 	import DocSidebar from '#lib/components/docs/sidebar.svelte';
+	import { first_doc_path } from '#lib/docs/links.ts';
 	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
 	import { site } from '#lib/site.ts';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -40,14 +40,21 @@
 	);
 </script>
 
-<DocPalette docs={data.docs} bind:open={searching} />
+<DocPalette
+	docs={data.groups.flatMap((group) => group.docs)}
+	bind:open={searching}
+/>
 
 <Sidebar.Provider
 	style={width.style}
 	data-resizing={width.resizing || undefined}
 	class="data-resizing:**:data-[slot^=sidebar-]:transition-none"
 >
-	<DocSidebar docs={data.docs} current={page.url.pathname} {width} />
+	<DocSidebar
+		groups={data.groups}
+		current={page.url.pathname}
+		{width}
+	/>
 	<Sidebar.Inset class="min-w-0">
 		<header
 			class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur"
@@ -59,7 +66,7 @@
 			<Breadcrumb.Root class="hidden min-w-0 md:block">
 				<Breadcrumb.List class="flex-nowrap">
 					<Breadcrumb.Item>
-						<Breadcrumb.Link href={resolve('/docs/[[slug]]', {})}>
+						<Breadcrumb.Link href={first_doc_path}>
 							{docs_copy.title}
 						</Breadcrumb.Link>
 					</Breadcrumb.Item>

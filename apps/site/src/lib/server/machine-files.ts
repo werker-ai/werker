@@ -114,7 +114,9 @@ export function sitemap() {
 		...pages.map((page) =>
 			sitemap_entry(`/${page.slug}`, page.updated),
 		),
-		...docs.map((doc) => sitemap_entry(doc_path(doc.slug))),
+		...docs.map((doc) =>
+			sitemap_entry(doc_path(doc.slug), doc.updated),
+		),
 		sitemap_entry('/docs/graph'),
 		sitemap_entry('/blog', posts[0]?.updated),
 		...posts.map((post) =>

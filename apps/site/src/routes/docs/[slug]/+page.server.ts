@@ -8,13 +8,12 @@ import { error } from '@sveltejs/kit';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
 export const entries: EntryGenerator = () =>
-	docs.map(({ slug }) => ({ slug: slug === 'index' ? '' : slug }));
+	docs.map(({ slug }) => ({ slug }));
 
 export const load: PageServerLoad = ({ params }) => {
-	const doc = find_doc(params.slug ?? 'index');
+	const doc = find_doc(params.slug);
 
-	// The index has one address, without its name.
-	if (!doc || params.slug === 'index') error(404);
+	if (!doc) error(404);
 
 	return {
 		doc,

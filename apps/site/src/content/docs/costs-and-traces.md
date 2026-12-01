@@ -1,17 +1,18 @@
 ---
-title: Costs, traces and audit
+title: Costs and traces
 description:
   What Werker records about a run, what it cost and who changed what,
   and how far each record has been tested.
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
-Yes, within limits. Werker records usage and estimated cost per run, a
-trace of each model turn and tool call, an append-only audit log, and
-metrics per piece of work. Several of these have been seen only
-against test data or the local database, and some are not built:
-telemetry, trace retention and idempotency keys for external actions.
-All of it is spike quality.
+# Costs and traces
+
+Werker records usage and estimated cost per run, a trace of each model
+turn and tool call, an append-only audit log, and metrics per piece of
+work. Several of these have been seen only against test data or the
+local database, and some are not built: telemetry, trace retention and
+idempotency keys for external actions. All of it is spike quality.
 
 ## Summary of what exists
 
@@ -53,9 +54,8 @@ so a missing duration is estimated from the surrounding turn.
 
 ## The cost of a unit of work
 
-Cost is shown for a run, a step, an agent, a workflow and a factory (a
-saved team of agents with rooms where a person sends requests). It has
-three parts:
+Cost is shown for a run, a step, an agent, a workflow and a
+[factory](factories.md). It has three parts:
 
 - **Model calls:** from the usage records.
 - **Sandbox time:** seconds a sandbox ran, times the CPU and memory it
@@ -157,5 +157,5 @@ skipped. Instance admins see totals in Admin → Analytics.
   nothing changes a definition by itself.
 - **Alerts** on falling pass rates, and search of traces beyond recent
   failures.
-- **Billing and credits** are not built. See [/pricing](/pricing) and
-  [/status](/status).
+- **Billing and credits** are not built. See
+  [pricing](../pages/pricing.md) and [status](../pages/status.md).

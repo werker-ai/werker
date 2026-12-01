@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { first_doc_path } from '#lib/docs/links.ts';
 	import {
 		chrome_copy,
 		docs_copy,
@@ -11,12 +12,15 @@
 	import { Button } from '@werkerai/ui/button';
 	import Logo from '@werkerai/ui/logo';
 
+	const page_link = (slug: string) => ({
+		href: resolve('/(site)/[slug]', { slug }),
+		label: page_label(slug) ?? slug,
+	});
+
 	const links = [
-		...chrome_copy.header.map((slug) => ({
-			href: resolve('/(site)/[slug]', { slug }),
-			label: page_label(slug) ?? slug,
-		})),
-		{ href: resolve('/docs/[[slug]]', {}), label: docs_copy.title },
+		...chrome_copy.header.before.map(page_link),
+		{ href: first_doc_path, label: docs_copy.title },
+		...chrome_copy.header.after.map(page_link),
 		{ href: resolve('/(site)/blog'), label: chrome_copy.blog },
 	];
 

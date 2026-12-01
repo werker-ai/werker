@@ -3,7 +3,7 @@ title: Sandboxes and security
 description:
   Where Werker agent code runs, what it can reach, where your keys are
   kept, how tenants are separated, and what has not been done.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 Agent code runs in a sandbox created for that run and deleted after
@@ -29,15 +29,16 @@ Docker, never the agent containers.
 You choose the provider in Admin → Sandboxes. Only an instance
 administrator can.
 
-|                        | Docker with gVisor                                                                                                                                  | Daytona                                                                     | Docker Cloud Sandboxes                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Runs on                | Your own host                                                                                                                                       | Daytona's service                                                           | Docker's service                                                       |
-| Isolation              | gVisor user-space kernel                                                                                                                            | Provider's                                                                  | Provider's                                                             |
-| Key references and Git | Yes, through the gateway                                                                                                                            | No                                                                          | No                                                                     |
-| Allowed-sites network  | Yes, tested                                                                                                                                         | Built, not run                                                              | Built, not run; needs the Docker account to deny by default first      |
-| CPU and memory limits  | Yes                                                                                                                                                 | Rounded up to whole CPUs and GiB; not run                                   | Five fixed sizes; not run through a worker                             |
-| Process limit          | Yes                                                                                                                                                 | Not applied                                                                 | Not applied                                                            |
-| What has been run      | Tested on a cloud VM: start and stop, memory and CPU caps, no host files visible, network blocked or allowed, a run killed mid-cleanup then resumed | One generation evaluation (8 cases needing a shell, 6 passed), network none | The adapter driven by a script, network none; not run through a worker |
+|                       | Docker with gVisor                                                                                                                                  | Daytona                                                                     | Docker Cloud Sandboxes                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Runs on               | Your own host                                                                                                                                       | Daytona's service                                                           | Docker's service                                                       |
+| Isolation             | gVisor user-space kernel                                                                                                                            | Provider's                                                                  | Provider's                                                             |
+| Key references        | Yes, through the gateway                                                                                                                            | No                                                                          | No                                                                     |
+| Git                   | Yes, through the gateway                                                                                                                            | With a GitHub App connection; checked by script on 2026-11-28               | With a GitHub App connection; checked by script on 2026-11-28          |
+| Allowed-sites network | Yes, tested                                                                                                                                         | Built, not run                                                              | Built, not run; needs the Docker account to deny by default first      |
+| CPU and memory limits | Yes                                                                                                                                                 | Rounded up to whole CPUs and GiB; not run                                   | Five fixed sizes; not run through a worker                             |
+| Process limit         | Yes                                                                                                                                                 | Not applied                                                                 | Not applied                                                            |
+| What has been run     | Tested on a cloud VM: start and stop, memory and CPU caps, no host files visible, network blocked or allowed, a run killed mid-cleanup then resumed | One generation evaluation (8 cases needing a shell, 6 passed), network none | The adapter driven by a script, network none; not run through a worker |
 
 Not run on Daytona: the allowed-sites network, CPU and memory limits,
 and stopping and restarting the sandbox of a run waiting for input.

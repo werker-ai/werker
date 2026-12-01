@@ -1,17 +1,19 @@
 ---
-title: Werker documentation
+title: Engineering docs
 ---
 
-# Werker documentation
+# Engineering docs
 
+How Werker's code works, for working on it. To use Werker, read
+[getting started](../apps/site/src/content/docs/getting-started.md).
 Werker turns a description of work into agents and a workflow, and
 runs them.
 [The status epic](https://github.com/werker-ai/werker/issues/59) says
 what is built.
 
-- [Getting started and commands](../README.md)
-- [Self-hosting](self-hosting.md)
-- [Examples](examples.md)
+- [Development: setup and commands](development.md)
+- [Self-hosting](../apps/site/src/content/docs/self-hosting.md), in
+  the site's docs
 - [Status and open work](https://github.com/werker-ai/werker/issues/59)
 - [Generation quality check](generation-check.md)
 - [Architecture](architecture.md)

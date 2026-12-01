@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { pages } from '#lib/content.ts';
+	import { first_doc_path } from '#lib/docs/links.ts';
 	import {
 		chrome_copy,
 		docs_copy,
@@ -40,7 +41,7 @@
 				{/each}
 				<li>
 					<a
-						href={resolve('/docs/[[slug]]', {})}
+						href={first_doc_path}
 						class="text-muted-foreground hover:text-foreground"
 					>
 						{docs_copy.title}

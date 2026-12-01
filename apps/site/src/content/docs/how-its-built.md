@@ -1,10 +1,12 @@
 ---
-title: Architecture
+title: How it's built
 description:
   What Werker is made of, how runs stay durable on Postgres, and the
   architectural limits that matter before you run or trust it.
 updated: 2026-12-01
 ---
+
+# How it's built
 
 Werker is two processes and one Postgres database. A web app serves
 the interface and a worker executes runs; Postgres holds the data, the
@@ -99,11 +101,10 @@ and responsibility, not behaviour.
 Each owner package is the only place its library may be imported, so
 replacing one touches one package.
 
-## Licence and openness
+## Licence
 
-The licence is MIT. Werker is planned as open source and self-hosted
-first, with a managed cloud planned later. The source repository is
-not public yet.
+MIT. The source is at
+[github.com/werker-ai/werker](https://github.com/werker-ai/werker).
 
 ## What CI runs
 
@@ -128,10 +129,12 @@ documentation index and lint checks. Tests need no credentials.
   Postgres when switched on.
 - **No telemetry yet.** Health signals through OpenTelemetry are
   planned, as is recording the Pi Durable version per run. See
-  [/observability](/observability).
+  [costs and traces](costs-and-traces.md).
 - **Schema changes.** Since 2026-11-30 each change is a numbered
   migration, applied on start. A database made before then is not
   safely upgraded in place.
 
-See also [/self-hosting](/self-hosting), [/security](/security) and
-[/status](/status).
+See also [self-hosting](self-hosting.md),
+[security](../pages/security.md) and [status](../pages/status.md). The
+detail is in the
+[engineering docs](../../../../../docs/architecture.md).

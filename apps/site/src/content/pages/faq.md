@@ -45,7 +45,7 @@ prices yet. See [pricing](/pricing).
 A Linux server with Docker Engine and Docker Compose, gVisor for
 running agent code, and an AI provider key that you add in the web app
 after setup. Node and pnpm are not needed on the server. See
-[self-hosting](/self-hosting).
+[self-hosting](/docs/self-hosting).
 
 ## Does it run on a single VPS or a bare-metal server?
 
@@ -56,12 +56,13 @@ Ubuntu 24.04 on ARM64 with 8 GB of memory.
 ## Which databases and services does it need?
 
 Postgres only. Postgres is also the queue, so there is no separate
-queue or cache to run. See [architecture](/architecture).
+queue or cache to run. See [architecture](/docs/how-its-built).
 
 ## Which AI models can it use?
 
 The ones your connected provider offers. You add your own provider key
-in Admin → Connections. See [connections and tools](/connections).
+in Admin → Connections. See
+[connections and tools](/docs/connections).
 
 ## Where does agent code run?
 
@@ -92,7 +93,7 @@ tenant's rows from another. See [sandboxes and security](/security).
 The run resumes without redoing the steps that had finished. One
 limit: a run's durable state is a file on the worker's disk, so a run
 cannot move to a different worker machine. See
-[architecture](/architecture).
+[architecture](/docs/how-its-built).
 
 ## Can a run ask me a question?
 
@@ -103,7 +104,7 @@ When you answer, the run continues from that step.
 
 Yes. Each run shows tokens and an estimated cost per model, and a
 trace of each model turn and tool call. See
-[costs, traces and audit](/observability).
+[costs, traces and audit](/docs/costs-and-traces).
 
 ## Can runs start by themselves?
 

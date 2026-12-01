@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ConfirmDialog from '#lib/components/confirm-dialog.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
+	import { doc_path } from '#lib/docs/links.ts';
 	import Seo from '#lib/components/seo.svelte';
 	import WaitingListForm from '#lib/components/waiting-list-form.svelte';
 	import {
@@ -60,7 +61,7 @@
 					<Button
 						size="lg"
 						variant="outline"
-						href={resolve('/(site)/[slug]', { slug: start.slug })}
+						href={doc_path(start.doc)}
 					>
 						{start.label}
 					</Button>

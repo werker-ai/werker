@@ -63,12 +63,12 @@ These pages hold the facts to check:
 
 - [Status](/status): each built thing, with how far it has been
   tested.
-- [Self-hosting](/self-hosting): requirements and what the install
-  does.
+- [Self-hosting](/docs/self-hosting): requirements and what the
+  install does.
 - [Sandboxes and security](/security): isolation, network access, keys
   and tenants.
-- [Architecture](/architecture): the processes, the database and the
-  known limits.
+- [Architecture](/docs/how-its-built): the processes, the database and
+  the known limits.
 - [Pricing](/pricing): what is free and what is planned.
 
 Every page is also available as markdown at its address plus `.md`,

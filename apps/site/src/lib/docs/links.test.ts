@@ -10,13 +10,16 @@ const repository = 'https://github.com/werker-ai/werker/blob/main';
 describe('doc_href', () => {
 	it.each([
 		['sandboxes.md', '/docs/sandboxes'],
+		['../pages/security.md', '/security'],
 		['./sandboxes.md#limits', '/docs/sandboxes#limits'],
-		['index.md', '/docs'],
-		['../README.md', `${repository}/README.md`],
-		['assets/mark.html', `${repository}/docs/assets/mark.html`],
+		['../../../../../README.md', `${repository}/README.md`],
 		[
-			'../apps/reels/README.md#a',
-			`${repository}/apps/reels/README.md#a`,
+			'assets/mark.html',
+			`${repository}/apps/site/src/content/docs/assets/mark.html`,
+		],
+		[
+			'../../../../../docs/index.md#a',
+			`${repository}/docs/index.md#a`,
 		],
 	])('%s leads to %s', (written, href) => {
 		expect(doc_href(written)).toBe(href);
@@ -49,7 +52,9 @@ describe('docs_linked_from', () => {
 describe('with_absolute_links', () => {
 	it('changes only links out of the docs', () => {
 		expect(
-			with_absolute_links('[a](a.md#x) [r](../README.md) [h](#h)'),
+			with_absolute_links(
+				'[a](a.md#x) [r](../../../../../README.md) [h](#h)',
+			),
 		).toBe(`[a](a.md#x) [r](${repository}/README.md) [h](#h)`);
 	});
 });

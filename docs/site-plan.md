@@ -9,7 +9,7 @@ aliases:
 The landing page, the pages about Werker and the blog are a separate
 app, `apps/site`. It is deployed at `werker.cloud`, with the app
 (`apps/web`) at `app.werker.cloud`, as two Coolify applications
-([Coolify](self-hosting.md#on-coolify)).
+([Coolify](../apps/site/src/content/docs/self-hosting.md#on-coolify)).
 
 ## Why two apps
 
@@ -53,18 +53,20 @@ either is deployed.
 
 ### The docs section
 
-`/docs` is this folder. The site reads `docs/*.md` when it is built
-(`apps/site/src/lib/server/docs.ts`) and keeps no copy.
+`/docs` is for people using Werker, written in
+`apps/site/src/content/docs/`. This folder is for working on the code
+and is not published on the site (`.agents/skills/two-docs/SKILL.md`).
 
 - **Layout:** the docs have their own, full width, with a sidebar and
   a top bar (`apps/site/src/routes/docs/+layout.svelte`). Every other
   page is in `apps/site/src/routes/(site)/`, whose layout adds the
   header and footer. The sidebar's edge drags
   (`@werkerai/ui/sidebar-resize`).
-- **Order:** `docs/index.md` is `/docs`; the rest follow the order it
-  lists them. A doc it leaves out fails a test.
-- **Description:** a doc's first paragraph, so start a doc with a
-  sentence saying what it is about.
+- **Groups and order:** `apps/site/src/lib/docs/groups.ts`. A doc it
+  leaves out fails a test. `/docs` redirects to Getting started.
+- **Frontmatter:** as for a page.
+- **Moved pages:** `apps/site/src/lib/moved.ts` lists the old
+  addresses, which the server redirects (`src/hooks.server.ts`).
 - **Links:** between docs they become pages; anything else in the
   repository opens on GitHub (`apps/site/src/lib/docs/links.ts`). A
   link to a missing doc or heading fails the build.
@@ -98,7 +100,7 @@ Each is built from the same lists as the pages
 | `/docs/<slug>.md` | The doc as markdown                                                     |
 | `/llms.txt`       | An index: what Werker is, then a link to each page's and doc's markdown |
 | `/llms-full.txt`  | Every page, doc and post in one markdown file                           |
-| `/sitemap.xml`    | Every page, doc and post; pages and posts with the date updated         |
+| `/sitemap.xml`    | Every page, doc and post with the date it was updated                   |
 | `/robots.txt`     | Allows every crawler and names the sitemap                              |
 | `/blog/rss.xml`   | The blog as RSS 2.0                                                     |
 
@@ -128,19 +130,15 @@ Each is built from the same lists as the pages
 
 ## Pages
 
-| Page             | Answers                                      | Drafted from                                                     |
-| ---------------- | -------------------------------------------- | ---------------------------------------------------------------- |
-| `/`              | What Werker is                               | The landing page that was `/` in `apps/web`                      |
-| `/how-it-works`  | Describe, generate, run, result; factories   | [agents, workflows and factories](agents-workflows-factories.md) |
-| `/connections`   | Providers, services, credentials, tools      | [integrations](integrations.md), [capabilities](capabilities.md) |
-| `/self-hosting`  | Requirements, the install, what is not ready | [self-hosting](self-hosting.md)                                  |
-| `/security`      | Sandboxes, network, keys, tenants            | [sandboxes](sandboxes.md), [tenancy](tenancy-and-access.md)      |
-| `/architecture`  | Processes, Postgres, packages, known limits  | [architecture](architecture.md)                                  |
-| `/observability` | Usage, traces, costs, audit log, scores      | [observability](observability.md), [scores](scores.md)           |
-| `/pricing`       | The three offerings; no prices               | [hosting plan](https://github.com/werker-ai/werker/issues/77)    |
-| `/status`        | Each built thing and how far it was tested   | [status epic](https://github.com/werker-ai/werker/issues/59)     |
-| `/fit`           | Who it suits today and who should wait       | [status epic](https://github.com/werker-ai/werker/issues/59)     |
-| `/faq`           | Short answers                                | The pages above                                                  |
+| Page            | Answers                                    | Drafted from                                                     |
+| --------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| `/`             | What Werker is                             | The landing page that was `/` in `apps/web`                      |
+| `/how-it-works` | Describe, generate, run, result; factories | [agents, workflows and factories](agents-workflows-factories.md) |
+| `/security`     | Sandboxes, network, keys, tenants          | [sandboxes](sandboxes.md), [tenancy](tenancy-and-access.md)      |
+| `/pricing`      | The three offerings; no prices             | [hosting plan](https://github.com/werker-ai/werker/issues/77)    |
+| `/status`       | Each built thing and how far it was tested | [status epic](https://github.com/werker-ai/werker/issues/59)     |
+| `/fit`          | Who it suits today and who should wait     | [status epic](https://github.com/werker-ai/werker/issues/59)     |
+| `/faq`          | Short answers                              | The pages above                                                  |
 
 The pages restate these docs for an outside reader. Nothing keeps them
 in step: when a doc's facts change, change the page and its `updated`

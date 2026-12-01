@@ -4,7 +4,7 @@
 	import { doc_path } from '#lib/docs/links.ts';
 	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
 	import { doc_card } from '#lib/og/cards.ts';
-	import { doc_data } from '#lib/structured-data.ts';
+	import { page_data } from '#lib/structured-data.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -19,7 +19,7 @@
 	{path}
 	{markdown}
 	card={doc_card(data.doc)}
-	data={doc_data(data.doc, path)}
+	data={page_data(data.doc, path)}
 />
 
 <div

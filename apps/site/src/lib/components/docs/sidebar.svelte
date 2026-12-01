@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { doc_path } from '#lib/docs/links.ts';
-	import type { DocLink } from '#lib/docs/types.ts';
+	import type { DocGroup } from '#lib/docs/types.ts';
 	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -16,13 +16,13 @@
 	import Wiki0Credit from './wiki0-credit.svelte';
 
 	type Props = {
-		docs: readonly DocLink[];
+		groups: readonly DocGroup[];
 		/** The path of the page being read. */
 		current: string;
 		width: SidebarWidth;
 	};
 
-	let { docs, current, width }: Props = $props();
+	let { groups, current, width }: Props = $props();
 
 	const sidebar = Sidebar.useSidebar();
 	const graph_path = resolve('/docs/graph');
@@ -32,9 +32,13 @@
 	const shown = $derived.by(() => {
 		const words = filter.trim().toLowerCase();
 
-		return docs.filter((doc) =>
-			`${doc.title} ${doc.slug}`.toLowerCase().includes(words),
-		);
+		return groups.flatMap(({ title, docs }) => {
+			const found = docs.filter((doc) =>
+				`${doc.title} ${doc.slug}`.toLowerCase().includes(words),
+			);
+
+			return found.length > 0 ? [{ title, docs: found }] : [];
+		});
 	});
 
 	// On a phone the sidebar is a sheet; it closes when a doc opens.
@@ -88,25 +92,26 @@
 	</Sidebar.Header>
 	<Sidebar.Content class="scrollbar-thin">
 		<Tooltip.Provider delayDuration={500}>
-			<Sidebar.Group>
-				<nav aria-label={docs_copy.nav_label}>
-					<Sidebar.Menu>
-						{#each shown as doc (doc.slug)}
-							{@render item(
-								doc_path(doc.slug),
-								doc.title,
-								FileTextIcon,
-							)}
-						{:else}
-							<Sidebar.MenuItem
-								class="p-2 text-sm text-muted-foreground"
-							>
-								{docs_copy.no_match}
-							</Sidebar.MenuItem>
-						{/each}
-					</Sidebar.Menu>
-				</nav>
-			</Sidebar.Group>
+			<nav aria-label={docs_copy.nav_label}>
+				{#each shown as group (group.title)}
+					<Sidebar.Group>
+						<Sidebar.GroupLabel>{group.title}</Sidebar.GroupLabel>
+						<Sidebar.Menu>
+							{#each group.docs as doc (doc.slug)}
+								{@render item(
+									doc_path(doc.slug),
+									doc.title,
+									FileTextIcon,
+								)}
+							{/each}
+						</Sidebar.Menu>
+					</Sidebar.Group>
+				{:else}
+					<p class="p-4 text-sm text-muted-foreground">
+						{docs_copy.no_match}
+					</p>
+				{/each}
+			</nav>
 		</Tooltip.Provider>
 	</Sidebar.Content>
 	<Sidebar.Footer class="border-t">

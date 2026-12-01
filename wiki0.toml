@@ -2,5 +2,6 @@ include = [
 	"README.md",
 	"AGENTS.md",
 	"docs/**/*.md",
+	"apps/site/src/content/docs/*.md",
 	"packages/*/README.md",
 ]

@@ -4,16 +4,24 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import DocSidebar from './sidebar-harness.svelte';
 
-const docs = [
-	{ slug: 'index', title: 'Werker documentation' },
-	{ slug: 'sandboxes', title: 'Sandboxes' },
-	{ slug: 'scores', title: 'Scores' },
+const groups = [
+	{
+		title: 'Start here',
+		docs: [{ slug: 'getting-started', title: 'Getting started' }],
+	},
+	{
+		title: 'Running it',
+		docs: [
+			{ slug: 'sandboxes', title: 'Sandboxes' },
+			{ slug: 'connections', title: 'Connections' },
+		],
+	},
 ];
 
 const open_sidebar = async (current: string) => {
 	await page.viewport(1200, 800);
 	await render(DocSidebar, {
-		docs,
+		groups,
 		current,
 		width: new SidebarWidth('doc-sidebar-test'),
 	});
@@ -26,12 +34,12 @@ test('marks the doc being read', async () => {
 		.element(page.getByRole('link', { name: 'Sandboxes' }))
 		.toHaveAttribute('aria-current', 'page');
 	await expect
-		.element(page.getByRole('link', { name: 'Scores' }))
+		.element(page.getByRole('link', { name: 'Connections' }))
 		.not.toHaveAttribute('aria-current');
 });
 
 test('filters by title, and says when nothing matches', async () => {
-	await open_sidebar('/docs');
+	await open_sidebar('/docs/getting-started');
 	const filter = page.getByRole('searchbox', { name: 'Filter docs' });
 
 	await filter.fill('SAND');
@@ -39,7 +47,12 @@ test('filters by title, and says when nothing matches', async () => {
 		.element(page.getByRole('link', { name: 'Sandboxes' }))
 		.toBeVisible();
 	await expect
-		.element(page.getByRole('link', { name: 'Scores' }))
+		.element(page.getByRole('link', { name: 'Connections' }))
+		.not.toBeInTheDocument();
+
+	// A group with nothing left in it goes too.
+	await expect
+		.element(page.getByText('Start here'))
 		.not.toBeInTheDocument();
 
 	await filter.fill('nothing like this');
@@ -49,7 +62,7 @@ test('filters by title, and says when nothing matches', async () => {
 });
 
 test('always credits wiki0, with its command', async () => {
-	await open_sidebar('/docs');
+	await open_sidebar('/docs/getting-started');
 
 	await expect
 		.element(page.getByText('pnpx @wiki0/cli ui .'))

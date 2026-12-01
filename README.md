@@ -26,58 +26,16 @@ Domain: [werker.cloud](https://werker.cloud). npm scope: `@werkerai`.
 
 ## Getting started
 
-Requires Node 24.15+ and pnpm 12. The repository pins the pnpm version
-in `package.json`.
-
-```sh
-pnpm install
-pnpm dev
-```
-
-`pnpm dev` starts Postgres in Docker. Add provider keys to a root
-`.env` (see `.env.example`) or through Admin → Connections.
-
-## Commands
-
-```sh
-pnpm dev           # Postgres, migrations, dev seed, web (http://localhost:5230) and worker
-pnpm dev:site      # the public site (http://localhost:5232); needs no database
-pnpm dev:seed      # dev user auto-dev@werker.local in tenant-a, connections for keys in .env, and the sandbox at WERKER_SANDBOX_HOST
-pnpm db:reset      # wipe the local database, then rebuild it (migrations and dev seed)
-pnpm check         # formatting, linting, package boundaries, Svelte, and TypeScript (changes nothing)
-pnpm format        # format the repository and apply lint fixes
-pnpm test:unit     # boundary checks, package, browser, and Node tests
-pnpm test:postgres # database tests, on a throwaway Postgres container (needs Docker)
-pnpm db:schema     # regenerate packages/db/schema.sql from the migrations
-pnpm eval:images   # with a worker running: does planning pick a sandbox image that has what the work uses
-pnpm build         # production build of the web app and the public site
-pnpm start         # production: set up the database, then run the built web app and the worker
-```
-
-Install Chromium before running browser tests for the first time:
-
-```sh
-pnpm --filter @werkerai/web exec playwright install chromium
-```
-
-CI installs the browser and runs `pnpm check`, `pnpm test`,
-`pnpm test:postgres`, `pnpm db:schema --check`, `pnpm build`,
-`pnpm docs:index` and `pnpm docs:lint`.
-
-## Installing
-
-To run Werker on a server, see the
-[self-hosting guide](docs/self-hosting.md).
+- **To use Werker:** read
+  [getting started](https://werker.cloud/docs/getting-started).
+- **To work on its code:** read [development](docs/development.md).
 
 ## Documentation
 
-Read it at [werker.cloud/docs](https://werker.cloud/docs), or locally
-with `pnpx @wiki0/cli ui .` from the root of the repository.
-
-- [Documentation index](docs/index.md)
+- [Werker docs](https://werker.cloud/docs): using and running Werker.
+  Written in `apps/site/src/content/docs/`.
+- [Engineering docs](docs/index.md): how the code works.
 - [Status and open work](https://github.com/werker-ai/werker/issues/59)
-- [Architecture](docs/architecture.md)
-- [Executable checks](docs/guardrails.md)
 - [Agent guidance](AGENTS.md)
 
 ## Licence

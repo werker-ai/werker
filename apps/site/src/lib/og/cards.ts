@@ -4,8 +4,7 @@
  * description (src/lib/server/og/render.ts), so no image is made by
  * hand.
  */
-import { pages, posts } from '#lib/content.ts';
-import type { Doc } from '#lib/docs/types.ts';
+import { pages, posts, type PageMeta } from '#lib/content.ts';
 import { blog_copy, chrome_copy, product } from '#lib/messaging.ts';
 
 export const card_width = 1200;
@@ -39,7 +38,7 @@ const blog_card: Card = {
 const post_card_slug = (slug: string) => `blog-${slug}`;
 
 /** A doc's card is drawn from what the server read of it. */
-export const doc_card = (doc: Doc): Card => ({
+export const doc_card = (doc: PageMeta): Card => ({
 	slug: `docs-${doc.slug}`,
 	title: doc.title,
 	description: doc.description,

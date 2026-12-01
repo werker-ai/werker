@@ -45,7 +45,7 @@ export type DocumentHead = {
 	readonly description: string;
 	readonly path: string;
 	/** `Updated 2026-11-26`, or the published date of a post. */
-	readonly dated?: string;
+	readonly dated: string;
 };
 
 /** A document as standalone markdown, with its title and address on top. */
@@ -55,7 +55,7 @@ export const standalone = (head: DocumentHead, source: string) =>
 		'',
 		`> ${head.description}`,
 		'',
-		`Source: ${absolute_url(head.path)}${head.dated ? ` (${head.dated})` : ''}`,
+		`Source: ${absolute_url(head.path)} (${head.dated})`,
 		'',
 		strip_frontmatter(source),
 		'',
@@ -109,6 +109,7 @@ export function doc_markdown(slug: string) {
 			title: doc.title,
 			description: doc.description,
 			path: doc_path(slug),
+			dated: `updated ${doc.updated}`,
 		},
 		// The title above is the doc's own first line.
 		with_absolute_links(strip_frontmatter(source)).replace(

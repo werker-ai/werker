@@ -4,6 +4,13 @@ export const docs_copy = {
 	toggle_sidebar: 'Show or hide the sidebar',
 	resize_sidebar: 'Resize sidebar',
 	switch_theme: 'Switch theme',
+	/** The headings docs are grouped under. */
+	groups: {
+		start: 'Start here',
+		using: 'Using Werker',
+		running: 'Running it',
+		inside: 'Under the hood',
+	},
 	filter: 'Filter docs',
 	no_match: 'No docs match.',
 	on_this_page: 'On this page',

@@ -1,6 +1,9 @@
 ---
 title: Self-hosting
-aliases: [install, private VPS installation]
+description:
+  What you need to run Werker on your own Linux server, how to
+  install, back up and operate it, and what is not ready.
+updated: 2026-12-01
 ---
 
 # Self-hosting
@@ -10,14 +13,13 @@ deployment [on Coolify](#on-coolify). Neither is hardened.
 
 ## Requirements
 
-- A Linux server with Docker Engine and Docker Compose.
-- A copy of this repository.
+- A Linux server with Docker Engine and Docker Compose v2.
+- A copy of [the repository](https://github.com/werker-ai/werker).
 - gVisor (`runsc`) registered as a Docker runtime for code execution.
   On Debian or Ubuntu the install script adds it (using `sudo`); on
   other distributions install it first. The install script requires it
   even if sandboxes will run on
-  [Daytona](sandboxes.md#whats-built-daytona-hosted) or
-  [Docker Cloud Sandboxes](sandboxes.md#whats-built-docker-cloud-sandboxes-hosted)
+  [Daytona or Docker Cloud Sandboxes](sandboxes.md#choosing-a-provider)
   instead (chosen later in Admin → Sandboxes).
 - An AI provider account and API key, added in the web app after
   setup.
@@ -84,9 +86,10 @@ certificate has been issued with it yet.
 2. Enter it on the setup screen and choose your email and password.
    This creates the first instance administrator and a workspace.
    Setup closes once an account exists; public signup remains off.
+   Adding more people is in [users and access](users-and-access.md).
 3. Open **Admin → Connections**, choose **Connect** on a model
-   provider and paste its API key ([connections](integrations.md)).
-   The web app can store the key but not read it back.
+   provider and paste its API key ([connections](connections.md)). The
+   web app can store the key but not read it back.
 4. Check **Admin → Models** for provider availability, then use
    **New** to describe some work.
 
@@ -96,7 +99,18 @@ under **Admin → Sandboxes**. Only the trusted worker receives the
 Docker socket, never the generated-code containers.
 
 Supported providers, credential handling and the classifier binding
-are in [connections](integrations.md).
+are in [connections](connections.md).
+
+## What runs
+
+| Service     | What it does                                                                    |
+| ----------- | ------------------------------------------------------------------------------- |
+| `configure` | Runs once, generates the install's secrets and gives each service only its own. |
+| `postgres`  | Postgres 17. No published port.                                                 |
+| `migrate`   | Runs once, applies the database schema.                                         |
+| `web`       | The web app. Listens on 127.0.0.1:5231.                                         |
+| `worker`    | Runs the work and controls Docker for sandboxes.                                |
+| `proxy`     | Optional Caddy reverse proxy, started only with `--domain`.                     |
 
 ## Which service holds which secret
 
@@ -110,7 +124,7 @@ its own, on separate volumes:
   worker opens stored credentials, so **Test connection** and model
   checks run there; a test reports "No worker answered" when the
   worker is down
-  ([how credentials are sealed](integrations.md#credentials-and-sandbox-access)).
+  ([how credentials are sealed](connections.md#how-keys-are-kept)).
 - **postgres:** its own password.
 - **configure** and **migrate**, which run and exit: all of them.
 
@@ -128,6 +142,8 @@ Docker restarts the long-running services after a reboot. The
 `configure` and `migrate` containers are one-time jobs; an exited
 status with code 0 is normal.
 
+## Data and backups
+
 Persistent Docker volumes:
 
 - `werker-selfhost_postgres`: accounts, connections, workflows and
@@ -136,19 +152,21 @@ Persistent Docker volumes:
 - `werker-selfhost_secrets`: generated database passwords,
   authentication secret, master key and setup code. Treat this volume
   as credentials.
+- `werker-selfhost_projects`: the files agents keep
+  ([projects](projects.md)).
 
-Preserve **all three**. Losing the secrets volume loses access to
+Preserve **all four**. Losing the secrets volume loses access to
 encrypted provider keys and the database. Do not use `down -v` unless
 you intend to destroy the installation. The `secrets-web`,
 `secrets-worker` and `secrets-postgres` volumes are copies rewritten
 from `secrets` on every start; `caddy` holds certificates Caddy can
 get again.
 
-To back up, stop the services and archive the three volumes together:
+To back up, stop the services and archive the four volumes together:
 
 ```sh
 docker compose -f deploy/compose.yaml stop
-for volume in postgres runs secrets; do
+for volume in postgres runs secrets projects; do
   docker run --rm -v werker-selfhost_$volume:/from:ro -v "$PWD":/to \
     alpine tar czf /to/werker-$volume.tar.gz -C /from .
 done
@@ -230,19 +248,27 @@ the database owner's URL. `pnpm start` does not pass the stop signal
 on, so a redeploy cuts off both. Volume names start with Coolify's
 resource ID, so a recreated application starts with an empty volume.
 
-## Current limits
+## What is not ready
 
-This recipe does not provide email/password recovery or automatic
-upgrades, and its public-domain option is untested. Minimum server
-sizing has not been established. The tested VPS is Ubuntu 24.04 on
-ARM64 with 8 GB RAM.
+- **A complete AI run on a fresh install** has not been run with the
+  install script. Install, first-administrator setup, and saving and
+  testing a connection have. On Coolify a sandboxed run worked on
+  2026-11-30.
+- **Public HTTPS from the install script:** `--domain` has not issued
+  a real certificate.
+- **Upgrades and restore** have not been rehearsed, and there is no
+  scheduled backup or automatic upgrade.
+- **Account recovery:** there is no email or password recovery.
+- **Postgres restarting** stops the web app and worker, instead of
+  them reconnecting.
+- **One worker machine only:** a run cannot move between machines.
+- **Server size:** no minimum has been established. The tested VPS is
+  Ubuntu 24.04 on ARM64 with 8 GB RAM.
 
-`/api/health` is not proof that an AI run works. A successful first
-run still depends on a valid provider key, model access and, for code
-execution, a working gVisor runtime. Install, first-administrator
-setup, and saving and testing a connection have been run end to end; a
-complete AI run on a fresh install has not.
+`/api/health` is not proof that an AI run works. A first run still
+needs a valid provider key, model access and, for code in Docker, a
+working gVisor runtime.
 
 The Docker installation gives its sandboxes, cleanup labels and
-optional egress gateway an installation-specific namespace, so they do
-not collide with an existing Werker worker on the same Docker host.
+optional gateway their own names, so they do not collide with another
+Werker worker on the same Docker host.

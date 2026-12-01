@@ -30,7 +30,8 @@ docs/                  Architecture and development documentation
 Workspace packages use the `@werkerai` npm scope. The project domain
 is `werker.cloud`: the public site is at the apex and the app at
 `app.werker.cloud`, both deployed on Coolify
-([public site](site-plan.md), [Coolify](self-hosting.md#on-coolify)).
+([public site](site-plan.md),
+[Coolify](../apps/site/src/content/docs/self-hosting.md#on-coolify)).
 
 Source entrypoints are under each package's `src/index.ts`.
 

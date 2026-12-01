@@ -9,24 +9,14 @@ export const chrome_copy = {
 	/** Short names for the pages, by slug, where a title is too long. */
 	labels: {
 		'how-it-works': 'How it works',
-		connections: 'Connections',
-		'self-hosting': 'Self-hosting',
 		security: 'Security',
-		architecture: 'Architecture',
-		observability: 'Costs and traces',
 		pricing: 'Pricing',
 		status: 'Status',
 		fit: 'Is it for you?',
 		faq: 'Questions',
 	},
-	/** The pages the header links to; the footer lists them all. */
-	header: [
-		'how-it-works',
-		'self-hosting',
-		'security',
-		'pricing',
-		'status',
-	],
+	/** The pages the header links to before the docs and after them. */
+	header: { before: ['how-it-works'], after: ['pricing'] },
 	footer: {
 		note: 'Werker is Dutch for worker.',
 		licence: 'Planned as open source under the MIT licence.',

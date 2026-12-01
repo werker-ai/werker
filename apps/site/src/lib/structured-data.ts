@@ -4,7 +4,6 @@
  * writes them into the page as JSON-LD.
  */
 import type { PageMeta, PostMeta } from '#lib/content.ts';
-import type { Doc } from '#lib/docs/types.ts';
 import { product } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
 import type {
@@ -41,25 +40,14 @@ export const software_data = {
 	license: 'https://opensource.org/license/mit',
 } satisfies SoftwareApplication;
 
-export const page_data = (page: PageMeta) =>
+/** A page, or a doc, which has another path. */
+export const page_data = (page: PageMeta, path = `/${page.slug}`) =>
 	({
 		'@type': 'TechArticle',
 		headline: page.title,
 		description: page.description,
-		url: absolute_url(`/${page.slug}`),
-		dateModified: page.updated,
-		inLanguage: site.language,
-		author: organisation,
-		publisher: organisation,
-		about: { '@type': 'SoftwareApplication', name: product.name },
-	}) satisfies TechArticle;
-
-export const doc_data = (doc: Doc, path: string) =>
-	({
-		'@type': 'TechArticle',
-		headline: doc.title,
-		description: doc.description,
 		url: absolute_url(path),
+		dateModified: page.updated,
 		inLanguage: site.language,
 		author: organisation,
 		publisher: organisation,

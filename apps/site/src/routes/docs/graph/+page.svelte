@@ -26,5 +26,8 @@
 			{copy.help}
 		</p>
 	</div>
-	<DocGraph docs={data.docs} edges={data.edges} />
+	<DocGraph
+		docs={data.groups.flatMap((group) => group.docs)}
+		edges={data.edges}
+	/>
 </div>

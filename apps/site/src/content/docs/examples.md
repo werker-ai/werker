@@ -1,6 +1,9 @@
 ---
 title: Examples
-aliases: [prompts, example prompts, what to make, recipes]
+description:
+  Prompts to paste into Werker and change, for single agents,
+  workflows of several steps and factories.
+updated: 2026-12-01
 ---
 
 # Examples
@@ -8,14 +11,14 @@ aliases: [prompts, example prompts, what to make, recipes]
 Prompts to paste into **New** (`/new`). Werker works out the agents,
 steps and schedule from the text. It may ask a round of questions and
 shows a brief to approve before it starts
-([shaping](ui.md#shaping-on-new)). Change the names, times and links
-to your own.
+([how](agents-and-workflows.md#questions-and-the-brief)). Change the
+names, times and links to your own.
 
 `/work` is the project: files saved there are kept for the next run
 ([projects](projects.md)). An agent that keeps files needs a sandbox
 (Admin → Sandboxes). One that reads the web needs a sandbox network
 that allows the sites, or a connected service that fetches or searches
-pages ([connections](integrations.md)).
+pages ([connections](connections.md)).
 
 ## If Werker asks questions
 
@@ -158,7 +161,7 @@ table. Do not change anything on GitHub.
 
 To give each issue its own job, open the saved workflow and switch on
 "Run once per item the step before lists"
-([once per item](agents-workflows-factories.md#once-per-item)).
+([workflow steps](agents-and-workflows.md#workflow-steps)).
 
 ### Dependency update review
 
@@ -174,8 +177,8 @@ which need a person and why. Do not change anything on GitHub.
 ## Factories
 
 A saved team with a lead. Message the lead in a room and it hands work
-to the members ([factory rooms](factory-rooms.md)). A factory works
-when it is messaged; it does not run on a schedule.
+to the members ([factories](factories.md)). A factory works when it is
+messaged; it does not run on a schedule.
 
 ### Small web app team
 

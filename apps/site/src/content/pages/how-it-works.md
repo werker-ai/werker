@@ -3,7 +3,7 @@ title: How Werker works
 description:
   What happens between describing some work and getting a result in
   Werker, what the pieces are called, and which parts are built.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 You describe work in the web app, Werker generates an agent or a
@@ -34,18 +34,18 @@ live and has run agents in a sandbox.
    plus any files the steps kept.
 
 Generation can also read a repeating request ("every morning") and
-save it as a schedule. Generation runs once without a review gate: the
-work starts as soon as it is saved.
+save it as a schedule. Before anything is saved it shows a brief to
+approve, which you can skip.
 
 ## What a step can report
 
 A step ends with one of three statuses.
 
-| Status      | Meaning                                                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| done        | A markdown summary and the files to keep, copied out of the sandbox (up to 20 files of 10 MB per step). The next step receives the summary and file paths. |
-| failed      | Why the task cannot be done. The run fails.                                                                                                                |
-| needs input | A question only you can answer. The run pauses, its sandbox is kept, and your answer restarts that step with the question and answer.                      |
+| Status      | Meaning                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| done        | A markdown summary and the files to show. Everything in `/work` is saved to the run's project. The next step receives the summary and file paths. |
+| failed      | Why the task cannot be done. The run fails.                                                                                                       |
+| needs input | A question only you can answer. The run pauses, its sandbox is kept, and your answer restarts that step with the question and answer.             |
 
 A done step can also list what it checked, assumed and worked around.
 This is the agent's own report and nothing verifies it. It was built
@@ -138,4 +138,4 @@ case, harder cases and running the check in CI are not done.
 - Moving runs between worker machines.
 
 See [status](/status) for the full list, and
-[connections](/connections) for tools and credentials.
+[connections](/docs/connections) for tools and credentials.

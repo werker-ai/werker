@@ -19,7 +19,7 @@ const day = v.union([
 ]);
 
 /** The most characters a description may have. */
-export const description_length = 200;
+const description_length = 200;
 
 const page_frontmatter = v.object({
 	title: v.pipe(v.string(), v.minLength(1)),
@@ -86,11 +86,7 @@ function bad_frontmatter(
  */
 export const page_order: readonly string[] = [
 	'how-it-works',
-	'connections',
-	'self-hosting',
 	'security',
-	'architecture',
-	'observability',
 	'pricing',
 	'status',
 	'fit',
@@ -103,15 +99,21 @@ const position = (slug: string) => {
 	return index < 0 ? page_order.length : index;
 };
 
+/** A page's or a doc's frontmatter, checked, with its slug. */
+export function read_page([file, frontmatter]: [
+	string,
+	unknown,
+]): PageMeta {
+	const result = v.safeParse(page_frontmatter, frontmatter);
+
+	if (!result.success) bad_frontmatter(file, result.issues);
+
+	return { ...result.output, slug: slug_of(file) };
+}
+
 /** Every page, in `page_order`. */
 export const pages: readonly PageMeta[] = Object.entries(page_files)
-	.map(([file, frontmatter]) => {
-		const result = v.safeParse(page_frontmatter, frontmatter);
-
-		if (!result.success) bad_frontmatter(file, result.issues);
-
-		return { ...result.output, slug: slug_of(file) };
-	})
+	.map(read_page)
 	.sort(
 		(a, b) =>
 			position(a.slug) - position(b.slug) ||

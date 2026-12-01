@@ -11,7 +11,7 @@ import { doc_href } from './src/lib/docs/links.ts';
 import { site } from './src/lib/site.ts';
 
 const docs_folder = fileURLToPath(
-	new URL('../../docs/', import.meta.url),
+	new URL('./src/content/docs/', import.meta.url),
 );
 
 export default defineConfig(({ command }) => ({

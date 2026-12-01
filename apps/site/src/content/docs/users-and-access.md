@@ -1,0 +1,64 @@
+---
+title: Users and access
+description:
+  Tenants, members and roles in Werker, how to add people and change
+  what a role may do, and what is missing.
+updated: 2026-12-01
+---
+
+# Users and access
+
+A **tenant** is a private workspace. It owns its connections, agents,
+workflows, factories, runs and audit log, and no tenant can see
+another. Setup makes the first one. A person can belong to several and
+switches between them at the top of the sidebar.
+
+An **instance administrator** looks after the whole install, such as
+[sandboxes](sandboxes.md). The first account is one. It does not give
+access to other tenants.
+
+## Adding people
+
+In **Admin → Members**, add someone by email and type a password for
+them. Werker sends no invites, so give it to them yourself.
+
+You can only give a role at or below your own, and you cannot change
+or remove yourself, so a tenant always keeps an owner.
+
+## Roles
+
+| Role   | Starts with                                                                         |
+| ------ | ----------------------------------------------------------------------------------- |
+| owner  | Everything. Its permissions cannot be changed.                                      |
+| admin  | Everything but changing billing or deleting the tenant.                             |
+| member | Makes, changes and runs agents and workflows, and sees connections. No admin pages. |
+| viewer | Sees agents, workflows and runs.                                                    |
+
+**Admin → Roles** switches a permission on or off for admin, member or
+viewer. You cannot change your own role's permissions, or switch one
+you do not hold.
+
+A page or action you may not use answers "not found", so it does not
+give away that something exists.
+
+## A new tenant
+
+There is no screen for making one. `pnpm add-user`, run from Werker's
+source with access to its database, makes a tenant with its first
+user. Running it inside the Docker install is not documented yet.
+
+## What is recorded
+
+Sign-ins, failed sign-ins of a known email, and changes to members,
+roles and connections are in **Admin → Audit**
+([costs and traces](costs-and-traces.md#the-audit-log)).
+
+## Not built
+
+- Invitations and password recovery
+  ([#32](https://github.com/werker-ai/werker/issues/32)).
+- Provider keys shared from the instance to its tenants
+  ([#10](https://github.com/werker-ai/werker/issues/10)).
+
+How tenants are kept apart is in [security](../pages/security.md) and
+the [engineering docs](../../../../../docs/tenancy-and-access.md).
