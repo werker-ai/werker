@@ -26,6 +26,9 @@
 		"db:reset": "pnpm db:up && pnpm --filter @werkerai/db reset && pnpm db:migrate && pnpm dev:seed",
 		"db:rls-check": "pnpm --filter @werkerai/db rls-check",
 		"check": "pnpm --filter @werkerai/app --filter @werkerai/site prepare && vp check --deny-warnings && pnpm check:boundaries && pnpm -r check && tsc --noEmit",
+		"changeset": "changeset",
+		"version:cli": "changeset version",
+		"release:cli": "pnpm --filter @werkerai/cli build && changeset publish",
 		"check:boundaries": "node tools/checks/run.ts",
 		"check:sizes:lower": "node tools/checks/run.ts --lower-sizes && vp fmt tools/checks/size-baseline.json",
 		"format": "vp check --fix",
@@ -46,6 +49,7 @@
 		"eval:rendering": "pnpm --filter @werkerai/app eval:rendering"
 	},
 	"devDependencies": {
+		"@changesets/cli": "catalog:",
 		"@oxlint/plugins": "catalog:",
 		"@types/node": "catalog:",
 		"svelte": "catalog:",
