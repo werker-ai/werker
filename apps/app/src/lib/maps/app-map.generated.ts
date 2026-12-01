@@ -43,7 +43,12 @@ export const app_map = {
 			'@werkerai/db',
 			'@werkerai/connections',
 		],
-		owns: ['@earendil-works/*'],
+		owns: ['@earendil-works/pi-codemode', '@earendil-works/*'],
+		runtime_agnostic: false,
+	},
+	'@werkerai/scripts': {
+		depends_on: ['@werkerai/domain'],
+		owns: ['@earendil-works/pi-codemode'],
 		runtime_agnostic: false,
 	},
 	'@werkerai/ui': {
@@ -56,9 +61,10 @@ export const app_map = {
 			'@werkerai/core',
 			'@werkerai/domain',
 			'@werkerai/rules',
+			'@werkerai/scripts',
 			'@werkerai/ui',
 		],
-		owns: [],
+		owns: ['tmcp', '@tmcp/*'],
 		runtime_agnostic: false,
 	},
 	'@werkerai/worker': {

@@ -204,6 +204,11 @@ export const maps_copy = {
 			summary:
 				'The SvelteKit app and its Node server. Pages call use cases in core and hold no database access.',
 		},
+		'@werkerai/scripts': {
+			title: 'scripts',
+			summary:
+				'Runs a script an assistant wrote over MCP, in a process of its own with nothing but the functions it is given.',
+		},
 		'@werkerai/worker': {
 			title: 'worker',
 			summary:
