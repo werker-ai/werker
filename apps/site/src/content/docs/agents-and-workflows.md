@@ -82,7 +82,9 @@ What Werker makes is saved, in **Agents** or **Workflows**.
 - **Edit** changes later runs, not one in progress.
 - **History** shows what each saved change did and restores an earlier
   one as a new version.
-- **Archive** hides a finished run from lists. Runs cannot be deleted.
+- **Archive** hides a finished run from lists; its link still opens
+  it, and **Restore** puts it back. Its schedules carry on. Runs
+  cannot be deleted.
 
 ## Schedules
 

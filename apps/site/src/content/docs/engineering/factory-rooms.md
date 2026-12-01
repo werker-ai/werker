@@ -3,16 +3,17 @@ title: Factory rooms
 description:
   'How factory rooms, turns, asking, reading along and teams work in
   the code.'
-updated: 2026-11-30
+updated: 2026-12-01
 aliases:
   [rooms, chat room, ask_members, open_room, conversation prompt]
 ---
 
 # Factory rooms
 
-A factory thread is a room: several members take part, a message can
-address several of them, and members can ask each other. The design
-follows the room behaviour in the video listed under
+Using one is in [factories](../factories.md#rooms). A factory thread
+is a room: several members take part, a message can address several of
+them, and members can ask each other. The design follows the room
+behaviour in the video listed under
 [sources](agents-workflows-factories.md#sources) (09:47–16:44).
 
 ## How a room works

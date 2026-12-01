@@ -3,15 +3,17 @@ title: Agents, workflows and factories
 description:
   'How agents, workflows, equipment, schedules, factories and saved
   teams are built, and their known limits.'
-updated: 2026-11-30
+updated: 2026-12-01
 aliases: [factory, software factory, workflow, agent model]
 ---
 
 # Agents, workflows and factories
 
-How agents, workflows, equipment, schedules and factories work.
-Factories add saved teams, [rooms](factory-rooms.md) where members
-talk to each other, and a decisions inbox.
+How agents, workflows, equipment, schedules and factories are built.
+Using them is in [agents and workflows](../agents-and-workflows.md)
+and [factories](../factories.md). Factories add saved teams,
+[rooms](factory-rooms.md) where members talk to each other, and a
+decisions inbox.
 
 ## Agent
 
@@ -212,23 +214,14 @@ Generated and saved agent runs use the same durable step execution as
 workflows: they can keep files and ask for input. Older raw
 instruction runs retain their transcript-only execution path.
 
-**Stop run** ends a queued, running or waiting execution as
-`cancelled`. Workers abort its durable task and remove its sandbox; a
-waiting run's cancellation wakes the cleanup sweep. Stored results,
-files and the saved definition remain. Late completion or pause writes
-cannot change a stopped run back to another status. **Edit** opens the
-saved definition for future runs; it does not rewrite the snapshot of
-an execution already in progress.
+**Stop run** sets `cancelled`. Workers abort the durable task and
+remove its sandbox; a waiting run's cancellation wakes the cleanup
+sweep. Late completion or pause writes cannot change a stopped run
+back to another status.
 
-**Archive** hides a finished run (`done`, `failed` or `cancelled`)
-from lists of runs: the runs page, where several can be archived at
-once, the dashboard, the sidebar, and an agent's or workflow's own
-runs. It sets `runs.archived_at` and deletes nothing, so the run's
-results, files, spans and usage stay in the cost and observability
-totals, and its link still opens it, where **Restore** puts it back. A
-run still queued, running or waiting has to be stopped first.
-Archiving a run does not change its agent, workflow or their
-schedules: a schedule keeps queueing new runs. Both actions need
+**Archive** sets `runs.archived_at` on a finished run, and Restore
+clears it. Nothing is deleted, so its results, files, spans and usage
+stay in the cost and observability totals. Both actions need
 `delete:run` (owners and admins) and are recorded as `run.archived`
 and `run.restored`. Runs cannot be deleted.
 
@@ -278,9 +271,7 @@ usage), which the server forwards to the browser.
 
 ## Schedules
 
-Built. A saved workflow or agent can run by itself every hour, day or
-week at a set time in a time zone, with a chosen model (`schedules`
-table; the Schedule card on its page).
+The `schedules` table.
 
 - The next time is worked out in the database, in the schedule's time
   zone (`schedule_next`), so 09:00 stays 09:00 across clock changes.
@@ -292,8 +283,6 @@ table; the Schedule card on its page).
   that time. A run that cannot be queued (its model is no longer
   offered, the workflow has no steps) is recorded on the schedule and
   shown on the card.
-- A schedule missed while no worker was running fires once, then
-  continues from now.
 
 ## Once per item
 

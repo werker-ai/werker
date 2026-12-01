@@ -3,14 +3,15 @@ title: Tenancy and access
 description:
   'How tenants, roles, permissions and row-level security are designed
   and built.'
-updated: 2026-11-30
+updated: 2026-12-01
 aliases: [tenants, rbac, roles, permissions, row-level security, rls]
 ---
 
 # Tenancy and access
 
 [What's built](#whats-built) lists the parts that work; the rest is
-the design they follow.
+the design they follow. Adding people and changing roles in the app is
+in [users and access](../users-and-access.md).
 
 ## Tenants
 
@@ -117,8 +118,6 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   (instance admins) sets where every tenant's sandboxes run, including
   the hosted providers' keys. Model and service keys belong to one
   tenant each; a key every tenant can use is not built.
-- **A new tenant** is created only from the command line
-  (`pnpm add-user`); the web app has no screen for it.
 - **Roles:** owner, admin, member and viewer, defined with Better
   Auth's access control in `packages/auth/src/access.ts`. Each role
   lists Better Auth's own organization permissions (members,
@@ -132,15 +131,8 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   `configure:settings`. The owner role cannot be changed, nobody
   changes their own role's permissions, and nobody switches a
   permission they do not hold (`can_edit_permission`).
-- **Audit:** changes to members, roles and connections, sign-ins and
-  sign-outs (and failed sign-ins of a known email) are recorded with
-  who made them, and shown in Admin → Audit to roles with `view:audit`
-  ([audit log](observability.md#audit-log)).
-- **Members:** Admin → Members adds a person by email (creating their
-  user with a password the admin types, since Werker sends no
-  invites), changes a role and removes a member: `add_member`,
-  `change_member_role` and `remove_member` in
-  `packages/core/src/access.ts`, needing `create:member`,
+- **Members:** `add_member`, `change_member_role` and `remove_member`
+  in `packages/core/src/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`
   (`packages/auth/src/access.ts`) limits both the role given and the
   member changed to roles at or below the actor's own. Nobody changes

@@ -3,7 +3,7 @@ title: How sandboxes work
 description:
   'Why agent code is sandboxed, and how each sandbox adapter, image,
   network and gateway works.'
-updated: 2026-11-30
+updated: 2026-12-01
 aliases:
   [
     sandbox adapters,
@@ -211,10 +211,10 @@ command -v runsc         # gVisor installed
   `@daytona/sdk` 2.1.0, using its `v0` client: the API at
   `https://app.daytona.io/api` that existing Daytona API keys work
   with. The SDK's README calls 2.x alpha.
-- **Choosing it:** Admin → Sandboxes → "Sandboxes run on" → Daytona,
-  then paste a Daytona API key. `instance_settings.sandbox_adapter`
-  holds the choice; `sandbox_host` holds Daytona's API address when
-  Daytona is on and stays what turns sandboxes on.
+- **Choosing it** ([steps](../sandboxes.md#choosing-a-provider)):
+  `instance_settings.sandbox_adapter` holds the choice; `sandbox_host`
+  holds Daytona's API address when Daytona is on and stays what turns
+  sandboxes on.
 - **The key** is sealed by the web app to the install's public key
   (`instance_settings.sandbox_key`, context
   `werker-secret:instance:sandbox-key`). Only a worker can open it,
@@ -251,9 +251,7 @@ command -v runsc         # gVisor installed
   [Sandboxes API](https://docs.docker.com/reference/api/sandboxes/latest/)
   at `https://connect.docker.com/sandboxes`, with no SDK. Docker's
   sign-up page calls the platform experimental.
-- **Choosing it:** Admin → Sandboxes → Docker Cloud Sandboxes, save,
-  then enter a Docker ID and a personal access token made with "Allow
-  Cloud Sandboxes access". The two are sealed together as
+- **The key:** the Docker ID and access token are sealed together as
   `<Docker ID>:<token>` in `instance_settings.sandbox_key`.
 - **A key belongs to one provider:** each provider's sealed key is
   kept in `sandbox_provider_keys`, so switching back to a provider

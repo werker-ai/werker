@@ -12,26 +12,13 @@ What a newly installed Werker needs before a factory can do useful
 work: connect accounts, store credentials, expose usable tools, and
 recover when access expires.
 
-## Scope and status
-
-Connections cover model providers, GitHub and general apps, HTTP APIs
-and remote MCP servers. They use direct keys and tokens, with named
-connections, connection checks, credential replacement and
-disconnection, and service connections usable from runs.
-
-Not built: browser OAuth and a hosted app catalog such as Composio
-([#14](https://github.com/werker-ai/werker/issues/14)), connected CLI
-provisioning and automatic notification routing
-([#39](https://github.com/werker-ai/werker/issues/39)). A generic API
-or MCP connection can provide access to an app without a built-in app
-adapter.
+What each connection gives a run, how far it is verified and what is
+not built are in [connections](../connections.md).
 
 ## Email
 
-One SMTP connection for the whole instance, not per tenant, set by an
-instance administrator in **Admin → Email**. Presets fill in the
-server for Resend, Brevo and Mailgun; any other SMTP server can be
-typed. Verifying the sending domain is done with the provider.
+One SMTP connection for the whole instance, kept in
+`instance_settings`.
 
 - The password is sealed to the install's public key, so only a worker
   can open it. Changing the server or username needs it again: a
@@ -44,11 +31,8 @@ typed. Verifying the sending domain is done with the provider.
   on; the words are removed at once.
 - The connection is always encrypted (TLS or STARTTLS) and the
   server's certificate is checked.
-- **Send test** sends one email through the same queue.
 
-Nothing else sends email yet: no invites or password recovery
-([#32](https://github.com/werker-ai/werker/issues/32)). Bounces
-reported after the server accepts an email are not read.
+Bounces reported after the server accepts an email are not read.
 
 ## Starting on a VPS
 
@@ -79,27 +63,18 @@ classification request and can incur provider usage.
 
 ### Models
 
-Provider adapters: OpenAI, Anthropic, Google Gemini, OpenRouter,
-Mistral, Groq, xAI, Fireworks and TypeSafe. Only OpenAI and Fireworks
-have been used with a real key, and only those two report which models
-a key can use (`GET /models`). A custom endpoint changes where an
-adapter connects; it does not add a provider or a model catalogue, and
-a new provider needs a working adapter. Model keys stay on the server.
-Model selection and tenant model restrictions are in
+A new provider needs a working adapter: a custom endpoint only changes
+where one connects. Model keys stay on the server. The providers, and
+which have been used, are in
+[connections](../connections.md#model-providers). Model selection and
+tenant model restrictions are in
 [capabilities](capabilities.md#whats-built).
-
-The first OpenAI or TypeSafe connection is also bound as the tenant's
-classifier (`classify@1`). Changing that binding later needs the
-operator CLI, because the binding screen is not built
-([capabilities](capabilities.md)).
 
 ### GitHub
 
 Two kinds of GitHub connection; both stay available.
 
-- **Token:** a GitHub token pasted into the form. Repository names can
-  limit its use; the token's own GitHub permissions remain the upper
-  bound.
+- **Token:** kept as any other sealed credential.
 - **GitHub App:** Admin → Connections → GitHub App → Continue to
   GitHub registers a private App on the signed-in GitHub account from
   a manifest (`packages/connections/src/github-app.ts`): no webhook, a
@@ -137,10 +112,6 @@ to move a saved credential to a different origin. A remote MCP
 connection adds protocol negotiation, tool discovery and tool calls.
 Service credentials are resolved in the worker, not returned in tool
 schemas or ordinary connection metadata.
-
-These paths can support email, Slack, Discord or other services that
-provide a suitable API or MCP server. They do not automatically
-configure an account, webhook, recipient or messaging policy.
 
 ## Credentials and sandbox access
 

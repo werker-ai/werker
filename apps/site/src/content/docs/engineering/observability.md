@@ -3,7 +3,7 @@ title: Audit log, costs, run traces and analytics
 description:
   'How the audit log, usage, costs, traces, metrics and visitor
   analytics are recorded.'
-updated: 2026-11-30
+updated: 2026-12-01
 aliases:
   [
     observability,
@@ -19,8 +19,9 @@ aliases:
 
 # Audit log, costs, run traces and analytics
 
-What Werker records about what happened. Each record answers a
-different question.
+What Werker records about what happened, and how. What a person sees,
+and how far each has been tested, is in
+[costs and traces](../costs-and-traces.md).
 
 | Record            | Question it answers                          | Store                  | State     |
 | ----------------- | -------------------------------------------- | ---------------------- | --------- |
@@ -172,10 +173,8 @@ Durable's `pi.usage` (`usage_rows` in
 `packages/runtime/src/usage.ts`), so writing them again replaces the
 row instead of adding to it.
 
-- A run's page shows its tokens and cost once it has stopped.
-- Admin → Usage shows a tenant's last 30 days: tokens and cost per
-  day, per model, and the runs that spent most (`read_usage_overview`
-  in `packages/db/src/usage.ts`).
+`read_usage_overview` in `packages/db/src/usage.ts` reads the last 30
+days for Admin → Usage.
 
 ## The cost of a unit of work
 

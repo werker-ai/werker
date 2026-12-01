@@ -69,49 +69,21 @@ written to Postgres.
   through a reverse proxy, lifts this. Werker does not handle it
   itself.
 
-## Packages and enforced boundaries
+## The code
 
 The code is split into packages, each with a list of the packages it
-may depend on. A checker runs in CI and fails the build on any import
-outside that list, on a third-party library used outside its owner,
-and on SQL outside the database package. It also enforces size limits
-on functions and files and naming rules. It checks import direction
-and responsibility, not behaviour.
+may depend on. CI fails on an import outside that list. The packages
+are in [architecture](engineering/architecture.md) and what is
+enforced is in [boundary checks](engineering/guardrails.md).
 
-| Package         | Owns                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| domain          | Shared types and a registry of every part the platform has. No dependencies.                    |
-| rules           | Deterministic decisions over those types, with no model calls or storage.                       |
-| db              | All Postgres access, migrations, row-level security, the queue and listen connection.           |
-| connections     | Model providers, sandbox providers, service and MCP calls, sealed secrets, capability bindings. |
-| auth            | Sign-in, sessions, tenants and roles.                                                           |
-| core            | The use cases the apps call.                                                                    |
-| runtime         | The run engine: claiming, the Pi harness, workflows, sandboxes, traces and totals.              |
-| ui              | The theme, logo and interface primitives used by the web app and this site.                     |
-| web app, worker | Thin apps: the web app calls core, the worker starts the runtime.                               |
-
-## Third-party pieces
-
-| Piece                                               | Used for                                                                          |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Better Auth                                         | Sign-in and organisations (an organisation is a tenant), with email and password. |
-| Pi agent harness and Pi Durable                     | Running agents and making runs durable.                                           |
-| gVisor over Docker, Docker Cloud Sandboxes, Daytona | Sandbox hosts. gVisor over Docker is the default.                                 |
-| shadcn-svelte primitives and Tailwind CSS 4         | The interface components and styling.                                             |
-
-Each owner package is the only place its library may be imported, so
-replacing one touches one package.
+It stands on Better Auth for sign-in, Pi and Pi Durable for running
+agents, and gVisor over Docker, Docker Cloud Sandboxes or Daytona for
+sandboxes.
 
 ## Licence
 
 MIT. The source is at
 [github.com/werker-ai/werker](https://github.com/werker-ai/werker).
-
-## What CI runs
-
-Formatting, linting, the package boundary and size checks, Svelte and
-TypeScript checks, the test suite, a production build, and
-documentation index and lint checks. Tests need no credentials.
 
 ## Known architectural limits
 
@@ -123,11 +95,8 @@ documentation index and lint checks. Tests need no credentials.
 - **The web app and worker stop when the database restarts.** A
   dropped connection ends both processes instead of reconnecting. This
   is not fixed yet.
-- **Little automated testing of the backend.** Tenant isolation, the
-  worker, capabilities, sandboxes, schedules and the usage queries
-  were tested by hand. The standard test run starts no database,
-  worker or sandbox. Some database tests run against a disposable
-  Postgres when switched on.
+- **Backend testing is partial.** CI runs database tests on a
+  throwaway Postgres. The worker and sandboxes were tested by hand.
 - **No telemetry yet.** Health signals through OpenTelemetry are
   planned, as is recording the Pi Durable version per run. See
   [costs and traces](costs-and-traces.md).

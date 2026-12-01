@@ -32,7 +32,7 @@ packages/auth/         Sign-in, sessions, tenants and roles (Better Auth)
 packages/core/         Use cases the apps call
 packages/runtime/      Run engine: queue claims, Pi harness, workflows
 tools/checks/          Executable package and import boundaries
-docs/                  Architecture and development documentation
+docs/                  Generated glossary of the docs in apps/site
 ```
 
 Workspace packages use the `@werkerai` npm scope. The project domain
@@ -56,7 +56,7 @@ Source entrypoints are under each package's `src/index.ts`.
 | runtime     | domain, rules, db, connections       |
 | ui          | nothing                              |
 | web         | core, domain, rules, ui              |
-| site        | ui                                   |
+| site        | ui, rules                            |
 | reels       | web, domain, ui                      |
 | worker      | runtime, core, domain                |
 

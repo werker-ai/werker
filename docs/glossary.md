@@ -185,10 +185,8 @@ architectural limits that matter before you run or trust it.
   [Postgres as database and queue](../apps/site/src/content/docs/how-its-built.md#postgres-as-database-and-queue),
   [How runs stay durable](../apps/site/src/content/docs/how-its-built.md#how-runs-stay-durable),
   [Live updates in the browser](../apps/site/src/content/docs/how-its-built.md#live-updates-in-the-browser),
-  [Packages and enforced boundaries](../apps/site/src/content/docs/how-its-built.md#packages-and-enforced-boundaries),
-  [Third-party pieces](../apps/site/src/content/docs/how-its-built.md#third-party-pieces),
+  [The code](../apps/site/src/content/docs/how-its-built.md#the-code),
   [Licence](../apps/site/src/content/docs/how-its-built.md#licence),
-  [What CI runs](../apps/site/src/content/docs/how-its-built.md#what-ci-runs),
   [Known architectural limits](../apps/site/src/content/docs/how-its-built.md#known-architectural-limits)
 
 ## Working on the code
@@ -368,7 +366,6 @@ How connections, credentials, the Git gateway and email are built.
 
 - **Also:** integrations, provider keys, GitHub, MCP, notifications
 - **Sections:**
-  [Scope and status](../apps/site/src/content/docs/engineering/integrations.md#scope-and-status),
   [Email](../apps/site/src/content/docs/engineering/integrations.md#email),
   [Starting on a VPS](../apps/site/src/content/docs/engineering/integrations.md#starting-on-a-vps),
   [Credentials and sandbox access](../apps/site/src/content/docs/engineering/integrations.md#credentials-and-sandbox-access),
