@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { expect } from 'vitest';
+import {
+	delete_api_key,
+	find_api_key,
+	insert_api_key,
+	list_api_keys,
+	touch_api_key,
+} from './api-keys.ts';
 import { pg_test, test_database } from './testing.ts';
 
 async function workspace(owner: pg.Pool) {
@@ -205,6 +212,73 @@ pg_test(
 			await expect(change('can_answer = true')).rejects.toThrow(
 				'permission denied',
 			);
+		} finally {
+			await drop();
+		}
+	},
+	30_000,
+);
+
+pg_test(
+	'a key is made, listed without its hash, used and revoked',
+	async () => {
+		const { db, drop, first, second, ada } = await setup();
+
+		try {
+			const made = await insert_api_key(db, first, {
+				member_id: ada.id,
+				name: 'CI',
+				key_hash: 'another',
+				key_start: 'wk_2',
+				can_write: true,
+				can_answer: true,
+				days: 30,
+			});
+
+			expect(made).not.toHaveProperty('key_hash');
+			expect(
+				Date.parse(made.expires_at) - Date.now(),
+			).toBeGreaterThan(29 * 24 * 60 * 60 * 1000);
+
+			const listed = await list_api_keys(db, first, ada.id);
+
+			expect(listed.map(({ name }) => name)).toEqual([
+				'CI',
+				'Laptop',
+			]);
+			expect(listed[0]).not.toHaveProperty('key_hash');
+			expect(await list_api_keys(db, first, randomUUID())).toEqual(
+				[],
+			);
+
+			expect(await find_api_key(db, 'another')).toMatchObject({
+				id: made.id,
+				workspace_id: first,
+				user_id: ada.user_id,
+				can_answer: true,
+			});
+
+			await touch_api_key(db, first, made.id);
+
+			const used = async () =>
+				(await list_api_keys(db, first))[0]?.last_used_at;
+
+			const at = await used();
+
+			expect(at).not.toBeNull();
+			await touch_api_key(db, first, made.id);
+			expect(await used()).toBe(at);
+
+			// Not from another workspace, nor as another member.
+			const revoke = (workspace_id: string, member_id: string) =>
+				delete_api_key(db, workspace_id, member_id, made.id);
+
+			expect(await revoke(second, ada.id)).toBeUndefined();
+			expect(await revoke(first, randomUUID())).toBeUndefined();
+			expect(await revoke(first, ada.id)).toMatchObject({
+				id: made.id,
+			});
+			expect(await find_api_key(db, 'another')).toBeUndefined();
 		} finally {
 			await drop();
 		}

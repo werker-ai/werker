@@ -20,6 +20,8 @@ export * from './messaging/services.ts';
 
 export * from './messaging/app.ts';
 
+export * from './messaging/api-keys.ts';
+
 export * from './messaging/schedule.ts';
 
 export * from './messaging/item.ts';

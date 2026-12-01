@@ -320,6 +320,18 @@ export {
 	set_classifier,
 } from './classifier-choice.ts';
 
+export {
+	bearer_key,
+	check_api_key,
+	create_api_key,
+	list_member_api_keys,
+	list_own_api_keys,
+	revoke_member_api_key,
+	revoke_own_api_key,
+	type KeyHolder,
+	type KeyOwner,
+} from './api-keys.ts';
+
 export { operation_catalog } from './operations/catalog.ts';
 
 export {

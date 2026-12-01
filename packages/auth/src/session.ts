@@ -74,6 +74,7 @@ export async function sign_out(auth: Auth, request_headers: Headers) {
 }
 
 type MemberRow = {
+	id: string;
 	organizationId: string;
 	userId: string;
 	role: string;
@@ -92,7 +93,8 @@ async function find_member(auth: Auth, user_id: string) {
 	});
 }
 
-async function find_membership(
+/** A user's workspace and role as they are now, or null. */
+export async function find_membership(
 	auth: Auth,
 	user_id: string,
 ): Promise<Membership | null> {
@@ -443,4 +445,19 @@ export async function list_workspace_members(
 				]
 			: [],
 	);
+}
+
+/** The membership ID of each of a workspace's members, by user ID. */
+export async function list_member_ids(
+	auth: Auth,
+	workspace_id: string,
+) {
+	const { adapter } = await auth.$context;
+
+	const members = await adapter.findMany<MemberRow>({
+		model: 'member',
+		where: [{ field: 'organizationId', value: workspace_id }],
+	});
+
+	return new Map(members.map((member) => [member.userId, member.id]));
 }

@@ -18,9 +18,11 @@ export {
 } from './auth.ts';
 
 export {
-	add_workspace_member,
 	add_user_to_workspace,
+	add_workspace_member,
 	current_user,
+	find_membership,
+	list_member_ids,
 	list_workspace_members,
 	remove_workspace_member,
 	set_workspace_member_role,

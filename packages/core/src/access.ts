@@ -1,6 +1,6 @@
 import {
-	add_workspace_member,
 	add_user_to_workspace,
+	add_workspace_member,
 	can_grant_role,
 	create_auth,
 	is_overridable,
@@ -107,6 +107,20 @@ const overrides_for = (
 			: [],
 	);
 
+/** A membership with its workspace's changes to its role. */
+export async function with_overrides(
+	db: Database,
+	membership: Membership,
+): Promise<Membership> {
+	return {
+		...membership,
+		overrides: overrides_for(
+			await list_role_overrides(db, membership.workspace_id),
+			membership.role,
+		),
+	};
+}
+
 /**
  * The signed-in user and their membership, or null. The membership
  * carries its workspace's changes to its role, so `has_permission` needs
@@ -121,15 +135,10 @@ export async function current_user(
 
 	if (!user?.membership) return user;
 
-	const membership: Membership = {
-		...user.membership,
-		overrides: overrides_for(
-			await list_role_overrides(db, user.membership.workspace_id),
-			user.membership.role,
-		),
+	return {
+		...user,
+		membership: await with_overrides(db, user.membership),
 	};
-
-	return { ...user, membership };
 }
 
 const role_names = Object.keys(roles).filter(is_role);
@@ -311,7 +320,7 @@ export async function add_member(
  * (so a workspace always keeps an owner: only an owner can change one),
  * or someone whose role is above their own.
  */
-async function member_to_change(
+export async function member_to_change(
 	auth: Auth,
 	actor: Membership,
 	actor_user_id: string,

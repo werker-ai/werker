@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OwnKeys from '#lib/components/api-keys/own-keys.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import ThemePicker from '#lib/components/theme-picker.svelte';
 	import { initials } from '#lib/initials.js';
@@ -71,4 +72,8 @@
 			<ThemePicker />
 		</Card.Content>
 	</Card.Root>
+
+	{#if data.membership}
+		<OwnKeys />
+	{/if}
 </div>
