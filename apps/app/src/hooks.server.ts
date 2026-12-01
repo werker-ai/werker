@@ -14,9 +14,10 @@ const page_view_options = {
 const handle_user: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 
-	// The API takes a key and never a session (lib/server/api.ts).
+	// The API and MCP take a key and never a session (lib/server/api.ts).
 	if (
 		path.startsWith('/api/auth/') ||
+		path === '/mcp' ||
 		path === '/api/v1' ||
 		path.startsWith('/api/v1/')
 	) {

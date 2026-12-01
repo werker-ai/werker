@@ -18,7 +18,9 @@ import {
 } from '@werkerai/domain';
 
 /** What a request with a key runs in. */
-type KeyScope = OperationScope & { readonly caller: KeyHolder };
+export type KeyScope = OperationScope & {
+	readonly caller: KeyHolder;
+};
 
 /** Names the API's version on a response: a client checks every one. */
 function with_version(response: Response) {
@@ -75,11 +77,13 @@ function refused_key() {
 export const with_api_key = async (
 	request: Request,
 	answer: (scope: KeyScope) => Promise<Response>,
-) => with_version(await answered(request, answer));
+	client = client_of(request),
+) => with_version(await answered(request, answer, client));
 
 async function answered(
 	request: Request,
 	answer: (scope: KeyScope) => Promise<Response>,
+	client: RequestClient,
 ): Promise<Response> {
 	const holder = await check_api_key(
 		auth(),
@@ -93,7 +97,7 @@ async function answered(
 		return await answer({
 			db,
 			projects_dir,
-			caller: { ...holder, client: client_of(request) },
+			caller: { ...holder, client },
 		});
 	} catch (failure) {
 		if (failure instanceof OperationError)
