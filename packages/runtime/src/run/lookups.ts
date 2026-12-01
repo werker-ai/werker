@@ -27,7 +27,7 @@ const as_planned = (connection: RuntimeConnection) => ({
 
 /**
  * What this run's creation may look up while it shapes the work,
- * through the tenant's connected services. Undefined when none of
+ * through the workspace's connected services. Undefined when none of
  * them searches, reads pages or answers over MCP. Each call uses the
  * connection as it is now and is recorded in the audit log, like a
  * step's service call.

@@ -61,7 +61,7 @@ async function write_spans(
 
 		await save_run_spans(
 			scope.db,
-			scope.tenant_id,
+			scope.workspace_id,
 			scope.run_id,
 			spans,
 		);

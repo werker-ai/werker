@@ -73,7 +73,7 @@ export type ConnectionCheck = {
 	readonly details?: readonly string[];
 };
 
-/** A tenant's connection for display: never its key. */
+/** A workspace's connection for display: never its key. */
 export type ConnectionSummary = {
 	readonly id: string;
 	readonly adapter: string;

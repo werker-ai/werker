@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { effect_lines } from './runes.ts';
 
-const component = 'apps/web/src/routes/example.svelte';
+const component = 'apps/app/src/routes/example.svelte';
 
 await test('rejects every way of creating an effect', () => {
 	for (const script of [
@@ -18,7 +18,7 @@ await test('rejects every way of creating an effect', () => {
 		);
 	assert.deepEqual(
 		effect_lines(
-			'apps/web/src/lib/client/state.svelte.ts',
+			'apps/app/src/lib/client/state.svelte.ts',
 			'export const tick = () => $effect(() => {});',
 		),
 		[1],

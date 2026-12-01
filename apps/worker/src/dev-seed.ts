@@ -6,14 +6,14 @@ import {
 	dev_user,
 	ensure_dev_user,
 	get_instance_settings,
-	list_tenant_connections,
+	list_workspace_connections,
 	read_master_key,
-	resolve_tenant,
+	resolve_workspace,
 	update_instance_settings,
 } from '@werkerai/core';
 
-// Dev only: creates the dev user and its tenant, then adds a
-// connection for each provider key set in .env that the tenant does
+// Dev only: creates the dev user and its workspace, then adds a
+// connection for each provider key set in .env that the workspace does
 // not have yet. With no sandbox host set, it sets WERKER_SANDBOX_HOST
 // (such as ssh://user@box) as the instance's. Safe to run again;
 // `pnpm dev` runs it after migrating.
@@ -34,7 +34,7 @@ const { auth, close } = connect_auth({
 
 try {
 	await ensure_dev_user(auth);
-	console.log(`dev user ${dev_user.email} in ${dev_user.tenant}`);
+	console.log(`dev user ${dev_user.email} in ${dev_user.workspace}`);
 } finally {
 	await close();
 }
@@ -42,10 +42,13 @@ try {
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 try {
-	const tenant_id = await resolve_tenant(db, dev_user.tenant);
+	const workspace_id = await resolve_workspace(
+		db,
+		dev_user.workspace,
+	);
 
-	if (!tenant_id)
-		throw new Error(`Unknown tenant ${dev_user.tenant}`);
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${dev_user.workspace}`);
 
 	if (!process.env.WERKER_SECRET_KEY) {
 		console.log('WERKER_SECRET_KEY not set; no connections added');
@@ -53,7 +56,7 @@ try {
 		const master_key = read_master_key(process.env.WERKER_SECRET_KEY);
 
 		const existing = new Set(
-			(await list_tenant_connections(db, tenant_id)).map(
+			(await list_workspace_connections(db, workspace_id)).map(
 				(connection) => connection.adapter,
 			),
 		);
@@ -63,14 +66,14 @@ try {
 
 			if (!key || existing.has(provider.adapter)) continue;
 
-			const connection_id = await add_connection(db, tenant_id, {
+			const connection_id = await add_connection(db, workspace_id, {
 				adapter: provider.adapter,
 				key,
 				master_key,
 			});
 
 			if (provider.bind) {
-				await bind_capability(db, tenant_id, {
+				await bind_capability(db, workspace_id, {
 					capability: provider.bind.capability,
 					connection_id,
 					model_id: provider.bind.model_id,

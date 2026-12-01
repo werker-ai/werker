@@ -3,7 +3,7 @@ import {
 	run_scores_queued_channel,
 	type Db,
 } from '@werkerai/db';
-import { tenant_judge } from './judge.ts';
+import { workspace_judge } from './judge.ts';
 import { score_claimed, score_store } from './score.ts';
 
 /** A worker's hold on a score while it asks the judge. */
@@ -40,7 +40,11 @@ export async function start_scoring(db: Db, master_key: Buffer) {
 					if (!claimed) break;
 
 					await score_claimed(score_store(db, claimed), () =>
-						tenant_judge(db, master_key, claimed.score_tenant_id),
+						workspace_judge(
+							db,
+							master_key,
+							claimed.score_workspace_id,
+						),
 					);
 				}
 			} while (again);

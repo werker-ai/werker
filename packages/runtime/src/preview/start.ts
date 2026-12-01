@@ -106,13 +106,13 @@ async function preview_image(
 ) {
 	const run_id = await project_version_run(
 		db,
-		claimed.tenant_id,
+		claimed.workspace_id,
 		claimed.project_id,
 		claimed.commit_id,
 	);
 
 	const picked = run_id
-		? await run_sandbox_image(db, claimed.tenant_id, run_id)
+		? await run_sandbox_image(db, claimed.workspace_id, run_id)
 		: null;
 
 	return run_image(
@@ -159,7 +159,7 @@ function open_sandbox(
 	opened = target.adapter.open({
 		host: target.host,
 		run_id: claimed.id,
-		tenant_id: claimed.tenant_id,
+		workspace_id: claimed.workspace_id,
 		settings: {
 			image,
 			...limits,
@@ -171,7 +171,7 @@ function open_sandbox(
 		on_change: (change) =>
 			void record_audit_event(
 				worker.db,
-				claimed.tenant_id,
+				claimed.workspace_id,
 				preview_sandbox_changed(change, claimed, {
 					sandbox: opened?.name ?? claimed.id,
 					facts,
@@ -348,7 +348,7 @@ export async function start_preview(
 	request: typeof fetch = fetch,
 ) {
 	const { db } = worker;
-	const { id, tenant_id } = claimed;
+	const { id, workspace_id } = claimed;
 	const given_up = new AbortController();
 	const stop = AbortSignal.any([signal, given_up.signal]);
 	let sandbox: Sandbox | undefined;
@@ -357,7 +357,7 @@ export async function start_preview(
 	const report = async (
 		progress?: Parameters<typeof report_project_preview>[3],
 	) => {
-		if (await report_project_preview(db, tenant_id, id, progress))
+		if (await report_project_preview(db, workspace_id, id, progress))
 			return;
 
 		given_up.abort(new Error('The preview was ended.'));
@@ -374,7 +374,7 @@ export async function start_preview(
 
 		const at = {
 			dir: worker.projects_dir,
-			tenant_id,
+			workspace_id,
 			project_id: claimed.project_id,
 		};
 
@@ -419,7 +419,7 @@ export async function start_preview(
 
 		const running = await record_project_preview_running(
 			db,
-			tenant_id,
+			workspace_id,
 			id,
 			{ url, lifetime_ms: preview_lifetime_ms },
 		);
@@ -432,7 +432,7 @@ export async function start_preview(
 
 		if (stop.aborted) return;
 
-		await end_project_preview(db, tenant_id, id, {
+		await end_project_preview(db, workspace_id, id, {
 			status: 'failed',
 			error: reason(cause),
 			output: cause instanceof PreviewFailure ? cause.output : null,

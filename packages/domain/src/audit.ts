@@ -1,7 +1,7 @@
 /**
  * The audit log: one append-only record of what people, the system
  * and agents did, with the things each event touched. Everything that
- * changes a tenant's setup or costs money is written here, so one
+ * changes a workspace's setup or costs money is written here, so one
  * place answers "what happened to this, and who did it".
  */
 
@@ -14,6 +14,7 @@ export const audit_actions = [
 	'member.removed',
 	'role.permission_changed',
 	'role.permissions_reset',
+	'workspace.renamed',
 	'instance.settings_changed',
 	'instance.sandbox_key_saved',
 	'instance.sandbox_key_removed',
@@ -124,7 +125,7 @@ export type AuditEventInput = {
 export type AuditEvent = {
 	readonly id: string;
 	/** Null for an event of the whole instance. */
-	readonly tenant_id: string | null;
+	readonly workspace_id: string | null;
 	readonly at: string;
 	readonly action: AuditAction;
 	readonly source: AuditSource;

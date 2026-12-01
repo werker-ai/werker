@@ -147,11 +147,11 @@ test('a run’s totals are written with its spend per agent', async () => {
 	vi.mocked(db_api.read_run_totals_source).mockResolvedValue(
 		source({}),
 	);
-	await record_run_totals(db, 'tenant', 'r1');
+	await record_run_totals(db, 'workspace', 'r1');
 
 	expect(db_api.write_run_totals).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({ run_id: 'r1', final: true }),
 		source({}).agents,
 	);
@@ -162,11 +162,11 @@ test('a final row keeps its costs: only how often a person stepped in is updated
 	vi.mocked(db_api.read_run_totals_source).mockResolvedValue(
 		source({ stored_final: true }),
 	);
-	await record_run_totals(db, 'tenant', 'r1');
+	await record_run_totals(db, 'workspace', 'r1');
 
 	expect(db_api.write_run_interventions).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		'r1',
 		2,
 	);
@@ -176,7 +176,7 @@ test('a final row keeps its costs: only how often a person stepped in is updated
 
 test('a run of a failed run again also updates the run that failed', async () => {
 	vi.mocked(db_api.read_run_totals_source).mockImplementation(
-		(_db, _tenant, run_id) =>
+		(_db, _workspace, run_id) =>
 			Promise.resolve(
 				run_id === 'r2'
 					? source({ status: 'queued', rerun_of: 'r1' })
@@ -184,7 +184,7 @@ test('a run of a failed run again also updates the run that failed', async () =>
 						source({ stored_final: true, rerun_of: 'r0' }),
 			),
 	);
-	await record_run_totals(db, 'tenant', 'r2');
+	await record_run_totals(db, 'workspace', 'r2');
 
 	expect(
 		vi
@@ -193,22 +193,22 @@ test('a run of a failed run again also updates the run that failed', async () =>
 	).toEqual(['r2', 'r1']);
 	expect(db_api.write_run_interventions).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		'r1',
 		2,
 	);
 });
 
-test('a run that is not the tenant’s writes nothing', async () => {
+test('a run that is not the workspace’s writes nothing', async () => {
 	vi.mocked(db_api.read_run_totals_source).mockResolvedValue(null);
-	await record_run_totals(db, 'tenant', 'r1');
+	await record_run_totals(db, 'workspace', 'r1');
 
 	expect(db_api.write_run_totals).not.toHaveBeenCalled();
 });
 
 test('a sweep passes still-eligible rows once and reaches later runs', async () => {
 	const runs = Array.from({ length: 201 }, (_, i) => ({
-		tenant_id: 'one',
+		workspace_id: 'one',
 		run_id: String(i),
 	}));
 
@@ -229,8 +229,8 @@ test('a sweep passes still-eligible rows once and reaches later runs', async () 
 
 test('the sweep writes what is missing and carries on past a run that fails', async () => {
 	vi.mocked(db_api.runs_needing_totals).mockResolvedValue([
-		{ run_id: 'r1', tenant_id: 'one' },
-		{ run_id: 'r2', tenant_id: 'two' },
+		{ run_id: 'r1', workspace_id: 'one' },
+		{ run_id: 'r2', workspace_id: 'two' },
 	]);
 	vi.mocked(db_api.read_run_totals_source)
 		.mockRejectedValueOnce(new Error('gone'))

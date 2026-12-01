@@ -8,10 +8,10 @@ import type { Db } from '../client.ts';
  */
 export function read_listening_turn(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<ListeningTurn | null> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ListeningTurn>(
 			`SELECT
 			   json_build_object('from', coalesce(au.name, 'User'),

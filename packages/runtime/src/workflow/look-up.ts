@@ -76,7 +76,7 @@ async function mcp_lookup(
 /**
  * The generator's tool for looking something up while it shapes the
  * work: a web search, a page, or a read-only MCP tool, through one of
- * the tenant's connected services. `lookups` is undefined in a run
+ * the workspace's connected services. `lookups` is undefined in a run
  * with nothing to look up through, where the tool refuses.
  */
 export function look_up_tool(lookups: Lookups | undefined) {

@@ -9,7 +9,7 @@ missing or available only at another version, and
 `workflow_step_problems`, which lists why steps cannot run as a
 workflow.
 
-Import through `@werkerai/rules`. Its only workspace dependency is
+Import through `@werkerai/rules`. Its only Werker dependency is
 `@werkerai/domain`; application orchestration belongs in core.
 
 There are no model calls, storage operations, or execution policies.

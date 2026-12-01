@@ -36,7 +36,7 @@ export {
 } from './connections.ts';
 
 export {
-	connection_tenants,
+	connection_workspaces,
 	list_allowed_models,
 	list_connection_models,
 	list_model_check_connections,
@@ -173,7 +173,7 @@ export {
 	run_events_channel,
 	runs_cancelled_channel,
 	runs_queued_channel,
-	tenant_runs_channel,
+	workspace_runs_channel,
 	type ClaimedRun,
 	type RunForExecution,
 } from './runs.ts';
@@ -243,7 +243,7 @@ export {
 
 export { list_saved_items, type SavedItem } from './saved-items.ts';
 
-export { tenant_id_by_name } from './tenants.ts';
+export { workspace_id_by_name } from './workspaces.ts';
 
 export {
 	add_run_usage,

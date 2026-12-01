@@ -126,7 +126,7 @@ export type RunSummary = {
 };
 
 /**
- * A tenant's runs in numbers, counted over all of them (not only the
+ * A workspace's runs in numbers, counted over all of them (not only the
  * latest listed).
  */
 export type RunOverview = {
@@ -175,7 +175,7 @@ export type RunUsage = {
 	readonly cost: number;
 };
 
-/** A tenant's spend over the last 30 days. */
+/** A workspace's spend over the last 30 days. */
 export type UsageOverview = {
 	/** Oldest first; a run's spend counts on the day it was queued. */
 	readonly days: readonly {
@@ -438,7 +438,7 @@ export type RunEvent = {
 	readonly data: RunEventData | null;
 };
 
-/** A chat model a tenant's connections offer, for picking a run's model. */
+/** A chat model a workspace's connections offer, for picking a run's model. */
 export type RunModel = {
 	readonly id: string;
 	readonly label: string;
@@ -447,10 +447,10 @@ export type RunModel = {
 };
 
 /**
- * A chat model in the tenant's model settings: whether its provider
- * says the key can use it, and whether the tenant allows it.
+ * A chat model in the workspace's model settings: whether its provider
+ * says the key can use it, and whether the workspace allows it.
  */
-export type TenantModel = RunModel & {
+export type WorkspaceModel = RunModel & {
 	/** The connection a run with this model uses. */
 	readonly connection_id: string;
 	/** Null until the connection's models have been checked. */
@@ -468,10 +468,10 @@ export type ModelCheckStatus = {
 	readonly error: string | null;
 };
 
-/** A tenant's models, for its admins. */
-export type TenantModels = {
+/** A workspace's models, for its admins. */
+export type WorkspaceModels = {
 	readonly checks: readonly ModelCheckStatus[];
-	readonly models: readonly TenantModel[];
+	readonly models: readonly WorkspaceModel[];
 	/** False while every available model is allowed. */
 	readonly restricted: boolean;
 };

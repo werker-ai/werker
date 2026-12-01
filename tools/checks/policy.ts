@@ -1,44 +1,44 @@
 /**
  * Package boundaries, enforced by `pnpm check:boundaries`.
  *
- * Every workspace must appear here. `workspaces` lists the Werker
+ * Every package must appear here. `packages` lists the Werker
  * packages it may depend on and import; anything else is a violation.
  * Add a package by giving it a policy, and widen a policy only when the
  * dependency direction is intended.
  */
-export type WorkspacePolicy = {
-	/** Werker workspaces this one may depend on and import. */
-	readonly workspaces: readonly string[];
+export type PackagePolicy = {
+	/** Werker packages this one may depend on and import. */
+	readonly packages: readonly string[];
 	/** No Node built-ins outside tests: the code must run anywhere. */
 	readonly runtime_agnostic?: boolean;
 	/** Apps whose public exports it may import. No other app is an API. */
 	readonly apps?: readonly string[];
 };
 
-export const workspace_policy = {
+export const package_policy = {
 	// Repository tooling (tools/, root *.config.ts).
-	werker: { workspaces: [] },
+	werker: { packages: [] },
 
 	// Shared vocabulary: types only, no dependencies.
-	'@werkerai/domain': { workspaces: [], runtime_agnostic: true },
+	'@werkerai/domain': { packages: [], runtime_agnostic: true },
 	// Deterministic decisions over domain values.
 	'@werkerai/rules': {
-		workspaces: ['@werkerai/domain'],
+		packages: ['@werkerai/domain'],
 		runtime_agnostic: true,
 	},
 	// Postgres access, migrations and row-level security.
-	'@werkerai/db': { workspaces: ['@werkerai/domain'] },
+	'@werkerai/db': { packages: ['@werkerai/domain'] },
 	// Provider adapters, secrets, capability bindings, tool registry.
 	'@werkerai/connections': {
-		workspaces: ['@werkerai/domain', '@werkerai/rules'],
+		packages: ['@werkerai/domain', '@werkerai/rules'],
 	},
-	// Sign-in, sessions, tenants (organizations) and roles: Better Auth.
+	// Sign-in, sessions, workspaces (organizations) and roles: Better Auth.
 	'@werkerai/auth': {
-		workspaces: ['@werkerai/domain', '@werkerai/db'],
+		packages: ['@werkerai/domain', '@werkerai/db'],
 	},
 	// Use cases the apps call. Connections, to encrypt keys it stores.
 	'@werkerai/core': {
-		workspaces: [
+		packages: [
 			'@werkerai/domain',
 			'@werkerai/rules',
 			'@werkerai/db',
@@ -48,7 +48,7 @@ export const workspace_policy = {
 	},
 	// The run engine: queue claims, the Pi harness, workflows.
 	'@werkerai/runtime': {
-		workspaces: [
+		packages: [
 			'@werkerai/domain',
 			'@werkerai/rules',
 			'@werkerai/db',
@@ -58,12 +58,12 @@ export const workspace_policy = {
 
 	// The theme, the logo and the shadcn-svelte primitives every web
 	// app is built from. No Werker dependencies: it is only UI.
-	'@werkerai/ui': { workspaces: [] },
+	'@werkerai/ui': { packages: [] },
 
 	// Apps stay thin: they call use cases, or start the runtime. Rules
 	// are pure, so the browser uses the same ones as the server.
-	'@werkerai/web': {
-		workspaces: [
+	'@werkerai/app': {
+		packages: [
 			'@werkerai/core',
 			'@werkerai/domain',
 			'@werkerai/rules',
@@ -71,7 +71,7 @@ export const workspace_policy = {
 		],
 	},
 	'@werkerai/worker': {
-		workspaces: [
+		packages: [
 			'@werkerai/runtime',
 			'@werkerai/core',
 			'@werkerai/domain',
@@ -81,19 +81,19 @@ export const workspace_policy = {
 	// pure rules only, so it can never reach the database, sign-in or a
 	// use case.
 	'@werkerai/site': {
-		workspaces: ['@werkerai/ui', '@werkerai/rules'],
+		packages: ['@werkerai/ui', '@werkerai/rules'],
 	},
 	// Plays the web app's real pages with made-up data, for the site to
 	// run in an iframe. Nothing may import it.
 	'@werkerai/reels': {
-		workspaces: ['@werkerai/web', '@werkerai/domain', '@werkerai/ui'],
-		apps: ['@werkerai/web'],
+		packages: ['@werkerai/app', '@werkerai/domain', '@werkerai/ui'],
+		apps: ['@werkerai/app'],
 	},
-} satisfies Record<string, WorkspacePolicy>;
+} satisfies Record<string, PackagePolicy>;
 
 /**
  * Third-party packages that belong to one layer. Only the listed
- * workspaces may depend on or import them; everyone else goes through
+ * packages may depend on or import them; everyone else goes through
  * that layer's public API.
  */
 export const external_owners: readonly {

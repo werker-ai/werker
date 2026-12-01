@@ -23,11 +23,11 @@ import { prepare_workflow_request } from './workflow-request.ts';
  * workflow (`workflow_id`), or a workflow generated from a
  * description. A workflow without instructions is described by its
  * step names; a saved one by what it was made from. The run uses the
- * tenant's oldest connection that offers the model.
+ * workspace's oldest connection that offers the model.
  */
 export async function queue_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	input: {
 		model_id: string;
 		instructions?: string;
@@ -52,7 +52,7 @@ export async function queue_run(
 		/**
 		 * What the person picked beside the description: things to use,
 		 * what to make, whether to start without shaping, a schedule.
-		 * Checked against the tenant here; only described work takes it.
+		 * Checked against the workspace here; only described work takes it.
 		 */
 		picks?: RunPicksInput;
 	},
@@ -64,24 +64,24 @@ export async function queue_run(
 	if (input.agent_id)
 		run = await prepare_agent_run(
 			db,
-			tenant_id,
+			workspace_id,
 			input.model_id,
 			input.agent_id,
 		);
 	else if (input.workflow_id)
-		run = await prepare_saved_run(db, tenant_id, {
+		run = await prepare_saved_run(db, workspace_id, {
 			model_id: input.model_id,
 			workflow_id: input.workflow_id,
 		});
 	else run = prepare_run(input);
-	const connections = await list_connections(db, tenant_id);
+	const connections = await list_connections(db, workspace_id);
 
 	if (!connections.length)
-		throw new Error('Tenant has no connection.');
+		throw new Error('Workspace has no connection.');
 
 	const connection_id = await run_model_connection(
 		db,
-		tenant_id,
+		workspace_id,
 		run.model_id,
 	);
 
@@ -92,10 +92,10 @@ export async function queue_run(
 		zone && known_time_zone(zone) === zone ? zone : null;
 
 	const picks = run.generate
-		? await resolve_picks(db, tenant_id, input.picks, time_zone)
+		? await resolve_picks(db, workspace_id, input.picks, time_zone)
 		: null;
 
-	return insert_run(db, tenant_id, {
+	return insert_run(db, workspace_id, {
 		...run,
 		// `/now` starts with the planner's defaults, without shaping.
 		shape: run.generate && !!input.shape && !picks?.now,
@@ -108,7 +108,7 @@ export async function queue_run(
 
 async function prepare_agent_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	model: string,
 	agent_id: string,
 ) {
@@ -117,7 +117,7 @@ async function prepare_agent_run(
 	if (!model_id) throw new TypeError('A model is required.');
 
 	const agent = is_id(agent_id)
-		? await db_get_agent(db, tenant_id, agent_id)
+		? await db_get_agent(db, workspace_id, agent_id)
 		: undefined;
 
 	if (!agent) throw new TypeError('No such agent.');
@@ -152,11 +152,11 @@ async function prepare_agent_run(
 /** Starts a new execution of the saved definition, never regenerating it. */
 export async function rerun_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	const run = is_id(run_id)
-		? await db_get_run(db, tenant_id, run_id)
+		? await db_get_run(db, workspace_id, run_id)
 		: undefined;
 
 	if (!run) throw new TypeError('No such run.');
@@ -168,24 +168,24 @@ export async function rerun_run(
 		);
 
 	if (run.agent_id)
-		return queue_run(db, tenant_id, {
+		return queue_run(db, workspace_id, {
 			model_id: run.model_id,
 			agent_id: run.agent_id,
 		});
 
 	if (run.workflow_id)
-		return queue_run(db, tenant_id, {
+		return queue_run(db, workspace_id, {
 			model_id: run.model_id,
 			workflow_id: run.workflow_id,
 		});
 	// Older explicit runs have no saved definition. Repeat their snapshot,
 	// not the generator. An unfinished/failed generation cannot be rerun yet.
-	const workflow = await load_run_workflow(db, tenant_id, run_id);
+	const workflow = await load_run_workflow(db, workspace_id, run_id);
 
 	if (run.is_workflow && !workflow)
 		throw new TypeError('This run has no definition yet.');
 
-	return queue_run(db, tenant_id, {
+	return queue_run(db, workspace_id, {
 		model_id: run.model_id,
 		instructions: run.instructions,
 		steps: workflow?.steps,
@@ -194,12 +194,12 @@ export async function rerun_run(
 
 export function cancel_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return Promise.resolve(false);
 
-	return db_cancel_run(db, tenant_id, run_id);
+	return db_cancel_run(db, workspace_id, run_id);
 }
 
 /**
@@ -208,30 +208,30 @@ export function cancel_run(
  */
 export function archive_runs(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_ids: readonly string[],
 ) {
 	const ids = [...new Set(run_ids.filter(is_id))];
 
 	if (!ids.length) return Promise.resolve([]);
 
-	return db_archive_runs(db, tenant_id, ids);
+	return db_archive_runs(db, workspace_id, ids);
 }
 
 /** Puts an archived run back in lists of runs. */
 export function restore_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return Promise.resolve(false);
 
-	return db_restore_run(db, tenant_id, run_id);
+	return db_restore_run(db, workspace_id, run_id);
 }
 
 async function prepare_saved_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	input: { model_id: string; workflow_id: string },
 ) {
 	const model_id = input.model_id.trim();
@@ -239,7 +239,7 @@ async function prepare_saved_run(
 	if (!model_id) throw new TypeError('A model is required.');
 
 	const saved = is_id(input.workflow_id)
-		? await workflow_snapshot(db, tenant_id, input.workflow_id)
+		? await workflow_snapshot(db, workspace_id, input.workflow_id)
 		: undefined;
 
 	if (!saved) throw new TypeError('No such workflow.');
@@ -320,7 +320,7 @@ function prepare_run(input: {
  */
 export async function answer_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	answer: string,
 	resumes: number,
@@ -331,5 +331,5 @@ export async function answer_run(
 
 	if (!is_id(run_id)) return false;
 
-	return db_answer_run(db, tenant_id, run_id, text, resumes);
+	return db_answer_run(db, workspace_id, run_id, text, resumes);
 }

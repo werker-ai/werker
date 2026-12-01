@@ -17,10 +17,10 @@ export type OutcomeSource = {
 /** What a run's outcome is read from; undefined for no such run. */
 export function read_outcome_source(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<OutcomeSource | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Omit<OutcomeSource, 'quiet'>>(
 			`SELECT r.status, r.instructions, r.result, r.error,
 			        EXISTS (SELECT 1 FROM factory_asks k
@@ -43,11 +43,11 @@ export function read_outcome_source(
  */
 export function save_run_outcome(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	outcome: RunOutcomeLabel | null,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query('UPDATE runs SET outcome = $2 WHERE id = $1', [
 			run_id,
 			outcome,
@@ -57,15 +57,15 @@ export function save_run_outcome(
 }
 
 /**
- * A tenant's stopped runs with no outcome yet, newest first, for a
+ * A workspace's stopped runs with no outcome yet, newest first, for a
  * backfill. Runs a classifier could not settle stay in this list.
  */
 export function list_unlabelled_runs(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	limit: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
 			`SELECT id FROM runs
 			 WHERE outcome IS NULL AND archived_at IS NULL

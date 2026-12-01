@@ -34,9 +34,9 @@ When a run finishes, stops or waits for input, the worker stores
 input, output and cached tokens per model, and an estimated cost at
 the model provider catalogue's prices. The cost is 0 when the
 catalogue has no price. A run's page shows this once it has stopped,
-and Admin → Usage shows a tenant's last 30 days: per day, per model,
-and the runs that spent most. The spend of an attempt that crashed
-before its first second was stored is not recorded.
+and Admin → Usage shows a workspace's last 30 days: per day, per
+model, and the runs that spent most. The spend of an attempt that
+crashed before its first second was stored is not recorded.
 
 ## Run traces
 
@@ -76,13 +76,13 @@ in, so rows do not add up to the total.
 
 A run's page works its cost out from today's prices. Everything else
 uses the prices from when the run ended, so a later change does not
-alter past work. Prices per tenant are not built.
+alter past work. Prices per workspace are not built.
 
 ## Metrics per piece of work
 
 A piece of work is one run of a workflow or agent, or one request to a
 factory with every member turn it set off. The same five figures are
-on **Observability → Overview** for the tenant, over the range you
+on **Observability → Overview** for the workspace, over the range you
 pick, and on each workflow's, agent's and factory's own page, over the
 last 30 days. They count work that began in that time.
 
@@ -129,8 +129,8 @@ component tests, and was not seen in a browser.
 ## The audit log
 
 The audit log is append-only: the app's database role can add and read
-events but not change or delete them. It is separate per tenant, plus
-instance-level events. It records:
+events but not change or delete them. It is separate per workspace,
+plus instance-level events. It records:
 
 - sign-ins, sign-outs and failed sign-ins;
 - changes to connections, members, roles, models, prices, settings,

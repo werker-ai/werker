@@ -55,7 +55,7 @@ await test('allows SvelteKit HTTP handler names only in endpoint files', () => {
 		'export const GET = () => new Response(); export async function POST() {}';
 
 	assert.deepEqual(
-		check(code, 'apps/web/src/routes/api/example/+server.ts'),
+		check(code, 'apps/app/src/routes/api/example/+server.ts'),
 		[],
 	);
 	assert.equal(check(code).length, 2);
@@ -64,7 +64,7 @@ await test('allows SvelteKit HTTP handler names only in endpoint files', () => {
 await test('checks Svelte script names with their line, not markup', () => {
 	const issues = check(
 		'<h1>testConfig</h1>\n<script lang="ts">\nconst testConfig = {};\n</script>',
-		'apps/web/src/routes/example.svelte',
+		'apps/app/src/routes/example.svelte',
 	);
 
 	assert.equal(issues.length, 1);

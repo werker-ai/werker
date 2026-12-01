@@ -1,10 +1,10 @@
-import { external_owners, workspace_policy } from './policy.ts';
+import { external_owners, package_policy } from './policy.ts';
 
-/** One workspace as the app map draws it. */
-export type AppMapWorkspace = {
-	/** Werker workspaces it may depend on and import. */
+/** One package as the app map draws it. */
+export type AppMapPackage = {
+	/** Werker packages it may depend on and import. */
 	readonly depends_on: readonly string[];
-	/** Third-party packages only this workspace may use. */
+	/** Third-party packages only this package may use. */
 	readonly owns: readonly string[];
 	/** No Node built-ins outside tests. */
 	readonly runtime_agnostic: boolean;
@@ -24,11 +24,11 @@ const tooling = new Set(['werker', '@werkerai/reels']);
  * The web app cannot import this file, so `app_map_source` writes the
  * result into it and `app-map.test.ts` fails when that copy is stale.
  */
-export function app_map(): Record<string, AppMapWorkspace> {
+export function app_map(): Record<string, AppMapPackage> {
 	const policies: Record<
 		string,
-		{ workspaces: readonly string[]; runtime_agnostic?: boolean }
-	> = workspace_policy;
+		{ packages: readonly string[]; runtime_agnostic?: boolean }
+	> = package_policy;
 
 	return Object.fromEntries(
 		Object.entries(policies)
@@ -36,7 +36,7 @@ export function app_map(): Record<string, AppMapWorkspace> {
 			.map(([name, policy]) => [
 				name,
 				{
-					depends_on: policy.workspaces,
+					depends_on: policy.packages,
 					owns: external_owners
 						.filter((owner) => owner.owners.includes(name))
 						.map((owner) => package_name(owner.package)),
@@ -46,7 +46,7 @@ export function app_map(): Record<string, AppMapWorkspace> {
 	);
 }
 
-/** The file the web app imports: `apps/web/src/lib/maps/app-map.generated.ts`. */
+/** The file the web app imports: `apps/app/src/lib/maps/app-map.generated.ts`. */
 export function app_map_source() {
 	return `// Generated from tools/checks/policy.ts by \`pnpm docs:maps\`; do not edit.
 export const app_map = ${JSON.stringify(app_map(), null, '\t')} as const;

@@ -24,13 +24,13 @@ export function run_factory_id(run_id: string): string {
 	].join('-');
 }
 
-/** The factory a run created, as its tenant sees it; null when it made none. */
+/** The factory a run created, as its workspace sees it; null when it made none. */
 export function get_run_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<{ id: string; name: string } | null> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ id: string; name: string }>(
 			'SELECT id, name FROM factories WHERE id = $1',
 			[run_factory_id(run_id)],

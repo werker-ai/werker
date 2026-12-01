@@ -10,12 +10,12 @@ import {
 	list_factory_turns,
 	read_room_cost,
 	stop_room,
-	tenant_runs_channel,
+	workspace_runs_channel,
 	type Db,
 } from '@werkerai/db';
-import type { Factory, TenantModels } from '@werkerai/domain';
+import type { Factory, WorkspaceModels } from '@werkerai/domain';
 import {
-	list_tenant_models,
+	list_workspace_models,
 	model_connection,
 	usable_run_model,
 } from './connections.ts';
@@ -36,7 +36,7 @@ import { wakes } from './wakes.ts';
  */
 export function create_factory_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	input: { subject: string; team_id?: string | null | undefined },
 ) {
@@ -47,11 +47,16 @@ export function create_factory_thread(
 	if (!is_id(factory_id)) return Promise.resolve(undefined);
 
 	if (input.team_id === undefined)
-		return insert_factory_thread(db, tenant_id, factory_id, subject);
+		return insert_factory_thread(
+			db,
+			workspace_id,
+			factory_id,
+			subject,
+		);
 
 	return insert_team_thread(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		subject,
 		input.team_id,
@@ -61,12 +66,12 @@ export function create_factory_thread(
 /** Opens a room in one team, or the leads' room, once that is allowed. */
 async function insert_team_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	subject: string,
 	team_id: string | null,
 ) {
-	const factory = await db_get_factory(db, tenant_id, factory_id);
+	const factory = await db_get_factory(db, workspace_id, factory_id);
 
 	if (!factory) return undefined;
 
@@ -76,7 +81,7 @@ async function insert_team_thread(
 
 	return insert_factory_thread(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		subject,
 		team_id,
@@ -85,12 +90,17 @@ async function insert_team_thread(
 
 export function archive_factory_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
 	return is_id(factory_id) && is_id(thread_id)
-		? db_archive_factory_thread(db, tenant_id, factory_id, thread_id)
+		? db_archive_factory_thread(
+				db,
+				workspace_id,
+				factory_id,
+				thread_id,
+			)
 		: Promise.resolve(false);
 }
 
@@ -102,26 +112,26 @@ export function archive_factory_thread(
  */
 export function stop_factory_room(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
 	return is_id(factory_id) && is_id(thread_id)
-		? stop_room(db, tenant_id, factory_id, thread_id)
+		? stop_room(db, workspace_id, factory_id, thread_id)
 		: Promise.resolve(undefined);
 }
 
 /** A room: its thread, who is in it, its messages and the turns taken. */
 export async function get_factory_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
 	if (!is_id(factory_id) || !is_id(thread_id)) return undefined;
 
 	const thread = (
-		await db_list_factory_threads(db, tenant_id, factory_id)
+		await db_list_factory_threads(db, workspace_id, factory_id)
 	).find((item) => item.id === thread_id);
 
 	if (!thread) return undefined;
@@ -130,14 +140,14 @@ export async function get_factory_thread(
 		await Promise.all([
 			list_factory_thread_participants(
 				db,
-				tenant_id,
+				workspace_id,
 				factory_id,
 				thread_id,
 			),
-			list_factory_messages(db, tenant_id, factory_id, thread_id),
-			list_factory_turns(db, tenant_id, factory_id, thread_id),
-			factory_thread_origin(db, tenant_id, factory_id, thread_id),
-			read_room_cost(db, tenant_id, thread_id),
+			list_factory_messages(db, workspace_id, factory_id, thread_id),
+			list_factory_turns(db, workspace_id, factory_id, thread_id),
+			factory_thread_origin(db, workspace_id, factory_id, thread_id),
+			read_room_cost(db, workspace_id, thread_id),
 		]);
 
 	return { thread, participants, messages, turns, opened_from, cost };
@@ -145,12 +155,12 @@ export async function get_factory_thread(
 
 /**
  * Follow committed product messages, and the turns' runs as they start
- * and end (any run of the tenant wakes it); notifications are only
+ * and end (any run of the workspace wakes it); notifications are only
  * wakeups.
  */
 export async function* follow_factory_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
@@ -164,8 +174,9 @@ export async function* follow_factory_thread(
 				db.listen('factory_messages_changed', (payload) => {
 					if (payload === undefined || payload === thread_id) wake();
 				}),
-				db.listen(tenant_runs_channel, (payload) => {
-					if (payload === undefined || payload === tenant_id) wake();
+				db.listen(workspace_runs_channel, (payload) => {
+					if (payload === undefined || payload === workspace_id)
+						wake();
 				}),
 			]).then((stops) => () => {
 				for (const stop of stops) stop();
@@ -176,7 +187,7 @@ export async function* follow_factory_thread(
 	for await (const _ of changes) {
 		const thread = await get_factory_thread(
 			db,
-			tenant_id,
+			workspace_id,
 			factory_id,
 			thread_id,
 		);
@@ -197,18 +208,18 @@ export async function* follow_factory_thread(
  */
 async function room_listeners(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory: Factory,
 	thread_id: string,
 	room: {
 		room_team_id: string | null;
 		addressed: readonly string[];
-		models: TenantModels['models'];
+		models: WorkspaceModels['models'];
 	},
 ) {
 	const present = await list_factory_thread_participants(
 		db,
-		tenant_id,
+		workspace_id,
 		factory.id,
 		thread_id,
 	);
@@ -247,7 +258,7 @@ async function room_listeners(
  */
 export async function send_factory_message(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 	input: {
@@ -273,11 +284,11 @@ export async function send_factory_message(
 			'A message needs a thread, at least one recipient, content and an idempotency key.',
 		);
 
-	await refuse_during_team_fit(db, tenant_id, factory_id);
+	await refuse_during_team_fit(db, workspace_id, factory_id);
 
 	const [factory, threads] = await Promise.all([
-		db_get_factory(db, tenant_id, factory_id),
-		db_list_factory_threads(db, tenant_id, factory_id),
+		db_get_factory(db, workspace_id, factory_id),
+		db_list_factory_threads(db, workspace_id, factory_id),
 	]);
 
 	const room_team_id =
@@ -303,7 +314,7 @@ export async function send_factory_message(
 		return member;
 	});
 
-	const { models } = await list_tenant_models(db, tenant_id);
+	const { models } = await list_workspace_models(db, workspace_id);
 
 	const recipients = members.map(({ agent_id, model_id }) => ({
 		agent_id,
@@ -312,7 +323,7 @@ export async function send_factory_message(
 	}));
 
 	const listeners = factory?.listen
-		? await room_listeners(db, tenant_id, factory, thread_id, {
+		? await room_listeners(db, workspace_id, factory, thread_id, {
 				room_team_id,
 				addressed,
 				models,
@@ -321,7 +332,7 @@ export async function send_factory_message(
 
 	return enqueue_factory_message(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		thread_id,
 		{ content, idempotency_key, recipients, listeners },
@@ -331,7 +342,7 @@ export async function send_factory_message(
 /** Follow a factory's rooms; notifications are only wakeups. */
 export async function* follow_factory_threads(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
@@ -348,7 +359,7 @@ export async function* follow_factory_threads(
 	for await (const _ of changes) {
 		const threads = await list_factory_threads(
 			db,
-			tenant_id,
+			workspace_id,
 			factory_id,
 		);
 
@@ -362,10 +373,10 @@ export async function* follow_factory_threads(
 
 export function list_factory_threads(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
 	return is_id(factory_id)
-		? db_list_factory_threads(db, tenant_id, factory_id)
+		? db_list_factory_threads(db, workspace_id, factory_id)
 		: Promise.resolve([]);
 }

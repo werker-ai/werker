@@ -30,7 +30,7 @@ export type RuntimeConnection = ServiceTransport & {
 	name: string;
 };
 
-/** Only tenant-scoped rows enter here; tools accept IDs, never endpoints or keys. */
+/** Only workspace-scoped rows enter here; tools accept IDs, never endpoints or keys. */
 /** One call a run made to a connected service, for the audit log. */
 export type ServiceCall = {
 	tool: 'connection_request' | 'mcp_call_tool';
@@ -111,7 +111,7 @@ const list_tool = (load: Load) =>
 	define_tool({
 		name: 'connections_list',
 		description:
-			'List this tenant’s service connections and repository selection. Returns IDs and metadata only, never credentials. Use connection_request for GitHub/HTTP and mcp_list_tools/mcp_call_tool for MCP.',
+			'List this workspace’s service connections and repository selection. Returns IDs and metadata only, never credentials. Use connection_request for GitHub/HTTP and mcp_list_tools/mcp_call_tool for MCP.',
 		parameters: obj({}),
 		structuredOutputSchema: unknown(),
 		callers: ['tools'],
@@ -223,7 +223,7 @@ const call_mcp_tool = (load: Load, on_call: OnCall) =>
 /**
  * Git commands for a sandbox whose provider adds the GitHub token:
  * plain GitHub URLs, and nothing secret in the sandbox. Only a GitHub
- * App connection is granted, and only when it is the tenant's one.
+ * App connection is granted, and only when it is the workspace's one.
  */
 function provider_git_instructions(
 	connection: RuntimeConnection,
@@ -241,7 +241,7 @@ function provider_git_instructions(
 
 	if (apps.length > 1)
 		throw new Error(
-			'The tenant has more than one GitHub App connection, and this sandbox can hold one GitHub token, so Git is off until there is one.',
+			'The workspace has more than one GitHub App connection, and this sandbox can hold one GitHub token, so Git is off until there is one.',
 		);
 
 	// Docker's proxy adds the token whatever is sent; Daytona's swaps the

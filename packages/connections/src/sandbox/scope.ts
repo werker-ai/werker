@@ -1,6 +1,6 @@
 /** Marks every sandbox of this install, so the sweep can list them. */
 export const scope_label = 'werker.scope';
-export const tenant_label = 'werker.tenant';
+export const workspace_label = 'werker.workspace';
 
 /** How many times a provider tries to delete a sandbox before it gives up. */
 export const delete_attempts = 3;

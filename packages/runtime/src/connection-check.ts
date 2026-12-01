@@ -26,10 +26,10 @@ const message_of = (cause: unknown) =>
 export async function check_stored_connection(
 	db: Db,
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ): Promise<ConnectionCheck | undefined> {
-	const connection = await read_connection(db, tenant_id, id);
+	const connection = await read_connection(db, workspace_id, id);
 
 	if (!connection) return undefined;
 	let result: ConnectionCheck;
@@ -41,7 +41,7 @@ export async function check_stored_connection(
 				? open_secret(
 						master_key,
 						connection.sealed,
-						secret_context(tenant_id, connection.secret_id),
+						secret_context(workspace_id, connection.secret_id),
 					)
 				: undefined;
 
@@ -69,7 +69,7 @@ export async function check_stored_connection(
 
 	await save_connection_check(
 		db,
-		tenant_id,
+		workspace_id,
 		id,
 		connection.revision,
 		result,
@@ -85,17 +85,17 @@ export async function check_stored_connection(
  */
 export function start_connection_checks(db: Db, master_key: Buffer) {
 	return db.listen(connection_check_channel, (payload) => {
-		const [tenant_id, id] = (payload ?? '').split(':');
+		const [workspace_id, id] = (payload ?? '').split(':');
 
 		if (
-			!tenant_id ||
+			!workspace_id ||
 			!id ||
-			!id_pattern.test(tenant_id) ||
+			!id_pattern.test(workspace_id) ||
 			!id_pattern.test(id)
 		)
 			return;
 
-		void check_stored_connection(db, master_key, tenant_id, id)
+		void check_stored_connection(db, master_key, workspace_id, id)
 			.then((result) => {
 				if (result)
 					console.log(

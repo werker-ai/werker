@@ -18,15 +18,15 @@ export {
 } from './auth.ts';
 
 export {
-	add_tenant_member,
-	add_user_to_tenant,
+	add_workspace_member,
+	add_user_to_workspace,
 	current_user,
-	list_tenant_members,
-	remove_tenant_member,
-	set_active_tenant,
-	set_tenant_member_role,
+	list_workspace_members,
+	remove_workspace_member,
+	set_workspace_member_role,
+	set_workspace_name,
 	sign_in_email,
-	sign_in_tenant,
+	sign_in_workspace,
 	sign_out,
 	type CookieToSet,
 } from './session.ts';

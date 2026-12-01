@@ -9,7 +9,7 @@ import type {
 	FactoryStarter,
 	FactoryStarterContent,
 	FactoryStarterMember,
-	TenantModels,
+	WorkspaceModels,
 } from '@werkerai/domain';
 import {
 	starter_proposal_problems,
@@ -20,11 +20,11 @@ import { is_id } from '../ids.ts';
 
 async function read_starter(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 ) {
 	return is_id(starter_id)
-		? get_factory_starter(db, tenant_id, starter_id)
+		? get_factory_starter(db, workspace_id, starter_id)
 		: undefined;
 }
 
@@ -34,14 +34,14 @@ async function read_starter(
  */
 async function write_edit(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter: FactoryStarter,
 	content: FactoryStarterContent,
 	by: ChangeAuthor,
 ) {
 	const written = await update_factory_starter_content(
 		db,
-		tenant_id,
+		workspace_id,
 		starter.id,
 		content,
 		by,
@@ -58,23 +58,23 @@ async function write_edit(
 
 /**
  * Changes one member of a starter, the one at `input.index` in its
- * members (the lead first); its role and team stay. The member's model must be one the tenant
- * offers or the one it has now, and its tools ones the tenant has or
- * the starter's members have now. Undefined when there is no such
- * starter or member.
+ * members (the lead first); its role and team stay. The member's model
+ * must be one the workspace offers or the one it has now, and its tools
+ * ones the workspace has or the starter's members have now. Undefined
+ * when there is no such starter or member.
  */
 export async function edit_starter_member(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 	input: Omit<FactoryStarterMember, 'role' | 'team'> & {
 		index: number;
 	},
-	get_models: () => Promise<TenantModels>,
+	get_models: () => Promise<WorkspaceModels>,
 	by?: ChangeAuthor,
 ) {
 	const { index } = input;
-	const starter = await read_starter(db, tenant_id, starter_id);
+	const starter = await read_starter(db, workspace_id, starter_id);
 	const before = Number.isInteger(index) && starter?.members[index];
 
 	if (!starter || !before) return undefined;
@@ -94,7 +94,7 @@ export async function edit_starter_member(
 		at === index ? member : each,
 	);
 
-	const offer = await starter_offer(db, tenant_id, get_models);
+	const offer = await starter_offer(db, workspace_id, get_models);
 
 	// The room settings are not edited here: only the team is checked.
 	const [problem] = starter_proposal_problems(
@@ -115,7 +115,7 @@ export async function edit_starter_member(
 
 	return write_edit(
 		db,
-		tenant_id,
+		workspace_id,
 		starter,
 		{ ...starter, members },
 		with_reason(by, `Edited ${member.name}`),
@@ -129,7 +129,7 @@ export async function edit_starter_member(
  */
 export async function edit_starter_settings(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 	settings: FactoryRoomSettings,
 	by?: ChangeAuthor,
@@ -138,13 +138,13 @@ export async function edit_starter_settings(
 
 	if (problem) throw new TypeError(problem);
 
-	const starter = await read_starter(db, tenant_id, starter_id);
+	const starter = await read_starter(db, workspace_id, starter_id);
 
 	if (!starter) return undefined;
 
 	return write_edit(
 		db,
-		tenant_id,
+		workspace_id,
 		starter,
 		{
 			teams: starter.teams,

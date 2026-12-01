@@ -84,9 +84,9 @@ public key and cannot open it again. Only the worker can. See
 
 ## Can several teams or customers share one install?
 
-Yes. Each gets a tenant, which is a private workspace with its own
-users, roles, keys and runs. Postgres row-level security keeps one
-tenant's rows from another. See [sandboxes and security](/security).
+Yes. Each gets a private workspace with its own users, roles, keys and
+runs. Postgres row-level security keeps one workspace's rows from
+another. See [sandboxes and security](/security).
 
 ## What happens if the server crashes during a run?
 

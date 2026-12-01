@@ -42,28 +42,28 @@ function agent_input(change: {
 	return task === undefined ? agent : { ...agent, task };
 }
 
-/** One page of the tenant's saved agents. */
+/** One page of the workspace's saved agents. */
 export function list_agents_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	query: ListQuery,
 ) {
-	return db_list_agents_page(db, tenant_id, query);
+	return db_list_agents_page(db, workspace_id, query);
 }
 
-export function list_agents(db: Db, tenant_id: string) {
-	return db_list_agents(db, tenant_id);
+export function list_agents(db: Db, workspace_id: string) {
+	return db_list_agents(db, workspace_id);
 }
 
 /** An agent and the saved workflows that use it; undefined if absent. */
 export async function get_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 ) {
 	if (!is_id(agent_id)) return undefined;
 
-	return db_get_agent(db, tenant_id, agent_id);
+	return db_get_agent(db, workspace_id, agent_id);
 }
 
 /**
@@ -72,32 +72,32 @@ export async function get_agent(
  */
 export async function discard_equipment(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 ) {
 	if (!is_id(agent_id)) return false;
 
-	return discard_agent_equipment(db, tenant_id, agent_id);
+	return discard_agent_equipment(db, workspace_id, agent_id);
 }
 
 /** A new agent with a name and standing instructions for its role. */
 export function create_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent: { name: string; instructions: string; task?: string },
 	by?: ChangeAuthor,
 ) {
-	return insert_agent(db, tenant_id, agent_input(agent), by);
+	return insert_agent(db, workspace_id, agent_input(agent), by);
 }
 
 /**
  * Changes an agent's name and standing instructions. Runs already
  * queued keep the agent as it was; later runs use the change.
- * False when the agent is not in the tenant.
+ * False when the agent is not in the workspace.
  */
 export async function update_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 	change: { name: string; instructions: string; task?: string },
 	by?: ChangeAuthor,
@@ -106,37 +106,37 @@ export async function update_agent(
 
 	if (!is_id(agent_id)) return false;
 
-	return db_update_agent(db, tenant_id, agent_id, input, by);
+	return db_update_agent(db, workspace_id, agent_id, input, by);
 }
 
-/** One page of the tenant's saved workflows. */
+/** One page of the workspace's saved workflows. */
 export function list_workflows_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	query: ListQuery,
 ) {
-	return db_list_workflows_page(db, tenant_id, query);
+	return db_list_workflows_page(db, workspace_id, query);
 }
 
-export function list_workflows(db: Db, tenant_id: string) {
-	return db_list_workflows(db, tenant_id);
+export function list_workflows(db: Db, workspace_id: string) {
+	return db_list_workflows(db, workspace_id);
 }
 
 /** A workflow, its steps and its latest runs; undefined if absent. */
 export async function get_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow_id: string,
 ) {
 	if (!is_id(workflow_id)) return undefined;
 
-	return db_get_workflow(db, tenant_id, workflow_id);
+	return db_get_workflow(db, workspace_id, workflow_id);
 }
 
 /** A new workflow with no steps yet. Returns its ID. */
 export function create_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow: { name: string; description?: string },
 	by?: ChangeAuthor,
 ) {
@@ -146,7 +146,7 @@ export function create_workflow(
 
 	return insert_workflow(
 		db,
-		tenant_id,
+		workspace_id,
 		{ name, description: workflow.description?.trim() ?? '' },
 		by,
 	);
@@ -154,13 +154,13 @@ export function create_workflow(
 
 /**
  * Saves a workflow's name, description and steps, replacing its
- * steps. Each step names one of the tenant's agents. Problems are
+ * steps. Each step names one of the workspace's agents. Problems are
  * thrown as a TypeError; false when the workflow is not in the
- * tenant.
+ * workspace.
  */
 export async function save_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow_id: string,
 	workflow: {
 		name: string;
@@ -211,7 +211,7 @@ export async function save_workflow(
 
 	const saved = await replace_workflow(
 		db,
-		tenant_id,
+		workspace_id,
 		workflow_id,
 		{ name, description: workflow.description.trim(), steps },
 		by,

@@ -1,6 +1,6 @@
 /* Tailwind looks for class names under the Vite root, which is apps/reels. */
-@import '@werkerai/web/layout.css';
-@source '../../../web/src';
+@import '@werkerai/app/layout.css';
+@source '../../../app/src';
 @source '../../../../packages/ui/src';
 
 /* A reel shows no scrollbars. */

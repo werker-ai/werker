@@ -11,7 +11,7 @@ import {
 } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import {
-	probe_tenant_id,
+	probe_workspace_id,
 	sandbox_target,
 	type SandboxTarget,
 } from './host.ts';
@@ -58,7 +58,7 @@ export async function probe_image(
 		sandbox = target.adapter.open({
 			host: target.host,
 			run_id: randomUUID(),
-			tenant_id: probe_tenant_id,
+			workspace_id: probe_workspace_id,
 			settings: {
 				image,
 				memory_mb: settings.sandbox_memory_mb,

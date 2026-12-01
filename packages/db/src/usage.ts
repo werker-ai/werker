@@ -9,11 +9,11 @@ import type { Db } from './client.ts';
  */
 export function save_run_usage(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	usage: readonly RunUsage[],
 ) {
-	return write_usage(db, tenant_id, run_id, usage, 'session');
+	return write_usage(db, workspace_id, run_id, usage, 'session');
 }
 
 /**
@@ -22,11 +22,11 @@ export function save_run_usage(
  */
 export function add_run_usage(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	usage: readonly RunUsage[],
 ) {
-	return write_usage(db, tenant_id, run_id, usage, 'outside');
+	return write_usage(db, workspace_id, run_id, usage, 'outside');
 }
 
 /** A `session` row is replaced; an `outside` row is added to. */
@@ -45,18 +45,18 @@ const usage_upsert = {
 
 function write_usage(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	usage: readonly RunUsage[],
 	source: keyof typeof usage_upsert,
 ) {
 	if (!usage.length) return Promise.resolve();
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		for (const row of usage) {
 			await client.query(
 				`INSERT INTO run_usage
-				   (run_id, model, source, tenant_id, input_tokens,
+				   (run_id, model, source, workspace_id, input_tokens,
 				    output_tokens, cache_read_tokens, cache_write_tokens, cost)
 				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 				 ON CONFLICT (run_id, model, source) DO UPDATE
@@ -65,7 +65,7 @@ function write_usage(
 					run_id,
 					row.model,
 					source,
-					tenant_id,
+					workspace_id,
 					row.input_tokens,
 					row.output_tokens,
 					row.cache_read_tokens,
@@ -80,10 +80,10 @@ function write_usage(
 /** What one run spent, per model: its session and outside calls. */
 export function list_run_usage(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunUsage>(
 			`SELECT model, sum(input_tokens)::float AS input_tokens,
 			        sum(output_tokens)::float AS output_tokens,
@@ -100,16 +100,16 @@ export function list_run_usage(
 }
 
 /**
- * A tenant's spend for the last 30 days in `time_zone` (an IANA name,
+ * A workspace's spend for the last 30 days in `time_zone` (an IANA name,
  * checked by the caller): per day, per model, and the runs that spent
  * most. A run's spend counts on the day it was queued.
  */
 export function read_usage_overview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	time_zone: string,
 ): Promise<UsageOverview> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const days = await client.query<UsageOverview['days'][number]>(
 			`WITH days AS (
 			   SELECT generate_series(

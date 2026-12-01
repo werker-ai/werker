@@ -9,22 +9,23 @@ import type { JsonValue } from '@werkerai/domain';
 import type { Database } from './database.ts';
 
 /**
- * Calls a capability bound for a tenant (for example `classify`) outside
- * a run, with the bound connection's key. Throws when it is not bound.
+ * Calls a capability bound for a workspace (for example `classify`)
+ * outside a run, with the bound connection's key. Throws when it is not
+ * bound.
  */
 export async function call_capability(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	master_key: Buffer,
 	name: string,
 	args: JsonValue,
 ) {
 	const bindings = (
-		await list_capability_bindings(db, tenant_id)
+		await list_capability_bindings(db, workspace_id)
 	).filter((binding) => binding.name === name);
 
 	if (!bindings.length) {
-		throw new Error(`${name} is not bound for this tenant`);
+		throw new Error(`${name} is not bound for this workspace`);
 	}
 
 	const [tool] = await bind_capabilities({
@@ -49,7 +50,7 @@ export async function call_capability(
 				? open_secret(
 						master_key,
 						sealed,
-						secret_context(tenant_id, secret_id),
+						secret_context(workspace_id, secret_id),
 					)
 				: undefined;
 		},

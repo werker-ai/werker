@@ -10,7 +10,11 @@ vi.mock('@werkerai/db', async (original) => ({
 }));
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
-const scope = { db: {}, tenant_id: 't', run_id: 'run' } as RunScope;
+const scope = {
+	db: {},
+	workspace_id: 't',
+	run_id: 'run',
+} as RunScope;
 
 test('each job is the for_each step alone, given its item and the brief', async () => {
 	const brief = { done: ['Tests pass'], assumed: [] };
@@ -35,15 +39,12 @@ test('each job is the for_each step alone, given its item and the brief', async 
 		),
 	).toEqual({ jobs: 1, skipped: 0 });
 
-	const [, tenant, run, batch] = vi.mocked(db_api.queue_batch).mock
+	const [, workspace, run, batch] = vi.mocked(db_api.queue_batch).mock
 		.calls[0]!;
 
-	expect([tenant, run, batch.position, batch.concurrency]).toEqual([
-		't',
-		'run',
-		1,
-		2,
-	]);
+	expect([workspace, run, batch.position, batch.concurrency]).toEqual(
+		['t', 'run', 1, 2],
+	);
 	expect(batch.jobs).toEqual([
 		{
 			key: 'o/r#1@a',

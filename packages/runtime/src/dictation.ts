@@ -20,25 +20,25 @@ const message_of = (cause: unknown) =>
 	cause instanceof Error ? cause.message : String(cause);
 
 /**
- * A dictation grant for a tenant, made with the key of its connection
- * for the tenant's dictation model. The answer carries only Werker's
+ * A dictation grant for a workspace, made with the key of its connection
+ * for the workspace's dictation model. The answer carries only Werker's
  * own messages, never upstream text or the key.
  */
 export async function grant_dictation(
 	db: Db,
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 	mint = mint_dictation_grant,
 ): Promise<DictationAnswer> {
-	const model_id = await get_dictation_model(db, tenant_id);
+	const model_id = await get_dictation_model(db, workspace_id);
 	const adapter = model_id ? dictation_adapter(model_id) : undefined;
 
 	if (!model_id || !adapter) {
-		return { error: 'Dictation is not set up for this tenant.' };
+		return { error: 'Dictation is not set up for this workspace.' };
 	}
 
 	const connection = (
-		await list_model_check_connections(db, tenant_id)
+		await list_model_check_connections(db, workspace_id)
 	).find(
 		(candidate) =>
 			candidate.adapter === adapter &&
@@ -58,7 +58,7 @@ export async function grant_dictation(
 		const key = open_secret(
 			master_key,
 			connection.sealed,
-			secret_context(tenant_id, connection.secret_id),
+			secret_context(workspace_id, connection.secret_id),
 		);
 
 		return {
@@ -85,17 +85,17 @@ export async function grant_dictation(
  */
 export function start_dictation_grants(db: Db, master_key: Buffer) {
 	return db.listen(dictation_requested_channel, (payload) => {
-		const [tenant_id, request_id] = (payload ?? '').split(':');
+		const [workspace_id, request_id] = (payload ?? '').split(':');
 
 		if (
-			!tenant_id ||
+			!workspace_id ||
 			!request_id ||
-			!id_pattern.test(tenant_id) ||
+			!id_pattern.test(workspace_id) ||
 			!id_pattern.test(request_id)
 		)
 			return;
 
-		void grant_dictation(db, master_key, tenant_id)
+		void grant_dictation(db, master_key, workspace_id)
 			.catch((cause: unknown): DictationAnswer => ({
 				error: `Dictation did not start: ${message_of(cause)}`,
 			}))

@@ -55,7 +55,7 @@ test('what can be mentioned marks the connections that search', async () => {
 		starters: [{ id: id(6), name: 'Docs team', teams: ['Team'] }],
 	});
 
-	expect(await list_mentionable(db, 'tenant')).toEqual({
+	expect(await list_mentionable(db, 'workspace')).toEqual({
 		connections: [
 			{ id: id(1), name: 'Tavily', adapter: 'http', search: true },
 			{ id: id(5), name: 'GitHub', adapter: 'github', search: false },
@@ -71,18 +71,18 @@ test('nothing picked is kept as nothing', async () => {
 	vi.mocked(db_api.read_picks).mockResolvedValue(nothing);
 
 	expect(
-		await resolve_picks(db, 'tenant', undefined, null),
+		await resolve_picks(db, 'workspace', undefined, null),
 	).toBeNull();
-	expect(await resolve_picks(db, 'tenant', {}, 'UTC')).toBeNull();
+	expect(await resolve_picks(db, 'workspace', {}, 'UTC')).toBeNull();
 	expect(
-		await resolve_picks(db, 'tenant', { now: false }, 'UTC'),
+		await resolve_picks(db, 'workspace', { now: false }, 'UTC'),
 	).toBeNull();
 });
 
-test('picks are kept with the names the tenant has, and the schedule in the person’s zone', async () => {
+test('picks are kept with the names the workspace has, and the schedule in the person’s zone', async () => {
 	const picks = await resolve_picks(
 		db,
-		'tenant',
+		'workspace',
 		{
 			connection_ids: [id(1), id(1)],
 			agent_ids: [id(2)],
@@ -95,8 +95,8 @@ test('picks are kept with the names the tenant has, and the schedule in the pers
 		'Europe/London',
 	);
 
-	// Asked for once each, by the tenant.
-	expect(db_api.read_picks).toHaveBeenCalledWith(db, 'tenant', {
+	// Asked for once each, by the workspace.
+	expect(db_api.read_picks).toHaveBeenCalledWith(db, 'workspace', {
 		connection_ids: [id(1)],
 		agent_ids: [id(2)],
 		workflow_ids: [id(3)],
@@ -121,34 +121,34 @@ test('picks are kept with the names the tenant has, and the schedule in the pers
 	});
 });
 
-test('something the tenant does not have is refused', async () => {
+test('something the workspace does not have is refused', async () => {
 	vi.mocked(db_api.read_picks).mockResolvedValue(nothing);
 
 	await expect(
-		resolve_picks(db, 'tenant', { connection_ids: [id(1)] }, null),
+		resolve_picks(db, 'workspace', { connection_ids: [id(1)] }, null),
 	).rejects.toThrow('no longer connected');
 	await expect(
-		resolve_picks(db, 'tenant', { agent_ids: [id(2)] }, null),
+		resolve_picks(db, 'workspace', { agent_ids: [id(2)] }, null),
 	).rejects.toThrow('member of a factory');
 	await expect(
-		resolve_picks(db, 'tenant', { workflow_ids: [id(3)] }, null),
+		resolve_picks(db, 'workspace', { workflow_ids: [id(3)] }, null),
 	).rejects.toThrow('no longer exists');
 	await expect(
-		resolve_picks(db, 'tenant', { project_id: id(4) }, null),
+		resolve_picks(db, 'workspace', { project_id: id(4) }, null),
 	).rejects.toThrow('project mentioned no longer exists');
 });
 
 test('what is not an ID, too many, or a schedule Werker cannot run, is refused before the database', async () => {
 	await expect(
-		resolve_picks(db, 'tenant', { project_id: 'todo-app' }, null),
+		resolve_picks(db, 'workspace', { project_id: 'todo-app' }, null),
 	).rejects.toThrow(TypeError);
 	await expect(
-		resolve_picks(db, 'tenant', { agent_ids: ['x'] }, null),
+		resolve_picks(db, 'workspace', { agent_ids: ['x'] }, null),
 	).rejects.toThrow('not known');
 	await expect(
 		resolve_picks(
 			db,
-			'tenant',
+			'workspace',
 			{ connection_ids: Array.from({ length: 9 }, (_, n) => id(n)) },
 			null,
 		),
@@ -159,7 +159,7 @@ test('what is not an ID, too many, or a schedule Werker cannot run, is refused b
 	await expect(
 		resolve_picks(
 			db,
-			'tenant',
+			'workspace',
 			{
 				schedule: { every: 'day', minute: 61, hour: 25, weekday: 1 },
 			},
@@ -177,7 +177,7 @@ test('a team cannot be given a project, saved work or a schedule', async () => {
 	await expect(
 		resolve_picks(
 			db,
-			'tenant',
+			'workspace',
 			{ kind: 'factory', project_id: id(4) },
 			null,
 		),
@@ -190,7 +190,7 @@ test('a team cannot be given a project, saved work or a schedule', async () => {
 	expect(
 		await resolve_picks(
 			db,
-			'tenant',
+			'workspace',
 			{ kind: 'factory', connection_ids: [id(1)] },
 			null,
 		),
@@ -206,12 +206,12 @@ test('a starter is kept as picked and makes a team', async () => {
 	});
 
 	expect(
-		await resolve_picks(db, 'tenant', { starter_id: id(6) }, null),
+		await resolve_picks(db, 'workspace', { starter_id: id(6) }, null),
 	).toMatchObject({ starter, kind: null });
 	await expect(
 		resolve_picks(
 			db,
-			'tenant',
+			'workspace',
 			{ starter_id: id(6), kind: 'workflow' },
 			null,
 		),
@@ -225,7 +225,7 @@ test('a starter is kept as picked and makes a team', async () => {
 	await expect(
 		resolve_picks(
 			db,
-			'tenant',
+			'workspace',
 			{ starter_id: id(6), project_id: id(4) },
 			null,
 		),
@@ -233,9 +233,9 @@ test('a starter is kept as picked and makes a team', async () => {
 
 	vi.mocked(db_api.read_picks).mockResolvedValue(nothing);
 	await expect(
-		resolve_picks(db, 'tenant', { starter_id: id(6) }, null),
+		resolve_picks(db, 'workspace', { starter_id: id(6) }, null),
 	).rejects.toThrow('starter mentioned no longer exists');
 	await expect(
-		resolve_picks(db, 'tenant', { starter_id: 'docs' }, null),
+		resolve_picks(db, 'workspace', { starter_id: 'docs' }, null),
 	).rejects.toThrow('starter mentioned is not known');
 });

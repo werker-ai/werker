@@ -21,7 +21,7 @@ export async function read_page_view_salt(db: Db) {
 	return row;
 }
 
-/** Adds one page view. Page views belong to the instance, not a tenant. */
+/** Adds one page view. Page views belong to the instance, not a workspace. */
 export async function insert_page_view(db: Db, view: PageViewInput) {
 	await db.query('SELECT record_page_view($1)', [view]);
 }

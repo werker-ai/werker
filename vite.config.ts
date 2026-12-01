@@ -105,7 +105,7 @@ export default defineConfig({
 		],
 	},
 	// `pnpm test:packages`: the Node tests of the packages and the
-	// worker. The web app's tests run from apps/web with its own config.
+	// worker. The web app's tests run from apps/app with its own config.
 	test: {
 		environment: 'node',
 		expect: { requireAssertions: true },

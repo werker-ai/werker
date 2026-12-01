@@ -24,26 +24,26 @@ pg_test(
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now())`,
-				[tenant],
+				[workspace],
 			);
 
 			const connection = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'openai') RETURNING id",
-					[tenant],
+					"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'openai') RETURNING id",
+					[workspace],
 				)
 			).rows[0]!.id;
 
 			const new_run = async () =>
 				(
 					await owner.query<{ id: string }>(
-						`INSERT INTO runs (tenant_id, connection_id, model_id, instructions)
+						`INSERT INTO runs (workspace_id, connection_id, model_id, instructions)
 						 VALUES ($1, $2, 'gpt', 'Compare the pages') RETURNING id`,
-						[tenant, connection],
+						[workspace, connection],
 					)
 				).rows[0]!.id;
 
@@ -59,12 +59,12 @@ pg_test(
 				],
 			};
 
-			await save_step_report(db, tenant, worked_around, {
+			await save_step_report(db, workspace, worked_around, {
 				...report,
 				position: 0,
 				account,
 			});
-			await save_step_report(db, tenant, worked_around, {
+			await save_step_report(db, workspace, worked_around, {
 				...report,
 				position: 1,
 				account: {
@@ -74,26 +74,26 @@ pg_test(
 				},
 			});
 			// A step with no account, and one saved before accounts existed.
-			await save_step_report(db, tenant, clean, {
+			await save_step_report(db, workspace, clean, {
 				...report,
 				position: 0,
 				account: null,
 			});
-			await save_step_report(db, tenant, clean, {
+			await save_step_report(db, workspace, clean, {
 				...report,
 				position: 1,
 			});
 
 			expect(
-				await load_step_report(db, tenant, worked_around, 0, 0),
+				await load_step_report(db, workspace, worked_around, 0, 0),
 			).toMatchObject({ status: 'done', account, paths: [] });
 			expect(
-				(await load_step_report(db, tenant, clean, 0, 0))?.account,
+				(await load_step_report(db, workspace, clean, 0, 0))?.account,
 			).toBeNull();
 
 			const steps = await list_step_results(
 				db,
-				tenant,
+				workspace,
 				worked_around,
 			);
 
@@ -106,24 +106,24 @@ pg_test(
 				},
 			]);
 			expect(
-				(await list_step_results(db, tenant, clean)).map(
+				(await list_step_results(db, workspace, clean)).map(
 					(step) => step.account,
 				),
 			).toEqual([null, null]);
 
 			// Saving a step's report again replaces its account.
-			await save_step_report(db, tenant, worked_around, {
+			await save_step_report(db, workspace, worked_around, {
 				...report,
 				position: 1,
 				account: null,
 			});
 
 			expect(
-				(await get_run(db, tenant, worked_around))?.worked_around,
+				(await get_run(db, workspace, worked_around))?.worked_around,
 			).toBe(2);
-			expect((await get_run(db, tenant, clean))?.worked_around).toBe(
-				0,
-			);
+			expect(
+				(await get_run(db, workspace, clean))?.worked_around,
+			).toBe(0);
 
 			const by_id = (
 				runs: readonly { id: string; worked_around?: number }[],
@@ -132,12 +132,12 @@ pg_test(
 					runs.map((run) => [run.id, run.worked_around]),
 				);
 
-			expect(by_id(await list_runs(db, tenant))).toEqual({
+			expect(by_id(await list_runs(db, workspace))).toEqual({
 				[worked_around]: 2,
 				[clean]: 0,
 			});
 			expect(
-				by_id((await list_runs_page(db, tenant, first_page)).rows),
+				by_id((await list_runs_page(db, workspace, first_page)).rows),
 			).toEqual({ [worked_around]: 2, [clean]: 0 });
 		} finally {
 			await drop();

@@ -1,4 +1,4 @@
-/** A live speech-to-text model a tenant can dictate with. */
+/** A live speech-to-text model a workspace can dictate with. */
 export type DictationModel = {
 	/** `adapter/model`, for example `openai/gpt-live-transcribe`. */
 	readonly id: string;

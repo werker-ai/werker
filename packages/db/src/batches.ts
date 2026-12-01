@@ -18,11 +18,11 @@ export type QueuedJob = {
  */
 export function queue_batch(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	parent_run_id: string,
 	batch: { position: number; concurrency: number; jobs: QueuedJob[] },
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const parent = await client.query<{ workflow_id: string | null }>(
 			'SELECT workflow_id FROM runs WHERE id = $1',
 			[parent_run_id],
@@ -42,9 +42,14 @@ export function queue_batch(
 
 		// A replayed step finds the batch it made.
 		await client.query(
-			`INSERT INTO run_batches (tenant_id, parent_run_id, position, concurrency)
+			`INSERT INTO run_batches (workspace_id, parent_run_id, position, concurrency)
 			 VALUES ($1, $2, $3, $4) ON CONFLICT (parent_run_id, position) DO NOTHING`,
-			[tenant_id, parent_run_id, batch.position, batch.concurrency],
+			[
+				workspace_id,
+				parent_run_id,
+				batch.position,
+				batch.concurrency,
+			],
 		);
 
 		const { rows } = await client.query<{ id: string }>(
@@ -63,20 +68,20 @@ export function queue_batch(
 			if (seen.rowCount) continue;
 
 			const run = await client.query<{ id: string }>(
-				`INSERT INTO runs (tenant_id, connection_id, model_id, instructions,
+				`INSERT INTO runs (workspace_id, connection_id, model_id, instructions,
 				                   workflow, workflow_id, time_zone, project_id)
-				 SELECT tenant_id, connection_id, model_id, $2, $3, workflow_id,
+				 SELECT workspace_id, connection_id, model_id, $2, $3, workflow_id,
 				        time_zone, project_id
 				 FROM runs WHERE id = $1 RETURNING id`,
 				[parent_run_id, job.label, job.workflow],
 			);
 
 			await client.query(
-				`INSERT INTO item_runs (run_id, tenant_id, batch_id, workflow_id, item_key, label)
+				`INSERT INTO item_runs (run_id, workspace_id, batch_id, workflow_id, item_key, label)
 				 VALUES ($1, $2, $3, $4, $5, $6)`,
 				[
 					run.rows[0]!.id,
-					tenant_id,
+					workspace_id,
 					batch_id,
 					workflow_id,
 					job.key,
@@ -99,10 +104,10 @@ export function queue_batch(
 /** The jobs a run queued, oldest first; empty when it queued none. */
 export function list_batch(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	parent_run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<BatchJob>(
 			`SELECT i.run_id, i.item_key AS key, i.label, r.status,
 			        coalesce(r.result, r.error) AS result,

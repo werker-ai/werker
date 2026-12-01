@@ -41,13 +41,15 @@ export async function queue_run_scores(
  */
 export async function queue_scores_after_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	try {
 		await queue_run_scores(run_id, {
-			applicable: () => list_applicable_scores(db, tenant_id, run_id),
-			insert: (ids) => insert_run_scores(db, tenant_id, run_id, ids),
+			applicable: () =>
+				list_applicable_scores(db, workspace_id, run_id),
+			insert: (ids) =>
+				insert_run_scores(db, workspace_id, run_id, ids),
 		});
 	} catch (cause) {
 		console.error(

@@ -7,15 +7,15 @@ updated: 2026-12-01
 ---
 
 Werker is at spike quality. Generating a workflow from a description,
-running it durably in a sandbox, sign-in and tenants work end to end
-on one machine, and a private single-server install exists. This site
-and Werker's own instance of the app went live on one server on
+running it durably in a sandbox, sign-in and workspaces work end to
+end on one machine, and a private single-server install exists. This
+site and Werker's own instance of the app went live on one server on
 2026-11-30. The design is still changing, and no hosted service is
 open to customers. The deployment facts are from 2026-11-30; the rest
 of this page was last checked on 2026-11-26.
 
 A run is one execution of an agent or workflow. A sandbox is an
-isolated environment where agents run code. A tenant is one
+isolated environment where agents run code. A workspace is one
 organisation's separate space. A factory is a team of agents that
 takes a request through to a result.
 
@@ -28,15 +28,15 @@ machine, not in production.
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Generation                         | Describe work on `/new`; Werker generates an agent or multi-step workflow, saves it and runs it.                                                                                                                                                       | Eight cases run on 2026-11-09, all passed, once each.                                                                                                                         |
 | Durable runs                       | Multi-step runs that resume after a crash without redoing finished steps.                                                                                                                                                                              | Run end to end.                                                                                                                                                               |
-| Queue and tenant isolation         | Postgres queue with leases, and row-level security per tenant.                                                                                                                                                                                         | Tested by hand. The standard test run has no database, worker or sandbox tests.                                                                                               |
+| Queue and workspace isolation      | Postgres queue with leases, and row-level security per workspace.                                                                                                                                                                                      | Tested by hand. The standard test run has no database, worker or sandbox tests.                                                                                               |
 | Run view                           | Live run page and live lists of runs.                                                                                                                                                                                                                  | Run end to end.                                                                                                                                                               |
 | Step results                       | A step reports done (markdown summary and files), failed, or needs input, which pauses the run until you answer. Rendered as safe markdown.                                                                                                            | Run end to end.                                                                                                                                                               |
 | Saved agents, workflows, schedules | Generation saves what it makes and reuses a fitting agent. Saved workflows can be rerun, edited and scheduled hourly, daily or weekly.                                                                                                                 | Run end to end.                                                                                                                                                               |
 | Equipment                          | A step can report the procedure it worked out and that agent's later runs are given it. First version only.                                                                                                                                            | Built; replay without a model is not built.                                                                                                                                   |
-| Sign-in, tenants, roles            | Better Auth sign-in, tenants and roles. The first user is the instance administrator.                                                                                                                                                                  | Run end to end.                                                                                                                                                               |
-| Encrypted keys                     | Keys sealed per tenant. The web app cannot open them; only the worker, with the install's master key, can.                                                                                                                                             | Run end to end.                                                                                                                                                               |
+| Sign-in, workspaces, roles         | Better Auth sign-in, workspaces and roles. The first user is the instance administrator.                                                                                                                                                               | Run end to end.                                                                                                                                                               |
+| Encrypted keys                     | Keys sealed per workspace. The web app cannot open them; only the worker, with the install's master key, can.                                                                                                                                          | Run end to end.                                                                                                                                                               |
 | Connections                        | Admin → Connections: connect, check, update and disconnect model providers, GitHub, HTTP APIs and remote MCP servers, with direct keys or tokens. No OAuth or app catalogue. A run whose connection does not offer its model is refused at queue time. | Saving and testing a connection has run on one machine. Checks against real accounts are still needed.                                                                        |
-| Capabilities                       | A capability is a named tool bound per tenant: `classify@1` and `shell@1`.                                                                                                                                                                             | Tested by hand.                                                                                                                                                               |
+| Capabilities                       | A capability is a named tool bound per workspace: `classify@1` and `shell@1`.                                                                                                                                                                          | Tested by hand.                                                                                                                                                               |
 | Docker sandboxes                   | One gVisor sandbox per run over Docker and SSH; network only through an allowlisting gateway.                                                                                                                                                          | Run end to end.                                                                                                                                                               |
 | Daytona sandboxes                  | An administrator can use Daytona instead of a Docker host, with a sealed API key. No key references. Git through a GitHub App connection.                                                                                                              | Run on Daytona once (2026-11-23, without network). Allowed-sites network and limits not run.                                                                                  |
 | Docker Cloud Sandboxes             | A third choice, with a sealed Docker ID and token. No key references. Git through a GitHub App connection.                                                                                                                                             | Adapter run against Docker by script (2026-11-24, without network). Not yet run through a worker.                                                                             |
@@ -61,7 +61,7 @@ In order of importance.
 2. **Runs cannot move between worker machines.** Durable run state is
    a SQLite file on the worker's disk. If a run's lease expires and a
    worker on another machine claims it, that worker does not have the
-   run's history, and the file is not held to its tenant the way
+   run's history, and the file is not held to its workspace the way
    database rows are. Run one worker machine for now.
 3. **The audit trail is incomplete.** Not yet recorded: factory
    conversations, idempotency keys for external actions, the Pi
@@ -85,9 +85,9 @@ In order of importance.
 - The improvement loop that proposes changes to a definition from low
   scores and workarounds. Scoring and versions exist to review and
   undo a change, but nothing proposes changes yet.
-- Instance model connections shared with tenants, for a cloud
+- Instance model connections shared with workspaces, for a cloud
   offering.
-- Tenants bringing their own sandbox host.
+- Workspaces bringing their own sandbox host.
 - Live previews of dev servers that agents run inside sandboxes.
 - Credits and billing. See [pricing](/pricing).
 - A hosted service for customers.
@@ -99,8 +99,8 @@ In order of importance.
 ## Factories
 
 A factory has saved teams of agents, rooms where members address and
-ask each other, a tenant-wide inbox for paused runs, and starters (a
-saved team and room settings to start a new factory from).
+ask each other, a workspace-wide inbox for paused runs, and starters
+(a saved team and room settings to start a new factory from).
 
 The factory interface is still being redesigned. Today it asks you to
 configure each member before the work starts, where the intended

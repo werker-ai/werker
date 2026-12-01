@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { nested_ternary_lines } from './ternaries.ts';
 
 const module = 'packages/core/src/example.ts';
-const component = 'apps/web/src/lib/components/example.svelte';
+const component = 'apps/app/src/lib/components/example.svelte';
 
 await test('rejects a ternary inside a ternary, once per chain', () => {
 	for (const text of [

@@ -38,25 +38,25 @@ pg_test(
 			(await owner.query<{ id: string }>(sql, values)).rows[0]!.id;
 
 		try {
-			const tenant = await one(
+			const workspace = await one(
 				'INSERT INTO auth.organization (name, slug, "createdAt") VALUES (\'Test\', gen_random_uuid()::text, now()) RETURNING id',
 				[],
 			);
 
 			const connection = await one(
-				"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'test') RETURNING id",
-				[tenant],
+				"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'test') RETURNING id",
+				[workspace],
 			);
 
 			const factory = await one(
-				"INSERT INTO factories (tenant_id, name) VALUES ($1, 'Team') RETURNING id",
-				[tenant],
+				"INSERT INTO factories (workspace_id, name) VALUES ($1, 'Team') RETURNING id",
+				[workspace],
 			);
 
 			const agent = (name: string) =>
 				one(
-					'INSERT INTO agents (tenant_id, name, instructions) VALUES ($1, $2, $2) RETURNING id',
-					[tenant, name],
+					'INSERT INTO agents (workspace_id, name, instructions) VALUES ($1, $2, $2) RETURNING id',
+					[workspace, name],
 				);
 
 			const lead = await agent('Lead');
@@ -64,19 +64,19 @@ pg_test(
 			const bo = await agent('Bo');
 
 			const team = await one(
-				"INSERT INTO factory_teams (tenant_id, factory_id, name, position) VALUES ($1, $2, 'Team', 0) RETURNING id",
-				[tenant, factory],
+				"INSERT INTO factory_teams (workspace_id, factory_id, name, position) VALUES ($1, $2, 'Team', 0) RETURNING id",
+				[workspace, factory],
 			);
 
 			await owner.query(
-				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, team_id)
+				`INSERT INTO factory_members (workspace_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, team_id)
 				 VALUES ($1,$2,$3,'lead','Lead','model','{}',NULL), ($1,$2,$4,'member','Ada','model','{shell}',$6), ($1,$2,$5,'member','Bo','model','{}',$6)`,
-				[tenant, factory, lead, ada, bo, team],
+				[workspace, factory, lead, ada, bo, team],
 			);
 
 			const thread = (await insert_factory_thread(
 				db,
-				tenant,
+				workspace,
 				factory,
 				'Plan',
 			))!;
@@ -126,7 +126,7 @@ pg_test(
 			const done = (run_id: string, result: string) =>
 				finish_run(
 					db,
-					tenant,
+					workspace,
 					run_id,
 					{ status: 'done', result, error: null },
 					claimed.get(run_id) ?? 1,
@@ -140,7 +140,7 @@ pg_test(
 
 			const sent = await enqueue_factory_message(
 				db,
-				tenant,
+				workspace,
 				factory,
 				thread,
 				message,
@@ -148,10 +148,16 @@ pg_test(
 
 			expect(sent.run_ids).toHaveLength(1);
 			await expect(
-				enqueue_factory_message(db, tenant, factory, thread, message),
+				enqueue_factory_message(
+					db,
+					workspace,
+					factory,
+					thread,
+					message,
+				),
 			).resolves.toEqual(sent);
 			await expect(
-				enqueue_factory_message(db, tenant, factory, thread, {
+				enqueue_factory_message(db, workspace, factory, thread, {
 					...message,
 					recipients: [to(lead), to(ada)],
 				}),
@@ -161,12 +167,12 @@ pg_test(
 
 			expect(lead_turn).toBe(sent.run_ids[0]);
 			expect(
-				(await factory_turn_room(db, tenant, lead_turn))?.members.map(
-					(member) => member.name,
-				),
+				(
+					await factory_turn_room(db, workspace, lead_turn)
+				)?.members.map((member) => member.name),
 			).toEqual(['Ada', 'Bo']);
 			expect(
-				await factory_run_allowed_tools(db, tenant, lead_turn),
+				await factory_run_allowed_tools(db, workspace, lead_turn),
 			).toEqual([]);
 
 			// A member cannot be changed while its team is working.
@@ -178,7 +184,7 @@ pg_test(
 			const change = () =>
 				update_factory_member(
 					db,
-					tenant,
+					workspace,
 					factory,
 					members.rows[0]!.id,
 					{
@@ -190,7 +196,7 @@ pg_test(
 
 			await expect(change()).rejects.toThrow('work in progress');
 			await expect(
-				insert_run(db, tenant, {
+				insert_run(db, workspace, {
 					connection_id: connection,
 					model_id: 'model',
 					instructions: 'Standalone',
@@ -205,16 +211,16 @@ pg_test(
 			};
 
 			await expect(
-				request_factory_ask(db, tenant, lead_turn, 1, {
+				request_factory_ask(db, workspace, lead_turn, 1, {
 					content: 'Hello me',
 					targets: [to(lead)],
 				}),
 			).rejects.toThrow('other member');
-			await request_factory_ask(db, tenant, lead_turn, 1, ask);
+			await request_factory_ask(db, workspace, lead_turn, 1, ask);
 			// A replayed tool call is accepted; a different second ask is not.
-			await request_factory_ask(db, tenant, lead_turn, 1, ask);
+			await request_factory_ask(db, workspace, lead_turn, 1, ask);
 			await expect(
-				request_factory_ask(db, tenant, lead_turn, 1, {
+				request_factory_ask(db, workspace, lead_turn, 1, {
 					...ask,
 					content: 'Something else',
 				}),
@@ -222,13 +228,13 @@ pg_test(
 
 			// Nothing is sent until the asking turn finishes.
 			expect(
-				await list_factory_turns(db, tenant, factory, thread),
+				await list_factory_turns(db, workspace, factory, thread),
 			).toHaveLength(1);
 			await done(lead_turn, 'Asking the team.');
 			expect(
 				await list_factory_thread_participants(
 					db,
-					tenant,
+					workspace,
 					factory,
 					thread,
 				),
@@ -237,14 +243,18 @@ pg_test(
 			// Ada takes her question to Bo in a room of their own.
 			const ada_turn = await claim(ada);
 
-			await request_factory_ask(db, tenant, ada_turn, 1, {
+			await request_factory_ask(db, workspace, ada_turn, 1, {
 				content: 'Is the queue idea sound?',
 				targets: [to(bo)],
 				room_subject: 'Queue check',
 			});
 			await done(ada_turn, 'Checking with Bo first.');
 
-			const rooms = await list_factory_threads(db, tenant, factory);
+			const rooms = await list_factory_threads(
+				db,
+				workspace,
+				factory,
+			);
 
 			expect(rooms.map((room) => room.subject)).toEqual([
 				'Plan',
@@ -281,7 +291,7 @@ pg_test(
 			// Bo's turn in the side room fails: Ada is told, and continues.
 			await finish_run(
 				db,
-				tenant,
+				workspace,
 				in_side.run_id,
 				{ status: 'failed', result: null, error: 'boom' },
 				1,
@@ -325,13 +335,15 @@ pg_test(
 			await done(lead_followup, 'We will use a queue and a cache.');
 
 			// What each turn was asked, as the scores judge is shown it.
-			expect(await read_turn_request(db, tenant, lead_turn)).toEqual({
+			expect(
+				await read_turn_request(db, workspace, lead_turn),
+			).toEqual({
 				message: { from: 'User', content: 'What should we build?' },
 				directive: user_addressed_prompt,
 				replies: [],
 			});
 			expect(
-				await read_turn_request(db, tenant, lead_followup),
+				await read_turn_request(db, workspace, lead_followup),
 			).toEqual({
 				// A follow-up answers what its first turn was asked.
 				message: { from: 'User', content: 'What should we build?' },
@@ -346,7 +358,7 @@ pg_test(
 				],
 			});
 			expect(
-				await read_turn_request(db, tenant, ada_followup),
+				await read_turn_request(db, workspace, ada_followup),
 			).toEqual({
 				message: { from: 'Lead', content: 'One idea each, please.' },
 				directive: expect.stringContaining(
@@ -362,7 +374,7 @@ pg_test(
 
 			const messages = await list_factory_messages(
 				db,
-				tenant,
+				workspace,
 				factory,
 				thread,
 			);
@@ -383,14 +395,14 @@ pg_test(
 				[lead, [], 'We will use a queue and a cache.'],
 			]);
 			expect(
-				(await list_factory_messages(db, tenant, factory, side)).map(
-					(item) => [item.author_agent_id, item.recipients],
-				),
+				(
+					await list_factory_messages(db, workspace, factory, side)
+				).map((item) => [item.author_agent_id, item.recipients]),
 			).toEqual([[ada, [bo]]]);
 
 			const turns = await list_factory_turns(
 				db,
-				tenant,
+				workspace,
 				factory,
 				thread,
 			);
@@ -408,7 +420,7 @@ pg_test(
 			// attempt that replaces it.
 			const again = await enqueue_factory_message(
 				db,
-				tenant,
+				workspace,
 				factory,
 				thread,
 				{
@@ -437,7 +449,9 @@ pg_test(
 				).rows,
 			).toEqual([{ listening: true, parent_run_id: null }]);
 			// What the read-along check is given about it.
-			expect(await read_listening_turn(db, tenant, reading)).toEqual({
+			expect(
+				await read_listening_turn(db, workspace, reading),
+			).toEqual({
 				message: { from: 'User', content: 'And the database?' },
 				member: {
 					name: 'Bo',
@@ -450,7 +464,7 @@ pg_test(
 				],
 			});
 			expect(
-				await read_listening_turn(db, tenant, lead_turn),
+				await read_listening_turn(db, workspace, lead_turn),
 			).toBeNull();
 			// Staying quiet posts nothing.
 			await done(reading, 'quiet: nothing to add.');
@@ -465,13 +479,13 @@ pg_test(
 
 			const stale = await claim(lead);
 
-			await request_factory_ask(db, tenant, stale, 1, ask);
+			await request_factory_ask(db, workspace, stale, 1, ask);
 			await owner.query(
 				"UPDATE runs SET lease_until = now() - interval '1 second' WHERE id = $1",
 				[stale],
 			);
 			await expect(
-				request_factory_ask(db, tenant, stale, 1, ask),
+				request_factory_ask(db, workspace, stale, 1, ask),
 			).rejects.toThrow('no longer active');
 			expect(await claim(lead)).toBe(stale);
 			expect(claimed.get(stale)).toBe(2);
@@ -489,7 +503,7 @@ pg_test(
 			// stopping it lets the member who asked carry on.
 			const waiting = await claim(ada);
 
-			await request_factory_ask(db, tenant, waiting, 1, {
+			await request_factory_ask(db, workspace, waiting, 1, {
 				content: 'Which engine?',
 				targets: [to(bo)],
 				listeners: [to(lead), to(bo)],
@@ -513,13 +527,13 @@ pg_test(
 
 			await pause_run(
 				db,
-				tenant,
+				workspace,
 				asked,
 				{ index: 0, needs: 'Which cloud?', outputs: [] },
 				1,
 			);
 
-			const decision = (await list_decisions(db, tenant)).find(
+			const decision = (await list_decisions(db, workspace)).find(
 				(item) => item.id === asked,
 			);
 
@@ -529,7 +543,7 @@ pg_test(
 				request: 'Which engine?',
 				needs: 'Which cloud?',
 			});
-			expect(await cancel_run(db, tenant, asked)).toBe(true);
+			expect(await cancel_run(db, workspace, asked)).toBe(true);
 
 			const resumed = await claim(ada);
 
@@ -540,7 +554,7 @@ pg_test(
 			const limit = 8;
 
 			expect(
-				await update_factory_settings(db, tenant, factory, {
+				await update_factory_settings(db, workspace, factory, {
 					conversation_prompt: null,
 					turn_limit: limit,
 					listen: true,
@@ -549,7 +563,7 @@ pg_test(
 
 			const wave = await enqueue_factory_message(
 				db,
-				tenant,
+				workspace,
 				factory,
 				thread,
 				{
@@ -563,13 +577,13 @@ pg_test(
 
 			await owner.query(
 				`WITH filler AS (
-				   INSERT INTO runs (tenant_id, connection_id, model_id, instructions, agent_id, status)
+				   INSERT INTO runs (workspace_id, connection_id, model_id, instructions, agent_id, status)
 				   SELECT $1, $2, 'model', 'Filler', $3, 'done' FROM generate_series(1, $6::int) RETURNING id
 				 )
-				 INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, wave_id)
+				 INSERT INTO factory_turns (run_id, workspace_id, factory_id, thread_id, agent_id, message_id, wave_id)
 				 SELECT id, $1, $4, $5, $3, $7, $7 FROM filler`,
 				[
-					tenant,
+					workspace,
 					connection,
 					bo,
 					factory,
@@ -579,17 +593,17 @@ pg_test(
 				],
 			);
 			await expect(
-				request_factory_ask(db, tenant, looping, 1, ask),
+				request_factory_ask(db, workspace, looping, 1, ask),
 			).rejects.toThrow(`has used its ${limit} turns`);
 			// A member reading along counts towards the limit too.
 			await expect(
-				request_factory_ask(db, tenant, looping, 1, {
+				request_factory_ask(db, workspace, looping, 1, {
 					content: 'Last one.',
 					targets: [to(ada)],
 					listeners: [to(bo)],
 				}),
 			).rejects.toThrow('has used its');
-			await request_factory_ask(db, tenant, looping, 1, {
+			await request_factory_ask(db, workspace, looping, 1, {
 				content: 'Last one.',
 				targets: [to(ada)],
 			});

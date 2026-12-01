@@ -46,16 +46,16 @@ user do Werker's definition work.
 
 Read the existing screens as well as the primitive catalogue:
 
-- `apps/web/src/lib/components/composer.svelte`: a description first,
+- `apps/app/src/lib/components/composer.svelte`: a description first,
   compact model and tool controls, Enter to submit, Shift+Enter for a
   newline, focus returned after picking a model.
-- `apps/web/src/lib/components/model-picker.svelte`: searchable,
+- `apps/app/src/lib/components/model-picker.svelte`: searchable,
   provider-grouped options and a selected-state indicator.
-- `apps/web/src/lib/components/page-header.svelte` and the app layout:
+- `apps/app/src/lib/components/page-header.svelte` and the app layout:
   headings, actions, navigation and spacing.
-- `apps/web/src/lib/components/data-table/` and the agents and
+- `apps/app/src/lib/components/data-table/` and the agents and
   workflows lists: list behaviour, row actions and empty states.
-- `apps/web/src/lib/components/run/run-activity.svelte`: compact
+- `apps/app/src/lib/components/run/run-activity.svelte`: compact
   activity and attention information, with details on demand.
 - Run results, status badges and file components: the language for
   progress, waiting, errors and delivered work.
@@ -73,8 +73,8 @@ Rules:
   explanations on hover and keyboard focus. Keep an icon button's
   accessible name, and show reasons for disabled actions without
   requiring a tooltip. Chart data uses the chart's own tooltips.
-- Product copy lives in `apps/web/src/lib/messaging/`, one file per
-  area, re-exported by `apps/web/src/lib/messaging.ts`.
+- Product copy lives in `apps/app/src/lib/messaging/`, one file per
+  area, re-exported by `apps/app/src/lib/messaging.ts`.
 
 Component and form guidance is in
 [the UI primitives skill](../../../../../../.agents/skills/ui-primitives/SKILL.md).
@@ -87,17 +87,17 @@ Component and form guidance is in
   [the New factory dialog](agents-workflows-factories.md#new-factory-dialog).
 - Team and configuration can be inspected and edited but are not
   needed before the first conversation with the lead.
-- Defaults are resolved against the models and tools the tenant has.
-  Werker does not invent a provider or grant a tool silently.
+- Defaults are resolved against the models and tools the workspace
+  has. Werker does not invent a provider or grant a tool silently.
 - The factory page and room layout follow the chat conventions in
   [factory rooms](factory-rooms.md#the-factory-page).
 - `/factories/teams` (Teams) leads with the saved teams as cards and
-  marks the tenant's default team, which new factories and members
+  marks the workspace's default team, which new factories and members
   start from, with a Default badge: a team is built and changed member
   by member, or by asking with a diff shown before anything is saved.
   See [starters](agents-workflows-factories.md#starters).
 - A saved team's page and a factory's Team page are one page
-  (`apps/web/src/lib/components/team-page/team-page.svelte`), given a
+  (`apps/app/src/lib/components/team-page/team-page.svelte`), given a
   source of kind `starter` or `factory`: change it by asking, the
   board, room settings, recent changes, History and Delete for both; a
   saved team adds a Saved team label, Try it, Rename, how its
@@ -105,7 +105,7 @@ Component and form guidance is in
   adds Save as starter and Update starter, and removes a member on its
   own after a confirm.
 - Teams share one board on that page
-  (`apps/web/src/lib/components/teams/`): the factory lead above, a
+  (`apps/app/src/lib/components/teams/`): the factory lead above, a
   column per team with its lead first, "+ Add team" last, the board
   scrolling sideways in its own container. A member moves by dragging
   its handle, by keyboard (focus the handle, Space, arrows, Space;
@@ -118,7 +118,7 @@ Component and form guidance is in
 
 ## Lists
 
-Every table is `apps/web/src/lib/components/data-table/`. It works in
+Every table is `apps/app/src/lib/components/data-table/`. It works in
 one of two ways:
 
 - **Paged by the database:** runs, agents, workflows and the audit
@@ -154,7 +154,7 @@ Limits:
 ## One page for saved work
 
 An agent, a workflow and a factory have the same page
-(`apps/web/src/lib/components/item/`):
+(`apps/app/src/lib/components/item/`):
 
 - **Header:** name, one line of purpose, when it works, its latest
   run's state, and its main action. A factory's action is the message
@@ -201,8 +201,8 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
 
 - The composer becomes the "You asked for" box and the heading moves
   to the top as one view transition between `/new` and `/new/<run>`
-  (`apps/web/src/routes/(app)/new/+layout.svelte`, the CSS at the end
-  of `apps/web/src/routes/layout.css`). Browsers without view
+  (`apps/app/src/routes/(app)/new/+layout.svelte`, the CSS at the end
+  of `apps/app/src/routes/layout.css`). Browsers without view
   transitions, or with reduced motion, change page plainly.
 - Ideas are a menu in the composer beside the tools, not cards under
   it. Both pages are `max-w-3xl`.
@@ -210,14 +210,14 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
   set up, and the [`@` and `/` menus](#mentions-and-commands-on-new).
 - **Progress:** `/new/<run>` and a team's ask box list what the
   generator says and looks at as it works
-  (`apps/web/src/lib/components/creation/creation-lines.svelte`,
-  `apps/web/src/lib/components/starter/ask.svelte`). What a model
+  (`apps/app/src/lib/components/creation/creation-lines.svelte`,
+  `apps/app/src/lib/components/starter/ask.svelte`). What a model
   reasons is never shown, whichever model it is: while it reasons the
   line reads "Thinking… 12s" and goes when it is done
   (`creation/thinking-label.svelte`). The feed sends no reasoning text
   (`part_lines` in `packages/runtime/src/creation-feed.ts`); runs
   before 2026-11-29 stored it, and `creation_view` in
-  `apps/web/src/lib/creation.ts` ignores it. What the generator says
+  `apps/app/src/lib/creation.ts` ignores it. What the generator says
   renders as markdown while it streams.
 
 ## Shaping on `/new`
@@ -231,22 +231,22 @@ generator-side flow (`request_details`, `propose_brief`,
 - **Stages:** the page says what is being shaped ("Shaping an agent",
   "a workflow", "a factory"; "Shaping your work" until the planner has
   said) and "Step n of 4": Understand, Questions, Brief, Start
-  (`apps/web/src/lib/components/creation/shaping-progress.svelte`,
-  `shaping_stage` in `apps/web/src/lib/shaping.ts`). Stages count
+  (`apps/app/src/lib/components/creation/shaping-progress.svelte`,
+  `shaping_stage` in `apps/app/src/lib/shaping.ts`). Stages count
   stages, not questions.
 - **Questions:** one card per round, written by the planner with
   `request_details`: at most four questions (`most_questions` in
   `packages/rules/src/creation.ts`), each with a recommended answer
   already picked, other answers where it gave any, and "Something
   else" for free text
-  (`apps/web/src/lib/components/creation/creation-questions.svelte`).
+  (`apps/app/src/lib/components/creation/creation-questions.svelte`).
   A question that recommends nothing is free text. At most two rounds
   (`most_rounds` in `packages/rules/src/shaping.ts`): after the
   second, the planner is not given the tool.
 - **Brief:** the planner's `propose_brief` stops creation with what
   will be made (kind, name, summary, its steps or members), what done
   means and what was assumed
-  (`apps/web/src/lib/components/creation/creation-brief.svelte`).
+  (`apps/app/src/lib/components/creation/creation-brief.svelte`).
   "Approve and start" saves the work and starts it. "Change answers"
   reopens the question card with the earlier answers picked; a brief
   written without questions offers "Edit the request" instead. A
@@ -284,32 +284,32 @@ spaces); a picked command is taken out of the text. An unknown `/word`
 stays plain text. The same menu is in a factory's composers
 ([factory rooms](factory-rooms.md#how-a-room-works)).
 
-- **Menu:** `apps/web/src/lib/trigger-menu.ts` (where a trigger is,
+- **Menu:** `apps/app/src/lib/trigger-menu.ts` (where a trigger is,
   filtering, replacing the word),
-  `apps/web/src/lib/components/trigger-menu/` (keyboard state and the
+  `apps/app/src/lib/components/trigger-menu/` (keyboard state and the
   list, a combobox with `aria-activedescendant`).
 - **Badges in the text:** each recognised mention has a badge
   background where it sits in the sentence. The text box stays a plain
   textarea; a layer behind it draws the same text invisibly with a
   `bg-accent` span round each mention, follows its scroll and reserves
   the same scrollbar space
-  (`apps/web/src/lib/components/composer/mention-mirror.svelte`,
-  ranges from `apps/web/src/lib/mention-ranges.ts`). On `/new` only
+  (`apps/app/src/lib/components/composer/mention-mirror.svelte`,
+  ranges from `apps/app/src/lib/mention-ranges.ts`). On `/new` only
   mentions picked from the menu get one.
 - **`@` menu:** Connections (search providers, GitHub, MCP servers),
   Agents and workflows (saved ones that run by themselves), Projects.
   Each group only when the member's role may use it (`mention_rights`
-  in `apps/web/src/lib/server/picks.ts`). Picks also show as chips
+  in `apps/app/src/lib/server/picks.ts`). Picks also show as chips
   under the box, with the commands; a chip is the only way to take a
   pick back (deleting the `@word` does not), so the chips stay.
 - **Commands:** `/agent`, `/workflow`, `/factory` (what is made; the
   planner must obey), `/now` (start without shaping, as "Just do it
   now"), `/schedule` (a picker of every hour, day or week with the
   minute, hour and weekday;
-  `apps/web/src/lib/components/composer/schedule-pick.svelte`).
+  `apps/app/src/lib/components/composer/schedule-pick.svelte`).
 - **Sent as data:** the picks are form fields beside the description
-  (`queue_run` in `apps/web/src/lib/runs.remote.ts`), never parsed out
-  of the text. The server checks each ID against the tenant and the
+  (`queue_run` in `apps/app/src/lib/runs.remote.ts`), never parsed out
+  of the text. The server checks each ID against the workspace and the
   role (`resolve_picks` in `packages/core/src/picks.ts`), refuses a
   team given a project, saved work or a schedule, and keeps them on
   the run: `runs.picks`, and `runs.project_id` for the project.
@@ -335,19 +335,19 @@ beyond `/new` and a factory's composers
 ## Dictation
 
 A microphone button in the `/new` composer
-(`apps/web/src/lib/components/dictation-button.svelte`). Words are
+(`apps/app/src/lib/components/dictation-button.svelte`). Words are
 written into the box as they are heard; the box is read-only until
 dictation ends. It stops itself after five minutes.
 
 - **Setting:** Admin → Models → Dictation
-  (`apps/web/src/lib/components/admin/dictation-model.svelte`,
-  `tenant_settings.dictation_model_id`). Off by default; while off
+  (`apps/app/src/lib/components/admin/dictation-model.svelte`,
+  `workspace_settings.dictation_model_id`). Off by default; while off
   there is no button.
 - **Models:** `openai/gpt-live-transcribe` only
   (`packages/connections/src/dictation.ts`). Fireworks is not offered:
   its streaming transcription endpoints answered 503 on 2026-11-24.
 - **How audio travels:** the browser sends the microphone straight to
-  OpenAI over WebRTC (`apps/web/src/lib/dictation/openai-live.ts`).
+  OpenAI over WebRTC (`apps/app/src/lib/dictation/openai-live.ts`).
   Werker's servers never receive it.
 - **The key:** the web app cannot open a connection's key, so it asks
   a worker over `dictation_requested`; the worker mints a credential
@@ -357,9 +357,9 @@ dictation ends. It stops itself after five minutes.
 
 ## Planning model
 
-A tenant setting in Admin → Models
-(`apps/web/src/lib/components/admin/planning-model.svelte`,
-`tenant_settings.planning_model_id`). The planning model reads the
+A workspace setting in Admin → Models
+(`apps/app/src/lib/components/admin/planning-model.svelte`,
+`workspace_settings.planning_model_id`). The planning model reads the
 description, decides between an agent, a workflow and a team, and
 writes it. The model picked on `/new` then only does the work.
 

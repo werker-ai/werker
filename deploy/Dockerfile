@@ -10,5 +10,5 @@ COPY . .
 ARG WERKER_ORIGIN=http://localhost:5231
 ENV ORIGIN=$WERKER_ORIGIN
 # The web app only: an install does not serve the public site (apps/site).
-RUN pnpm install --frozen-lockfile && pnpm --filter @werkerai/web build
+RUN pnpm install --frozen-lockfile && pnpm --filter @werkerai/app build
 ENTRYPOINT ["node", "deploy/start.ts"]

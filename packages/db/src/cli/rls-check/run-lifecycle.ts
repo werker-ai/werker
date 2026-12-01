@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { get_agent, save_generated_workflow } from '../../index.ts';
+import { get_run, list_decisions } from '../../run-reads.ts';
 import {
 	answer_run,
 	cancel_run,
@@ -8,7 +9,6 @@ import {
 	pause_run,
 	renew_run_lease,
 } from '../../runs.ts';
-import { get_run, list_decisions } from '../../run-reads.ts';
 import type { Fixture } from './context.ts';
 
 async function make_running_run(fx: Fixture, instructions: string) {
@@ -75,7 +75,7 @@ async function check_claims(fx: Fixture, id: string) {
 	assert.equal(
 		await cancel_run(db, b.id, id),
 		false,
-		'another tenant cannot stop it',
+		'another workspace cannot stop it',
 	);
 	assert.equal(
 		await renew_run_lease(db, a.id, id, '30 seconds', 2),
@@ -119,7 +119,7 @@ async function check_questions(fx: Fixture, id: string) {
 	const { client, a, b, a_connection, db } = fx;
 
 	await client.query(
-		`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, queued_at)
+		`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, queued_at)
 		 SELECT $1, $2, 'test', 'Newer run', now() + interval '1 minute'
 		 FROM generate_series(1, 51)`,
 		[a.id, a_connection.id],
@@ -134,7 +134,7 @@ async function check_questions(fx: Fixture, id: string) {
 		!(await list_decisions(db, b.id)).some(
 			(decision) => decision.id === id,
 		),
-		'another tenant cannot see the question',
+		'another workspace cannot see the question',
 	);
 }
 
@@ -142,9 +142,9 @@ async function check_answers(fx: Fixture, id: string) {
 	const { client, a, b, db } = fx;
 
 	assert.equal(
-		await answer_run(db, b.id, id, 'Cross-tenant answer', 0),
+		await answer_run(db, b.id, id, 'Cross-workspace answer', 0),
 		false,
-		'another tenant cannot answer',
+		'another workspace cannot answer',
 	);
 	assert.equal(
 		await answer_run(db, a.id, id, 'Stale answer', 1),

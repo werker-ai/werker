@@ -38,7 +38,7 @@ export function member_text_problems(
 }
 
 /**
- * The tools a factory member can be allowed that the tenant's setup
+ * The tools a factory member can be allowed that the workspace's setup
  * really has: the shell with a sandbox, and each other one that a run
  * is given.
  */

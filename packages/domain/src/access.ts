@@ -2,7 +2,7 @@ export type Role = 'owner' | 'admin' | 'member' | 'viewer';
 
 /**
  * What permissions are about. `member` is Better Auth's (adding people
- * to a tenant, changing their role, removing them); the rest are
+ * to a workspace, changing their role, removing them); the rest are
  * Werker's own.
  */
 export type Resource =
@@ -27,7 +27,7 @@ export type Action =
 export type Permission = `${Action}:${Resource}`;
 
 /**
- * A tenant's change to what one of its roles may do: a permission the
+ * A workspace's change to what one of its roles may do: a permission the
  * role's built-in list lacks, or one taken away from it.
  */
 export type PermissionOverride = {
@@ -35,16 +35,16 @@ export type PermissionOverride = {
 	readonly allowed: boolean;
 };
 
-/** A user's role in one tenant. */
+/** A user's role in one workspace. */
 export type Membership = {
-	readonly tenant_id: string;
-	readonly tenant_name: string;
+	readonly workspace_id: string;
+	readonly workspace_name: string;
 	readonly role: Role;
-	/** The tenant's changes to this role's permissions, if any. */
+	/** The workspace's changes to this role's permissions, if any. */
 	readonly overrides?: readonly PermissionOverride[];
 };
 
-/** One role's column in the tenant's permission grid. */
+/** One role's column in the workspace's permission grid. */
 export type RolePermissions = {
 	readonly role: Role;
 	/** Whether the viewer may change this role's permissions at all. */
@@ -66,8 +66,8 @@ export type RolePermissions = {
 	}[];
 };
 
-/** A member of a tenant, for display. */
-export type TenantMember = {
+/** A member of a workspace, for display. */
+export type WorkspaceMember = {
 	readonly user_id: string;
 	readonly email: string;
 	readonly role: Role;

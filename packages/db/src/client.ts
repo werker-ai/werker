@@ -30,16 +30,16 @@ export function create_auth_pool(url: string): AuthPool {
 export type Queryable = Pick<pg.PoolClient, 'query'>;
 
 export type Db = {
-	/** One statement outside any tenant scope (sees no tenant rows). */
+	/** One statement outside any workspace scope (sees no workspace rows). */
 	query: Queryable['query'];
-	/** A transaction scoped to one tenant by row-level security. */
-	with_tenant<T>(
-		tenant_id: string,
+	/** A transaction scoped to one workspace by row-level security. */
+	with_workspace<T>(
+		workspace_id: string,
 		fn: (client: Queryable) => Promise<T>,
 	): Promise<T>;
 	/**
 	 * A transaction scoped to one signed-in user: their own user row,
-	 * sessions and memberships, and the tenants they belong to.
+	 * sessions and memberships, and the workspaces they belong to.
 	 */
 	with_user<T>(
 		user_id: string,
@@ -59,7 +59,7 @@ export function create_db(url: string): Db {
 
 	/** One transaction with a row-level security setting applied. */
 	const scoped = async <T>(
-		setting: 'app.tenant_id' | 'app.user_id',
+		setting: 'app.workspace_id' | 'app.user_id',
 		value: string,
 		fn: (client: Queryable) => Promise<T>,
 	) => {
@@ -86,8 +86,8 @@ export function create_db(url: string): Db {
 	return {
 		// SAFETY: bind keeps pg's query but drops its overloads from the type.
 		query: pool.query.bind(pool) as Queryable['query'],
-		with_tenant(tenant_id, fn) {
-			return scoped('app.tenant_id', tenant_id, fn);
+		with_workspace(workspace_id, fn) {
+			return scoped('app.workspace_id', workspace_id, fn);
 		},
 		with_user(user_id, fn) {
 			return scoped('app.user_id', user_id, fn);

@@ -10,7 +10,7 @@ export type PickIds = {
 	starter_id: string | null;
 };
 
-/** What of the picked things the tenant has now. */
+/** What of the picked things the workspace has now. */
 export type PickedThings = {
 	/** Connected services, never a model provider's connection. */
 	connections: {
@@ -32,16 +32,16 @@ export type PickedThings = {
 };
 
 /**
- * The picked things as the tenant has them now, each in the order it
- * was picked. One that is gone, or is another tenant's, is left out:
+ * The picked things as the workspace has them now, each in the order it
+ * was picked. One that is gone, or is another workspace's, is left out:
  * the caller decides whether that is a mistake.
  */
 export function read_picks(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	ids: PickIds,
 ): Promise<PickedThings> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const connections = await client.query<
 			PickedThings['connections'][number]
 		>(
@@ -102,9 +102,9 @@ export function read_picks(
 	});
 }
 
-/** Everything of a tenant a description on /new can mention. */
-export function list_pickable(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+/** Everything of a workspace a description on /new can mention. */
+export function list_pickable(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const connections = await client.query<
 			PickedThings['connections'][number]
 		>(

@@ -12,9 +12,9 @@ import { match_members } from './diff.ts';
 
 /** What a proposal may give a member: decided when the change was asked. */
 export type ProposalOffer = {
-	/** IDs of the models the tenant offers. */
+	/** IDs of the models the workspace offers. */
 	readonly models: readonly string[];
-	/** Names of the member tools the tenant has. */
+	/** Names of the member tools the workspace has. */
 	readonly tools: readonly string[];
 };
 
@@ -25,7 +25,7 @@ export const most_proposed_turns = 100;
 export const conversation_prompt_limit = 20_000;
 
 /**
- * The model each proposed member may keep: its own when the tenant
+ * The model each proposed member may keep: its own when the workspace
  * offers it or it is the model the member it replaces has now (a
  * starter can outlive a model, and leaving it as it is is not a
  * change); otherwise none.
@@ -113,8 +113,8 @@ export function starter_settings_problems(
  * within `team_plan_problems`'s limits; with one team at most
  * `factory_max_specialists` members besides the lead (or as many as it
  * has now), with more at most `factory_max_team_members` in each; each
- * member's model offered by the tenant or the one it has now; tools
- * only from those the tenant has; names different; and a turn limit
+ * member's model offered by the workspace or the one it has now; tools
+ * only from those the workspace has; names different; and a turn limit
  * from 1 to `most_proposed_turns`.
  */
 export function starter_proposal_problems(
@@ -196,7 +196,7 @@ function settled_place(
 
 /**
  * A proposal as it is saved: text trimmed, each member's tools only
- * those the tenant has (each once), and a model the tenant does not
+ * those the workspace has (each once), and a model the workspace does not
  * offer replaced by the one the member has now, else the first
  * offered. The same rules as `starter_proposal_problems`, applied by
  * filtering, so a tool or model is never granted by a caller that

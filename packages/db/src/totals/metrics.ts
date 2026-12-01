@@ -66,7 +66,7 @@ export const measures = `count(*)::int AS started,
 
 /** The `run_totals` column a scope's ID is matched against. */
 const scope_column = {
-	tenant: null,
+	workspace: null,
 	workflow: 'workflow_id',
 	agent: 'agent_id',
 	factory: 'factory_id',
@@ -76,7 +76,7 @@ const scope_column = {
 /**
  * Which `run_totals` rows (aliased, when given) a scope takes since
  * `$1`; `id` is the parameter holding the scope's ID, null for the
- * whole tenant.
+ * whole workspace.
  */
 export function scoped(
 	kind: WorkScope['kind'],
@@ -120,14 +120,14 @@ type Judged = Pick<WorkMetrics, 'scored' | 'passed'>;
  */
 export function read_work_metrics(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	scope: WorkScope,
 	before: Date,
 	since: Date,
 ) {
 	const params = [before, since, 'id' in scope ? scope.id : null];
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const measured = await client.query<
 			Measured & { current: boolean }
 		>(
@@ -171,11 +171,11 @@ export function read_work_metrics(
  */
 export function read_room_metrics(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	since: Date,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RoomMetrics>(
 			`SELECT u.key::text AS thread_id, th.subject,
 			        th.status = 'archived' AS archived, ${measures},

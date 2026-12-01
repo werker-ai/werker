@@ -52,7 +52,7 @@ test('resolves the whole team with one read of connections and allowed models', 
 	vi.mocked(insert_factory).mockResolvedValue('factory');
 
 	await expect(
-		create_factory(db, 'tenant', {
+		create_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			members: [
@@ -67,14 +67,14 @@ test('resolves the whole team with one read of connections and allowed models', 
 
 test('requires one lead and a specialist before touching the database', async () => {
 	await expect(
-		create_factory(db, 'tenant', {
+		create_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			members: [member],
 		}),
 	).rejects.toThrow('one lead');
 	await expect(
-		create_factory(db, 'tenant', {
+		create_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			members: [member, member],
@@ -84,7 +84,7 @@ test('requires one lead and a specialist before touching the database', async ()
 
 test('rejects malformed tool names before accessing the database', async () => {
 	await expect(
-		create_factory(db, 'tenant', {
+		create_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			members: [
@@ -97,7 +97,7 @@ test('rejects malformed tool names before accessing the database', async () => {
 
 test('rejects a preset used for the wrong role before database access', async () => {
 	await expect(
-		create_factory(db, 'tenant', {
+		create_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			members: [
@@ -116,11 +116,11 @@ test('member configuration rejects invalid identifiers and unsupported tools bef
 	};
 
 	await expect(
-		update_factory_member(db, 'tenant', 'bad', agent_id, input),
+		update_factory_member(db, 'workspace', 'bad', agent_id, input),
 	).rejects.toThrow('Invalid');
 
 	await expect(
-		update_factory_member(db, 'tenant', agent_id, agent_id, {
+		update_factory_member(db, 'workspace', agent_id, agent_id, {
 			...input,
 			allowed_tools: ['unknown'],
 		}),
@@ -129,13 +129,15 @@ test('member configuration rejects invalid identifiers and unsupported tools bef
 
 test('rejects malformed identifiers and empty messages', async () => {
 	await expect(
-		get_factory(db, 'tenant', 'not-an-id'),
+		get_factory(db, 'workspace', 'not-an-id'),
 	).resolves.toBeUndefined();
 	await expect(
-		create_factory_thread(db, 'tenant', 'bad', { subject: 'Task' }),
+		create_factory_thread(db, 'workspace', 'bad', {
+			subject: 'Task',
+		}),
 	).resolves.toBeUndefined();
 	await expect(
-		send_factory_message(db, 'tenant', 'bad', 'bad', {
+		send_factory_message(db, 'workspace', 'bad', 'bad', {
 			recipient_agent_ids: [agent_id],
 			content: '',
 			idempotency_key: 'key',
@@ -145,16 +147,18 @@ test('rejects malformed identifiers and empty messages', async () => {
 
 test('thread reads and changes with malformed identifiers return nothing before database access', async () => {
 	await expect(
-		list_factory_threads(db, 'tenant', 'bad'),
+		list_factory_threads(db, 'workspace', 'bad'),
 	).resolves.toEqual([]);
 	await expect(
-		get_factory_thread(db, 'tenant', agent_id, 'bad'),
+		get_factory_thread(db, 'workspace', agent_id, 'bad'),
 	).resolves.toBeUndefined();
 	await expect(
-		archive_factory_thread(db, 'tenant', 'bad', agent_id),
+		archive_factory_thread(db, 'workspace', 'bad', agent_id),
 	).resolves.toBe(false);
 	expect(() =>
-		create_factory_thread(db, 'tenant', agent_id, { subject: '  ' }),
+		create_factory_thread(db, 'workspace', agent_id, {
+			subject: '  ',
+		}),
 	).toThrow('A thread needs a subject.');
 });
 
@@ -173,7 +177,7 @@ test('a message needs valid recipients and a short idempotency key', async () =>
 		{ idempotency_key: 'k'.repeat(201) },
 	]) {
 		await expect(
-			send_factory_message(db, 'tenant', agent_id, agent_id, {
+			send_factory_message(db, 'workspace', agent_id, agent_id, {
 				...input,
 				...change,
 			}),
@@ -191,18 +195,18 @@ test('factory settings are checked before database access', async () => {
 	};
 
 	expect(() =>
-		set_factory_settings(db, 'tenant', agent_id, {
+		set_factory_settings(db, 'workspace', agent_id, {
 			...settings,
 			turn_limit: 0,
 		}),
 	).toThrow('The turn limit must be a whole number above 0.');
 	expect(() =>
-		set_factory_settings(db, 'tenant', agent_id, {
+		set_factory_settings(db, 'workspace', agent_id, {
 			...settings,
 			conversation_prompt: 'x'.repeat(20001),
 		}),
 	).toThrow('The conversation prompt is too long.');
 	await expect(
-		set_factory_settings(db, 'tenant', 'bad', settings),
+		set_factory_settings(db, 'workspace', 'bad', settings),
 	).resolves.toBe(false);
 });

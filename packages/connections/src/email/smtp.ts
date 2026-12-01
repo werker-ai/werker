@@ -6,7 +6,7 @@ import { secret_context } from '../secrets.ts';
 
 /**
  * What the instance's email password is sealed under: it belongs to
- * the install, not to a tenant.
+ * the install, not to a workspace.
  */
 export const email_password_context = () =>
 	secret_context('instance', 'email-password');

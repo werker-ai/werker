@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 
 const nothing = { bound: [], adapters: [], sandbox: null };
 
-test('a tenant with nothing set up adds no tools', () => {
+test('a workspace with nothing set up adds no tools', () => {
 	expect(configured_tools(nothing)).toEqual([]);
 	expect(run_tools(nothing)).toEqual(['codemode', 'finish_step']);
 });

@@ -19,7 +19,7 @@ end on one machine, and Werker's own instance is live on one server.
 
 ## The two processes
 
-A run is one execution of an agent or workflow. A tenant is one
+A run is one execution of an agent or workflow. A workspace is one
 organisation's separate set of data, users and settings.
 
 | Process | What it is                       | What it does                                                                                                                                                                                                                                        |
@@ -29,13 +29,13 @@ organisation's separate set of data, users and settings.
 
 A sandbox is an isolated environment where an agent can run code and
 produce files. A worker can run several runs at once. An instance
-admin sets the limit per worker and per tenant in the database, and
+admin sets the limit per worker and per workspace in the database, and
 workers re-read it without a restart.
 
 ## Postgres as database and queue
 
-- **Tenancy:** every tenant table uses row-level security, and the app
-  connects as a restricted role.
+- **Workspaces:** every workspace table uses row-level security, and
+  the app connects as a restricted role.
 - **Queue:** a run is a row. Workers claim rows with
   `FOR UPDATE SKIP LOCKED`, so several workers can claim at once
   without taking the same run.
@@ -89,7 +89,7 @@ MIT. The source is at
 
 - **Runs cannot move between worker machines.** If a run's lease
   expires and a worker on another machine claims it, that worker lacks
-  the run's history. The SQLite file is also not tied to its tenant
+  the run's history. The SQLite file is also not tied to its workspace
   the way Postgres rows are. Run one worker machine until this
   changes.
 - **The web app and worker stop when the database restarts.** A

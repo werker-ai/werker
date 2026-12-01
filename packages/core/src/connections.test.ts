@@ -12,8 +12,8 @@ import type {
 import { expect, test, vi } from 'vitest';
 import {
 	add_provider_connection,
-	list_tenant_connections,
-	list_tenant_tools,
+	list_workspace_connections,
+	list_workspace_tools,
 } from './connections.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
@@ -49,7 +49,7 @@ const instance: InstanceSettingsView = {
 		error: null,
 	},
 	worker_concurrency: 1,
-	default_tenant_run_limit: null,
+	default_workspace_run_limit: null,
 	sandbox_host: null,
 	sandbox_image: 'node:22-alpine',
 	sandbox_memory_mb: null,
@@ -67,14 +67,14 @@ const master_key = Buffer.alloc(32, 1);
 
 test('provider connections reject unknown adapters and empty keys', () => {
 	expect(() =>
-		add_provider_connection(db, 'tenant', {
+		add_provider_connection(db, 'workspace', {
 			adapter: 'unknown',
 			key: 'test',
 			master_key,
 		}),
 	).toThrow('Unknown model provider');
 	expect(() =>
-		add_provider_connection(db, 'tenant', {
+		add_provider_connection(db, 'workspace', {
 			adapter: 'openai',
 			key: ' ',
 			master_key,
@@ -83,7 +83,7 @@ test('provider connections reject unknown adapters and empty keys', () => {
 });
 
 test('provider credentials are encrypted before reaching the database', async () => {
-	await add_provider_connection(db, 'tenant', {
+	await add_provider_connection(db, 'workspace', {
 		adapter: 'openai',
 		key: 'test-provider-key',
 		master_key,
@@ -95,7 +95,7 @@ test('provider credentials are encrypted before reaching the database', async ()
 		open_secret(
 			master_key,
 			stored!.secret!.sealed,
-			secret_context('tenant', stored!.secret!.id),
+			secret_context('workspace', stored!.secret!.id),
 		),
 	).toBe('test-provider-key');
 });
@@ -106,7 +106,7 @@ test('a connection is listed with its bindings and the tools its adapter gives a
 		summary('github', []),
 	]);
 
-	const listed = await list_tenant_connections(db, 'tenant');
+	const listed = await list_workspace_connections(db, 'workspace');
 
 	expect(listed.map((connection) => connection.capabilities)).toEqual(
 		[
@@ -116,7 +116,7 @@ test('a connection is listed with its bindings and the tools its adapter gives a
 	);
 });
 
-test('a tenant’s tools and abilities come from its bindings, connections and sandbox', async () => {
+test('a workspace’s tools and abilities come from its bindings, connections and sandbox', async () => {
 	vi.mocked(list_connection_summaries).mockResolvedValue([
 		summary('openai', ['classify@1']),
 		summary('github', []),
@@ -127,7 +127,9 @@ test('a tenant’s tools and abilities come from its bindings, connections and s
 	});
 
 	// No sandbox host: no shell, and no Git even with GitHub connected.
-	await expect(list_tenant_tools(db, 'tenant')).resolves.toEqual({
+	await expect(
+		list_workspace_tools(db, 'workspace'),
+	).resolves.toEqual({
 		tools: [
 			'classify',
 			'classify_rows',
@@ -149,7 +151,7 @@ test('a tenant’s tools and abilities come from its bindings, connections and s
 		sandbox_network: 'gateway',
 	});
 
-	const online = await list_tenant_tools(db, 'tenant');
+	const online = await list_workspace_tools(db, 'workspace');
 
 	expect(online.tools).toContain('shell');
 	expect(online.tools).toContain('github_git');

@@ -48,7 +48,7 @@ export const doc_groups: readonly {
 			'engineering/sandboxes',
 			'engineering/projects',
 			'engineering/database-and-events',
-			'engineering/tenancy-and-access',
+			'engineering/workspaces-and-access',
 			'engineering/observability',
 			'engineering/scores',
 			'engineering/ui',

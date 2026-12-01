@@ -2,15 +2,15 @@
 title: Sandboxes and security
 description:
   Where Werker agent code runs, what it can reach, where your keys are
-  kept, how tenants are separated, and what has not been done.
+  kept, how workspaces are separated, and what has not been done.
 updated: 2026-12-01
 ---
 
 Agent code runs in a sandbox created for that run and deleted after
 it, never in the worker process. Provider keys are sealed so the web
-app cannot read them, and each tenant's rows are separated by Postgres
-row-level security. Werker's own instance is live over HTTPS. Parts of
-the sandbox options have not been run, as listed below.
+app cannot read them, and each workspace's rows are separated by
+Postgres row-level security. Werker's own instance is live over HTTPS.
+Parts of the sandbox options have not been run, as listed below.
 
 ## One sandbox per run
 
@@ -19,10 +19,10 @@ run gets its own sandbox, created on its first command and deleted
 when the run finishes. Code that agents write is treated as untrusted.
 
 The worker, a separate process, keeps what must be trusted: the queue
-claim, durable run state, model calls with the tenant's keys, and
+claim, durable run state, model calls with the workspace's keys, and
 writing run events. It sends code and tool calls into the sandbox.
-Sandboxes are never shared between tenants. Only the worker controls
-Docker, never the agent containers.
+Sandboxes are never shared between workspaces. Only the worker
+controls Docker, never the agent containers.
 
 ## Sandbox providers
 
@@ -73,7 +73,7 @@ yet recorded in the audit log.
 Admin → Sandboxes sets CPUs, memory and processes per sandbox (off
 unless set) and the most sandboxes at once on the host (none by
 default). A worker runs one run at a time by default, and an operator
-can cap running runs per tenant.
+can cap running runs per workspace.
 
 ## Sandbox images
 
@@ -94,28 +94,26 @@ choose an image by hand, use private images or build one.
 - A key never enters a sandbox. On Docker with gVisor, a sandbox gets
   a reference and a run token. The gateway outside the sandbox swaps
   the reference for the key on the outgoing call, only for that run's
-  tenant. The grant is held in the gateway's memory and removed with
-  the sandbox.
+  workspace. The grant is held in the gateway's memory and removed
+  with the sandbox.
 - A sandbox provider's own key (Daytona, Docker) is sealed the same
   way, and one provider's key is never sent to another.
 - Daytona and Docker Cloud sandboxes cannot reach the gateway, so they
   get no provider keys and no Git, and work that needs them waits.
 
-## Tenants, roles and sign-in
+## Workspaces, roles and sign-in
 
-A tenant is a private workspace: a company with several users, or one
-person. It owns its connections, agents, workflows, runs and audit
-log. A self-hosted install usually has one tenant. A user can belong
-to several.
+A workspace is private: a company with several users, or one person.
+It owns its connections, agents, workflows, runs and audit log. A
+self-hosted install usually has one workspace. A user belongs to one.
 
-- Roles are owner, admin, member and viewer, held per membership, so
-  someone can be an admin in one tenant and a member in another. An
+- Roles are owner, admin, member and viewer, held per membership. An
   admin can switch permissions on or off per role. A denied request
   returns 404, so it does not reveal that the thing exists.
-- Row-level security: tenant-owned Postgres tables carry a tenant ID
-  and a policy, and the app connects as a role that does not own the
-  tables. A query that forgets its tenant filter still cannot read
-  another tenant's rows.
+- Row-level security: workspace-owned Postgres tables carry a
+  workspace ID and a policy, and the app connects as a role that does
+  not own the tables. A query that forgets its workspace filter still
+  cannot read another workspace's rows.
 - Sign-in uses Better Auth with email and password. Public sign-up is
   off.
 - The first user is the instance administrator, who sees settings the
@@ -127,8 +125,9 @@ The audit log is append-only: the app's database role can add and read
 events but not change or delete them. It records changes to members,
 roles and connections, sign-ins, runs, sandbox lifecycle, shell
 commands (first 500 characters), and service calls, never keys or
-request bodies. It is per tenant and shown in Admin → Audit. It does
-not yet record factory conversations or the role used on each event.
+request bodies. It is per workspace and shown in Admin → Audit. It
+does not yet record factory conversations or the role used on each
+event.
 
 Visitor analytics stores page views without an IP address, raw user
 agent or cookie. A daily visitor hash uses a salt that is replaced
@@ -142,7 +141,7 @@ instance administrators see it.
 - No external audit or penetration test has been done. Nothing in the
   project records one.
 - The durable run state, one SQLite file per run on the worker's disk,
-  is not held to its tenant the way Postgres rows are.
+  is not held to its workspace the way Postgres rows are.
 - Everything listed above as not run: Daytona's allowed-sites network,
   limits and stop and restart; Docker Cloud Sandboxes through a
   worker, its allowed-sites network, and a command crossing 24 hours;
@@ -150,5 +149,5 @@ instance administrators see it.
   gVisor.
 - Row-level security, the worker and sandboxes were tested by hand,
   not by automated tests.
-- Per-tenant allowlists, and tenants bringing their own sandbox host,
-  are not built. Live previews of agent dev servers are planned.
+- Per-workspace allowlists, and workspaces bringing their own sandbox
+  host, are not built. Live previews of agent dev servers are planned.

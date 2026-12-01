@@ -15,8 +15,8 @@ live and has run agents in a sandbox.
 ## From description to result
 
 1. **Describe.** You type the work into the web app's new-work page. A
-   tenant (one organisation's isolated space in a Werker install) owns
-   everything that follows.
+   workspace (one organisation's isolated space in a Werker install)
+   owns everything that follows.
 2. **Generate.** A model call decides whether the work is one agent
    (one job, with standing instructions for its role) or a workflow
    (ordered steps, each done by one agent, one agent possibly serving
@@ -95,7 +95,7 @@ Runs do not record which version they ran.
 
 ## Factories
 
-A factory is a persistent workspace for a team of agents. Terms:
+A factory is a lasting place for a team of agents to work. Terms:
 
 - **Factory team:** a lead and specialists, each a saved agent. The
   team can be written from a brief by one model call, and saved as a
@@ -105,8 +105,8 @@ A factory is a persistent workspace for a team of agents. Terms:
   members read along and stay quiet unless the message is theirs. A
   turn limit per message (24 by default) stops members keeping a room
   running and spending indefinitely.
-- **Decision inbox:** a tenant-wide, live list of runs paused for an
-  answer, including questions members ask you.
+- **Decision inbox:** a workspace-wide, live list of runs paused for
+  an answer, including questions members ask you.
 
 Maturity: rooms and the inbox are a spike, checked by model-only evals
 (a lead asking a specialist, a specialist asking you through the

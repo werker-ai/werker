@@ -64,14 +64,14 @@ type CreatingRun = Pick<
 
 /**
  * The team a described factory starts with: the starter picked on
- * /new, else the tenant's default team (also when the picked one was
- * deleted since), its members checked against what the tenant offers
+ * /new, else the workspace's default team (also when the picked one was
+ * deleted since), its members checked against what the workspace offers
  * now (a model it no longer offers becomes the run's), and its room
  * settings. Only a picked starter is linked to the factory and skips
  * the fit; the default team's is fitted to the brief.
  */
 export async function created_team(
-	{ db, tenant_id }: Pick<RunScope, 'db' | 'tenant_id'>,
+	{ db, workspace_id }: Pick<RunScope, 'db' | 'workspace_id'>,
 	run: CreatingRun,
 	offered: readonly string[],
 ): Promise<
@@ -85,13 +85,13 @@ export async function created_team(
 	const picked = run.picks?.starter;
 
 	const starter = picked
-		? await get_factory_starter(db, tenant_id, picked.id)
+		? await get_factory_starter(db, workspace_id, picked.id)
 		: undefined;
 
 	const source =
-		starter ?? (await get_default_starter(db, tenant_id));
+		starter ?? (await get_default_starter(db, workspace_id));
 
-	const models = await usable_model_ids(db, tenant_id);
+	const models = await usable_model_ids(db, workspace_id);
 
 	const team = {
 		members: resolve_starter_members(
@@ -125,7 +125,7 @@ export async function created_team(
 
 /**
  * Where a described run makes a factory when its generator decides
- * the work is a team's. `offered` is the member tools the tenant's
+ * the work is a team's. `offered` is the member tools the workspace's
  * setup has; `saved_as` is told what was made before it is saved.
  */
 export function factory_creation(
@@ -134,7 +134,7 @@ export function factory_creation(
 	offered: readonly string[],
 	saved_as: (kind: string) => void,
 ): FactoryCreation {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 	const id = run_factory_id(run_id);
 
 	return {
@@ -142,7 +142,7 @@ export function factory_creation(
 			saved_as('factory');
 
 			// A replay finds the factory made and makes nothing more.
-			if (await get_run_factory(db, tenant_id, run_id)) return;
+			if (await get_run_factory(db, workspace_id, run_id)) return;
 
 			const { starter, ...team } = await created_team(
 				scope,
@@ -150,7 +150,7 @@ export function factory_creation(
 				offered,
 			);
 
-			await insert_factory(db, tenant_id, {
+			await insert_factory(db, workspace_id, {
 				id,
 				name,
 				description,
@@ -164,18 +164,18 @@ export function factory_creation(
 
 			// The factory exists whether or not its team can be fitted to
 			// the brief: its page says why not.
-			await queue_team_fit(db, tenant_id, {
+			await queue_team_fit(db, workspace_id, {
 				factory_id: id,
 				asked: run.instructions,
 				model: {
 					connection_id: run.team_writer.connection_id,
 					model_id: run.team_writer.model_id,
 				},
-				offered_models: await usable_model_ids(db, tenant_id),
+				offered_models: await usable_model_ids(db, workspace_id),
 				offered_tools: offered,
 			});
 		},
-		created: () => get_run_factory(db, tenant_id, run_id),
+		created: () => get_run_factory(db, workspace_id, run_id),
 	};
 }
 
@@ -207,7 +207,7 @@ export function run_factories(
 
 /**
  * What creation is given beside its brief: the model that plans, when
- * the tenant set one, and where it makes a factory. Writing a team is
+ * the workspace set one, and where it makes a factory. Writing a team is
  * planning, so the planning model writes it; without one, the run's.
  */
 export function creation_parts(

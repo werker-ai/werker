@@ -285,3 +285,8 @@ export {
 	row_state,
 	type RowQuestion,
 } from './classify-rows.ts';
+
+export {
+	workspace_name_length,
+	workspace_name_problem,
+} from './workspace-name.ts';

@@ -52,7 +52,7 @@ test('a starter saves the members and room settings, lead first, and nothing els
 	});
 });
 
-test('a member keeps a model the tenant offers and falls back to the first when it does not', () => {
+test('a member keeps a model the workspace offers and falls back to the first when it does not', () => {
 	const members = resolve_starter_members([lead, writer], {
 		models: ['small', 'big'],
 		tools: ['shell', 'classify'],
@@ -85,7 +85,7 @@ test('a model picked for the team overrides every member, and no model offered l
 	).toEqual(['', '']);
 });
 
-test('a tool the tenant does not have is never granted', () => {
+test('a tool the workspace does not have is never granted', () => {
 	const [, member] = resolve_starter_members([lead, writer], {
 		models: ['big'],
 		tools: ['classify', 'web_search'],

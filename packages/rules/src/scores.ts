@@ -57,7 +57,7 @@ const room_turn_context =
 
 /**
  * classify@1's questions for one score: whether the answer to the
- * tenant's question is yes, and which fixed statement explains a yes
+ * workspace's question is yes, and which fixed statement explains a yes
  * and which a no. All three are asked in one call, which answers each
  * without seeing the others, so the verdict keeps the reason that
  * explains its own answer and the two cannot disagree. A room turn's

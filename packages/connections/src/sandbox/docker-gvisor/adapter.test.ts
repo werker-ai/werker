@@ -11,7 +11,11 @@ const settings: SandboxSettings = {
 	allowed_hosts: [],
 };
 
-const run = { run_id: 'run-1', tenant_id: 'tenant-1', grant: null };
+const run = {
+	run_id: 'run-1',
+	workspace_id: 'workspace-1',
+	grant: null,
+};
 
 test('a sandbox with no network gets no gateway settings', () => {
 	expect(create_args({ ...run, settings }, '')).toEqual([
@@ -25,7 +29,7 @@ test('a sandbox with no network gets no gateway settings', () => {
 		'--label',
 		'werker.run=run-1',
 		'--label',
-		'werker.tenant=tenant-1',
+		'werker.workspace=workspace-1',
 		'--workdir',
 		'/work',
 		'node:22-alpine',

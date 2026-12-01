@@ -24,14 +24,14 @@ export const runs_cancelled_channel = 'runs_cancelled';
 export const run_events_channel = 'run_events';
 
 /**
- * Channel notified with a tenant ID when one of its runs is queued,
+ * Channel notified with a workspace ID when one of its runs is queued,
  * changes status, gets its agent or workflow, or reports a step.
  */
-export const tenant_runs_channel = 'tenant_runs';
+export const workspace_runs_channel = 'workspace_runs';
 
 export type ClaimedRun = {
 	run_id: string;
-	run_tenant_id: string;
+	run_workspace_id: string;
 	run_attempts: number;
 };
 
@@ -59,7 +59,7 @@ export type RunForExecution = {
 	time_zone: string | null;
 	/** What the person picked when they described the work, if anything. */
 	picks: RunPicks | null;
-	/** The project they said to work in, while the tenant has it. */
+	/** The project they said to work in, while the workspace has it. */
 	project_id: string | null;
 	adapter: string;
 	base_url: string | null;
@@ -70,8 +70,8 @@ export type RunForExecution = {
 
 /**
  * Claims the next queued run, or one whose lease expired, across
- * tenants, skipping tenants at their running-runs cap (`tenant_limits`,
- * else the instance default).
+ * workspaces, skipping workspaces at their running-runs cap
+ * (`workspace_limits`, else the instance default).
  */
 export async function claim_next_run(
 	db: Db,
@@ -87,10 +87,10 @@ export async function claim_next_run(
 
 export function get_run_for_execution(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
 			        r.shape, r.pause, r.resumes, r.time_zone, r.picks, r.project_id,
@@ -110,12 +110,12 @@ export function get_run_for_execution(
 
 export function renew_run_lease(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	lease: string,
 	attempt: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
 			'SELECT id FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
@@ -134,7 +134,7 @@ export function renew_run_lease(
 
 export function finish_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	outcome: {
 		status: 'done' | 'failed';
@@ -143,7 +143,7 @@ export function finish_run(
 	},
 	attempt: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
 			'SELECT id FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
@@ -167,7 +167,7 @@ export function finish_run(
 			const done = outcome.status === 'done';
 
 			// Only an explicit report becomes a room message, never the transcript.
-			await settle_factory_turn(client, tenant_id, run_id, {
+			await settle_factory_turn(client, workspace_id, run_id, {
 				done,
 				report:
 					done && outcome.result?.trim() ? outcome.result : null,
@@ -181,12 +181,12 @@ export function finish_run(
 /** Stops a run until the user answers what `pause.needs` asks. */
 export function pause_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	pause: RunPause,
 	attempt: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
 			'SELECT id FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
@@ -212,10 +212,10 @@ export function pause_run(
 /** Stops a queued, running or waiting execution; keeps its history. */
 export function cancel_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const updated = await client.query(
 			`UPDATE runs SET status = 'cancelled', lease_until = NULL,
 			        finished_at = now()
@@ -224,7 +224,7 @@ export function cancel_run(
 		);
 
 		if (updated.rowCount === 1) {
-			await settle_factory_turn(client, tenant_id, run_id, {
+			await settle_factory_turn(client, workspace_id, run_id, {
 				done: false,
 				report: null,
 			});
@@ -241,10 +241,10 @@ export function cancel_run(
  */
 export function archive_runs(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_ids: readonly string[],
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
 			`UPDATE runs SET archived_at = now()
 			 WHERE id = ANY($1::uuid[]) AND archived_at IS NULL
@@ -260,10 +260,10 @@ export function archive_runs(
 /** Puts an archived run back in lists of runs. False when it is not archived. */
 export function restore_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const updated = await client.query(
 			`UPDATE runs SET archived_at = NULL
 			 WHERE id = $1 AND archived_at IS NOT NULL`,
@@ -281,13 +281,13 @@ export function restore_run(
  */
 export function answer_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	answer: string,
 	resumes: number,
 	shaping?: Shaping,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const updated = await client.query(
 			`UPDATE runs SET status = 'queued', outcome = NULL,
 			        pause = pause || jsonb_build_object('answer', $2::text)
@@ -311,24 +311,24 @@ export function answer_run(
 
 export function insert_run_event(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	kind: string,
 	text: string,
 	data: RunEventData | null = null,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		client.query(
-			`INSERT INTO run_events (run_id, tenant_id, kind, text, data)
+			`INSERT INTO run_events (run_id, workspace_id, kind, text, data)
 			 VALUES ($1, $2, $3, $4, $5)`,
-			[run_id, tenant_id, kind, text, data],
+			[run_id, workspace_id, kind, text, data],
 		),
 	);
 }
 
 export function insert_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run: {
 		connection_id: string;
 		model_id: string;
@@ -345,16 +345,16 @@ export function insert_run(
 		time_zone?: string | null;
 		/** What the person picked beside the description, once checked. */
 		picks?: RunPicks | null;
-		/** The project they said to work in; it must be the tenant's. */
+		/** The project they said to work in; it must be the workspace's. */
 		project_id?: string | null;
 	},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		if (run.agent_id) {
 			// Factory dispatch and standalone inserts serialize on this agent row.
 			const member = await client.query(
 				`SELECT a.id FROM agents a WHERE a.id = $1
-				 AND EXISTS (SELECT 1 FROM factory_members m WHERE m.agent_id = a.id AND m.tenant_id = a.tenant_id)
+				 AND EXISTS (SELECT 1 FROM factory_members m WHERE m.agent_id = a.id AND m.workspace_id = a.workspace_id)
 				 FOR UPDATE OF a`,
 				[run.agent_id],
 			);
@@ -373,8 +373,8 @@ export function insert_run(
 
 		if (step_agents.length) {
 			const members = await client.query(
-				`SELECT 1 FROM factory_members WHERE tenant_id = $1 AND agent_id::text = ANY($2::text[]) LIMIT 1`,
-				[tenant_id, step_agents],
+				`SELECT 1 FROM factory_members WHERE workspace_id = $1 AND agent_id::text = ANY($2::text[]) LIMIT 1`,
+				[workspace_id, step_agents],
 			);
 
 			if (members.rowCount)
@@ -384,13 +384,13 @@ export function insert_run(
 		}
 
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO runs (tenant_id, connection_id, model_id,
+			`INSERT INTO runs (workspace_id, connection_id, model_id,
 			                   instructions, workflow, generate, workflow_id, agent_id,
 			                   time_zone, shape, picks, project_id)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 			 RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				run.connection_id,
 				run.model_id,
 				run.instructions,

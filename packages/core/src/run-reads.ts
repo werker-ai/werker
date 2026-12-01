@@ -23,29 +23,29 @@ import {
 import type { Database } from './database.ts';
 import { is_id } from './ids.ts';
 
-export function list_runs(db: Database, tenant_id: string) {
-	return db_list_runs(db, tenant_id);
+export function list_runs(db: Database, workspace_id: string) {
+	return db_list_runs(db, workspace_id);
 }
 
-export function list_decisions(db: Database, tenant_id: string) {
-	return db_list_decisions(db, tenant_id);
+export function list_decisions(db: Database, workspace_id: string) {
+	return db_list_decisions(db, workspace_id);
 }
 
 export function get_run(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db_get_run(db, tenant_id, run_id);
+	return db_get_run(db, workspace_id, run_id);
 }
 
 export function read_run_events(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	after: number,
 ) {
-	return db_read_run_events(db, tenant_id, run_id, after);
+	return db_read_run_events(db, workspace_id, run_id, after);
 }
 
 /** A time zone Postgres and the browser both know, else UTC. */
@@ -60,26 +60,30 @@ export function known_time_zone(time_zone: string) {
 }
 
 /**
- * The tenant's runs in numbers: per day in `time_zone`, the last 7
+ * The workspace's runs in numbers: per day in `time_zone`, the last 7
  * days, and saved workflows and agents by latest run.
  */
 export function get_run_overview(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	time_zone: string,
 ) {
-	return read_run_overview(db, tenant_id, known_time_zone(time_zone));
+	return read_run_overview(
+		db,
+		workspace_id,
+		known_time_zone(time_zone),
+	);
 }
 
-/** What a tenant's runs spent over the last 30 days, with days in `time_zone`. */
+/** What a workspace's runs spent over the last 30 days, with days in `time_zone`. */
 export function get_usage_overview(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	time_zone: string,
 ) {
 	return read_usage_overview(
 		db,
-		tenant_id,
+		workspace_id,
 		known_time_zone(time_zone),
 	);
 }
@@ -87,12 +91,12 @@ export function get_usage_overview(
 /** What one run spent, per model; empty before it has spent anything. */
 export async function get_run_usage(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return [];
 
-	return db_list_run_usage(db, tenant_id, run_id);
+	return db_list_run_usage(db, workspace_id, run_id);
 }
 
 /**
@@ -111,21 +115,21 @@ export function is_finished(status: RunStatus) {
 /** Every step report of a run, oldest first, with its files. */
 export async function list_step_results(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return [];
 
-	return db_list_step_results(db, tenant_id, run_id);
+	return db_list_step_results(db, workspace_id, run_id);
 }
 
-/** One page of the tenant's runs that are not archived. */
+/** One page of the workspace's runs that are not archived. */
 export function list_runs_page(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	query: ListQuery,
 ) {
-	return db_list_runs_page(db, tenant_id, query);
+	return db_list_runs_page(db, workspace_id, query);
 }
 
 /** The largest file of a run the web app serves. */
@@ -139,18 +143,23 @@ const max_run_file_bytes = 50 * 1024 * 1024;
 export async function get_run_file(
 	db: Database,
 	dir: string,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	file_id: string,
 ) {
 	if (!is_id(run_id) || !is_id(file_id)) return undefined;
 
-	const file = await db_get_run_file(db, tenant_id, run_id, file_id);
+	const file = await db_get_run_file(
+		db,
+		workspace_id,
+		run_id,
+		file_id,
+	);
 
 	if (!file) return undefined;
 
 	const content = await read_project_file(
-		{ dir, tenant_id, project_id: file.project_id },
+		{ dir, workspace_id, project_id: file.project_id },
 		file.commit_id,
 		project_path(file.path) ?? '',
 		max_run_file_bytes,
@@ -166,29 +175,29 @@ export async function get_run_file(
  */
 export function get_run_plan(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return load_run_plan(db, tenant_id, run_id);
+	return load_run_plan(db, workspace_id, run_id);
 }
 
 /** A run's workflow steps (generated or given), or null. */
 export function get_run_workflow(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return load_run_workflow(db, tenant_id, run_id);
+	return load_run_workflow(db, workspace_id, run_id);
 }
 
 /** The jobs a run queued for its for_each step; empty for none. */
 export function get_run_batch(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	return is_id(run_id)
-		? list_batch(db, tenant_id, run_id)
+		? list_batch(db, workspace_id, run_id)
 		: Promise.resolve([]);
 }
 

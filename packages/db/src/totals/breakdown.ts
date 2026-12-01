@@ -8,7 +8,7 @@ import { measures, scoped, unit_of, work_units } from './metrics.ts';
 
 /** The saved version a scope's work is told apart by. */
 const version_column = {
-	tenant: null,
+	workspace: null,
 	workflow: 'workflow_version',
 	agent: 'agent_version',
 	factory: 'factory_version',
@@ -38,12 +38,12 @@ const iso = (value: string) =>
 /**
  * A scope's metrics since a time, split by the version, the model or
  * the task of each piece of work. Versions and models come latest
- * first; tasks, the most often asked first. Empty for a tenant's work
+ * first; tasks, the most often asked first. Empty for a workspace's work
  * by version: it has no one definition to have versions of.
  */
 export function read_work_breakdown(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	scope: WorkScope,
 	by: WorkDimension,
 	since: Date,
@@ -57,7 +57,7 @@ export function read_work_breakdown(
 			? 'started DESC, max(u.started_at) DESC'
 			: 'max(u.started_at) DESC';
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<WorkGroup>(
 			`SELECT u.dim AS key, min(u.title) AS title,
 			        ${iso('min(u.started_at)')} AS first_started_at,

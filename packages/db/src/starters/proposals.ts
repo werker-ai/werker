@@ -43,10 +43,10 @@ export type StarterChangeSource = {
 /** The change a run proposes; undefined when the run is not one. */
 export function load_starter_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<StarterChangeSource | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<
 			Omit<StarterChangeSource, 'factory'> & {
 				factory_id: string | null;
@@ -98,12 +98,12 @@ export function load_starter_change(
  */
 export function save_starter_proposal(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	run_attempts: number,
 	proposal: StarterProposal,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
 			'SELECT id FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
@@ -146,15 +146,15 @@ export function save_starter_proposal(
  * is recorded as its next version with the request as the reason and
  * the run that proposed it. Refused when there is no proposal waiting,
  * or the starter changed after it was asked. Undefined when the change
- * is not the tenant's.
+ * is not the workspace's.
  */
 export function apply_starter_proposal(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			starter_id: string;
 			starter_name: string;
@@ -192,7 +192,7 @@ export function apply_starter_proposal(
 
 		const { content } = row.proposal;
 
-		await record_baseline(client, tenant_id, entity);
+		await record_baseline(client, workspace_id, entity);
 		await client.query(
 			`UPDATE factory_starters SET members = $2::jsonb, conversation_prompt = $3,
 			        turn_limit = $4, listen = $5, updated_at = clock_timestamp()
@@ -205,7 +205,7 @@ export function apply_starter_proposal(
 				content.listen,
 			],
 		);
-		await record_version(client, tenant_id, entity, {
+		await record_version(client, workspace_id, entity, {
 			source: by?.source ?? 'system',
 			actor_user_id: by?.actor_user_id ?? null,
 			actor_label: by?.actor_label ?? null,

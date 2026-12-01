@@ -5,7 +5,7 @@ import {
 	get_sandbox_images,
 	queue_run,
 	record_script_run,
-	resolve_tenant,
+	resolve_workspace,
 } from '@werkerai/core';
 import type { SandboxImage } from '@werkerai/domain';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -42,7 +42,7 @@ import {
 // Sandboxes).
 const { values } = parseArgs({
 	options: {
-		tenant: { type: 'string', default: 'tenant-a' },
+		workspace: { type: 'string', default: 'workspace-a' },
 		model: { type: 'string', default: 'gpt-5.6-luna' },
 		// Only cases whose name contains this.
 		only: { type: 'string' },
@@ -83,17 +83,17 @@ type Outcome = {
 
 /** Queues a run and records that this script started it. */
 async function start(
-	{ db, tenant_id }: Place,
+	{ db, workspace_id }: Place,
 	input: { describe: string } | Saved,
 ) {
-	const run_id = await queue_run(db, tenant_id, {
+	const run_id = await queue_run(db, workspace_id, {
 		model_id: values.model,
 		...input,
 	});
 
 	await record_script_run(
 		db,
-		tenant_id,
+		workspace_id,
 		script,
 		'run.queued',
 		run_id,
@@ -178,13 +178,13 @@ async function first_runs(
  * creates, and for an agent this run created.
  */
 async function reused_agent(
-	{ db, tenant_id }: Place,
+	{ db, workspace_id }: Place,
 	saved: Saved,
 	run_id: string,
 ) {
 	if (!('agent_id' in saved)) return undefined;
 
-	const agent = await get_agent(db, tenant_id, saved.agent_id);
+	const agent = await get_agent(db, workspace_id, saved.agent_id);
 
 	return agent?.runs.some((run) => run.id !== run_id)
 		? agent.name
@@ -308,7 +308,7 @@ function line(outcome: Outcome | FactoryImageOutcome) {
 /** What the check found, as it is saved. */
 type Report = {
 	model: string;
-	tenant: string;
+	workspace: string;
 	images: readonly SandboxImage[];
 	outcomes: readonly Outcome[];
 	factory: FactoryImageOutcome | null;
@@ -333,11 +333,12 @@ function save_report(report: Report) {
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 try {
-	const tenant_id = await resolve_tenant(db, values.tenant);
+	const workspace_id = await resolve_workspace(db, values.workspace);
 
-	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${values.workspace}`);
 
-	const place: Place = { db, tenant_id };
+	const place: Place = { db, workspace_id };
 	const settings = await get_instance_settings(db);
 
 	if (!settings.sandbox_host)
@@ -390,7 +391,7 @@ try {
 	console.log(
 		`saved ${save_report({
 			model: values.model,
-			tenant: values.tenant,
+			workspace: values.workspace,
 			images,
 			outcomes,
 			factory,

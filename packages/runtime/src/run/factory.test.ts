@@ -31,7 +31,7 @@ vi.mock('../factory-model.ts', () => ({
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
 const scope = {
 	db: {},
-	tenant_id: 'tenant',
+	workspace_id: 'workspace',
 	run_id: '00000000-0000-4000-8000-000000000001',
 } as RunScope;
 
@@ -128,7 +128,7 @@ test('a picked starter gives the team, its room settings and itself', async () =
 
 	expect(db_api.get_factory_starter).toHaveBeenCalledWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		'starter',
 	);
 	expect(team).toEqual({
@@ -146,9 +146,9 @@ test('a picked starter gives the team, its room settings and itself', async () =
 				role: 'member',
 				team: 0,
 				responsibilities: 'Drafts.',
-				// A model the tenant no longer offers becomes the run's.
+				// A model the workspace no longer offers becomes the run's.
 				model_id: 'openai/luna',
-				// A tool the tenant does not have is dropped.
+				// A tool the workspace does not have is dropped.
 				allowed_tools: ['shell'],
 			},
 		],
@@ -293,7 +293,7 @@ test('a factory from a picked starter is saved with its team and queues no fit',
 
 	expect(db_api.insert_factory).toHaveBeenCalledExactlyOnceWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			name: 'Weekly briefings',
 			description: 'Write the briefing.',
@@ -319,7 +319,7 @@ test('a factory without a starter queues the change that fits its team to the br
 
 	expect(db_api.queue_change).toHaveBeenCalledExactlyOnceWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		{ kind: 'factory', id: expect.any(String) },
 		expect.objectContaining({
 			request: `${factory_fit_request}\n\nWhat the person asked for, in their own words: A team for weekly briefings: a writing team and a review team.`,
@@ -332,7 +332,7 @@ test('a factory without a starter queues the change that fits its team to the br
 	);
 	expect(db_api.insert_factory).toHaveBeenCalledWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		expect.not.objectContaining({ starter_id: expect.anything() }),
 	);
 });

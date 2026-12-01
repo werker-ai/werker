@@ -22,7 +22,7 @@ import {
 	type FactoryStarterContent,
 	type StarterChange,
 	type StarterChangeState,
-	type TenantModels,
+	type WorkspaceModels,
 } from '@werkerai/domain';
 import {
 	diff_starter_content,
@@ -47,14 +47,14 @@ import { wakes } from '../wakes.ts';
 /** The longest request to change a team, in characters. */
 export const starter_request_limit = 4000;
 
-type Models = () => Promise<TenantModels>;
+type Models = () => Promise<WorkspaceModels>;
 
 /**
  * The model and connection a change by asking runs on: the first of
  * the candidates a run can use now. Throws when none can.
  */
 export function change_model(
-	models: TenantModels['models'],
+	models: WorkspaceModels['models'],
 	candidates: readonly (string | null | undefined)[],
 ) {
 	const tried = new Set(
@@ -87,7 +87,7 @@ export function change_model(
  */
 async function current(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ChangeTarget,
 ): Promise<
 	{ content: FactoryStarterContent; factory?: Factory } | undefined
@@ -97,14 +97,14 @@ async function current(
 	if (target.kind === 'starter') {
 		const starter = await get_factory_starter(
 			db,
-			tenant_id,
+			workspace_id,
 			target.id,
 		);
 
 		return starter && { content: starter };
 	}
 
-	const factory = await get_factory(db, tenant_id, target.id);
+	const factory = await get_factory(db, workspace_id, target.id);
 
 	return factory && { content: factory_content(factory), factory };
 }
@@ -128,9 +128,9 @@ function state_of(
 
 /**
  * Queues the run that proposes a change to a team from what the person
- * asked for, on the tenant's planning model, else the lead's, else the
+ * asked for, on the workspace's planning model, else the lead's, else the
  * first offered. The models and tools the proposal may use are what the
- * tenant offers now, kept with the change. A proposal still waiting is
+ * workspace offers now, kept with the change. A proposal still waiting is
  * discarded by the new request. Refused while another change to it is
  * being worked on, and for an empty or too long request. When no model
  * can run it, the change is recorded as failed with why and `run_id` is
@@ -141,7 +141,7 @@ function state_of(
  */
 export async function ask_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ChangeTarget,
 	request: string,
 	get_models: Models,
@@ -159,14 +159,14 @@ export async function ask_change(
 			`The request is longer than ${starter_request_limit} characters.`,
 		);
 
-	const now = await current(db, tenant_id, target);
+	const now = await current(db, workspace_id, target);
 
 	if (!now) return undefined;
 
 	const [{ models }, offer, planning] = await Promise.all([
 		get_models(),
-		starter_offer(db, tenant_id, get_models),
-		get_planning_model(db, tenant_id),
+		starter_offer(db, workspace_id, get_models),
+		get_planning_model(db, workspace_id),
 	]);
 
 	const { members } = now.content;
@@ -189,7 +189,7 @@ export async function ask_change(
 
 	return queue_change(
 		db,
-		tenant_id,
+		workspace_id,
 		target,
 		{
 			request: asked,
@@ -211,13 +211,13 @@ export async function ask_change(
  */
 export function fit_factory_team(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	get_models: Models,
 ) {
 	return ask_change(
 		db,
-		tenant_id,
+		workspace_id,
 		{ kind: 'factory', id: factory_id },
 		factory_fit_request,
 		get_models,
@@ -232,14 +232,14 @@ export function fit_factory_team(
  */
 export async function read_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ChangeTarget,
 ): Promise<StarterChangeState> {
 	if (!is_id(target.id)) return { change: null, events: [] };
 
 	const [row, now] = await Promise.all([
-		get_latest_change(db, tenant_id, target),
-		current(db, tenant_id, target),
+		get_latest_change(db, workspace_id, target),
+		current(db, workspace_id, target),
 	]);
 
 	if (!row || !now) return { change: null, events: [] };
@@ -248,7 +248,7 @@ export async function read_change(
 	const events =
 		row.run_id && row.status === 'working'
 			? (
-					await read_run_events(db, tenant_id, row.run_id, 0)
+					await read_run_events(db, workspace_id, row.run_id, 0)
 				).events.filter((event) => event.data !== null)
 			: [];
 
@@ -263,7 +263,7 @@ export async function read_change(
  */
 export async function* follow_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ChangeTarget,
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
@@ -272,7 +272,7 @@ export async function* follow_change(
 	let run_id: string | null = null;
 
 	const ours = (payload: string | undefined) =>
-		payload === undefined || payload === tenant_id;
+		payload === undefined || payload === workspace_id;
 
 	const changes = wakes(async (wake) => {
 		const offs = await Promise.all([
@@ -293,7 +293,7 @@ export async function* follow_change(
 	}, options);
 
 	for await (const _ of changes) {
-		const state = await read_change(db, tenant_id, target);
+		const state = await read_change(db, workspace_id, target);
 
 		run_id = state.change?.run_id ?? null;
 
@@ -310,19 +310,19 @@ export async function* follow_change(
  * version, with the request as its reason and the run that proposed
  * it. Refused when nothing is waiting, the team changed since it was
  * asked, the proposal is not a team, or, for a factory, its team is
- * working. Undefined when the change is not the tenant's.
+ * working. Undefined when the change is not the workspace's.
  */
 export async function apply_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 	by?: ChangeAuthor,
 ) {
 	const row = is_id(change_id)
-		? await get_change(db, tenant_id, change_id)
+		? await get_change(db, workspace_id, change_id)
 		: undefined;
 
-	const now = row && (await current(db, tenant_id, row.target));
+	const now = row && (await current(db, workspace_id, row.target));
 
 	if (!row || !now) return undefined;
 
@@ -343,11 +343,11 @@ export async function apply_change(
 	if (problem) throw new TypeError(problem);
 
 	if (row.target.kind === 'starter')
-		await apply_starter_proposal(db, tenant_id, change_id, by);
+		await apply_starter_proposal(db, workspace_id, change_id, by);
 	else if (now.factory)
 		await apply_factory_change(
 			db,
-			tenant_id,
+			workspace_id,
 			change_id,
 			plan_factory_change(now.factory, content),
 			by,
@@ -358,16 +358,16 @@ export async function apply_change(
 
 /**
  * Discards a waiting proposal; nothing is written and no version is
- * recorded. Undefined when the change is not the tenant's or nothing
+ * recorded. Undefined when the change is not the workspace's or nothing
  * is waiting.
  */
 export async function discard_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 ) {
 	const row = is_id(change_id)
-		? await db_discard_change(db, tenant_id, change_id)
+		? await db_discard_change(db, workspace_id, change_id)
 		: undefined;
 
 	return row && { target: row.target, name: row.name };
@@ -380,11 +380,11 @@ export async function discard_change(
  */
 export async function refuse_during_team_fit(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
 	const change = is_id(factory_id)
-		? await get_latest_change(db, tenant_id, {
+		? await get_latest_change(db, workspace_id, {
 				kind: 'factory',
 				id: factory_id,
 			})

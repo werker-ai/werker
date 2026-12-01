@@ -111,11 +111,11 @@ export function starter_problems(
 	];
 }
 
-/** What a tenant offers a new factory when it is created. */
+/** What a workspace offers a new factory when it is created. */
 export type StarterOffer = {
-	/** IDs of the models a run in the tenant can use, in offered order. */
+	/** IDs of the models a run in the workspace can use, in offered order. */
 	readonly models: readonly string[];
-	/** Names of the member tools the tenant's setup has. */
+	/** Names of the member tools the workspace's setup has. */
 	readonly tools: readonly string[];
 	/** A model picked for the whole team, instead of each member's own. */
 	readonly model_id?: string;
@@ -124,11 +124,11 @@ export type StarterOffer = {
 /**
  * A starter's members as a new factory is given them. A starter can
  * outlive a model or a tool, so each member is checked against what
- * the tenant offers now:
+ * the workspace offers now:
  *
- * - a model the tenant no longer offers becomes the first it does
+ * - a model the workspace no longer offers becomes the first it does
  *   (empty when it offers none);
- * - a tool the tenant does not have is dropped, never granted.
+ * - a tool the workspace does not have is dropped, never granted.
  */
 export function resolve_starter_members(
 	members: readonly FactoryStarterMember[],

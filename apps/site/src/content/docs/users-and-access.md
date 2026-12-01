@@ -1,11 +1,12 @@
 ---
 title: Users and access
 description:
-  Tenants, members and roles in Werker, how to add people and change
-  what a role may do, and what is missing.
+  Workspaces, members and roles in Werker, how to add people and
+  change what a role may do, and what is missing.
 updated: 2026-12-01
 aliases:
   [
+    tenant,
     members,
     add a person,
     invite,
@@ -18,29 +19,39 @@ aliases:
 
 # Users and access
 
-A **tenant** is a private workspace. It owns its connections, agents,
-workflows, factories, runs and audit log, and no tenant can see
-another. Setup makes the first one. A person can belong to several and
-switches between them at the top of the sidebar.
+A **workspace** is private to one person or one team. It owns its
+connections, agents, workflows, factories, runs and audit log, and no
+workspace can see another. Setup makes the first one. A login belongs
+to one; someone with a personal workspace and a company one has a
+login, with its own email, for each.
 
 An **instance administrator** looks after the whole install, such as
 [sandboxes](sandboxes.md). The first account is one. It does not give
-access to other tenants.
+access to other workspaces.
+
+## Naming a workspace
+
+The name at the top of the sidebar, under "werker", is changed in
+**Admin**: click the name beside **Workspace name**, type, and press
+Enter. An owner or admin can, unless the role's permissions were
+changed.
 
 ## Adding people
 
 In **Admin → Members**, add someone by email and type a password for
-them. Werker sends no invites, so give it to them yourself.
+them. Werker sends no invites, so give it to them yourself. They see
+the workspace's work. An email that is already in another workspace is
+refused.
 
 You can only give a role at or below your own, and you cannot change
-or remove yourself, so a tenant always keeps an owner.
+or remove yourself, so a workspace always keeps an owner.
 
 ## Roles
 
 | Role   | Starts with                                                                         |
 | ------ | ----------------------------------------------------------------------------------- |
 | owner  | Everything. Its permissions cannot be changed.                                      |
-| admin  | Everything but changing billing or deleting the tenant.                             |
+| admin  | Everything but changing billing or deleting the workspace.                          |
 | member | Makes, changes and runs agents and workflows, and sees connections. No admin pages. |
 | viewer | Sees agents, workflows and runs.                                                    |
 
@@ -51,10 +62,10 @@ you do not hold.
 A page or action you may not use answers "not found", so it does not
 give away that something exists.
 
-## A new tenant
+## A new workspace
 
 There is no screen for making one. `pnpm add-user`, run from Werker's
-source with access to its database, makes a tenant with its first
+source with access to its database, makes a workspace with its first
 user. Running it inside the Docker install is not documented yet.
 
 ## What is recorded
@@ -67,8 +78,8 @@ roles and connections are in **Admin → Audit**
 
 - Invitations and password recovery
   ([#32](https://github.com/werker-ai/werker/issues/32)).
-- Provider keys shared from the instance to its tenants
+- Provider keys shared from the instance to its workspaces
   ([#10](https://github.com/werker-ai/werker/issues/10)).
 
-How tenants are kept apart is in [security](../pages/security.md) and
-the [engineering docs](engineering/tenancy-and-access.md).
+How workspaces are kept apart is in [security](../pages/security.md)
+and the [engineering docs](engineering/workspaces-and-access.md).

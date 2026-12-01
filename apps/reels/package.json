@@ -11,9 +11,9 @@
 		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
 	},
 	"dependencies": {
+		"@werkerai/app": "workspace:*",
 		"@werkerai/domain": "workspace:*",
-		"@werkerai/ui": "workspace:*",
-		"@werkerai/web": "workspace:*"
+		"@werkerai/ui": "workspace:*"
 	},
 	"devDependencies": {
 		"@fontsource-variable/space-grotesk": "catalog:",

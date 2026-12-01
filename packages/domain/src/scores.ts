@@ -1,5 +1,5 @@
 /**
- * Scores: a judge answers a tenant's question about a sample of its
+ * Scores: a judge answers a workspace's question about a sample of its
  * finished runs, pass or fail with a short reason. A run can succeed
  * while its setup is broken; a score is a signal about how it went
  * beyond its final status. See apps/site/src/content/docs/engineering/scores.md.
@@ -46,9 +46,10 @@ export type ScoreDefinition = ScoreDefinitionInput & {
 };
 
 /**
- * The definitions every tenant starts with, from Werker's documented
+ * The definitions every workspace starts with, from Werker's documented
  * hazards (apps/site/src/content/docs/engineering/agents-workflows-factories.md, "Things to handle";
- * apps/site/src/content/docs/engineering/generation-check.md). A tenant can edit or switch each off.
+ * apps/site/src/content/docs/engineering/generation-check.md). A
+ * workspace can edit or switch each off.
  */
 export const builtin_scores = [
 	{
@@ -67,7 +68,7 @@ export const builtin_scores = [
 	},
 ] as const;
 
-/** Sampling rate of a built-in definition until the tenant changes it. */
+/** Sampling rate of a built-in definition until the workspace changes it. */
 export const builtin_score_sample_percent = 25;
 
 /**

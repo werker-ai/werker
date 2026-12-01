@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	add_run_usage: vi.fn(async () => {}),
-	tenant_classifier: vi.fn(),
+	workspace_classifier: vi.fn(),
 }));
 
 vi.mock('@werkerai/db', () => ({
@@ -12,7 +12,7 @@ vi.mock('@werkerai/db', () => ({
 
 vi.mock('../classifier.ts', async (actual) => ({
 	...(await actual<typeof import('../classifier.ts')>()),
-	tenant_classifier: mocks.tenant_classifier,
+	workspace_classifier: mocks.workspace_classifier,
 }));
 
 const { agent_fitter } = await import('./agent-fit.ts');
@@ -21,7 +21,7 @@ const scope = {
 	// SAFETY: the database functions are mocked; the fitter only passes it on.
 	db: {} as Db,
 	master_key: Buffer.alloc(32),
-	tenant_id: 't',
+	workspace_id: 't',
 	run_id: 'r',
 };
 
@@ -42,7 +42,7 @@ const by_name = new Map<string, number | 'fail'>([
 beforeEach(() => vi.clearAllMocks());
 
 test('leaves out only the clear noes, and meters the calls', async () => {
-	mocks.tenant_classifier.mockResolvedValue({
+	mocks.workspace_classifier.mockResolvedValue({
 		call: vi.fn(
 			async (request: { state: { agent: { name: string } } }) => {
 				const p = by_name.get(request.state.agent.name);
@@ -71,8 +71,8 @@ test('leaves out only the clear noes, and meters the calls', async () => {
 });
 
 test('shows every agent without a classifier', async () => {
-	mocks.tenant_classifier.mockResolvedValue({
-		unavailable: 'classify@1 is not bound for this tenant',
+	mocks.workspace_classifier.mockResolvedValue({
+		unavailable: 'classify@1 is not bound for this workspace',
 	});
 
 	expect(await agent_fitter(scope)('Anything.', agents)).toBe(agents);

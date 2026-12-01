@@ -35,12 +35,12 @@ function as_project({
 	};
 }
 
-/** A tenant's projects, the most recently saved first. */
+/** A workspace's projects, the most recently saved first. */
 export function list_projects(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<Project[]> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ProjectRow>(
 			`${select} ORDER BY p.updated_at DESC, p.id`,
 		);
@@ -51,10 +51,10 @@ export function list_projects(
 
 export function get_project(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 ): Promise<Project | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ProjectRow>(
 			`${select} WHERE p.id = $1`,
 			[project_id],
@@ -67,10 +67,10 @@ export function get_project(
 /** A project's saved versions, the newest first. */
 export function list_project_saves(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 ): Promise<ProjectSave[]> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ProjectSave>(
 			`SELECT id, run_id, commit_id, summary, file_count,
 			        size::float8 AS size, created_at::text
@@ -150,10 +150,10 @@ export type RunProject = { id: string; head: string | null };
  */
 export function find_run_project(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<RunProject | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const owner = await run_owner(client, run_id);
 
 		if (!owner) return undefined;
@@ -174,10 +174,10 @@ export function find_run_project(
  */
 export function ensure_run_project(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<RunProject | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const owner = await run_owner(client, run_id);
 
 		if (!owner) return undefined;
@@ -194,12 +194,12 @@ export function ensure_run_project(
 
 		// Two runs of one workflow may both be first: one row wins.
 		const { rows } = await client.query<RunProject>(
-			`INSERT INTO projects (tenant_id, name, ${owner.column})
+			`INSERT INTO projects (workspace_id, name, ${owner.column})
 			 VALUES ($1, $2, $3)
 			 ON CONFLICT (${owner.column}) WHERE ${owner.column} IS NOT NULL
 			 DO UPDATE SET name = projects.name
 			 RETURNING id, head`,
-			[tenant_id, owner.name, owner.id],
+			[workspace_id, owner.name, owner.id],
 		);
 
 		return rows[0];
@@ -214,7 +214,7 @@ export function ensure_run_project(
  */
 export function record_project_save(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	save: {
 		project_id: string;
 		run_id: string;
@@ -225,7 +225,7 @@ export function record_project_save(
 		size: number;
 	},
 ): Promise<boolean> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const moved = await client.query(
 			`UPDATE projects
 			 SET head = $2, file_count = $3, size = $4, updated_at = now()
@@ -242,10 +242,10 @@ export function record_project_save(
 		if (!moved.rowCount) return false;
 
 		await client.query(
-			`INSERT INTO project_saves (tenant_id, project_id, run_id, commit_id, summary, file_count, size)
+			`INSERT INTO project_saves (workspace_id, project_id, run_id, commit_id, summary, file_count, size)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 			[
-				tenant_id,
+				workspace_id,
 				save.project_id,
 				save.run_id,
 				save.commit_id,

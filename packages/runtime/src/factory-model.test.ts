@@ -34,22 +34,22 @@ beforeEach(() => {
 	vi.mocked(db_api.list_allowed_models).mockResolvedValue([]);
 });
 
-test('resolves a tenant-allowed model on a connection that offers it', async () => {
+test('resolves a workspace-allowed model on a connection that offers it', async () => {
 	await expect(
-		factory_model_connection(db, 'tenant', 'model'),
+		factory_model_connection(db, 'workspace', 'model'),
 	).resolves.toBe('connection');
 });
 
-test('rejects a model excluded by the tenant', async () => {
+test('rejects a model excluded by the workspace', async () => {
 	vi.mocked(db_api.list_allowed_models).mockResolvedValue(['other']);
 	await expect(
-		factory_model_connection(db, 'tenant', 'model'),
+		factory_model_connection(db, 'workspace', 'model'),
 	).rejects.toThrow('not allowed');
 });
 
 test('does not switch to another connection when the queued binding is revoked', async () => {
 	await expect(
-		factory_model_connection(db, 'tenant', 'model', 'revoked'),
+		factory_model_connection(db, 'workspace', 'model', 'revoked'),
 	).rejects.toThrow('No available connection');
 });
 
@@ -65,7 +65,7 @@ test('rejects a model reported unavailable by the connection', async () => {
 		},
 	]);
 	await expect(
-		factory_model_connection(db, 'tenant', 'model'),
+		factory_model_connection(db, 'workspace', 'model'),
 	).rejects.toThrow('No available connection');
 });
 
@@ -88,8 +88,8 @@ test('the usable models are offered, not known unavailable, and allowed', async 
 			model_ids: [],
 		},
 	]);
-	expect(await usable_model_ids(db, 'tenant')).toEqual(['model']);
+	expect(await usable_model_ids(db, 'workspace')).toEqual(['model']);
 
 	vi.mocked(db_api.list_allowed_models).mockResolvedValue(['other']);
-	expect(await usable_model_ids(db, 'tenant')).toEqual([]);
+	expect(await usable_model_ids(db, 'workspace')).toEqual([]);
 });

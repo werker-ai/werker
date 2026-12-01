@@ -23,13 +23,14 @@ test('answer is accepted only once', async () => {
 
 	const db: Db = {
 		query: unused,
-		with_tenant: async (_tenant, fn) => fn({ query: client_query }),
+		with_workspace: async (_workspace, fn) =>
+			fn({ query: client_query }),
 		with_user: unused,
 		listen: unused,
 		close: unused,
 	};
 
-	expect(await answer_run(db, 'tenant', 'run', 'answer', 2)).toBe(
+	expect(await answer_run(db, 'workspace', 'run', 'answer', 2)).toBe(
 		true,
 	);
 	expect(query.mock.calls[0]?.[0]).toContain(
@@ -42,7 +43,7 @@ test('answer is accepted only once', async () => {
 	);
 	query.mockClear();
 	query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
-	expect(await answer_run(db, 'tenant', 'run', 'stale', 2)).toBe(
+	expect(await answer_run(db, 'workspace', 'run', 'stale', 2)).toBe(
 		false,
 	);
 	expect(query).toHaveBeenCalledTimes(1);
@@ -62,7 +63,8 @@ test('only a successful pause commits what the current attempt asked', async () 
 
 	const db: Db = {
 		query: unused,
-		with_tenant: async (_tenant, fn) => fn({ query: client_query }),
+		with_workspace: async (_workspace, fn) =>
+			fn({ query: client_query }),
 		with_user: unused,
 		listen: unused,
 		close: unused,
@@ -70,7 +72,7 @@ test('only a successful pause commits what the current attempt asked', async () 
 
 	await pause_run(
 		db,
-		'tenant',
+		'workspace',
 		'run',
 		{ index: 0, needs: 'Question?', outputs: [] },
 		3,
@@ -85,7 +87,7 @@ test('only a successful pause commits what the current attempt asked', async () 
 		.mockResolvedValueOnce({ rowCount: 0 });
 	await pause_run(
 		db,
-		'tenant',
+		'workspace',
 		'run',
 		{ index: 0, needs: 'Question?', outputs: [] },
 		3,
@@ -107,30 +109,31 @@ test('worker mutations require a live lease but cancellation does not', async ()
 
 	const db: Db = {
 		query: unused,
-		with_tenant: async (_tenant, fn) => fn({ query: client_query }),
+		with_workspace: async (_workspace, fn) =>
+			fn({ query: client_query }),
 		with_user: unused,
 		listen: unused,
 		close: unused,
 	};
 
 	await expect(
-		renew_run_lease(db, 'tenant', 'run', '1 minute', 1),
+		renew_run_lease(db, 'workspace', 'run', '1 minute', 1),
 	).resolves.toBe(false);
 	await finish_run(
 		db,
-		'tenant',
+		'workspace',
 		'run',
 		{ status: 'done', result: 'stale', error: null },
 		1,
 	);
 	await pause_run(
 		db,
-		'tenant',
+		'workspace',
 		'run',
 		{ index: 0, needs: 'Question?', outputs: [] },
 		1,
 	);
-	await cancel_run(db, 'tenant', 'run');
+	await cancel_run(db, 'workspace', 'run');
 
 	for (const call of [
 		query.mock.calls[1]!,

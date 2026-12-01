@@ -24,14 +24,14 @@ import {
 export function create_args(
 	run: {
 		run_id: string;
-		tenant_id: string;
+		workspace_id: string;
 		settings: SandboxSettings;
 		grant: SandboxGrant | null;
 	},
 	/** The gateway's address, or '' with network `none`. */
 	gateway_ip: string,
 ) {
-	const { run_id, tenant_id, settings, grant } = run;
+	const { run_id, workspace_id, settings, grant } = run;
 	const gateway = settings.network === 'gateway';
 
 	return [
@@ -45,7 +45,7 @@ export function create_args(
 		'--label',
 		`${run_label}=${run_id}`,
 		'--label',
-		`werker.tenant=${tenant_id}`,
+		`werker.workspace=${workspace_id}`,
 		'--workdir',
 		'/work',
 		// gVisor cannot use Docker's DNS, so the gateway's
@@ -119,7 +119,7 @@ export const docker_gvisor: SandboxAdapter = {
 	// where it would share Werker's cookies. Neither is done.
 	previews: false,
 
-	open({ host, run_id, tenant_id, settings, grant, on_change }) {
+	open({ host, run_id, workspace_id, settings, grant, on_change }) {
 		const base_url = host.base_url;
 		const name = sandbox_name(run_id);
 		const gateway = settings.network === 'gateway';
@@ -150,7 +150,7 @@ export const docker_gvisor: SandboxAdapter = {
 			await must(
 				base_url,
 				create_args(
-					{ run_id, tenant_id, settings, grant },
+					{ run_id, workspace_id, settings, grant },
 					gateway_ip,
 				),
 				'sandbox create',
@@ -227,7 +227,7 @@ export const docker_gvisor: SandboxAdapter = {
 				'--filter',
 				`label=${run_label}`,
 				'--format',
-				`{{.Label "${run_label}"}} {{.Label "werker.tenant"}}`,
+				`{{.Label "${run_label}"}} {{.Label "werker.workspace"}}`,
 			],
 			'sandbox list',
 		);
@@ -235,9 +235,9 @@ export const docker_gvisor: SandboxAdapter = {
 		const sandboxes = containers.stdout
 			.split('\n')
 			.map((line) => line.trim().split(' '))
-			.flatMap(([run_id, tenant_id]) =>
-				run_id && tenant_id
-					? [{ run_id, tenant_id, name: sandbox_name(run_id) }]
+			.flatMap(([run_id, workspace_id]) =>
+				run_id && workspace_id
+					? [{ run_id, workspace_id, name: sandbox_name(run_id) }]
 					: [],
 			);
 

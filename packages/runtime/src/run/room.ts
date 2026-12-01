@@ -46,7 +46,7 @@ export async function ask_targets(
 			model_id: member.model_id,
 			connection_id: await factory_model_connection(
 				scope.db,
-				scope.tenant_id,
+				scope.workspace_id,
 				member.model_id,
 			),
 		});
@@ -94,7 +94,7 @@ async function ask_listeners(
 
 		const connection_id = await factory_model_connection(
 			scope.db,
-			scope.tenant_id,
+			scope.workspace_id,
 			member.model_id,
 		).catch(() => undefined);
 
@@ -141,7 +141,7 @@ export function run_room(scope: RunScope, room: TurnRoom): Room {
 
 			await request_factory_ask(
 				scope.db,
-				scope.tenant_id,
+				scope.workspace_id,
 				scope.run_id,
 				scope.run_attempts,
 				ask,

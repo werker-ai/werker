@@ -44,10 +44,9 @@ what is not ready.
 ## Hosted, your keys (planned)
 
 The operator would run the server, the install, the domain, upgrades
-and backups. You would get a tenant, which is a private workspace, and
-add your own provider keys and your own users. The plan is a flat fee
-with no credits, because your provider bills you directly for the AI
-you use.
+and backups. You would get a private workspace, and add your own
+provider keys and your own users. The plan is a flat fee with no
+credits, because your provider bills you directly for the AI you use.
 
 Your own branding and your own domain on a hosted instance have been
 considered. That is not decided.
@@ -72,10 +71,10 @@ cost of the models, the sandboxes and the services a run calls.
 
 - Any hosted offering. Nothing hosted is open to customers.
 - Prices. None have been set.
-- Sign-up. Today a tenant is created by the operator from the command
-  line.
+- Sign-up. Today a workspace is created by the operator from the
+  command line.
 - Credits, payment and billing.
-- AI provider keys shared by every tenant on an instance, which the
+- AI provider keys shared by every workspace on an instance, which the
   everything-included offering needs.
 
 [Status](/status) has the full list of what is built.

@@ -3,18 +3,10 @@ import type { Handlers } from '../kit/handlers.ts';
 /** What every scene's workspace starts with. A scene may replace any. */
 export const base_data = {
 	email: 'sam@example.com',
-	memberships: [
-		{
-			tenant_id: 't-1',
-			tenant_name: 'Northwind Studio',
-			tenant_slug: 'northwind',
-			role: 'owner',
-		},
-	],
 	membership: {
-		tenant_id: 't-1',
-		tenant_name: 'Northwind Studio',
-		tenant_slug: 'northwind',
+		workspace_id: 't-1',
+		workspace_name: 'Northwind Studio',
+		workspace_slug: 'northwind',
 		role: 'owner',
 	},
 	can_admin: true,
@@ -32,7 +24,10 @@ export const base_data = {
 };
 
 export const base_handlers = {
-	watch_runs: () => ({ tenant_name: 'Northwind Studio', runs: [] }),
+	watch_runs: () => ({
+		workspace_name: 'Northwind Studio',
+		runs: [],
+	}),
 	watch_decisions: () => [],
 	get_run_models: () => [
 		{

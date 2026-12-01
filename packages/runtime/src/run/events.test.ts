@@ -118,7 +118,7 @@ test('events are written one at a time, in the order recorded', async () => {
 	const first = Promise.withResolvers<undefined>();
 
 	vi.mocked(insert_run_event).mockImplementation(
-		async (_db, _tenant, _run, _kind, text) => {
+		async (_db, _workspace, _run, _kind, text) => {
 			order.push(`start ${text}`);
 
 			// The first write is slow; the second must still wait for it.
@@ -129,7 +129,7 @@ test('events are written one at a time, in the order recorded', async () => {
 		},
 	);
 
-	const events = recorder(db, 'tenant', 'run-0001-abcd');
+	const events = recorder(db, 'workspace', 'run-0001-abcd');
 
 	events.record('status', 'one');
 	events.record('pi.message', 'two', null);
@@ -146,7 +146,7 @@ test('events are written one at a time, in the order recorded', async () => {
 	expect(insert_run_event).toHaveBeenNthCalledWith(
 		2,
 		db,
-		'tenant',
+		'workspace',
 		'run-0001-abcd',
 		'pi.message',
 		'two',
@@ -159,7 +159,7 @@ test('a failed write is logged and does not stop later events', async () => {
 		.mockRejectedValueOnce(new Error('Database unavailable'))
 		.mockResolvedValue(inserted);
 
-	const events = recorder(db, 'tenant', 'run-0001-abcd');
+	const events = recorder(db, 'workspace', 'run-0001-abcd');
 
 	events.record('status', 'one');
 	events.record('status', 'two');
@@ -173,7 +173,7 @@ test('a failed write is logged and does not stop later events', async () => {
 });
 
 test('a status is logged as it is, anything else with its kind and at most 300 characters', () => {
-	const events = recorder(db, 'tenant', 'run-0001-abcd');
+	const events = recorder(db, 'workspace', 'run-0001-abcd');
 
 	events.record('status', 'claimed (attempt 1)');
 	events.record('pi.message', 'x'.repeat(400));
@@ -184,7 +184,7 @@ test('a status is logged as it is, anything else with its kind and at most 300 c
 });
 
 test('a creation line is stored as it is written and logged once, when done', async () => {
-	const events = recorder(db, 'tenant', 'run-0001-abcd');
+	const events = recorder(db, 'workspace', 'run-0001-abcd');
 
 	const line = {
 		type: 'creation' as const,

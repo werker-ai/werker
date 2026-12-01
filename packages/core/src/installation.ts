@@ -1,4 +1,4 @@
-import { add_user_to_tenant, type Auth } from '@werkerai/auth';
+import { add_user_to_workspace, type Auth } from '@werkerai/auth';
 import {
 	installation_has_users,
 	with_installation_lock,
@@ -38,10 +38,10 @@ export function installation_setup(
 					);
 				}
 
-				return add_user_to_tenant(auth, {
+				return add_user_to_workspace(auth, {
 					email: input.email,
 					password: input.password,
-					tenant_slug: 'workspace',
+					workspace_slug: 'workspace',
 					role: 'owner',
 				});
 			});

@@ -25,14 +25,14 @@ versions.
 ## What a version holds
 
 One row of `definition_versions` (`packages/db/sql/001_schema.sql`):
-the tenant, the kind and ID of the definition, a version number that
-counts up from 1 for that definition, the snapshot as JSON, `source`
-(`user`, `system` or `agent`, as in the audit log), the user's ID and
-email as it was then, an optional reason, `run_id` (the run that made
-or motivated the change, set by a change asked for in words) and the
-time. The app role can add and read rows, never change or delete them;
-row-level security keeps a tenant to its own. There is no foreign key
-to the definition, so versions outlive it.
+the workspace, the kind and ID of the definition, a version number
+that counts up from 1 for that definition, the snapshot as JSON,
+`source` (`user`, `system` or `agent`, as in the audit log), the
+user's ID and email as it was then, an optional reason, `run_id` (the
+run that made or motivated the change, set by a change asked for in
+words) and the time. The app role can add and read rows, never change
+or delete them; row-level security keeps a workspace to its own. There
+is no foreign key to the definition, so versions outlive it.
 
 The snapshot types are in `packages/domain/src/versions.ts`:
 
@@ -65,7 +65,7 @@ so the web app, the generator and any later caller are covered:
   change as version 2.
 - Each write function takes an optional author (`ChangeAuthor`). The
   web app passes the signed-in user
-  (`apps/web/src/lib/server/author.ts`). The generator's saves are
+  (`apps/app/src/lib/server/author.ts`). The generator's saves are
   recorded as source `agent`, label `generator`, with the run in the
   reason. A caller that passes none is recorded as Werker (`system`).
 
@@ -73,7 +73,7 @@ so the web app, the generator and any later caller are covered:
 
 - **Where:** a History button on an agent's page, a workflow's page, a
   factory's page and each card of `/factories/teams` opens a sheet
-  (`apps/web/src/lib/components/history/`). It is read only when
+  (`apps/app/src/lib/components/history/`). It is read only when
   opened.
 - **What it shows:** versions newest first, each with who, when, the
   reason if any, and what it changed from the version before. The

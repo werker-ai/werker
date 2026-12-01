@@ -55,7 +55,7 @@ test('metrics cover the range and the equal period before it, with how each move
 
 	const summary = await get_work_metrics(
 		db,
-		'tenant',
+		'workspace',
 		{ kind: 'workflow', id },
 		'7d',
 	);
@@ -81,7 +81,7 @@ test('metrics cover the range and the equal period before it, with how each move
 test('an ID that is not one reads as no work, without asking the database', async () => {
 	const summary = await get_work_metrics(
 		db,
-		'tenant',
+		'workspace',
 		{ kind: 'factory', id: 'nope' },
 		'30d',
 	);
@@ -89,13 +89,13 @@ test('an ID that is not one reads as no work, without asking the database', asyn
 	expect(summary.current).toEqual(db_api.no_work);
 	expect(summary.comparable).toBe(false);
 	expect(summary.figures.cost).toEqual({ value: null, change: null });
-	expect(await get_room_metrics(db, 'tenant', 'nope', '30d')).toEqual(
-		[],
-	);
+	expect(
+		await get_room_metrics(db, 'workspace', 'nope', '30d'),
+	).toEqual([]);
 	expect(
 		await get_cost_detail(
 			db,
-			'tenant',
+			'workspace',
 			{ kind: 'factory', id: 'nope' },
 			'30d',
 		),
@@ -103,7 +103,7 @@ test('an ID that is not one reads as no work, without asking the database', asyn
 	expect(
 		await get_work_breakdown(
 			db,
-			'tenant',
+			'workspace',
 			{ kind: 'agent', id: 'nope' },
 			'task',
 			'30d',
@@ -163,7 +163,7 @@ test('costs list workflows and factories together by cost, then agents by cost',
 		total: sums,
 	});
 
-	const costs = await get_cost_rows(db, 'tenant', '30d');
+	const costs = await get_cost_rows(db, 'workspace', '30d');
 
 	expect(costs.rows.map((row) => row.name)).toEqual([
 		'Large',
@@ -193,7 +193,7 @@ test('only a factory’s row holds rooms', async () => {
 	expect(
 		await get_cost_detail(
 			db,
-			'tenant',
+			'workspace',
 			{ kind: 'factory', id },
 			'30d',
 		),
@@ -201,7 +201,7 @@ test('only a factory’s row holds rooms', async () => {
 	expect(
 		await get_cost_detail(
 			db,
-			'tenant',
+			'workspace',
 			{ kind: 'workflow', id },
 			'30d',
 		),
@@ -213,18 +213,18 @@ test('a comparison reads the range, at most twenty groups', async () => {
 	vi.mocked(db_api.read_work_breakdown).mockResolvedValue([]);
 	await get_work_breakdown(
 		db,
-		'tenant',
+		'workspace',
 		{ kind: 'agent', id },
 		'version',
 		'30d',
 	);
 
-	const [, tenant, scope, by, since, limit] = vi.mocked(
+	const [, workspace, scope, by, since, limit] = vi.mocked(
 		db_api.read_work_breakdown,
 	).mock.calls[0]!;
 
-	expect([tenant, scope, by, limit]).toEqual([
-		'tenant',
+	expect([workspace, scope, by, limit]).toEqual([
+		'workspace',
 		{ kind: 'agent', id },
 		'version',
 		20,

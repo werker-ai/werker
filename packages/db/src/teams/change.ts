@@ -87,16 +87,16 @@ async function lock_change(client: Queryable, change_id: string) {
  *
  * Refused when nothing is waiting, the factory changed after it was
  * asked, or the team has work in progress. Undefined when the change
- * is not the tenant's or not a factory's.
+ * is not the workspace's or not a factory's.
  */
 export function apply_factory_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 	plan: FactoryTeamPlan,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const row = await lock_change(client, change_id);
 
 		if (!row) return undefined;
@@ -111,7 +111,7 @@ export function apply_factory_change(
 
 		await save_team(
 			client,
-			tenant_id,
+			workspace_id,
 			row.factory_id,
 			plan_edit(plan),
 			{

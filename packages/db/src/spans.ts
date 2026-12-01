@@ -15,17 +15,17 @@ const batch = 500;
  */
 export function save_run_spans(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	spans: readonly RunSpan[],
 ) {
 	if (!spans.length) return Promise.resolve();
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		for (let start = 0; start < spans.length; start += batch) {
 			await client.query(
 				`INSERT INTO run_spans (
-				   tenant_id, run_id, conversation_id, span_key,
+				   workspace_id, run_id, conversation_id, span_key,
 				   conversation_kind, step_resume, step_position, seq,
 				   turn_index, kind, started_at, duration_ms, model,
 				   response_model, input_tokens, output_tokens,
@@ -81,7 +81,7 @@ export function save_run_spans(
 				   output_summary = EXCLUDED.output_summary,
 				   updated_at = now()`,
 				[
-					tenant_id,
+					workspace_id,
 					run_id,
 					JSON.stringify(spans.slice(start, start + batch)),
 				],
@@ -110,10 +110,10 @@ const run_span_limit = 10_000;
 /** A run's spans, oldest first. */
 export function list_run_spans(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunSpan>(
 			`SELECT ${span_columns} FROM run_spans
 			 WHERE run_id = $1

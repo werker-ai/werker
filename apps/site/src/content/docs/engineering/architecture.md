@@ -4,7 +4,7 @@ description:
   'How the repository is divided into apps and packages, what each one
   owns, and the tools that check it.'
 updated: 2026-12-01
-aliases: [packages, workspaces, monorepo, dependency direction]
+aliases: [packages, monorepo, dependency direction]
 ---
 
 # Werker architecture
@@ -15,10 +15,10 @@ owns, and the tools that check it.
 The processes and the limits that follow from them are in
 [how it's built](../how-its-built.md).
 
-## Workspace structure
+## Package structure
 
 ```text
-apps/web/              SvelteKit UI and Node server; calls core, and
+apps/app/              SvelteKit UI and Node server; calls core, and
                        uses rules for pure logic the browser shares
 apps/site/             Public site, docs, blog and waiting list; UI and rules only
 apps/reels/            The web app's pages as scripted demos for the site
@@ -28,15 +28,15 @@ packages/domain/       Shared types; no dependencies
 packages/rules/        Deterministic decisions over domain values
 packages/db/           Postgres access, migrations, row-level security
 packages/connections/  Provider adapters, secrets, capability bindings
-packages/auth/         Sign-in, sessions, tenants and roles (Better Auth)
+packages/auth/         Sign-in, sessions, workspaces and roles (Better Auth)
 packages/core/         Use cases the apps call
 packages/runtime/      Run engine: queue claims, Pi harness, workflows
 tools/checks/          Executable package and import boundaries
 docs/                  Generated glossary of the docs in apps/site
 ```
 
-Workspace packages use the `@werkerai` npm scope. The project domain
-is `werker.cloud`: the public site is at the apex and the app at
+Packages use the `@werkerai` npm scope. The project domain is
+`werker.cloud`: the public site is at the apex and the app at
 `app.werker.cloud`, both deployed on Coolify
 ([public site](site-plan.md),
 [Coolify](../self-hosting.md#on-coolify)).
@@ -45,7 +45,7 @@ Source entrypoints are under each package's `src/index.ts`.
 
 ## Dependency direction
 
-| Workspace   | May depend on                        |
+| Package     | May depend on                        |
 | ----------- | ------------------------------------ |
 | domain      | nothing                              |
 | rules       | domain                               |
@@ -60,7 +60,7 @@ Source entrypoints are under each package's `src/index.ts`.
 | reels       | web, domain, ui                      |
 | worker      | runtime, core, domain                |
 
-Each workspace may depend only on the workspaces its policy lists in
+Each package may depend only on the packages its policy lists in
 `tools/checks/policy.ts`. Which package owns which third-party
 dependency, and the other enforced rules, are in
 [executable boundary checks](guardrails.md).
@@ -79,8 +79,8 @@ One line each; the README has the detail.
   provider adapters, sealed secrets and capability bindings
   ([capabilities](capabilities.md)).
 - **[auth](../../../../../../packages/auth/README.md):** sign-in,
-  sessions, tenants and roles
-  ([tenancy and access](tenancy-and-access.md)).
+  sessions, workspaces and roles
+  ([workspaces and access](workspaces-and-access.md)).
 - **[core](../../../../../../packages/core/README.md):** the use cases
   the apps call.
 - **[runtime](../../../../../../packages/runtime/README.md):** the run
@@ -90,15 +90,15 @@ One line each; the README has the detail.
 
 ## Apps
 
-- **`apps/web`:** the signed-in SvelteKit app and Node server. Product
-  copy is in `apps/web/src/lib/messaging/`. `GET /api/health` reports
+- **`apps/app`:** the signed-in SvelteKit app and Node server. Product
+  copy is in `apps/app/src/lib/messaging/`. `GET /api/health` reports
   process liveness only. How pages update live:
   [database and events](database-and-events.md#live-updates-pubsub).
 - **`apps/site`:** the public landing page, pages, docs and blog,
   prerendered, with a Node server for the waiting list
   ([public site](site-plan.md)). The app's `/` redirects to the
   dashboard or to sign-in.
-- **`apps/reels`:** plays `apps/web`'s pages with made-up data, for
+- **`apps/reels`:** plays `apps/app`'s pages with made-up data, for
   the public site to run in an iframe
   ([reels](../../../../../reels/README.md)). `pnpm reels:build` writes
   it into the site's static files.
@@ -116,7 +116,7 @@ One line each; the README has the detail.
 - wiki0 for documentation indexing and linting.
 
 Dependency versions are centralised in the pnpm catalogue.
-`pnpm check` runs [boundary checks](guardrails.md), workspace type
+`pnpm check` runs [boundary checks](guardrails.md), package type
 checks, and root tooling type checks.
 
 ## Tests
@@ -138,12 +138,13 @@ port 54329). In development (`pnpm dev`) the worker reads
 
 The schema is the migrations in `packages/db/sql/`, applied in name
 order by `pnpm db:migrate` and recorded in `schema_migrations`.
-`001_schema.sql` is the baseline. Since the first deployment
-(2026-11-30) every change is a new numbered file, and the existing
-ones are frozen. `packages/db/schema.sql` is the schema those files
-produce, generated by `pnpm db:schema` (CI fails when it is out of
-date) and never edited by hand. The rules for foreign keys and their
-indexes are at the top of `001_schema.sql`.
+`001_schema.sql` is the baseline, squashed on 2026-12-01: a database
+made before then has to be emptied first, as it counts 001 as applied.
+Every change since is a new numbered file, and the existing ones are
+frozen. `packages/db/schema.sql` is the schema those files produce,
+generated by `pnpm db:schema` (CI fails when it is out of date) and
+never edited by hand. The rules for foreign keys and their indexes are
+at the top of `001_schema.sql`.
 
 `pnpm db:migrate` applies a file once, so an edited file does not
 reach an existing database. `pnpm db:reset` drops the local database
@@ -152,10 +153,11 @@ through the gateway to `registry.npmjs.org`, and the dev seed. The
 seed adds the dev user, a connection for each provider key in `.env`,
 and the sandbox host from `WERKER_SANDBOX_HOST` in `.env` (for example
 `ssh://user@box`); without it, eval cases that need a shell are
-skipped. The reset loses runs, workflows, agents and `tenant-b` (which
-`pnpm db:rls-check` needs; `pnpm add-user` adds it back).
+skipped. The reset loses runs, workflows, agents and `workspace-b`
+(which `pnpm db:rls-check` needs; `pnpm add-user` adds it back, with
+an email no other workspace has).
 
-SvelteKit configuration lives in `apps/web/vite.config.ts`. The
+SvelteKit configuration lives in `apps/app/vite.config.ts`. The
 optional root `.env` is read during development and builds, and loaded
 by the production start command. `ORIGIN` sets the canonical origin
 during the build; runtime `HOST` and `PORT` control the Node listener.

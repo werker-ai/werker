@@ -76,7 +76,7 @@ test('a run trace names its steps and prefers the run_usage total', async () => 
 
 	const trace = await get_run_trace(
 		db,
-		'tenant',
+		'workspace',
 		'00000000-0000-4000-8000-000000000001',
 	);
 
@@ -92,7 +92,9 @@ test('a run trace names its steps and prefers the run_usage total', async () => 
 	expect(trace?.services).toEqual([
 		{ service: 'github', calls: 4, cost: null },
 	]);
-	expect(await get_run_trace(db, 'tenant', 'not-an-id')).toBeNull();
+	expect(
+		await get_run_trace(db, 'workspace', 'not-an-id'),
+	).toBeNull();
 });
 
 test('prices must be numbers of 0 or more, one per service', async () => {

@@ -15,7 +15,7 @@ import { is_id } from './ids.ts';
 import { range_start } from './observability.ts';
 
 /**
- * What the tenant's work over a range cost: a row per workflow and
+ * What the workspace's work over a range cost: a row per workflow and
  * per factory, the most costly first, then a row per agent. Read from
  * each run's stored totals, so every cost is as it was priced when
  * its run ended. A workflow's or factory's row covers its pieces of
@@ -25,11 +25,11 @@ import { range_start } from './observability.ts';
  */
 export async function get_cost_rows(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	range: ObservabilityRange,
 ): Promise<CostRows> {
 	const { workflows, factories, agents, total } =
-		await read_cost_rows(db, tenant_id, range_start(range));
+		await read_cost_rows(db, workspace_id, range_start(range));
 
 	const by_cost = (a: { total: number }, b: { total: number }) =>
 		b.total - a.total;
@@ -50,7 +50,7 @@ export async function get_cost_rows(
  */
 export async function get_cost_detail(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	row: { kind: CostKind; id: string },
 	range: ObservabilityRange,
 ): Promise<CostDetail> {
@@ -58,9 +58,9 @@ export async function get_cost_detail(
 	const since = range_start(range);
 
 	const [detail, rooms] = await Promise.all([
-		read_cost_detail(db, tenant_id, row, since, cost_work_limit),
+		read_cost_detail(db, workspace_id, row, since, cost_work_limit),
 		row.kind === 'factory'
-			? read_room_metrics(db, tenant_id, row.id, since)
+			? read_room_metrics(db, workspace_id, row.id, since)
 			: [],
 	]);
 

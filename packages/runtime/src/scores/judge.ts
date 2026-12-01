@@ -12,7 +12,7 @@ import {
 	score_verdict,
 } from '@werkerai/rules';
 import * as v from 'valibot';
-import { tenant_classifier } from '../classifier.ts';
+import { workspace_classifier } from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 
 /** Answers a score's question about a run from its evidence. */
@@ -21,7 +21,7 @@ export type Judge = (
 	evidence: ScoreEvidence,
 ) => Promise<ScoreVerdict>;
 
-/** A tenant's judge, or why it has none. */
+/** A workspace's judge, or why it has none. */
 export type JudgeSource = { judge: Judge } | { unavailable: string };
 
 /** A classify@1 call that says which model answered and what it spent. */
@@ -101,16 +101,20 @@ export function classify_judge(call: ClassifierCall): Judge {
 }
 
 /**
- * The tenant's judge: its classify@1 binding (`tenant_classifier`).
+ * The workspace's judge: its classify@1 binding (`workspace_classifier`).
  * Unavailable when classify@1 is not bound, or its connection cannot
  * serve it.
  */
-export async function tenant_judge(
+export async function workspace_judge(
 	db: Db,
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<JudgeSource> {
-	const source = await tenant_classifier(db, master_key, tenant_id);
+	const source = await workspace_classifier(
+		db,
+		master_key,
+		workspace_id,
+	);
 
 	return 'call' in source
 		? { judge: classify_judge(source.call) }

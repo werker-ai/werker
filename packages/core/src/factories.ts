@@ -11,7 +11,7 @@ import {
 import type {
 	ChangeAuthor,
 	FactoryInput,
-	TenantModels,
+	WorkspaceModels,
 } from '@werkerai/domain';
 import {
 	conversation_prompt_limit,
@@ -20,7 +20,7 @@ import {
 } from '@werkerai/rules';
 import * as v from 'valibot';
 import {
-	list_tenant_models,
+	list_workspace_models,
 	model_connection,
 	run_model_connection,
 } from './connections.ts';
@@ -48,21 +48,21 @@ type Team = Pick<
 /**
  * The team a new factory is saved with. This is the one place the
  * member list is decided before `insert_factory` writes it: from a
- * starter, resolved against the tenant's models and tools, or as the
+ * starter, resolved against the workspace's models and tools, or as the
  * caller spelled it out. It is saved as it is; a caller that wants it
  * fitted to the description queues that afterwards
  * (`fit_factory_team`).
  */
 async function resolve_team(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	input: FactoryRequest,
-	get_models: () => Promise<TenantModels>,
+	get_models: () => Promise<WorkspaceModels>,
 ): Promise<Team> {
 	if (input.starter_id !== undefined)
 		return starter_team(
 			db,
-			tenant_id,
+			workspace_id,
 			input.starter_id,
 			get_models,
 			input.model_id,
@@ -120,7 +120,7 @@ function check_member(member: FactoryInput['members'][number]) {
 
 export async function create_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	input: FactoryRequest,
 	by?: ChangeAuthor,
 ) {
@@ -129,12 +129,17 @@ export async function create_factory(
 	if (!name) throw new TypeError('A factory needs a name.');
 
 	// A starter and its members use one snapshot for this creation only.
-	let snapshot: Promise<TenantModels> | undefined;
+	let snapshot: Promise<WorkspaceModels> | undefined;
 
 	const get_models = () =>
-		(snapshot ??= list_tenant_models(db, tenant_id));
+		(snapshot ??= list_workspace_models(db, workspace_id));
 
-	const team = await resolve_team(db, tenant_id, input, get_models);
+	const team = await resolve_team(
+		db,
+		workspace_id,
+		input,
+		get_models,
+	);
 
 	if (
 		team.members.filter((member) => member.role === 'lead').length !==
@@ -155,7 +160,7 @@ export async function create_factory(
 
 	const factory_id = await insert_factory(
 		db,
-		tenant_id,
+		workspace_id,
 		{
 			...team,
 			name,
@@ -175,7 +180,7 @@ export async function create_factory(
 
 export async function update_factory_member(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	member_id: string,
 	input: {
@@ -216,7 +221,7 @@ export async function update_factory_member(
 			'Allowed tools must be supported tool names.',
 		);
 
-	await run_model_connection(db, tenant_id, model_id);
+	await run_model_connection(db, workspace_id, model_id);
 
 	const change: Parameters<typeof db_update_factory_member>[4] = {
 		responsibilities,
@@ -228,7 +233,7 @@ export async function update_factory_member(
 
 	return db_update_factory_member(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		member_id,
 		change,
@@ -236,14 +241,14 @@ export async function update_factory_member(
 	);
 }
 
-export function list_factories(db: Db, tenant_id: string) {
-	return db_list_factories(db, tenant_id);
+export function list_factories(db: Db, workspace_id: string) {
+	return db_list_factories(db, workspace_id);
 }
 
-/** Follow a tenant's factories; notifications are only wakeups. */
+/** Follow a workspace's factories; notifications are only wakeups. */
 export async function* follow_factories(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	options: { signal?: AbortSignal; fallback_ms?: number } = {},
 ) {
 	let last: string | undefined;
@@ -251,13 +256,13 @@ export async function* follow_factories(
 	const changes = wakes(
 		(wake) =>
 			db.listen('factories_changed', (payload) => {
-				if (payload === undefined || payload === tenant_id) wake();
+				if (payload === undefined || payload === workspace_id) wake();
 			}),
 		options,
 	);
 
 	for await (const _ of changes) {
-		const factories = await db_list_factories(db, tenant_id);
+		const factories = await db_list_factories(db, workspace_id);
 		const snapshot = JSON.stringify(factories);
 
 		if (snapshot === last) continue;
@@ -268,11 +273,11 @@ export async function* follow_factories(
 
 export function get_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
 	return is_id(factory_id)
-		? db_get_factory(db, tenant_id, factory_id)
+		? db_get_factory(db, workspace_id, factory_id)
 		: Promise.resolve(undefined);
 }
 
@@ -282,7 +287,7 @@ export function get_factory(
  */
 export function set_factory_settings(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	settings: {
 		conversation_prompt: string;
@@ -309,7 +314,7 @@ export function set_factory_settings(
 	return is_id(factory_id)
 		? update_factory_settings(
 				db,
-				tenant_id,
+				workspace_id,
 				factory_id,
 				{
 					conversation_prompt: prompt || null,
@@ -324,7 +329,7 @@ export function set_factory_settings(
 /** Changes a factory's name and description; false when there is none. */
 export async function rename_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	input: { name: string; description: string },
 	by?: ChangeAuthor,
@@ -343,7 +348,7 @@ export async function rename_factory(
 	return is_id(factory_id)
 		? db_rename_factory(
 				db,
-				tenant_id,
+				workspace_id,
 				factory_id,
 				{ name, description },
 				with_reason(by, 'Renamed'),
@@ -357,10 +362,10 @@ export async function rename_factory(
  */
 export function get_run_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	return is_id(run_id)
-		? db_get_run_factory(db, tenant_id, run_id)
+		? db_get_run_factory(db, workspace_id, run_id)
 		: Promise.resolve(null);
 }

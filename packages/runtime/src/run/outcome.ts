@@ -18,7 +18,7 @@ import {
 import * as v from 'valibot';
 import {
 	save_classifier_usage,
-	tenant_classifier,
+	workspace_classifier,
 } from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 import { within } from '../within.ts';
@@ -38,7 +38,7 @@ const outcome_answers = v.object({
 
 /**
  * Labels what a stopped run came to and stores it. Code settles failed,
- * waiting and quiet runs; the tenant's classify@1 judges the rest from
+ * waiting and quiet runs; the workspace's classify@1 judges the rest from
  * the request and the result. Without a classifier, or when it fails,
  * times out or is unsettled, the run is left unlabelled. Never throws:
  * a label is never worth failing or holding up a run.
@@ -46,12 +46,16 @@ const outcome_answers = v.object({
 export async function label_outcome(
 	db: Db,
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	timeout_ms = outcome_timeout_ms,
 ): Promise<RunOutcomeLabel | null> {
 	try {
-		const source = await read_outcome_source(db, tenant_id, run_id);
+		const source = await read_outcome_source(
+			db,
+			workspace_id,
+			run_id,
+		);
 
 		if (!source) return null;
 
@@ -61,13 +65,13 @@ export async function label_outcome(
 				? await judged(
 						db,
 						master_key,
-						{ tenant_id, run_id, source },
+						{ workspace_id, run_id, source },
 						timeout_ms,
 					)
 				: null);
 
 		if (outcome)
-			await save_run_outcome(db, tenant_id, run_id, outcome);
+			await save_run_outcome(db, workspace_id, run_id, outcome);
 
 		return outcome;
 	} catch (cause) {
@@ -81,15 +85,19 @@ export async function label_outcome(
 async function judged(
 	db: Db,
 	master_key: Buffer,
-	run: { tenant_id: string; run_id: string; source: OutcomeSource },
+	run: {
+		workspace_id: string;
+		run_id: string;
+		source: OutcomeSource;
+	},
 	timeout_ms: number,
 ) {
-	const { tenant_id, run_id, source } = run;
+	const { workspace_id, run_id, source } = run;
 
-	const classifier = await tenant_classifier(
+	const classifier = await workspace_classifier(
 		db,
 		master_key,
-		tenant_id,
+		workspace_id,
 	);
 
 	if (!('call' in classifier)) return null;
@@ -105,7 +113,7 @@ async function judged(
 		step_tasks: [],
 		step_results: [],
 		spans: [],
-		turn: await read_turn_request(db, tenant_id, run_id),
+		turn: await read_turn_request(db, workspace_id, run_id),
 		include_trace: false,
 	});
 
@@ -125,7 +133,7 @@ async function judged(
 		timeout_ms,
 	);
 
-	await save_classifier_usage(db, tenant_id, run_id, answer);
+	await save_classifier_usage(db, workspace_id, run_id, answer);
 
 	const answers = v.safeParse(outcome_answers, answer.answers);
 
@@ -138,7 +146,7 @@ async function judged(
 }
 
 /**
- * Labels a tenant's stopped runs that have no outcome yet, newest
+ * Labels a workspace's stopped runs that have no outcome yet, newest
  * first, one at a time: the backfill for runs that stopped before
  * outcomes were labelled. Returns how many got each label, `null` for
  * those left unlabelled.
@@ -146,20 +154,20 @@ async function judged(
 export async function label_unlabelled_runs(
 	db: Db,
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 	limit: number,
 ) {
 	const counts = new Map<RunOutcomeLabel | null, number>();
 
 	for (const run_id of await list_unlabelled_runs(
 		db,
-		tenant_id,
+		workspace_id,
 		limit,
 	)) {
 		const outcome = await label_outcome(
 			db,
 			master_key,
-			tenant_id,
+			workspace_id,
 			run_id,
 		);
 

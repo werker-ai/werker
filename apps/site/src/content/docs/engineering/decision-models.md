@@ -11,7 +11,7 @@ aliases: [classifier, jev, clef, system one, classify, decision model]
 
 Werker uses decision models (classifiers such as Jev) where one stands
 in for a narrow judgment that would otherwise cost a model turn. A
-tenant's classifier is the capability `classify@1`
+workspace's classifier is the capability `classify@1`
 ([capabilities](capabilities.md)).
 
 ## Why
@@ -27,10 +27,10 @@ tenant's classifier is the capability `classify@1`
 
 ## The rule
 
-When the tenant has `classify@1` bound, the platform asks it; when it
-has not, the path without it runs. A classifier that fails, times out
-or answers nothing usable falls back to that path. It never fails or
-stops a run. Every call is metered on the run it serves.
+When the workspace has `classify@1` bound, the platform asks it; when
+it has not, the path without it runs. A classifier that fails, times
+out or answers nothing usable falls back to that path. It never fails
+or stops a run. Every call is metered on the run it serves.
 
 ## How a decision model is used
 
@@ -59,7 +59,7 @@ From TypeSafe's guidance (`.agents/skills/typesafe-ai/SKILL.md`).
 
 ## Where it is used
 
-- **Scores.** The judge of a tenant's questions about its runs
+- **Scores.** The judge of a workspace's questions about its runs
   ([scores](scores.md)).
 - **Reading along in rooms.** A listening turn first asks whether the
   message is squarely the member's, and ends quiet below 0.3
@@ -108,18 +108,18 @@ Most decision models take TypeSafe's request shape (`state` and typed
 `questions` to a `systemone` endpoint).
 
 - **TypeSafe and OpenAI:** the first connection is bound as the
-  tenant's classifier ([integrations](integrations.md)). pi-ai's
+  workspace's classifier ([integrations](integrations.md)). pi-ai's
   catalogue prices `jev-latest` at 0, so its cost shows as "Unknown".
 - **OpenRouter:** one key and one connection serve chat and decision
   models. Decision calls go to `/api/v1/systemone`, chat to
   `/api/v1/chat/completions`; a model sent to the other endpoint is
   refused with HTTP 400. `GET /api/v1/models` leaves decision models
   out; `?output_modalities=decisions` lists them. A new connection
-  binds `typesafe/jev-1.14` when the tenant has no classifier
+  binds `typesafe/jev-1.14` when the workspace has no classifier
   (`default_classifier_model` in
   `packages/connections/src/models.ts`).
 - **Choosing one:** Admin → Models has a "Decision model" row with
-  every classifier the tenant's connections offer and its price per
+  every classifier the workspace's connections offer and its price per
   million input tokens. Choosing one rebinds `classify@1`.
 
 The providers are `classify_implementations` in

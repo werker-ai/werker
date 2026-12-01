@@ -9,7 +9,7 @@ const file = join(
 	'..',
 	'..',
 	'apps',
-	'web',
+	'app',
 	'src',
 	'lib',
 	'maps',
@@ -28,14 +28,14 @@ await test('the web app map matches the boundary policy', () => {
 	assert.equal(
 		plain(written),
 		plain(app_map_source()),
-		'apps/web/src/lib/maps/app-map.generated.ts is stale: run pnpm docs:maps',
+		'apps/app/src/lib/maps/app-map.generated.ts is stale: run pnpm docs:maps',
 	);
 });
 
-await test('lists each workspace with what it may depend on', () => {
+await test('lists each package with what it may depend on', () => {
 	const map = app_map();
 
-	assert.deepEqual(map['@werkerai/web']?.depends_on, [
+	assert.deepEqual(map['@werkerai/app']?.depends_on, [
 		'@werkerai/core',
 		'@werkerai/domain',
 		'@werkerai/rules',

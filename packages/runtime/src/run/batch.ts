@@ -8,12 +8,13 @@ import type { RunScope } from './scope.ts';
  * given its item, with the brief the work was shaped with.
  */
 export const run_batch =
-	({ db, tenant_id, run_id }: RunScope): BatchQueue =>
+	({ db, workspace_id, run_id }: RunScope): BatchQueue =>
 	async (position, step, items) => {
 		const brief =
-			(await load_run_workflow(db, tenant_id, run_id))?.brief ?? null;
+			(await load_run_workflow(db, workspace_id, run_id))?.brief ??
+			null;
 
-		return queue_batch(db, tenant_id, run_id, {
+		return queue_batch(db, workspace_id, run_id, {
 			position,
 			concurrency: step.for_each ?? batch_limits.concurrency.default,
 			jobs: items.map((item) => ({

@@ -10,7 +10,7 @@ import type { ObservabilityRange } from './observability.ts';
 
 /** What a set of pieces of work is measured over. */
 export const work_scope_kinds = [
-	'tenant',
+	'workspace',
 	'workflow',
 	'agent',
 	'factory',
@@ -20,14 +20,14 @@ export const work_scope_kinds = [
 export type WorkScopeKind = (typeof work_scope_kinds)[number];
 
 /**
- * The tenant's work, or the work of one workflow, factory or room. An
+ * The workspace's work, or the work of one workflow, factory or room. An
  * agent's is its own runs and its turns as a factory member, each
  * counted as a piece of work.
  */
 export type WorkScope =
-	| { readonly kind: 'tenant' }
+	| { readonly kind: 'workspace' }
 	| {
-			readonly kind: Exclude<WorkScopeKind, 'tenant'>;
+			readonly kind: Exclude<WorkScopeKind, 'workspace'>;
 			readonly id: string;
 	  };
 

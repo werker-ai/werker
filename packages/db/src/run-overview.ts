@@ -3,17 +3,17 @@ import type { Db } from './client.ts';
 import { working_statuses } from './statuses.ts';
 
 /**
- * A tenant's runs counted in the database, so the numbers hold however
+ * A workspace's runs counted in the database, so the numbers hold however
  * many runs there are: runs queued per day for the last 14 days in
  * `time_zone` (an IANA name, checked by the caller), the last 7 days
  * in summary, and the saved workflows and agents run most recently.
  */
 export function read_run_overview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	time_zone: string,
 ): Promise<RunOverview> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const days = await client.query<RunOverview['days'][number]>(
 			`WITH days AS (
 			   SELECT generate_series(

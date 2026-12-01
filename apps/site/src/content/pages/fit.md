@@ -66,7 +66,7 @@ These pages hold the facts to check:
 - [Self-hosting](/docs/self-hosting): requirements and what the
   install does.
 - [Sandboxes and security](/security): isolation, network access, keys
-  and tenants.
+  and workspaces.
 - [Architecture](/docs/how-its-built): the processes, the database and
   the known limits.
 - [Pricing](/pricing): what is free and what is planned.

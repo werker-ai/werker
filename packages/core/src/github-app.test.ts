@@ -4,7 +4,7 @@ import { github_app_paths, start_github_app } from './github-app.ts';
 test('starting the App sends GitHub a manifest that returns to Werker’s own address, with a fresh state', () => {
 	const input = {
 		origin: 'http://localhost:5173',
-		name: 'Werker (tenant)',
+		name: 'Werker (workspace)',
 		description: 'What it is for',
 	};
 
@@ -16,7 +16,7 @@ test('starting the App sends GitHub a manifest that returns to Werker’s own ad
 	expect(start.state).toMatch(/^[\w-]{32}$/);
 	expect(start_github_app(input).state).not.toBe(start.state);
 	expect(JSON.parse(start.manifest)).toMatchObject({
-		name: 'Werker (tenant)',
+		name: 'Werker (workspace)',
 		url: 'http://localhost:5173',
 		description: 'What it is for',
 		redirect_url: `http://localhost:5173${github_app_paths.created}`,

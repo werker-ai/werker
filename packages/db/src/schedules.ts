@@ -13,10 +13,10 @@ const schedule_columns = `id, model_id, every, minute, hour, weekday,
 /** A saved item's schedule, or null when it has none. */
 export function get_schedule(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ScheduleTarget,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Schedule>(
 			`SELECT ${schedule_columns} FROM schedules
 			 WHERE workflow_id IS NOT DISTINCT FROM $1
@@ -31,11 +31,11 @@ export function get_schedule(
 /**
  * Sets a saved item's schedule, replacing the one it has. A trigger
  * works out its next time. Null when the workflow or agent is not in
- * the tenant.
+ * the workspace.
  */
 export function save_schedule(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ScheduleTarget,
 	schedule: Pick<
 		Schedule,
@@ -48,7 +48,7 @@ export function save_schedule(
 		| 'enabled'
 	>,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const found = target.workflow_id
 			? await client.query('SELECT 1 FROM workflows WHERE id = $1', [
 					target.workflow_id,
@@ -88,12 +88,12 @@ export function save_schedule(
 
 		const inserted = await client.query<Schedule>(
 			`INSERT INTO schedules
-			   (tenant_id, workflow_id, agent_id, model_id, every, minute,
+			   (workspace_id, workflow_id, agent_id, model_id, every, minute,
 			    hour, weekday, time_zone, enabled)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			 RETURNING ${schedule_columns}`,
 			[
-				tenant_id,
+				workspace_id,
 				target.workflow_id ?? null,
 				target.agent_id ?? null,
 				...values,
@@ -107,10 +107,10 @@ export function save_schedule(
 /** Removes a saved item's schedule; false when it had none. */
 export function delete_schedule(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ScheduleTarget,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const result = await client.query(
 			`DELETE FROM schedules
 			 WHERE workflow_id IS NOT DISTINCT FROM $1
@@ -124,14 +124,14 @@ export function delete_schedule(
 
 export type DueSchedule = {
 	schedule_id: string;
-	schedule_tenant_id: string;
+	schedule_workspace_id: string;
 	schedule_workflow_id: string | null;
 	schedule_agent_id: string | null;
 	schedule_model_id: string;
 };
 
 /**
- * Claims one schedule that is due, across tenants, and moves it to its
+ * Claims one schedule that is due, across workspaces, and moves it to its
  * next time in the same statement; null when none is due. Two workers
  * never get the same occurrence.
  */
@@ -148,11 +148,11 @@ export async function claim_due_schedule(
 /** Records the run a schedule queued, or why it could not queue one. */
 export function record_schedule_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	schedule_id: string,
 	outcome: { run_id: string } | { error: string },
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		client.query(
 			`UPDATE schedules
 			 SET last_run_id = coalesce($2, last_run_id), last_error = $3

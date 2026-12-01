@@ -58,46 +58,46 @@ const span = (change: Partial<RunSpan>): RunSpan => ({
 });
 
 pg_test(
-	'spans are per tenant, written once however often, and add up',
+	'spans are per workspace, written once however often, and add up',
 	async () => {
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			const connection = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'openai') RETURNING id",
-					[tenant],
+					"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'openai') RETURNING id",
+					[workspace],
 				)
 			).rows[0]!.id;
 
 			const agent = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO agents (tenant_id, name, instructions) VALUES ($1, 'Counter', 'Count.') RETURNING id",
-					[tenant],
+					"INSERT INTO agents (workspace_id, name, instructions) VALUES ($1, 'Counter', 'Count.') RETURNING id",
+					[workspace],
 				)
 			).rows[0]!.id;
 
 			const workflow = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO workflows (tenant_id, name, description) VALUES ($1, 'Daily count', 'Counts.') RETURNING id",
-					[tenant],
+					"INSERT INTO workflows (workspace_id, name, description) VALUES ($1, 'Daily count', 'Counts.') RETURNING id",
+					[workspace],
 				)
 			).rows[0]!.id;
 
 			const run = (
 				await owner.query<{ id: string }>(
-					`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, workflow_id, workflow)
+					`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, workflow_id, workflow)
 					 VALUES ($1, $2, 'gpt', 'Count files', $3, $4) RETURNING id`,
 					[
-						tenant,
+						workspace,
 						connection,
 						workflow,
 						JSON.stringify({
@@ -146,11 +146,11 @@ pg_test(
 				}),
 			];
 
-			await save_run_spans(db, tenant, run, spans);
+			await save_run_spans(db, workspace, run, spans);
 			// The run's end writes them again, without their step.
 			await save_run_spans(
 				db,
-				tenant,
+				workspace,
 				run,
 				spans.map((item) => ({
 					...item,
@@ -160,7 +160,7 @@ pg_test(
 				})),
 			);
 
-			const stored = await list_run_spans(db, tenant, run);
+			const stored = await list_run_spans(db, workspace, run);
 
 			expect(stored).toHaveLength(3);
 			expect(
@@ -180,7 +180,7 @@ pg_test(
 
 			const since = new Date(Date.now() - 86_400_000);
 
-			const totals = await read_stats_totals(db, tenant, since);
+			const totals = await read_stats_totals(db, workspace, since);
 
 			expect(totals).toMatchObject({
 				runs: 1,
@@ -196,7 +196,7 @@ pg_test(
 				0,
 			);
 
-			expect(await read_tool_stats(db, tenant, since)).toEqual([
+			expect(await read_tool_stats(db, workspace, since)).toEqual([
 				{
 					name: 'code_mode',
 					calls: 1,
@@ -208,11 +208,16 @@ pg_test(
 				},
 			]);
 
-			const daily = await read_daily_stats(db, tenant, since, 'UTC');
+			const daily = await read_daily_stats(
+				db,
+				workspace,
+				since,
+				'UTC',
+			);
 
 			expect(daily.reduce((sum, day) => sum + day.turns, 0)).toBe(2);
 
-			const [stats] = await read_run_stats(db, tenant, since, 10);
+			const [stats] = await read_run_stats(db, workspace, since, 10);
 
 			expect(stats).toMatchObject({
 				run_id: run,
@@ -221,7 +226,7 @@ pg_test(
 				tool_errors: 1,
 			});
 
-			const failures = await read_failures(db, tenant, since, 10);
+			const failures = await read_failures(db, workspace, since, 10);
 
 			expect(
 				failures.map((failure) => [failure.kind, failure.span_id]),
@@ -250,7 +255,7 @@ pg_test(
 				'sandbox.created',
 				'sandbox.deleted',
 			] as const) {
-				await insert_audit_event(db, tenant, {
+				await insert_audit_event(db, workspace, {
 					action,
 					source: 'system',
 					message: action,
@@ -265,7 +270,7 @@ pg_test(
 			);
 
 			for (let call = 0; call < 3; call++) {
-				await insert_audit_event(db, tenant, {
+				await insert_audit_event(db, workspace, {
 					action: 'service.called',
 					source: 'agent',
 					message: 'Search.',
@@ -274,7 +279,7 @@ pg_test(
 				});
 			}
 
-			const meters = await read_run_meters(db, tenant, run);
+			const meters = await read_run_meters(db, workspace, run);
 
 			expect(meters.sandboxes).toHaveLength(1);
 			expect(meters.sandboxes[0]).toMatchObject({
@@ -292,7 +297,7 @@ pg_test(
 
 			// What a run's totals are worked out from: spend split by the
 			// agent each step ran as, its meters, and what it belongs to.
-			const source = await read_run_totals_source(db, tenant, run);
+			const source = await read_run_totals_source(db, workspace, run);
 
 			expect(source).toMatchObject({
 				status: 'queued',
@@ -333,9 +338,10 @@ pg_test(
 			]);
 			expect(await read_run_totals_source(db, other, run)).toBeNull();
 
-			// No totals yet: the sweep is given the run, whatever its tenant.
+			// No totals yet: the sweep is given the run, whatever its
+			// workspace.
 			expect(await runs_needing_totals(db, 10)).toEqual([
-				{ run_id: run, tenant_id: tenant },
+				{ run_id: run, workspace_id: workspace },
 			]);
 
 			const run_totals = {
@@ -375,15 +381,27 @@ pg_test(
 				[run],
 			);
 			// Written twice: the second replaces the first.
-			await write_run_totals(db, tenant, run_totals, source!.agents);
-			await write_run_totals(db, tenant, run_totals, source!.agents);
+			await write_run_totals(
+				db,
+				workspace,
+				run_totals,
+				source!.agents,
+			);
+			await write_run_totals(
+				db,
+				workspace,
+				run_totals,
+				source!.agents,
+			);
 			expect(await runs_needing_totals(db, 10)).toEqual([]);
 			expect(
-				(await read_run_totals_source(db, tenant, run))?.stored_final,
+				(await read_run_totals_source(db, workspace, run))
+					?.stored_final,
 			).toBe(true);
-			await write_run_interventions(db, tenant, run, 2);
+			await write_run_interventions(db, workspace, run, 2);
 
-			// The metrics per piece of work, for the tenant and the workflow.
+			// The metrics per piece of work, for the workspace and the
+			// workflow.
 			const before = new Date(since.valueOf() - 86_400_000);
 
 			const expected = {
@@ -401,12 +419,12 @@ pg_test(
 			};
 
 			for (const scope of [
-				{ kind: 'tenant' },
+				{ kind: 'workspace' },
 				{ kind: 'workflow', id: workflow },
 			] as const) {
 				const metrics = await read_work_metrics(
 					db,
-					tenant,
+					workspace,
 					scope,
 					before,
 					since,
@@ -417,12 +435,12 @@ pg_test(
 			}
 
 			// Another workflow's, an agent with no run of its own, and
-			// another tenant's: no work.
+			// another workspace's: no work.
 			expect(
 				(
 					await read_work_metrics(
 						db,
-						tenant,
+						workspace,
 						{ kind: 'agent', id: agent },
 						before,
 						since,
@@ -434,7 +452,7 @@ pg_test(
 					await read_work_metrics(
 						db,
 						other,
-						{ kind: 'tenant' },
+						{ kind: 'workspace' },
 						before,
 						since,
 					)
@@ -453,7 +471,7 @@ pg_test(
 				expect(
 					await read_work_breakdown(
 						db,
-						tenant,
+						workspace,
 						{ kind: 'workflow', id: workflow },
 						by,
 						since,
@@ -464,12 +482,12 @@ pg_test(
 				]);
 			}
 
-			// The tenant's work has no one definition to have versions of.
+			// The workspace's work has no one definition to have versions of.
 			expect(
 				await read_work_breakdown(
 					db,
-					tenant,
-					{ kind: 'tenant' },
+					workspace,
+					{ kind: 'workspace' },
 					'version',
 					since,
 					20,
@@ -479,7 +497,7 @@ pg_test(
 				await read_work_breakdown(
 					db,
 					other,
-					{ kind: 'tenant' },
+					{ kind: 'workspace' },
 					'model',
 					since,
 					20,
@@ -488,7 +506,7 @@ pg_test(
 
 			// Costs: a row for the workflow, and one for the agent with its
 			// model spend only, the run not being its own.
-			const costs = await read_cost_rows(db, tenant, since);
+			const costs = await read_cost_rows(db, workspace, since);
 
 			expect(costs.workflows).toEqual([
 				expect.objectContaining({
@@ -529,7 +547,7 @@ pg_test(
 
 			const detail = await read_cost_detail(
 				db,
-				tenant,
+				workspace,
 				{ kind: 'workflow', id: workflow },
 				since,
 				20,

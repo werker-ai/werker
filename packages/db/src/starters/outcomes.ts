@@ -25,13 +25,13 @@ export type StarterWork = {
  */
 export function read_starter_work(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string | null = null,
 ): Promise<StarterWork[]> {
 	const linked = `SELECT id FROM factories
 		WHERE starter_id IS NOT NULL AND ($1::uuid IS NULL OR starter_id = $1)`;
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<StarterWork>(
 			`SELECT f.starter_id::text AS starter_id,
 			        count(DISTINCT f.id)::int AS factories,
@@ -60,10 +60,10 @@ export function read_starter_work(
  */
 export function list_starter_factories(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string | null = null,
 ): Promise<Factory[]> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Factory>(
 			`${factory_select}
 			 WHERE f.starter_id IS NOT NULL AND ($1::uuid IS NULL OR f.starter_id = $1)
@@ -82,9 +82,9 @@ export function list_starter_factories(
  */
 export function read_factory_requests(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<{ factory_id: string; finished: number }[]> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			factory_id: string;
 			finished: number;

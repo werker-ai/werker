@@ -1,0 +1,63 @@
+{
+	"name": "@werkerai/app",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"exports": {
+		"./reels": {
+			"types": "./src/reels-types.d.ts",
+			"default": "./src/reels.ts"
+		},
+		"./layout.css": "./src/routes/layout.css"
+	},
+	"scripts": {
+		"dev": "vp dev",
+		"build": "vp build",
+		"start": "node --env-file-if-exists=../../.env build",
+		"preview": "vp preview",
+		"prepare": "svelte-kit sync",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"test:unit": "vp test run --project=client --project=server",
+		"eval:rendering": "vp test run --project=eval"
+	},
+	"dependencies": {
+		"@werkerai/core": "workspace:*",
+		"@werkerai/domain": "workspace:*",
+		"@werkerai/rules": "workspace:*",
+		"@werkerai/ui": "workspace:*",
+		"valibot": "catalog:"
+	},
+	"devDependencies": {
+		"@fontsource-variable/space-grotesk": "catalog:",
+		"@lucide/svelte": "catalog:",
+		"@mdsvex/parse": "catalog:",
+		"@sveltejs/adapter-node": "catalog:",
+		"@sveltejs/kit": "catalog:",
+		"@sveltejs/vite-devtools-svelte": "catalog:",
+		"@sveltejs/vite-plugin-svelte": "catalog:",
+		"@tailwindcss/vite": "catalog:",
+		"@types/d3-scale": "catalog:",
+		"@types/d3-shape": "catalog:",
+		"@types/node": "catalog:",
+		"@vitejs/devtools": "catalog:",
+		"@vitest/browser-playwright": "catalog:",
+		"@xyflow/svelte": "catalog:",
+		"d3-scale": "catalog:",
+		"d3-shape": "catalog:",
+		"layerchart": "catalog:",
+		"mode-watcher": "catalog:",
+		"playwright": "catalog:",
+		"svelte": "catalog:",
+		"svelte-check": "catalog:",
+		"svelte-sonner": "catalog:",
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:",
+		"vitest-browser-svelte": "catalog:"
+	}
+}

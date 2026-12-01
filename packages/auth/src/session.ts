@@ -1,7 +1,7 @@
 import type {
 	Membership,
 	Role,
-	TenantMember,
+	WorkspaceMember,
 } from '@werkerai/domain';
 import { APIError } from 'better-auth/api';
 import {
@@ -82,58 +82,49 @@ type MemberRow = {
 
 type OrganizationRow = { id: string; name: string };
 
-/** The signed-in user, their active tenant and memberships, or null. */
+/** A user's membership row: they have one at most (001_schema.sql). */
+async function find_member(auth: Auth, user_id: string) {
+	const { adapter } = await auth.$context;
+
+	return adapter.findOne<MemberRow>({
+		model: 'member',
+		where: [{ field: 'userId', value: user_id }],
+	});
+}
+
+async function find_membership(
+	auth: Auth,
+	user_id: string,
+): Promise<Membership | null> {
+	const { adapter } = await auth.$context;
+	const member = await find_member(auth, user_id);
+
+	if (!member || !is_role(member.role)) return null;
+
+	const organization = await adapter.findOne<OrganizationRow>({
+		model: 'organization',
+		where: [{ field: 'id', value: member.organizationId }],
+	});
+
+	return {
+		workspace_id: member.organizationId,
+		workspace_name: organization?.name ?? '',
+		role: member.role,
+	};
+}
+
+/** The signed-in user and their membership, or null. */
 export async function current_user(auth: Auth, headers: Headers) {
 	const session = await auth.api.getSession({ headers });
 
 	if (!session) return null;
-	const { adapter } = await auth.$context;
-
-	const members = await adapter.findMany<MemberRow>({
-		model: 'member',
-		where: [{ field: 'userId', value: session.user.id }],
-		sortBy: { field: 'createdAt', direction: 'asc' },
-	});
-
-	const organizations = members.length
-		? await adapter.findMany<OrganizationRow>({
-				model: 'organization',
-				where: [
-					{
-						field: 'id',
-						operator: 'in',
-						value: members.map((member) => member.organizationId),
-					},
-				],
-			})
-		: [];
-
-	const names = new Map(
-		organizations.map((organization) => [
-			organization.id,
-			organization.name,
-		]),
-	);
-
-	const memberships: Membership[] = members.flatMap((member) =>
-		is_role(member.role)
-			? [
-					{
-						tenant_id: member.organizationId,
-						tenant_name: names.get(member.organizationId) ?? '',
-						role: member.role,
-					},
-				]
-			: [],
-	);
 
 	return {
 		id: session.user.id,
 		email: session.user.email,
-		/** Above every tenant: sets what the whole instance shares. */
+		/** Above every workspace: sets what the whole instance shares. */
 		instance_admin: session.user.role === 'admin',
-		active_tenant_id: session.session.activeOrganizationId ?? null,
-		memberships,
+		membership: await find_membership(auth, session.user.id),
 	};
 }
 
@@ -204,41 +195,45 @@ async function ensure_user(
 	return { user, user_created: true };
 }
 
-const member_of = (tenant_id: string, user_id: string) => [
-	{ field: 'organizationId', value: tenant_id },
+const member_of = (workspace_id: string, user_id: string) => [
+	{ field: 'organizationId', value: workspace_id },
 	{ field: 'userId', value: user_id },
 ];
 
+/** Why someone in another workspace is refused, without naming it. */
+const in_use = (email: string) =>
+	new TypeError(
+		`${email} already has a Werker account. Use another email.`,
+	);
+
 /**
- * Adds the person with this email to a tenant, creating their user
+ * Adds the person with this email to a workspace, creating their user
  * with the password if they have none. The caller checks the actor may
- * grant the role. Refuses someone who is already a member.
+ * grant the role. Refuses someone who is already a member, here or in
+ * another workspace, without saying which.
  */
-export async function add_tenant_member(
+export async function add_workspace_member(
 	auth: Auth,
 	input: {
-		tenant_id: string;
+		workspace_id: string;
 		email: string;
 		password: string;
 		role: Role;
 	},
 ) {
-	const { adapter } = await auth.$context;
 	const { user, user_created } = await ensure_user(auth, input);
+	const existing = await find_member(auth, user.id);
 
-	const existing = await adapter.findOne<MemberRow>({
-		model: 'member',
-		where: member_of(input.tenant_id, user.id),
-	});
-
-	if (existing) {
+	if (existing?.organizationId === input.workspace_id) {
 		throw new TypeError(`${user.email} is already a member.`);
 	}
+
+	if (existing) throw in_use(user.email);
 
 	await auth.api.addMember({
 		body: {
 			userId: user.id,
-			organizationId: input.tenant_id,
+			organizationId: input.workspace_id,
 			role: input.role,
 		},
 	});
@@ -247,9 +242,9 @@ export async function add_tenant_member(
 }
 
 /** Changes a member's role. The caller checks the actor may. */
-export async function set_tenant_member_role(
+export async function set_workspace_member_role(
 	auth: Auth,
-	tenant_id: string,
+	workspace_id: string,
 	user_id: string,
 	role: Role,
 ) {
@@ -257,86 +252,108 @@ export async function set_tenant_member_role(
 
 	await adapter.update({
 		model: 'member',
-		where: member_of(tenant_id, user_id),
+		where: member_of(workspace_id, user_id),
 		update: { role },
 	});
 }
 
 /**
- * Removes a member from a tenant. Their user and what they made stay.
+ * Removes a member from a workspace. Their user and what they made stay.
  * The caller checks the actor may.
  */
-export async function remove_tenant_member(
+export async function remove_workspace_member(
 	auth: Auth,
-	tenant_id: string,
+	workspace_id: string,
 	user_id: string,
 ) {
 	const { adapter } = await auth.$context;
 
 	await adapter.delete({
 		model: 'member',
-		where: member_of(tenant_id, user_id),
+		where: member_of(workspace_id, user_id),
+	});
+}
+
+/**
+ * Changes a workspace's name; its slug stays, as operator scripts find it
+ * by that. The caller checks the actor may.
+ */
+export async function set_workspace_name(
+	auth: Auth,
+	workspace_id: string,
+	name: string,
+) {
+	const { adapter } = await auth.$context;
+
+	await adapter.update({
+		model: 'organization',
+		where: [{ field: 'id', value: workspace_id }],
+		update: { name },
 	});
 }
 
 /**
  * Operator action: makes sure a user exists, then adds them to the
- * tenant with this slug. A new tenant is created with the user as its
- * owner. An existing membership is left as it is. The first user added
- * to an instance becomes its instance admin.
+ * workspace with this slug. A new workspace is created with the user as
+ * its owner. An existing membership is left as it is, and someone in
+ * another workspace is refused. The first user added to an instance
+ * becomes its instance admin.
  */
-export async function add_user_to_tenant(
+export async function add_user_to_workspace(
 	auth: Auth,
 	input: {
 		email: string;
 		password: string;
-		tenant_slug: string;
+		workspace_slug: string;
 		role: Role;
 	},
 ) {
 	const context = await auth.$context;
 	const { user, user_created } = await ensure_user(auth, input);
-	const instance_admin = await claim_instance_admin(auth, user.id);
 
 	const organization = await context.adapter.findOne<OrganizationRow>(
 		{
 			model: 'organization',
-			where: [{ field: 'slug', value: input.tenant_slug }],
+			where: [{ field: 'slug', value: input.workspace_slug }],
 		},
 	);
+
+	const existing = await find_member(auth, user.id);
+
+	// Before a new workspace is made, so a refusal leaves none behind.
+	if (existing && existing.organizationId !== organization?.id) {
+		throw in_use(user.email);
+	}
+
+	const instance_admin = await claim_instance_admin(auth, user.id);
 
 	if (!organization) {
 		const created = await auth.api.createOrganization({
 			body: {
-				name: input.tenant_slug,
-				slug: input.tenant_slug,
+				name: input.workspace_slug,
+				slug: input.workspace_slug,
 				userId: user.id,
 			},
 		});
 
 		return {
 			user_id: user.id,
-			tenant_id: created?.id ?? null,
+			workspace_id: created?.id ?? null,
 			user_created,
 			instance_admin,
-			tenant_created: true,
+			workspace_created: true,
 			member_added: true,
 			role: 'owner',
 		};
 	}
 
-	const existing = await context.adapter.findOne<MemberRow>({
-		model: 'member',
-		where: member_of(organization.id, user.id),
-	});
-
 	if (existing) {
 		return {
 			user_id: user.id,
-			tenant_id: organization.id,
+			workspace_id: organization.id,
 			user_created,
 			instance_admin,
-			tenant_created: false,
+			workspace_created: false,
 			member_added: false,
 			role: existing.role,
 		};
@@ -352,21 +369,21 @@ export async function add_user_to_tenant(
 
 	return {
 		user_id: user.id,
-		tenant_id: organization.id,
+		workspace_id: organization.id,
 		user_created,
 		instance_admin,
-		tenant_created: false,
+		workspace_created: false,
 		member_added: true,
 		role: input.role,
 	};
 }
 
 /**
- * The tenant a sign-in with this email would land in (the user's
- * oldest membership), for recording a failed sign-in. Null when no
- * user has the email or they belong to no tenant.
+ * The workspace a sign-in with this email would land in, for recording a
+ * failed sign-in. Null when no user has the email or they belong to no
+ * workspace.
  */
-export async function sign_in_tenant(auth: Auth, email: string) {
+export async function sign_in_workspace(auth: Auth, email: string) {
 	const context = await auth.$context;
 
 	const user = (
@@ -377,30 +394,25 @@ export async function sign_in_tenant(auth: Auth, email: string) {
 
 	if (!user) return null;
 
-	const members = await context.adapter.findMany<MemberRow>({
-		model: 'member',
-		where: [{ field: 'userId', value: user.id }],
-		sortBy: { field: 'createdAt', direction: 'asc' },
-		limit: 1,
-	});
+	const member = await find_member(auth, user.id);
 
-	const tenant_id = members[0]?.organizationId;
-
-	return tenant_id ? { tenant_id, user_id: user.id } : null;
+	return member
+		? { workspace_id: member.organizationId, user_id: user.id }
+		: null;
 }
 
 type UserRow = { id: string; email: string };
 
-/** A tenant's members with their email and role, oldest first. */
-export async function list_tenant_members(
+/** A workspace's members with their email and role, oldest first. */
+export async function list_workspace_members(
 	auth: Auth,
-	tenant_id: string,
-): Promise<TenantMember[]> {
+	workspace_id: string,
+): Promise<WorkspaceMember[]> {
 	const { adapter } = await auth.$context;
 
 	const members = await adapter.findMany<MemberRow>({
 		model: 'member',
-		where: [{ field: 'organizationId', value: tenant_id }],
+		where: [{ field: 'organizationId', value: workspace_id }],
 		sortBy: { field: 'createdAt', direction: 'asc' },
 	});
 
@@ -431,27 +443,4 @@ export async function list_tenant_members(
 				]
 			: [],
 	);
-}
-
-/**
- * Makes one of the signed-in user's tenants the session's active one.
- * Returns the cookies to set, or null when the user is not a member.
- */
-export async function set_active_tenant(
-	auth: Auth,
-	request_headers: Headers,
-	tenant_id: string,
-) {
-	try {
-		const { headers } = await auth.api.setActiveOrganization({
-			body: { organizationId: tenant_id },
-			headers: request_headers,
-			returnHeaders: true,
-		});
-
-		return cookies_from(headers);
-	} catch (failure) {
-		if (failure instanceof APIError) return null;
-		throw failure;
-	}
 }

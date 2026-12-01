@@ -15,12 +15,12 @@ const make_new =
 /** The run, while it waits at saved work it offered; else undefined. */
 async function offering(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return undefined;
 
-	const run = await get_run(db, tenant_id, run_id);
+	const run = await get_run(db, workspace_id, run_id);
 
 	return run?.status === 'needs_input' && run.offers?.length
 		? run
@@ -35,16 +35,16 @@ async function offering(
  */
 export async function run_offer(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	offer_id: string,
 ) {
-	const run = await offering(db, tenant_id, run_id);
+	const run = await offering(db, workspace_id, run_id);
 	const offer = run?.offers?.find((each) => each.id === offer_id);
 
 	if (!run || !offer) return false;
 
-	const queued = await queue_run(db, tenant_id, {
+	const queued = await queue_run(db, workspace_id, {
 		model_id: run.model_id,
 		...(offer.kind === 'workflow'
 			? { workflow_id: offer.id }
@@ -52,8 +52,8 @@ export async function run_offer(
 	});
 
 	// Handed on to the saved work, not stuck waiting.
-	if (await cancel_run(db, tenant_id, run_id))
-		await save_run_outcome(db, tenant_id, run_id, 'delegated');
+	if (await cancel_run(db, workspace_id, run_id))
+		await save_run_outcome(db, workspace_id, run_id, 'delegated');
 
 	return queued;
 }
@@ -65,11 +65,11 @@ export async function run_offer(
  */
 export async function decline_offers(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	resumes: number,
 ) {
-	if (!(await offering(db, tenant_id, run_id))) return false;
+	if (!(await offering(db, workspace_id, run_id))) return false;
 
-	return answer_run(db, tenant_id, run_id, make_new, resumes);
+	return answer_run(db, workspace_id, run_id, make_new, resumes);
 }

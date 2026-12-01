@@ -35,8 +35,8 @@ and how far each has been tested, is in
 ## Audit log
 
 One append-only log of what people, Werker itself and agents did.
-Everything that changes a tenant's setup, touches the outside world or
-costs money is meant to go through it, so one place answers "what
+Everything that changes a workspace's setup, touches the outside world
+or costs money is meant to go through it, so one place answers "what
 happened to this, and who did it".
 
 ### Tables
@@ -51,13 +51,14 @@ happened to this, and who did it".
   `instance`), an ID, a label, and whether it is what the event is
   about (`primary`) or `related`. This is what finds every event about
   one run or one connection.
-- **Per tenant:** row-level security, like every tenant table.
+- **Per workspace:** row-level security, like every workspace table.
 - **Append-only:** the app's database role can insert and read events
   and cannot change or delete them.
 - **Instance events** (changes to what the whole instance shares) have
-  no tenant. They are written and read through two database functions
-  (`record_instance_audit_event`, `list_instance_audit_events`) after
-  the web app has checked the user is an instance admin.
+  no workspace. They are written and read through two database
+  functions (`record_instance_audit_event`,
+  `list_instance_audit_events`) after the web app has checked the user
+  is an instance admin.
 
 The lists of actions and entity types are in
 `packages/domain/src/audit.ts`. Database functions are in
@@ -72,6 +73,7 @@ The lists of actions and entity types are in
 | `member.added`, `member.role_changed`, `member.removed`                       | user   | Web app                          |
 | `member.added`                                                                | system | `pnpm add-user`                  |
 | `role.permission_changed`, `role.permissions_reset`                           | user   | Web app                          |
+| `workspace.renamed`                                                           | user   | Web app                          |
 | `instance.settings_changed`                                                   | user   | Web app                          |
 | `instance.sandbox_key_saved`, `instance.sandbox_key_removed`                  | user   | Web app                          |
 | `instance.email_saved`, `instance.email_removed`                              | user   | Web app                          |
@@ -105,7 +107,7 @@ The lists of actions and entity types are in
   the HTTP status and how long it took. **`mcp.called`** carries the
   tool's name.
 - **Run again** in the web app (`audit_rerun` in
-  `apps/web/src/lib/server/audit.ts`) is a `run.queued` event about
+  `apps/app/src/lib/server/audit.ts`) is a `run.queued` event about
   the new run with `data.from` = `rerun`, the run it repeats in
   `data.rerun_of` and that run's status then in `data.rerun_status`;
   it also links the repeated run.
@@ -133,21 +135,21 @@ The lists of actions and entity types are in
   factory room settings event records whether a custom prompt is set,
   never the prompt. Agents, workflows and factories cannot be deleted
   in the web app yet, so there is no `deleted` action for them.
-- **Sign-ins** are recorded in the tenant that becomes active
-  (`audit_sign_in` in `apps/web/src/lib/server/audit.ts`). A failed
-  sign-in is a `warning` in the oldest tenant of the user with that
-  email; an email no user has is not recorded, as there is no tenant
-  to record it in. The password is never recorded. The automatic
-  development sign-in is not recorded. Sign-out is recorded before the
-  session ends.
+- **Sign-ins** are recorded in the workspace that becomes active
+  (`audit_sign_in` in `apps/app/src/lib/server/audit.ts`). A failed
+  sign-in is a `warning` in the oldest workspace of the user with that
+  email; an email no user has is not recorded, as there is no
+  workspace to record it in. The password is never recorded. The
+  automatic development sign-in is not recorded. Sign-out is recorded
+  before the session ends.
 - **A log that cannot be written is reported on the console**, not
   turned into a failed action or a failed run (`record_audit_event`).
 
 ### Reading it
 
-- **Admin → Audit** shows the tenant's events in the same paged table
-  the runs page uses ([lists](ui.md#lists)): search, sorting, and
-  filters by who and kind, all done in the database
+- **Admin → Audit** shows the workspace's events in the same paged
+  table the runs page uses ([lists](ui.md#lists)): search, sorting,
+  and filters by who and kind, all done in the database
   (`list_audit_events_page`), so they cover the whole log. A row's
   menu shows only the events touching one thing it names (from the
   whole log), and copies an event's details. Needs the `view:audit`
@@ -157,7 +159,7 @@ The lists of actions and entity types are in
   events, its shell commands with exit code and duration, and its
   service calls. It loads only when opened, and has Refresh for a run
   still going. Same table and paging (`audit-pages.svelte` in
-  `apps/web/src/lib/components/audit/`).
+  `apps/app/src/lib/components/audit/`).
 - **Sandbox time per run** comes from the sandbox events
   (`read_sandbox_time`): each stretch from created or started to the
   next stopped or deleted (60 seconds running, 100 stopped and 30
@@ -189,7 +191,7 @@ in three parts:
 
 - **Prices:** `instance_prices`, set by instance admins in Admin →
   Sandboxes
-  (`apps/web/src/lib/components/admin/price-settings.svelte`) and
+  (`apps/app/src/lib/components/admin/price-settings.svelte`) and
   written only through `set_instance_prices` (SECURITY DEFINER). Per
   sandbox adapter: US dollars per CPU-second and per GiB-second. Per
   service: US dollars per call. Each save is an
@@ -210,9 +212,9 @@ in three parts:
   Costs and the metrics read `run_totals`, where each run's cost was
   stored when it ended.
 - **The Costs table**, read from `run_totals`:
-  `apps/web/src/lib/components/observability/costs-view.svelte`, on
+  `apps/app/src/lib/components/observability/costs-view.svelte`, on
   the shared [data table](ui.md#lists), and
-  `apps/web/src/lib/components/observability/costs/detail.svelte`,
+  `apps/app/src/lib/components/observability/costs/detail.svelte`,
   read when opened by `get_cost_detail` (`cost_work_limit`).
 - **What a row counts** (`get_cost_rows` in
   `packages/core/src/cost-rollups.ts`, `read_cost_rows` in
@@ -234,9 +236,9 @@ runs already ended (see `run_totals` below).
 ## Metrics per piece of work
 
 Five metrics with one definition each, shown the same way for the
-tenant and for each workflow, agent and factory, with the change from
-the period before. Cost is read per piece of work, over time, beside
-quality and human effort, never on its own.
+workspace and for each workflow, agent and factory, with the change
+from the period before. Cost is read per piece of work, over time,
+beside quality and human effort, never on its own.
 
 ### A piece of work
 
@@ -245,7 +247,7 @@ quality and human effort, never on its own.
 | A workflow        | One run.                                                                                             |
 | An agent          | One run of its own, or one turn it took as a factory member. Its steps inside workflows are not its. |
 | A factory, a room | One request: a person's message and every member turn it set off (`factory_turns.wave_id`).          |
-| The tenant        | Each of the above once: a request's turns are one piece of work, any other run is one.               |
+| The workspace     | Each of the above once: a request's turns are one piece of work, any other run is one.               |
 
 A factory is a saved team with its rooms; a room (`factory_threads`)
 is one conversation that can go on indefinitely; a turn is one member
@@ -274,16 +276,16 @@ What each figure means to a reader is in
   `packages/rules/src/work-metrics.ts`): coloured good or bad by
   direction, except Finished. Not shown below `metric_change_minimum`.
 - **Where they show**
-  (`apps/web/src/lib/components/metrics/work-metrics.svelte`):
-  Observability → Overview for the tenant, over the chosen range; and
-  each workflow's, agent's and factory's own page, over the last 30
-  days.
+  (`apps/app/src/lib/components/metrics/work-metrics.svelte`):
+  Observability → Overview for the workspace, over the chosen range;
+  and each workflow's, agent's and factory's own page, over the last
+  30 days.
 
 ### Comparing by version, model and task
 
 Under the five metrics on a workflow's, agent's and factory's page,
 the same metrics split one of three ways
-(`apps/web/src/lib/components/metrics/work-breakdown.svelte`,
+(`apps/app/src/lib/components/metrics/work-breakdown.svelte`,
 `read_work_breakdown` in `packages/db/src/totals/breakdown.ts`):
 
 | Compare by | A row is                                                                                                                                                                                                                                         |
@@ -310,12 +312,12 @@ the same metrics split one of three ways
 The line under the tiles uses the **average** cost of work that ended
 in the period (`cost_mean`), not the typical cost, because the dear
 runs are part of what more of the same costs. Not shown for the
-tenant, whose work is too mixed for one average to mean anything.
+workspace, whose work is too mixed for one average to mean anything.
 
 ### Rooms
 
 A factory's page and its row in Costs list its rooms
-(`apps/web/src/lib/components/metrics/rooms-table.svelte`,
+(`apps/app/src/lib/components/metrics/rooms-table.svelte`,
 `read_room_metrics` in `packages/db/src/totals/metrics.ts`): per room,
 the requests ended, the share done, typical and high cost, the median
 member turns a request set off, typical time working, times a person
@@ -357,14 +359,15 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   `GROUP BY` over indexed rows (`packages/db/src/totals/metrics.ts`,
   `costs.ts`). No extension is used.
 - **Tested:** `packages/db/src/spans.postgres.test.ts` (the sources,
-  writing, the sweep's list, the metrics per scope and tenant, the
+  writing, the sweep's list, the metrics per scope and workspace, the
   comparison by version, model and task, the cost rows and a row's
   detail, against a real Postgres),
   `packages/runtime/src/totals.test.ts` (totals, when a row is final,
   reruns, the sweep), `packages/rules/src/work-metrics.test.ts` (rates
-  and changes), `packages/core/src/work-metrics.test.ts`, the tenant
-  isolation check (`pnpm db:rls-check`) and browser component tests of
-  the five tiles, the comparison and the Costs table.
+  and changes), `packages/core/src/work-metrics.test.ts`, the
+  workspace isolation check (`pnpm db:rls-check`) and browser
+  component tests of the five tiles, the comparison and the Costs
+  table.
 
 ## Interventions
 
@@ -399,7 +402,7 @@ A run's interventions are the three added up.
   totals are written, and updated afterwards when a failed run is run
   again.
 - **Tested:** `packages/db/src/interventions.postgres.test.ts` (people
-  only, per tenant, reruns only after a failure), and with the
+  only, per workspace, reruns only after a failure), and with the
   metrics.
 
 ## Run traces
@@ -409,8 +412,8 @@ each model turn and tool call, how long each took and what failed.
 
 ### What is stored
 
-`run_spans`: one row per model turn and per tool call, per tenant with
-row-level security. The worker reads them from the run's durable
+`run_spans`: one row per model turn and per tool call, per workspace
+with row-level security. The worker reads them from the run's durable
 conversations (`read_spans`, `spans_of` in
 `packages/runtime/src/spans.ts`) and writes them (`save_run_spans` in
 `packages/db/src/spans.ts`).
@@ -425,7 +428,7 @@ conversations (`read_spans`, `spans_of` in
   has ended, not while it is in progress.
 - **Told to the page:** each write notifies the `run_spans` channel
   with the run's ID; the run's event stream
-  (`apps/web/src/routes/(app)/runs/[id]/events/+server.ts`) passes it
+  (`apps/app/src/routes/(app)/runs/[id]/events/+server.ts`) passes it
   on as an empty `run-trace` event.
 - **Written once:** keyed on run, conversation and span
   (`turn:<entry>:<message>`, `tool:<call id>`,
@@ -458,7 +461,7 @@ conversations (`read_spans`, `spans_of` in
 
 The trace design comes from the pi-observability package in
 [my-pi](https://github.com/spences10/my-pi). Components are in
-`apps/web/src/lib/components/observability/`; the trace shapes are
+`apps/app/src/lib/components/observability/`; the trace shapes are
 built from stored rows by `packages/rules/src/trace.ts`.
 
 - **Run page → Trace** (`run-trace.svelte`, needs `view:run`): tiles
@@ -478,18 +481,18 @@ built from stored rows by `packages/rules/src/trace.ts`.
   days, in the viewer's time zone.
 - Admin → Usage is unchanged.
 
-Data comes from `run_spans` for the signed-in tenant through remote
-functions (`apps/web/src/lib/observability.remote.ts` →
+Data comes from `run_spans` for the signed-in workspace through remote
+functions (`apps/app/src/lib/observability.remote.ts` →
 `packages/core` → `packages/db`). Werker stores spans, not lifecycle
 events, so there is no Events tab; a run's events are on the Activity
 tab. A turn's tool time adds up top-level calls only; tool counts
 include nested calls. A turn ends when its last tool call ends. The
 span drawer shows a tool's stored output. Copy is in
-`observability_copy` in `apps/web/src/lib/messaging.ts`.
+`observability_copy` in `apps/app/src/lib/messaging.ts`.
 
 ## Scores
 
-A judge (`classify@1`) answers each of a tenant's questions about a
+A judge (`classify@1`) answers each of a workspace's questions about a
 sample of its finished runs, pass or fail with one of eight fixed
 reasons, and Observability → Scores shows each question's pass rate
 and failing runs; a run's page shows its verdicts. Judging cost is
@@ -506,17 +509,17 @@ Admin → Analytics.
 The public site (`apps/site`) is on another origin with no database,
 so it records nothing itself. Each page it shows posts its path and
 referrer to the app's `POST /api/visit` (`apps/site/src/lib/visit.ts`,
-`apps/web/src/routes/api/visit/+server.ts`), which records a
+`apps/app/src/routes/api/visit/+server.ts`), which records a
 signed-out page view in the same table, under the same rules as below
-(`apps/web/src/lib/server/site-visits.ts`). The endpoint exists only
+(`apps/app/src/lib/server/site-visits.ts`). The endpoint exists only
 when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
 `Origin` header is all that is checked, so a script can post made-up
 views; the path must be a plain pathname of at most 300 characters.
 
 ### What is recorded
 
-The server hook (`apps/web/src/hooks.server.ts`) calls `record_visit`
-in `apps/web/src/lib/server/page-views.ts` after the response is made,
+The server hook (`apps/app/src/hooks.server.ts`) calls `record_visit`
+in `apps/app/src/lib/server/page-views.ts` after the response is made,
 without awaiting it; a failure is only logged
 (`page view was not recorded: …`). A request is recorded only when all
 of these hold (`should_record`, `classify_user_agent`):
@@ -548,7 +551,7 @@ One row in `page_views` per page view
 | `path`          | The route with groups removed (`/runs/[id]`, so no IDs); the pathname for a 404. Never a query string.      |
 | `referrer_host` | The referring site's host without `www.`; null for none or the same site. Never the full URL.               |
 | `signed_in`     | Whether the visitor was signed in.                                                                          |
-| `tenant_id`     | The signed-in visitor's active tenant; null when signed out.                                                |
+| `workspace_id`  | The signed-in visitor's workspace; null when signed out or in none.                                         |
 | `device`        | `desktop`, `mobile`, `tablet` or `other`, from the user agent.                                              |
 | `browser`       | Browser family (`Chrome`, `Edge`, `Firefox`, `Safari`, `Opera`, `Samsung Internet`, `Other`).               |
 | `country`       | Two-letter code from the header named by `WERKER_COUNTRY_HEADER` (such as `cf-ipcountry`); null when unset. |
@@ -568,17 +571,17 @@ are therefore visitor-days, and a visitor whose day in the viewer's
 time zone spans two UTC days counts twice.
 
 **Country.** Taken only from the header `WERKER_COUNTRY_HEADER` names
-(`apps/web/src/env.ts`). Set it only when a trusted proxy (such as
+(`apps/app/src/env.ts`). Set it only when a trusted proxy (such as
 Cloudflare, `cf-ipcountry`) sets that header and strips it from
 clients; otherwise anyone could send it. `XX` and `T1` are dropped.
 
 **Access.** `page_views` and `page_view_salt` belong to the instance,
-not a tenant. The app role has no grant on either table; it writes and
-reads only through `record_page_view`, `page_view_salt`,
+not a workspace. The app role has no grant on either table; it writes
+and reads only through `record_page_view`, `page_view_salt`,
 `page_view_overview` and `delete_old_page_views` (SECURITY DEFINER).
 `page_view_overview` returns totals only, and the web app calls it
 only for instance admins (`get_analytics` in
-`apps/web/src/lib/admin.remote.ts`, `require_instance_admin`).
+`apps/app/src/lib/admin.remote.ts`, `require_instance_admin`).
 
 **Retention.** Every worker deletes page views older than 400 days
 every 6 hours (`prune_page_views` in
@@ -587,7 +590,7 @@ every 6 hours (`prune_page_views` in
 ### What is shown
 
 Admin → Analytics
-(`apps/web/src/lib/components/admin/analytics-panel.svelte`), instance
+(`apps/app/src/lib/components/admin/analytics-panel.svelte`), instance
 admins only, last 30 days with days in the viewer's time zone: page
 views, average visitors a day, signed-in share and share from other
 sites; page views and visitors per day; and tables of top pages,

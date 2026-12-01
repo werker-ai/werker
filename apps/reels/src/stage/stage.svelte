@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Tooltip from '@werkerai/ui/tooltip';
-	import { Layout, type Shown } from '@werkerai/web/reels';
+	import { Layout, type Shown } from '@werkerai/app/reels';
 	import { page } from '../kit/state.svelte.ts';
 	import type { Director } from './director.svelte.ts';
 

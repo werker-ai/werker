@@ -50,7 +50,7 @@ const eval_agents = {
 /** Factory coverage for eval:generation, through the same public API as the web app. */
 export async function run_factory_evals(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	model_id: string,
 	cases: readonly FactoryEvalCase[],
 	timeout_ms: number,
@@ -59,7 +59,7 @@ export async function run_factory_evals(
 
 	if (!cases.length) return outcomes;
 
-	await run_model_connection(db, tenant_id, model_id);
+	await run_model_connection(db, workspace_id, model_id);
 	const nonce = randomUUID();
 
 	for (const test of cases) {
@@ -74,7 +74,7 @@ export async function run_factory_evals(
 		const deadline = Date.now() + timeout_ms;
 
 		try {
-			const factory_id = await create_factory(db, tenant_id, {
+			const factory_id = await create_factory(db, workspace_id, {
 				name: `Eval ${test.name} ${nonce}`,
 				description:
 					'Synthetic factory runtime evaluation; retained for inspection.',
@@ -100,12 +100,12 @@ export async function run_factory_evals(
 
 			outcome.factory_id = factory_id;
 			// Members reading along would add turns the other cases do not expect.
-			await set_factory_settings(db, tenant_id, factory_id, {
+			await set_factory_settings(db, workspace_id, factory_id, {
 				conversation_prompt: '',
 				turn_limit: null,
 				listen: test.listen ?? false,
 			});
-			const factory = await get_factory(db, tenant_id, factory_id);
+			const factory = await get_factory(db, workspace_id, factory_id);
 
 			const lead = factory?.members.find(
 				(member) => member.role === 'lead',
@@ -135,7 +135,7 @@ export async function run_factory_evals(
 			for (const [index, member] of specialists.entries())
 				await update_factory_member(
 					db,
-					tenant_id,
+					workspace_id,
 					factory_id,
 					member.id,
 					{
@@ -157,7 +157,7 @@ export async function run_factory_evals(
 
 			const thread_id = await create_factory_thread(
 				db,
-				tenant_id,
+				workspace_id,
 				factory_id,
 				{ subject: test.name },
 			);
@@ -168,14 +168,14 @@ export async function run_factory_evals(
 			outcome.thread_id = thread_id;
 			runtime = {
 				thread: () =>
-					get_factory_thread(db, tenant_id, factory_id, thread_id),
-				run: (id) => get_run(db, tenant_id, id),
-				decisions: () => list_decisions(db, tenant_id),
+					get_factory_thread(db, workspace_id, factory_id, thread_id),
+				run: (id) => get_run(db, workspace_id, id),
+				decisions: () => list_decisions(db, workspace_id),
 				// What this script does to runs is in the audit log.
 				answer: async (id, answer, resumes) => {
 					const answered = await answer_run(
 						db,
-						tenant_id,
+						workspace_id,
 						id,
 						answer,
 						resumes,
@@ -184,7 +184,7 @@ export async function run_factory_evals(
 					if (answered)
 						await record_script_run(
 							db,
-							tenant_id,
+							workspace_id,
 							'eval:factory',
 							'run.answered',
 							id,
@@ -193,12 +193,12 @@ export async function run_factory_evals(
 					return answered;
 				},
 				cancel: async (id) => {
-					const cancelled = await cancel_run(db, tenant_id, id);
+					const cancelled = await cancel_run(db, workspace_id, id);
 
 					if (cancelled)
 						await record_script_run(
 							db,
-							tenant_id,
+							workspace_id,
 							'eval:factory',
 							'run.cancelled',
 							id,
@@ -216,7 +216,7 @@ export async function run_factory_evals(
 
 				const request = await send_factory_message(
 					db,
-					tenant_id,
+					workspace_id,
 					factory_id,
 					thread_id,
 					{

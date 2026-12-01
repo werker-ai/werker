@@ -10,7 +10,7 @@ import type { ConnectionCheck } from '@werkerai/domain';
 import { randomBytes } from 'node:crypto';
 import type { Database } from './database.ts';
 import {
-	check_tenant_connection,
+	check_workspace_connection,
 	sealed_secret,
 } from './managed-connections.ts';
 
@@ -57,7 +57,7 @@ export function start_github_app(input: {
  */
 export async function create_github_app_connection(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	code: string,
 	seal_key: Buffer,
 ): Promise<{ id: string; name: string; install_url: string }> {
@@ -74,12 +74,12 @@ export async function create_github_app_connection(
 		);
 	}
 
-	const id = await insert_connection(db, tenant_id, {
+	const id = await insert_connection(db, workspace_id, {
 		adapter: 'github',
 		name: created.name,
 		config: { app: created.app },
 		checked: false,
-		secret: sealed_secret(seal_key, tenant_id, created.pem),
+		secret: sealed_secret(seal_key, workspace_id, created.pem),
 	});
 
 	return {
@@ -90,16 +90,16 @@ export async function create_github_app_connection(
 }
 
 /**
- * Checks each of the tenant's GitHub App connections through a worker,
+ * Checks each of the workspace's GitHub App connections through a worker,
  * after GitHub's install screen: the `installation_id` GitHub sends
  * back is not trusted, so each App looks up its own installation.
  */
 export async function check_github_apps(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<ConnectionCheck[]> {
 	const apps = (
-		await list_connection_summaries(db, tenant_id)
+		await list_connection_summaries(db, workspace_id)
 	).filter(
 		(connection) =>
 			connection.adapter === 'github' && connection.config.app,
@@ -107,7 +107,7 @@ export async function check_github_apps(
 
 	return Promise.all(
 		apps.map((connection) =>
-			check_tenant_connection(db, tenant_id, connection.id),
+			check_workspace_connection(db, workspace_id, connection.id),
 		),
 	);
 }

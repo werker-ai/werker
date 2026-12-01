@@ -4,7 +4,7 @@ import {
 	fit_factory_team,
 	get_factory,
 	get_factory_thread,
-	list_tenant_models,
+	list_workspace_models,
 	read_change,
 	send_factory_message,
 } from '@werkerai/core';
@@ -42,11 +42,11 @@ const sleep = (ms: number) =>
  * the fitted team.
  */
 async function set_up_factory(
-	{ db, tenant_id }: Place,
+	{ db, workspace_id }: Place,
 	model_id: string,
 	deadline: number,
 ) {
-	const factory_id = await create_factory(db, tenant_id, {
+	const factory_id = await create_factory(db, workspace_id, {
 		name: `Eval ${factory_image_case.name} ${randomUUID().slice(0, 8)}`,
 		description: factory_image_case.brief,
 		// The starting team, as /new makes it; the specialist may be
@@ -71,16 +71,16 @@ async function set_up_factory(
 
 	const queued = await fit_factory_team(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
-		() => list_tenant_models(db, tenant_id),
+		() => list_workspace_models(db, workspace_id),
 	);
 
 	if (!queued?.run_id)
 		return { factory_id, error: 'the fit could not be queued' };
 
 	while (Date.now() < deadline) {
-		const { change } = await read_change(db, tenant_id, {
+		const { change } = await read_change(db, workspace_id, {
 			kind: 'factory',
 			id: factory_id,
 		});
@@ -110,25 +110,31 @@ async function ask_the_team(
 	lead_id: string,
 	deadline: number,
 ) {
-	const { db, tenant_id } = place;
+	const { db, workspace_id } = place;
 
 	const thread_id = await create_factory_thread(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		{ subject: factory_image_case.name },
 	);
 
 	if (!thread_id) throw new Error('Could not open a room.');
 
-	await send_factory_message(db, tenant_id, factory_id, thread_id, {
-		content: factory_image_case.request,
-		recipient_agent_ids: [lead_id],
-		idempotency_key: `eval:images:${randomUUID()}`,
-	});
+	await send_factory_message(
+		db,
+		workspace_id,
+		factory_id,
+		thread_id,
+		{
+			content: factory_image_case.request,
+			recipient_agent_ids: [lead_id],
+			idempotency_key: `eval:images:${randomUUID()}`,
+		},
+	);
 
 	const read = () =>
-		get_factory_thread(db, tenant_id, factory_id, thread_id);
+		get_factory_thread(db, workspace_id, factory_id, thread_id);
 
 	// A follow-up turn is queued after a reply, so the room is only
 	// taken as quiet when nothing was running three reads in a row.
@@ -174,8 +180,11 @@ async function ask_the_team(
 }
 
 /** The team's lead and its member with the shell, once the team is written. */
-async function team_of({ db, tenant_id }: Place, factory_id: string) {
-	const factory = await get_factory(db, tenant_id, factory_id);
+async function team_of(
+	{ db, workspace_id }: Place,
+	factory_id: string,
+) {
+	const factory = await get_factory(db, workspace_id, factory_id);
 
 	return {
 		lead: factory?.members.find((member) => member.role === 'lead'),

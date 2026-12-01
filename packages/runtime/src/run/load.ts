@@ -10,22 +10,22 @@ import type { RunScope } from './scope.ts';
 export type RunModel = { run: RunForExecution; key: string };
 
 /**
- * Loads the run as its tenant sees it and opens its model's key.
+ * Loads the run as its workspace sees it and opens its model's key.
  * Throws when the run cannot be executed: not visible, its factory
  * model no longer allowed, or its connection without a key.
  */
 export async function load_run(scope: RunScope): Promise<RunModel> {
-	const { db, tenant_id, run_id } = scope;
-	const run = await get_run_for_execution(db, tenant_id, run_id);
+	const { db, workspace_id, run_id } = scope;
+	const run = await get_run_for_execution(db, workspace_id, run_id);
 
-	if (!run) throw new Error('Run not visible to its tenant');
+	if (!run) throw new Error('Run not visible to its workspace');
 
 	// Factory requests may wait in the queue after their model or its
 	// bound connection has been revoked. Never silently switch bindings.
 	if (run.factory_run)
 		await factory_model_connection(
 			db,
-			tenant_id,
+			workspace_id,
 			run.model_id,
 			run.connection_id,
 		);
@@ -38,7 +38,7 @@ export async function load_run(scope: RunScope): Promise<RunModel> {
 	const key = open_secret(
 		scope.master_key,
 		run.sealed,
-		secret_context(tenant_id, run.secret_id),
+		secret_context(workspace_id, run.secret_id),
 	);
 
 	return { run, key };

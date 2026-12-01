@@ -64,7 +64,7 @@ const source: StarterChangeSource = {
 // SAFETY: the store reads only these fields of the scope.
 const scope = {
 	db: {},
-	tenant_id: 'tenant',
+	workspace_id: 'workspace',
 	run_id: 'run-12345678',
 	run_attempts: 2,
 } as RunScope;
@@ -117,14 +117,14 @@ test('the proposal is saved settled, as this attempt of the run, and recorded on
 		db_api.save_starter_proposal,
 	).toHaveBeenCalledExactlyOnceWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		'run-12345678',
 		2,
 		proposal,
 	);
 	expect(db_api.record_audit_event).toHaveBeenCalledExactlyOnceWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			action: 'factory.starter_change_proposed',
 		}),
@@ -281,7 +281,7 @@ test('a new factory’s fitted team is applied as soon as it is saved, to the me
 
 	expect(db_api.apply_factory_change).toHaveBeenCalledExactlyOnceWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		'change',
 		expect.objectContaining({
 			removed: [],
@@ -305,7 +305,7 @@ test('a new factory’s fitted team is applied as soon as it is saved, to the me
 	);
 	expect(db_api.record_audit_event).toHaveBeenLastCalledWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({ action: 'factory.starter_changed' }),
 	);
 });
@@ -321,13 +321,13 @@ test('a fitted team that cannot be applied keeps why, and waits for a person', a
 
 	expect(db_api.record_change_error).toHaveBeenCalledWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		'change',
 		'It could not be applied: This team has work in progress.',
 	);
 	expect(db_api.record_audit_event).toHaveBeenLastCalledWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			action: 'factory.starter_change_failed',
 			level: 'warning',

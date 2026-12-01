@@ -86,7 +86,7 @@ export async function apply_fitted_team(
 	source: StarterChangeSource,
 	settled: StarterProposal,
 ) {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 	const factory = source.factory;
 
 	if (!factory) return;
@@ -94,7 +94,7 @@ export async function apply_fitted_team(
 	try {
 		await apply_factory_change(
 			db,
-			tenant_id,
+			workspace_id,
 			source.change_id,
 			plan_factory_change(factory, settled.content),
 			{ source: 'system', reason: factory_fit_request, run_id },
@@ -106,7 +106,7 @@ export async function apply_fitted_team(
 
 		await record_change_error(
 			db,
-			tenant_id,
+			workspace_id,
 			source.change_id,
 			`It could not be applied: ${reason}`,
 		).catch(() => {});
@@ -148,7 +148,7 @@ export type TeamFitInput = {
  */
 export async function queue_team_fit(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	input: TeamFitInput,
 ) {
 	const queue = (
@@ -157,7 +157,7 @@ export async function queue_team_fit(
 	) =>
 		queue_change(
 			db,
-			tenant_id,
+			workspace_id,
 			{ kind: 'factory', id: input.factory_id },
 			{
 				request: fit_request(input.asked),

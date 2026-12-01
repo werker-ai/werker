@@ -14,17 +14,17 @@ const id = '00000000-0000-4000-8000-000000000001';
 
 test('a malformed starter is refused before database access', async () => {
 	await expect(
-		create_factory(db, 'tenant', {
+		create_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			starter_id: 'not-an-id',
 		}),
 	).rejects.toThrow('No such starter');
 	await expect(
-		delete_factory_starter(db, 'tenant', 'bad'),
+		delete_factory_starter(db, 'workspace', 'bad'),
 	).resolves.toBeUndefined();
 	await expect(
-		rename_factory_starter(db, 'tenant', 'bad', {
+		rename_factory_starter(db, 'workspace', 'bad', {
 			name: 'Starter',
 			description: '',
 		}),
@@ -33,7 +33,7 @@ test('a malformed starter is refused before database access', async () => {
 
 test('a starter needs a name', async () => {
 	await expect(
-		rename_factory_starter(db, 'tenant', id, {
+		rename_factory_starter(db, 'workspace', id, {
 			name: '  ',
 			description: '',
 		}),
@@ -42,9 +42,9 @@ test('a starter needs a name', async () => {
 
 test('saving or updating from a malformed factory does nothing', async () => {
 	await expect(
-		save_factory_as_starter(db, 'tenant', 'bad'),
+		save_factory_as_starter(db, 'workspace', 'bad'),
 	).resolves.toBeUndefined();
 	await expect(
-		update_starter_from_factory(db, 'tenant', 'bad'),
+		update_starter_from_factory(db, 'workspace', 'bad'),
 	).resolves.toBeUndefined();
 });

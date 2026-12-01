@@ -55,7 +55,7 @@ $$;
 -- Name: claim_due_schedule(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.claim_due_schedule() RETURNS TABLE(schedule_id uuid, schedule_tenant_id uuid, schedule_workflow_id uuid, schedule_agent_id uuid, schedule_model_id text)
+CREATE FUNCTION public.claim_due_schedule() RETURNS TABLE(schedule_id uuid, schedule_workspace_id uuid, schedule_workflow_id uuid, schedule_agent_id uuid, schedule_model_id text)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -70,7 +70,7 @@ CREATE FUNCTION public.claim_due_schedule() RETURNS TABLE(schedule_id uuid, sche
 		FOR UPDATE SKIP LOCKED
 		LIMIT 1
 	)
-	RETURNING s.id, s.tenant_id, s.workflow_id, s.agent_id, s.model_id;
+	RETURNING s.id, s.workspace_id, s.workflow_id, s.agent_id, s.model_id;
 $$;
 
 --
@@ -109,7 +109,7 @@ $$;
 -- Name: claim_next_run(interval); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.claim_next_run(lease interval) RETURNS TABLE(run_id uuid, run_tenant_id uuid, run_attempts integer)
+CREATE FUNCTION public.claim_next_run(lease interval) RETURNS TABLE(run_id uuid, run_workspace_id uuid, run_attempts integer)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -123,7 +123,7 @@ BEGIN
 	    lease_until = now() + lease
 	WHERE r.id = (
 		SELECT q.id FROM runs q
-		LEFT JOIN tenant_limits l ON l.tenant_id = q.tenant_id
+		LEFT JOIN workspace_limits l ON l.workspace_id = q.workspace_id
 		CROSS JOIN instance_settings i
 		WHERE (q.status = 'queued'
 		       OR (q.status = 'running' AND q.lease_until < now()))
@@ -137,13 +137,13 @@ BEGIN
 			) < i.sandbox_max_running
 		  )
 		  AND (
-			coalesce(l.max_running_runs, i.default_tenant_run_limit) IS NULL
+			coalesce(l.max_running_runs, i.default_workspace_run_limit) IS NULL
 			OR (
 				SELECT count(*) FROM runs a
-				WHERE a.tenant_id = q.tenant_id
+				WHERE a.workspace_id = q.workspace_id
 				  AND a.status = 'running'
 				  AND a.lease_until >= now()
-			) < coalesce(l.max_running_runs, i.default_tenant_run_limit)
+			) < coalesce(l.max_running_runs, i.default_workspace_run_limit)
 		  )
 		  -- No more of one batch's jobs at once than its concurrency.
 		  AND NOT EXISTS (
@@ -162,7 +162,7 @@ BEGIN
 		FOR UPDATE OF q SKIP LOCKED
 		LIMIT 1
 	)
-	RETURNING r.id, r.tenant_id, r.attempts;
+	RETURNING r.id, r.workspace_id, r.attempts;
 END
 $$;
 
@@ -170,7 +170,7 @@ $$;
 -- Name: claim_next_run_score(interval); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.claim_next_run_score(lease interval) RETURNS TABLE(score_run_id uuid, score_definition_id uuid, score_tenant_id uuid)
+CREATE FUNCTION public.claim_next_run_score(lease interval) RETURNS TABLE(score_run_id uuid, score_definition_id uuid, score_workspace_id uuid)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -184,14 +184,14 @@ CREATE FUNCTION public.claim_next_run_score(lease interval) RETURNS TABLE(score_
 		FOR UPDATE SKIP LOCKED
 		LIMIT 1
 	)
-	RETURNING s.run_id, s.definition_id, s.tenant_id;
+	RETURNING s.run_id, s.definition_id, s.workspace_id;
 $$;
 
 --
 -- Name: claim_project_preview(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.claim_project_preview() RETURNS TABLE(preview_id uuid, preview_tenant_id uuid, preview_project_id uuid, preview_commit_id text)
+CREATE FUNCTION public.claim_project_preview() RETURNS TABLE(preview_id uuid, preview_workspace_id uuid, preview_project_id uuid, preview_commit_id text)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
@@ -204,7 +204,7 @@ CREATE FUNCTION public.claim_project_preview() RETURNS TABLE(preview_id uuid, pr
 		LIMIT 1
 		FOR UPDATE SKIP LOCKED
 	)
-	RETURNING id, tenant_id, project_id, commit_id;
+	RETURNING id, workspace_id, project_id, commit_id;
 $$;
 
 --
@@ -230,14 +230,14 @@ CREATE FUNCTION public.claim_sandbox_image_probe(provider text) RETURNS text
 $$;
 
 --
--- Name: connection_tenants(); Type: FUNCTION; Schema: public; Owner: -
+-- Name: connection_workspaces(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.connection_tenants() RETURNS TABLE(tenant_id uuid)
+CREATE FUNCTION public.connection_workspaces() RETURNS TABLE(workspace_id uuid)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-	SELECT DISTINCT c.tenant_id FROM connections c WHERE c.deleted_at IS NULL;
+	SELECT DISTINCT c.workspace_id FROM connections c WHERE c.deleted_at IS NULL;
 $$;
 
 --
@@ -249,12 +249,12 @@ CREATE FUNCTION public.create_default_starter() RETURNS trigger
     SET search_path TO 'public'
     AS $$
 BEGIN
-	INSERT INTO factory_starters (tenant_id, name, description, members, is_default)
+	INSERT INTO factory_starters (workspace_id, name, description, members, is_default)
 	VALUES (NEW.id, 'New members',
 	        'Who a new factory starts with, and what a member added to a team starts as.',
 	        jsonb_build_array(default_starter_member('lead'), default_starter_member('member')),
 	        true)
-	ON CONFLICT (tenant_id) WHERE is_default DO NOTHING;
+	ON CONFLICT (workspace_id) WHERE is_default DO NOTHING;
 	RETURN NULL;
 END
 $$;
@@ -308,6 +308,25 @@ CREATE FUNCTION public.email_status(wanted uuid) RETURNS TABLE(status text, erro
 $$;
 
 --
+-- Name: find_api_key(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.find_api_key(hash text) RETURNS TABLE(id uuid, workspace_id uuid, can_write boolean, can_answer boolean, user_id uuid, email text, role text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	SELECT k.id, k.workspace_id, k.can_write, k.can_answer,
+	       u.id, u.email, m.role
+	FROM api_keys k
+	JOIN auth.member m
+	  ON m.id = k.member_id AND m."organizationId" = k.workspace_id
+	JOIN auth."user" u ON u.id = m."userId"
+	WHERE k.key_hash = hash
+	  AND k.expires_at > now()
+	  AND (u.banned IS NOT TRUE OR u."banExpires" <= now());
+$$;
+
+--
 -- Name: finish_email(uuid, integer, text, interval); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -347,7 +366,7 @@ CREATE FUNCTION public.list_instance_audit_events(most integer) RETURNS TABLE(ev
       'label', x.label, 'role', x.entity_role))
     FROM audit_event_entities x WHERE x.event_id = e.id), '[]'::jsonb))
   FROM audit_events e
-  WHERE e.tenant_id IS NULL
+  WHERE e.workspace_id IS NULL
   ORDER BY e.at DESC, e.id
   LIMIT most;
 $$;
@@ -356,11 +375,11 @@ $$;
 -- Name: live_project_previews(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.live_project_previews() RETURNS TABLE(preview_id uuid, preview_tenant_id uuid, preview_project_id uuid, preview_status text, preview_sandbox text, stop_requested_at timestamp with time zone, expires_at timestamp with time zone, reported_at timestamp with time zone)
+CREATE FUNCTION public.live_project_previews() RETURNS TABLE(preview_id uuid, preview_workspace_id uuid, preview_project_id uuid, preview_status text, preview_sandbox text, stop_requested_at timestamp with time zone, expires_at timestamp with time zone, reported_at timestamp with time zone)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-	SELECT id, tenant_id, project_id, status, sandbox,
+	SELECT id, workspace_id, project_id, status, sandbox,
 	       stop_requested_at, expires_at, reported_at
 	FROM project_previews
 	WHERE status IN ('queued', 'sandbox', 'installing', 'starting', 'running')
@@ -375,7 +394,7 @@ CREATE FUNCTION public.notify_factory_changed() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-  PERFORM pg_notify('factories_changed', COALESCE(NEW.tenant_id, OLD.tenant_id)::text);
+  PERFORM pg_notify('factories_changed', COALESCE(NEW.workspace_id, OLD.workspace_id)::text);
   RETURN NULL;
 END;
 $$;
@@ -414,7 +433,7 @@ CREATE FUNCTION public.notify_models_check() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-	PERFORM pg_notify('models_check', NEW.tenant_id::text);
+	PERFORM pg_notify('models_check', NEW.workspace_id::text);
 	RETURN NULL;
 END
 $$;
@@ -428,7 +447,7 @@ CREATE FUNCTION public.notify_project_preview() RETURNS trigger
     AS $$
 BEGIN
 	PERFORM pg_notify('project_previews',
-		NEW.tenant_id::text || ':' || NEW.project_id::text);
+		NEW.workspace_id::text || ':' || NEW.project_id::text);
 	RETURN NULL;
 END
 $$;
@@ -510,20 +529,20 @@ CREATE FUNCTION public.notify_starters_changed() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-  PERFORM pg_notify('starters_changed', COALESCE(NEW.tenant_id, OLD.tenant_id)::text);
+  PERFORM pg_notify('starters_changed', COALESCE(NEW.workspace_id, OLD.workspace_id)::text);
   RETURN NULL;
 END;
 $$;
 
 --
--- Name: notify_tenant_runs(); Type: FUNCTION; Schema: public; Owner: -
+-- Name: notify_workspace_runs(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.notify_tenant_runs() RETURNS trigger
+CREATE FUNCTION public.notify_workspace_runs() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-	PERFORM pg_notify('tenant_runs', NEW.tenant_id::text);
+	PERFORM pg_notify('workspace_runs', NEW.workspace_id::text);
 	RETURN NULL;
 END
 $$;
@@ -665,11 +684,11 @@ CREATE FUNCTION public.record_page_view(page jsonb) RETURNS void
     SET search_path TO 'public'
     AS $$
   INSERT INTO page_views
-    (path, referrer_host, signed_in, tenant_id, device, browser, country,
+    (path, referrer_host, signed_in, workspace_id, device, browser, country,
      visitor_day)
   VALUES (
     page->>'path', page->>'referrer_host', (page->>'signed_in')::boolean,
-    (page->>'tenant_id')::uuid, page->>'device', page->>'browser',
+    (page->>'workspace_id')::uuid, page->>'device', page->>'browser',
     page->>'country', page->>'visitor_day');
 $$;
 
@@ -781,7 +800,7 @@ CREATE FUNCTION public.require_active_run_connection() RETURNS trigger
     AS $$
 BEGIN
 	IF NEW.status IN ('queued', 'running', 'needs_input') THEN
-		PERFORM pg_advisory_xact_lock(hashtextextended('connection-management:' || NEW.tenant_id::text, 0));
+		PERFORM pg_advisory_xact_lock(hashtextextended('connection-management:' || NEW.workspace_id::text, 0));
 		PERFORM 1 FROM connections WHERE id = NEW.connection_id AND deleted_at IS NULL FOR SHARE;
 		IF NOT FOUND THEN
 			RAISE EXCEPTION 'Connection is unavailable.' USING ERRCODE = '23503';
@@ -795,11 +814,11 @@ $$;
 -- Name: runs_needing_totals(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.runs_needing_totals(most integer) RETURNS TABLE(run_id uuid, run_tenant_id uuid)
+CREATE FUNCTION public.runs_needing_totals(most integer) RETURNS TABLE(run_id uuid, run_workspace_id uuid)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-	SELECT r.id, r.tenant_id
+	SELECT r.id, r.workspace_id
 	FROM runs r
 	LEFT JOIN run_totals t ON t.run_id = r.id
 	WHERE t.run_id IS NULL
@@ -903,17 +922,6 @@ END
 $$;
 
 --
--- Name: tenant_id_by_name(text); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.tenant_id_by_name(tenant_name text) RETURNS uuid
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
-	SELECT id FROM auth.organization WHERE slug = tenant_name;
-$$;
-
---
 -- Name: touch_factory(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -996,8 +1004,8 @@ BEGIN
 	UPDATE instance_settings SET
 		worker_concurrency = CASE WHEN change ? 'worker_concurrency'
 			THEN (change->>'worker_concurrency')::integer ELSE worker_concurrency END,
-		default_tenant_run_limit = CASE WHEN change ? 'default_tenant_run_limit'
-			THEN (change->>'default_tenant_run_limit')::integer ELSE default_tenant_run_limit END,
+		default_workspace_run_limit = CASE WHEN change ? 'default_workspace_run_limit'
+			THEN (change->>'default_workspace_run_limit')::integer ELSE default_workspace_run_limit END,
 		sandbox_image = CASE WHEN change ? 'sandbox_image'
 			THEN btrim(change->>'sandbox_image') ELSE sandbox_image END,
 		sandbox_memory_mb = CASE WHEN change ? 'sandbox_memory_mb'
@@ -1032,6 +1040,17 @@ BEGIN
 					AND change->>'sandbox_adapter' <> sandbox_adapter)
 			THEN NULL ELSE sandbox_host_checked END;
 END
+$$;
+
+--
+-- Name: workspace_id_by_name(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.workspace_id_by_name(workspace_name text) RETURNS uuid
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	SELECT id FROM auth.organization WHERE slug = workspace_name;
 $$;
 
 SET default_tablespace = '';
@@ -1153,7 +1172,7 @@ CREATE TABLE auth.verification (
 CREATE TABLE public.agent_equipment (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     agent_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     procedure text NOT NULL,
     source_run_id uuid,
     status text DEFAULT 'active'::text NOT NULL,
@@ -1169,7 +1188,7 @@ CREATE TABLE public.agent_equipment (
 
 CREATE TABLE public.agents (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     instructions text NOT NULL,
     task text DEFAULT ''::text NOT NULL,
@@ -1182,12 +1201,31 @@ CREATE TABLE public.agents (
 );
 
 --
+-- Name: api_keys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.api_keys (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    member_id uuid NOT NULL,
+    name text NOT NULL,
+    key_hash text NOT NULL,
+    key_start text NOT NULL,
+    can_write boolean DEFAULT false NOT NULL,
+    can_answer boolean DEFAULT false NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    last_used_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT api_keys_name_check CHECK ((btrim(name) <> ''::text))
+);
+
+--
 -- Name: audit_event_entities; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.audit_event_entities (
     event_id uuid NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     entity_type text NOT NULL,
     entity_id text NOT NULL,
     label text NOT NULL,
@@ -1201,7 +1239,7 @@ CREATE TABLE public.audit_event_entities (
 
 CREATE TABLE public.audit_events (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     action text NOT NULL,
     source text NOT NULL,
@@ -1220,7 +1258,7 @@ CREATE TABLE public.audit_events (
 --
 
 CREATE TABLE public.capability_bindings (
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     version text NOT NULL,
     connection_id uuid NOT NULL,
@@ -1234,7 +1272,7 @@ CREATE TABLE public.capability_bindings (
 
 CREATE TABLE public.connection_models (
     connection_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     model_id text NOT NULL
 );
 
@@ -1244,7 +1282,7 @@ CREATE TABLE public.connection_models (
 
 CREATE TABLE public.connections (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     adapter text NOT NULL,
     name text,
     base_url text,
@@ -1265,7 +1303,7 @@ CREATE TABLE public.connections (
 
 CREATE TABLE public.definition_versions (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     entity_type text NOT NULL,
     entity_id text NOT NULL,
     version integer NOT NULL,
@@ -1310,7 +1348,7 @@ CREATE TABLE public.emails (
 
 CREATE TABLE public.factories (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     description text DEFAULT ''::text NOT NULL,
     conversation_prompt text,
@@ -1331,7 +1369,7 @@ CREATE TABLE public.factories (
 
 CREATE TABLE public.factory_asks (
     run_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     attempt integer NOT NULL,
     pause_committed boolean DEFAULT false NOT NULL,
     content text NOT NULL,
@@ -1352,7 +1390,7 @@ CREATE TABLE public.factory_asks (
 
 CREATE TABLE public.factory_members (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     factory_id uuid NOT NULL,
     agent_id uuid NOT NULL,
     role text NOT NULL,
@@ -1377,7 +1415,7 @@ END),
 
 CREATE TABLE public.factory_messages (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     factory_id uuid NOT NULL,
     thread_id uuid NOT NULL,
     author text NOT NULL,
@@ -1397,7 +1435,7 @@ CREATE TABLE public.factory_messages (
 
 CREATE TABLE public.factory_starters (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     description text DEFAULT ''::text NOT NULL,
     members jsonb NOT NULL,
@@ -1420,7 +1458,7 @@ CREATE TABLE public.factory_starters (
 
 CREATE TABLE public.factory_teams (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     factory_id uuid NOT NULL,
     name text NOT NULL,
     purpose text DEFAULT ''::text NOT NULL,
@@ -1434,7 +1472,7 @@ CREATE TABLE public.factory_teams (
 --
 
 CREATE TABLE public.factory_thread_participants (
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     factory_id uuid NOT NULL,
     thread_id uuid NOT NULL,
     agent_id uuid NOT NULL
@@ -1446,7 +1484,7 @@ CREATE TABLE public.factory_thread_participants (
 
 CREATE TABLE public.factory_threads (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     factory_id uuid NOT NULL,
     subject text NOT NULL,
     status text DEFAULT 'open'::text NOT NULL,
@@ -1462,7 +1500,7 @@ CREATE TABLE public.factory_threads (
 
 CREATE TABLE public.factory_turns (
     run_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     factory_id uuid NOT NULL,
     thread_id uuid NOT NULL,
     agent_id uuid NOT NULL,
@@ -1498,7 +1536,7 @@ CREATE TABLE public.instance_prices (
 CREATE TABLE public.instance_settings (
     id boolean DEFAULT true NOT NULL,
     worker_concurrency integer DEFAULT 1 NOT NULL,
-    default_tenant_run_limit integer,
+    default_workspace_run_limit integer,
     sandbox_image text DEFAULT 'node:22-alpine'::text NOT NULL,
     sandbox_memory_mb integer,
     sandbox_cpus real,
@@ -1524,7 +1562,7 @@ CREATE TABLE public.instance_settings (
     email_from_address text,
     CONSTRAINT instance_settings_check CHECK (((sandbox_network <> 'open'::text) OR ((sandbox_adapter)::text <> 'docker-gvisor'::text))),
     CONSTRAINT instance_settings_check1 CHECK ((num_nulls(email_host, email_port, email_security, email_username, email_password, email_from_name, email_from_address) = ANY (ARRAY[0, 7]))),
-    CONSTRAINT instance_settings_default_tenant_run_limit_check CHECK ((default_tenant_run_limit > 0)),
+    CONSTRAINT instance_settings_default_workspace_run_limit_check CHECK ((default_workspace_run_limit > 0)),
     CONSTRAINT instance_settings_email_from_address_check CHECK ((btrim(email_from_address) <> ''::text)),
     CONSTRAINT instance_settings_email_host_check CHECK ((btrim(email_host) <> ''::text)),
     CONSTRAINT instance_settings_email_password_check CHECK ((btrim(email_password) <> ''::text)),
@@ -1548,7 +1586,7 @@ CREATE TABLE public.instance_settings (
 
 CREATE TABLE public.item_runs (
     run_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     batch_id uuid NOT NULL,
     workflow_id uuid NOT NULL,
     item_key text NOT NULL,
@@ -1577,7 +1615,7 @@ CREATE TABLE public.page_views (
     path text NOT NULL,
     referrer_host text,
     signed_in boolean NOT NULL,
-    tenant_id uuid,
+    workspace_id uuid,
     device text NOT NULL,
     browser text NOT NULL,
     country text,
@@ -1609,7 +1647,7 @@ ALTER TABLE public.page_views ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 CREATE TABLE public.project_previews (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     project_id uuid NOT NULL,
     commit_id text NOT NULL,
     status text DEFAULT 'queued'::text NOT NULL,
@@ -1632,7 +1670,7 @@ CREATE TABLE public.project_previews (
 
 CREATE TABLE public.project_saves (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     project_id uuid NOT NULL,
     run_id uuid,
     commit_id text NOT NULL,
@@ -1650,7 +1688,7 @@ CREATE TABLE public.project_saves (
 
 CREATE TABLE public.projects (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     workflow_id uuid,
     agent_id uuid,
@@ -1672,7 +1710,7 @@ CREATE TABLE public.projects (
 --
 
 CREATE TABLE public.role_permission_overrides (
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     role text NOT NULL,
     permission text NOT NULL,
     allowed boolean NOT NULL,
@@ -1688,7 +1726,7 @@ CREATE TABLE public.role_permission_overrides (
 CREATE TABLE public.run_agent_totals (
     run_id uuid NOT NULL,
     agent_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     turns integer DEFAULT 0 NOT NULL,
     input_tokens bigint DEFAULT 0 NOT NULL,
     output_tokens bigint DEFAULT 0 NOT NULL,
@@ -1709,7 +1747,7 @@ CREATE TABLE public.run_agent_totals (
 
 CREATE TABLE public.run_batches (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     parent_run_id uuid NOT NULL,
     "position" integer NOT NULL,
     concurrency integer NOT NULL,
@@ -1725,7 +1763,7 @@ CREATE TABLE public.run_batches (
 CREATE TABLE public.run_events (
     id bigint NOT NULL,
     run_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     at timestamp with time zone DEFAULT now() NOT NULL,
     kind text NOT NULL,
     text text NOT NULL,
@@ -1756,7 +1794,7 @@ ALTER SEQUENCE public.run_events_id_seq OWNED BY public.run_events.id;
 CREATE TABLE public.run_scores (
     run_id uuid NOT NULL,
     definition_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     status text DEFAULT 'queued'::text NOT NULL,
     question text,
     reason text,
@@ -1780,7 +1818,7 @@ CREATE TABLE public.run_scores (
 --
 
 CREATE TABLE public.run_spans (
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     run_id uuid NOT NULL,
     conversation_id text NOT NULL,
     span_key text NOT NULL,
@@ -1830,7 +1868,7 @@ CREATE TABLE public.run_steps (
     run_id uuid NOT NULL,
     resume integer DEFAULT 0 NOT NULL,
     "position" integer NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     status text NOT NULL,
     summary text DEFAULT ''::text NOT NULL,
@@ -1847,7 +1885,7 @@ CREATE TABLE public.run_steps (
 
 CREATE TABLE public.run_totals (
     run_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     work_id uuid NOT NULL,
     work_started_at timestamp with time zone NOT NULL,
     workflow_id uuid,
@@ -1898,7 +1936,7 @@ CREATE TABLE public.run_usage (
     run_id uuid NOT NULL,
     model text NOT NULL,
     source text DEFAULT 'session'::text NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     input_tokens bigint DEFAULT 0 NOT NULL,
     output_tokens bigint DEFAULT 0 NOT NULL,
     cache_read_tokens bigint DEFAULT 0 NOT NULL,
@@ -1919,7 +1957,7 @@ CREATE TABLE public.run_usage (
 
 CREATE TABLE public.runs (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     connection_id uuid NOT NULL,
     model_id text NOT NULL,
     instructions text NOT NULL,
@@ -1979,7 +2017,7 @@ CREATE TABLE public.sandbox_provider_keys (
 
 CREATE TABLE public.schedules (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     workflow_id uuid,
     agent_id uuid,
     model_id text NOT NULL,
@@ -2009,7 +2047,7 @@ CREATE TABLE public.schedules (
 
 CREATE TABLE public.score_definitions (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     question text NOT NULL,
     scope_kind text DEFAULT 'all'::text NOT NULL,
@@ -2033,7 +2071,7 @@ CREATE TABLE public.score_definitions (
 
 CREATE TABLE public.secrets (
     id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     sealed text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -2044,7 +2082,7 @@ CREATE TABLE public.secrets (
 
 CREATE TABLE public.starter_changes (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     starter_id uuid,
     run_id uuid,
     request text NOT NULL,
@@ -2075,7 +2113,7 @@ CREATE TABLE public.starter_changes (
 CREATE TABLE public.step_files (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     run_id uuid NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     resume integer DEFAULT 0 NOT NULL,
     "position" integer NOT NULL,
     path text NOT NULL,
@@ -2090,46 +2128,13 @@ CREATE TABLE public.step_files (
 );
 
 --
--- Name: tenant_limits; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.tenant_limits (
-    tenant_id uuid NOT NULL,
-    max_running_runs integer NOT NULL,
-    CONSTRAINT tenant_limits_max_running_runs_check CHECK ((max_running_runs > 0))
-);
-
---
--- Name: tenant_models; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.tenant_models (
-    tenant_id uuid NOT NULL,
-    model_id text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT tenant_models_model_id_check CHECK ((btrim(model_id) <> ''::text))
-);
-
---
--- Name: tenant_settings; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.tenant_settings (
-    tenant_id uuid NOT NULL,
-    planning_model_id text,
-    dictation_model_id text,
-    CONSTRAINT tenant_settings_dictation_model_id_check CHECK (((dictation_model_id IS NULL) OR (btrim(dictation_model_id) <> ''::text))),
-    CONSTRAINT tenant_settings_planning_model_id_check CHECK (((planning_model_id IS NULL) OR (btrim(planning_model_id) <> ''::text)))
-);
-
---
 -- Name: workflow_steps; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.workflow_steps (
     workflow_id uuid NOT NULL,
     "position" integer NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     agent_id uuid NOT NULL,
     instructions text NOT NULL,
@@ -2148,7 +2153,7 @@ CREATE TABLE public.workflow_steps (
 
 CREATE TABLE public.workflows (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
     name text NOT NULL,
     description text NOT NULL,
     source_run_id uuid,
@@ -2156,6 +2161,39 @@ CREATE TABLE public.workflows (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     plan jsonb,
     CONSTRAINT workflows_name_check CHECK ((btrim(name) <> ''::text))
+);
+
+--
+-- Name: workspace_limits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workspace_limits (
+    workspace_id uuid NOT NULL,
+    max_running_runs integer NOT NULL,
+    CONSTRAINT workspace_limits_max_running_runs_check CHECK ((max_running_runs > 0))
+);
+
+--
+-- Name: workspace_models; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workspace_models (
+    workspace_id uuid NOT NULL,
+    model_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT workspace_models_model_id_check CHECK ((btrim(model_id) <> ''::text))
+);
+
+--
+-- Name: workspace_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.workspace_settings (
+    workspace_id uuid NOT NULL,
+    planning_model_id text,
+    dictation_model_id text,
+    CONSTRAINT workspace_settings_dictation_model_id_check CHECK (((dictation_model_id IS NULL) OR (btrim(dictation_model_id) <> ''::text))),
+    CONSTRAINT workspace_settings_planning_model_id_check CHECK (((planning_model_id IS NULL) OR (btrim(planning_model_id) <> ''::text)))
 );
 
 --
@@ -2249,11 +2287,25 @@ ALTER TABLE ONLY public.agents
     ADD CONSTRAINT agents_pkey PRIMARY KEY (id);
 
 --
--- Name: agents agents_tenant_id_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: agents agents_workspace_id_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.agents
-    ADD CONSTRAINT agents_tenant_id_id_unique UNIQUE (tenant_id, id);
+    ADD CONSTRAINT agents_workspace_id_id_unique UNIQUE (workspace_id, id);
+
+--
+-- Name: api_keys api_keys_key_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_key_hash_key UNIQUE (key_hash);
+
+--
+-- Name: api_keys api_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_pkey PRIMARY KEY (id);
 
 --
 -- Name: audit_event_entities audit_event_entities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2274,7 +2326,7 @@ ALTER TABLE ONLY public.audit_events
 --
 
 ALTER TABLE ONLY public.capability_bindings
-    ADD CONSTRAINT capability_bindings_pkey PRIMARY KEY (tenant_id, name, version);
+    ADD CONSTRAINT capability_bindings_pkey PRIMARY KEY (workspace_id, name, version);
 
 --
 -- Name: connection_models connection_models_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2298,11 +2350,11 @@ ALTER TABLE ONLY public.definition_versions
     ADD CONSTRAINT definition_versions_pkey PRIMARY KEY (id);
 
 --
--- Name: definition_versions definition_versions_tenant_id_entity_type_entity_id_version_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: definition_versions definition_versions_workspace_id_entity_type_entity_id_vers_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.definition_versions
-    ADD CONSTRAINT definition_versions_tenant_id_entity_type_entity_id_version_key UNIQUE (tenant_id, entity_type, entity_id, version);
+    ADD CONSTRAINT definition_versions_workspace_id_entity_type_entity_id_vers_key UNIQUE (workspace_id, entity_type, entity_id, version);
 
 --
 -- Name: emails emails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2319,11 +2371,11 @@ ALTER TABLE ONLY public.factories
     ADD CONSTRAINT factories_pkey PRIMARY KEY (id);
 
 --
--- Name: factories factories_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: factories factories_workspace_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factories
-    ADD CONSTRAINT factories_tenant_id_id_key UNIQUE (tenant_id, id);
+    ADD CONSTRAINT factories_workspace_id_id_key UNIQUE (workspace_id, id);
 
 --
 -- Name: factory_asks factory_asks_followup_run_id_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2354,11 +2406,11 @@ ALTER TABLE ONLY public.factory_members
     ADD CONSTRAINT factory_members_pkey PRIMARY KEY (id);
 
 --
--- Name: factory_members factory_members_tenant_id_factory_id_agent_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_members factory_members_workspace_id_factory_id_agent_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_members
-    ADD CONSTRAINT factory_members_tenant_id_factory_id_agent_id_key UNIQUE (tenant_id, factory_id, agent_id);
+    ADD CONSTRAINT factory_members_workspace_id_factory_id_agent_id_key UNIQUE (workspace_id, factory_id, agent_id);
 
 --
 -- Name: factory_messages factory_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2382,11 +2434,11 @@ ALTER TABLE ONLY public.factory_starters
     ADD CONSTRAINT factory_starters_pkey PRIMARY KEY (id);
 
 --
--- Name: factory_starters factory_starters_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_starters factory_starters_workspace_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_starters
-    ADD CONSTRAINT factory_starters_tenant_id_id_key UNIQUE (tenant_id, id);
+    ADD CONSTRAINT factory_starters_workspace_id_id_key UNIQUE (workspace_id, id);
 
 --
 -- Name: factory_teams factory_teams_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2396,11 +2448,11 @@ ALTER TABLE ONLY public.factory_teams
     ADD CONSTRAINT factory_teams_pkey PRIMARY KEY (id);
 
 --
--- Name: factory_teams factory_teams_tenant_id_factory_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_teams factory_teams_workspace_id_factory_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_teams
-    ADD CONSTRAINT factory_teams_tenant_id_factory_id_id_key UNIQUE (tenant_id, factory_id, id);
+    ADD CONSTRAINT factory_teams_workspace_id_factory_id_id_key UNIQUE (workspace_id, factory_id, id);
 
 --
 -- Name: factory_thread_participants factory_thread_participants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2417,11 +2469,11 @@ ALTER TABLE ONLY public.factory_threads
     ADD CONSTRAINT factory_threads_pkey PRIMARY KEY (id);
 
 --
--- Name: factory_threads factory_threads_tenant_id_factory_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_threads factory_threads_workspace_id_factory_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_threads
-    ADD CONSTRAINT factory_threads_tenant_id_factory_id_id_key UNIQUE (tenant_id, factory_id, id);
+    ADD CONSTRAINT factory_threads_workspace_id_factory_id_id_key UNIQUE (workspace_id, factory_id, id);
 
 --
 -- Name: factory_turns factory_turns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2452,11 +2504,11 @@ ALTER TABLE ONLY public.item_runs
     ADD CONSTRAINT item_runs_pkey PRIMARY KEY (run_id);
 
 --
--- Name: item_runs item_runs_tenant_id_workflow_id_item_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: item_runs item_runs_workspace_id_workflow_id_item_key_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.item_runs
-    ADD CONSTRAINT item_runs_tenant_id_workflow_id_item_key_key UNIQUE (tenant_id, workflow_id, item_key);
+    ADD CONSTRAINT item_runs_workspace_id_workflow_id_item_key_key UNIQUE (workspace_id, workflow_id, item_key);
 
 --
 -- Name: page_view_salt page_view_salt_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2494,18 +2546,18 @@ ALTER TABLE ONLY public.projects
     ADD CONSTRAINT projects_pkey PRIMARY KEY (id);
 
 --
--- Name: projects projects_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: projects projects_workspace_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.projects
-    ADD CONSTRAINT projects_tenant_id_id_key UNIQUE (tenant_id, id);
+    ADD CONSTRAINT projects_workspace_id_id_key UNIQUE (workspace_id, id);
 
 --
 -- Name: role_permission_overrides role_permission_overrides_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permission_overrides
-    ADD CONSTRAINT role_permission_overrides_pkey PRIMARY KEY (tenant_id, role, permission);
+    ADD CONSTRAINT role_permission_overrides_pkey PRIMARY KEY (workspace_id, role, permission);
 
 --
 -- Name: run_agent_totals run_agent_totals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2578,11 +2630,11 @@ ALTER TABLE ONLY public.runs
     ADD CONSTRAINT runs_pkey PRIMARY KEY (id);
 
 --
--- Name: runs runs_tenant_id_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: runs runs_workspace_id_id_unique; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.runs
-    ADD CONSTRAINT runs_tenant_id_id_unique UNIQUE (tenant_id, id);
+    ADD CONSTRAINT runs_workspace_id_id_unique UNIQUE (workspace_id, id);
 
 --
 -- Name: sandbox_images sandbox_images_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2613,11 +2665,11 @@ ALTER TABLE ONLY public.score_definitions
     ADD CONSTRAINT score_definitions_pkey PRIMARY KEY (id);
 
 --
--- Name: score_definitions score_definitions_tenant_id_builtin_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: score_definitions score_definitions_workspace_id_builtin_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.score_definitions
-    ADD CONSTRAINT score_definitions_tenant_id_builtin_key UNIQUE (tenant_id, builtin);
+    ADD CONSTRAINT score_definitions_workspace_id_builtin_key UNIQUE (workspace_id, builtin);
 
 --
 -- Name: secrets secrets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2655,27 +2707,6 @@ ALTER TABLE ONLY public.step_files
     ADD CONSTRAINT step_files_run_id_resume_position_path_key UNIQUE (run_id, resume, "position", path);
 
 --
--- Name: tenant_limits tenant_limits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_limits
-    ADD CONSTRAINT tenant_limits_pkey PRIMARY KEY (tenant_id);
-
---
--- Name: tenant_models tenant_models_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_models
-    ADD CONSTRAINT tenant_models_pkey PRIMARY KEY (tenant_id, model_id);
-
---
--- Name: tenant_settings tenant_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_settings
-    ADD CONSTRAINT tenant_settings_pkey PRIMARY KEY (tenant_id);
-
---
 -- Name: workflow_steps workflow_steps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2695,6 +2726,27 @@ ALTER TABLE ONLY public.workflows
 
 ALTER TABLE ONLY public.workflows
     ADD CONSTRAINT workflows_source_run_id_key UNIQUE (source_run_id);
+
+--
+-- Name: workspace_limits workspace_limits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_limits
+    ADD CONSTRAINT workspace_limits_pkey PRIMARY KEY (workspace_id);
+
+--
+-- Name: workspace_models workspace_models_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_models
+    ADD CONSTRAINT workspace_models_pkey PRIMARY KEY (workspace_id, model_id);
+
+--
+-- Name: workspace_settings workspace_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_settings
+    ADD CONSTRAINT workspace_settings_pkey PRIMARY KEY (workspace_id);
 
 --
 -- Name: account_userId_idx; Type: INDEX; Schema: auth; Owner: -
@@ -2724,7 +2776,7 @@ CREATE INDEX "member_organizationId_idx" ON auth.member USING btree ("organizati
 -- Name: member_userId_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
-CREATE INDEX "member_userId_idx" ON auth.member USING btree ("userId");
+CREATE UNIQUE INDEX "member_userId_idx" ON auth.member USING btree ("userId");
 
 --
 -- Name: session_userId_idx; Type: INDEX; Schema: auth; Owner: -
@@ -2745,22 +2797,34 @@ CREATE INDEX verification_identifier_idx ON auth.verification USING btree (ident
 CREATE UNIQUE INDEX agent_equipment_active_idx ON public.agent_equipment USING btree (agent_id) WHERE (status = 'active'::text);
 
 --
+-- Name: api_keys_member_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX api_keys_member_idx ON public.api_keys USING btree (member_id);
+
+--
+-- Name: api_keys_workspace_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX api_keys_workspace_idx ON public.api_keys USING btree (workspace_id, created_at DESC, id);
+
+--
 -- Name: audit_event_entities_entity; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX audit_event_entities_entity ON public.audit_event_entities USING btree (tenant_id, entity_type, entity_id);
+CREATE INDEX audit_event_entities_entity ON public.audit_event_entities USING btree (workspace_id, entity_type, entity_id);
 
 --
 -- Name: audit_events_action; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX audit_events_action ON public.audit_events USING btree (tenant_id, action, at DESC);
+CREATE INDEX audit_events_action ON public.audit_events USING btree (workspace_id, action, at DESC);
 
 --
--- Name: audit_events_tenant; Type: INDEX; Schema: public; Owner: -
+-- Name: audit_events_workspace; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX audit_events_tenant ON public.audit_events USING btree (tenant_id, at DESC, id);
+CREATE INDEX audit_events_workspace ON public.audit_events USING btree (workspace_id, at DESC, id);
 
 --
 -- Name: connections_secret_idx; Type: INDEX; Schema: public; Owner: -
@@ -2826,7 +2890,7 @@ CREATE UNIQUE INDEX factory_one_team_lead ON public.factory_members USING btree 
 -- Name: factory_starters_default; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX factory_starters_default ON public.factory_starters USING btree (tenant_id) WHERE is_default;
+CREATE UNIQUE INDEX factory_starters_default ON public.factory_starters USING btree (workspace_id) WHERE is_default;
 
 --
 -- Name: factory_teams_name; Type: INDEX; Schema: public; Owner: -
@@ -2943,16 +3007,16 @@ CREATE UNIQUE INDEX projects_factory_idx ON public.projects USING btree (factory
 CREATE UNIQUE INDEX projects_run_idx ON public.projects USING btree (run_id) WHERE (run_id IS NOT NULL);
 
 --
--- Name: projects_tenant_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX projects_tenant_idx ON public.projects USING btree (tenant_id, updated_at DESC);
-
---
 -- Name: projects_workflow_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX projects_workflow_idx ON public.projects USING btree (workflow_id) WHERE (workflow_id IS NOT NULL);
+
+--
+-- Name: projects_workspace_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX projects_workspace_idx ON public.projects USING btree (workspace_id, updated_at DESC);
 
 --
 -- Name: run_agent_totals_agent_idx; Type: INDEX; Schema: public; Owner: -
@@ -2979,22 +3043,22 @@ CREATE INDEX run_scores_definition_idx ON public.run_scores USING btree (definit
 CREATE INDEX run_scores_queue_idx ON public.run_scores USING btree (queued_at) WHERE (status = 'queued'::text);
 
 --
--- Name: run_scores_tenant_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: run_scores_workspace_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX run_scores_tenant_idx ON public.run_scores USING btree (tenant_id, definition_id, scored_at DESC);
+CREATE INDEX run_scores_workspace_idx ON public.run_scores USING btree (workspace_id, definition_id, scored_at DESC);
 
 --
--- Name: run_spans_tenant_errors; Type: INDEX; Schema: public; Owner: -
+-- Name: run_spans_workspace_errors; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX run_spans_tenant_errors ON public.run_spans USING btree (tenant_id, started_at DESC) WHERE is_error;
+CREATE INDEX run_spans_workspace_errors ON public.run_spans USING btree (workspace_id, started_at DESC) WHERE is_error;
 
 --
--- Name: run_spans_tenant_time; Type: INDEX; Schema: public; Owner: -
+-- Name: run_spans_workspace_time; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX run_spans_tenant_time ON public.run_spans USING btree (tenant_id, started_at);
+CREATE INDEX run_spans_workspace_time ON public.run_spans USING btree (workspace_id, started_at);
 
 --
 -- Name: run_totals_agent_idx; Type: INDEX; Schema: public; Owner: -
@@ -3009,12 +3073,6 @@ CREATE INDEX run_totals_agent_idx ON public.run_totals USING btree (agent_id, wo
 CREATE INDEX run_totals_factory_idx ON public.run_totals USING btree (factory_id, work_started_at) WHERE (factory_id IS NOT NULL);
 
 --
--- Name: run_totals_tenant_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_totals_tenant_idx ON public.run_totals USING btree (tenant_id, work_started_at);
-
---
 -- Name: run_totals_work_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3027,10 +3085,16 @@ CREATE INDEX run_totals_work_idx ON public.run_totals USING btree (work_id);
 CREATE INDEX run_totals_workflow_idx ON public.run_totals USING btree (workflow_id, work_started_at) WHERE (workflow_id IS NOT NULL);
 
 --
--- Name: run_usage_tenant_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: run_totals_workspace_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX run_usage_tenant_idx ON public.run_usage USING btree (tenant_id, updated_at);
+CREATE INDEX run_totals_workspace_idx ON public.run_totals USING btree (workspace_id, work_started_at);
+
+--
+-- Name: run_usage_workspace_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX run_usage_workspace_idx ON public.run_usage USING btree (workspace_id, updated_at);
 
 --
 -- Name: runs_agent_idx; Type: INDEX; Schema: public; Owner: -
@@ -3051,10 +3115,10 @@ CREATE INDEX runs_claimable_idx ON public.runs USING btree (queued_at) WHERE ((s
 CREATE INDEX runs_project_idx ON public.runs USING btree (project_id) WHERE (project_id IS NOT NULL);
 
 --
--- Name: runs_running_tenant_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: runs_running_workspace_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX runs_running_tenant_idx ON public.runs USING btree (tenant_id) WHERE ((status)::text = 'running'::text);
+CREATE INDEX runs_running_workspace_idx ON public.runs USING btree (workspace_id) WHERE ((status)::text = 'running'::text);
 
 --
 -- Name: runs_workflow_idx; Type: INDEX; Schema: public; Owner: -
@@ -3195,10 +3259,10 @@ CREATE TRIGGER run_events_notify AFTER INSERT ON public.run_events FOR EACH ROW 
 CREATE TRIGGER run_scores_notify_queued AFTER INSERT ON public.run_scores FOR EACH STATEMENT EXECUTE FUNCTION public.notify_run_scores_queued();
 
 --
--- Name: run_steps run_steps_notify_tenant; Type: TRIGGER; Schema: public; Owner: -
+-- Name: run_steps run_steps_notify_workspace; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER run_steps_notify_tenant AFTER INSERT OR UPDATE ON public.run_steps FOR EACH ROW EXECUTE FUNCTION public.notify_tenant_runs();
+CREATE TRIGGER run_steps_notify_workspace AFTER INSERT OR UPDATE ON public.run_steps FOR EACH ROW EXECUTE FUNCTION public.notify_workspace_runs();
 
 --
 -- Name: runs runs_notify_cancelled; Type: TRIGGER; Schema: public; Owner: -
@@ -3225,16 +3289,16 @@ CREATE TRIGGER runs_notify_requeued AFTER UPDATE OF status ON public.runs FOR EA
 CREATE TRIGGER runs_notify_status AFTER UPDATE ON public.runs FOR EACH ROW EXECUTE FUNCTION public.notify_run_status();
 
 --
--- Name: runs runs_notify_tenant_insert; Type: TRIGGER; Schema: public; Owner: -
+-- Name: runs runs_notify_workspace_insert; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER runs_notify_tenant_insert AFTER INSERT ON public.runs FOR EACH ROW EXECUTE FUNCTION public.notify_tenant_runs();
+CREATE TRIGGER runs_notify_workspace_insert AFTER INSERT ON public.runs FOR EACH ROW EXECUTE FUNCTION public.notify_workspace_runs();
 
 --
--- Name: runs runs_notify_tenant_update; Type: TRIGGER; Schema: public; Owner: -
+-- Name: runs runs_notify_workspace_update; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER runs_notify_tenant_update AFTER UPDATE ON public.runs FOR EACH ROW WHEN ((((new.status)::text IS DISTINCT FROM (old.status)::text) OR (new.workflow IS DISTINCT FROM old.workflow) OR (new.workflow_id IS DISTINCT FROM old.workflow_id) OR (new.agent_id IS DISTINCT FROM old.agent_id) OR (new.archived_at IS DISTINCT FROM old.archived_at))) EXECUTE FUNCTION public.notify_tenant_runs();
+CREATE TRIGGER runs_notify_workspace_update AFTER UPDATE ON public.runs FOR EACH ROW WHEN ((((new.status)::text IS DISTINCT FROM (old.status)::text) OR (new.workflow IS DISTINCT FROM old.workflow) OR (new.workflow_id IS DISTINCT FROM old.workflow_id) OR (new.agent_id IS DISTINCT FROM old.agent_id) OR (new.archived_at IS DISTINCT FROM old.archived_at))) EXECUTE FUNCTION public.notify_workspace_runs();
 
 --
 -- Name: runs runs_require_active_connection; Type: TRIGGER; Schema: public; Owner: -
@@ -3317,11 +3381,11 @@ ALTER TABLE ONLY public.agent_equipment
     ADD CONSTRAINT agent_equipment_source_run_id_fkey FOREIGN KEY (source_run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: agent_equipment agent_equipment_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: agent_equipment agent_equipment_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.agent_equipment
-    ADD CONSTRAINT agent_equipment_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT agent_equipment_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: agents agents_source_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3331,11 +3395,25 @@ ALTER TABLE ONLY public.agents
     ADD CONSTRAINT agents_source_run_id_fkey FOREIGN KEY (source_run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: agents agents_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: agents agents_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.agents
-    ADD CONSTRAINT agents_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT agents_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: api_keys api_keys_member_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_member_id_fkey FOREIGN KEY (member_id) REFERENCES auth.member(id) ON DELETE CASCADE;
+
+--
+-- Name: api_keys api_keys_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: audit_event_entities audit_event_entities_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3345,18 +3423,18 @@ ALTER TABLE ONLY public.audit_event_entities
     ADD CONSTRAINT audit_event_entities_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.audit_events(id) ON DELETE CASCADE;
 
 --
--- Name: audit_event_entities audit_event_entities_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: audit_event_entities audit_event_entities_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.audit_event_entities
-    ADD CONSTRAINT audit_event_entities_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT audit_event_entities_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: audit_events audit_events_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: audit_events audit_events_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.audit_events
-    ADD CONSTRAINT audit_events_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT audit_events_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: capability_bindings capability_bindings_connection_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3366,11 +3444,11 @@ ALTER TABLE ONLY public.capability_bindings
     ADD CONSTRAINT capability_bindings_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES public.connections(id);
 
 --
--- Name: capability_bindings capability_bindings_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: capability_bindings capability_bindings_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.capability_bindings
-    ADD CONSTRAINT capability_bindings_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT capability_bindings_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: connection_models connection_models_connection_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3380,11 +3458,11 @@ ALTER TABLE ONLY public.connection_models
     ADD CONSTRAINT connection_models_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES public.connections(id) ON DELETE CASCADE;
 
 --
--- Name: connection_models connection_models_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: connection_models connection_models_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.connection_models
-    ADD CONSTRAINT connection_models_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT connection_models_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: connections connections_secret_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3394,32 +3472,32 @@ ALTER TABLE ONLY public.connections
     ADD CONSTRAINT connections_secret_id_fkey FOREIGN KEY (secret_id) REFERENCES public.secrets(id);
 
 --
--- Name: connections connections_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: connections connections_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.connections
-    ADD CONSTRAINT connections_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT connections_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: definition_versions definition_versions_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: definition_versions definition_versions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.definition_versions
-    ADD CONSTRAINT definition_versions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT definition_versions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: factories factories_starter; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factories
-    ADD CONSTRAINT factories_starter FOREIGN KEY (tenant_id, starter_id) REFERENCES public.factory_starters(tenant_id, id) ON DELETE SET NULL (starter_id);
+    ADD CONSTRAINT factories_starter FOREIGN KEY (workspace_id, starter_id) REFERENCES public.factory_starters(workspace_id, id) ON DELETE SET NULL (starter_id);
 
 --
--- Name: factories factories_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factories factories_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factories
-    ADD CONSTRAINT factories_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factories_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: factory_asks factory_asks_followup_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3443,130 +3521,130 @@ ALTER TABLE ONLY public.factory_asks
     ADD CONSTRAINT factory_asks_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.factory_turns(run_id) ON DELETE CASCADE;
 
 --
--- Name: factory_asks factory_asks_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_asks factory_asks_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_asks
-    ADD CONSTRAINT factory_asks_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_asks_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: factory_members factory_members_team; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_members
-    ADD CONSTRAINT factory_members_team FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES public.factory_teams(tenant_id, factory_id, id) DEFERRABLE;
+    ADD CONSTRAINT factory_members_team FOREIGN KEY (workspace_id, factory_id, team_id) REFERENCES public.factory_teams(workspace_id, factory_id, id) DEFERRABLE;
 
 --
--- Name: factory_members factory_members_tenant_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_members
-    ADD CONSTRAINT factory_members_tenant_id_agent_id_fkey FOREIGN KEY (tenant_id, agent_id) REFERENCES public.agents(tenant_id, id) ON DELETE RESTRICT;
-
---
--- Name: factory_members factory_members_tenant_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_members factory_members_workspace_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_members
-    ADD CONSTRAINT factory_members_tenant_id_factory_id_fkey FOREIGN KEY (tenant_id, factory_id) REFERENCES public.factories(tenant_id, id) ON DELETE CASCADE;
+    ADD CONSTRAINT factory_members_workspace_id_agent_id_fkey FOREIGN KEY (workspace_id, agent_id) REFERENCES public.agents(workspace_id, id) ON DELETE RESTRICT;
 
 --
--- Name: factory_members factory_members_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_members factory_members_workspace_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_members
-    ADD CONSTRAINT factory_members_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_members_workspace_id_factory_id_fkey FOREIGN KEY (workspace_id, factory_id) REFERENCES public.factories(workspace_id, id) ON DELETE CASCADE;
 
 --
--- Name: factory_messages factory_messages_tenant_id_factory_id_author_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_members factory_members_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.factory_messages
-    ADD CONSTRAINT factory_messages_tenant_id_factory_id_author_agent_id_fkey FOREIGN KEY (tenant_id, factory_id, author_agent_id) REFERENCES public.factory_members(tenant_id, factory_id, agent_id) DEFERRABLE;
+ALTER TABLE ONLY public.factory_members
+    ADD CONSTRAINT factory_members_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: factory_messages factory_messages_tenant_id_factory_id_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_messages
-    ADD CONSTRAINT factory_messages_tenant_id_factory_id_thread_id_fkey FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES public.factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE;
-
---
--- Name: factory_messages factory_messages_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_messages factory_messages_workspace_id_factory_id_author_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_messages
-    ADD CONSTRAINT factory_messages_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_messages_workspace_id_factory_id_author_agent_id_fkey FOREIGN KEY (workspace_id, factory_id, author_agent_id) REFERENCES public.factory_members(workspace_id, factory_id, agent_id) DEFERRABLE;
 
 --
--- Name: factory_messages factory_messages_tenant_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_messages factory_messages_workspace_id_factory_id_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_messages
-    ADD CONSTRAINT factory_messages_tenant_id_run_id_fkey FOREIGN KEY (tenant_id, run_id) REFERENCES public.runs(tenant_id, id);
+    ADD CONSTRAINT factory_messages_workspace_id_factory_id_thread_id_fkey FOREIGN KEY (workspace_id, factory_id, thread_id) REFERENCES public.factory_threads(workspace_id, factory_id, id) ON DELETE CASCADE;
 
 --
--- Name: factory_starters factory_starters_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_messages factory_messages_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_messages
+    ADD CONSTRAINT factory_messages_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: factory_messages factory_messages_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_messages
+    ADD CONSTRAINT factory_messages_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id);
+
+--
+-- Name: factory_starters factory_starters_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_starters
-    ADD CONSTRAINT factory_starters_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_starters_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: factory_teams factory_teams_tenant_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_teams
-    ADD CONSTRAINT factory_teams_tenant_id_factory_id_fkey FOREIGN KEY (tenant_id, factory_id) REFERENCES public.factories(tenant_id, id) ON DELETE CASCADE;
-
---
--- Name: factory_teams factory_teams_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_teams factory_teams_workspace_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_teams
-    ADD CONSTRAINT factory_teams_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_teams_workspace_id_factory_id_fkey FOREIGN KEY (workspace_id, factory_id) REFERENCES public.factories(workspace_id, id) ON DELETE CASCADE;
 
 --
--- Name: factory_thread_participants factory_thread_participants_tenant_id_factory_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_teams factory_teams_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.factory_thread_participants
-    ADD CONSTRAINT factory_thread_participants_tenant_id_factory_id_agent_id_fkey FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES public.factory_members(tenant_id, factory_id, agent_id) DEFERRABLE;
+ALTER TABLE ONLY public.factory_teams
+    ADD CONSTRAINT factory_teams_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: factory_thread_participants factory_thread_participants_tenant_id_factory_id_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_thread_participants
-    ADD CONSTRAINT factory_thread_participants_tenant_id_factory_id_thread_id_fkey FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES public.factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE;
-
---
--- Name: factory_thread_participants factory_thread_participants_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_thread_participants factory_thread_participants_workspace_id_factory_id_agent__fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_thread_participants
-    ADD CONSTRAINT factory_thread_participants_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_thread_participants_workspace_id_factory_id_agent__fkey FOREIGN KEY (workspace_id, factory_id, agent_id) REFERENCES public.factory_members(workspace_id, factory_id, agent_id) DEFERRABLE;
+
+--
+-- Name: factory_thread_participants factory_thread_participants_workspace_id_factory_id_thread_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_thread_participants
+    ADD CONSTRAINT factory_thread_participants_workspace_id_factory_id_thread_fkey FOREIGN KEY (workspace_id, factory_id, thread_id) REFERENCES public.factory_threads(workspace_id, factory_id, id) ON DELETE CASCADE;
+
+--
+-- Name: factory_thread_participants factory_thread_participants_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_thread_participants
+    ADD CONSTRAINT factory_thread_participants_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: factory_threads factory_threads_team; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_threads
-    ADD CONSTRAINT factory_threads_team FOREIGN KEY (tenant_id, factory_id, team_id) REFERENCES public.factory_teams(tenant_id, factory_id, id) ON DELETE SET NULL (team_id);
+    ADD CONSTRAINT factory_threads_team FOREIGN KEY (workspace_id, factory_id, team_id) REFERENCES public.factory_teams(workspace_id, factory_id, id) ON DELETE SET NULL (team_id);
 
 --
--- Name: factory_threads factory_threads_tenant_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_threads
-    ADD CONSTRAINT factory_threads_tenant_id_factory_id_fkey FOREIGN KEY (tenant_id, factory_id) REFERENCES public.factories(tenant_id, id) ON DELETE CASCADE;
-
---
--- Name: factory_threads factory_threads_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_threads factory_threads_workspace_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_threads
-    ADD CONSTRAINT factory_threads_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_threads_workspace_id_factory_id_fkey FOREIGN KEY (workspace_id, factory_id) REFERENCES public.factories(workspace_id, id) ON DELETE CASCADE;
+
+--
+-- Name: factory_threads factory_threads_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_threads
+    ADD CONSTRAINT factory_threads_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: factory_turns factory_turns_continues_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3590,32 +3668,32 @@ ALTER TABLE ONLY public.factory_turns
     ADD CONSTRAINT factory_turns_parent_run_id_fkey FOREIGN KEY (parent_run_id) REFERENCES public.factory_turns(run_id) DEFERRABLE;
 
 --
--- Name: factory_turns factory_turns_tenant_id_factory_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_turns factory_turns_workspace_id_factory_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_turns
-    ADD CONSTRAINT factory_turns_tenant_id_factory_id_agent_id_fkey FOREIGN KEY (tenant_id, factory_id, agent_id) REFERENCES public.factory_members(tenant_id, factory_id, agent_id) DEFERRABLE;
+    ADD CONSTRAINT factory_turns_workspace_id_factory_id_agent_id_fkey FOREIGN KEY (workspace_id, factory_id, agent_id) REFERENCES public.factory_members(workspace_id, factory_id, agent_id) DEFERRABLE;
 
 --
--- Name: factory_turns factory_turns_tenant_id_factory_id_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_turns
-    ADD CONSTRAINT factory_turns_tenant_id_factory_id_thread_id_fkey FOREIGN KEY (tenant_id, factory_id, thread_id) REFERENCES public.factory_threads(tenant_id, factory_id, id) ON DELETE CASCADE;
-
---
--- Name: factory_turns factory_turns_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_turns factory_turns_workspace_id_factory_id_thread_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_turns
-    ADD CONSTRAINT factory_turns_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT factory_turns_workspace_id_factory_id_thread_id_fkey FOREIGN KEY (workspace_id, factory_id, thread_id) REFERENCES public.factory_threads(workspace_id, factory_id, id) ON DELETE CASCADE;
 
 --
--- Name: factory_turns factory_turns_tenant_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: factory_turns factory_turns_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.factory_turns
-    ADD CONSTRAINT factory_turns_tenant_id_run_id_fkey FOREIGN KEY (tenant_id, run_id) REFERENCES public.runs(tenant_id, id);
+    ADD CONSTRAINT factory_turns_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: factory_turns factory_turns_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_turns
+    ADD CONSTRAINT factory_turns_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id);
 
 --
 -- Name: item_runs item_runs_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3625,20 +3703,6 @@ ALTER TABLE ONLY public.item_runs
     ADD CONSTRAINT item_runs_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.run_batches(id) ON DELETE CASCADE;
 
 --
--- Name: item_runs item_runs_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.item_runs
-    ADD CONSTRAINT item_runs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
--- Name: item_runs item_runs_tenant_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.item_runs
-    ADD CONSTRAINT item_runs_tenant_id_run_id_fkey FOREIGN KEY (tenant_id, run_id) REFERENCES public.runs(tenant_id, id) ON DELETE CASCADE;
-
---
 -- Name: item_runs item_runs_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3646,25 +3710,39 @@ ALTER TABLE ONLY public.item_runs
     ADD CONSTRAINT item_runs_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
 
 --
--- Name: page_views page_views_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: item_runs item_runs_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_runs
+    ADD CONSTRAINT item_runs_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: item_runs item_runs_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_runs
+    ADD CONSTRAINT item_runs_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id) ON DELETE CASCADE;
+
+--
+-- Name: page_views page_views_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.page_views
-    ADD CONSTRAINT page_views_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id) ON DELETE SET NULL;
+    ADD CONSTRAINT page_views_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id) ON DELETE SET NULL;
 
 --
--- Name: project_previews project_previews_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.project_previews
-    ADD CONSTRAINT project_previews_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
--- Name: project_previews project_previews_tenant_id_project_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: project_previews project_previews_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.project_previews
-    ADD CONSTRAINT project_previews_tenant_id_project_id_fkey FOREIGN KEY (tenant_id, project_id) REFERENCES public.projects(tenant_id, id) ON DELETE CASCADE;
+    ADD CONSTRAINT project_previews_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: project_previews project_previews_workspace_id_project_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_previews
+    ADD CONSTRAINT project_previews_workspace_id_project_id_fkey FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: project_saves project_saves_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3674,18 +3752,18 @@ ALTER TABLE ONLY public.project_saves
     ADD CONSTRAINT project_saves_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: project_saves project_saves_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: project_saves project_saves_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.project_saves
-    ADD CONSTRAINT project_saves_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT project_saves_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: project_saves project_saves_tenant_id_project_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: project_saves project_saves_workspace_id_project_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.project_saves
-    ADD CONSTRAINT project_saves_tenant_id_project_id_fkey FOREIGN KEY (tenant_id, project_id) REFERENCES public.projects(tenant_id, id) ON DELETE CASCADE;
+    ADD CONSTRAINT project_saves_workspace_id_project_id_fkey FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: projects projects_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3709,13 +3787,6 @@ ALTER TABLE ONLY public.projects
     ADD CONSTRAINT projects_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: projects projects_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.projects
-    ADD CONSTRAINT projects_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
 -- Name: projects projects_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3723,11 +3794,18 @@ ALTER TABLE ONLY public.projects
     ADD CONSTRAINT projects_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE SET NULL;
 
 --
--- Name: role_permission_overrides role_permission_overrides_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: projects projects_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.projects
+    ADD CONSTRAINT projects_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: role_permission_overrides role_permission_overrides_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permission_overrides
-    ADD CONSTRAINT role_permission_overrides_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT role_permission_overrides_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_agent_totals run_agent_totals_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3737,25 +3815,25 @@ ALTER TABLE ONLY public.run_agent_totals
     ADD CONSTRAINT run_agent_totals_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.run_totals(run_id) ON DELETE CASCADE;
 
 --
--- Name: run_agent_totals run_agent_totals_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_agent_totals run_agent_totals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_agent_totals
-    ADD CONSTRAINT run_agent_totals_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_agent_totals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: run_batches run_batches_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_batches
-    ADD CONSTRAINT run_batches_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
--- Name: run_batches run_batches_tenant_id_parent_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_batches run_batches_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_batches
-    ADD CONSTRAINT run_batches_tenant_id_parent_run_id_fkey FOREIGN KEY (tenant_id, parent_run_id) REFERENCES public.runs(tenant_id, id) ON DELETE CASCADE;
+    ADD CONSTRAINT run_batches_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: run_batches run_batches_workspace_id_parent_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.run_batches
+    ADD CONSTRAINT run_batches_workspace_id_parent_run_id_fkey FOREIGN KEY (workspace_id, parent_run_id) REFERENCES public.runs(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: run_events run_events_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3765,11 +3843,11 @@ ALTER TABLE ONLY public.run_events
     ADD CONSTRAINT run_events_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id);
 
 --
--- Name: run_events run_events_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_events run_events_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_events
-    ADD CONSTRAINT run_events_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_events_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_scores run_scores_definition_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3786,11 +3864,11 @@ ALTER TABLE ONLY public.run_scores
     ADD CONSTRAINT run_scores_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
 
 --
--- Name: run_scores run_scores_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_scores run_scores_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_scores
-    ADD CONSTRAINT run_scores_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_scores_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_spans run_spans_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3800,11 +3878,11 @@ ALTER TABLE ONLY public.run_spans
     ADD CONSTRAINT run_spans_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
 
 --
--- Name: run_spans run_spans_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_spans run_spans_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_spans
-    ADD CONSTRAINT run_spans_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_spans_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_steps run_steps_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3814,11 +3892,11 @@ ALTER TABLE ONLY public.run_steps
     ADD CONSTRAINT run_steps_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
 
 --
--- Name: run_steps run_steps_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_steps run_steps_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_steps
-    ADD CONSTRAINT run_steps_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_steps_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_totals run_totals_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3828,11 +3906,11 @@ ALTER TABLE ONLY public.run_totals
     ADD CONSTRAINT run_totals_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
 
 --
--- Name: run_totals run_totals_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_totals run_totals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_totals
-    ADD CONSTRAINT run_totals_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_totals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_usage run_usage_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3842,11 +3920,11 @@ ALTER TABLE ONLY public.run_usage
     ADD CONSTRAINT run_usage_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
 
 --
--- Name: run_usage run_usage_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: run_usage run_usage_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_usage
-    ADD CONSTRAINT run_usage_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT run_usage_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: runs runs_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3867,14 +3945,7 @@ ALTER TABLE ONLY public.runs
 --
 
 ALTER TABLE ONLY public.runs
-    ADD CONSTRAINT runs_project FOREIGN KEY (tenant_id, project_id) REFERENCES public.projects(tenant_id, id) ON DELETE SET NULL (project_id);
-
---
--- Name: runs runs_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.runs
-    ADD CONSTRAINT runs_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT runs_project FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE SET NULL (project_id);
 
 --
 -- Name: runs runs_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3882,6 +3953,13 @@ ALTER TABLE ONLY public.runs
 
 ALTER TABLE ONLY public.runs
     ADD CONSTRAINT runs_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE SET NULL;
+
+--
+-- Name: runs runs_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.runs
+    ADD CONSTRAINT runs_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: schedules schedules_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3898,13 +3976,6 @@ ALTER TABLE ONLY public.schedules
     ADD CONSTRAINT schedules_last_run_id_fkey FOREIGN KEY (last_run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: schedules schedules_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.schedules
-    ADD CONSTRAINT schedules_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
 -- Name: schedules schedules_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3912,46 +3983,53 @@ ALTER TABLE ONLY public.schedules
     ADD CONSTRAINT schedules_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
 
 --
--- Name: score_definitions score_definitions_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: schedules schedules_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.schedules
+    ADD CONSTRAINT schedules_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: score_definitions score_definitions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.score_definitions
-    ADD CONSTRAINT score_definitions_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT score_definitions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: secrets secrets_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: secrets secrets_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.secrets
-    ADD CONSTRAINT secrets_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT secrets_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: starter_changes starter_changes_factory; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.starter_changes
-    ADD CONSTRAINT starter_changes_factory FOREIGN KEY (tenant_id, factory_id) REFERENCES public.factories(tenant_id, id) ON DELETE CASCADE;
+    ADD CONSTRAINT starter_changes_factory FOREIGN KEY (workspace_id, factory_id) REFERENCES public.factories(workspace_id, id) ON DELETE CASCADE;
 
 --
--- Name: starter_changes starter_changes_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.starter_changes
-    ADD CONSTRAINT starter_changes_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
--- Name: starter_changes starter_changes_tenant_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: starter_changes starter_changes_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.starter_changes
-    ADD CONSTRAINT starter_changes_tenant_id_run_id_fkey FOREIGN KEY (tenant_id, run_id) REFERENCES public.runs(tenant_id, id);
+    ADD CONSTRAINT starter_changes_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: starter_changes starter_changes_tenant_id_starter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: starter_changes starter_changes_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.starter_changes
-    ADD CONSTRAINT starter_changes_tenant_id_starter_id_fkey FOREIGN KEY (tenant_id, starter_id) REFERENCES public.factory_starters(tenant_id, id) ON DELETE CASCADE;
+    ADD CONSTRAINT starter_changes_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id);
+
+--
+-- Name: starter_changes starter_changes_workspace_id_starter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.starter_changes
+    ADD CONSTRAINT starter_changes_workspace_id_starter_id_fkey FOREIGN KEY (workspace_id, starter_id) REFERENCES public.factory_starters(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: step_files step_files_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3961,39 +4039,18 @@ ALTER TABLE ONLY public.step_files
     ADD CONSTRAINT step_files_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
 
 --
--- Name: step_files step_files_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: step_files step_files_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.step_files
-    ADD CONSTRAINT step_files_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT step_files_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: step_files step_files_tenant_id_project_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: step_files step_files_workspace_id_project_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.step_files
-    ADD CONSTRAINT step_files_tenant_id_project_id_fkey FOREIGN KEY (tenant_id, project_id) REFERENCES public.projects(tenant_id, id) ON DELETE CASCADE;
-
---
--- Name: tenant_limits tenant_limits_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_limits
-    ADD CONSTRAINT tenant_limits_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
--- Name: tenant_models tenant_models_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_models
-    ADD CONSTRAINT tenant_models_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
--- Name: tenant_settings tenant_settings_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tenant_settings
-    ADD CONSTRAINT tenant_settings_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT step_files_workspace_id_project_id_fkey FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: workflow_steps workflow_steps_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4003,18 +4060,18 @@ ALTER TABLE ONLY public.workflow_steps
     ADD CONSTRAINT workflow_steps_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.agents(id) ON DELETE RESTRICT;
 
 --
--- Name: workflow_steps workflow_steps_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_steps
-    ADD CONSTRAINT workflow_steps_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
-
---
 -- Name: workflow_steps workflow_steps_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.workflow_steps
     ADD CONSTRAINT workflow_steps_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+
+--
+-- Name: workflow_steps workflow_steps_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workflow_steps
+    ADD CONSTRAINT workflow_steps_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: workflows workflows_source_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4024,11 +4081,32 @@ ALTER TABLE ONLY public.workflows
     ADD CONSTRAINT workflows_source_run_id_fkey FOREIGN KEY (source_run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: workflows workflows_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workflows workflows_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.workflows
-    ADD CONSTRAINT workflows_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES auth.organization(id);
+    ADD CONSTRAINT workflows_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: workspace_limits workspace_limits_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_limits
+    ADD CONSTRAINT workspace_limits_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: workspace_models workspace_models_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_models
+    ADD CONSTRAINT workspace_models_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: workspace_settings workspace_settings_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workspace_settings
+    ADD CONSTRAINT workspace_settings_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: agent_equipment; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4041,6 +4119,12 @@ ALTER TABLE public.agent_equipment ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.agents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: api_keys; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: audit_event_entities; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4259,258 +4343,6 @@ ALTER TABLE public.starter_changes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.step_files ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: agent_equipment tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.agent_equipment USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: agents tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.agents USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: audit_event_entities tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.audit_event_entities USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: audit_events tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.audit_events USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: capability_bindings tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.capability_bindings USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: connection_models tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.connection_models USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: connections tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.connections USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: definition_versions tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.definition_versions USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factories tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factories USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_asks tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_asks USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_members tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_members USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_messages tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_messages USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_starters tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_starters USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_teams tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_teams USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_thread_participants tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_thread_participants USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_threads tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_threads USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: factory_turns tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.factory_turns USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: item_runs tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.item_runs USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: project_previews tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.project_previews USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: project_saves tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.project_saves USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: projects tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.projects USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: role_permission_overrides tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.role_permission_overrides USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_agent_totals tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_agent_totals USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_batches tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_batches USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_events tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_events USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_scores tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_scores USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_spans tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_spans USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_steps tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_steps USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_totals tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_totals USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_usage tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.run_usage USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: runs tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.runs USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: schedules tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.schedules USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: score_definitions tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.score_definitions USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: secrets tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.secrets USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: starter_changes tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.starter_changes USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: step_files tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.step_files USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: tenant_models tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.tenant_models USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: tenant_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.tenant_settings USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: workflow_steps tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.workflow_steps USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: workflows tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.workflows USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
-
---
--- Name: tenant_models; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.tenant_models ENABLE ROW LEVEL SECURITY;
-
---
--- Name: tenant_settings; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.tenant_settings ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: workflow_steps; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -4521,6 +4353,264 @@ ALTER TABLE public.workflow_steps ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.workflows ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: agent_equipment workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.agent_equipment USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: agents workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.agents USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: api_keys workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.api_keys USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: audit_event_entities workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.audit_event_entities USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: audit_events workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.audit_events USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: capability_bindings workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.capability_bindings USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: connection_models workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.connection_models USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: connections workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.connections USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: definition_versions workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.definition_versions USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factories workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factories USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_asks workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_asks USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_members workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_members USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_messages workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_messages USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_starters workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_starters USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_teams workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_teams USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_thread_participants workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_thread_participants USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_threads workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_threads USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_turns workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_turns USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: item_runs workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.item_runs USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: project_previews workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.project_previews USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: project_saves workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.project_saves USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: projects workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.projects USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: role_permission_overrides workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.role_permission_overrides USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_agent_totals workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_agent_totals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_batches workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_batches USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_events workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_events USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_scores workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_scores USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_spans workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_spans USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_steps workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_steps USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_totals workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_totals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_usage workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_usage USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: runs workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.runs USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: schedules workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.schedules USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: score_definitions workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.score_definitions USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: secrets workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.secrets USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: starter_changes workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.starter_changes USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: step_files workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.step_files USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: workflow_steps workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.workflow_steps USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: workflows workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.workflows USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: workspace_models workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.workspace_models USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: workspace_settings workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.workspace_settings USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: workspace_models; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.workspace_models ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: workspace_settings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.workspace_settings ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: SCHEMA auth; Type: ACL; Schema: -; Owner: -
@@ -4578,11 +4668,11 @@ REVOKE ALL ON FUNCTION public.claim_sandbox_image_probe(provider text) FROM PUBL
 GRANT ALL ON FUNCTION public.claim_sandbox_image_probe(provider text) TO werker_app;
 
 --
--- Name: FUNCTION connection_tenants(); Type: ACL; Schema: public; Owner: -
+-- Name: FUNCTION connection_workspaces(); Type: ACL; Schema: public; Owner: -
 --
 
-REVOKE ALL ON FUNCTION public.connection_tenants() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.connection_tenants() TO werker_app;
+REVOKE ALL ON FUNCTION public.connection_workspaces() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.connection_workspaces() TO werker_app;
 
 --
 -- Name: FUNCTION delete_old_page_views(keep_days integer); Type: ACL; Schema: public; Owner: -
@@ -4597,6 +4687,13 @@ GRANT ALL ON FUNCTION public.delete_old_page_views(keep_days integer) TO werker_
 
 REVOKE ALL ON FUNCTION public.email_status(wanted uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.email_status(wanted uuid) TO werker_app;
+
+--
+-- Name: FUNCTION find_api_key(hash text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.find_api_key(hash text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.find_api_key(hash text) TO werker_app;
 
 --
 -- Name: FUNCTION finish_email(finished uuid, finished_attempt integer, problem text, retry_in interval); Type: ACL; Schema: public; Owner: -
@@ -4704,18 +4801,18 @@ REVOKE ALL ON FUNCTION public.set_instance_prices(prices jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.set_instance_prices(prices jsonb) TO werker_app;
 
 --
--- Name: FUNCTION tenant_id_by_name(tenant_name text); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.tenant_id_by_name(tenant_name text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.tenant_id_by_name(tenant_name text) TO werker_app;
-
---
 -- Name: FUNCTION update_instance_settings(change jsonb); Type: ACL; Schema: public; Owner: -
 --
 
 REVOKE ALL ON FUNCTION public.update_instance_settings(change jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.update_instance_settings(change jsonb) TO werker_app;
+
+--
+-- Name: FUNCTION workspace_id_by_name(workspace_name text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.workspace_id_by_name(workspace_name text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.workspace_id_by_name(workspace_name text) TO werker_app;
 
 --
 -- Name: TABLE account; Type: ACL; Schema: auth; Owner: -
@@ -4770,6 +4867,18 @@ GRANT SELECT,INSERT,UPDATE ON TABLE public.agent_equipment TO werker_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agents TO werker_app;
+
+--
+-- Name: TABLE api_keys; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE public.api_keys TO werker_app;
+
+--
+-- Name: COLUMN api_keys.last_used_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(last_used_at) ON TABLE public.api_keys TO werker_app;
 
 --
 -- Name: TABLE audit_event_entities; Type: ACL; Schema: public; Owner: -
@@ -5000,18 +5109,6 @@ GRANT SELECT,INSERT,UPDATE ON TABLE public.starter_changes TO werker_app;
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.step_files TO werker_app;
 
 --
--- Name: TABLE tenant_models; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,DELETE ON TABLE public.tenant_models TO werker_app;
-
---
--- Name: TABLE tenant_settings; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,UPDATE ON TABLE public.tenant_settings TO werker_app;
-
---
 -- Name: TABLE workflow_steps; Type: ACL; Schema: public; Owner: -
 --
 
@@ -5022,6 +5119,18 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.workflow_steps TO werker_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.workflows TO werker_app;
+
+--
+-- Name: TABLE workspace_models; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE public.workspace_models TO werker_app;
+
+--
+-- Name: TABLE workspace_settings; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.workspace_settings TO werker_app;
 
 --
 -- PostgreSQL database dump complete

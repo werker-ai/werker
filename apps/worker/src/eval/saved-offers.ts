@@ -1,7 +1,7 @@
 import {
 	connect_database,
 	read_master_key,
-	resolve_tenant,
+	resolve_workspace,
 } from '@werkerai/core';
 import { score_saved_work } from '@werkerai/runtime';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,11 +11,11 @@ import {
 	saved_offers_labelled_at,
 } from './saved-offers-cases.ts';
 
-// Scores each labelled request against the tenant's saved work the way
+// Scores each labelled request against the workspace's saved work the way
 // /new does (one classify@1 yes/no per item) and reports, at the 0.7
 // offer bar: right offers, wrong offers, and fits missed.
 const { values } = parseArgs({
-	options: { tenant: { type: 'string', default: 'tenant-a' } },
+	options: { workspace: { type: 'string', default: 'workspace-a' } },
 });
 
 const db = connect_database(process.env.WERKER_DATABASE_URL);
@@ -23,9 +23,10 @@ const master_key = read_master_key(process.env.WERKER_SECRET_KEY);
 const bar = 0.7;
 
 try {
-	const tenant_id = await resolve_tenant(db, values.tenant);
+	const workspace_id = await resolve_workspace(db, values.workspace);
 
-	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${values.workspace}`);
 
 	const totals = { right: 0, wrong: 0, missed: 0, input_tokens: 0 };
 	const rows = [];
@@ -37,7 +38,7 @@ try {
 		};
 
 		const { items, probabilities } = await score_saved_work(
-			{ db, master_key, tenant_id },
+			{ db, master_key, workspace_id },
 			request,
 			spent,
 			120_000,

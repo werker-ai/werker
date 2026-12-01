@@ -10,12 +10,12 @@ import { active_statuses } from './statuses.ts';
 
 /**
  * Stores an encrypted secret and the connection that uses it, in one
- * transaction scoped to the tenant. `sealed` is already encrypted; the
+ * transaction scoped to the workspace. `sealed` is already encrypted; the
  * database never receives the plaintext.
  */
 export function insert_connection(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	connection: {
 		adapter: string;
 		name?: string;
@@ -26,19 +26,23 @@ export function insert_connection(
 		secret: { id: string; sealed: string } | null;
 	},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		if (connection.secret) {
 			await client.query(
-				'INSERT INTO secrets (id, tenant_id, sealed) VALUES ($1, $2, $3)',
-				[connection.secret.id, tenant_id, connection.secret.sealed],
+				'INSERT INTO secrets (id, workspace_id, sealed) VALUES ($1, $2, $3)',
+				[
+					connection.secret.id,
+					workspace_id,
+					connection.secret.sealed,
+				],
 			);
 		}
 
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO connections (tenant_id, adapter, base_url, secret_id, name, config, checked_at)
+			`INSERT INTO connections (workspace_id, adapter, base_url, secret_id, name, config, checked_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7 THEN now() END) RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				connection.adapter,
 				connection.base_url ?? null,
 				connection.secret?.id ?? null,
@@ -70,10 +74,10 @@ export type ManagedConnection = ServiceConnection & {
 
 export function read_connection(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ): Promise<ManagedConnection | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ManagedConnection>(
 			`SELECT c.id, c.adapter, coalesce(c.name, c.adapter) AS name,
 			        c.base_url, c.config, c.secret_id, s.sealed, c.revision
@@ -86,8 +90,11 @@ export function read_connection(
 	});
 }
 
-export function list_service_connections(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_service_connections(
+	db: Db,
+	workspace_id: string,
+) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ServiceConnection>(
 			`SELECT c.id, c.adapter, coalesce(c.name, c.adapter) AS name,
 			        c.base_url, c.config, c.secret_id, s.sealed
@@ -104,7 +111,7 @@ export function list_service_connections(db: Db, tenant_id: string) {
 /** Replace only the snapshot that was checked; never store plaintext. */
 export function update_connection(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 	revision: number,
 	connection: {
@@ -115,7 +122,7 @@ export function update_connection(
 		secret: { id: string; sealed: string } | null | undefined;
 	},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ secret_id: string | null }>(
 			`SELECT secret_id FROM connections
 			 WHERE id = $1 AND revision = $2 AND deleted_at IS NULL FOR UPDATE`,
@@ -131,8 +138,12 @@ export function update_connection(
 
 		if (connection.secret) {
 			await client.query(
-				'INSERT INTO secrets (id, tenant_id, sealed) VALUES ($1, $2, $3)',
-				[connection.secret.id, tenant_id, connection.secret.sealed],
+				'INSERT INTO secrets (id, workspace_id, sealed) VALUES ($1, $2, $3)',
+				[
+					connection.secret.id,
+					workspace_id,
+					connection.secret.sealed,
+				],
 			);
 		}
 
@@ -168,7 +179,7 @@ export function update_connection(
 		}
 
 		await client.query("SELECT pg_notify('models_check', $1)", [
-			tenant_id,
+			workspace_id,
 		]);
 
 		return id;
@@ -178,14 +189,15 @@ export function update_connection(
 /** Disconnect without deleting the connection row referenced by run history. */
 export function remove_connection(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
-		// Run activation takes the same tenant lock (see the schema trigger).
+	return db.with_workspace(workspace_id, async (client) => {
+		// Run activation takes the same workspace lock (see the schema
+		// trigger).
 		await client.query(
 			"SELECT pg_advisory_xact_lock(hashtextextended('connection-management:' || $1, 0))",
-			[tenant_id],
+			[workspace_id],
 		);
 
 		const { rows } = await client.query<{ secret_id: string | null }>(
@@ -242,12 +254,12 @@ export function remove_connection(
 /** A check of an old credential must not change a newer one's status. */
 export function save_connection_check(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 	revision: number,
 	result: ConnectionCheck,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rowCount: row_count } = await client.query(
 			`UPDATE connections SET checked_at = now(), check_error = $3
 			 WHERE id = $1 AND revision = $2 AND deleted_at IS NULL`,
@@ -261,7 +273,7 @@ export function save_connection_check(
 	});
 }
 
-/** Channel notified with `tenant_id:connection_id` to ask for a check. */
+/** Channel notified with `workspace_id:connection_id` to ask for a check. */
 export const connection_check_channel = 'connection_check';
 
 /**
@@ -270,12 +282,12 @@ export const connection_check_channel = 'connection_check';
  */
 export async function request_connection_check(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ) {
 	await db.query('SELECT pg_notify($1, $2)', [
 		connection_check_channel,
-		`${tenant_id}:${id}`,
+		`${workspace_id}:${id}`,
 	]);
 }
 
@@ -288,10 +300,10 @@ export type ConnectionCheckStatus = {
 
 export function read_connection_check(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ): Promise<ConnectionCheckStatus | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ConnectionCheckStatus>(
 			`SELECT revision, checked_at::text AS checked_at, check_error
 			 FROM connections WHERE id = $1 AND deleted_at IS NULL`,
@@ -302,9 +314,9 @@ export function read_connection_check(
 	});
 }
 
-/** The tenant's connections, oldest first. */
-export function list_connections(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+/** The workspace's connections, oldest first. */
+export function list_connections(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			id: string;
 			adapter: string;
@@ -319,10 +331,10 @@ export function list_connections(db: Db, tenant_id: string) {
 /** Serves a capability through a connection; replaces an earlier binding. */
 export function upsert_capability_binding(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	binding: CapabilityBinding,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rowCount: row_count } = await client.query(
 			'SELECT id FROM connections WHERE id = $1 AND deleted_at IS NULL FOR SHARE',
 			[binding.connection_id],
@@ -332,12 +344,12 @@ export function upsert_capability_binding(
 
 		return client.query(
 			`INSERT INTO capability_bindings
-			   (tenant_id, name, version, connection_id, model_id)
+			   (workspace_id, name, version, connection_id, model_id)
 			 VALUES ($1, $2, $3, $4, $5)
-			 ON CONFLICT (tenant_id, name, version)
+			 ON CONFLICT (workspace_id, name, version)
 			 DO UPDATE SET connection_id = $4, model_id = $5`,
 			[
-				tenant_id,
+				workspace_id,
 				binding.name,
 				binding.version,
 				binding.connection_id,
@@ -347,7 +359,7 @@ export function upsert_capability_binding(
 	});
 }
 
-/** A tenant's bindings, with each connection and its sealed key. */
+/** A workspace's bindings, with each connection and its sealed key. */
 export type BoundConnection = CapabilityBinding & {
 	adapter: string;
 	base_url: string | null;
@@ -355,8 +367,11 @@ export type BoundConnection = CapabilityBinding & {
 	sealed: string | null;
 };
 
-export function list_capability_bindings(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_capability_bindings(
+	db: Db,
+	workspace_id: string,
+) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<BoundConnection>(
 			`SELECT b.name, b.version, b.connection_id, b.model_id,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
@@ -375,11 +390,14 @@ export function list_capability_bindings(db: Db, tenant_id: string) {
 }
 
 /**
- * The tenant's connections for display, each with the capabilities
+ * The workspace's connections for display, each with the capabilities
  * bound to it. Core adds the tools its adapter gives a run.
  */
-export function list_connection_summaries(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_connection_summaries(
+	db: Db,
+	workspace_id: string,
+) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ConnectionSummary>(
 			`SELECT c.id, c.adapter, c.base_url, c.created_at::text,
 			        coalesce(c.name, c.adapter) AS name, c.config,

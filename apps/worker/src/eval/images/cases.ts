@@ -59,7 +59,7 @@ export const image_cases: readonly ImageCase[] = [
 		contains: ['34'],
 	},
 	{
-		// An unusual job, so that a tenant with many saved agents is
+		// An unusual job, so that a workspace with many saved agents is
 		// unlikely to have one to reuse: a second run is only checked
 		// for an agent the plan created.
 		name: 'numpy-eigenvalues',

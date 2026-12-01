@@ -57,17 +57,17 @@ async function write_member_settings(
  */
 export function restore_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 	snapshot: AgentSnapshot,
 	by: ChangeAuthor,
 	linked_reason: string,
 ): Promise<Restored | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const before = await lock_agent(client, agent_id);
 
 		if (!before) return undefined;
-		await record_baseline(client, tenant_id, {
+		await record_baseline(client, workspace_id, {
 			type: 'agent',
 			id: agent_id,
 		});
@@ -83,7 +83,7 @@ export function restore_agent(
 		return {
 			version: await record_agent_versions(
 				client,
-				tenant_id,
+				workspace_id,
 				agent_id,
 				by,
 				{ ...by, reason: linked_reason },
@@ -133,11 +133,11 @@ export function members_to_restore(
  */
 export function list_members_to_restore(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	snapshot: FactorySnapshot,
 ) {
-	return db.with_tenant(tenant_id, async (client) =>
+	return db.with_workspace(workspace_id, async (client) =>
 		members_to_restore(
 			await read_snapshot(client, {
 				type: 'factory',
@@ -262,7 +262,7 @@ export function restore_edit(
  */
 export function restore_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	snapshot: FactorySnapshot,
 	by: ChangeAuthor,
@@ -270,7 +270,7 @@ export function restore_factory(
 ): Promise<Restored | undefined> {
 	const entity = { type: 'factory', id: factory_id } as const;
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const locked = await client.query(
 			'SELECT 1 FROM factories WHERE id = $1 FOR UPDATE',
 			[factory_id],
@@ -280,7 +280,7 @@ export function restore_factory(
 		// Its name, brief and settings too: the fit reads the brief and
 		// records the factory's next version when it writes the team.
 		await guard_factory_team_fit(client, factory_id);
-		await record_baseline(client, tenant_id, entity);
+		await record_baseline(client, workspace_id, entity);
 
 		const [teams, members, now] = await Promise.all([
 			client.query<FactoryNow['teams'][number]>(
@@ -302,7 +302,7 @@ export function restore_factory(
 		return {
 			version: await save_team(
 				client,
-				tenant_id,
+				workspace_id,
 				factory_id,
 				restore_edit(snapshot, {
 					teams: teams.rows,
@@ -325,15 +325,15 @@ export function restore_factory(
  */
 export function restore_starter(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 	snapshot: StarterSnapshot,
 	by: ChangeAuthor,
 ): Promise<Restored | undefined> {
 	const entity = { type: 'factory_starter', id: starter_id } as const;
 
-	return db.with_tenant(tenant_id, async (client) => {
-		await record_baseline(client, tenant_id, entity);
+	return db.with_workspace(workspace_id, async (client) => {
+		await record_baseline(client, workspace_id, entity);
 
 		const result = await client.query(
 			`UPDATE factory_starters SET name = $2, description = $3,
@@ -360,7 +360,7 @@ export function restore_starter(
 		if (result.rowCount !== 1) return undefined;
 
 		return {
-			version: await record_version(client, tenant_id, entity, by),
+			version: await record_version(client, workspace_id, entity, by),
 			name: snapshot.name,
 		};
 	});

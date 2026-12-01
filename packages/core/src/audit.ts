@@ -29,17 +29,17 @@ export type UserAction = Omit<
 >;
 
 /**
- * Records what a signed-in person just did, in a tenant's audit log or
- * (with a null tenant) the instance's. Call it after the action
+ * Records what a signed-in person just did, in a workspace's audit log or
+ * (with a null workspace) the instance's. Call it after the action
  * succeeded. It never throws: see `record_audit_event`.
  */
 export function record_action(
 	db: Db,
-	tenant_id: string | null,
+	workspace_id: string | null,
 	actor: AuditActor,
 	action: UserAction,
 ) {
-	return record_audit_event(db, tenant_id, {
+	return record_audit_event(db, workspace_id, {
 		...action,
 		source: 'user',
 		actor_user_id: actor.user_id,
@@ -49,14 +49,14 @@ export function record_action(
 
 /**
  * Records what Werker itself did (a schedule, an operator script), in
- * a tenant's audit log. It never throws: see `record_audit_event`.
+ * a workspace's audit log. It never throws: see `record_audit_event`.
  */
 export function record_system_action(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	action: UserAction,
 ) {
-	return record_audit_event(db, tenant_id, {
+	return record_audit_event(db, workspace_id, {
 		...action,
 		source: 'system',
 	});
@@ -78,7 +78,7 @@ export type ScriptRunAction = keyof typeof run_messages;
  */
 export function record_script_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	script: string,
 	action: ScriptRunAction,
 	run_id: string,
@@ -86,7 +86,7 @@ export function record_script_run(
 ) {
 	const label = run_id.slice(0, 8);
 
-	return record_system_action(db, tenant_id, {
+	return record_system_action(db, workspace_id, {
 		action,
 		message: `${run_messages[action]} ${label} from ${script}.`,
 		entities: [{ type: 'run', id: run_id, label, role: 'primary' }],
@@ -98,14 +98,14 @@ const is_entity_type = (value: string): value is AuditEntityType =>
 	audit_entity_types.some((type) => type === value);
 
 /**
- * A tenant's audit events, newest first: optionally only one group
+ * A workspace's audit events, newest first: optionally only one group
  * (`sandbox`, `connection`, …), only those touching one thing, and
  * from `before` (an event ID) onwards for the next page. Unknown
  * filter values are ignored, not errors.
  */
 export function list_audit(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	filter: {
 		group?: string | undefined;
 		entity_type?: string | undefined;
@@ -132,17 +132,17 @@ export function list_audit(
 		limit: filter.limit,
 	};
 
-	return list_audit_events(db, tenant_id, checked);
+	return list_audit_events(db, workspace_id, checked);
 }
 
 /**
- * One page of a tenant's audit events, searched, filtered and sorted
+ * One page of a workspace's audit events, searched, filtered and sorted
  * in the database; with a thing's type and ID, only the events
  * touching it. An unknown type is ignored, not an error.
  */
 export function list_audit_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	about: {
 		entity_type?: string | undefined;
 		entity_id?: string | undefined;
@@ -151,7 +151,7 @@ export function list_audit_page(
 ) {
 	return list_audit_events_page(
 		db,
-		tenant_id,
+		workspace_id,
 		about.entity_type &&
 			about.entity_id &&
 			is_entity_type(about.entity_type)
@@ -169,15 +169,15 @@ export function list_instance_audit(db: Db, limit?: number) {
 	return list_instance_audit_events(db, limit);
 }
 
-/** Sandbox time per run for a tenant over the last `days` days. */
+/** Sandbox time per run for a workspace over the last `days` days. */
 export function get_sandbox_time(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	days = 30,
 ) {
 	return read_sandbox_time(
 		db,
-		tenant_id,
+		workspace_id,
 		new Date(Date.now() - days * 24 * 60 * 60 * 1000),
 	);
 }

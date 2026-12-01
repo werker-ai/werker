@@ -6,7 +6,7 @@ export type {
 	Resource,
 	Role,
 	RolePermissions,
-	TenantMember,
+	WorkspaceMember,
 } from './access.ts';
 
 export type {
@@ -168,11 +168,11 @@ export type {
 	StepOutput,
 	StepResult,
 	StepStatus,
-	TenantModel,
-	TenantModels,
 	UsageOverview,
 	WorkflowInput,
 	WorkflowStep,
+	WorkspaceModel,
+	WorkspaceModels,
 } from './runs.ts';
 
 export {

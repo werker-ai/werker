@@ -28,10 +28,10 @@ const shape_for = new Map(
 );
 
 /**
- * The tenant's bound capabilities as tools Code Mode scripts call as
+ * The workspace's bound capabilities as tools Code Mode scripts call as
  * `tools.<name>(args)`. Scripts see only the capability's name and
  * version; the binding decides which provider serves it. Each call
- * uses the run's tenant's key, inside the worker.
+ * uses the run's workspace's key, inside the worker.
  */
 export function capability_extension(
 	tools: readonly BoundCapability[],

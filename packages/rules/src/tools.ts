@@ -9,11 +9,11 @@ import {
 	type ToolName,
 } from '@werkerai/domain';
 
-/** What decides the tools a run in a tenant is given. */
+/** What decides the tools a run in a workspace is given. */
 export type ToolFacts = {
-	/** Names of the capabilities bound for the tenant. */
+	/** Names of the capabilities bound for the workspace. */
 	readonly bound: readonly string[];
-	/** Adapters of the tenant's connections. */
+	/** Adapters of the workspace's connections. */
 	readonly adapters: readonly string[];
 	/** The instance's sandbox; null when it has no sandbox host. */
 	readonly sandbox: {
@@ -57,7 +57,7 @@ export function tool_label(name: ToolName) {
 }
 
 /**
- * The tools a tenant's setup adds to a run outside a factory, in the
+ * The tools a workspace's setup adds to a run outside a factory, in the
  * registry's order: a bound classifier, the sandbox's shell, and the
  * tools of each connected service. Git needs a GitHub connection and
  * a sandbox with the gateway, or with a network whose provider adds

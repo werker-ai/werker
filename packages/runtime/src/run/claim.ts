@@ -27,7 +27,12 @@ export const lease_renew_ms = 10_000;
  *   alone stops, and the durable tasks are left for the next claim.
  */
 export function run_claim(db: Db, claimed: ClaimedRun) {
-	const { run_id, run_tenant_id: tenant_id, run_attempts } = claimed;
+	const {
+		run_id,
+		run_workspace_id: workspace_id,
+		run_attempts,
+	} = claimed;
+
 	const execution = withCancel(BACKGROUND_CONTEXT);
 	let abort_task: (() => Promise<void>) | undefined;
 	let stopping: Promise<void> | undefined;
@@ -57,14 +62,16 @@ export function run_claim(db: Db, claimed: ClaimedRun) {
 			if (
 				!(await renew_run_lease(
 					db,
-					tenant_id,
+					workspace_id,
 					run_id,
 					lease,
 					run_attempts,
 				))
 			) {
 				// Not live: stopped. Live: another attempt owns it now.
-				stop_execution(!(await run_is_live(db, tenant_id, run_id)));
+				stop_execution(
+					!(await run_is_live(db, workspace_id, run_id)),
+				);
 
 				return;
 			}

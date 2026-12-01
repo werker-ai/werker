@@ -7,7 +7,7 @@ import {
 import { ask_each, no_spend, type Spent } from '../ask-each.ts';
 import {
 	save_classifier_usage,
-	tenant_classifier,
+	workspace_classifier,
 } from '../classifier.ts';
 import type { SavedOfferer } from '../workflow/types.ts';
 import { log } from './events.ts';
@@ -24,7 +24,7 @@ type SavedScores = {
 };
 
 /**
- * Asks classify@1 whether each of the tenant's saved items does what
+ * Asks classify@1 whether each of the workspace's saved items does what
  * `request` asks, one yes/no per item, `classify_rows_limits.at_once`
  * at a time, within `timeout_ms`. An item whose call fails or answers
  * nothing usable has no probability. `spent` is updated as calls
@@ -34,8 +34,8 @@ export async function score_saved_work(
 	{
 		db,
 		master_key,
-		tenant_id,
-	}: Pick<RunScope, 'db' | 'master_key' | 'tenant_id'>,
+		workspace_id,
+	}: Pick<RunScope, 'db' | 'master_key' | 'workspace_id'>,
 	request: string,
 	spent: SavedScores['spent'],
 	timeout_ms = saved_offers_timeout_ms,
@@ -43,7 +43,7 @@ export async function score_saved_work(
 ): Promise<SavedScores> {
 	const items = await list_saved_items(
 		db,
-		tenant_id,
+		workspace_id,
 		saved_offer_limits.items,
 		created_before,
 	);
@@ -56,7 +56,11 @@ export async function score_saved_work(
 
 	if (!items.length) return scores;
 
-	const source = await tenant_classifier(db, master_key, tenant_id);
+	const source = await workspace_classifier(
+		db,
+		master_key,
+		workspace_id,
+	);
 
 	if (!('call' in source)) return scores;
 
@@ -77,10 +81,13 @@ export async function score_saved_work(
  * or the time limit offers nothing, and creation goes on as before.
  */
 export function saved_offerer(
-	scope: Pick<RunScope, 'db' | 'master_key' | 'tenant_id' | 'run_id'>,
+	scope: Pick<
+		RunScope,
+		'db' | 'master_key' | 'workspace_id' | 'run_id'
+	>,
 	timeout_ms = saved_offers_timeout_ms,
 ): SavedOfferer {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 
 	return async (request) => {
 		const spent = no_spend();
@@ -102,7 +109,7 @@ export function saved_offerer(
 			if (spent.model)
 				await save_classifier_usage(
 					db,
-					tenant_id,
+					workspace_id,
 					run_id,
 					spent,
 				).catch(() => {});

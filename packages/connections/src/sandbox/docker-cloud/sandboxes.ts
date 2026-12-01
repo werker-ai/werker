@@ -3,7 +3,7 @@ import {
 	delete_attempts,
 	sandbox_scope,
 	scope_label,
-	tenant_label,
+	workspace_label,
 } from '../scope.ts';
 import type { SandboxChange, SandboxSettings } from '../types.ts';
 import type { Request } from './api.ts';
@@ -37,7 +37,7 @@ const session_seconds = 86_400;
 /** The run a sandbox is for, and what to tell of its changes. */
 type Run = {
 	run_id: string;
-	tenant_id: string;
+	workspace_id: string;
 	settings: SandboxSettings;
 	on_change?: (change: SandboxChange) => void;
 	/** The run's GitHub secret, attached when the sandbox is created. */
@@ -179,7 +179,7 @@ function network(
 }
 
 async function create(call: Request, run: Run) {
-	const { run_id, tenant_id, settings } = run;
+	const { run_id, workspace_id, settings } = run;
 	const size = docker_cloud_size(settings);
 	const policy = network(settings);
 
@@ -196,7 +196,7 @@ async function create(call: Request, run: Run) {
 			labels: {
 				[scope_label]: prefix,
 				[run_label]: run_id,
-				[tenant_label]: tenant_id,
+				[workspace_label]: workspace_id,
 			},
 			networkPolicies: policy ? [policy] : [],
 			// Docker attaches stored secrets only when it creates the
@@ -339,24 +339,24 @@ export async function remove_run(call: Request, run_id: string) {
 export async function listed_runs(call: Request) {
 	const sandboxes: {
 		run_id: string;
-		tenant_id: string;
+		workspace_id: string;
 		name: string;
 	}[] = [];
 
 	for (const remote of await all(call)) {
 		const labels = remote.core?.labels ?? {};
 		const run_id = labels[run_label];
-		const tenant_id = labels[tenant_label];
+		const workspace_id = labels[workspace_label];
 
 		if (
 			labels[scope_label] === prefix &&
 			run_id &&
-			tenant_id &&
+			workspace_id &&
 			!is_gone(remote)
 		)
 			sandboxes.push({
 				run_id,
-				tenant_id,
+				workspace_id,
 				name: remote.displayName ?? remote.name,
 			});
 	}

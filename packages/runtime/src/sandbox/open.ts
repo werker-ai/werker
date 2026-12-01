@@ -32,7 +32,7 @@ export type RunSandbox = {
 	 */
 	git: GitRoute | null;
 	/**
-	 * Replaces the sandbox's Git grants with ones for the tenant's
+	 * Replaces the sandbox's Git grants with ones for the workspace's
 	 * GitHub connections as they are now, expiring 30 seconds later.
 	 * Does nothing when the run was granted no Git access.
 	 */
@@ -48,7 +48,7 @@ export const no_sandbox: RunSandbox = {
 
 /**
  * What the sandbox is granted when it opens: the model's key, each
- * bound capability's key, and Git for the tenant's GitHub connections
+ * bound capability's key, and Git for the workspace's GitHub connections
  * when the run may use github_git.
  */
 function first_grant(
@@ -56,11 +56,11 @@ function first_grant(
 	{ run, key }: RunModel,
 	{ bindings, services, permits }: RunConnections,
 ) {
-	const { master_key, tenant_id, run_id } = scope;
+	const { master_key, workspace_id, run_id } = scope;
 
 	return sandbox_grant(
 		master_key,
-		tenant_id,
+		workspace_id,
 		run_id,
 		[
 			{
@@ -79,7 +79,7 @@ function first_grant(
 								key: open_secret(
 									master_key,
 									binding.sealed,
-									secret_context(tenant_id, binding.secret_id),
+									secret_context(workspace_id, binding.secret_id),
 								),
 							},
 						]
@@ -96,7 +96,7 @@ function first_grant(
 
 /**
  * The connections whose Git a provider-Git sandbox is granted: the
- * tenant's GitHub App connection, never a personal token, which would
+ * workspace's GitHub App connection, never a personal token, which would
  * otherwise be stored at the provider. None when there is more than
  * one: a sandbox holds one GitHub token, and `github_git` then says
  * so rather than guess.
@@ -112,7 +112,7 @@ export function provider_git_connections(
 	return apps.length === 1 ? apps : [];
 }
 
-/** The tenant's connections a sandbox's Git grant is made from. */
+/** The workspace's connections a sandbox's Git grant is made from. */
 const git_connections = (
 	route: GitRoute,
 	services: readonly RuntimeConnection[],
@@ -135,7 +135,7 @@ function git_grant_refresh(
 	load_services: RunConnections['load_services'],
 	route: GitRoute,
 ) {
-	const { context, master_key, tenant_id, run_id } = scope;
+	const { context, master_key, workspace_id, run_id } = scope;
 
 	const model_grants = Object.fromEntries(
 		Object.entries(initial.connections).filter(
@@ -157,7 +157,7 @@ function git_grant_refresh(
 
 			const next = sandbox_grant(
 				master_key,
-				tenant_id,
+				workspace_id,
 				run_id,
 				[],
 				git_connections(route, current),
@@ -217,7 +217,7 @@ function run_access(
 			git: 'provider',
 			grant: sandbox_grant(
 				scope.master_key,
-				scope.tenant_id,
+				scope.workspace_id,
 				scope.run_id,
 				[],
 				provider_git_connections(connections.services),
@@ -241,7 +241,7 @@ export function open_sandbox(
 	connections: RunConnections,
 	image: SandboxImageSource = { known: settings.sandbox_image },
 ): RunSandbox {
-	const { run_id, tenant_id } = scope;
+	const { run_id, workspace_id } = scope;
 	const network = settings.sandbox_network;
 
 	const { gateway_keys, git, grant } = run_access(
@@ -287,7 +287,7 @@ export function open_sandbox(
 					),
 				),
 			run_id,
-			tenant_id,
+			workspace_id,
 			settings: {
 				image: from,
 				...limits,

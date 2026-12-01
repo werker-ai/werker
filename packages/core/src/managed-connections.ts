@@ -27,11 +27,11 @@ export type CheckWait = { timeout_ms?: number; poll_ms?: number };
 
 async function require_connection(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ) {
 	if (!is_id(id)) throw new TypeError('Unknown connection.');
-	const connection = await read_connection(db, tenant_id, id);
+	const connection = await read_connection(db, workspace_id, id);
 
 	if (!connection) throw new TypeError('Unknown connection.');
 
@@ -51,14 +51,14 @@ type Settings = {
  */
 async function save_keeping_credential(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	existing: { id: string; revision: number },
 	settings: Settings,
 	wait: CheckWait | undefined,
 ) {
 	await update_connection(
 		db,
-		tenant_id,
+		workspace_id,
 		existing.id,
 		existing.revision,
 		{ ...settings, secret: undefined },
@@ -66,7 +66,7 @@ async function save_keeping_credential(
 
 	const result = await await_worker_check(
 		db,
-		tenant_id,
+		workspace_id,
 		existing.id,
 		wait,
 	);
@@ -82,7 +82,7 @@ async function save_keeping_credential(
 /** The credential sealed for the worker under a new ID; null for none. */
 export function sealed_secret(
 	seal_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 	key: string | undefined,
 ) {
 	const secret_id = randomUUID();
@@ -93,24 +93,24 @@ export function sealed_secret(
 				sealed: seal_secret_for_master_key(
 					seal_key,
 					key,
-					secret_context(tenant_id, secret_id),
+					secret_context(workspace_id, secret_id),
 				),
 			}
 		: null;
 }
 
 /**
- * Stores a new, checked connection and binds it as the tenant's
- * classifier when the tenant has none.
+ * Stores a new, checked connection and binds it as the workspace's
+ * classifier when the workspace has none.
  */
 async function insert_checked(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	adapter: string,
 	settings: Settings,
 	secret: ReturnType<typeof sealed_secret>,
 ) {
-	const id = await insert_connection(db, tenant_id, {
+	const id = await insert_connection(db, workspace_id, {
 		adapter,
 		...settings,
 		checked: true,
@@ -118,7 +118,7 @@ async function insert_checked(
 	});
 
 	// The connection is saved either way; a classifier can be bound later.
-	await bind_default_classifier(db, tenant_id, {
+	await bind_default_classifier(db, workspace_id, {
 		id,
 		adapter,
 	}).catch((cause: unknown) =>
@@ -140,9 +140,9 @@ async function insert_checked(
  * first and then checked by a worker, because only a worker can open
  * it; a failed check is reported and recorded on the connection.
  */
-export async function save_tenant_connection(
+export async function save_workspace_connection(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	input: ManagedConnectionInput,
 	seal_key: Buffer,
 	wait?: CheckWait,
@@ -150,7 +150,7 @@ export async function save_tenant_connection(
 	const existing =
 		input.id === undefined
 			? undefined
-			: await require_connection(db, tenant_id, input.id);
+			: await require_connection(db, workspace_id, input.id);
 
 	if (existing && existing.adapter !== input.adapter)
 		throw new TypeError(
@@ -184,7 +184,7 @@ export async function save_tenant_connection(
 	if (keeps_credential)
 		return save_keeping_credential(
 			db,
-			tenant_id,
+			workspace_id,
 			existing,
 			settings,
 			wait,
@@ -194,12 +194,12 @@ export async function save_tenant_connection(
 
 	if (!result.ok) throw new TypeError(result.message);
 
-	const secret = sealed_secret(seal_key, tenant_id, key);
+	const secret = sealed_secret(seal_key, workspace_id, key);
 
 	if (!existing)
 		return insert_checked(
 			db,
-			tenant_id,
+			workspace_id,
 			setup.adapter,
 			settings,
 			secret,
@@ -207,20 +207,20 @@ export async function save_tenant_connection(
 
 	return update_connection(
 		db,
-		tenant_id,
+		workspace_id,
 		existing.id,
 		existing.revision,
 		{ ...settings, secret },
 	);
 }
 
-export async function remove_tenant_connection(
+export async function remove_workspace_connection(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ): Promise<void> {
 	if (!is_id(id)) throw new TypeError('Unknown connection.');
-	await remove_connection(db, tenant_id, id);
+	await remove_connection(db, workspace_id, id);
 }
 
 async function safe_check(
@@ -245,22 +245,22 @@ async function safe_check(
  */
 async function await_worker_check(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 	wait: CheckWait = {},
 ): Promise<ConnectionCheck> {
 	const timeout_ms = wait.timeout_ms ?? 25_000;
 	const poll_ms = wait.poll_ms ?? 300;
-	const before = await read_connection_check(db, tenant_id, id);
+	const before = await read_connection_check(db, workspace_id, id);
 
 	if (!before) throw new TypeError('Unknown connection.');
 
-	await request_connection_check(db, tenant_id, id);
+	await request_connection_check(db, workspace_id, id);
 	const deadline = Date.now() + timeout_ms;
 
 	while (Date.now() < deadline) {
 		await new Promise((resolve) => setTimeout(resolve, poll_ms));
-		const now = await read_connection_check(db, tenant_id, id);
+		const now = await read_connection_check(db, workspace_id, id);
 
 		if (!now || now.revision !== before.revision)
 			throw new TypeError(
@@ -282,13 +282,13 @@ async function await_worker_check(
 }
 
 /** Tests a saved connection through a worker; see `await_worker_check`. */
-export async function check_tenant_connection(
+export async function check_workspace_connection(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 	wait?: CheckWait,
 ): Promise<ConnectionCheck> {
-	await require_connection(db, tenant_id, id);
+	await require_connection(db, workspace_id, id);
 
-	return await_worker_check(db, tenant_id, id, wait);
+	return await_worker_check(db, workspace_id, id, wait);
 }

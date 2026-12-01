@@ -37,7 +37,7 @@ named after what it was asked.
 
 A project mentioned with `@` on `/new`
 ([ui](ui.md#mentions-and-commands-on-new)) is checked against the
-tenant when the run is queued and kept as `runs.project_id`; the
+workspace when the run is queued and kept as `runs.project_id`; the
 planner is told to plan the work as a change to it. The run loads it
 into `/work` and saves back to it as its next version, and later runs
 of the agent or workflow that run saved go back to it, ahead of a
@@ -89,8 +89,8 @@ how many files a step names.
 ## Where projects are kept
 
 One bare Git repository for each project, at
-`<projects folder>/<tenant id>/<project id>.git`. Postgres holds which
-projects exist (`projects`) and which run saved which version
+`<projects folder>/<workspace id>/<project id>.git`. Postgres holds
+which projects exist (`projects`) and which run saved which version
 (`project_saves`); the files are not in the database.
 
 - **Development:** `data/projects/` in the repository, beside
@@ -121,7 +121,7 @@ Nothing in the web app shows or recovers such a kept version yet.
 `/projects` lists projects. A row opens a drawer
 (`/projects?project=<id>`) with the project's folders, a file shown as
 text, a version picker, Download zip and Run it
-(`apps/web/src/lib/components/project/`). Reading needs `view:run`.
+(`apps/app/src/lib/components/project/`). Reading needs `view:run`.
 
 ## Seeing a project running
 
@@ -174,7 +174,7 @@ and says what it looked for.
 The web app starts nothing. It inserts a row in `project_previews`
 (`start_project_preview` in `packages/core/src/project-previews.ts`)
 and follows it (`watch_project_preview` in
-`apps/web/src/lib/projects.remote.ts`). Every change to a row notifies
+`apps/app/src/lib/projects.remote.ts`). Every change to a row notifies
 the `project_previews` channel, which wakes workers and the drawer.
 
 A worker (`packages/runtime/src/preview/`):

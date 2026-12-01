@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	list_saved_items: vi.fn(),
 	add_run_usage: vi.fn(async () => {}),
-	tenant_classifier: vi.fn(),
+	workspace_classifier: vi.fn(),
 }));
 
 vi.mock('@werkerai/db', () => ({
@@ -14,7 +14,7 @@ vi.mock('@werkerai/db', () => ({
 
 vi.mock('../classifier.ts', async (actual) => ({
 	...(await actual<typeof import('../classifier.ts')>()),
-	tenant_classifier: mocks.tenant_classifier,
+	workspace_classifier: mocks.workspace_classifier,
 }));
 
 const { saved_offerer } = await import('./saved-offers.ts');
@@ -23,7 +23,7 @@ const scope = {
 	// SAFETY: the database functions are mocked; the scorer only passes it on.
 	db: {} as Db,
 	master_key: Buffer.alloc(32),
-	tenant_id: 't',
+	workspace_id: 't',
 	run_id: 'r',
 };
 
@@ -57,7 +57,7 @@ test('offers the clear fits, best first, and meters every call', async () => {
 	mocks.list_saved_items.mockResolvedValue(
 		['Haiku', 'Report', 'Lister'].map(item),
 	);
-	mocks.tenant_classifier.mockResolvedValue(
+	mocks.workspace_classifier.mockResolvedValue(
 		answering({ Haiku: 0.93, Report: 0.5, Lister: 'fail' }),
 	);
 
@@ -76,11 +76,11 @@ test('offers the clear fits, best first, and meters every call', async () => {
 test('offers nothing without saved work or a classifier', async () => {
 	mocks.list_saved_items.mockResolvedValueOnce([]);
 	expect(await saved_offerer(scope)('Anything.')).toEqual([]);
-	expect(mocks.tenant_classifier).not.toHaveBeenCalled();
+	expect(mocks.workspace_classifier).not.toHaveBeenCalled();
 
 	mocks.list_saved_items.mockResolvedValueOnce([item('Haiku')]);
-	mocks.tenant_classifier.mockResolvedValueOnce({
-		unavailable: 'classify@1 is not bound for this tenant',
+	mocks.workspace_classifier.mockResolvedValueOnce({
+		unavailable: 'classify@1 is not bound for this workspace',
 	});
 	expect(await saved_offerer(scope)('Anything.')).toEqual([]);
 	expect(mocks.add_run_usage).not.toHaveBeenCalled();

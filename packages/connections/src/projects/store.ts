@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 /**
  * Projects on disk: one bare Git repository for each, under
- * `<dir>/<tenant>/<project>.git`. Only the worker writes; the web app
+ * `<dir>/<workspace>/<project>.git`. Only the worker writes; the web app
  * reads. A version is a commit, and what a run packed in its sandbox
  * (a gzipped tar of /work) is unpacked and committed here, so a
  * sandbox needs tar and not Git. See apps/site/src/content/docs/engineering/projects.md.
@@ -14,7 +14,7 @@ import { join } from 'node:path';
 export type ProjectLocation = {
 	/** The folder every project is kept under. */
 	dir: string;
-	tenant_id: string;
+	workspace_id: string;
 	project_id: string;
 };
 
@@ -24,11 +24,15 @@ const uuid =
 const commit = /^[0-9a-f]{40,64}$/;
 
 /** The project's repository; the IDs are checked, as they name folders. */
-function repository({ dir, tenant_id, project_id }: ProjectLocation) {
-	if (!uuid.test(tenant_id) || !uuid.test(project_id))
+function repository({
+	dir,
+	workspace_id,
+	project_id,
+}: ProjectLocation) {
+	if (!uuid.test(workspace_id) || !uuid.test(project_id))
 		throw new Error('Not a project.');
 
-	return join(dir, tenant_id, `${project_id}.git`);
+	return join(dir, workspace_id, `${project_id}.git`);
 }
 
 function checked(version: string) {
@@ -136,7 +140,7 @@ export type SavedVersion = {
 async function ensure_repository(location: ProjectLocation) {
 	const repo = repository(location);
 
-	await mkdir(join(location.dir, location.tenant_id), {
+	await mkdir(join(location.dir, location.workspace_id), {
 		recursive: true,
 	});
 

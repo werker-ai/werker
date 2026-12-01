@@ -23,7 +23,7 @@ One SMTP connection for the whole instance, kept in
 - The password is sealed to the install's public key, so only a worker
   can open it. Changing the server or username needs it again: a
   stored password is never sent to a server it was not entered for
-  (`packages/db/sql/003_email_settings.sql`).
+  (`packages/db/sql/001_schema.sql`).
 - Email is queued in Postgres (`emails`) and sent by a worker, which
   claims each one (`packages/runtime/src/email.ts`). An email queued
   with more than one attempt is tried again after 1 minute, then
@@ -38,7 +38,7 @@ Bounces reported after the server accepts an email are not read.
 
 [Self-hosting](../self-hosting.md) creates the install's internal
 secrets and takes the first administrator through account setup.
-Connections belong to a tenant; they are not global provider
+Connections belong to a workspace; they are not global provider
 environment variables. `pnpm connect` is available for operator setup;
 the web app needs no shell or `.env` edit.
 
@@ -46,7 +46,7 @@ Adding a connection, step by step, is in the
 [site's docs](../connections.md#adding-one).
 
 The catalogue is a fixed list in
-`apps/web/src/lib/connection-catalog.ts`, not a hosted app directory.
+`apps/app/src/lib/connection-catalog.ts`, not a hosted app directory.
 Each entry is saved through an implemented adapter: a model provider,
 `github`, `http` or `mcp`. Listed services are presets for those
 adapters (for example Slack and GitLab as HTTP APIs; Linear, Stripe
@@ -67,7 +67,7 @@ A new provider needs a working adapter: a custom endpoint only changes
 where one connects. Model keys stay on the server. The providers, and
 which have been used, are in
 [connections](../connections.md#model-providers). Model selection and
-tenant model restrictions are in
+workspace model restrictions are in
 [capabilities](capabilities.md#whats-built).
 
 ### GitHub
@@ -115,7 +115,7 @@ schemas or ordinary connection metadata.
 
 ## Credentials and sandbox access
 
-Werker encrypts tenant credentials so that only a holder of the
+Werker encrypts workspace credentials so that only a holder of the
 installation master key can open them. The web app seals a credential
 with the matching public key and cannot read it back; the worker holds
 the master key, so it runs **Test connection** and every other use of
@@ -168,8 +168,8 @@ matter.
 
 ## Connection availability
 
-Connections are tenant-wide. A task names the repository, account or
-destination it needs. Factory member tool restrictions still apply.
+Connections are workspace-wide. A task names the repository, account
+or destination it needs. Factory member tool restrictions still apply.
 
 The Code Mode tools are:
 

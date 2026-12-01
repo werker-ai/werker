@@ -6,7 +6,7 @@ import {
 import { ask_each, no_spend } from '../ask-each.ts';
 import {
 	save_classifier_usage,
-	tenant_classifier,
+	workspace_classifier,
 } from '../classifier.ts';
 import type { AgentFitter } from '../workflow/types.ts';
 import { log } from './events.ts';
@@ -23,10 +23,13 @@ export const agent_fit_timeout_ms = 20_000;
  * every agent is shown, as before.
  */
 export function agent_fitter(
-	scope: Pick<RunScope, 'db' | 'master_key' | 'tenant_id' | 'run_id'>,
+	scope: Pick<
+		RunScope,
+		'db' | 'master_key' | 'workspace_id' | 'run_id'
+	>,
 	timeout_ms = agent_fit_timeout_ms,
 ): AgentFitter {
-	const { db, master_key, tenant_id, run_id } = scope;
+	const { db, master_key, workspace_id, run_id } = scope;
 
 	return async (request, agents) => {
 		if (!agents.length) return agents;
@@ -34,10 +37,10 @@ export function agent_fitter(
 		const spent = no_spend();
 
 		try {
-			const source = await tenant_classifier(
+			const source = await workspace_classifier(
 				db,
 				master_key,
-				tenant_id,
+				workspace_id,
 			);
 
 			if (!('call' in source)) return agents;
@@ -58,7 +61,7 @@ export function agent_fitter(
 			if (spent.model)
 				await save_classifier_usage(
 					db,
-					tenant_id,
+					workspace_id,
 					run_id,
 					spent,
 				).catch(() => {});

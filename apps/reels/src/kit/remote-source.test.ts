@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { remote_functions } from './remote-source.ts';
 
 const lib = fileURLToPath(
-	new URL('../../../web/src/lib/', import.meta.url),
+	new URL('../../../app/src/lib/', import.meta.url),
 );
 
 test('reads each kind of remote function', () => {

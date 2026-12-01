@@ -54,7 +54,11 @@ export function activity_of(entry: EntryRecord): string[] {
  * Logs a run event and stores it for live views. Writes are chained per
  * run so events keep their order.
  */
-export function recorder(db: Db, tenant_id: string, run_id: string) {
+export function recorder(
+	db: Db,
+	workspace_id: string,
+	run_id: string,
+) {
 	let chain = Promise.resolve();
 
 	const record = (
@@ -71,7 +75,7 @@ export function recorder(db: Db, tenant_id: string, run_id: string) {
 			);
 		chain = chain
 			.then(() =>
-				insert_run_event(db, tenant_id, run_id, kind, text, data),
+				insert_run_event(db, workspace_id, run_id, kind, text, data),
 			)
 			.then(
 				() => {},

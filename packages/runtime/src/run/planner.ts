@@ -10,7 +10,7 @@ import { log } from './events.ts';
 import type { RunScope } from './scope.ts';
 
 /**
- * The tenant's planning model as a run uses it: the model that plans
+ * The workspace's planning model as a run uses it: the model that plans
  * described work, its connection and that connection's opened key.
  */
 export type Planner = {
@@ -23,7 +23,7 @@ export type Planner = {
 
 /**
  * The planning model for a run that creates work from a description,
- * when the tenant set one other than the run's own. Undefined
+ * when the workspace set one other than the run's own. Undefined
  * otherwise, and when the set model cannot be used now (not offered,
  * not allowed, or its connection has no key): the run's model then
  * plans, as it does without the setting, and the run's log says why.
@@ -32,24 +32,24 @@ export async function load_planner(
 	scope: RunScope,
 	run: Pick<RunForExecution, 'generate' | 'model_id'>,
 ): Promise<Planner | undefined> {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 
 	if (!run.generate) return undefined;
 
-	const model_id = await get_planning_model(db, tenant_id);
+	const model_id = await get_planning_model(db, workspace_id);
 
 	if (!model_id || model_id === run.model_id) return undefined;
 
 	try {
 		const connection_id = await factory_model_connection(
 			db,
-			tenant_id,
+			workspace_id,
 			model_id,
 		);
 
 		const connection = await get_model_connection(
 			db,
-			tenant_id,
+			workspace_id,
 			connection_id,
 		);
 
@@ -65,7 +65,7 @@ export async function load_planner(
 			key: open_secret(
 				scope.master_key,
 				connection.sealed,
-				secret_context(tenant_id, connection.secret_id),
+				secret_context(workspace_id, connection.secret_id),
 			),
 		};
 	} catch (cause) {

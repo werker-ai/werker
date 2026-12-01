@@ -20,7 +20,7 @@ type Decision = Pick<
 
 type Room = { messages: FactoryMessage[]; turns: FactoryTurn[] };
 
-/** Bound to one tenant/room by the CLI; tests supply recorded state transitions. */
+/** Bound to one workspace/room by the CLI; tests supply recorded state transitions. */
 export type FactoryEvalRuntime = {
 	thread(): Promise<Room | undefined>;
 	run(id: string): Promise<EvalRun | undefined>;

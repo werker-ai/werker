@@ -17,25 +17,25 @@ pg_test(
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			const connection = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'openai') RETURNING id",
-					[tenant],
+					"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'openai') RETURNING id",
+					[workspace],
 				)
 			).rows[0]!.id;
 
 			const workflow = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO workflows (tenant_id, name, description) VALUES ($1, 'Renovate', '') RETURNING id",
-					[tenant],
+					"INSERT INTO workflows (workspace_id, name, description) VALUES ($1, 'Renovate', '') RETURNING id",
+					[workspace],
 				)
 			).rows[0]!.id;
 
@@ -43,14 +43,14 @@ pg_test(
 			const parent = async (workflow_id: string | null) =>
 				(
 					await owner.query<{ id: string }>(
-						`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, workflow_id, status)
+						`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, workflow_id, status)
 						 VALUES ($1, $2, 'gpt', 'List the PRs', $3, 'done') RETURNING id`,
-						[tenant, connection, workflow_id],
+						[workspace, connection, workflow_id],
 					)
 				).rows[0]!.id;
 
 			const queue = (run_id: string, keys: string[]) =>
-				queue_batch(db, tenant, run_id, {
+				queue_batch(db, workspace, run_id, {
 					position: 1,
 					concurrency: 2,
 					jobs: keys.map(job),
@@ -80,7 +80,7 @@ pg_test(
 				skipped: 1,
 			});
 
-			const jobs = await list_batch(db, tenant, today);
+			const jobs = await list_batch(db, workspace, today);
 
 			expect(jobs).toMatchObject([
 				{ key: 'a', label: 'PR a', status: 'queued', result: null },
@@ -111,7 +111,7 @@ pg_test(
 					)
 				).rows[0]?.run_id;
 
-			const [tomorrows] = await list_batch(db, tenant, tomorrow);
+			const [tomorrows] = await list_batch(db, workspace, tomorrow);
 
 			expect([await claim(), await claim(), await claim()]).toEqual([
 				jobs[0]!.run_id,
@@ -125,12 +125,14 @@ pg_test(
 				[jobs[0]!.run_id],
 			);
 			expect(await claim()).toBe(jobs[2]!.run_id);
-			expect((await list_batch(db, tenant, today))[0]).toMatchObject({
+			expect(
+				(await list_batch(db, workspace, today))[0],
+			).toMatchObject({
 				status: 'done',
 				result: 'Tests pass.',
 			});
 
-			// Another tenant sees none of it.
+			// Another workspace sees none of it.
 			expect(await list_batch(db, other, today)).toEqual([]);
 		} finally {
 			await drop();

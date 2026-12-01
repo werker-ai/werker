@@ -10,7 +10,7 @@ import type { Queryable } from '../client.ts';
  */
 export async function insert_teams(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	input: FactoryInput,
 ) {
@@ -22,10 +22,10 @@ export async function insert_teams(
 
 	for (const [position, team] of teams.entries()) {
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factory_teams (tenant_id, factory_id, name, purpose, position)
+			`INSERT INTO factory_teams (workspace_id, factory_id, name, purpose, position)
 			 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				factory_id,
 				team.name.trim(),
 				team.purpose.trim(),

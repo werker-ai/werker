@@ -28,7 +28,7 @@ vi.mock('./connections.ts', () => ({
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
 const db = {} as Database;
-const tenant_id = '00000000-0000-4000-8000-00000000000a';
+const workspace_id = '00000000-0000-4000-8000-00000000000a';
 const workflow_id = '00000000-0000-4000-8000-000000000003';
 
 const schedule: ScheduleInput = {
@@ -43,7 +43,7 @@ const schedule: ScheduleInput = {
 
 const due = (id: string, target: Partial<db_api.DueSchedule>) => ({
 	schedule_id: id,
-	schedule_tenant_id: tenant_id,
+	schedule_workspace_id: workspace_id,
 	schedule_workflow_id: null,
 	schedule_agent_id: null,
 	schedule_model_id: 'model',
@@ -77,7 +77,7 @@ test('an invalid schedule is not saved', async () => {
 	await expect(
 		save_schedule(
 			db,
-			tenant_id,
+			workspace_id,
 			{ workflow_id },
 			{ ...schedule, weekday: 9 },
 		),
@@ -96,17 +96,27 @@ test('queues a run for each due schedule, then stops', async () => {
 		.mockResolvedValueOnce('run-one')
 		.mockResolvedValueOnce('run-two');
 	await expect(run_due_schedules(db)).resolves.toBe(2);
-	expect(runs.queue_run).toHaveBeenNthCalledWith(1, db, tenant_id, {
-		model_id: 'model',
-		workflow_id,
-	});
-	expect(runs.queue_run).toHaveBeenNthCalledWith(2, db, tenant_id, {
-		model_id: 'model',
-		agent_id: 'agent',
-	});
+	expect(runs.queue_run).toHaveBeenNthCalledWith(
+		1,
+		db,
+		workspace_id,
+		{
+			model_id: 'model',
+			workflow_id,
+		},
+	);
+	expect(runs.queue_run).toHaveBeenNthCalledWith(
+		2,
+		db,
+		workspace_id,
+		{
+			model_id: 'model',
+			agent_id: 'agent',
+		},
+	);
 	expect(db_api.record_schedule_run).toHaveBeenCalledWith(
 		db,
-		tenant_id,
+		workspace_id,
 		'two',
 		{ run_id: 'run-two' },
 	);
@@ -122,7 +132,7 @@ test('a run a schedule queues is in the audit log, from Werker', async () => {
 	await run_due_schedules(db);
 	expect(db_api.record_audit_event).toHaveBeenCalledWith(
 		db,
-		tenant_id,
+		workspace_id,
 		expect.objectContaining({
 			action: 'run.queued',
 			source: 'system',
@@ -164,7 +174,7 @@ test('an audit failure leaves the queued run on its schedule', async () => {
 	await expect(run_due_schedules(db)).resolves.toBe(1);
 	expect(db_api.record_schedule_run).toHaveBeenCalledExactlyOnceWith(
 		db,
-		tenant_id,
+		workspace_id,
 		'one',
 		{ run_id: 'run-one' },
 	);
@@ -192,7 +202,7 @@ test('a schedule whose last run cannot be recorded does not stop the rest', asyn
 	await expect(run_due_schedules(db)).resolves.toBe(2);
 	expect(db_api.record_schedule_run).toHaveBeenLastCalledWith(
 		db,
-		tenant_id,
+		workspace_id,
 		'two',
 		{ run_id: 'run-two' },
 	);
@@ -219,7 +229,7 @@ test('a run that cannot be queued is recorded and the rest still run', async () 
 	await expect(run_due_schedules(db)).resolves.toBe(1);
 	expect(db_api.record_schedule_run).toHaveBeenCalledWith(
 		db,
-		tenant_id,
+		workspace_id,
 		'one',
 		{ error: 'The workflow has no steps.' },
 	);

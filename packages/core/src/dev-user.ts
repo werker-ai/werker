@@ -1,4 +1,4 @@
-import { add_user_to_tenant, type Auth } from './access.ts';
+import { add_user_to_workspace, type Auth } from './access.ts';
 
 /**
  * The local development user. `pnpm dev:seed` creates it, and the
@@ -8,15 +8,15 @@ import { add_user_to_tenant, type Auth } from './access.ts';
 export const dev_user = {
 	email: 'auto-dev@werker.local',
 	password: 'werker-dev-password',
-	tenant: 'tenant-a',
+	workspace: 'workspace-a',
 } as const;
 
-/** Creates the dev user and its tenant if a reset removed them. */
+/** Creates the dev user and its workspace if a reset removed them. */
 export function ensure_dev_user(auth: Auth) {
-	return add_user_to_tenant(auth, {
+	return add_user_to_workspace(auth, {
 		email: dev_user.email,
 		password: dev_user.password,
-		tenant_slug: dev_user.tenant,
+		workspace_slug: dev_user.workspace,
 		role: 'owner',
 	});
 }

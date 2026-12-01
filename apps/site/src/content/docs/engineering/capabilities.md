@@ -53,15 +53,16 @@ resolves the secret through a caller-supplied function.
   classifier API for the `typesafe` (Jev) and `openai` adapters
   (`packages/connections/src/classify.ts`).
 - **Bindings:** `capability_bindings` (under RLS) records which
-  connection and model serve a capability for a tenant.
+  connection and model serve a capability for a workspace.
   `pnpm connect --adapter typesafe --key-env TYPESAFE_API_KEY --bind classify@1 --model jev-latest`
   adds the connection and binds it; the model is checked against the
   adapter's classifier catalogue.
-- **In runs:** the worker turns the tenant's bindings into tools that
-  Code Mode scripts call as `tools.classify(...)`, each with its own
-  connection's key. They are not offered to the model directly, and
-  Code Mode's own `models.*` is off, so scripts never name a provider.
-  These calls run in the worker, scoped to the run's tenant (see
+- **In runs:** the worker turns the workspace's bindings into tools
+  that Code Mode scripts call as `tools.classify(...)`, each with its
+  own connection's key. They are not offered to the model directly,
+  and Code Mode's own `models.*` is off, so scripts never name a
+  provider. These calls run in the worker, scoped to the run's
+  workspace (see
   [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)). Each
   call's tokens and cost are added to the run's `run_usage` row for
   the bound model (`typesafe/jev-latest`), so a run's cost and Admin →
@@ -78,9 +79,9 @@ resolves the secret through a caller-supplied function.
   (`packages/rules/src/classify-rows.ts`).
 - **shell@1:** runs a command in the run's own sandbox (see
   [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); every
-  tenant has it when the instance has a sandbox host (Admin →
+  workspace has it when the instance has a sandbox host (Admin →
   Sandboxes).
-- **Chat model:** a run uses the tenant's oldest connection that
+- **Chat model:** a run uses the workspace's oldest connection that
   offers its model.
 - **Model check:** workers ask each `openai` and `fireworks`
   connection's `GET /models` which models its key can use, on
@@ -90,10 +91,10 @@ resolves the secret through a caller-supplied function.
   list is not offered; before the first check, every catalogue model
   is. Fireworks does not list its `*-latest` router models, so they
   are not offered.
-- **Allowed models:** an admin can limit a tenant to chosen models in
-  Admin → Models (`tenant_models`; no rows allows every available
-  model). The model menu and `queue_run` only accept models that are
-  available and allowed.
+- **Allowed models:** an admin can limit a workspace to chosen models
+  in Admin → Models (`workspace_models`; no rows allows every
+  available model). The model menu and `queue_run` only accept models
+  that are available and allowed.
 
 ## Factory member tools
 
@@ -101,9 +102,9 @@ Each factory member has an `allowed_tools` list of unversioned tool
 names, such as `shell` and `classify`. A new member's list comes from
 the default team's lead or first specialist (`/factories/teams`): as
 created, none for a lead and `shell` and `classify` for a specialist,
-less any the tenant does not have. Omitted or empty means no
+less any the workspace does not have. Omitted or empty means no
 capability or sandbox tools, not all tools. The worker intersects that
-list with the tenant's bound, implemented capabilities and the
+list with the workspace's bound, implemented capabilities and the
 instance's available sandbox; a preference cannot grant an unavailable
 tool. It applies to every turn a member takes in a room, including
 follow-ups and retries. Standalone agent and workflow runs retain

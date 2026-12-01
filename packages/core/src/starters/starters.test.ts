@@ -3,8 +3,8 @@ import type {
 	Factory,
 	FactoryStarter,
 	RunEvent,
-	TenantModel,
-	TenantModels,
+	WorkspaceModel,
+	WorkspaceModels,
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as connections from '../connections.ts';
@@ -36,7 +36,7 @@ vi.mock('@werkerai/db', async (original) => ({
 
 vi.mock('../connections.ts', async (original) => ({
 	...(await original<typeof import('../connections.ts')>()),
-	list_tenant_tools: vi.fn(),
+	list_workspace_tools: vi.fn(),
 }));
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
@@ -74,7 +74,7 @@ const starter: FactoryStarter = {
 	is_default: false,
 };
 
-const model = (model_id: string, allowed = true): TenantModel => ({
+const model = (model_id: string, allowed = true): WorkspaceModel => ({
 	id: model_id,
 	label: model_id,
 	adapter: 'openai',
@@ -85,9 +85,9 @@ const model = (model_id: string, allowed = true): TenantModel => ({
 
 const target = { kind: 'starter', id: id(1) } as const;
 
-const tenant_models = (
-	...models: TenantModel[]
-): (() => Promise<TenantModels>) => {
+const workspace_models = (
+	...models: WorkspaceModel[]
+): (() => Promise<WorkspaceModels>) => {
 	return () =>
 		Promise.resolve({ checks: [], models, restricted: false });
 };
@@ -96,7 +96,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(db_api.get_factory_starter).mockResolvedValue(starter);
 	vi.mocked(db_api.get_planning_model).mockResolvedValue(null);
-	vi.mocked(connections.list_tenant_tools).mockResolvedValue({
+	vi.mocked(connections.list_workspace_tools).mockResolvedValue({
 		tools: ['shell', 'look_up', 'classify'],
 		labels: [],
 		abilities: [],
@@ -109,7 +109,7 @@ beforeEach(() => {
 });
 
 test('a request is checked before anything is read', async () => {
-	const get_models = tenant_models(model('a/one'));
+	const get_models = workspace_models(model('a/one'));
 
 	await expect(
 		ask_change(db, 't', target, '  ', get_models),
@@ -129,7 +129,7 @@ test('a request is checked before anything is read', async () => {
 	expect(db_api.get_factory_starter).not.toHaveBeenCalled();
 });
 
-test('a change runs on the planning model, with what the tenant offers', async () => {
+test('a change runs on the planning model, with what the workspace offers', async () => {
 	vi.mocked(db_api.get_planning_model).mockResolvedValue('a/plan');
 
 	const by = {
@@ -143,7 +143,7 @@ test('a change runs on the planning model, with what the tenant offers', async (
 			't',
 			target,
 			' Add a tester ',
-			tenant_models(
+			workspace_models(
 				model('a/one'),
 				model('a/plan'),
 				model('a/off', false),
@@ -182,7 +182,7 @@ test('without a usable planning model the lead’s model runs it', async () => {
 		't',
 		target,
 		'Add a tester',
-		tenant_models(model('a/one'), model('a/lead')),
+		workspace_models(model('a/one'), model('a/lead')),
 	);
 
 	expect(
@@ -191,7 +191,13 @@ test('without a usable planning model the lead’s model runs it', async () => {
 });
 
 test('with no model at all the change is queued without one, as failed with why', async () => {
-	await ask_change(db, 't', target, 'Add a tester', tenant_models());
+	await ask_change(
+		db,
+		't',
+		target,
+		'Add a tester',
+		workspace_models(),
+	);
 
 	expect(
 		vi.mocked(db_api.queue_change).mock.calls[0]?.[3],
@@ -377,7 +383,7 @@ test('a copy preview is from the starter to the factory', async () => {
 });
 
 test('a member edit keeps its role and refuses a model not offered', async () => {
-	const get_models = tenant_models(model('a/one'));
+	const get_models = workspace_models(model('a/one'));
 
 	vi.mocked(db_api.update_factory_starter_content).mockResolvedValue(
 		true,

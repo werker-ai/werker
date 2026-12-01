@@ -7,7 +7,7 @@ import {
 import * as v from 'valibot';
 import {
 	save_classifier_usage,
-	tenant_classifier,
+	workspace_classifier,
 } from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 import { within } from '../within.ts';
@@ -29,17 +29,24 @@ const listen_gate_text = 4000;
  * call's tokens and cost are saved on this run.
  */
 export async function listen_gate(
-	scope: Pick<RunScope, 'db' | 'master_key' | 'tenant_id' | 'run_id'>,
+	scope: Pick<
+		RunScope,
+		'db' | 'master_key' | 'workspace_id' | 'run_id'
+	>,
 	timeout_ms = listen_gate_timeout_ms,
 ): Promise<{ skip: boolean; about_member: number } | null> {
-	const { db, master_key, tenant_id, run_id } = scope;
+	const { db, master_key, workspace_id, run_id } = scope;
 
 	try {
-		const turn = await read_listening_turn(db, tenant_id, run_id);
+		const turn = await read_listening_turn(db, workspace_id, run_id);
 
 		if (!turn) return null;
 
-		const source = await tenant_classifier(db, master_key, tenant_id);
+		const source = await workspace_classifier(
+			db,
+			master_key,
+			workspace_id,
+		);
 
 		if (!('call' in source)) return null;
 
@@ -52,7 +59,7 @@ export async function listen_gate(
 			timeout_ms,
 		);
 
-		await save_classifier_usage(db, tenant_id, run_id, result);
+		await save_classifier_usage(db, workspace_id, run_id, result);
 
 		const answers = v.safeParse(gate_answers, result.answers);
 

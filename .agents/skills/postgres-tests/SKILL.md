@@ -43,5 +43,5 @@ pg_test(
 - `pg_test` is `test`, or `test.skip` when no test server is set.
 - `test_database()` copies a fresh, migrated database for the test.
   `owner_url` and `app_url` are returned if a URL is needed.
-- A test creates its own tenants and rows and must not depend on
+- A test creates its own workspaces and rows and must not depend on
   another file's data.

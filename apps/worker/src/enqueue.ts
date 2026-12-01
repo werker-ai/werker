@@ -2,14 +2,14 @@ import {
 	connect_database,
 	queue_run,
 	record_script_run,
-	resolve_tenant,
+	resolve_workspace,
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
 	options: {
-		tenant: { type: 'string', default: 'tenant-a' },
+		workspace: { type: 'string', default: 'workspace-a' },
 		model: { type: 'string', default: 'gpt-5.6-luna' },
 		// Repeatable "name: instructions"; any step makes this a workflow.
 		step: { type: 'string', multiple: true, default: [] },
@@ -36,11 +36,12 @@ const steps = values.step.map((raw) => {
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 try {
-	const tenant_id = await resolve_tenant(db, values.tenant);
+	const workspace_id = await resolve_workspace(db, values.workspace);
 
-	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${values.workspace}`);
 
-	const run_id = await queue_run(db, tenant_id, {
+	const run_id = await queue_run(db, workspace_id, {
 		model_id: values.model,
 		instructions: positionals.join(' '),
 		steps,
@@ -50,7 +51,7 @@ try {
 
 	await record_script_run(
 		db,
-		tenant_id,
+		workspace_id,
 		'enqueue',
 		'run.queued',
 		run_id,

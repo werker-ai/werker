@@ -102,7 +102,7 @@ const images = [
 // SAFETY: the store reads only these fields of the scope.
 const scope = {
 	db: {},
-	tenant_id: 'tenant',
+	workspace_id: 'workspace',
 	run_id: 'run-12345678',
 	run_attempts: 1,
 } as RunScope;
@@ -272,7 +272,7 @@ test('a new factory’s fit picks a listed image, is fixed when refused, and is 
 	expect(db_api.save_starter_proposal).toHaveBeenCalledOnce();
 	expect(db_api.apply_factory_change).toHaveBeenCalledExactlyOnceWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		'change-1',
 		expect.objectContaining({
 			removed: [],

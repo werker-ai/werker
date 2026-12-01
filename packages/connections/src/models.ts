@@ -398,7 +398,7 @@ export function adapter_classifiers(adapter: string) {
 
 /**
  * The classifier a new connection serves classify@1 with when the
- * tenant has none: a set choice where the catalogue offers dozens
+ * workspace has none: a set choice where the catalogue offers dozens
  * (OpenRouter: TypeSafe's Jev at its fixed version), else the
  * catalogue's first. Undefined for an adapter without classifiers.
  */

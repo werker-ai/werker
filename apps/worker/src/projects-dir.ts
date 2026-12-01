@@ -11,7 +11,7 @@ export const projects_dir =
 /** One of a run's files with its content, read from its project. */
 export const read_kept_file = (
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	file_id: string,
-) => get_run_file(db, projects_dir, tenant_id, run_id, file_id);
+) => get_run_file(db, projects_dir, workspace_id, run_id, file_id);

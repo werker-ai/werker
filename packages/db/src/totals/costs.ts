@@ -121,15 +121,15 @@ const no_cost: CostSums = {
 };
 
 /**
- * What the tenant's work since a time cost: a row per workflow, per
+ * What the workspace's work since a time cost: a row per workflow, per
  * factory and per agent, and the total, each run counted once.
  */
 export function read_cost_rows(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const total = await client.query<CostSums>(
 			`SELECT coalesce(sum(model_cost), 0)::float AS model_cost,
 			        coalesce(sum(sandbox_seconds), 0)::float AS sandbox_seconds,
@@ -254,12 +254,12 @@ async function owner_agents(
  */
 export function read_cost_detail(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	row: { kind: CostKind; id: string },
 	since: Date,
 	limit: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) =>
+	return db.with_workspace(workspace_id, async (client) =>
 		row.kind === 'agent'
 			? {
 					agents: [],

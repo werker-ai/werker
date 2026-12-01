@@ -1,6 +1,6 @@
 import type { Db } from './client.ts';
 
-/** Channel notified with a tenant ID when its models should be checked. */
+/** Channel notified with a workspace ID when its models should be checked. */
 export const models_check_channel = 'models_check';
 
 /** A connection with its sealed key, for asking its provider. */
@@ -24,32 +24,32 @@ export type ConnectionModels = {
 	model_ids: string[];
 };
 
-/** Tenants with at least one connection (the periodic check). */
-export async function connection_tenants(db: Db) {
-	const { rows } = await db.query<{ tenant_id: string }>(
-		'SELECT tenant_id FROM connection_tenants()',
+/** Workspaces with at least one connection (the periodic check). */
+export async function connection_workspaces(db: Db) {
+	const { rows } = await db.query<{ workspace_id: string }>(
+		'SELECT workspace_id FROM connection_workspaces()',
 	);
 
-	return rows.map((row) => row.tenant_id);
+	return rows.map((row) => row.workspace_id);
 }
 
-/** Asks workers to check a tenant's models now. */
+/** Asks workers to check a workspace's models now. */
 export async function request_models_check(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ) {
 	await db.query('SELECT pg_notify($1, $2)', [
 		models_check_channel,
-		tenant_id,
+		workspace_id,
 	]);
 }
 
-/** The tenant's connections with their sealed keys, oldest first. */
+/** The workspace's connections with their sealed keys, oldest first. */
 export function list_model_check_connections(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ModelCheckConnection>(
 			`SELECT c.id, c.revision, c.adapter, c.base_url, c.secret_id, s.sealed
 			 FROM connections c
@@ -68,12 +68,12 @@ export function list_model_check_connections(
  */
 export function save_connection_models(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	connection_id: string,
 	result: { model_ids: readonly string[] } | { error: string },
 	expected_revision?: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		// A check started before replacement/removal must not restore old
 		// availability. Lock before touching model rows to serialize updates.
 		const { rowCount: row_count } = await client.query(
@@ -100,9 +100,9 @@ export function save_connection_models(
 			[connection_id],
 		);
 		await client.query(
-			`INSERT INTO connection_models (connection_id, tenant_id, model_id)
+			`INSERT INTO connection_models (connection_id, workspace_id, model_id)
 			 SELECT $1, $2, unnest($3::text[])`,
-			[connection_id, tenant_id, [...new Set(result.model_ids)]],
+			[connection_id, workspace_id, [...new Set(result.model_ids)]],
 		);
 		await client.query(
 			`UPDATE connections
@@ -113,9 +113,9 @@ export function save_connection_models(
 	});
 }
 
-/** The tenant's connections, oldest first, with their checked models. */
-export function list_connection_models(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+/** The workspace's connections, oldest first, with their checked models. */
+export function list_connection_models(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ConnectionModels>(
 			`SELECT c.id, c.adapter, c.created_at::text,
 			        c.models_checked_at::text, c.models_check_error,
@@ -132,31 +132,31 @@ export function list_connection_models(db: Db, tenant_id: string) {
 	});
 }
 
-/** The tenant's allowed models; empty when every model is allowed. */
-export function list_allowed_models(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+/** The workspace's allowed models; empty when every model is allowed. */
+export function list_allowed_models(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ model_id: string }>(
-			'SELECT model_id FROM tenant_models ORDER BY model_id',
+			'SELECT model_id FROM workspace_models ORDER BY model_id',
 		);
 
 		return rows.map((row) => row.model_id);
 	});
 }
 
-/** Replaces the tenant's allowed models; empty allows every model. */
+/** Replaces the workspace's allowed models; empty allows every model. */
 export function replace_allowed_models(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	model_ids: readonly string[],
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
-		await client.query('DELETE FROM tenant_models');
+	return db.with_workspace(workspace_id, async (client) => {
+		await client.query('DELETE FROM workspace_models');
 
 		if (!model_ids.length) return;
 		await client.query(
-			`INSERT INTO tenant_models (tenant_id, model_id)
+			`INSERT INTO workspace_models (workspace_id, model_id)
 			 SELECT $1, unnest($2::text[])`,
-			[tenant_id, [...new Set(model_ids)]],
+			[workspace_id, [...new Set(model_ids)]],
 		);
 	});
 }

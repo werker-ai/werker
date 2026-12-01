@@ -21,7 +21,7 @@ One agent doing one job: a name, standing instructions for its role,
 and a default task when run on its own (`agents` table, `Agent` in
 `packages/domain/src/agents.ts`). Its tools come from the
 [tool registry](capabilities.md); code it runs goes in a
-[sandbox](sandboxes.md). Standalone agents use tenant-bound tools;
+[sandbox](sandboxes.md). Standalone agents use workspace-bound tools;
 factory members can additionally restrict their allowed tools.
 
 ### Equipment
@@ -57,7 +57,7 @@ interrupted workflow continues from its last completed step.
 
 - **Creation:** `/new` takes a description and opens `/new/<run id>`,
   which follows creation until the work is saved, then opens the run
-  (`apps/web/src/lib/components/creation/creation-view.svelte`). It
+  (`apps/app/src/lib/components/creation/creation-view.svelte`). It
   shows what the generator thinks, says and looks at as `creation` run
   events (`packages/runtime/src/creation-feed.ts`). A run queued from
   `/new` is shaped first (`runs.shape`): the generator may ask one
@@ -120,10 +120,10 @@ interrupted workflow continues from its last completed step.
     agent keeps.
   - The generator thinks at a high reasoning level where its model
     can; steps run at the model's default.
-- **Reusing agents:** the generator is shown the tenant's saved agents
-  (name and the start of each role) and told to reuse one whose role
-  fits. A factory's members are not offered. An agent it names that
-  already exists is used as saved, not saved again, so repeated
+- **Reusing agents:** the generator is shown the workspace's saved
+  agents (name and the start of each role) and told to reuse one whose
+  role fits. A factory's members are not offered. An agent it names
+  that already exists is used as saved, not saved again, so repeated
   similar work runs under one agent and builds on its equipment.
 - **Running:** each step runs in a child conversation whose
   instructions are its agent's. A run keeps a snapshot of the steps
@@ -192,7 +192,7 @@ What is done with it:
 - **Shown** on the run page under the result as "The agent's account"
   (Checked, Assumed, Worked around; all steps' lines together), and
   per step under Step results
-  (`apps/web/src/lib/components/run/run-account.svelte`).
+  (`apps/app/src/lib/components/run/run-account.svelte`).
 - **Workarounds stand out:** a run whose steps reported any has a "N
   worked around" badge beside its status on the run page and in the
   runs list. The count is read from `run_steps` with each run
@@ -228,7 +228,7 @@ and `run.restored`. Runs cannot be deleted.
 Results render as markdown from parsed nodes (`@mdsvex/parse`, the
 parser of mdsvex 1.0) into components; no HTML from model output is
 inserted: raw HTML, Svelte syntax and unknown directives show as their
-source text (`apps/web/src/lib/markdown.ts`). The parser's dialect has
+source text (`apps/app/src/lib/markdown.ts`). The parser's dialect has
 `*a*` as strong; Werker reads marks the CommonMark way models write
 them, so `**a**` is strong and `*a*` emphasis. Setext headings,
 indented code blocks and two-space line breaks are not read. Fenced
@@ -236,14 +236,14 @@ blocks become components: ` ```csv ` and ` ```tsv ` a table,
 ` ```chart ` a chart (JSON `{type, data, x, y, title}`), ` ```file `
 one of the run's files. A leaf directive on its own line places a
 registered component
-(`apps/web/src/lib/components/markdown/markdown-directives.ts`); the
+(`apps/app/src/lib/components/markdown/markdown-directives.ts`); the
 only one so far is `::file[report.csv]`, the same as a ` ```file `
 block. The step prompt (`finishing` in
 `packages/runtime/src/workflow/step-brief.ts`) tells agents to show a
 kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
 they wrote ([generation check](generation-check.md)). A line still
 being written (`live` on `markdown.svelte`) is parsed as it streams
-(`apps/web/src/lib/markdown-stream.ts`, with `@mdsvex/parse` 1.1.0's
+(`apps/app/src/lib/markdown-stream.ts`, with `@mdsvex/parse` 1.1.0's
 `PFMParser` and `TreeBuilder`): each update feeds only the added text,
 and the line being written shows as it arrives. Text that does not
 extend the last is parsed again from the start; finished text is
@@ -315,7 +315,7 @@ lists: one job per open pull request, for example, several at once.
   itself, and nothing waits for the jobs (`step_after` in
   `packages/rules/src/step-decide.ts`).
 - **At once:** `claim_next_run` takes a batch's job only while fewer
-  of that batch than its cap are running, on top of the tenant and
+  of that batch than its cap are running, on top of the workspace and
   host limits.
 - **Each job** is an ordinary run: its own sandbox, started from the
   workflow's image (`run_sandbox_image`), and a fresh clone through
@@ -324,7 +324,7 @@ lists: one job per open pull request, for example, several at once.
   `needs_input` and is listed in Decisions under its label and the
   workflow's name; answering it resumes that job.
 - **The board:** the listing run's page shows its jobs under the
-  result (`apps/web/src/lib/components/run/run-batch.svelte`): each
+  result (`apps/app/src/lib/components/run/run-batch.svelte`): each
   item's status, its result or what it waits for, and a link to its
   run. Refresh reads them again.
 
@@ -343,8 +343,8 @@ run goes on, skips the next step or stops as done.
   `packages/rules/src/workflow-steps.ts`): not on the last step, and
   not on a for_each step. On the step before a for_each step it can
   only go on or stop.
-- **Asking:** once the step is done, the tenant's classify@1 is asked
-  the question with only the step's name and result
+- **Asking:** once the step is done, the workspace's classify@1 is
+  asked the question with only the step's name and result
   (`step_decide_request` in `packages/rules/src/step-decide.ts`; the
   call is in `packages/runtime/src/run/decide.ts`, 10 s at most). Its
   tokens and cost are added to the run's usage.
@@ -392,7 +392,7 @@ see the [UI rules for factories](ui.md#factories).
 
 `/factories` is a table like the agents and workflows lists, with a
 New factory button that opens a dialog
-(`apps/web/src/lib/components/factory/new-factory.svelte`). It holds
+(`apps/app/src/lib/components/factory/new-factory.svelte`). It holds
 the `/new` composer (`components/composer.svelte`, the same
 `queue_run` form) with `/factory` already picked, the model picker and
 a "Start from a saved team" control. A saved team's Try it opens
@@ -401,7 +401,7 @@ a "Start from a saved team" control. A saved team's Try it opens
 The run the composer queues is followed in the dialog itself: the
 dialog cancels the navigation to `/new/<run>` and shows
 `components/creation/creation-view.svelte` (`embedded`) for it, read
-with `get_creation_run` (`apps/web/src/lib/runs.remote.ts`): the
+with `get_creation_run` (`apps/app/src/lib/runs.remote.ts`): the
 questions, the brief and Just do it now, as on `/new`. When the
 factory is saved, its page opens. Without a starter its team is then
 fitted to its brief
@@ -412,8 +412,8 @@ The dialog needs `run:workflow`, as `/new` does.
 
 ### The default team
 
-Each tenant has one saved team marked as its default
-(`factory_starters.is_default`, at most one per tenant by the
+Each workspace has one saved team marked as its default
+(`factory_starters.is_default`, at most one per workspace by the
 `factory_starters_default` index). It says what a new factory and a
 new member start as:
 
@@ -425,25 +425,26 @@ new member start as:
   `packages/core/src/starters/team.ts`).
 - On a team board, an added lead starts as the default's lead and an
   added specialist as its first specialist (`board_presets` in
-  `apps/web/src/lib/factory/board/convert.ts`).
+  `apps/app/src/lib/factory/board/convert.ts`).
 
-The default is created with the tenant: a trigger on
+The default is created with the workspace: a trigger on
 `auth.organization` calls `create_default_starter()`
 (`packages/db/sql/001_schema.sql`), so sign-up, admin, eval and test
 fixtures and the RLS check all get one the same way. It is named "New
 members" and holds a built-in "Factory lead" with no tools and an
 "Unassigned specialist" with `shell` and `classify`, both with no
-model, so the run's model or the tenant's first is used. There is no
-fallback at read time: `get_default_starter`
-(`packages/db/src/factory-starters.ts`) throws when a tenant has none.
+model, so the run's model or the workspace's first is used. There is
+no fallback at read time: `get_default_starter`
+(`packages/db/src/factory-starters.ts`) throws when a workspace has
+none.
 
 It is edited, changed by asking and versioned as any saved team, and
 shows a Default badge on `/factories/teams`. It cannot be deleted
 (`delete_factory_starter`). Choosing another team as the default is
 not built ([#48](https://github.com/werker-ai/werker/issues/48)).
 
-The migration that added it built each existing tenant's default from
-its `factory_presets` rows, else the built-ins, then dropped
+The migration that added it built each existing workspace's default
+from its `factory_presets` rows, else the built-ins, then dropped
 `factory_presets`, the `presets` change target with its one change,
 and the `factory_preset` versions.
 
@@ -479,9 +480,9 @@ agent, a workflow and a team.
 
 ### Starters
 
-A starter is a tenant's saved team: name, a one-paragraph purpose, its
-teams (`factory_starters.teams`: name and purpose, at least one), each
-member (role, team by name, name, instructions, responsibilities,
+A starter is a workspace's saved team: name, a one-paragraph purpose,
+its teams (`factory_starters.teams`: name and purpose, at least one),
+each member (role, team by name, name, instructions, responsibilities,
 model, tools) and the room settings. One row in `factory_starters`,
 members as JSON. With two or more [teams](factory-rooms.md#teams) a
 factory created from it gets the same teams, leads and members
@@ -492,33 +493,33 @@ the template, factory, back-port loop in the video listed under
 
 What is built:
 
-- **The page** (`apps/web/src/routes/(app)/factories/teams/`): a card
+- **The page** (`apps/app/src/routes/(app)/factories/teams/`): a card
   per starter with its members' colours and two-letter marks (as in
   the factory chat), its purpose, how many factories use it, their
   requests finished, % succeeded and typical cost over all time
   (`read_starter_work` in `packages/db/src/starters/outcomes.ts`, "too
   little to go on" below 3 finished requests), and "N factories have
-  changed since this was saved". With no starters, the tenant's
+  changed since this was saved". With no starters, the workspace's
   factories that have none are shown as cards with Save as starter.
 - **New team:** a dialog for a name and purpose; the team starts as a
   copy of the default team's members (`create_starter`,
   `packages/core/src/starters/team.ts`).
 - **A starter's page** (`/factories/teams/<id>`, labelled Saved team):
-  the shared team page (`apps/web/src/lib/components/team-page/`, the
+  the shared team page (`apps/app/src/lib/components/team-page/`, the
   same one a factory's Team page uses); members as cards (mark, name,
   role, one line of responsibilities, model and tools); Add member (as
   the default team's first specialist), Remove, Make lead, Move up and
   down, each saved whole and checked against the starter rules (one
   lead, at least one specialist, at most `factory_max_specialists`,
-  different names, offered models, the tenant's tools;
+  different names, offered models, the workspace's tools;
   `edit_starter_team`); Edit opens the member editor
   (`components/starter/member-editor.svelte`: auto-growing text,
   searchable model picker, tools as toggles with what each does, "How
   this member will be told", Save only once something changed); room
   settings; outcomes; Try it; Rename; Delete; History.
 - **Teams on the board:** the members section is the team board
-  (`apps/web/src/lib/components/teams/`, operations in
-  `apps/web/src/lib/factory/board/ops.ts`): add a team (created with
+  (`apps/app/src/lib/components/teams/`, operations in
+  `apps/app/src/lib/factory/board/ops.ts`): add a team (created with
   its lead; going from one team to two gives the first team a lead
   too), rename it or change its purpose, remove it, move members
   between teams, make a member its team's lead. Each change saves the
@@ -529,7 +530,7 @@ What is built:
   `packages/rules/src/starters/team-diff.ts`; teams matched by name,
   then lead, then place).
 - **Change by asking:** the request box (with `@` for members) queues
-  a run on the tenant's planning model (else the lead's) that calls
+  a run on the workspace's planning model (else the lead's) that calls
   `propose_starter_change` with the team as it should be
   (`packages/runtime/src/workflow/starter/`,
   `packages/runtime/src/run/starter-change.ts`). The page follows it
@@ -537,7 +538,7 @@ What is built:
   saved; Apply writes it as the next version with the request as the
   reason and the run linked, Discard drops it. It may add, remove or
   change members and teams (1 to 4, the same limits as the board);
-  models and tools only from what the tenant offered when asked
+  models and tools only from what the workspace offered when asked
   (`starter_proposal_problems`, `settle_starter_proposal` in
   `packages/rules/src/starters/proposal.ts`). A proposal made before
   the starter changed cannot be applied. Rows: `starter_changes`.
@@ -554,18 +555,18 @@ What is built:
 - **From a factory:** Save as starter on its Team page takes the
   factory's name and the first paragraph of its description
   (`starter_purpose`).
-- **New factory dialog:** once the tenant has a starter, a "Start from
-  a saved team" control above the composer
+- **New factory dialog:** once the workspace has a starter, a "Start
+  from a saved team" control above the composer
   (`components/factory/new-factory.svelte`).
 - **In `/new`:** Try it opens the New factory dialog with the starter
   picked; `/new?starter=<id>` still opens `/new` with it picked; `@`
   offers a Starters group. A picked starter makes the run a team: the
-  factory gets the starter's members (resolved against the tenant's
+  factory gets the starter's members (resolved against the workspace's
   models and tools), room settings and `starter_id`, and no team is
   fitted to the brief (`packages/runtime/src/run/factory.ts`).
 - **Resolving at creation:** `resolve_starter_members`
   (`packages/rules/src/factory-starters.ts`) replaces a model the
-  tenant no longer offers and drops a tool it does not have.
+  workspace no longer offers and drops a tool it does not have.
 - **Permissions and audit:** reading needs `view:agent`, changing
   `update:agent`. Audit: `factory.starter_created`,
   `factory.starter_updated`, `factory.starter_deleted`,
@@ -593,9 +594,9 @@ How it works:
   (`packages/db/sql/001_schema.sql`).
 - **Ask:** `ask_change` (`packages/core/src/starters/changes.ts`), the
   same for a starter and a factory, queues a run on the planning
-  model, else the lead's, with the models and tools the tenant offers
-  now (`queue_change`, `packages/db/src/starters/changes.ts`). One
-  change is worked on at a time; a new request discards a waiting
+  model, else the lead's, with the models and tools the workspace
+  offers now (`queue_change`, `packages/db/src/starters/changes.ts`).
+  One change is worked on at a time; a new request discards a waiting
   proposal.
 - **Run:** the same `starter` phase and `propose_starter_change` tool
   as a starter's (`packages/runtime/src/workflow/starter/`). The model
@@ -650,7 +651,7 @@ How it works:
   → Costs names a factory id with no factory "Deleted factory".
 - **Server functions:** `get_change`, `ask_change`, `apply_change` and
   `discard_change` take a target
-  (`apps/web/src/lib/team-changes.remote.ts`, the same for a starter
+  (`apps/app/src/lib/team-changes.remote.ts`, the same for a starter
   and a factory); `remove_factory_member` (`factory-teams.remote.ts`)
   and `delete_factory` (`factories.remote.ts`, `delete:agent`); the
   rest need `update:agent`. Audit: the `factory.starter_change_*` and

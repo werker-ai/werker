@@ -12,7 +12,7 @@ aliases:
 
 The landing page, the pages about Werker and the blog are a separate
 app, `apps/site`. It is deployed at `werker.cloud`, with the app
-(`apps/web`) at `app.werker.cloud`, as two Coolify applications
+(`apps/app`) at `app.werker.cloud`, as two Coolify applications
 ([Coolify](../self-hosting.md#on-coolify)).
 
 ## Why two apps
@@ -26,7 +26,7 @@ app, `apps/site`. It is deployed at `werker.cloud`, with the app
 - The app's session cookie belongs to `app.werker.cloud` and is not
   sent to the site.
 - A self-hosted install gets the app only. Its `/` redirects to the
-  dashboard or to sign-in (`apps/web/src/routes/+server.ts`).
+  dashboard or to sign-in (`apps/app/src/routes/+server.ts`).
 
 ## Deploying it
 
@@ -53,7 +53,7 @@ A second Coolify application from the same repository, beside the
 ## What is shared: `packages/ui`
 
 The theme tokens, the logo and the shadcn-svelte primitives moved from
-`apps/web/src/lib` to
+`apps/app/src/lib` to
 [`packages/ui`](../../../../../../packages/ui/README.md). Each app
 compiles them from source in its own build, so a change there reaches
 an app only when that app is built again. A change that breaks the
@@ -169,15 +169,15 @@ Each is built from the same lists as the pages
 
 ## Pages
 
-| Page            | Answers                                    | Drafted from                                                     |
-| --------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| `/`             | What Werker is                             | The landing page that was `/` in `apps/web`                      |
-| `/how-it-works` | Describe, generate, run, result; factories | [agents, workflows and factories](agents-workflows-factories.md) |
-| `/security`     | Sandboxes, network, keys, tenants          | [sandboxes](sandboxes.md), [tenancy](tenancy-and-access.md)      |
-| `/pricing`      | The three offerings; no prices             | [hosting plan](https://github.com/werker-ai/werker/issues/77)    |
-| `/status`       | Each built thing and how far it was tested | [status epic](https://github.com/werker-ai/werker/issues/59)     |
-| `/fit`          | Who it suits today and who should wait     | [status epic](https://github.com/werker-ai/werker/issues/59)     |
-| `/faq`          | Short answers                              | The pages above                                                  |
+| Page            | Answers                                    | Drafted from                                                      |
+| --------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `/`             | What Werker is                             | The landing page that was `/` in `apps/app`                       |
+| `/how-it-works` | Describe, generate, run, result; factories | [agents, workflows and factories](agents-workflows-factories.md)  |
+| `/security`     | Sandboxes, network, keys, workspaces       | [sandboxes](sandboxes.md), [workspaces](workspaces-and-access.md) |
+| `/pricing`      | The three offerings; no prices             | [hosting plan](https://github.com/werker-ai/werker/issues/77)     |
+| `/status`       | Each built thing and how far it was tested | [status epic](https://github.com/werker-ai/werker/issues/59)      |
+| `/fit`          | Who it suits today and who should wait     | [status epic](https://github.com/werker-ai/werker/issues/59)      |
+| `/faq`          | Short answers                              | The pages above                                                   |
 
 The pages restate these docs for an outside reader. Nothing keeps them
 in step: when a doc's facts change, change the page and its `updated`

@@ -91,18 +91,22 @@ export function run_totals(
  */
 export async function record_run_totals(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	follow_rerun = true,
 ) {
-	const source = await read_run_totals_source(db, tenant_id, run_id);
+	const source = await read_run_totals_source(
+		db,
+		workspace_id,
+		run_id,
+	);
 
 	if (!source) return false;
 
 	if (source.stored_final) {
 		await write_run_interventions(
 			db,
-			tenant_id,
+			workspace_id,
 			run_id,
 			intervention_count(source.interventions),
 		);
@@ -112,7 +116,7 @@ export async function record_run_totals(
 
 	await write_run_totals(
 		db,
-		tenant_id,
+		workspace_id,
 		run_totals(run_id, source, await read_prices(db)),
 		source.agents,
 	);
@@ -120,7 +124,7 @@ export async function record_run_totals(
 	if (follow_rerun && source.rerun_of)
 		await record_totals_after_run(
 			db,
-			tenant_id,
+			workspace_id,
 			source.rerun_of,
 			false,
 		);
@@ -135,14 +139,14 @@ export async function record_run_totals(
  */
 export async function record_totals_after_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	follow_rerun = true,
 ): Promise<boolean> {
 	try {
 		return await record_run_totals(
 			db,
-			tenant_id,
+			workspace_id,
 			run_id,
 			follow_rerun,
 		);
@@ -170,7 +174,9 @@ export async function sweep_run_totals(db: Db) {
 	const runs = await runs_needing_totals(db, sweep_limit);
 
 	for (const run of runs) {
-		if (await record_totals_after_run(db, run.tenant_id, run.run_id))
+		if (
+			await record_totals_after_run(db, run.workspace_id, run.run_id)
+		)
 			written++;
 	}
 

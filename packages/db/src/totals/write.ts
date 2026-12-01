@@ -146,14 +146,14 @@ const agent_spend = `SELECT coalesce(
 
 /**
  * Everything a run's totals are worked out from, read in one
- * transaction. Null for a run that is not the tenant's.
+ * transaction. Null for a run that is not the workspace's.
  */
 export function read_run_totals_source(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<RunTotalsSource | null> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const run = (await client.query<RunRow>(run_row, [run_id]))
 			.rows[0];
 
@@ -277,16 +277,16 @@ const replaced = columns
  */
 export function write_run_totals(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	totals: RunTotals,
 	agents: readonly AgentSpend[],
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
-			`INSERT INTO run_totals (tenant_id, ${columns.join(', ')})
+			`INSERT INTO run_totals (workspace_id, ${columns.join(', ')})
 			 VALUES ($1, ${placeholders})
 			 ON CONFLICT (run_id) DO UPDATE SET ${replaced}, updated_at = now()`,
-			[tenant_id, ...columns.map((column) => totals[column])],
+			[workspace_id, ...columns.map((column) => totals[column])],
 		);
 		await client.query(
 			'DELETE FROM run_agent_totals WHERE run_id = $1',
@@ -297,7 +297,7 @@ export function write_run_totals(
 
 		if (!spent.length) return;
 		await client.query(
-			`INSERT INTO run_agent_totals (run_id, tenant_id, agent_id, turns,
+			`INSERT INTO run_agent_totals (run_id, workspace_id, agent_id, turns,
 			   model_cost, input_tokens, output_tokens, cache_read_tokens,
 			   cache_write_tokens)
 			 SELECT $1, $2, a.agent_id, a.turns, a.model_cost, a.input_tokens,
@@ -306,7 +306,7 @@ export function write_run_totals(
 			   agent_id uuid, turns integer, model_cost numeric,
 			   input_tokens bigint, output_tokens bigint,
 			   cache_read_tokens bigint, cache_write_tokens bigint)`,
-			[totals.run_id, tenant_id, JSON.stringify(spent)],
+			[totals.run_id, workspace_id, JSON.stringify(spent)],
 		);
 	});
 }
@@ -317,11 +317,11 @@ export function write_run_totals(
  */
 export async function write_run_interventions(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	count: number,
 ) {
-	await db.with_tenant(tenant_id, (client) =>
+	await db.with_workspace(workspace_id, (client) =>
 		client.query(
 			`UPDATE run_totals SET interventions = $2, updated_at = now()
 			 WHERE run_id = $1 AND interventions <> $2`,
@@ -334,13 +334,13 @@ export async function write_run_interventions(
 export async function runs_needing_totals(db: Db, most: number) {
 	const { rows } = await db.query<{
 		run_id: string;
-		run_tenant_id: string;
-	}>('SELECT run_id, run_tenant_id FROM runs_needing_totals($1)', [
+		run_workspace_id: string;
+	}>('SELECT run_id, run_workspace_id FROM runs_needing_totals($1)', [
 		most,
 	]);
 
 	return rows.map((row) => ({
 		run_id: row.run_id,
-		tenant_id: row.run_tenant_id,
+		workspace_id: row.run_workspace_id,
 	}));
 }
