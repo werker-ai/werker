@@ -86,6 +86,5 @@ Watch the run live. The result is a summary with the files it kept.
   not running. Look at its logs
   ([operations](self-hosting.md#operations)).
 
-[How it's built](how-its-built.md) describes the parts. To work on
-Werker's own code, read the
-[engineering docs](../../../../../docs/index.md).
+To work on Werker's own code, start with
+[development](engineering/development.md).

@@ -14,7 +14,7 @@ export type StepDecideAction = (typeof step_decide_actions)[number];
  * A yes/no question asked of classify@1 about a done step's result,
  * written by the person in the builder, and what happens for each
  * answer. Code decides: a clear yes takes `on_yes`, a clear no
- * `on_no`, and anything else goes on (docs/decision-models.md).
+ * `on_no`, and anything else goes on (apps/site/src/content/docs/engineering/decision-models.md).
  */
 export type StepDecide = {
 	/** The question, about the step's result. */

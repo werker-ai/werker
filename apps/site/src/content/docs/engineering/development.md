@@ -1,13 +1,16 @@
 ---
 title: Development
+description:
+  "Setting up the repository to work on Werker's code, and its
+  commands."
+updated: 2026-12-01
 aliases: [commands, contributing, setup]
 ---
 
 # Development
 
 Setting up the repository to work on Werker's code, and its commands.
-To use Werker, read
-[getting started](../apps/site/src/content/docs/getting-started.md).
+To use Werker, read [getting started](../getting-started.md).
 
 ## Setting up
 

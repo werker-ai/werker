@@ -9,12 +9,13 @@ execution state, or persistence.
 `Connection`, `CapabilityRef`, `CapabilityBinding` and
 `ToolDescriptor` describe how capabilities are bound to external
 services. See
-[Connections, capabilities and tools](../../docs/capabilities.md).
+[Connections, capabilities and tools](../../apps/site/src/content/docs/engineering/capabilities.md).
 
 `registry.ts` lists every part the platform has (things that can be
 created, triggers, abilities, tools, capabilities and adapters) as
 plain data; tests in other packages fail when the code has a part it
-lacks. See [Executable boundary checks](../../docs/guardrails.md).
+lacks. See
+[Executable boundary checks](../../apps/site/src/content/docs/engineering/guardrails.md).
 
 Import shared types through `@werkerai/domain`.
 

@@ -1,6 +1,6 @@
 /**
  * The five metrics per piece of work, a factory's rooms, and the
- * costs table. See docs/observability.md for what each one counts.
+ * costs table. See apps/site/src/content/docs/engineering/observability.md for what each one counts.
  */
 export const metrics_copy = {
 	// What a piece of work is called, by what is being measured.

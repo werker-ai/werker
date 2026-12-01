@@ -1,9 +1,12 @@
 ---
-title: Projects
+title: How projects work
+description:
+  'How files are kept between runs, merged and previewed, in the code.'
+updated: 2026-11-30
 aliases: [project, filesystem, files between runs, project store]
 ---
 
-# Projects
+# How projects work
 
 A project is the folder of files a workflow, agent or factory keeps
 between runs. A run starts with its project's files in `/work` and
@@ -127,22 +130,8 @@ of its own and shows a link to the running site. The site runs in the
 sandbox and is served from the sandbox provider's address, not from
 Werker.
 
-### What the person sees
-
-1. **Run it** in the "See it running" box. Starting and stopping need
-   `run:workflow`; following needs `view:run`.
-2. The box follows the preview without a reload: "Waiting for a
-   worker", "Starting a sandbox", "Installing", "Starting the
-   project".
-3. **Open the running site**: a link that opens in a new tab
-   (`target="_blank"`, `rel="noopener noreferrer"`), with the address,
-   when it stops by itself, and what was assumed about how to start
-   it.
-4. **Stop** deletes the sandbox. Run it again starts a new one.
-5. A failure shows the reason and the last 4,000 bytes the install or
-   the project printed.
-6. On an instance that cannot preview, Run it is disabled and the box
-   says why.
+What a person sees is in
+[running what was built](../projects.md#running-what-was-built).
 
 ### How a project says how to start
 

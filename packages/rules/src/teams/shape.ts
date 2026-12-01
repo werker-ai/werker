@@ -2,7 +2,7 @@ import type { FactoryRole } from '@werkerai/domain';
 
 /**
  * Who leads whom in a factory, and so who may talk to whom
- * (docs/factory-rooms.md "Teams"). One rule set for the runtime tools,
+ * (apps/site/src/content/docs/engineering/factory-rooms.md "Teams"). One rule set for the runtime tools,
  * the room's readers and the web app's mentions:
  *
  * - The factory lead leads the factory. With one team it also leads

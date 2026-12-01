@@ -77,4 +77,4 @@ finished runs every 10 minutes.
   2026-11-28, not in a Werker run on Daytona.
 
 How each provider is driven is in the
-[engineering docs](../../../../../docs/sandboxes.md).
+[engineering docs](engineering/sandboxes.md).

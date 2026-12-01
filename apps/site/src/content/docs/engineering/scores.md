@@ -1,5 +1,9 @@
 ---
 title: Scores
+description:
+  'How a judge scores a sample of finished runs, and how the results
+  are stored and shown.'
+updated: 2026-11-30
 aliases: [scores, judge, run scores, score definitions]
 ---
 

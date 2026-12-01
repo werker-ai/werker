@@ -2,7 +2,7 @@
  * A preview: a project's version started in a sandbox of its own, so
  * a person can open what was built. The site runs in the sandbox and
  * is served from the sandbox provider's address, never from Werker.
- * See docs/projects.md.
+ * See apps/site/src/content/docs/engineering/projects.md.
  */
 
 /**

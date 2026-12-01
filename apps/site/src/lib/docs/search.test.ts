@@ -40,6 +40,16 @@ describe('search_docs', () => {
 		expect(headings('run', 1)).toHaveLength(1);
 	});
 
+	it('puts a doc for users before one about the code', () => {
+		const both = ['engineering/a', 'b'].map((slug) =>
+			section(slug, 'Keys', 'Where keys are kept.'),
+		);
+
+		expect(
+			search_docs(both, 'keys', 8).map((hit) => hit.section.slug),
+		).toEqual(['b', 'engineering/a']);
+	});
+
 	it('shows the text around the word', () => {
 		const long = `${'before '.repeat(40)}needle ${'after '.repeat(40)}`;
 		const [hit] = search_docs([section('a', 'A', long)], 'needle', 1);

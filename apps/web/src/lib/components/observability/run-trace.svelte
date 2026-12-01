@@ -1,4 +1,4 @@
-<!-- Ported from my-pi's pi-observability (views/session-view.svelte); a session there is a run here. The breadcrumb, header and live badge are the run page's own; the context meter and Events tab are left out (see docs/observability.md). -->
+<!-- Ported from my-pi's pi-observability (views/session-view.svelte); a session there is a run here. The breadcrumb, header and live badge are the run page's own; the context meter and Events tab are left out (see apps/site/src/content/docs/engineering/observability.md). -->
 <script lang="ts">
 	import ContextTab from '#lib/components/observability/context-tab.svelte';
 	import RunCost from '#lib/components/observability/run-cost.svelte';

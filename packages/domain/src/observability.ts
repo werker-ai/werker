@@ -5,7 +5,7 @@
  * overview and tools views are ported from my-pi's pi-observability
  * package and read those rows. The prices an operator sets for sandbox
  * time and service calls turn the rest of a run into money. See
- * docs/observability.md.
+ * apps/site/src/content/docs/engineering/observability.md.
  */
 
 import type { SandboxAdapterName } from './instance.ts';

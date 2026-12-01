@@ -1,7 +1,7 @@
 /**
  * A project: the folder of files a piece of work keeps between runs.
  * A run starts with its project's files in /work and saves /work back
- * when a step finishes. See docs/projects.md.
+ * when a step finishes. See apps/site/src/content/docs/engineering/projects.md.
  */
 
 /** What works in a project, or null once that was deleted. */

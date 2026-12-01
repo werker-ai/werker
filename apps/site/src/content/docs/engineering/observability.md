@@ -1,5 +1,9 @@
 ---
 title: Audit log, costs, run traces and analytics
+description:
+  'How the audit log, usage, costs, traces, metrics and visitor
+  analytics are recorded.'
+updated: 2026-11-30
 aliases:
   [
     observability,

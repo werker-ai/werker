@@ -3,7 +3,7 @@ import type { Component } from 'svelte';
 import type { PageLoad } from './$types';
 
 const documents = import.meta.glob<Component>(
-	'/src/content/docs/*.md',
+	'/src/content/docs/**/*.md',
 	{ import: 'default' },
 );
 

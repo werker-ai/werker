@@ -39,7 +39,7 @@ const post_card_slug = (slug: string) => `blog-${slug}`;
 
 /** A doc's card is drawn from what the server read of it. */
 export const doc_card = (doc: PageMeta): Card => ({
-	slug: `docs-${doc.slug}`,
+	slug: `docs-${doc.slug.replaceAll('/', '-')}`,
 	title: doc.title,
 	description: doc.description,
 	category: chrome_copy.card.docs,

@@ -10,7 +10,7 @@ import { mention_handle, schedule_problems } from '@werkerai/rules';
 /**
  * What the `/new` composer's `@` and `/` menus offer, and what the
  * person has picked from them. The picks are sent with the form as
- * IDs; the server checks each against the tenant (docs/ui.md).
+ * IDs; the server checks each against the tenant (apps/site/src/content/docs/engineering/ui.md).
  */
 
 /** A connected service; `search` marks one a mention only prefers. */

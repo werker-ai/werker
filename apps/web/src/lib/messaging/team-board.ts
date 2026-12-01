@@ -1,7 +1,7 @@
 /**
  * The team board on a saved team's page and a factory's Team page: the
  * factory lead above one column per team, members moved between teams.
- * See docs/agents-workflows-factories.md "Starters".
+ * See apps/site/src/content/docs/engineering/agents-workflows-factories.md "Starters".
  */
 
 const plural = (count: number, one: string, many: string) =>

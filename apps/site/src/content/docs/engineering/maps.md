@@ -1,5 +1,9 @@
 ---
 title: How it works maps
+description:
+  "How the app's How it works maps are drawn, what updates by itself
+  and what fails when it is stale."
+updated: 2026-11-30
 aliases: [process map, app map, how it works, maps]
 ---
 
@@ -34,6 +38,10 @@ of the page.
   cannot import that file, so `pnpm docs:maps` writes
   `apps/web/src/lib/maps/app-map.generated.ts` from it. Columns and
   faint arrows are worked out from the dependencies (`layout.ts`).
+
+A doc a stage names opens on werker.cloud in a new tab
+(`apps/web/src/lib/docs-site.ts`); a self-hosted install may be older
+than the docs it opens.
 
 ## What fails when the app changes and a map does not
 

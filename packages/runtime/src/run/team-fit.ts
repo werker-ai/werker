@@ -18,7 +18,7 @@ import type { RunScope } from './scope.ts';
  * A new factory's team fitted to its brief: a change by asking that
  * its creation queues with `factory_fit_request`, applied as soon as
  * it is proposed, as there is nothing yet to compare it against
- * (docs/factory-rooms.md "Changing the team by asking").
+ * (apps/site/src/content/docs/engineering/factory-rooms.md "Changing the team by asking").
  */
 
 /** The factory and the run, as a fit's audit events name them. */

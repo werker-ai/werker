@@ -1,5 +1,9 @@
 ---
 title: Agents, workflows and factories
+description:
+  'How agents, workflows, equipment, schedules, factories and saved
+  teams are built, and their known limits.'
+updated: 2026-11-30
 aliases: [factory, software factory, workflow, agent model]
 ---
 

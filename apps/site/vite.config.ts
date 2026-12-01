@@ -39,7 +39,12 @@ export default defineConfig(({ command }) => ({
 			components: ['#lib/markdown-components.ts'],
 			// The docs link to each other as files in the repository.
 			rewrite: (url, { filename }) =>
-				filename?.startsWith(docs_folder) ? doc_href(url) : undefined,
+				filename?.startsWith(docs_folder)
+					? doc_href(
+							url,
+							filename.slice(docs_folder.length, -'.md'.length),
+						)
+					: undefined,
 		}),
 		sveltekit({
 			// Every page is prerendered; the server only runs the waiting

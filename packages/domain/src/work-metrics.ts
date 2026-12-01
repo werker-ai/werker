@@ -2,7 +2,8 @@
  * Metrics per piece of work. A piece of work is one request to a
  * factory (a person's message and every member turn it set off) or,
  * anywhere else, one run. They are read from `run_totals`, which a
- * worker writes when a run pauses or ends. See docs/observability.md.
+ * worker writes when a run pauses or ends. 
+ * See apps/site/src/content/docs/engineering/observability.md.
  */
 
 import type { ObservabilityRange } from './observability.ts';

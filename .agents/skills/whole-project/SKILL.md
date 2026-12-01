@@ -27,14 +27,16 @@ with what you would do instead.
 
 On 2026-12-01 an agent assessing docs for the site recommended
 bringing in another project's renderer before it had read the skills,
-`docs/ui.md` or the markdown code Werker already has.
+`apps/site/src/content/docs/engineering/ui.md` or the markdown code
+Werker already has.
 
 ## Before recommending anything
 
 1. Read `AGENTS.md`, list `.agents/skills/`, and read each skill whose
    description fits the work. This applies to an assessment too, not
    only to building.
-2. Read the doc for the area (`docs/index.md`) and the issue for it.
+2. Read the doc for the area (`docs/glossary.md`) and the issue for
+   it.
 3. Find what Werker already has that does part of the job, in every
    app and package (`.agents/skills/one-source/SKILL.md`). Compare it
    with what you would bring in, and say why if you bring it in
@@ -44,7 +46,8 @@ bringing in another project's renderer before it had read the skills,
 ## While building
 
 - **Fit, don't bolt on.** Another project is a reference for ideas.
-  Use Werker's primitives, theme, motion and wording (`docs/ui.md`,
+  Use Werker's primitives, theme, motion and wording
+  (`apps/site/src/content/docs/engineering/ui.md`,
   `.agents/skills/ui-primitives/SKILL.md`,
   `.agents/skills/ui-motion/SKILL.md`).
 - **Put it where it belongs**, in the package that owns it, even when
@@ -53,7 +56,7 @@ bringing in another project's renderer before it had read the skills,
   that or name it in the plan as staying.
 - **Follow it to the edges.** Find what lists or describes the thing
   you changed (navigation, sitemap, `llms.txt`, maps, docs, tests, CI)
-  and update it. Which docs: `.agents/skills/two-docs/SKILL.md`.
+  and update it. Which docs: `.agents/skills/docs/SKILL.md`.
 
 Caring about the whole is not a licence to widen the task: a problem
 outside the agreed scope is reported, not fixed on the way past.

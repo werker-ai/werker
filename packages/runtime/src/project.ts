@@ -25,7 +25,7 @@ import type { RunScope } from './run/scope.ts';
 
 /**
  * What a step is told about the file a preview starts the project
- * from (docs/projects.md).
+ * from (apps/site/src/content/docs/engineering/projects.md).
  */
 export const preview_note = `When the project is something a person can open in a browser (a site, a web app or a server), keep a file ${preview_file} at the top of /work that says how to start it, and keep it right as the project changes: {"install": "<command that installs what it needs, or leave out>", "start": "<command that starts it and keeps running>", "port": <the port it listens on>}. The start command must listen on 0.0.0.0, not only localhost, and accept requests for any host name, because the person opens it at another address. Leave the file out when there is nothing to open.`;
 

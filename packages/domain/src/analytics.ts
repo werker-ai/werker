@@ -1,7 +1,7 @@
 /**
  * Visitor analytics: one row per page view of the web app, without an
  * IP address, a cookie or the raw user agent. See
- * docs/observability.md#visitor-analytics.
+ * apps/site/src/content/docs/engineering/observability.md#visitor-analytics.
  */
 
 /** A coarse device class from the user agent. Bots are not recorded. */

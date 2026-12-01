@@ -1,5 +1,9 @@
 ---
 title: UI design
+description:
+  'The design rules for the app, and how the parts of the interface
+  they cover work.'
+updated: 2026-11-30
 aliases: [UI, look and feel, design, factory templates]
 ---
 
@@ -73,7 +77,7 @@ Rules:
   area, re-exported by `apps/web/src/lib/messaging.ts`.
 
 Component and form guidance is in
-[the UI primitives skill](../.agents/skills/ui-primitives/SKILL.md).
+[the UI primitives skill](../../../../../../.agents/skills/ui-primitives/SKILL.md).
 
 ### Factories
 

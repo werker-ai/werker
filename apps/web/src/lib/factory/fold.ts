@@ -1,6 +1,6 @@
 /**
  * Which messages of a room the person reads in full, and which fold
- * into one line (docs/factory-rooms.md, "What the room shows").
+ * into one line (apps/site/src/content/docs/engineering/factory-rooms.md, "What the room shows").
  *
  * A message is the person's when they wrote it, or when a member wrote
  * it to them: it addresses no member (a reply to a member who asked

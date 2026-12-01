@@ -9,7 +9,7 @@ export const docs_copy = {
 		start: 'Start here',
 		using: 'Using Werker',
 		running: 'Running it',
-		inside: 'Under the hood',
+		engineering: 'Working on the code',
 	},
 	filter: 'Filter docs',
 	no_match: 'No docs match.',

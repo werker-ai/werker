@@ -1,5 +1,9 @@
 ---
 title: Executable boundary checks
+description:
+  'What the boundary checker enforces: imports, sizes, names and
+  layout.'
+updated: 2026-12-01
 ---
 
 # Executable boundary checks
@@ -162,13 +166,13 @@ Package tests fail when the code has a part the registry lacks:
   (`packages/connections/src/registry.test.ts`);
 - a bindable capability (a type in
   `packages/core/src/connections.ts`);
-- `docs/registry.md` differing from the registry
-  (`packages/domain/src/registry-page.test.ts`; `pnpm docs:registry`
-  writes it).
+- `apps/site/src/content/docs/engineering/registry.md` differing from
+  the registry (`packages/domain/src/registry-page.test.ts`;
+  `pnpm docs:registry` writes it).
 
 These tests establish that a part is listed, with a reason when the
 generator is not offered it. They do not establish that the generator
-can use it; `docs/registry.md` is where that difference is read. They
-cannot see a new global from a library upgrade, an environment
-variable, or a change in behaviour that adds no table, column, tool,
-adapter or capability.
+can use it; `apps/site/src/content/docs/engineering/registry.md` is
+where that difference is read. They cannot see a new global from a
+library upgrade, an environment variable, or a change in behaviour
+that adds no table, column, tool, adapter or capability.

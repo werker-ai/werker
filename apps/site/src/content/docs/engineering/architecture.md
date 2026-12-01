@@ -1,11 +1,18 @@
 ---
 title: Werker architecture
+description:
+  'How the repository is divided into apps and packages, what each one
+  owns, and the tools that check it.'
+updated: 2026-12-01
 ---
 
 # Werker architecture
 
 How the repository is divided into apps and packages, what each one
 owns, and the tools that check it.
+
+The processes and the limits that follow from them are in
+[how it's built](../how-its-built.md).
 
 ## Workspace structure
 
@@ -31,7 +38,7 @@ Workspace packages use the `@werkerai` npm scope. The project domain
 is `werker.cloud`: the public site is at the apex and the app at
 `app.werker.cloud`, both deployed on Coolify
 ([public site](site-plan.md),
-[Coolify](../apps/site/src/content/docs/self-hosting.md#on-coolify)).
+[Coolify](../self-hosting.md#on-coolify)).
 
 Source entrypoints are under each package's `src/index.ts`.
 
@@ -61,21 +68,24 @@ dependency, and the other enforced rules, are in
 
 One line each; the README has the detail.
 
-- **[domain](../packages/domain/README.md):** shared types and the
-  registry of platform parts.
-- **[rules](../packages/rules/README.md):** deterministic decisions
-  over domain values.
-- **[db](../packages/db/README.md):** Postgres access, migrations,
-  row-level security and live-update listening.
-- **[connections](../packages/connections/README.md):** provider
-  adapters, sealed secrets and capability bindings
+- **[domain](../../../../../../packages/domain/README.md):** shared
+  types and the registry of platform parts.
+- **[rules](../../../../../../packages/rules/README.md):**
+  deterministic decisions over domain values.
+- **[db](../../../../../../packages/db/README.md):** Postgres access,
+  migrations, row-level security and live-update listening.
+- **[connections](../../../../../../packages/connections/README.md):**
+  provider adapters, sealed secrets and capability bindings
   ([capabilities](capabilities.md)).
-- **[auth](../packages/auth/README.md):** sign-in, sessions, tenants
-  and roles ([tenancy and access](tenancy-and-access.md)).
-- **[core](../packages/core/README.md):** the use cases the apps call.
-- **[runtime](../packages/runtime/README.md):** the run engine: queue
-  claims, Pi Durable, sandboxes, workflows.
-- **[ui](../packages/ui/README.md):** theme, logo and UI primitives.
+- **[auth](../../../../../../packages/auth/README.md):** sign-in,
+  sessions, tenants and roles
+  ([tenancy and access](tenancy-and-access.md)).
+- **[core](../../../../../../packages/core/README.md):** the use cases
+  the apps call.
+- **[runtime](../../../../../../packages/runtime/README.md):** the run
+  engine: queue claims, Pi Durable, sandboxes, workflows.
+- **[ui](../../../../../../packages/ui/README.md):** theme, logo and
+  UI primitives.
 
 ## Apps
 
@@ -89,8 +99,8 @@ One line each; the README has the detail.
   dashboard or to sign-in.
 - **`apps/reels`:** plays `apps/web`'s pages with made-up data, for
   the public site to run in an iframe
-  ([reels](../apps/reels/README.md)). `pnpm reels:build` writes it
-  into the site's static files.
+  ([reels](../../../../../reels/README.md)). `pnpm reels:build` writes
+  it into the site's static files.
 - **`apps/worker`:** `src/main.ts` starts the run engine;
   `src/enqueue.ts` queues a run or workflow.
 
@@ -150,5 +160,5 @@ by the production start command. `ORIGIN` sets the canonical origin
 during the build; runtime `HOST` and `PORT` control the Node listener.
 
 Local environment files, build output, databases, and browser reports
-are ignored by Git. [.env.example](../.env.example) contains
-non-secret examples.
+are ignored by Git. [.env.example](../../../../../../.env.example)
+contains non-secret examples.

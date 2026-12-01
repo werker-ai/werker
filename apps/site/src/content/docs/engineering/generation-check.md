@@ -1,5 +1,9 @@
 ---
 title: Generation quality check
+description:
+  'The checks that measure whether generated agents and workflows are
+  good enough to run.'
+updated: 2026-11-30
 aliases: [eval, evals, generation eval, quality check]
 ---
 

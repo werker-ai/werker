@@ -9,7 +9,7 @@ import { service_offers, type PlanConnection } from './plan.ts';
 /**
  * What the person picked on /new, as the planner is told it: each
  * thing read again when the run starts, so a name or a step is the
- * one saved now. See docs/ui.md.
+ * one saved now. See apps/site/src/content/docs/engineering/ui.md.
  */
 export type PickedFacts = {
 	readonly connections: readonly {

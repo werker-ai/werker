@@ -112,7 +112,7 @@ export function doc_markdown(slug: string) {
 			dated: `updated ${doc.updated}`,
 		},
 		// The title above is the doc's own first line.
-		with_absolute_links(strip_frontmatter(source)).replace(
+		with_absolute_links(strip_frontmatter(source), slug).replace(
 			/^# .*\n+/,
 			'',
 		),

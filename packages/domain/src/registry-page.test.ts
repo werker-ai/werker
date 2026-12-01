@@ -5,17 +5,13 @@ import { registry_page } from './registry-page.ts';
 
 const page = join(
 	import.meta.dirname,
-	'..',
-	'..',
-	'..',
-	'docs',
-	'registry.md',
+	'../../../apps/site/src/content/docs/engineering/registry.md',
 );
 
 // The formatter may re-wrap the page; compare its words.
 const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
-test('docs/registry.md matches the registry', () => {
+test('the registry page matches the registry', () => {
 	if (process.env.WERKER_WRITE_REGISTRY_PAGE)
 		writeFileSync(page, registry_page());
 
@@ -23,6 +19,6 @@ test('docs/registry.md matches the registry', () => {
 
 	expect(
 		words(written),
-		'docs/registry.md is stale: run pnpm docs:registry',
+		'the registry page is stale: run pnpm docs:registry',
 	).toEqual(words(registry_page()));
 });

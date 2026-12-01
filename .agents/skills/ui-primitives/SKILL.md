@@ -6,10 +6,10 @@ description: Use when changing markup in apps/web or apps/site, to build it from
 
 # UI primitives
 
-Read `docs/ui.md` (UI design) before changing a screen. Reusing
-primitives does not replace the app's composer-first interaction: keep
-configuration secondary, and do not mistake blank role presets for
-usable template onboarding.
+Read `apps/site/src/content/docs/engineering/ui.md` (UI design) before
+changing a screen. Reusing primitives does not replace the app's
+composer-first interaction: keep configuration secondary, and do not
+mistake blank role presets for usable template onboarding.
 
 Werker's UI is built from shadcn-svelte primitives that are copied
 into the repo as owned code. shadcn-svelte is not a dependency, and

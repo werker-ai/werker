@@ -36,7 +36,7 @@ export const process_stages = [
 			'auth.invitation',
 		],
 		sources: [
-			'docs/tenancy-and-access.md',
+			'apps/site/src/content/docs/engineering/tenancy-and-access.md',
 			'packages/auth/README.md',
 		],
 	},
@@ -49,7 +49,10 @@ export const process_stages = [
 		things: ['connection', 'capability_binding', 'model_allow_list'],
 		tables: ['connection_models'],
 		adapters: ['model', 'service'],
-		sources: ['docs/integrations.md', 'docs/capabilities.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/integrations.md',
+			'apps/site/src/content/docs/engineering/capabilities.md',
+		],
 	},
 	{
 		id: 'sandbox_settings',
@@ -59,7 +62,7 @@ export const process_stages = [
 		route: '/admin',
 		things: ['instance_settings'],
 		adapters: ['sandbox'],
-		sources: ['docs/sandboxes.md'],
+		sources: ['apps/site/src/content/docs/engineering/sandboxes.md'],
 	},
 	{
 		id: 'describe',
@@ -70,7 +73,7 @@ export const process_stages = [
 		triggers: ['now'],
 		sources: [
 			'apps/web/src/lib/components/creation/creation-view.svelte',
-			'docs/agents-workflows-factories.md',
+			'apps/site/src/content/docs/engineering/agents-workflows-factories.md',
 		],
 	},
 	{
@@ -90,7 +93,10 @@ export const process_stages = [
 		row: row('create'),
 		column: 2,
 		abilities: ['standing_input', 'memory', 'file_input', 'delivery'],
-		sources: ['packages/rules/src/plan.ts', 'docs/registry.md'],
+		sources: [
+			'packages/rules/src/plan.ts',
+			'apps/site/src/content/docs/engineering/registry.md',
+		],
 	},
 	{
 		id: 'creation_pause',
@@ -115,8 +121,8 @@ export const process_stages = [
 		things: ['agent', 'workflow'],
 		tables: ['definition_versions'],
 		sources: [
-			'docs/agents-workflows-factories.md',
-			'docs/definition-versions.md',
+			'apps/site/src/content/docs/engineering/agents-workflows-factories.md',
+			'apps/site/src/content/docs/engineering/definition-versions.md',
 		],
 	},
 	{
@@ -125,7 +131,9 @@ export const process_stages = [
 		row: row('start'),
 		column: 0,
 		triggers: ['event'],
-		sources: ['docs/agents-workflows-factories.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/agents-workflows-factories.md',
+		],
 	},
 	{
 		id: 'schedule',
@@ -145,7 +153,9 @@ export const process_stages = [
 		route: '/runs',
 		things: ['run'],
 		statuses: ['queued'],
-		sources: ['docs/database-and-events.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/database-and-events.md',
+		],
 	},
 	{
 		id: 'claim',
@@ -155,7 +165,7 @@ export const process_stages = [
 		things: ['tenant_limit'],
 		statuses: ['running'],
 		sources: [
-			'docs/database-and-events.md',
+			'apps/site/src/content/docs/engineering/database-and-events.md',
 			'packages/runtime/README.md',
 		],
 	},
@@ -165,7 +175,7 @@ export const process_stages = [
 		row: row('start'),
 		column: 4,
 		abilities: ['shell', 'files', 'web', 'provider_api'],
-		sources: ['docs/sandboxes.md'],
+		sources: ['apps/site/src/content/docs/engineering/sandboxes.md'],
 	},
 	{
 		id: 'step',
@@ -195,7 +205,7 @@ export const process_stages = [
 		],
 		sources: [
 			'packages/runtime/src/workflow/step-brief.ts',
-			'docs/capabilities.md',
+			'apps/site/src/content/docs/engineering/capabilities.md',
 		],
 	},
 	{
@@ -210,7 +220,7 @@ export const process_stages = [
 			'packages/runtime/src/workflow/step-tools.ts',
 			'packages/runtime/src/files.ts',
 			'packages/runtime/src/project.ts',
-			'docs/projects.md',
+			'apps/site/src/content/docs/engineering/projects.md',
 		],
 	},
 	{
@@ -221,7 +231,9 @@ export const process_stages = [
 		route: '/decisions',
 		abilities: ['ask_user'],
 		statuses: ['needs_input'],
-		sources: ['docs/agents-workflows-factories.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/agents-workflows-factories.md',
+		],
 	},
 	{
 		id: 'result',
@@ -230,7 +242,9 @@ export const process_stages = [
 		column: 3,
 		route: '/runs',
 		statuses: [...finished_run_statuses],
-		sources: ['docs/agents-workflows-factories.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/agents-workflows-factories.md',
+		],
 	},
 	{
 		id: 'audit',
@@ -245,7 +259,9 @@ export const process_stages = [
 			'page_view_salt',
 			'emails',
 		],
-		sources: ['docs/tenancy-and-access.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/tenancy-and-access.md',
+		],
 	},
 	{
 		id: 'history',
@@ -254,7 +270,9 @@ export const process_stages = [
 		column: 1,
 		route: '/agents',
 		tables: ['definition_versions'],
-		sources: ['docs/definition-versions.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/definition-versions.md',
+		],
 	},
 	{
 		id: 'live',
@@ -265,7 +283,7 @@ export const process_stages = [
 		tables: ['run_events'],
 		sources: [
 			'packages/core/src/run-feeds.ts',
-			'docs/database-and-events.md',
+			'apps/site/src/content/docs/engineering/database-and-events.md',
 		],
 	},
 	{
@@ -282,7 +300,10 @@ export const process_stages = [
 			'run_totals',
 			'run_agent_totals',
 		],
-		sources: ['docs/observability.md', 'docs/scores.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/observability.md',
+			'apps/site/src/content/docs/engineering/scores.md',
+		],
 	},
 	{
 		id: 'factory',
@@ -296,7 +317,9 @@ export const process_stages = [
 			'factory_team',
 			'factory_starter',
 		],
-		sources: ['docs/factory-rooms.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/factory-rooms.md',
+		],
 	},
 	{
 		id: 'team_change',
@@ -319,7 +342,9 @@ export const process_stages = [
 		column: 2,
 		route: '/factories',
 		things: ['room', 'factory_message'],
-		sources: ['docs/factory-rooms.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/factory-rooms.md',
+		],
 	},
 	{
 		id: 'turn',
@@ -328,7 +353,9 @@ export const process_stages = [
 		column: 3,
 		tools: ['ask_members', 'open_room'],
 		abilities: ['team'],
-		sources: ['docs/factory-rooms.md'],
+		sources: [
+			'apps/site/src/content/docs/engineering/factory-rooms.md',
+		],
 	},
 ] as const satisfies readonly MapStage[];
 

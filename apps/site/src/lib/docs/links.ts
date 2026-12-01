@@ -5,8 +5,14 @@
  */
 import { site } from '#lib/site.ts';
 
-const docs_folder = '/apps/site/src/content/docs/';
+const content_folder = '/apps/site/src/content';
 const repository_root = `${site.repository}/blob/main`;
+
+/** The folder of the docs about the code, and the start of their slugs. */
+const engineering = 'engineering/';
+
+export const is_engineering = (slug: string) =>
+	slug.startsWith(engineering);
 
 /** A doc's address. */
 export const doc_path = (slug: string) => `/docs/${slug}`;
@@ -14,42 +20,57 @@ export const doc_path = (slug: string) => `/docs/${slug}`;
 /** Where the docs start. */
 export const first_doc_path = doc_path('getting-started');
 
-/** The doc a link in a doc is to, or undefined for anything else. */
-export function linked_doc(url: string) {
-	const [, slug] = /^(?:\.\/)?([\w-]+)\.md(?:#.*)?$/.exec(url) ?? [];
+/** The file a link in a doc is to, in the repository. */
+function linked_file(url: string, from: string) {
+	if (url.startsWith('#') || URL.canParse(url)) return undefined;
 
-	return slug;
+	return new URL(url, `${site.url}${content_folder}/docs/${from}.md`);
 }
 
-/** The page of the site a link in a doc is to, or undefined. */
-const linked_page = (url: string) =>
-	/^\.\.\/pages\/([\w-]+)\.md(#.*)?$/.exec(url);
+/** The slug of what is in a folder of the site's content. */
+const content_slug = (file: URL, folder: 'docs' | 'pages') => {
+	const root = `${content_folder}/${folder}/`;
+	const { pathname } = file;
+
+	return pathname.startsWith(root) && pathname.endsWith('.md')
+		? pathname.slice(root.length, -'.md'.length)
+		: undefined;
+};
+
+/** The doc a link in the doc `from` is to, or undefined. */
+export function linked_doc(url: string, from: string) {
+	const file = linked_file(url, from);
+
+	return file && content_slug(file, 'docs');
+}
 
 /**
- * What a link written in a doc becomes: another doc, a page of the
- * site, or the file on GitHub when it is elsewhere in the repository.
- * Undefined keeps the link as written: a heading or a URL.
+ * What a link written in the doc `from` becomes: another doc, a page
+ * of the site, or the file on GitHub when it is elsewhere in the
+ * repository. Undefined keeps the link as written: a heading or a URL.
  */
-export function doc_href(url: string) {
-	if (url.startsWith('#') || URL.canParse(url)) return undefined;
-	const page = linked_page(url);
+export function doc_href(url: string, from: string) {
+	const file = linked_file(url, from);
 
-	if (page) return `/${page[1]}${page[2] ?? ''}`;
-	const slug = linked_doc(url);
+	if (!file) return undefined;
+	const doc = content_slug(file, 'docs');
 
-	if (slug) return `${doc_path(slug)}${new URL(url, site.url).hash}`;
+	if (doc) return `${doc_path(doc)}${file.hash}`;
+	const page = content_slug(file, 'pages');
 
-	return new URL(url, `${repository_root}${docs_folder}`).href;
+	return page
+		? `/${page}${file.hash}`
+		: `${repository_root}${file.pathname}${file.hash}`;
 }
 
 const fence = /^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1 *$/gm;
 
 /** The docs a doc's markdown links to, each once, in order. */
-export function docs_linked_from(source: string) {
+export function docs_linked_from(source: string, from: string) {
 	const targets = source
 		.replace(fence, '')
 		.matchAll(/\]\(([^)\s]+)\)/g)
-		.map(([, url = '']) => linked_doc(url))
+		.map(([, url = '']) => linked_doc(url, from))
 		.filter((slug) => slug !== undefined);
 
 	return [...new Set(targets)];
@@ -60,9 +81,11 @@ export function docs_linked_from(source: string) {
  * reading away from the repository. Links between docs stay relative:
  * each doc is served beside the others.
  */
-export const with_absolute_links = (source: string) =>
+export const with_absolute_links = (source: string, from: string) =>
 	source.replace(/\]\(([^)\s]+)\)/g, (link: string, url: string) => {
-		const href = linked_doc(url) ? undefined : doc_href(url);
+		const href = linked_doc(url, from)
+			? undefined
+			: doc_href(url, from);
 
 		return href ? `](${new URL(href, site.url).href})` : link;
 	});

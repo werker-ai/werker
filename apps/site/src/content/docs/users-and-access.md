@@ -61,4 +61,4 @@ roles and connections are in **Admin → Audit**
   ([#10](https://github.com/werker-ai/werker/issues/10)).
 
 How tenants are kept apart is in [security](../pages/security.md) and
-the [engineering docs](../../../../../docs/tenancy-and-access.md).
+the [engineering docs](engineering/tenancy-and-access.md).

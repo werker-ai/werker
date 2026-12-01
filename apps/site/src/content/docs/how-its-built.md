@@ -136,5 +136,4 @@ documentation index and lint checks. Tests need no credentials.
 
 See also [self-hosting](self-hosting.md),
 [security](../pages/security.md) and [status](../pages/status.md). The
-detail is in the
-[engineering docs](../../../../../docs/architecture.md).
+detail is in the [engineering docs](engineering/architecture.md).

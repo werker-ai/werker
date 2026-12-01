@@ -2,7 +2,7 @@
  * How a decision in code reads a classify@1 yes/no probability: at
  * or above `yes` it is yes, at or below `no` it is no, and the band
  * between is unsettled, given its own way rather than a forced yes or
- * no (docs/decision-models.md, "How a decision model is used").
+ * no (apps/site/src/content/docs/engineering/decision-models.md, "How a decision model is used").
  */
 export const settled_band = { yes: 0.7, no: 0.3 } as const;
 

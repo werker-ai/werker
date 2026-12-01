@@ -1,5 +1,9 @@
 ---
 title: Decision models
+description:
+  'Where Werker uses classifiers such as Jev, and how their answers
+  are used.'
+updated: 2026-11-30
 aliases: [classifier, jev, clef, system one, classify, decision model]
 ---
 

@@ -110,7 +110,7 @@ On Coolify the web app and worker share one container, so both hold
 the master key ([self-hosting](self-hosting.md#on-coolify)).
 
 More is in [security](../pages/security.md) and the
-[engineering docs](../../../../../docs/integrations.md).
+[engineering docs](engineering/integrations.md).
 
 ## Not built
 

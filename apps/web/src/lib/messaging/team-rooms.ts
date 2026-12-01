@@ -1,7 +1,7 @@
 /**
  * A factory of several teams on its page and in its rooms: the status
  * strip's rows, the conversations' team badges, the composers and the
- * room panel. With one team none of this shows. See docs/factory-rooms.md.
+ * room panel. With one team none of this shows. See apps/site/src/content/docs/engineering/factory-rooms.md.
  */
 export const team_rooms_copy = {
 	leads_room: 'Whole factory (leads)',

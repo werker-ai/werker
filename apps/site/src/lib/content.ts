@@ -29,6 +29,8 @@ const page_frontmatter = v.object({
 		v.maxLength(description_length),
 	),
 	updated: day,
+	/** Other names a reader may look for it by. */
+	aliases: v.optional(v.array(v.string()), []),
 });
 
 const post_frontmatter = v.object({
@@ -100,20 +102,20 @@ const position = (slug: string) => {
 };
 
 /** A page's or a doc's frontmatter, checked, with its slug. */
-export function read_page([file, frontmatter]: [
-	string,
-	unknown,
-]): PageMeta {
+export function read_page(
+	[file, frontmatter]: [string, unknown],
+	slug = slug_of(file),
+): PageMeta {
 	const result = v.safeParse(page_frontmatter, frontmatter);
 
 	if (!result.success) bad_frontmatter(file, result.issues);
 
-	return { ...result.output, slug: slug_of(file) };
+	return { ...result.output, slug };
 }
 
 /** Every page, in `page_order`. */
 export const pages: readonly PageMeta[] = Object.entries(page_files)
-	.map(read_page)
+	.map((entry) => read_page(entry))
 	.sort(
 		(a, b) =>
 			position(a.slug) - position(b.slug) ||

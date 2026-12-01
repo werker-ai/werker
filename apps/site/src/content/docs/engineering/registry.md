@@ -1,5 +1,9 @@
 ---
 title: Registry
+description:
+  'Every part the platform has, by whether the generator can use it.
+  Generated.'
+updated: 2026-12-01
 aliases: [offered, built not offered, planned]
 ---
 
@@ -60,7 +64,7 @@ says why.
 - thing `project`: The folder of files a workflow, agent or factory
   keeps between runs, with a version for each save. Why: Every run
   with a sandbox works in its project; the generator has nothing to
-  choose (docs/projects.md).
+  choose (apps/site/src/content/docs/engineering/projects.md).
 - thing `factory_starter`: A saved team (members and room settings)
   new factories start from. Why: A person saves a team as a starter;
   plans do not make one.

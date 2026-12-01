@@ -1,5 +1,8 @@
 ---
 title: Creation schema (proposal)
+description:
+  'Why the registry and the plan exist, and the decisions behind them.'
+updated: 2026-12-01
 aliases: [plan schema, readiness]
 ---
 
@@ -98,6 +101,5 @@ rates and email me what changed."
   flag, or a change in behaviour that adds no table, column, tool,
   adapter or capability.
 - A new column reaches an existing database only through
-  `pnpm db:reset`; see
-  [self-hosting](../apps/site/src/content/docs/self-hosting.md) before
+  `pnpm db:reset`; see [self-hosting](../self-hosting.md) before
   resetting a populated installation.

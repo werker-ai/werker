@@ -1,4 +1,5 @@
 /** Searching the docs in the browser, one section at a time. */
+import { is_engineering } from './links.ts';
 
 /** A heading of a doc and the text under it. */
 export type DocSection = {
@@ -21,6 +22,9 @@ const excerpt_length = 120;
 
 /** What a word counts for, by where it is found. */
 const weights = { title: 4, heading: 4, text: 1 } as const;
+
+/** Docs about the code count for less, so those for users come first. */
+const engineering_weight = 0.5;
 
 /** How many times a word can count in one section's text. */
 const most_in_text = 5;
@@ -57,7 +61,9 @@ function score(section: DocSection, words: readonly string[]) {
 		total += points;
 	}
 
-	return total;
+	return is_engineering(section.slug)
+		? total * engineering_weight
+		: total;
 }
 
 function excerpt(section: DocSection, words: readonly string[]) {

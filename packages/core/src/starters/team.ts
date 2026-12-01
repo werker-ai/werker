@@ -20,7 +20,7 @@ import { is_id } from '../ids.ts';
 
 /**
  * Building a team by hand: a new starter from the default team, and
- * changes to who is in a starter's team (docs/ui.md "Starters").
+ * changes to who is in a starter's team (apps/site/src/content/docs/engineering/ui.md "Starters").
  */
 
 /**

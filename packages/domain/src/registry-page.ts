@@ -60,7 +60,8 @@ function entries_with(status: RegistryStatus) {
 /**
  * The registry as a page: what the generator is offered, what is
  * built but not offered and why, and what is planned. Kept in
- * docs/registry.md; a test fails when the two differ.
+ * apps/site/src/content/docs/engineering/registry.md; a test fails
+ * when the two differ.
  */
 export function registry_page() {
 	const sections = headings.flatMap(([status, title, meaning]) => [
@@ -116,6 +117,8 @@ export function registry_page() {
 	return [
 		'---',
 		'title: Registry',
+		"description: 'Every part the platform has, by whether the generator can use it. Generated.'",
+		'updated: 2026-12-01',
 		'aliases: [offered, built not offered, planned]',
 		'---',
 		'',

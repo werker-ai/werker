@@ -1,7 +1,7 @@
 # Working on Werker
 
 Start with the [README](README.md) and
-[documentation index](docs/index.md).
+[glossary of the docs](docs/glossary.md).
 
 ## Current state
 
@@ -27,8 +27,8 @@ than implying it already works.
   `.agents/skills/whole-project/SKILL.md` before starting.
 - Package boundaries are enforced: `tools/checks/policy.ts` lists what
   each workspace may depend on. Put code in the package that owns it
-  ([architecture](docs/architecture.md)); change a policy only when
-  the new dependency direction is intended.
+  ([architecture](apps/site/src/content/docs/engineering/architecture.md));
+  change a policy only when the new dependency direction is intended.
 - One source per rule: search for what already does it before adding a
   limit, status list, check or helper, and never copy a rule into
   another package. See `.agents/skills/one-source/SKILL.md`.
@@ -41,21 +41,24 @@ than implying it already works.
   ([reels](apps/reels/README.md)).
 - The app and the public site are separate: signed-in pages go in
   `apps/web`, public pages and blog posts in `apps/site`
-  ([public site](docs/site-plan.md)). A page or post is a markdown
-  file in `apps/site/src/content/`; state what is built, how far it
-  has been tested and what is planned, as separate things.
-- Two sets of docs: `apps/site/src/content/docs/` is for people using
-  Werker, `docs/` is for working on its code. Update the right one, or
-  both. See `.agents/skills/two-docs/SKILL.md`.
+  ([public site](apps/site/src/content/docs/engineering/site-plan.md)).
+  A page or post is a markdown file in `apps/site/src/content/`; state
+  what is built, how far it has been tested and what is planned, as
+  separate things.
+- Docs are in `apps/site/src/content/docs/`: pages for people using
+  Werker, and `engineering/` for working on its code. `docs/` holds
+  only a generated glossary: after changing a doc's frontmatter or
+  headings run `pnpm docs:glossary`. See
+  `.agents/skills/docs/SKILL.md`.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.
 - Schema changes: add a new numbered file to `packages/db/sql/`. The
   existing ones are frozen: production applies each once, by name
-  ([architecture](docs/architecture.md)). Follow the foreign-key rules
-  at the top of `001_schema.sql`. Then run `pnpm db:schema` and commit
-  the regenerated `packages/db/schema.sql`, which is never edited by
-  hand.
+  ([architecture](apps/site/src/content/docs/engineering/architecture.md)).
+  Follow the foreign-key rules at the top of `001_schema.sql`. Then
+  run `pnpm db:schema` and commit the regenerated
+  `packages/db/schema.sql`, which is never edited by hand.
 - Follow the existing Svelte 5 and TypeScript patterns.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
@@ -71,9 +74,10 @@ than implying it already works.
   transition from `apps/web/src/lib/motion.ts`, so the page does not
   jump. See `.agents/skills/ui-motion/SKILL.md`.
 - `/how-it-works` maps the product and the code from the registry and
-  the boundary policy ([maps](docs/maps.md)). After changing
-  `tools/checks/policy.ts` run `pnpm docs:maps`; a new registry entry
-  or run status has to be placed on a stage in
+  the boundary policy
+  ([maps](apps/site/src/content/docs/engineering/maps.md)). After
+  changing `tools/checks/policy.ts` run `pnpm docs:maps`; a new
+  registry entry or run status has to be placed on a stage in
   `apps/web/src/lib/maps/process-map.ts`.
 - Keep credentials and local data out of source control and logs.
 - Size limits are enforced: a function is at most 100 lines, a `.ts`
@@ -81,7 +85,8 @@ than implying it already works.
   listed in `tools/checks/size-baseline.json` and may only shrink;
   never add to or raise that file. Split by responsibility into
   sibling files or a folder, and put pure logic in its own file with a
-  test ([executable checks](docs/guardrails.md)).
+  test
+  ([executable checks](apps/site/src/content/docs/engineering/guardrails.md)).
 - Five or more files in one folder that share a first word
   (`sandbox-*.ts`) fail the check: move them into a folder of that
   name and drop the prefix (`sandbox/types.ts`).
@@ -117,7 +122,8 @@ Browser tests use `*.svelte.test.ts`; Node tests use `*.test.ts`.
 Every test needs an assertion. SvelteKit reserves the `+` prefix for
 route files, so test filenames do not use it.
 
-The [architecture notes](docs/architecture.md) distinguish the current
-structure from the intended product.
-[Executable checks](docs/guardrails.md) list exactly what the boundary
-checker enforces.
+The
+[architecture notes](apps/site/src/content/docs/engineering/architecture.md)
+distinguish the current structure from the intended product.
+[Executable checks](apps/site/src/content/docs/engineering/guardrails.md)
+list exactly what the boundary checker enforces.

@@ -34,7 +34,8 @@ duration of 0 under reduced motion, `cubicOut`, about 150–250 ms) and
 add it to the table above.
 
 A change between pages or tabs is already animated
-(`apps/web/src/lib/page-motion.ts`, `docs/ui.md`): do not add a
+(`apps/web/src/lib/page-motion.ts`,
+`apps/site/src/content/docs/engineering/ui.md`): do not add a
 transition to a whole page. A list whose rows open a page gets the
 name moving into the title from a column with the key `name`.
 

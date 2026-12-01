@@ -1,5 +1,9 @@
 ---
 title: Versions of agents, workflows and factories
+description:
+  'How saved changes to agents, workflows, factories and saved teams
+  are kept and restored.'
+updated: 2026-11-30
 aliases:
   [versions, version history, history, restore, revert, change log]
 ---

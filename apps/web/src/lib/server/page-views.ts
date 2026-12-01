@@ -2,7 +2,7 @@
  * Visitor analytics: which page views the server hook records, and
  * what it keeps of each. No IP address, cookie, query string, full
  * referrer URL or raw user agent is stored; see
- * docs/observability.md#visitor-analytics.
+ * apps/site/src/content/docs/engineering/observability.md#visitor-analytics.
  */
 import type { RequestEvent } from '@sveltejs/kit';
 import {

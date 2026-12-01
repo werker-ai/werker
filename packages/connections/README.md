@@ -7,11 +7,11 @@ How Werker reaches external services. The only package that uses
   connection's decrypted key, with pi-ai's own environment lookup
   switched off.
 - `bind_capabilities` and `create_tool_registry`: see
-  [Connections, capabilities and tools](../../docs/capabilities.md).
+  [Connections, capabilities and tools](../../apps/site/src/content/docs/engineering/capabilities.md).
 - `check_connection`, `service_request`, `mcp_list_tools` and
   `mcp_call_tool`: connection checks and authenticated service calls.
-  [Integration onboarding](../../docs/integrations.md) describes the
-  management flow, Git gateway and current limitations.
+  [Integration onboarding](../../apps/site/src/content/docs/engineering/integrations.md)
+  describes the management flow, Git gateway and current limitations.
 
 - `seal_secret` and `open_secret`: AES-256-GCM under the install's
   master key (`WERKER_SECRET_KEY`), bound to the tenant and secret ID

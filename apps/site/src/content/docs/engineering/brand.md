@@ -1,5 +1,9 @@
 ---
 title: Logo and colours
+description:
+  'The Werker logo, its variations, and the colours and theme tokens
+  the app and the site use.'
+updated: 2026-11-26
 aliases: [brand, logo, mark, wordmark, favicon, colours, theme tokens]
 ---
 

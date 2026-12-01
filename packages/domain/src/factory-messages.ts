@@ -75,7 +75,7 @@ export type FactoryRoomState = {
 	waiting: number;
 	/**
 	 * The latest message from the user or to the user (as the room's
-	 * fold rule decides, docs/factory-rooms.md); null when it has none.
+	 * fold rule decides, apps/site/src/content/docs/engineering/factory-rooms.md); null when it has none.
 	 */
 	last: {
 		author_agent_id: string | null;

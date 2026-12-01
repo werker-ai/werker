@@ -1,7 +1,7 @@
 /**
  * The team page where it differs between a saved team and a factory
  * (`components/team-page/`), the creation fit on a factory's page and
- * the New factory dialog. See docs/factory-rooms.md "Teams".
+ * the New factory dialog. See apps/site/src/content/docs/engineering/factory-rooms.md "Teams".
  */
 export const team_page_copy = {
 	saved_team: 'Saved team',

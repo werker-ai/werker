@@ -23,7 +23,7 @@ import {
  * Run traces: one span per model turn and per tool call, read from a
  * run's durable conversations. Durations come from the messages'
  * `durationMs` where it is set, else from timestamp differences; see
- * docs/observability.md.
+ * apps/site/src/content/docs/engineering/observability.md.
  */
 
 type Message = NonNullable<EntryRecord['model']>[number];

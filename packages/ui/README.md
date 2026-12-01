@@ -8,7 +8,7 @@ The theme, the logo and the UI primitives that `apps/web` and
 - `src/theme.css`: Tailwind, the colour tokens (`:root` light, `.dark`
   dark) and the base styles. An app's stylesheet starts with
   `@import '@werkerai/ui/theme.css';`. Colours are described in
-  [logo and colours](../../docs/brand.md).
+  [logo and colours](../../apps/site/src/content/docs/engineering/brand.md).
 - `src/components/ui/<name>/`: primitives copied from
   [shadcn-svelte](https://shadcn-svelte.com) as owned code (MIT
   licence, in `src/components/ui/LICENSE`). Import one as

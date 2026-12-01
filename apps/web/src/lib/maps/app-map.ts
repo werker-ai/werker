@@ -42,8 +42,14 @@ export const app_stages: readonly MapStage<WorkspaceName>[] =
 		owns: app_map[name].owns,
 		sources:
 			name in kinds
-				? [`${folder(name)}/package.json`, 'docs/architecture.md']
-				: [`${folder(name)}/README.md`, 'docs/architecture.md'],
+				? [
+						`${folder(name)}/package.json`,
+						'apps/site/src/content/docs/engineering/architecture.md',
+					]
+				: [
+						`${folder(name)}/README.md`,
+						'apps/site/src/content/docs/engineering/architecture.md',
+					],
 	}));
 
 export const app_links: readonly MapLink<WorkspaceName>[] =

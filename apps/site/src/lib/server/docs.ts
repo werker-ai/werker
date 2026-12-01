@@ -1,8 +1,9 @@
 /**
- * The docs for people using Werker (src/content/docs). Server only, so
- * their text is in no browser bundle but the search file's.
+ * The docs (src/content/docs): for people using Werker, and in
+ * `engineering/` for working on its code. Server only, so their text
+ * is in no browser bundle but the search file's.
  */
-import { read_page, slug_of, type PageMeta } from '#lib/content.ts';
+import { read_page, type PageMeta } from '#lib/content.ts';
 import { doc_groups } from '#lib/docs/groups.ts';
 import { docs_linked_from } from '#lib/docs/links.ts';
 import type { DocSection } from '#lib/docs/search.ts';
@@ -14,34 +15,40 @@ import type {
 } from '#lib/docs/types.ts';
 import type { DocumentText } from 'mdsvex';
 
-const metadata_files = import.meta.glob('/src/content/docs/*.md', {
+const metadata_files = import.meta.glob('/src/content/docs/**/*.md', {
 	query: '?metadata',
 	import: 'metadata',
 	eager: true,
 });
 
 const text_files = import.meta.glob<DocumentText>(
-	'/src/content/docs/*.md',
+	'/src/content/docs/**/*.md',
 	{ query: '?text', import: 'default', eager: true },
 );
 
 const source_files = import.meta.glob<string>(
-	'/src/content/docs/*.md',
+	'/src/content/docs/**/*.md',
 	{ query: '?raw', import: 'default', eager: true },
 );
 
-const file_of = (slug: string) => `/src/content/docs/${slug}.md`;
+const folder = '/src/content/docs/';
+
+const file_of = (slug: string) => `${folder}${slug}.md`;
+
+/** `engineering/ui` from `/src/content/docs/engineering/ui.md`. */
+const doc_slug = (file: string) =>
+	file.slice(folder.length, -'.md'.length);
 
 /** A doc's markdown, frontmatter included, or undefined. */
 export const doc_source = (slug: string) =>
 	source_files[file_of(slug)];
 
 /** The slug of every file there is, grouped or not. */
-export const doc_slugs = Object.keys(source_files).map(slug_of);
+export const doc_slugs = Object.keys(source_files).map(doc_slug);
 
 const doc_meta = new Map(
 	Object.entries(metadata_files).map((entry) => {
-		const doc = read_page(entry);
+		const doc = read_page(entry, doc_slug(entry[0]));
 
 		return [doc.slug, doc];
 	}),
@@ -85,7 +92,7 @@ export const doc_headings = (slug: string): DocHeading[] =>
 /** Every link from one doc to another, each pair once. */
 export const doc_edges: readonly DocEdge[] = docs.flatMap(
 	({ slug }) =>
-		docs_linked_from(doc_source(slug) ?? '').flatMap((target) =>
+		docs_linked_from(doc_source(slug) ?? '', slug).flatMap((target) =>
 			target === slug ? [] : [{ source: slug, target }],
 		),
 );

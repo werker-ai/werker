@@ -1,5 +1,9 @@
 ---
 title: Tenancy and access
+description:
+  'How tenants, roles, permissions and row-level security are designed
+  and built.'
+updated: 2026-11-30
 aliases: [tenants, rbac, roles, permissions, row-level security, rls]
 ---
 

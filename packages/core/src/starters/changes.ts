@@ -40,7 +40,7 @@ import { wakes } from '../wakes.ts';
  * a factory's team after what the person asked for,
  * the page shows it as a diff, and the person applies or discards it.
  * A new factory's team is fitted to its brief the same way, applied as
- * soon as it is proposed (docs/factory-rooms.md "Changing the team by
+ * soon as it is proposed (apps/site/src/content/docs/engineering/factory-rooms.md "Changing the team by
  * asking").
  */
 

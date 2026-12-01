@@ -1,5 +1,9 @@
 ---
 title: Factory rooms
+description:
+  'How factory rooms, turns, asking, reading along and teams work in
+  the code.'
+updated: 2026-11-30
 aliases:
   [rooms, chat room, ask_members, open_room, conversation prompt]
 ---

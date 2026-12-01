@@ -1,5 +1,9 @@
 ---
 title: Connections, capabilities and tools
+description:
+  'Connections, capabilities, adapters and tools, and how a run
+  reaches outside services.'
+updated: 2026-11-30
 aliases: [providers, adapters, tool registry]
 ---
 

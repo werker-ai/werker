@@ -17,5 +17,5 @@ Use cases the apps call, composed from db, rules and domain.
   `current_user`, `choose_membership`, `has_permission`,
   `add_user_to_tenant`: sign-in and permission checks through
   `@werkerai/auth`
-  ([tenancy and access](../../docs/tenancy-and-access.md)).
+  ([tenancy and access](../../apps/site/src/content/docs/engineering/tenancy-and-access.md)).
 - `prepare_workflow_request`: trims and validates instructions.

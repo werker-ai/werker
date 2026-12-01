@@ -9,7 +9,7 @@ import { join } from 'node:path';
  * `<dir>/<tenant>/<project>.git`. Only the worker writes; the web app
  * reads. A version is a commit, and what a run packed in its sandbox
  * (a gzipped tar of /work) is unpacked and committed here, so a
- * sandbox needs tar and not Git. See docs/projects.md.
+ * sandbox needs tar and not Git. See apps/site/src/content/docs/engineering/projects.md.
  */
 export type ProjectLocation = {
 	/** The folder every project is kept under. */

@@ -1,6 +1,6 @@
 /**
  * Building a team by hand on /factories/teams and a starter's page.
- * See docs/ui.md "Starters".
+ * See apps/site/src/content/docs/engineering/ui.md "Starters".
  */
 
 export const teams_copy = {

@@ -15,11 +15,11 @@ The run engine. The only package that uses Pi Durable and the other
   description with a `define_workflow` tool; the worker saves them as
   agents and a workflow. Steps end with `finish_step`: done, failed,
   or stopped for the user's input
-  ([step results](../../docs/agents-workflows-factories.md#step-results)).
+  ([step results](../../apps/site/src/content/docs/engineering/agents-workflows-factories.md#step-results)).
 - `files.ts`: reads the files a step keeps out of its sandbox.
 - `totals.ts`: writes what each run came to (`run_totals`) when it
   pauses or ends, and sweeps once a minute for runs it missed
-  ([metrics per piece of work](../../docs/observability.md#metrics-per-piece-of-work)).
+  ([metrics per piece of work](../../apps/site/src/content/docs/engineering/observability.md#metrics-per-piece-of-work)).
 
 Durable resume and what was tested:
-[database and events](../../docs/database-and-events.md#durable-runs).
+[database and events](../../apps/site/src/content/docs/engineering/database-and-events.md#durable-runs).

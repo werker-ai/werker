@@ -1,5 +1,9 @@
 ---
 title: Public site
+description:
+  'How the public site and its docs are built, and why it is a
+  separate app.'
+updated: 2026-12-01
 aliases:
   [site, landing page, blog, marketing site, apps/site, llms.txt, SEO]
 ---
@@ -9,7 +13,7 @@ aliases:
 The landing page, the pages about Werker and the blog are a separate
 app, `apps/site`. It is deployed at `werker.cloud`, with the app
 (`apps/web`) at `app.werker.cloud`, as two Coolify applications
-([Coolify](../apps/site/src/content/docs/self-hosting.md#on-coolify)).
+([Coolify](../self-hosting.md#on-coolify)).
 
 ## Why two apps
 
@@ -27,11 +31,12 @@ app, `apps/site`. It is deployed at `werker.cloud`, with the app
 ## What is shared: `packages/ui`
 
 The theme tokens, the logo and the shadcn-svelte primitives moved from
-`apps/web/src/lib` to [`packages/ui`](../packages/ui/README.md). Each
-app compiles them from source in its own build, so a change there
-reaches an app only when that app is built again. A change that breaks
-the package fails `pnpm check` or `pnpm build` for both apps before
-either is deployed.
+`apps/web/src/lib` to
+[`packages/ui`](../../../../../../packages/ui/README.md). Each app
+compiles them from source in its own build, so a change there reaches
+an app only when that app is built again. A change that breaks the
+package fails `pnpm check` or `pnpm build` for both apps before either
+is deployed.
 
 ## How the site is built
 
@@ -53,9 +58,12 @@ either is deployed.
 
 ### The docs section
 
-`/docs` is for people using Werker, written in
-`apps/site/src/content/docs/`. This folder is for working on the code
-and is not published on the site (`.agents/skills/two-docs/SKILL.md`).
+`/docs` is every doc, written in `apps/site/src/content/docs/`: pages
+for people using Werker, and `engineering/` for working on its code
+(`.agents/skills/docs/SKILL.md`). Root `docs/` holds one generated
+file, `glossary.md`, written by `pnpm docs:glossary`
+(`apps/site/src/lib/server/glossary.ts`); a test fails when it is
+stale.
 
 - **Layout:** the docs have their own, full width, with a sidebar and
   a top bar (`apps/site/src/routes/docs/+layout.svelte`). Every other
@@ -73,7 +81,11 @@ and is not published on the site (`.agents/skills/two-docs/SKILL.md`).
 - **Writing:** the rule on `{`, `}`, `<` and `>` below applies here.
 - **Search:** ⌘K or Ctrl+K on a docs page. The browser fetches every
   section once, from `/docs/search.json`, and ranks them itself
-  (`apps/site/src/lib/docs/search.ts`).
+  (`apps/site/src/lib/docs/search.ts`). Docs for users rank above
+  those about the code.
+- **Links to other sites** open in a new tab
+  (`apps/site/src/lib/components/document-link.svelte`), in pages and
+  posts too.
 - **Link graph:** `/docs/graph`, drawn with layerchart and d3-force.
 - **Credit:** the section is modelled on
   [wiki0](https://github.com/spences10/wiki0), and the sidebar says so

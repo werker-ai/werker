@@ -6,7 +6,7 @@ import type { CreationOutcome } from './shaping.ts';
  * things to use and `/` commands. It is sent as data beside the
  * description, checked against the tenant, kept on the run
  * (`runs.picks`, and `runs.project_id` for the project) and given to
- * the planner as instructions. See docs/ui.md.
+ * the planner as instructions. See apps/site/src/content/docs/engineering/ui.md.
  */
 
 /** Something picked, with the name it had then, for display. */

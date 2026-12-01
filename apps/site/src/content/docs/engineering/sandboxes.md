@@ -1,5 +1,9 @@
 ---
-title: Sandboxes
+title: How sandboxes work
+description:
+  'Why agent code is sandboxed, and how each sandbox adapter, image,
+  network and gateway works.'
+updated: 2026-11-30
 aliases:
   [
     sandbox adapters,
@@ -13,7 +17,7 @@ aliases:
   ]
 ---
 
-# Sandboxes
+# How sandboxes work
 
 Where agent code runs. Three adapters are built:
 [Docker with gVisor](#whats-built-docker-with-gvisor) on the

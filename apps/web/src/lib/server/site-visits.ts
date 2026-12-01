@@ -4,7 +4,7 @@
  * app, and the view joins the app's own in Admin → Analytics. The same
  * rules apply as for the app's page views: no IP address, cookie,
  * query string, full referrer URL or raw user agent is stored. See
- * docs/observability.md#visitor-analytics.
+ * apps/site/src/content/docs/engineering/observability.md#visitor-analytics.
  */
 import type { PageViewInput } from '@werkerai/domain';
 import * as v from 'valibot';

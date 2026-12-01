@@ -4,7 +4,7 @@
  * and connection adapters behind them. Anything that describes the
  * platform to a model or a person reads this, and tests fail when a
  * table, column, tool, capability or adapter is not listed here.
- * See docs/creation-schema.md.
+ * See apps/site/src/content/docs/engineering/creation-schema.md.
  */
 
 /**
@@ -288,7 +288,7 @@ export const things = {
 	project: {
 		status: 'built',
 		reason:
-			'Every run with a sandbox works in its project; the generator has nothing to choose (docs/projects.md).',
+			'Every run with a sandbox works in its project; the generator has nothing to choose (apps/site/src/content/docs/engineering/projects.md).',
 		summary:
 			'The folder of files a workflow, agent or factory keeps between runs, with a version for each save.',
 		created_by: ['system'],

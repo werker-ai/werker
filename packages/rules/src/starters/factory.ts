@@ -24,7 +24,7 @@ import { match_teams } from './team-diff.ts';
  * A factory's team changed by asking, as a starter is: the factory's
  * team is read into a starter's content, the model proposes that
  * content as it would be after, and the proposal is matched back to
- * the factory's rows to be written (docs/factory-rooms.md "Changing
+ * the factory's rows to be written (apps/site/src/content/docs/engineering/factory-rooms.md "Changing
  * the team by asking").
  */
 

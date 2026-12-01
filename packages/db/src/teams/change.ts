@@ -12,7 +12,7 @@ import {
 
 /**
  * Applying a proposed change to a factory's live rows
- * (docs/factory-rooms.md "Changing the team by asking"). The plan was
+ * (apps/site/src/content/docs/engineering/factory-rooms.md "Changing the team by asking"). The plan was
  * matched to the factory by `plan_factory_change` in @werkerai/rules
  * from the factory as it was read; it is applied only while the
  * factory is as it was when the change was asked, so that read still

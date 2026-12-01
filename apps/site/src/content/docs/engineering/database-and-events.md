@@ -1,5 +1,9 @@
 ---
 title: Database, queue and live updates
+description:
+  'How runs are queued, claimed, resumed and followed live, on
+  Postgres.'
+updated: 2026-11-30
 aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 ---
 

@@ -1,5 +1,8 @@
 ---
 title: Connections and integration onboarding
+description:
+  'How connections, credentials, the Git gateway and email are built.'
+updated: 2026-12-01
 aliases: [integrations, provider keys, GitHub, MCP, notifications]
 ---
 
@@ -49,14 +52,14 @@ reported after the server accepts an email are not read.
 
 ## Starting on a VPS
 
-[Self-hosting](../apps/site/src/content/docs/self-hosting.md) creates
-the install's internal secrets and takes the first administrator
-through account setup. Connections belong to a tenant; they are not
-global provider environment variables. `pnpm connect` is available for
-operator setup; the web app needs no shell or `.env` edit.
+[Self-hosting](../self-hosting.md) creates the install's internal
+secrets and takes the first administrator through account setup.
+Connections belong to a tenant; they are not global provider
+environment variables. `pnpm connect` is available for operator setup;
+the web app needs no shell or `.env` edit.
 
 Adding a connection, step by step, is in the
-[site's docs](../apps/site/src/content/docs/connections.md#adding-one).
+[site's docs](../connections.md#adding-one).
 
 The catalogue is a fixed list in
 `apps/web/src/lib/connection-catalog.ts`, not a hosted app directory.
@@ -124,14 +127,10 @@ checks. Reading a PR does not imply permission to push a branch.
 ### HTTP APIs and MCP
 
 A generic HTTP connection names its endpoint, authentication method
-and optional test path. For example, a Slack API connection can use
-`https://slack.com/api` with `/auth.test`; a Discord bot can use
-`https://discord.com/api/v10` with `/users/@me` and an Authorization
-header whose private value includes the `Bot` prefix. The HTTP check
-verifies the response status, and fails when a JSON response body has
-`ok: false`, which is how Slack reports a rejected token with
-HTTP 200. It does not read other application-specific success fields
-or prove all action permissions.
+and optional test path. The HTTP check verifies the response status,
+and fails when a JSON response body has `ok: false`, which is how
+Slack reports a rejected token with HTTP 200. It does not read other
+success fields or prove all action permissions.
 
 Requests are relative to the saved endpoint: an agent must not be able
 to move a saved credential to a different origin. A remote MCP
@@ -158,7 +157,7 @@ credential to check it beforehand; a failed check is reported and
 recorded on the connection. The form warns that the saved credential
 will be sent to the newly chosen endpoint. Which service holds which
 key is in
-[self-hosting](../apps/site/src/content/docs/self-hosting.md#which-service-holds-which-secret).
+[self-hosting](../self-hosting.md#which-service-holds-which-secret).
 Instance-level sandbox keys are sealed the same way
 ([sandboxes](sandboxes.md#whats-built-daytona-hosted)).
 
@@ -219,23 +218,11 @@ actions still require reconciliation rather than an automatic retry.
 Per-factory connection assignment is not built
 ([#15](https://github.com/werker-ai/werker/issues/15)).
 
-## Notifications versus agent actions
+## Notifications
 
-These are different capabilities:
-
-- **Werker notifications:** send a configured message when a run
-  finishes, fails or needs an answer. This needs event routing,
-  destinations and delivery handling in the product.
-- **Agent actions:** a task itself sends an email or message through a
-  connected service. This needs usable integration tools and the
-  service's permissions.
-
-A Slack token or Discord webhook alone does not implement either
-experience. Generic API/MCP tools address the second; automatic
-notification routing is not built
-([#39](https://github.com/werker-ai/werker/issues/39)). Dedicated
-WhatsApp or other channel onboarding remains separate from
-model-provider setup.
+Werker sending a message when a run finishes or needs an answer is not
+built ([#39](https://github.com/werker-ai/werker/issues/39)). An agent
+can send one through a connected service.
 
 ## Dependency-update factory
 
