@@ -7,33 +7,40 @@ const repeat_ms = 10 * 60_000;
 const most_an_hour = 100;
 
 /**
- * The requests emailed in the last hour, in this process only: a
+ * The emails sent in the last hour, in this process only: a
  * restart forgets. `ask` counts a request it answers `send`; `recent`
  * was just emailed; `full` has reached the hour's limit. `forget` a
  * request whose email was not sent, so it can be tried again.
  */
 export function send_limit(now: () => number = Date.now) {
-	const sent = new Map<string, number>();
+	let sent: { request: string; at: number }[] = [];
 
 	return {
 		ask(request: string): 'send' | 'recent' | 'full' {
-			for (const [other, at] of sent)
-				if (now() - at >= hour_ms) sent.delete(other);
+			const at = now();
 
-			const last = sent.get(request);
+			sent = sent.filter((email) => at - email.at < hour_ms);
 
-			if (last !== undefined && now() - last < repeat_ms)
+			if (
+				sent.some(
+					(email) =>
+						email.request === request && at - email.at < repeat_ms,
+				)
+			)
 				return 'recent';
 
-			if (sent.size >= most_an_hour && last === undefined)
-				return 'full';
+			if (sent.length >= most_an_hour) return 'full';
 
-			sent.set(request, now());
+			sent.push({ request, at });
 
 			return 'send';
 		},
 		forget(request: string) {
-			sent.delete(request);
+			const last = sent.findLastIndex(
+				(email) => email.request === request,
+			);
+
+			if (last >= 0) sent.splice(last, 1);
 		},
 	};
 }

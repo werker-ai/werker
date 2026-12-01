@@ -29,3 +29,17 @@ test('100 requests an hour, then no more until it passes', () => {
 	now += 60 * 60_000;
 	expect(limit.ask('ana')).toBe('send');
 });
+
+test('a repeat counts towards the hour too', () => {
+	let now = 0;
+	const limit = send_limit(() => now);
+	let sent = 0;
+
+	for (let round = 0; round < 6; round++) {
+		for (let n = 0; n < 60; n++)
+			if (limit.ask(String(n)) === 'send') sent++;
+		now += 10 * 60_000;
+	}
+
+	expect(sent).toBe(100);
+});
