@@ -26,6 +26,28 @@ export type {
 	WorkflowSummary,
 } from './agents.ts';
 
+export {
+	api_client_header,
+	api_version,
+	api_version_header,
+	type ApiFailure,
+	type ApiIdentity,
+	type ApiOperation,
+} from './api.ts';
+
+export {
+	api_key_days,
+	api_key_name_length,
+	api_key_prefix,
+	default_api_key_days,
+	request_clients,
+	type ApiKey,
+	type ApiKeyAccess,
+	type ApiKeyDays,
+	type MemberApiKey,
+	type RequestClient,
+} from './api-keys.ts';
+
 export type {
 	CapabilityBinding,
 	CapabilityRef,

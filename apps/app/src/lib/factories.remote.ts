@@ -1,4 +1,4 @@
-import { audit, audit_run, short } from '#lib/server/audit.js';
+import { audit } from '#lib/server/audit.js';
 import { author } from '#lib/server/author.js';
 import { db } from '#lib/server/db.js';
 import {
@@ -6,21 +6,18 @@ import {
 	found,
 	membership_for,
 } from '#lib/server/guards.js';
+import { run } from '#lib/server/operations.js';
 import { command, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
 	archive_factory_thread as core_archive_factory_thread,
-	create_factory_thread as core_create_factory_thread,
 	delete_factory as core_delete_factory,
-	get_factory as core_get_factory,
-	get_factory_thread as core_get_factory_thread,
-	list_factories as core_list_factories,
 	rename_factory as core_rename_factory,
-	send_factory_message as core_send_factory_message,
 	set_factory_settings as core_set_factory_settings,
-	stop_factory_room as core_stop_factory_room,
 	update_factory_member as core_update_factory_member,
 	has_permission,
+	operate,
+	short,
 } from '@werkerai/core';
 import {
 	factory_conversation_prompt,
@@ -40,33 +37,17 @@ export const get_factories = query(async () => {
 	const membership = membership_for('view:agent');
 
 	return {
-		factories: await core_list_factories(db, membership.workspace_id),
+		factories: await run(operate.factories_list, {}),
 		can_create: has_permission(membership, 'create:agent'),
 	};
 });
 
-export const get_factory = query(id, async (factory_id) => {
-	const membership = membership_for('view:agent');
+export const get_factory = query(id, (factory_id) =>
+	run(operate.factories_get, { factory_id }),
+);
 
-	return found(
-		await core_get_factory(db, membership.workspace_id, factory_id),
-	);
-});
-
-export const get_factory_thread = query(
-	thread_key,
-	async ({ factory_id, thread_id }) => {
-		const membership = membership_for('view:agent');
-
-		return found(
-			await core_get_factory_thread(
-				db,
-				membership.workspace_id,
-				factory_id,
-				thread_id,
-			),
-		);
-	},
+export const get_factory_thread = query(thread_key, (key) =>
+	run(operate.factories_thread, key),
 );
 
 export const update_factory_member = command(
@@ -219,20 +200,7 @@ export const create_factory_thread = command(
 		subject: id,
 		team_id: v.optional(v.nullable(id)),
 	}),
-	async ({ factory_id, subject, team_id }) => {
-		const membership = membership_for('run:agent');
-
-		return found(
-			await checked(() =>
-				core_create_factory_thread(
-					db,
-					membership.workspace_id,
-					factory_id,
-					{ subject, team_id },
-				),
-			),
-		);
-	},
+	(input) => run(operate.factories_open_thread, input),
 );
 
 export const archive_factory_thread = command(
@@ -260,17 +228,10 @@ export const send_factory_message = command(
 		content: id,
 		idempotency_key: id,
 	}),
-	async ({ factory_id, thread_id, ...input }) => {
-		const membership = membership_for('run:agent');
-		await checked(() =>
-			core_send_factory_message(
-				db,
-				membership.workspace_id,
-				factory_id,
-				thread_id,
-				input,
-			),
-		);
+	async (input) => {
+		const { factory_id, thread_id } = input;
+
+		await run(operate.factories_send, input);
 		await get_factory_thread({ factory_id, thread_id }).refresh();
 	},
 );
@@ -281,39 +242,13 @@ export const send_factory_message = command(
  * follow-up turn. Returns how many turns it stopped here and in those
  * other rooms.
  */
-export const stop_factory_room = command(
-	thread_key,
-	async ({ factory_id, thread_id }) => {
-		const membership = membership_for('update:run');
+export const stop_factory_room = command(thread_key, async (key) => {
+	const stopped = await run(operate.factories_stop, key);
 
-		const stopped = found(
-			await core_stop_factory_room(
-				db,
-				membership.workspace_id,
-				factory_id,
-				thread_id,
-			),
-		);
+	await get_factory_thread(key).refresh();
 
-		for (const turn of stopped)
-			await audit_run(
-				membership.workspace_id,
-				turn.run_id,
-				'run.cancelled',
-				{
-					from: 'room',
-					thread_id,
-				},
-			);
-		await get_factory_thread({ factory_id, thread_id }).refresh();
-
-		const here = stopped.filter(
-			(turn) => turn.thread_id === thread_id,
-		).length;
-
-		return { here, elsewhere: stopped.length - here };
-	},
-);
+	return stopped;
+});
 
 /**
  * Deletes a factory for good, once the page has had the person

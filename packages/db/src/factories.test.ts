@@ -305,7 +305,11 @@ test('a retry returns the same turns without queueing more', async () => {
 			'thread',
 			input,
 		),
-	).resolves.toEqual({ message_id: 'message', run_ids: ['run'] });
+	).resolves.toEqual({
+		message_id: 'message',
+		run_ids: ['run'],
+		created: false,
+	});
 	expect(query).toHaveBeenCalledTimes(4);
 });
 

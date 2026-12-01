@@ -10,11 +10,13 @@
 		"check": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@valibot/to-json-schema": "catalog:",
 		"@werkerai/auth": "workspace:*",
 		"@werkerai/connections": "workspace:*",
 		"@werkerai/db": "workspace:*",
 		"@werkerai/domain": "workspace:*",
-		"@werkerai/rules": "workspace:*"
+		"@werkerai/rules": "workspace:*",
+		"valibot": "catalog:"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",

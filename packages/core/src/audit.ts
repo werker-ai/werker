@@ -66,10 +66,74 @@ const run_messages = {
 	'run.queued': 'Started run',
 	'run.cancelled': 'Stopped run',
 	'run.answered': 'Answered run',
+	'run.archived': 'Archived run',
+	'run.restored': 'Restored run',
 } as const;
 
+/** What can be done to a run. */
+export type RunAction = keyof typeof run_messages;
+
 /** What a command-line script can do to a run. */
-export type ScriptRunAction = keyof typeof run_messages;
+export type ScriptRunAction = Exclude<
+	RunAction,
+	'run.archived' | 'run.restored'
+>;
+
+/** A short form of an ID, for a label. */
+export const short = (id: string) => id.slice(0, 8);
+
+const run_entity = (run_id: string) =>
+	({
+		type: 'run',
+		id: run_id,
+		label: short(run_id),
+		role: 'primary',
+	}) as const;
+
+/** A run started, stopped, answered, archived or restored. */
+export function run_action(
+	action: RunAction,
+	run_id: string,
+	data: AuditData = {},
+): UserAction {
+	return {
+		action,
+		message: `${run_messages[action]} ${short(run_id)}.`,
+		entities: [run_entity(run_id)],
+		data,
+	};
+}
+
+/**
+ * A run run again: a `run.queued` event about the new run that also
+ * names the run it repeats and how that one stood (`data.rerun_of`,
+ * `data.rerun_status`), so a rerun after a failure can be counted
+ * against the run that failed.
+ */
+export function rerun_action(
+	run_id: string,
+	of: { id: string; status: string; model_id: string },
+): UserAction {
+	return {
+		action: 'run.queued',
+		message: `Started run ${short(run_id)} again from ${short(of.id)}.`,
+		entities: [
+			run_entity(run_id),
+			{
+				type: 'run',
+				id: of.id,
+				label: short(of.id),
+				role: 'related',
+			},
+		],
+		data: {
+			model_id: of.model_id,
+			from: 'rerun',
+			rerun_of: of.id,
+			rerun_status: of.status,
+		},
+	};
+}
 
 /**
  * Records that a command-line script (`enqueue`, an eval) started,
@@ -84,12 +148,10 @@ export function record_script_run(
 	run_id: string,
 	data: AuditData = {},
 ) {
-	const label = run_id.slice(0, 8);
-
 	return record_system_action(db, workspace_id, {
 		action,
-		message: `${run_messages[action]} ${label} from ${script}.`,
-		entities: [{ type: 'run', id: run_id, label, role: 'primary' }],
+		message: `${run_messages[action]} ${short(run_id)} from ${script}.`,
+		entities: [run_entity(run_id)],
 		data: { ...data, script },
 	});
 }

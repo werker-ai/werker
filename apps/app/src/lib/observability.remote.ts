@@ -1,4 +1,3 @@
-import { time_zone_schema } from '#lib/remote-schemas.js';
 import { audit, instance_entity } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import {
@@ -19,6 +18,7 @@ import {
 	get_work_metrics as core_get_work_metrics,
 	get_observability_overview,
 	set_prices,
+	time_zone_schema,
 } from '@werkerai/core';
 import {
 	observability_ranges,

@@ -47,7 +47,6 @@ vi.mock('#lib/server/db.js', () => ({ db: {} }));
 
 vi.mock('#lib/server/audit.js', () => ({
 	audit: mocks.audit,
-	short: (id: string) => id.slice(0, 8),
 }));
 
 vi.mock('#lib/admin.remote.js', () => ({
@@ -67,6 +66,7 @@ vi.mock('@werkerai/core', () => ({
 	read_seal_key: mocks.seal_key,
 	model_adapters: () => ['openai'],
 	has_permission: () => true,
+	short: (id: string) => id.slice(0, 8),
 }));
 
 import {

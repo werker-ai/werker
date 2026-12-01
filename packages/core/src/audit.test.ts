@@ -1,6 +1,10 @@
 import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { record_script_run, record_system_action } from './audit.ts';
+import {
+	record_script_run,
+	record_system_action,
+	rerun_action,
+} from './audit.ts';
 import type { Database } from './database.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
@@ -58,4 +62,37 @@ test('an operator action is recorded from Werker', async () => {
 			source: 'system',
 		}),
 	);
+});
+
+test('a rerun is a queued run that names the run it repeats and how that one stood', () => {
+	expect(
+		rerun_action('new-run-id', {
+			id: 'old-run-id',
+			status: 'failed',
+			model_id: 'gpt',
+		}),
+	).toEqual({
+		action: 'run.queued',
+		message: 'Started run new-run- again from old-run-.',
+		entities: [
+			{
+				type: 'run',
+				id: 'new-run-id',
+				label: 'new-run-',
+				role: 'primary',
+			},
+			{
+				type: 'run',
+				id: 'old-run-id',
+				label: 'old-run-',
+				role: 'related',
+			},
+		],
+		data: {
+			model_id: 'gpt',
+			from: 'rerun',
+			rerun_of: 'old-run-id',
+			rerun_status: 'failed',
+		},
+	});
 });

@@ -8,7 +8,7 @@ import {
 	get_capabilities,
 	get_run_models,
 } from '#lib/runs.remote.js';
-import { audit, short } from '#lib/server/audit.js';
+import { audit } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import {
 	checked,
@@ -27,6 +27,7 @@ import {
 	read_seal_key,
 	remove_workspace_connection,
 	save_workspace_connection,
+	short,
 } from '@werkerai/core';
 
 export const get_connection_adapters = query(() => {
