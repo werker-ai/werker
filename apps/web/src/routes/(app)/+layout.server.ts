@@ -1,9 +1,17 @@
+import { membership_key } from '#lib/load-keys.js';
 import { redirect } from '@sveltejs/kit';
 import { has_permission } from '@werkerai/core';
 import { is_apple } from '@werkerai/ui/shortcut';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = ({ locals, url, request }) => {
+export const load: LayoutServerLoad = ({
+	locals,
+	url,
+	request,
+	depends,
+}) => {
+	depends(membership_key);
+
 	if (!locals.user) {
 		redirect(
 			303,

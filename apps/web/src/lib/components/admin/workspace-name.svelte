@@ -2,9 +2,10 @@
 <script lang="ts">
 	import EditableTitle from '#lib/components/editable-title.svelte';
 	import { failure_message } from '#lib/failure-message.js';
+	import { membership_key } from '#lib/load-keys.js';
 	import { admin_copy } from '#lib/messaging.js';
 	import { rename_workspace } from '#lib/workspace.remote.js';
-	import { invalidateAll } from '$app/navigation';
+	import { invalidate } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 
 	let { name }: { name: string } = $props();
@@ -13,7 +14,7 @@
 		try {
 			await rename_workspace(next);
 			// The name is in the layout's data, which the sidebar shows.
-			await invalidateAll();
+			await invalidate(membership_key, true);
 			toast.success(admin_copy.workspace_renamed(next));
 		} catch (failure) {
 			toast.error(failure_message(failure));
