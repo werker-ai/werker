@@ -43,12 +43,12 @@ than implying it already works.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.
-- Schema changes: until the first deployment, edit
-  `packages/db/sql/001_schema.sql` in place, changing the
-  `CREATE TABLE` (or function, index) itself; never append `ALTER`,
-  `DROP` or data fix-up blocks. Follow the foreign-key rules at the
-  top of that file. Then run `pnpm db:schema` and commit the
-  regenerated `packages/db/schema.sql`, which is never edited by hand.
+- Schema changes: add a new numbered file to `packages/db/sql/`. The
+  existing ones are frozen: production applies each once, by name
+  ([architecture](docs/architecture.md)). Follow the foreign-key rules
+  at the top of `001_schema.sql`. Then run `pnpm db:schema` and commit
+  the regenerated `packages/db/schema.sql`, which is never edited by
+  hand.
 - Follow the existing Svelte 5 and TypeScript patterns.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.

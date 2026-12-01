@@ -157,10 +157,11 @@ docker compose -f deploy/compose.yaml up -d
 
 The archives contain every credential. Restoring is the reverse into
 empty volumes of the same names; it has not been rehearsed, and there
-is no scheduled backup. The database schema is still squashed into
-`001_schema.sql`; rebuilding against later source does **not** safely
-upgrade an existing database. Do not reset a populated installation to
-work around that.
+is no scheduled backup. Since 2026-11-30 schema changes are numbered
+migrations, applied on start. A database made before then is **not**
+safely upgraded by rebuilding against later source, and upgrading an
+install has not been rehearsed. Do not reset a populated installation
+to work around that.
 
 ## On Coolify
 

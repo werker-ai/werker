@@ -31,10 +31,10 @@ schedule check in web that let hour 99 through.
   `packages/rules/src/teams/shape.ts`), or convert to the shape the
   rule takes (`board_problems` is `team_plan_problems(starter_plan())`
   in `apps/web/src/lib/factory/board/problems.ts`).
-- A value only SQL can hold (a `CHECK`) stays in
-  `packages/db/sql/001_schema.sql`; tie it to the domain constant with
-  a test like `packages/db/src/schema-lists.test.ts`. db builds its
-  SQL lists from domain (`packages/db/src/statuses.ts`).
+- A value only SQL can hold (a `CHECK`) stays in `packages/db/sql/`;
+  tie it to the domain constant with a test like
+  `packages/db/src/schema-lists.test.ts`. db builds its SQL lists from
+  domain (`packages/db/src/statuses.ts`).
 
 ## Names
 

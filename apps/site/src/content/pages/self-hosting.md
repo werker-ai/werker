@@ -3,7 +3,7 @@ title: Self-hosting Werker
 description:
   What you need to run Werker on your own Linux server with Docker
   Compose, what the install does, and what is not ready.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 You can run Werker on one Linux server (a VPS or bare metal) with
@@ -179,10 +179,11 @@ execution in Docker, a working gVisor runtime.
 
 - Public HTTPS from the install script: the `--domain` option has not
   issued a real certificate.
-- Upgrades: there are no automatic upgrades. The database schema is
-  still one squashed file, so rebuilding against newer source does not
-  safely upgrade an existing database. Do not reset a populated
-  install to work around it.
+- Upgrades: there are no automatic upgrades. Since 2026-11-30 schema
+  changes are numbered migrations, applied on start. A database made
+  before then is not safely upgraded by rebuilding, and upgrading an
+  install has not been rehearsed. Do not reset a populated install to
+  work around it.
 - Restore: backup is a manual archive, restore has not been rehearsed,
   and nothing runs on a schedule.
 - Account recovery: there is no email or password recovery.

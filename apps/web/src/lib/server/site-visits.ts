@@ -1,6 +1,6 @@
 /**
- * Page views of the public site (apps/site). The site is static files
- * on another origin and cannot record anything, so each page tells the
+ * Page views of the public site (apps/site). The site is on
+ * another origin with no database, so each page tells the
  * app, and the view joins the app's own in Admin → Analytics. The same
  * rules apply as for the app's page views: no IP address, cookie,
  * query string, full referrer URL or raw user agent is stored. See

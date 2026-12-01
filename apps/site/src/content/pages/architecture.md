@@ -3,7 +3,7 @@ title: Architecture
 description:
   What Werker is made of, how runs stay durable on Postgres, and the
   architectural limits that matter before you run or trust it.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 Werker is two processes and one Postgres database. A web app serves
@@ -129,9 +129,9 @@ documentation index and lint checks. Tests need no credentials.
 - **No telemetry yet.** Health signals through OpenTelemetry are
   planned, as is recording the Pi Durable version per run. See
   [/observability](/observability).
-- **Schema changes.** The database schema is one file while the design
-  changes. Incremental migrations are not maintained, so an existing
-  database is not upgraded in place.
+- **Schema changes.** Since 2026-11-30 each change is a numbered
+  migration, applied on start. A database made before then is not
+  safely upgraded in place.
 
 See also [/self-hosting](/self-hosting), [/security](/security) and
 [/status](/status).

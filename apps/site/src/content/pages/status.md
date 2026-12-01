@@ -3,7 +3,7 @@ title: 'Status: what is built and what is not'
 description:
   'How far along Werker is on 2026-11-30: what exists, how far each
   part has been tested, what is missing and what is next.'
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 Werker is at spike quality. Generating a workflow from a description,
@@ -92,9 +92,9 @@ In order of importance.
 - Credits and billing. See [pricing](/pricing).
 - A hosted service for customers.
 - Automatic upgrades and password recovery in the self-host install,
-  and a scheduled backup. The database schema is still one squashed
-  file, so rebuilding against later source does not safely upgrade an
-  existing database.
+  and a scheduled backup. Since 2026-11-30 schema changes are numbered
+  migrations, applied on start; upgrading an install has not been
+  rehearsed.
 
 ## Factories
 
