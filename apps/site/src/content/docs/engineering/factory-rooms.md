@@ -57,12 +57,12 @@ behaviour in the video listed under
 - **The user.** The room page's composer addresses one member,
   several, or everyone, from the recipient control or by typing
   `@name` (the member's name with hyphens for spaces), `@lead` or
-  `@all` (`apps/web/src/lib/mentions.ts`). Typing `@` opens a menu of
+  `@all` (`apps/app/src/lib/mentions.ts`). Typing `@` opens a menu of
   the members, `@lead` and `@all`; a picked one is typed in and
   addresses the member, and recognised mentions show as badges in the
   text ([menu and badges](ui.md#mentions-and-commands-on-new)).
   `/status` sends the lead a fixed request for a report
-  (`apps/web/src/lib/room-menu.ts`). Starting a conversation from a
+  (`apps/app/src/lib/room-menu.ts`). Starting a conversation from a
   factory page works the same way; the lead is the default.
 - **Room links.** A message links to the room its turn opened, and
   that room links back. A factory's list of rooms updates live.
@@ -89,7 +89,7 @@ dispatch, the join and the follow-up are in
   message shown before the fold to the last folded one. A final report
   between two folds splits them.
 - **Where:** `room_feed` and `is_for_person` in
-  `apps/web/src/lib/factory/fold.ts` (unit tests in `fold.test.ts`).
+  `apps/app/src/lib/factory/fold.ts` (unit tests in `fold.test.ts`).
   The factory page's conversation list picks each room's latest
   message to or from the person with the same rule in SQL
   (`room_states` in `packages/db/src/team-status.ts`).
@@ -106,7 +106,7 @@ dispatch, the join and the follow-up are in
 
 ## The room page
 
-`apps/web/src/routes/(app)/factories/[id]/threads/[thread_id]/+page.svelte`.
+`apps/app/src/routes/(app)/factories/[id]/threads/[thread_id]/+page.svelte`.
 Everything shown is read from the database; the status is followed
 live.
 
@@ -155,7 +155,7 @@ live.
 
 ## The factory page
 
-`apps/web/src/routes/(app)/factories/[id]/+page.svelte`.
+`apps/app/src/routes/(app)/factories/[id]/+page.svelte`.
 
 - **Header:** the name, one line of purpose (the description's first
   paragraph, clamped to one line; Setup has all of it) and History
@@ -185,7 +185,7 @@ live.
   factory's team is being
   [fitted to its brief](agents-workflows-factories.md#a-factorys-team-changed-by-asking),
   the composer keeps what is typed but Start conversation is off
-  (`team_fitting` in `apps/web/src/lib/factory/fit.ts`). How the fit
+  (`team_fitting` in `apps/app/src/lib/factory/fit.ts`). How the fit
   went is on the page's activity stream (`change`); the page does not
   show it yet.
 - **Conversations tab, right** (`factory-rail.svelte`): a "Waiting on
@@ -246,7 +246,7 @@ Rooms:
 - **Turns per message** count as before, across teams.
 - **Fold:** a message between leads of different teams folds like one
   between members; only messages to or from the person stay unfolded
-  (`apps/web/src/lib/factory/fold.ts`).
+  (`apps/app/src/lib/factory/fold.ts`).
 
 What the person sees (two or more teams):
 
@@ -269,9 +269,9 @@ What the person sees (two or more teams):
   position), the factory lead the primary colour, members told apart
   by their two-letter marks (`member_marks`, `lib/factory/marks.ts`).
 - **Team page** (`/factories/<id>/team`,
-  `apps/web/src/routes/(app)/factories/[id]/team/+page.svelte`): the
+  `apps/app/src/routes/(app)/factories/[id]/team/+page.svelte`): the
   same page as a saved team's
-  (`apps/web/src/lib/components/team-page/team-page.svelte`), with
+  (`apps/app/src/lib/components/team-page/team-page.svelte`), with
   [change by asking](#changing-the-team-by-asking), the
   [team board](agents-workflows-factories.md#starters), room settings,
   recent changes and History, Delete, and Save as starter or Update
@@ -318,7 +318,7 @@ in
 ## Settings
 
 Each factory sets these under Room settings on its Team page
-(`apps/web/src/lib/components/starter/room.svelte`, the same form a
+(`apps/app/src/lib/components/starter/room.svelte`, the same form a
 saved team uses):
 
 What each does is in [room settings](../factories.md#room-settings).

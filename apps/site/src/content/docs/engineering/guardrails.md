@@ -31,7 +31,7 @@ The policy is `tools/checks/policy.ts`.
 - Imports must match the target package's public exports.
 - Relative imports cannot reach outside their package.
 - Application packages cannot be imported as package APIs, except
-  where a policy's `apps` names one (`apps/reels` imports `apps/web`'s
+  where a policy's `apps` names one (`apps/reels` imports `apps/app`'s
   exports).
 - Unknown `@werkerai/*` package imports are rejected.
 - Names: application-owned variables, functions, parameters and type
@@ -45,7 +45,7 @@ The policy is `tools/checks/policy.ts`.
   upstream names: the shadcn-svelte primitives in
   `packages/ui/src/components/ui/`, `packages/ui/src/hooks/` and
   `packages/ui/src/highlighter.ts`.
-- `$effect` is not used in `apps/web/src/`, `apps/site/src/`,
+- `$effect` is not used in `apps/app/src/`, `apps/site/src/`,
   `apps/reels/src/` or `packages/ui/src/`: derive state with
   `$derived`, update it in event handlers, and set up DOM or library
   work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).

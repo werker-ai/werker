@@ -121,7 +121,7 @@ Nothing in the web app shows or recovers such a kept version yet.
 `/projects` lists projects. A row opens a drawer
 (`/projects?project=<id>`) with the project's folders, a file shown as
 text, a version picker, Download zip and Run it
-(`apps/web/src/lib/components/project/`). Reading needs `view:run`.
+(`apps/app/src/lib/components/project/`). Reading needs `view:run`.
 
 ## Seeing a project running
 
@@ -174,7 +174,7 @@ and says what it looked for.
 The web app starts nothing. It inserts a row in `project_previews`
 (`start_project_preview` in `packages/core/src/project-previews.ts`)
 and follows it (`watch_project_preview` in
-`apps/web/src/lib/projects.remote.ts`). Every change to a row notifies
+`apps/app/src/lib/projects.remote.ts`). Every change to a row notifies
 the `project_previews` channel, which wakes workers and the drawer.
 
 A worker (`packages/runtime/src/preview/`):

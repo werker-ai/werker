@@ -51,7 +51,7 @@ export const app_map = {
 		owns: [],
 		runtime_agnostic: false,
 	},
-	'@werkerai/web': {
+	'@werkerai/app': {
 		depends_on: [
 			'@werkerai/core',
 			'@werkerai/domain',

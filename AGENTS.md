@@ -32,15 +32,15 @@ than implying it already works.
 - One source per rule: search for what already does it before adding a
   limit, status list, check or helper, and never copy a rule into
   another package. See `.agents/skills/one-source/SKILL.md`.
-- Apps stay thin: `apps/web` calls `packages/core`, and imports
+- Apps stay thin: `apps/app` calls `packages/core`, and imports
   `@werkerai/rules` for pure logic the browser and the server share
   (never a copy of a rule); `apps/worker` starts `packages/runtime`;
   `apps/site` (the public site) uses only `packages/ui` and
-  `@werkerai/rules`; `apps/reels` plays `apps/web`'s pages with
+  `@werkerai/rules`; `apps/reels` plays `apps/app`'s pages with
   made-up data, for the site to run in an iframe
   ([reels](apps/reels/README.md)).
 - The app and the public site are separate: signed-in pages go in
-  `apps/web`, public pages and blog posts in `apps/site`
+  `apps/app`, public pages and blog posts in `apps/site`
   ([public site](apps/site/src/content/docs/engineering/site-plan.md)).
   A page or post is a markdown file in `apps/site/src/content/`; state
   what is built, how far it has been tested and what is planned, as
@@ -63,22 +63,22 @@ than implying it already works.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
 - Import packages through their declared public exports.
-- Product copy lives in `apps/web/src/lib/messaging/`, one file per
-  area, re-exported by `apps/web/src/lib/messaging.ts`; the site's is
+- Product copy lives in `apps/app/src/lib/messaging/`, one file per
+  area, re-exported by `apps/app/src/lib/messaging.ts`; the site's is
   in `apps/site/src/lib/messaging/`.
 - Build web UI from the shadcn-svelte primitives in
   `packages/ui/src/components/ui/` (`@werkerai/ui/<name>`); the theme
   tokens are in `packages/ui/src/theme.css`. Add a missing one with
   `pnpm ui:add <name>`. See `.agents/skills/ui-primitives/SKILL.md`.
 - Something that appears or goes and changes the layout gets a
-  transition from `apps/web/src/lib/motion.ts`, so the page does not
+  transition from `apps/app/src/lib/motion.ts`, so the page does not
   jump. See `.agents/skills/ui-motion/SKILL.md`.
 - `/how-it-works` maps the product and the code from the registry and
   the boundary policy
   ([maps](apps/site/src/content/docs/engineering/maps.md)). After
   changing `tools/checks/policy.ts` run `pnpm docs:maps`; a new
   registry entry or run status has to be placed on a stage in
-  `apps/web/src/lib/maps/process-map.ts`.
+  `apps/app/src/lib/maps/process-map.ts`.
 - Keep credentials and local data out of source control and logs.
 - Size limits are enforced: a function is at most 100 lines, a `.ts`
   file 500, a Svelte component 400. Code already over a limit is

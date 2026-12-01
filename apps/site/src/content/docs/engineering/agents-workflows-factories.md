@@ -57,7 +57,7 @@ interrupted workflow continues from its last completed step.
 
 - **Creation:** `/new` takes a description and opens `/new/<run id>`,
   which follows creation until the work is saved, then opens the run
-  (`apps/web/src/lib/components/creation/creation-view.svelte`). It
+  (`apps/app/src/lib/components/creation/creation-view.svelte`). It
   shows what the generator thinks, says and looks at as `creation` run
   events (`packages/runtime/src/creation-feed.ts`). A run queued from
   `/new` is shaped first (`runs.shape`): the generator may ask one
@@ -192,7 +192,7 @@ What is done with it:
 - **Shown** on the run page under the result as "The agent's account"
   (Checked, Assumed, Worked around; all steps' lines together), and
   per step under Step results
-  (`apps/web/src/lib/components/run/run-account.svelte`).
+  (`apps/app/src/lib/components/run/run-account.svelte`).
 - **Workarounds stand out:** a run whose steps reported any has a "N
   worked around" badge beside its status on the run page and in the
   runs list. The count is read from `run_steps` with each run
@@ -228,7 +228,7 @@ and `run.restored`. Runs cannot be deleted.
 Results render as markdown from parsed nodes (`@mdsvex/parse`, the
 parser of mdsvex 1.0) into components; no HTML from model output is
 inserted: raw HTML, Svelte syntax and unknown directives show as their
-source text (`apps/web/src/lib/markdown.ts`). The parser's dialect has
+source text (`apps/app/src/lib/markdown.ts`). The parser's dialect has
 `*a*` as strong; Werker reads marks the CommonMark way models write
 them, so `**a**` is strong and `*a*` emphasis. Setext headings,
 indented code blocks and two-space line breaks are not read. Fenced
@@ -236,14 +236,14 @@ blocks become components: ` ```csv ` and ` ```tsv ` a table,
 ` ```chart ` a chart (JSON `{type, data, x, y, title}`), ` ```file `
 one of the run's files. A leaf directive on its own line places a
 registered component
-(`apps/web/src/lib/components/markdown/markdown-directives.ts`); the
+(`apps/app/src/lib/components/markdown/markdown-directives.ts`); the
 only one so far is `::file[report.csv]`, the same as a ` ```file `
 block. The step prompt (`finishing` in
 `packages/runtime/src/workflow/step-brief.ts`) tells agents to show a
 kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
 they wrote ([generation check](generation-check.md)). A line still
 being written (`live` on `markdown.svelte`) is parsed as it streams
-(`apps/web/src/lib/markdown-stream.ts`, with `@mdsvex/parse` 1.1.0's
+(`apps/app/src/lib/markdown-stream.ts`, with `@mdsvex/parse` 1.1.0's
 `PFMParser` and `TreeBuilder`): each update feeds only the added text,
 and the line being written shows as it arrives. Text that does not
 extend the last is parsed again from the start; finished text is
@@ -324,7 +324,7 @@ lists: one job per open pull request, for example, several at once.
   `needs_input` and is listed in Decisions under its label and the
   workflow's name; answering it resumes that job.
 - **The board:** the listing run's page shows its jobs under the
-  result (`apps/web/src/lib/components/run/run-batch.svelte`): each
+  result (`apps/app/src/lib/components/run/run-batch.svelte`): each
   item's status, its result or what it waits for, and a link to its
   run. Refresh reads them again.
 
@@ -392,7 +392,7 @@ see the [UI rules for factories](ui.md#factories).
 
 `/factories` is a table like the agents and workflows lists, with a
 New factory button that opens a dialog
-(`apps/web/src/lib/components/factory/new-factory.svelte`). It holds
+(`apps/app/src/lib/components/factory/new-factory.svelte`). It holds
 the `/new` composer (`components/composer.svelte`, the same
 `queue_run` form) with `/factory` already picked, the model picker and
 a "Start from a saved team" control. A saved team's Try it opens
@@ -401,7 +401,7 @@ a "Start from a saved team" control. A saved team's Try it opens
 The run the composer queues is followed in the dialog itself: the
 dialog cancels the navigation to `/new/<run>` and shows
 `components/creation/creation-view.svelte` (`embedded`) for it, read
-with `get_creation_run` (`apps/web/src/lib/runs.remote.ts`): the
+with `get_creation_run` (`apps/app/src/lib/runs.remote.ts`): the
 questions, the brief and Just do it now, as on `/new`. When the
 factory is saved, its page opens. Without a starter its team is then
 fitted to its brief
@@ -425,7 +425,7 @@ new member start as:
   `packages/core/src/starters/team.ts`).
 - On a team board, an added lead starts as the default's lead and an
   added specialist as its first specialist (`board_presets` in
-  `apps/web/src/lib/factory/board/convert.ts`).
+  `apps/app/src/lib/factory/board/convert.ts`).
 
 The default is created with the workspace: a trigger on
 `auth.organization` calls `create_default_starter()`
@@ -493,7 +493,7 @@ the template, factory, back-port loop in the video listed under
 
 What is built:
 
-- **The page** (`apps/web/src/routes/(app)/factories/teams/`): a card
+- **The page** (`apps/app/src/routes/(app)/factories/teams/`): a card
   per starter with its members' colours and two-letter marks (as in
   the factory chat), its purpose, how many factories use it, their
   requests finished, % succeeded and typical cost over all time
@@ -505,7 +505,7 @@ What is built:
   copy of the default team's members (`create_starter`,
   `packages/core/src/starters/team.ts`).
 - **A starter's page** (`/factories/teams/<id>`, labelled Saved team):
-  the shared team page (`apps/web/src/lib/components/team-page/`, the
+  the shared team page (`apps/app/src/lib/components/team-page/`, the
   same one a factory's Team page uses); members as cards (mark, name,
   role, one line of responsibilities, model and tools); Add member (as
   the default team's first specialist), Remove, Make lead, Move up and
@@ -518,8 +518,8 @@ What is built:
   this member will be told", Save only once something changed); room
   settings; outcomes; Try it; Rename; Delete; History.
 - **Teams on the board:** the members section is the team board
-  (`apps/web/src/lib/components/teams/`, operations in
-  `apps/web/src/lib/factory/board/ops.ts`): add a team (created with
+  (`apps/app/src/lib/components/teams/`, operations in
+  `apps/app/src/lib/factory/board/ops.ts`): add a team (created with
   its lead; going from one team to two gives the first team a lead
   too), rename it or change its purpose, remove it, move members
   between teams, make a member its team's lead. Each change saves the
@@ -651,7 +651,7 @@ How it works:
   → Costs names a factory id with no factory "Deleted factory".
 - **Server functions:** `get_change`, `ask_change`, `apply_change` and
   `discard_change` take a target
-  (`apps/web/src/lib/team-changes.remote.ts`, the same for a starter
+  (`apps/app/src/lib/team-changes.remote.ts`, the same for a starter
   and a factory); `remove_factory_member` (`factory-teams.remote.ts`)
   and `delete_factory` (`factories.remote.ts`, `delete:agent`); the
   rest need `update:agent`. Audit: the `factory.starter_change_*` and

@@ -97,7 +97,7 @@ The labels name workspace-a's saved items.
 `pnpm eval:rendering` renders each finished run's result from the
 newest report in `data/evals/` with the run page's markdown component,
 in a browser (Vitest browser mode,
-`apps/web/src/lib/components/markdown/markdown.svelte.eval.ts`). It
+`apps/app/src/lib/components/markdown/markdown.svelte.eval.ts`). It
 calls no model and needs no worker. Per run it checks:
 
 - every directive in the result is a registered one (others show as

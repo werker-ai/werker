@@ -16,7 +16,7 @@ import type { MapStage } from './types.ts';
 
 const stages: readonly MapStage[] = process_stages;
 const root = join(import.meta.dirname, '..', '..', '..', '..', '..');
-const web = join(root, 'apps', 'web');
+const app = join(root, 'apps', 'app');
 
 const named = (
 	pick: (stage: MapStage) => readonly string[] | undefined,
@@ -73,7 +73,7 @@ test('every run status is on the map', () => {
 
 test('every page a stage opens exists', () => {
 	const page_of = (route: string) =>
-		join(web, 'src', 'routes', '(app)', route, '+page.svelte');
+		join(app, 'src', 'routes', '(app)', route, '+page.svelte');
 
 	const missing = stages.flatMap((stage) =>
 		stage.route && !existsSync(page_of(stage.route))

@@ -18,7 +18,7 @@ a leads' room conversation about $0.10.
   the model picked on `/new`. Say which it is; do not change it
   without being asked.
 - `/new` and New factory start on the model last picked in this
-  browser (`apps/web/src/lib/components/composer/last-model.ts`).
+  browser (`apps/app/src/lib/components/composer/last-model.ts`).
   Check the picker shows DeepSeek before Start.
 
 ## One run of each

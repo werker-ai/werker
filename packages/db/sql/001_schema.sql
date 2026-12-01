@@ -1547,7 +1547,7 @@ CREATE POLICY workspace_isolation ON definition_versions
 GRANT SELECT, INSERT ON definition_versions TO werker_app;
 
 -- Visitor analytics: one row per page view of the web app, written by
--- its server hook (apps/web/src/lib/server/page-views.ts). Never an IP
+-- its server hook (apps/app/src/lib/server/page-views.ts). Never an IP
 -- address, a query string, a full referrer URL or the raw user agent.
 -- Rows belong to the instance, not a workspace: the app role writes and
 -- reads them only through the functions below (instance admins only,

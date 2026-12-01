@@ -20,8 +20,8 @@ of the page.
 
 - **How work moves:** one card per stage of the process, in rows (Set
   up, Describe, Start a run, Do the work, Follow, Factories). Stages
-  and links are in `apps/web/src/lib/maps/process-map.ts`; their words
-  are in `apps/web/src/lib/messaging/maps.ts`.
+  and links are in `apps/app/src/lib/maps/process-map.ts`; their words
+  are in `apps/app/src/lib/messaging/maps.ts`.
 - **How the code fits:** one card per package, with an arrow to each
   package it may import. Nothing is written by hand except each
   package's two-line description.
@@ -36,18 +36,18 @@ of the page.
   planned in the registry.
 - **The code map** is built from `tools/checks/policy.ts`. The web app
   cannot import that file, so `pnpm docs:maps` writes
-  `apps/web/src/lib/maps/app-map.generated.ts` from it. Columns and
+  `apps/app/src/lib/maps/app-map.generated.ts` from it. Columns and
   faint arrows are worked out from the dependencies (`layout.ts`).
 
 A doc a stage names opens on werker.cloud in a new tab
-(`apps/web/src/lib/docs-site.ts`); a self-hosted install may be older
+(`apps/app/src/lib/docs-site.ts`); a self-hosted install may be older
 than the docs it opens.
 
 ## What fails when the app changes and a map does not
 
 - `tools/checks/app-map.test.ts` (in `pnpm test:boundaries`): the
   generated file no longer matches the policy. Run `pnpm docs:maps`.
-- `apps/web/src/lib/maps/process-map.test.ts`:
+- `apps/app/src/lib/maps/process-map.test.ts`:
   - a thing, record table, tool, ability or trigger in the registry is
     on no stage;
   - a run status is on no stage (a new `RunStatus` also fails to

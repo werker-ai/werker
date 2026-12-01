@@ -199,8 +199,8 @@ export const maps_copy = {
 		},
 	} satisfies Record<ProcessStageId, StageCopy>,
 	packages: {
-		'@werkerai/web': {
-			title: 'web',
+		'@werkerai/app': {
+			title: 'app',
 			summary:
 				'The SvelteKit app and its Node server. Pages call use cases in core and hold no database access.',
 		},

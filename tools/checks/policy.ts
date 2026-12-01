@@ -62,7 +62,7 @@ export const package_policy = {
 
 	// Apps stay thin: they call use cases, or start the runtime. Rules
 	// are pure, so the browser uses the same ones as the server.
-	'@werkerai/web': {
+	'@werkerai/app': {
 		packages: [
 			'@werkerai/core',
 			'@werkerai/domain',
@@ -86,8 +86,8 @@ export const package_policy = {
 	// Plays the web app's real pages with made-up data, for the site to
 	// run in an iframe. Nothing may import it.
 	'@werkerai/reels': {
-		packages: ['@werkerai/web', '@werkerai/domain', '@werkerai/ui'],
-		apps: ['@werkerai/web'],
+		packages: ['@werkerai/app', '@werkerai/domain', '@werkerai/ui'],
+		apps: ['@werkerai/app'],
 	},
 } satisfies Record<string, PackagePolicy>;
 

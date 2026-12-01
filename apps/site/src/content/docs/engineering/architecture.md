@@ -18,7 +18,7 @@ The processes and the limits that follow from them are in
 ## Package structure
 
 ```text
-apps/web/              SvelteKit UI and Node server; calls core, and
+apps/app/              SvelteKit UI and Node server; calls core, and
                        uses rules for pure logic the browser shares
 apps/site/             Public site, docs, blog and waiting list; UI and rules only
 apps/reels/            The web app's pages as scripted demos for the site
@@ -90,15 +90,15 @@ One line each; the README has the detail.
 
 ## Apps
 
-- **`apps/web`:** the signed-in SvelteKit app and Node server. Product
-  copy is in `apps/web/src/lib/messaging/`. `GET /api/health` reports
+- **`apps/app`:** the signed-in SvelteKit app and Node server. Product
+  copy is in `apps/app/src/lib/messaging/`. `GET /api/health` reports
   process liveness only. How pages update live:
   [database and events](database-and-events.md#live-updates-pubsub).
 - **`apps/site`:** the public landing page, pages, docs and blog,
   prerendered, with a Node server for the waiting list
   ([public site](site-plan.md)). The app's `/` redirects to the
   dashboard or to sign-in.
-- **`apps/reels`:** plays `apps/web`'s pages with made-up data, for
+- **`apps/reels`:** plays `apps/app`'s pages with made-up data, for
   the public site to run in an iframe
   ([reels](../../../../../reels/README.md)). `pnpm reels:build` writes
   it into the site's static files.
@@ -157,7 +157,7 @@ skipped. The reset loses runs, workflows, agents and `workspace-b`
 (which `pnpm db:rls-check` needs; `pnpm add-user` adds it back, with
 an email no other workspace has).
 
-SvelteKit configuration lives in `apps/web/vite.config.ts`. The
+SvelteKit configuration lives in `apps/app/vite.config.ts`. The
 optional root `.env` is read during development and builds, and loaded
 by the production start command. `ORIGIN` sets the canonical origin
 during the build; runtime `HOST` and `PORT` control the Node listener.

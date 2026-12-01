@@ -60,7 +60,7 @@ async function open_asks(client: Queryable, factory_id: string) {
  * A member's message is to the user when it addresses nobody and the
  * first turn of its member's chain (follow-ups continue a turn)
  * answered the user's message: the fold rule of
- * `apps/web/src/lib/factory/fold.ts`, in SQL.
+ * `apps/app/src/lib/factory/fold.ts`, in SQL.
  */
 async function room_states(client: Queryable, factory_id: string) {
 	const { rows } = await client.query<FactoryRoomState>(

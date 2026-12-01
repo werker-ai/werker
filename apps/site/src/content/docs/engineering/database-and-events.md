@@ -122,7 +122,7 @@ Built. Two streams, both woken by `NOTIFY` and both sending only what
 a query under the workspace's row-level security returned:
 
 - **A workspace's runs** (`watch_runs` in
-  `apps/web/src/lib/runs.remote.ts`, a SvelteKit `query.live`). The
+  `apps/app/src/lib/runs.remote.ts`, a SvelteKit `query.live`). The
   triggers in `packages/db/sql/001_schema.sql` notify `workspace_runs`
   with the workspace ID when a run is queued, changes status, gets its
   agent or workflow, or reports a step; lease renewals do not notify.
@@ -157,8 +157,8 @@ every tab, and a stream holds one for as long as it is open.
   the browser garbage-collects the query, so one opened by a page
   stays open for an unpredictable time after the page is left.
 - **Opened by a page:** server-sent events from `event_stream`
-  (`apps/web/src/lib/server/event-stream.ts`), read with `live_events`
-  (`apps/web/src/lib/live-events.ts`), which closes the connection
+  (`apps/app/src/lib/server/event-stream.ts`), read with `live_events`
+  (`apps/app/src/lib/live-events.ts`), which closes the connection
   when the page is left. The page reads its data once with an ordinary
   query and then follows the stream. The factories index
   (`/factories/activity`), a factory (`/factories/[id]/activity`) and
@@ -177,7 +177,7 @@ How the runs stream is shared and guarded:
 - **Access is checked again.** A stream outlives the request that
   opened it, so before a value is sent the session is read again, at
   most once a minute (`while_permitted` in
-  `apps/web/src/lib/server/live.ts`). Signing out, losing the role or
+  `apps/app/src/lib/server/live.ts`). Signing out, losing the role or
   leaving the workspace ends the stream. The run-events stream is
   checked only when it opens; it closes when its run stops.
 - **The dashboard opens no stream of its own.** Its numbers are a

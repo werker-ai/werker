@@ -107,7 +107,7 @@ The lists of actions and entity types are in
   the HTTP status and how long it took. **`mcp.called`** carries the
   tool's name.
 - **Run again** in the web app (`audit_rerun` in
-  `apps/web/src/lib/server/audit.ts`) is a `run.queued` event about
+  `apps/app/src/lib/server/audit.ts`) is a `run.queued` event about
   the new run with `data.from` = `rerun`, the run it repeats in
   `data.rerun_of` and that run's status then in `data.rerun_status`;
   it also links the repeated run.
@@ -136,7 +136,7 @@ The lists of actions and entity types are in
   never the prompt. Agents, workflows and factories cannot be deleted
   in the web app yet, so there is no `deleted` action for them.
 - **Sign-ins** are recorded in the workspace that becomes active
-  (`audit_sign_in` in `apps/web/src/lib/server/audit.ts`). A failed
+  (`audit_sign_in` in `apps/app/src/lib/server/audit.ts`). A failed
   sign-in is a `warning` in the oldest workspace of the user with that
   email; an email no user has is not recorded, as there is no
   workspace to record it in. The password is never recorded. The
@@ -159,7 +159,7 @@ The lists of actions and entity types are in
   events, its shell commands with exit code and duration, and its
   service calls. It loads only when opened, and has Refresh for a run
   still going. Same table and paging (`audit-pages.svelte` in
-  `apps/web/src/lib/components/audit/`).
+  `apps/app/src/lib/components/audit/`).
 - **Sandbox time per run** comes from the sandbox events
   (`read_sandbox_time`): each stretch from created or started to the
   next stopped or deleted (60 seconds running, 100 stopped and 30
@@ -191,7 +191,7 @@ in three parts:
 
 - **Prices:** `instance_prices`, set by instance admins in Admin →
   Sandboxes
-  (`apps/web/src/lib/components/admin/price-settings.svelte`) and
+  (`apps/app/src/lib/components/admin/price-settings.svelte`) and
   written only through `set_instance_prices` (SECURITY DEFINER). Per
   sandbox adapter: US dollars per CPU-second and per GiB-second. Per
   service: US dollars per call. Each save is an
@@ -212,9 +212,9 @@ in three parts:
   Costs and the metrics read `run_totals`, where each run's cost was
   stored when it ended.
 - **The Costs table**, read from `run_totals`:
-  `apps/web/src/lib/components/observability/costs-view.svelte`, on
+  `apps/app/src/lib/components/observability/costs-view.svelte`, on
   the shared [data table](ui.md#lists), and
-  `apps/web/src/lib/components/observability/costs/detail.svelte`,
+  `apps/app/src/lib/components/observability/costs/detail.svelte`,
   read when opened by `get_cost_detail` (`cost_work_limit`).
 - **What a row counts** (`get_cost_rows` in
   `packages/core/src/cost-rollups.ts`, `read_cost_rows` in
@@ -276,7 +276,7 @@ What each figure means to a reader is in
   `packages/rules/src/work-metrics.ts`): coloured good or bad by
   direction, except Finished. Not shown below `metric_change_minimum`.
 - **Where they show**
-  (`apps/web/src/lib/components/metrics/work-metrics.svelte`):
+  (`apps/app/src/lib/components/metrics/work-metrics.svelte`):
   Observability → Overview for the workspace, over the chosen range;
   and each workflow's, agent's and factory's own page, over the last
   30 days.
@@ -285,7 +285,7 @@ What each figure means to a reader is in
 
 Under the five metrics on a workflow's, agent's and factory's page,
 the same metrics split one of three ways
-(`apps/web/src/lib/components/metrics/work-breakdown.svelte`,
+(`apps/app/src/lib/components/metrics/work-breakdown.svelte`,
 `read_work_breakdown` in `packages/db/src/totals/breakdown.ts`):
 
 | Compare by | A row is                                                                                                                                                                                                                                         |
@@ -317,7 +317,7 @@ workspace, whose work is too mixed for one average to mean anything.
 ### Rooms
 
 A factory's page and its row in Costs list its rooms
-(`apps/web/src/lib/components/metrics/rooms-table.svelte`,
+(`apps/app/src/lib/components/metrics/rooms-table.svelte`,
 `read_room_metrics` in `packages/db/src/totals/metrics.ts`): per room,
 the requests ended, the share done, typical and high cost, the median
 member turns a request set off, typical time working, times a person
@@ -428,7 +428,7 @@ conversations (`read_spans`, `spans_of` in
   has ended, not while it is in progress.
 - **Told to the page:** each write notifies the `run_spans` channel
   with the run's ID; the run's event stream
-  (`apps/web/src/routes/(app)/runs/[id]/events/+server.ts`) passes it
+  (`apps/app/src/routes/(app)/runs/[id]/events/+server.ts`) passes it
   on as an empty `run-trace` event.
 - **Written once:** keyed on run, conversation and span
   (`turn:<entry>:<message>`, `tool:<call id>`,
@@ -461,7 +461,7 @@ conversations (`read_spans`, `spans_of` in
 
 The trace design comes from the pi-observability package in
 [my-pi](https://github.com/spences10/my-pi). Components are in
-`apps/web/src/lib/components/observability/`; the trace shapes are
+`apps/app/src/lib/components/observability/`; the trace shapes are
 built from stored rows by `packages/rules/src/trace.ts`.
 
 - **Run page → Trace** (`run-trace.svelte`, needs `view:run`): tiles
@@ -482,13 +482,13 @@ built from stored rows by `packages/rules/src/trace.ts`.
 - Admin → Usage is unchanged.
 
 Data comes from `run_spans` for the signed-in workspace through remote
-functions (`apps/web/src/lib/observability.remote.ts` →
+functions (`apps/app/src/lib/observability.remote.ts` →
 `packages/core` → `packages/db`). Werker stores spans, not lifecycle
 events, so there is no Events tab; a run's events are on the Activity
 tab. A turn's tool time adds up top-level calls only; tool counts
 include nested calls. A turn ends when its last tool call ends. The
 span drawer shows a tool's stored output. Copy is in
-`observability_copy` in `apps/web/src/lib/messaging.ts`.
+`observability_copy` in `apps/app/src/lib/messaging.ts`.
 
 ## Scores
 
@@ -509,17 +509,17 @@ Admin → Analytics.
 The public site (`apps/site`) is on another origin with no database,
 so it records nothing itself. Each page it shows posts its path and
 referrer to the app's `POST /api/visit` (`apps/site/src/lib/visit.ts`,
-`apps/web/src/routes/api/visit/+server.ts`), which records a
+`apps/app/src/routes/api/visit/+server.ts`), which records a
 signed-out page view in the same table, under the same rules as below
-(`apps/web/src/lib/server/site-visits.ts`). The endpoint exists only
+(`apps/app/src/lib/server/site-visits.ts`). The endpoint exists only
 when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
 `Origin` header is all that is checked, so a script can post made-up
 views; the path must be a plain pathname of at most 300 characters.
 
 ### What is recorded
 
-The server hook (`apps/web/src/hooks.server.ts`) calls `record_visit`
-in `apps/web/src/lib/server/page-views.ts` after the response is made,
+The server hook (`apps/app/src/hooks.server.ts`) calls `record_visit`
+in `apps/app/src/lib/server/page-views.ts` after the response is made,
 without awaiting it; a failure is only logged
 (`page view was not recorded: …`). A request is recorded only when all
 of these hold (`should_record`, `classify_user_agent`):
@@ -571,7 +571,7 @@ are therefore visitor-days, and a visitor whose day in the viewer's
 time zone spans two UTC days counts twice.
 
 **Country.** Taken only from the header `WERKER_COUNTRY_HEADER` names
-(`apps/web/src/env.ts`). Set it only when a trusted proxy (such as
+(`apps/app/src/env.ts`). Set it only when a trusted proxy (such as
 Cloudflare, `cf-ipcountry`) sets that header and strips it from
 clients; otherwise anyone could send it. `XX` and `T1` are dropped.
 
@@ -581,7 +581,7 @@ and reads only through `record_page_view`, `page_view_salt`,
 `page_view_overview` and `delete_old_page_views` (SECURITY DEFINER).
 `page_view_overview` returns totals only, and the web app calls it
 only for instance admins (`get_analytics` in
-`apps/web/src/lib/admin.remote.ts`, `require_instance_admin`).
+`apps/app/src/lib/admin.remote.ts`, `require_instance_admin`).
 
 **Retention.** Every worker deletes page views older than 400 days
 every 6 hours (`prune_page_views` in
@@ -590,7 +590,7 @@ every 6 hours (`prune_page_views` in
 ### What is shown
 
 Admin → Analytics
-(`apps/web/src/lib/components/admin/analytics-panel.svelte`), instance
+(`apps/app/src/lib/components/admin/analytics-panel.svelte`), instance
 admins only, last 30 days with days in the viewer's time zone: page
 views, average visitors a day, signed-in share and share from other
 sites; page views and visitors per day; and tables of top pages,

@@ -16,8 +16,8 @@ public site runs them live in an iframe.
   scrolls to its target, and a script can ask `director.phone` for a
   step it needs there.
 - `src/stage/defaults.ts` is the workspace every scene starts with.
-- The app's pages come from `@werkerai/web/reels`
-  (`apps/web/src/reels.ts`), which only this package may import.
+- The app's pages come from `@werkerai/app/reels`
+  (`apps/app/src/reels.ts`), which only this package may import.
 
 ```sh
 pnpm reels:dev                                    # port 5240

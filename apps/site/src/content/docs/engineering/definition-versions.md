@@ -65,7 +65,7 @@ so the web app, the generator and any later caller are covered:
   change as version 2.
 - Each write function takes an optional author (`ChangeAuthor`). The
   web app passes the signed-in user
-  (`apps/web/src/lib/server/author.ts`). The generator's saves are
+  (`apps/app/src/lib/server/author.ts`). The generator's saves are
   recorded as source `agent`, label `generator`, with the run in the
   reason. A caller that passes none is recorded as Werker (`system`).
 
@@ -73,7 +73,7 @@ so the web app, the generator and any later caller are covered:
 
 - **Where:** a History button on an agent's page, a workflow's page, a
   factory's page and each card of `/factories/teams` opens a sheet
-  (`apps/web/src/lib/components/history/`). It is read only when
+  (`apps/app/src/lib/components/history/`). It is read only when
   opened.
 - **What it shows:** versions newest first, each with who, when, the
   reason if any, and what it changed from the version before. The

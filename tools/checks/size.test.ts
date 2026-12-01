@@ -106,7 +106,7 @@ await test('file limits differ for Svelte, and tests are skipped', () => {
 	);
 
 	assert.deepEqual(
-		oversized('apps/web/src/lib/example.svelte', svelte).map(
+		oversized('apps/app/src/lib/example.svelte', svelte).map(
 			(found) => found.limit,
 		),
 		[size_limits.svelte_lines],
@@ -125,7 +125,7 @@ await test('measures functions in a Svelte script by file line', () => {
 	const source = `<p></p>\n<script lang="ts">\n${fn('long', over)}</script>\n`;
 
 	assert.deepEqual(
-		oversized('apps/web/src/lib/example.svelte', source).map(
+		oversized('apps/app/src/lib/example.svelte', source).map(
 			(found) => [found.label, found.line],
 		),
 		[['long', 3]],

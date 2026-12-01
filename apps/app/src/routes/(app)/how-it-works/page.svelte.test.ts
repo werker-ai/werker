@@ -66,7 +66,7 @@ test('the code map lists what each package may import', async () => {
 		.toBeInTheDocument();
 
 	await page
-		.getByRole('button', { name: 'web', exact: true })
+		.getByRole('button', { name: 'app', exact: true })
 		.click();
 
 	const panel = page.getByRole('complementary', {
@@ -74,7 +74,7 @@ test('the code map lists what each package may import', async () => {
 	});
 
 	await expect
-		.element(panel.getByRole('heading', { name: 'web' }))
+		.element(panel.getByRole('heading', { name: 'app' }))
 		.toBeInTheDocument();
 
 	const text = panel.element().textContent;

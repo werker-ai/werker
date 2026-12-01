@@ -1,5 +1,5 @@
 import '@fontsource-variable/space-grotesk';
-import { pages, type Shown } from '@werkerai/web/reels';
+import { pages, type Shown } from '@werkerai/app/reels';
 import { mount } from 'svelte';
 import { install_clock } from '../kit/clock.ts';
 import { install_events } from '../kit/events.ts';

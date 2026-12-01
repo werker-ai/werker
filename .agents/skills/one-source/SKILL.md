@@ -26,14 +26,14 @@ schedule check in web that let hour 99 through.
 - If a package cannot import the source, read `tools/checks/policy.ts`
   before copying. The web app was once kept from `@werkerai/rules`,
   which is how the team rules got copied into
-  `apps/web/src/lib/factory/teams.ts`. Widen the policy when the
+  `apps/app/src/lib/factory/teams.ts`. Widen the policy when the
   direction is intended (then `pnpm docs:maps`), rather than copy.
 - Extend what exists instead of adding a parallel copy, a wrapper or a
   pass-through re-export. Make a rules function generic if two shapes
   need it (`has_teams`, `factory_lead_of` in
   `packages/rules/src/teams/shape.ts`), or convert to the shape the
   rule takes (`board_problems` is `team_plan_problems(starter_plan())`
-  in `apps/web/src/lib/factory/board/problems.ts`).
+  in `apps/app/src/lib/factory/board/problems.ts`).
 - A value only SQL can hold (a `CHECK`) stays in `packages/db/sql/`;
   tie it to the domain constant with a test like
   `packages/db/src/schema-lists.test.ts`. db builds its SQL lists from

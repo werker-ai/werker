@@ -46,7 +46,7 @@ so buttons, links and badges keep the theme tokens below.
 - Public page at `/`: tile and wordmark in the header. The example run
   in its hero repeats the mark's rule: nodes joined by handoffs, and
   only the result node takes the accent.
-- Favicon: `apps/web/static/favicon.svg`, the graphite tile.
+- Favicon: `apps/app/static/favicon.svg`, the graphite tile.
 
 ## Placement variants
 

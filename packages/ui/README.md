@@ -1,6 +1,6 @@
 # @werkerai/ui
 
-The theme, the logo and the UI primitives that `apps/web` and
+The theme, the logo and the UI primitives that `apps/app` and
 `apps/site` are built from. It depends on no other Werker package.
 
 ## What is here

@@ -227,7 +227,7 @@ change the build pack.
 | Branch            | `main`                              |
 | Build pack        | **Railpack**                        |
 | Base directory    | `/`                                 |
-| Build command     | `pnpm --filter @werkerai/web build` |
+| Build command     | `pnpm --filter @werkerai/app build` |
 | Start command     | `pnpm start`                        |
 | Port              | 3000                                |
 | Domain            | `https://app.example.com`           |

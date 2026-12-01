@@ -3,7 +3,7 @@ import { line_of, script_regions } from './source.ts';
 
 /** Svelte UI checked for runes; other packages are not Svelte UI. */
 const runes_scopes: readonly string[] = [
-	'apps/web/src/',
+	'apps/app/src/',
 	'apps/site/src/',
 	'apps/reels/src/',
 	'packages/ui/src/',

@@ -1,7 +1,7 @@
 ---
 name: ui-motion
 # prettier-ignore
-description: Use when apps/web markup adds or removes something that moves the layout, to transition it with apps/web/src/lib/motion.ts.
+description: Use when apps/app markup adds or removes something that moves the layout, to transition it with apps/app/src/lib/motion.ts.
 ---
 
 # UI motion
@@ -13,7 +13,7 @@ the `/new` composer growing when a pick was added.
 
 ## Use the shared functions
 
-Every transition lives in `apps/web/src/lib/motion.ts`. Each one reads
+Every transition lives in `apps/app/src/lib/motion.ts`. Each one reads
 `prefersReducedMotion` and runs in 0 ms when reduced motion is on, so
 a component never checks it itself. Import from there; do not call
 `svelte/transition` with your own durations in a component.
@@ -34,7 +34,7 @@ duration of 0 under reduced motion, `cubicOut`, about 150–250 ms) and
 add it to the table above.
 
 A change between pages or tabs is already animated
-(`apps/web/src/lib/page-motion.ts`,
+(`apps/app/src/lib/page-motion.ts`,
 `apps/site/src/content/docs/engineering/ui.md`): do not add a
 transition to a whole page. A list whose rows open a page gets the
 name moving into the title from a column with the key `name`.

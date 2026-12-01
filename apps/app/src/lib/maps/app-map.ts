@@ -15,7 +15,7 @@ const depends_on: Record<string, readonly string[]> =
 
 /** The apps are drawn as what they are on the process map. */
 const kinds: Partial<Record<PackageName, MapKind>> = {
-	'@werkerai/web': 'app',
+	'@werkerai/app': 'app',
 	'@werkerai/site': 'app',
 	'@werkerai/worker': 'worker',
 };

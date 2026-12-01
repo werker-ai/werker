@@ -1,7 +1,7 @@
 ---
 name: ui-primitives
 # prettier-ignore
-description: Use when changing markup in apps/web or apps/site, to build it from the shadcn-svelte primitives in packages/ui.
+description: Use when changing markup in apps/app or apps/site, to build it from the shadcn-svelte primitives in packages/ui.
 ---
 
 # UI primitives
@@ -19,7 +19,7 @@ here.
 ## Use what is there first
 
 - Primitives: `packages/ui/src/components/ui/<name>/`, shared by
-  `apps/web` and `apps/site`. List them with
+  `apps/app` and `apps/site`. List them with
   `ls packages/ui/src/components/ui`.
 - Import by name from the package:
   `import * as Card from '@werkerai/ui/card';` or
@@ -27,15 +27,15 @@ here.
   `@werkerai/ui/utils`; the logo is `@werkerai/ui/logo`.
 - Usage docs: `https://shadcn-svelte.com/docs/components/<name>`.
 - Werker components built from primitives live in
-  `apps/web/src/lib/components/` (for example
+  `apps/app/src/lib/components/` (for example
   `run-status-badge.svelte`). Reuse one before writing a new one.
 - Style with the theme tokens (`bg-background`,
   `text-muted-foreground`, `border`, `bg-primary`,
   `text-destructive`), not hex colours. The tokens are in
   `packages/ui/src/theme.css`.
 - Icons: `@lucide/svelte/icons/<name>`.
-- Copy text goes in `apps/web/src/lib/messaging/`, one file per area,
-  re-exported by `apps/web/src/lib/messaging.ts`.
+- Copy text goes in `apps/app/src/lib/messaging/`, one file per area,
+  re-exported by `apps/app/src/lib/messaging.ts`.
 
 Do not hand-roll a button, input, card, badge, alert, dialog, sheet,
 table or empty state when a primitive covers it.
@@ -43,7 +43,7 @@ table or empty state when a primitive covers it.
 ## Editing in place
 
 A name or one-line description shown as a heading is edited by
-clicking it, with `apps/web/src/lib/components/editable-title.svelte`:
+clicking it, with `apps/app/src/lib/components/editable-title.svelte`:
 Enter or leaving the field saves, Escape cancels, and it saves on its
 own. Do not add a dialog or popover just to rename. A field saved
 together with a larger form (a member, a score, a connection) stays a
@@ -88,7 +88,7 @@ plain input in that form.
 ## Rules for copied code
 
 - Copied files keep their upstream names (camelCase is fine there).
-  Code you write in routes and in `apps/web/src/lib/components/` uses
+  Code you write in routes and in `apps/app/src/lib/components/` uses
   snake_case.
 - Keep changes to copied files small, and leave a comment where one
   differs from upstream, so it can be compared with shadcn-svelte
@@ -97,7 +97,7 @@ plain input in that form.
 ## Data and forms
 
 - Page data comes from remote functions in
-  `apps/web/src/lib/*.remote.ts`, not `+page.server.ts` loads: `query`
+  `apps/app/src/lib/*.remote.ts`, not `+page.server.ts` loads: `query`
   to read, `form` to submit. Read in the component with
   `const data = $derived(await get_x())`. Keep load only for guards,
   such as the sign-in redirect in `routes/(app)/+layout.server.ts`.

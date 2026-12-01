@@ -70,7 +70,7 @@ export default defineConfig({
 		fs: { allow: [here('../..')] },
 	},
 	optimizeDeps: {
-		entries: ['index.html', '../web/src/lib/**/*.svelte'],
+		entries: ['index.html', '../app/src/lib/**/*.svelte'],
 	},
 	build: {
 		rolldownOptions: {

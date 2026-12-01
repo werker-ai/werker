@@ -46,7 +46,7 @@ export function app_map(): Record<string, AppMapPackage> {
 	);
 }
 
-/** The file the web app imports: `apps/web/src/lib/maps/app-map.generated.ts`. */
+/** The file the web app imports: `apps/app/src/lib/maps/app-map.generated.ts`. */
 export function app_map_source() {
 	return `// Generated from tools/checks/policy.ts by \`pnpm docs:maps\`; do not edit.
 export const app_map = ${JSON.stringify(app_map(), null, '\t')} as const;

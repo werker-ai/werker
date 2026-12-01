@@ -73,7 +73,7 @@ export const process_stages = [
 		route: '/new',
 		triggers: ['now'],
 		sources: [
-			'apps/web/src/lib/components/creation/creation-view.svelte',
+			'apps/app/src/lib/components/creation/creation-view.svelte',
 			'apps/site/src/content/docs/engineering/agents-workflows-factories.md',
 		],
 	},
@@ -108,9 +108,9 @@ export const process_stages = [
 		tools: ['request_details', 'propose_brief', 'look_up'],
 		statuses: ['needs_input'],
 		sources: [
-			'apps/web/src/lib/components/creation/creation-questions.svelte',
-			'apps/web/src/lib/components/creation/creation-brief.svelte',
-			'apps/web/src/lib/components/creation/creation-setup.svelte',
+			'apps/app/src/lib/components/creation/creation-questions.svelte',
+			'apps/app/src/lib/components/creation/creation-brief.svelte',
+			'apps/app/src/lib/components/creation/creation-setup.svelte',
 		],
 	},
 	{

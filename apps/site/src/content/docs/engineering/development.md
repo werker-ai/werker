@@ -45,7 +45,7 @@ pnpm start         # production: set up the database, then run the built web app
 Install Chromium before running browser tests for the first time:
 
 ```sh
-pnpm --filter @werkerai/web exec playwright install chromium
+pnpm --filter @werkerai/app exec playwright install chromium
 ```
 
 CI installs the browser and runs `pnpm check`, `pnpm test`,
