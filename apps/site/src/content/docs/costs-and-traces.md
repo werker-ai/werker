@@ -64,31 +64,60 @@ Cost is shown for a run, a step, an agent, a workflow and a
 - **Service calls:** calls to connected services, times a price per
   call that an admin sets.
 
-A part with no price is shown as seconds or calls with "no price set"
-and left out of the total, and the total is marked incomplete. Costs
-are priced when a run ends, so a later price change does not alter
-past work. An agent's spend also appears in the workflow or factory it
-worked in, so table rows do not add up to the total. Prices per tenant
-are not built.
+A part with no price is shown as seconds or calls with "no price set",
+left out of the total, and the total is marked incomplete. Where only
+some of it was priced the money is marked `*`.
+
+**Observability → Costs** has a row for each workflow, factory and
+agent. It starts with workflows and factories; clear the filter for
+agents. A row opens to where its money went and its latest 20 pieces
+of work. An agent's spend is also in the workflow or factory it worked
+in, so rows do not add up to the total.
+
+A run's page works its cost out from today's prices. Everything else
+uses the prices from when the run ended, so a later change does not
+alter past work. Prices per tenant are not built.
 
 ## Metrics per piece of work
 
-A piece of work is one run of a workflow, or one request to a factory
-with every member turn it set off. For each workflow, agent, factory
-and the whole tenant, Werker shows:
+A piece of work is one run of a workflow or agent, or one request to a
+factory with every member turn it set off. The same five figures are
+on **Observability → Overview** for the tenant, over the range you
+pick, and on each workflow's, agent's and factory's own page, over the
+last 30 days. They count work that began in that time.
 
-- how many finished, and the share that succeeded;
-- typical cost, which is the median, and a high figure at the 90th
-  percentile;
-- typical time working, which excludes waiting for a person;
-- how often a person stepped in.
+| Figure               | What it is                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| Finished             | How many have ended: done, failed or stopped.                                                 |
+| Succeeded            | The share of those that are done. Beside it, the judge's pass rate.                           |
+| Typical cost         | The median cost of an ended piece of work. "High" is the 90th percentile.                     |
+| Typical time working | The median time in model turns and tool calls, added up. Waiting for a person is not counted. |
+| Stepped in           | How often [a person stepped in](#interventions), per ended piece of work.                     |
 
-Each shows the change from the previous period, but only when both
-periods ended at least 5 pieces of work. The same metrics can be split
-by saved version, model or task, so you can see the effect of an edit
-or a model change on work that already ran. Replaying work under
-another model, and trend lines over more than two periods, are not
-built.
+- Each shows the change from the equal period before, but only when
+  both ended at least 5 pieces of work.
+- Read them against your own past figures, not a target. A typical
+  cost that jumps usually means something broke.
+
+**Compare by** splits them, for up to 20 rows:
+
+- **Version:** the saved version when the work began, so you can read
+  before and after an edit. Editing an agent is a version of the
+  agent, not of the workflow it is in.
+- **Model:** the model the run was given.
+- **Task:** the same text asked again. Different words are a different
+  row.
+
+One line gives what 100 and 1,000 more pieces of work would cost at
+the average cost so far. It is not a forecast: it knows nothing of a
+price change or an edit since. A factory also lists its rooms, with
+what a typical request in each cost. A high one is where to look, not
+proof of waste.
+
+Not built: replaying work under another model
+([#26](https://github.com/werker-ai/werker/issues/26)), and trend
+lines over more than two periods
+([#28](https://github.com/werker-ai/werker/issues/28)).
 
 ## Versions
 

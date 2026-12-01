@@ -143,11 +143,8 @@ live.
   fold the person opens does not (`followed-feed.svelte`, rule in
   `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
   motion.
-- **Side panel** (`room-panel.svelte`): Team (each member's state),
-  Waiting for you (each open question; Answer jumps to the card in
-  this room or opens the other room), Project (the project card,
-  compact) and This conversation (turns, cost, started, and `/stop` as
-  a button for a role that may stop runs).
+- **Side panel** (`room-panel.svelte`): Team, Waiting for you, Project
+  and This conversation.
 - **No toasts for this room:** while a room is open, the "Run
   finished/failed/waiting" notices for its own turns are not shown;
   runs elsewhere, including the factory's other rooms, still are
@@ -226,12 +223,9 @@ Who may ask whom (`ask_refusal` in
 `packages/runtime/src/run/room.ts`, so a refused `ask_members` or
 `open_room` fails with that sentence):
 
-- The factory lead asks team leads only.
-- A team lead asks its own members, the factory lead and the other
-  team leads.
-- A member asks its own team (its lead included).
-- With one team anyone may ask anyone. The person may address anyone
-  from any room.
+The rule itself is in
+[factories](../factories.md#with-more-than-one-team). With one team
+anyone may ask anyone.
 
 Rooms:
 
@@ -247,11 +241,8 @@ Rooms:
   `packages/core/src/factory-threads.ts`, `listener_ids` in the
   runtime).
 - **Mentions** (`room_mentions`, `mentioned_ids`; the web app's
-  `mentioned_members` with a scope): `@<team>` (its name with hyphens)
-  addresses that team's lead; `@lead` is the room's lead (the team
-  lead in a team room, the factory lead in the leads' room); `@all` is
-  the team in a team room and the leads in the leads' room; `@factory`
-  is the factory lead. The server resolves mentions in the text too.
+  `mentioned_members` with a scope). The server resolves mentions in
+  the text too.
 - **Turns per message** count as before, across teams.
 - **Fold:** a message between leads of different teams folds like one
   between members; only messages to or from the person stay unfolded
@@ -330,17 +321,11 @@ Each factory sets these under Room settings on its Team page
 (`apps/web/src/lib/components/starter/room.svelte`, the same form a
 saved team uses):
 
-- **Conversation prompt.** Every turn is given it before the member's
-  own instructions: how to talk in the room and how to ask others. The
-  built-in text is `factory_conversation_prompt` in
-  `packages/domain/src/factories.ts`.
-- **Turns per message.** How many turns one user message may set off,
-  counting every member asked, every follow-up and every member
-  reading along. Members can ask each other, so without a limit two of
-  them could keep a room running, and spending, indefinitely. An ask
-  that would pass the limit is refused and the member is told to reply
-  with what it has. The built-in is 24 (`factory_default_turn_limit`).
-- **Everyone reads every message.** On by default; see Reading along.
+What each does is in [room settings](../factories.md#room-settings).
+The built-in prompt is `factory_conversation_prompt` and the built-in
+turn limit `factory_default_turn_limit`, in
+`packages/domain/src/factories.ts`. An ask that would pass the limit
+is refused and the member is told to reply with what it has.
 
 A [starter](agents-workflows-factories.md#starters) saves these three
 settings with the team, and a factory created from it starts with
@@ -361,10 +346,8 @@ them.
 
 ## Failure and stopping
 
-- A member whose turn fails, is stopped or reports nothing still
-  counts as finished. The asker's follow-up is told which.
-- Stopping a member's turn therefore gives whoever asked it a
-  follow-up; stop that too to end the exchange.
+- A turn that fails, is stopped or reports nothing counts as finished;
+  the asker's follow-up is told which.
 - An ask recorded by an attempt that lost its lease is not sent by the
   attempt that replaces it.
 - **Stopping a room.** `/stop` in a room's composer (shown to a member

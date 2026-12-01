@@ -36,9 +36,17 @@ A conversation with a factory is a room.
   stay quiet unless it is theirs. Each read is a model call, and a
   factory can switch it off.
 - **`/status`** asks the lead for a report.
+- **`/stop`**, for people who may stop runs, stops the room's work and
+  whatever it set off in rooms its members opened.
 
 Messages between members fold into one line; open it to read them.
-Each member's reply is a run you can open.
+Each member's reply is a run you can open. The panel beside the room
+shows what each member is doing, what is waiting for you, the project
+and what the conversation has cost.
+
+A member whose turn fails or is stopped counts as finished, and
+whoever asked it is told. Stopping one turn therefore gives the asker
+another: stop that too, or use `/stop`.
 
 ## Questions for you
 
@@ -53,12 +61,36 @@ On the factory's **Team** page:
 - **Ask for a change** in words. Werker shows it as a difference per
   member; apply it or discard it.
 - **Edit a member:** instructions, responsibilities, model and tools.
-- **Teams:** up to four, each with its own lead, under the factory
-  lead. Drag members between them, or use the menu.
+- **Teams:** up to four, each with its own lead and at most four
+  members, under the factory lead. Drag members between them, or use
+  the menu.
+- **Remove a member:** its messages stay. A lead cannot be removed
+  until another member leads.
 
 A change you asked for applies to the next turns, and cannot be
 applied while the team has work queued, running or waiting.
 **History** restores an earlier team.
+
+### With more than one team
+
+A factory lead asks team leads, a team lead asks its own members and
+the other leads, and a member asks its own team. You can address
+anyone.
+
+Each room belongs to a team, or is the leads' room. `@` and a team's
+name reaches that team's lead, `@all` reaches the team (or the leads,
+in their room), and `@factory` reaches the factory lead. A message in
+a team's room never wakes another team.
+
+### Room settings
+
+- **Conversation prompt:** what every member is told about talking in
+  the room, before its own instructions.
+- **Turns per message:** how many turns one of your messages may set
+  off, counting every ask, follow-up and read. It is 24 to start with.
+  Without a limit, two members could keep asking each other, and
+  spending.
+- **Everyone reads every message:** reading along, on to start with.
 
 ## Saved teams
 

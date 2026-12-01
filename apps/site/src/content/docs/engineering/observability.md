@@ -199,10 +199,8 @@ in three parts:
   (Daytona's documented default, not checked against a bill); none for
   a Docker host, whose sandboxes without limits may use the whole
   host, so that time has no price.
-- **No price, no figure:** a part with usage and no price is shown as
-  seconds or calls with "no price set", left out of the total, and the
-  total is marked incomplete (`cost_parts` in
-  `packages/rules/src/costs.ts`).
+- **No price, no figure:** `cost_parts` in
+  `packages/rules/src/costs.ts`.
 - **Where it shows:** the run page's Trace tab ("Cost of this run":
   the three parts, calls per service, per step, per model),
   Observability → Costs, and the typical cost in the
@@ -213,17 +211,9 @@ in three parts:
   stored when it ended.
 - **The Costs table**, read from `run_totals`:
   `apps/web/src/lib/components/observability/costs-view.svelte`, on
-  the shared [data table](ui.md#lists). One row per workflow, factory
-  and agent: name, type, **Work** (its pieces of work), **Typical
-  cost** (the median cost of an ended piece of work) and the total. It
-  starts filtered to workflows and factories; clearing the filter
-  shows agents. A row opens
-  (`apps/web/src/lib/components/observability/costs/detail.svelte`,
-  read when opened by `get_cost_detail`) to where its money went
-  (model, sandbox, services, tokens), a factory's [rooms](#rooms), its
-  model spend per agent (workflows and factories) and its latest 20
-  pieces of work (`cost_work_limit`), newest first. A run links to its
-  trace; a factory request links to its room.
+  the shared [data table](ui.md#lists), and
+  `apps/web/src/lib/components/observability/costs/detail.svelte`,
+  read when opened by `get_cost_detail` (`cost_work_limit`).
 - **What a row counts** (`get_cost_rows` in
   `packages/core/src/cost-rollups.ts`, `read_cost_rows` in
   `packages/db/src/totals/costs.ts`): a workflow's row is its runs. A
@@ -233,12 +223,6 @@ in three parts:
   `runs.workflow`, else the factory member in `factory_turns`, else
   `runs.agent_id`), with sandbox time and service calls only for a run
   that had that one agent.
-- **Counted twice across rows:** an agent's spend is also in the row
-  of the workflow or factory it worked in, so the table's rows do not
-  add up to the range's total. The total tiles are counted once.
-- **A part with no price** is left out of the money. Where none of it
-  was priced the part shows its amount with "no price set"; where only
-  some was, the money is marked `*`.
 - **Turns against `run_usage`:** the run page says so when the turns
   add up to a model cost more than 1% away from `run_usage`.
 - These records are what credits would be charged from
@@ -283,28 +267,17 @@ Over the pieces of work that **began** in the period (`WorkMetrics` in
 | Typical time working | The median of time in model turns and top-level tool calls, added up. Not elapsed time: waiting for a person is not counted, and a request's turns running at once add up. |
 | Stepped in           | [Interventions](#interventions) on the ended work, divided by how many ended.                                                                                              |
 
-- **Change from the period before:** the same figures over the equal
-  period before the range (the 7 days before the last 7). Shown as a
-  share of what the figure was, and for Succeeded in points
-  (`work_figures` in `packages/rules/src/work-metrics.ts`). Coloured
-  good or bad by direction, except Finished, which is neither.
-- **No change is shown** unless both periods ended at least 5 pieces
-  of work (`metric_change_minimum`): with fewer, one odd run moves
-  every figure. The strip says so.
-- **Read them as a change from your own baseline**, not against a
-  target. A typical cost that jumps usually means something broke.
-- **Medians, not averages:** one runaway run does not move the typical
-  figure; it shows in "high".
+What each figure means to a reader is in
+[costs and traces](../costs-and-traces.md#metrics-per-piece-of-work).
+
+- **Change from the period before** (`work_figures` in
+  `packages/rules/src/work-metrics.ts`): coloured good or bad by
+  direction, except Finished. Not shown below `metric_change_minimum`.
 - **Where they show**
   (`apps/web/src/lib/components/metrics/work-metrics.svelte`):
   Observability → Overview for the tenant, over the chosen range; and
   each workflow's, agent's and factory's own page, over the last 30
   days.
-- **Limits:** the comparison below only splits runs that already
-  happened; there is no replay under another model or configuration
-  ([#26](https://github.com/werker-ai/werker/issues/26)) and no trend
-  line over more than two periods
-  ([#28](https://github.com/werker-ai/werker/issues/28)).
 
 ### Comparing by version, model and task
 
@@ -326,11 +299,6 @@ the same metrics split one of three ways
 - **"Before the first saved version":** work from before versions were
   kept, and a run that created the workflow it then ran, which began
   before that workflow's first version was saved.
-- **A version is of the one definition.** A workflow's version does
-  not change when one of its agents is edited; that edit is a new
-  version of the agent, on the agent's page.
-- **Task matches text, not meaning.** The same task worded differently
-  is a different row.
 - **No changes or judge figures per row**, and no minimum count: a row
   with one run says so in its Finished column.
 - **Stored on each run:** `run_totals.model_id`, `workflow_version`,
@@ -339,12 +307,9 @@ the same metrics split one of three ways
 
 ### More of the same
 
-Under the tiles of a workflow, agent or factory, one line gives what
-100 and 1,000 more pieces of work would cost at the **average** cost
-of those that ended in the period (`cost_mean`). The average, not the
-typical cost, because the dear runs are part of what more of the same
-costs. It is the period's past cost multiplied, not a forecast: it
-knows nothing of a price change or an edit since. Not shown for the
+The line under the tiles uses the **average** cost of work that ended
+in the period (`cost_mean`), not the typical cost, because the dear
+runs are part of what more of the same costs. Not shown for the
 tenant, whose work is too mixed for one average to mean anything.
 
 ### Rooms
@@ -354,10 +319,8 @@ A factory's page and its row in Costs list its rooms
 `read_room_metrics` in `packages/db/src/totals/metrics.ts`): per room,
 the requests ended, the share done, typical and high cost, the median
 member turns a request set off, typical time working, times a person
-stepped in and the total. Sorting by typical cost or turns shows the
-room whose requests cost most. Rooms doing different work differ for
-good reasons, so a high figure is where to look, not proof of waste.
-Rooms with no request in the period are left out.
+stepped in and the total. Rooms with no request in the period are left
+out.
 
 ### `run_totals`
 
