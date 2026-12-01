@@ -28,6 +28,28 @@ app, `apps/site`. It is deployed at `werker.cloud`, with the app
 - A self-hosted install gets the app only. Its `/` redirects to the
   dashboard or to sign-in (`apps/web/src/routes/+server.ts`).
 
+## Deploying it
+
+A second Coolify application from the same repository, beside the
+[app](../self-hosting.md#on-coolify). Its addresses and sender are in
+`apps/site/src/lib/site.ts`.
+
+| Setting           | Value                                |
+| ----------------- | ------------------------------------ |
+| Site type         | Dynamic (a web application)          |
+| Build pack        | Railpack, base directory `/`         |
+| Build command     | `pnpm --filter @werkerai/site build` |
+| Start command     | `pnpm --filter @werkerai/site start` |
+| Port              | 3000                                 |
+| Publish directory | none; Coolify shows `/`              |
+
+- **Environment:** the four `RESEND_*` variables of the
+  [waiting list](#waiting-list), and `WERKER_SITE_ORIGIN` on the app
+  for [page views](#visitor-analytics).
+- **Changing the site type** takes effect on the next deploy: save it
+  before pushing the code that needs it, and do not redeploy between.
+- A push to `main` redeploys both applications.
+
 ## What is shared: `packages/ui`
 
 The theme tokens, the logo and the shadcn-svelte primitives moved from
@@ -173,10 +195,12 @@ server calls Resend itself: the app has no part in it.
   link does not.
 - The site keeps no list. What was asked for is signed into the link,
   in the fragment, and lasts 7 days.
-- Set `RESEND_API_KEY` (sending access), `RESEND_CONTACTS_KEY` (full
-  access) and the segment IDs `RESEND_USE_SEGMENT` and
-  `RESEND_HOST_SEGMENT` on the site. Without any of them the form says
-  sign-ups are closed.
+- **Resend:** verify a sending subdomain (here `mail.werker.cloud`)
+  with the records Resend shows; in Cloudflare a CNAME is DNS only.
+  Make a key with Sending access limited to it (`RESEND_API_KEY`), a
+  second with Full access (`RESEND_CONTACTS_KEY`), and two segments,
+  whose IDs are `RESEND_USE_SEGMENT` and `RESEND_HOST_SEGMENT`.
+  Without any of them the form says sign-ups are closed.
 - One address is emailed at most every 10 minutes for each answer, and
   100 emails an hour in all, counted in the process: a restart
   forgets.

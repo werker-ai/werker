@@ -77,6 +77,12 @@ token is never given to one. Tokens were tested against a local
 fixture, not a live account. Git with the App was checked with scripts
 against Daytona and Docker on 2026-11-28.
 
+The App is always made under your personal account, so it cannot be
+installed on an organisation's repositories
+([#58](https://github.com/werker-ai/werker/issues/58)). Deleting one
+on GitHub leaves Werker's connection behind, so delete that in **Admin
+→ Connections** too.
+
 An App that can write contents can force-push or delete a branch. Use
 GitHub's branch protection.
 
@@ -94,9 +100,22 @@ somewhere else. An address is not secret: do not put a token in it.
 
 ## Email
 
-One SMTP server for the whole instance, in **Admin → Email**. Resend,
-Brevo and Mailgun fill in their own server. **Send test** sends one
-email. Nothing else in Werker sends email yet.
+One SMTP server for the whole instance, in **Admin → Email**. Nothing
+but a test email is sent with it yet.
+
+1. **Verify a domain** with your provider. A subdomain such as
+   `mail.example.com` keeps this mail apart from your own. Add the DNS
+   records the provider shows; in Cloudflare set a CNAME to DNS only.
+   Wait until the provider says the domain is verified.
+2. **Make a key.** In Resend, choose Sending access, limited to that
+   domain.
+3. **Fill in Admin → Email.** Resend, Brevo and Mailgun fill in their
+   own server. With Resend the username is filled in too, and the key
+   is the password. The sender is an address at the verified domain,
+   such as `noreply@mail.example.com`.
+4. **Save**, then **Send test** to yourself.
+
+On 2026-11-30 a test email sent through Resend arrived.
 
 ## Who can use a connection
 

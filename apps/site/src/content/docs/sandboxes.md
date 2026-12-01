@@ -27,8 +27,8 @@ in [security](../pages/security.md).
 
 The install adds gVisor on Debian and Ubuntu; on other distributions
 install it first. To use a hosted provider, choose it under "Sandboxes
-run on" and enter its key. The key is sealed when saved and never
-shown again.
+run on", press **Save**, then add its key. The key is sealed when
+saved and never shown again.
 
 - **Daytona:** Git needs a key with `manage:secrets`. Sandboxes do not
   stop on their own: if every worker stays down they keep running, and

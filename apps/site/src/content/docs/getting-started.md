@@ -29,9 +29,10 @@ cd werker
 deploy/install.sh
 ```
 
-The script prints how to reach the app and a setup code.
-[Self-hosting](self-hosting.md) covers what it does, a public domain
-and Coolify.
+The script prints how to reach the app and a setup code. If you use
+Coolify, follow [its steps](self-hosting.md#on-coolify) instead.
+[Self-hosting](self-hosting.md) covers what the script does and a
+public domain.
 
 ## 2. Create your account
 

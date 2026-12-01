@@ -533,6 +533,7 @@ app.
   llms.txt, SEO
 - **Sections:**
   [Why two apps](../apps/site/src/content/docs/engineering/site-plan.md#why-two-apps),
+  [Deploying it](../apps/site/src/content/docs/engineering/site-plan.md#deploying-it),
   [What is shared: packages/ui](../apps/site/src/content/docs/engineering/site-plan.md#what-is-shared-packagesui),
   [How the site is built](../apps/site/src/content/docs/engineering/site-plan.md#how-the-site-is-built),
   [What is written for programs](../apps/site/src/content/docs/engineering/site-plan.md#what-is-written-for-programs),
