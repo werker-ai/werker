@@ -13,7 +13,8 @@ copies of existing code, new tables, work past what was asked.
 
 - **The goal in one line**, and why, so the session can judge.
 - **What exists**: the code to extend, with file:line, and the docs
-  for the area. Point it at `AGENTS.md` and
+  for the area. Point it at `AGENTS.md`,
+  `.agents/skills/whole-project/SKILL.md` and
   `.agents/skills/one-source/SKILL.md`.
 - **What is decided**: the user's answers, in their words where they
   matter.

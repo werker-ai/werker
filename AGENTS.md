@@ -21,6 +21,9 @@ than implying it already works.
 
 ## Code
 
+- Care about the code you are writing and the project it goes into; do
+  not just chase the goal of the task. Read
+  `.agents/skills/whole-project/SKILL.md` before starting.
 - Package boundaries are enforced: `tools/checks/policy.ts` lists what
   each workspace may depend on. Put code in the package that owns it
   ([architecture](docs/architecture.md)); change a policy only when

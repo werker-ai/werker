@@ -7,7 +7,8 @@ description: Use when about to build anything non-trivial in Werker (a new table
 # Plan, then build
 
 Direction is agreed before code. A plan read in a minute is cheaper
-than a rewrite.
+than a rewrite. Do the reading in
+`.agents/skills/whole-project/SKILL.md` before writing the plan.
 
 ## When
 

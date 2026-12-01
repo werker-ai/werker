@@ -6,6 +6,9 @@ description: Use when adding a limit, status list, check, formatter or helper, o
 
 # One source per rule
 
+This is the reuse part of caring about the project as a whole
+(`.agents/skills/whole-project/SKILL.md`).
+
 A rule written in two places drifts. On 2026-11-28 a sweep found three
 copies of the team rules, eight copies of the active run statuses,
 limits that disagreed (team name 200 in a remote, 40 in rules) and a
