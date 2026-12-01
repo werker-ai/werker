@@ -11,6 +11,7 @@
 		"./utils": "./src/utils.ts",
 		"./highlighter": "./src/highlighter.ts",
 		"./shortcut": "./src/shortcut.ts",
+		"./sidebar-resize": "./src/components/sidebar-resize/index.ts",
 		"./logo": "./src/components/logo.svelte",
 		"./hooks/*": "./src/hooks/*.svelte.ts",
 		"./*": "./src/components/ui/*/index.ts"
@@ -57,7 +58,8 @@
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
-		"vitest": "catalog:"
+		"vitest": "catalog:",
+		"vitest-browser-svelte": "catalog:"
 	},
 	"peerDependencies": {
 		"svelte": "catalog:"
