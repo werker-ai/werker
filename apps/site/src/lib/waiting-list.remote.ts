@@ -5,7 +5,10 @@ import {
 } from '#lib/server/waiting-list.ts';
 import { interests, type JoinResult } from '#lib/waiting-list.ts';
 import { command, form } from '$app/server';
-import { is_email_address } from '@werkerai/rules';
+import {
+	email_address_length,
+	is_email_address,
+} from '@werkerai/rules';
 import * as v from 'valibot';
 
 /** Asks to join the waiting list. */
@@ -13,7 +16,7 @@ export const join = form(
 	v.object({
 		email: v.pipe(
 			v.string(),
-			v.maxLength(320),
+			v.maxLength(email_address_length),
 			v.check(is_email_address, waiting_list_copy.results.invalid),
 		),
 		interest: v.picklist(interests),

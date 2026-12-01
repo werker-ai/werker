@@ -15,9 +15,12 @@ import {
 	read_seal_key,
 } from '@werkerai/core';
 import { email_securities } from '@werkerai/domain';
+import { email_address_length } from '@werkerai/rules';
 import * as v from 'valibot';
 
 const text = v.pipe(v.string(), v.maxLength(320));
+
+const address = v.pipe(v.string(), v.maxLength(email_address_length));
 
 /** The instance's email settings, without the password; null while off. */
 export const get_email_settings = query(() => {
@@ -35,7 +38,7 @@ export const save_email_settings = command(
 		username: text,
 		password: v.pipe(v.string(), v.maxLength(1024)),
 		from_name: text,
-		from_address: text,
+		from_address: address,
 	}),
 	async ({ password, ...settings }) => {
 		instance_admin();
@@ -76,7 +79,7 @@ export const remove_email_settings = command(async () => {
 });
 
 /** Sends a test email with the saved settings and waits for it. */
-export const send_test_email = command(text, async (to) => {
+export const send_test_email = command(address, async (to) => {
 	instance_admin();
 	await checked(() =>
 		core_send_test_email(db, to, email_copy.test_email),

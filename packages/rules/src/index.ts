@@ -26,6 +26,7 @@ export {
 
 export {
 	answers_text,
+	email_address_length,
 	is_email_address,
 	most_options,
 	most_questions,

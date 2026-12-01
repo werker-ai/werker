@@ -45,6 +45,7 @@ import {
 	sandbox_adapter_names,
 	sandbox_networks,
 } from '@werkerai/domain';
+import { email_address_length } from '@werkerai/rules';
 import * as v from 'valibot';
 
 const admin_membership = () => membership_for('configure:settings');
@@ -150,7 +151,7 @@ function acting_admin() {
  */
 export const add_member = command(
 	v.object({
-		email: v.pipe(v.string(), v.maxLength(320)),
+		email: v.pipe(v.string(), v.maxLength(email_address_length)),
 		password: v.pipe(v.string(), v.maxLength(128)),
 		role: v.string(),
 	}),

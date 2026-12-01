@@ -13,6 +13,9 @@ const answer_length = 300;
 /** The most characters a typed answer may have. */
 export const typed_answer_length = 2000;
 
+/** The most characters an email address may have. */
+export const email_address_length = 320;
+
 /**
  * Whether text is one email address: something, an @, then a domain.
  * Loose on purpose; the mail server has the last word.

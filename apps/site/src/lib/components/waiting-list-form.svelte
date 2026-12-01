@@ -2,6 +2,7 @@
 	import { waiting_list_copy as copy } from '#lib/messaging.ts';
 	import { join } from '#lib/waiting-list.remote.ts';
 	import { interests, type Interest } from '#lib/waiting-list.ts';
+	import { email_address_length } from '@werkerai/rules';
 	import { Button } from '@werkerai/ui/button';
 	import * as Field from '@werkerai/ui/field';
 	import { Input } from '@werkerai/ui/input';
@@ -46,7 +47,7 @@
 				id="waiting-email"
 				autocomplete="email"
 				required
-				maxlength={320}
+				maxlength={email_address_length}
 				placeholder={copy.placeholder}
 				class="min-w-56 flex-1"
 				aria-describedby="waiting-answer"
