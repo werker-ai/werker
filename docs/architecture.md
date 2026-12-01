@@ -4,12 +4,15 @@ title: Werker architecture
 
 # Werker architecture
 
+How the repository is divided into apps and packages, what each one
+owns, and the tools that check it.
+
 ## Workspace structure
 
 ```text
 apps/web/              SvelteKit UI and Node server; calls core, and
                        uses rules for pure logic the browser shares
-apps/site/             Public site, blog and waiting list; UI and rules only
+apps/site/             Public site, docs, blog and waiting list; UI and rules only
 apps/reels/            The web app's pages as scripted demos for the site
 apps/worker/           Starts the run engine; enqueue script
 packages/ui/           Theme, logo and UI primitives; no dependencies
@@ -79,7 +82,7 @@ One line each; the README has the detail.
   copy is in `apps/web/src/lib/messaging/`. `GET /api/health` reports
   process liveness only. How pages update live:
   [database and events](database-and-events.md#live-updates-pubsub).
-- **`apps/site`:** the public landing page, pages and blog,
+- **`apps/site`:** the public landing page, pages, docs and blog,
   prerendered, with a Node server for the waiting list
   ([public site](site-plan.md)). The app's `/` redirects to the
   dashboard or to sign-in.

@@ -22,6 +22,7 @@ what is built.
 - [Public site](site-plan.md)
 - [Database, queue and live updates](database-and-events.md)
 - [Sandboxes](sandboxes.md)
+- [Projects](projects.md)
 - [Agents, workflows and factories](agents-workflows-factories.md)
 - [Creation schema (proposal)](creation-schema.md)
 - [Registry](registry.md)
