@@ -32,7 +32,7 @@
 	}
 </script>
 
-<Card.Root>
+<Card.Root class="min-w-0">
 	<Card.Header>
 		<Card.Title>{api_keys_copy.member_title}</Card.Title>
 		<Card.Description>

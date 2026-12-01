@@ -52,6 +52,7 @@
 						text: owner,
 						sort: owner,
 						filter: owner,
+						cell_class: 'max-w-24 truncate sm:max-w-none',
 					},
 				]
 			: []),
