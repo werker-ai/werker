@@ -1,3 +1,4 @@
+import { docs_start } from '#lib/docs-site.js';
 import {
 	app_copy,
 	factories_copy,
@@ -67,7 +68,7 @@ export const admin_nav = {
 /** Werker's docs, on its public site: they open in a new tab. */
 export const docs_link = {
 	title: app_copy.docs,
-	href: 'https://werker.cloud/docs/getting-started',
+	href: docs_start,
 	icon: BookOpenIcon,
 };
 

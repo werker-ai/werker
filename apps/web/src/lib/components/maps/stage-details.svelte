@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { doc_url } from '#lib/docs-site.js';
 	import { stage_facts } from '#lib/maps/stage-facts.js';
 	import type { MapStage, StageCopy } from '#lib/maps/types.js';
 	import { maps_copy as copy, runs_copy } from '#lib/messaging.js';
@@ -107,7 +108,33 @@
 		{@render chips(copy.adapters, facts.adapters)}
 		{@render chips(copy.owns, stage.owns ?? [])}
 		{@render children?.()}
-		{@render chips(copy.sources, stage.sources)}
+		{#if stage.sources.length > 0}
+			<div>
+				<dt class="text-xs font-medium text-muted-foreground">
+					{copy.sources}
+				</dt>
+				<dd class="mt-1 flex flex-wrap gap-1">
+					{#each stage.sources as source (source)}
+						{@const href = doc_url(source)}
+						{#if href}
+							<a
+								{href}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs hover:underline"
+							>
+								{source.split('/').at(-1)}
+								<ArrowUpRightIcon class="size-3" aria-hidden="true" />
+							</a>
+						{:else}
+							<code class="rounded-sm bg-muted px-1.5 py-0.5 text-xs">
+								{source}
+							</code>
+						{/if}
+					{/each}
+				</dd>
+			</div>
+		{/if}
 	</dl>
 	{#if stage.route}
 		<a
