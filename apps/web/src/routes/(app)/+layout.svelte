@@ -25,7 +25,6 @@
 	import { page_motion } from '#lib/page-motion.js';
 	import { run_attention } from '#lib/run/feed.js';
 	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
-	import { provide_shortcut } from '#lib/shortcut.js';
 	import { get_agent, get_workflow } from '#lib/workflows.remote.js';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -34,6 +33,7 @@
 	import { Button } from '@werkerai/ui/button';
 	import { Kbd } from '@werkerai/ui/kbd';
 	import { Separator } from '@werkerai/ui/separator';
+	import { shortcut_label } from '@werkerai/ui/shortcut';
 	import * as Sidebar from '@werkerai/ui/sidebar';
 	import { Toaster } from '@werkerai/ui/sonner';
 
@@ -41,7 +41,7 @@
 
 	// The platform does not change during a visit, so read it once.
 	// svelte-ignore state_referenced_locally
-	const shortcut = provide_shortcut(data.apple);
+	const shortcut = shortcut_label(data.apple);
 
 	let palette_open = $state(false);
 

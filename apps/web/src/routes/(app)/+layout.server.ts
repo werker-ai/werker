@@ -1,6 +1,6 @@
-import { is_apple } from '#lib/shortcut.js';
 import { redirect } from '@sveltejs/kit';
 import { choose_membership, has_permission } from '@werkerai/core';
+import { is_apple } from '@werkerai/ui/shortcut';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = ({ locals, url, request }) => {

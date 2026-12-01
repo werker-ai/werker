@@ -16,6 +16,8 @@ The theme, the logo and the UI primitives that `apps/web` and
   `import { Button } from '@werkerai/ui/button';`.
 - `src/components/logo.svelte`: the mark and wordmark
   (`@werkerai/ui/logo`).
+- `src/shortcut.ts`: shortcut labels for the platform, `⌘K` or
+  `Ctrl K` (`@werkerai/ui/shortcut`).
 - `src/utils.ts`: `cn` (`@werkerai/ui/utils`).
 - `src/highlighter.ts` and `src/hooks/`: syntax highlighting with
   twinkleplop for the `code-block` primitive
