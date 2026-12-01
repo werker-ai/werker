@@ -33,6 +33,18 @@ test('a room opens at its bottom and follows new content while the person is the
 		.not.toBeInTheDocument();
 });
 
+test('content that arrives before the opening scroll is reported is followed', async () => {
+	const view = await render(Fixture, { lines: 20 });
+
+	// The room scrolls to its bottom in one frame, and the browser
+	// reports that scroll at the start of the next: grow in between.
+	while (scroller().scrollTop === 0)
+		await new Promise((done) => requestAnimationFrame(done));
+	await new Promise((done) => setTimeout(done));
+	await view.rerender({ lines: 30 });
+	await expect.poll(gap).toBeLessThan(2);
+});
+
 test('scrolled up, the person stays put and is offered the new messages', async () => {
 	const view = await render(Fixture, { lines: 20 });
 

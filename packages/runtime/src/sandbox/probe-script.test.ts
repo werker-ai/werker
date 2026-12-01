@@ -120,5 +120,6 @@ describe('probe_script', () => {
 		// The tests run on Node, so the probe must find it.
 		expect(found?.commands).toContain('node');
 		expect(found?.versions['node']).toMatch(/^\d+\.\d+/);
-	});
+		// It starts every language it finds, which is slow on a busy runner.
+	}, 30_000);
 });

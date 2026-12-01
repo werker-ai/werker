@@ -31,6 +31,11 @@
 	let following = true;
 	let chasing = false;
 
+	// Where an instant scroll of ours left the feed. The browser reports
+	// it later, when content may have grown; until the feed is somewhere
+	// else, the person has not moved.
+	let left_at: number | undefined;
+
 	const view_of = (element: HTMLElement) => ({
 		scroll_top: element.scrollTop,
 		scroll_height: element.scrollHeight,
@@ -48,6 +53,7 @@
 			top: scroller.scrollHeight,
 			behavior: motion ? 'smooth' : 'instant',
 		});
+		left_at = motion ? undefined : scroller.scrollTop;
 		unseen = false;
 	}
 
@@ -56,6 +62,9 @@
 		scroller = node;
 
 		const on_scroll = () => {
+			if (node.scrollTop === left_at) return;
+			left_at = undefined;
+
 			const near = near_bottom(view_of(node));
 
 			if (chasing && !near) return;
