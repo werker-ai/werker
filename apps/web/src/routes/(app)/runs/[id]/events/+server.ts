@@ -13,7 +13,7 @@ import { run_event_stream } from './run-event-stream.server.js';
 /**
  * Server-sent events for one run: stored events after `?after=`, then
  * new ones as they are published. Notifications only wake the stream;
- * every send comes from a query under the tenant's row-level security.
+ * every send comes from a query under the workspace's row-level security.
  * `run-trace` carries nothing: it says the run's trace was written
  * again, and the page reads it through its own query.
  */
@@ -25,12 +25,12 @@ export const GET: RequestHandler = async (event) => {
 	});
 
 	const permitted = permitted_chunks(event, membership, 'view:run');
-	const { tenant_id } = membership;
+	const { workspace_id } = membership;
 	const after = Number(url.searchParams.get('after') ?? 0);
 
 	const first = await read_run_events(
 		db,
-		tenant_id,
+		workspace_id,
 		params.id,
 		after,
 	);
@@ -39,7 +39,8 @@ export const GET: RequestHandler = async (event) => {
 
 	const stream = run_event_stream(
 		{
-			read: (from) => read_run_events(db, tenant_id, params.id, from),
+			read: (from) =>
+				read_run_events(db, workspace_id, params.id, from),
 			watch: (wake) => watch_run(db, params.id, wake),
 			watch_trace: (wake) => watch_run_trace(db, params.id, wake),
 		},

@@ -22,7 +22,7 @@ import {
 } from './rls-check/read-isolation.ts';
 import { check_run_lifecycle } from './rls-check/run-lifecycle.ts';
 
-// Checks that the app role only sees its tenant's rows.
+// Checks that the app role only sees its workspace's rows.
 const port = process.env.POSTGRES_PORT;
 
 const owner = new pg.Pool({
@@ -30,38 +30,38 @@ const owner = new pg.Pool({
 		process.env.WERKER_OWNER_DATABASE_URL ?? local_owner_url(port),
 });
 
-const { rows: tenants } = await owner.query<{
+const { rows: workspaces } = await owner.query<{
 	id: string;
 	name: string;
 }>(
 	`SELECT id, slug AS name FROM auth.organization
-	 WHERE slug IN ('tenant-a', 'tenant-b') ORDER BY slug`,
+	 WHERE slug IN ('workspace-a', 'workspace-b') ORDER BY slug`,
 );
 
 const { rows: counts } = await owner.query<{
-	tenant_id: string;
+	workspace_id: string;
 	count: string;
-}>('SELECT tenant_id, count(*) FROM runs GROUP BY tenant_id');
+}>('SELECT workspace_id, count(*) FROM runs GROUP BY workspace_id');
 
 const { rows: connections } = await owner.query<Connection>(
-	'SELECT id, tenant_id, secret_id FROM connections',
+	'SELECT id, workspace_id, secret_id FROM connections',
 );
 
 await owner.end();
 
 assert.equal(
-	tenants.length,
+	workspaces.length,
 	2,
-	'add tenant-a and tenant-b with pnpm add-user',
+	'add workspace-a and workspace-b with pnpm add-user',
 );
 
-const [a, b] = tenants;
+const [a, b] = workspaces;
 
 const a_connection = connections.find(
-	(row) => row.tenant_id === a.id,
+	(row) => row.workspace_id === a.id,
 );
 
-assert.ok(a_connection, 'tenant-a has a connection');
+assert.ok(a_connection, 'workspace-a has a connection');
 
 const app = create_db(
 	process.env.WERKER_DATABASE_URL ?? local_app_url(port),
@@ -80,7 +80,7 @@ await check_app_role_limits(checks);
 // Exercise lifecycle writes as the restricted role. All fixture rows
 // and notifications roll back, so a running worker never sees them.
 await assert.rejects(
-	app.with_tenant(a.id, async (client) => {
+	app.with_workspace(a.id, async (client) => {
 		const fx: Fixture = {
 			...checks,
 			client,
@@ -97,7 +97,7 @@ await assert.rejects(
 );
 
 console.log(
-	'agent/workflow generation, replay, tenant-scoped stop and late-write guards passed (fixtures rolled back)',
+	'agent/workflow generation, replay, workspace-scoped stop and late-write guards passed (fixtures rolled back)',
 );
 
 await app.close();

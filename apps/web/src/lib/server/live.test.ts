@@ -25,16 +25,19 @@ vi.mock('@werkerai/core', () => ({
 import { current_user } from '@werkerai/core';
 import { permitted_chunks, permitted_feed } from './live.js';
 
-const membership = { tenant_id: 'tenant-a', tenant_name: 'Tenant A' };
+const membership = {
+	workspace_id: 'workspace-a',
+	workspace_name: 'Workspace A',
+};
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.permission.mockReturnValue(membership);
 });
 
-test('a permitted feed follows the tenant with the request signal and sends its values', async () => {
+test('a permitted feed follows the workspace with the request signal and sends its values', async () => {
 	const follow = vi.fn(async function* (
-		_tenant_id: string,
+		_workspace_id: string,
 		_options: { signal: AbortSignal },
 	) {
 		yield 'first';
@@ -51,7 +54,7 @@ test('a permitted feed follows the tenant with the request signal and sends its 
 		'view:run',
 		{ redirect_to_sign_in: false },
 	);
-	expect(follow).toHaveBeenCalledWith('tenant-a', {
+	expect(follow).toHaveBeenCalledWith('workspace-a', {
 		signal: mocks.event.request.signal,
 	});
 	expect(feed.membership).toBe(membership);

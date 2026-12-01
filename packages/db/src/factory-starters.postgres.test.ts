@@ -48,44 +48,46 @@ const as_members = (
 	}));
 
 pg_test(
-	'a starter is saved from a factory, updated, used for a new factory and deleted, per tenant',
+	'a starter is saved from a factory, updated, used for a new factory and deleted, per workspace',
 	async () => {
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			// A factory built without a starter has none.
-			const source = await insert_factory(db, tenant, {
+			const source = await insert_factory(db, workspace, {
 				name: 'Briefings',
 				description: 'Weekly briefings',
 				members: as_members([lead, writer]),
 			});
 
-			expect(await get_factory(db, tenant, source)).toMatchObject({
+			expect(await get_factory(db, workspace, source)).toMatchObject({
 				starter: null,
 				conversation_prompt: null,
 				listen: true,
 			});
 
 			// Saving it as a starter links it, so it can update it later.
-			const starter_id = await insert_factory_starter(db, tenant, {
+			const starter_id = await insert_factory_starter(db, workspace, {
 				name: 'Briefing team',
 				description: 'Editor and writer',
 				content,
 				factory_id: source,
 			});
 
-			expect(await get_factory(db, tenant, source)).toMatchObject({
+			expect(await get_factory(db, workspace, source)).toMatchObject({
 				starter: { id: starter_id, name: 'Briefing team' },
 			});
-			expect(await list_factory_starters(db, tenant)).toMatchObject([
+			expect(
+				await list_factory_starters(db, workspace),
+			).toMatchObject([
 				{
 					id: starter_id,
 					name: 'Briefing team',
@@ -97,7 +99,7 @@ pg_test(
 			]);
 
 			// A second starter saved from the same factory does not move the link.
-			const second = await insert_factory_starter(db, tenant, {
+			const second = await insert_factory_starter(db, workspace, {
 				name: 'Another',
 				description: '',
 				content,
@@ -105,10 +107,10 @@ pg_test(
 			});
 
 			expect(
-				(await get_factory(db, tenant, source))?.starter?.id,
+				(await get_factory(db, workspace, source))?.starter?.id,
 			).toBe(starter_id);
 
-			// Another tenant neither sees nor changes it.
+			// Another workspace neither sees nor changes it.
 			expect(
 				(await list_factory_starters(db, other)).map(({ id }) => id),
 			).toEqual([(await get_default_starter(db, other)).id]);
@@ -132,7 +134,7 @@ pg_test(
 			).toBeUndefined();
 
 			// A factory created from the starter gets its own agents and settings.
-			const created = await insert_factory(db, tenant, {
+			const created = await insert_factory(db, workspace, {
 				name: 'Second team',
 				description: '',
 				members: as_members(content.members),
@@ -140,7 +142,7 @@ pg_test(
 				starter_id,
 			});
 
-			const factory = await get_factory(db, tenant, created);
+			const factory = await get_factory(db, workspace, created);
 
 			expect(factory).toMatchObject({
 				starter: { id: starter_id },
@@ -175,31 +177,36 @@ pg_test(
 			};
 
 			expect(
-				await update_factory_starter_content(db, tenant, starter_id, {
-					...content,
-					members: [lead, improved],
-					listen: true,
-				}),
+				await update_factory_starter_content(
+					db,
+					workspace,
+					starter_id,
+					{
+						...content,
+						members: [lead, improved],
+						listen: true,
+					},
+				),
 			).toBe(true);
 			expect(
-				await rename_factory_starter(db, tenant, starter_id, {
+				await rename_factory_starter(db, workspace, starter_id, {
 					name: 'Briefing team v2',
 					description: '',
 				}),
 			).toBe(true);
 			expect(
-				await get_factory_starter(db, tenant, starter_id),
+				await get_factory_starter(db, workspace, starter_id),
 			).toMatchObject({
 				name: 'Briefing team v2',
 				members: [lead, improved],
 				listen: true,
 			});
 			expect(
-				(await get_factory(db, tenant, created))?.members[1]
+				(await get_factory(db, workspace, created))?.members[1]
 					?.instructions,
 			).toBe('Write the briefing.');
 
-			// A starter of another tenant cannot be recorded on a factory.
+			// A starter of another workspace cannot be recorded on a factory.
 			await expect(
 				insert_factory(db, other, {
 					name: 'Elsewhere',
@@ -211,15 +218,22 @@ pg_test(
 
 			// Deleting the starter keeps its factories and clears their link.
 			expect(
-				await delete_factory_starter(db, tenant, starter_id),
+				await delete_factory_starter(db, workspace, starter_id),
 			).toBe('Briefing team v2');
-			expect(await get_factory(db, tenant, created)).toMatchObject({
-				starter: null,
-				members: [{ name: 'Editor' }, { name: 'Writer' }],
-			});
+			expect(await get_factory(db, workspace, created)).toMatchObject(
+				{
+					starter: null,
+					members: [{ name: 'Editor' }, { name: 'Writer' }],
+				},
+			);
 			expect(
-				(await list_factory_starters(db, tenant)).map(({ id }) => id),
-			).toEqual([second, (await get_default_starter(db, tenant)).id]);
+				(await list_factory_starters(db, workspace)).map(
+					({ id }) => id,
+				),
+			).toEqual([
+				second,
+				(await get_default_starter(db, workspace)).id,
+			]);
 		} finally {
 			await drop();
 		}
@@ -228,20 +242,20 @@ pg_test(
 );
 
 pg_test(
-	'every new tenant gets one default team, which cannot be deleted',
+	'every new workspace gets one default team, which cannot be deleted',
 	async () => {
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now())`,
-				[tenant],
+				[workspace],
 			);
 
-			// The tenant's creation made it: a lead and one specialist.
-			const made = await get_default_starter(db, tenant);
+			// The workspace's creation made it: a lead and one specialist.
+			const made = await get_default_starter(db, workspace);
 
 			expect(made).toMatchObject({
 				name: 'New members',
@@ -260,8 +274,8 @@ pg_test(
 				listen: true,
 			});
 
-			// Only one default per tenant.
-			const other_team = await insert_factory_starter(db, tenant, {
+			// Only one default per workspace.
+			const other_team = await insert_factory_starter(db, workspace, {
 				name: 'Briefing team',
 				description: '',
 				content,
@@ -276,27 +290,28 @@ pg_test(
 
 			// It can be edited, but not deleted.
 			expect(
-				await update_factory_starter_content(db, tenant, made.id, {
+				await update_factory_starter_content(db, workspace, made.id, {
 					...content,
 					members: [lead, writer],
 				}),
 			).toBe(true);
 			await expect(
-				delete_factory_starter(db, tenant, made.id),
+				delete_factory_starter(db, workspace, made.id),
 			).rejects.toThrow('The default team cannot be deleted');
-			expect(await get_default_starter(db, tenant)).toMatchObject({
+			expect(await get_default_starter(db, workspace)).toMatchObject({
 				id: made.id,
 				members: [{ name: 'Editor' }, { name: 'Writer' }],
 			});
 
-			// A tenant without one (its row removed by hand) is an error, not a fallback.
+			// A workspace without one (its row removed by hand) is an error,
+			// not a fallback.
 			await owner.query(
-				'DELETE FROM factory_starters WHERE tenant_id = $1',
-				[tenant],
+				'DELETE FROM factory_starters WHERE workspace_id = $1',
+				[workspace],
 			);
-			await expect(get_default_starter(db, tenant)).rejects.toThrow(
-				'The tenant has no default team.',
-			);
+			await expect(
+				get_default_starter(db, workspace),
+			).rejects.toThrow('The workspace has no default team.');
 		} finally {
 			await drop();
 		}

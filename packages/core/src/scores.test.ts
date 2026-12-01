@@ -93,7 +93,7 @@ test('a definition with problems is not saved', async () => {
 	expect(db_api.save_score_definition).not.toHaveBeenCalled();
 });
 
-test('a scope outside the tenant is the caller’s mistake; an unknown definition is not found', async () => {
+test('a scope outside the workspace is the caller’s mistake; an unknown definition is not found', async () => {
 	vi.mocked(db_api.save_score_definition).mockResolvedValue({
 		problem: 'scope',
 	});
@@ -103,7 +103,7 @@ test('a scope outside the tenant is the caller’s mistake; an unknown definitio
 			scope_kind: 'agent',
 			scope_id: agent,
 		}),
-	).rejects.toThrow(/not in this tenant/);
+	).rejects.toThrow(/not in this workspace/);
 
 	vi.mocked(db_api.save_score_definition).mockResolvedValue({
 		problem: 'missing',

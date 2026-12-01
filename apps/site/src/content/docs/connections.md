@@ -19,7 +19,7 @@ aliases:
 
 Werker uses your own keys. A connection is a key or token for a model
 provider, GitHub, an HTTP API or a remote MCP server, and belongs to
-one tenant. Most have been checked with synthetic tests rather than
+one workspace. Most have been checked with synthetic tests rather than
 live accounts.
 
 ## Adding one
@@ -46,16 +46,16 @@ Fireworks and TypeSafe. Only OpenAI and Fireworks have been used with
 a real key. Those two also report which models a key can use; for the
 others every catalogue model is assumed available.
 
-- A run uses the tenant's oldest connection that offers its model.
+- A run uses the workspace's oldest connection that offers its model.
 - A run whose model its connection does not offer is refused when it
   is queued.
-- Limit a tenant to chosen models in **Admin → Models**.
+- Limit a workspace to chosen models in **Admin → Models**.
 - A custom endpoint changes where a provider is reached. It does not
   add a new provider.
 
 ### The classifier
 
-The first OpenAI or TypeSafe connection also becomes the tenant's
+The first OpenAI or TypeSafe connection also becomes the workspace's
 classifier, which answers yes or no, choice and score questions for
 [workflow decisions](agents-and-workflows.md#workflow-steps) and
 [scores](costs-and-traces.md#scores). Changing which connection it
@@ -119,15 +119,16 @@ On 2026-11-30 a test email sent through Resend arrived.
 
 ## Who can use a connection
 
-Every run in the tenant, within what it is given. Connections for one
-factory only are not built
+Every run in the workspace, within what it is given. Connections for
+one factory only are not built
 ([#15](https://github.com/werker-ai/werker/issues/15)).
 
 ## How keys are kept
 
 - The web app seals a key and cannot read it back. Only the worker,
   which holds the install's master key, opens it.
-- A key is never shown again, and cannot be moved to another tenant.
+- A key is never shown again, and cannot be moved to another
+  workspace.
 - Sandboxes do not receive keys. On Docker with gVisor a gateway
   outside the sandbox adds the key to the outgoing call. On the hosted
   providers a sandbox gets no provider keys, and work that needs them

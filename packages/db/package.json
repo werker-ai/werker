@@ -13,7 +13,7 @@
 		"rls-check": "node src/cli/rls-check.ts",
 		"schema": "node src/cli/schema.ts",
 		"test:postgres": "node src/cli/test-postgres.ts",
-		"tenant-limit": "node src/cli/tenant-limit.ts"
+		"workspace-limit": "node src/cli/workspace-limit.ts"
 	},
 	"dependencies": {
 		"@werkerai/domain": "workspace:*",

@@ -8,7 +8,7 @@
 	import { admin_copy } from '#lib/messaging.js';
 
 	/**
-	 * The tenant's dictation model: the live speech-to-text model behind
+	 * The workspace's dictation model: the live speech-to-text model behind
 	 * the microphone button on New. Without one, there is no button.
 	 */
 	const setting = $derived(await get_dictation_setting());

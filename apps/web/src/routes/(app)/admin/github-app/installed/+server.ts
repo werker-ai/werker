@@ -12,7 +12,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async (event) => {
 	const membership = require_permission(event, 'update:connection');
 
-	await check_github_apps(db, membership.tenant_id);
+	await check_github_apps(db, membership.workspace_id);
 
 	redirect(303, '/admin?tab=connections');
 };

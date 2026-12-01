@@ -22,9 +22,9 @@ import {
 } from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
 import {
-	check_tenant_connection,
-	remove_tenant_connection,
-	save_tenant_connection,
+	check_workspace_connection,
+	remove_workspace_connection,
+	save_workspace_connection,
 } from './managed-connections.ts';
 
 vi.mock('@werkerai/connections', async (original) => ({
@@ -48,7 +48,7 @@ vi.mock('@werkerai/db', async (original) => ({
 
 // SAFETY: all database operations are mocked; the placeholder is never used.
 const db = {} as Db;
-const tenant = 'tenant';
+const workspace = 'workspace';
 const id = '00000000-0000-4000-8000-000000000001';
 
 // The worker's key. The functions under test only ever get `seal_key`.
@@ -67,7 +67,7 @@ const saved: ManagedConnection = {
 	sealed: seal_secret(
 		master_key,
 		old_key,
-		secret_context(tenant, 'secret-id'),
+		secret_context(workspace, 'secret-id'),
 	),
 	revision: 4,
 };
@@ -111,9 +111,9 @@ beforeEach(() => {
 
 test('tests before inserting and only sends sealed credentials to the database', async () => {
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, key: 'new-key' },
 			seal_key,
 		),
@@ -131,15 +131,15 @@ test('tests before inserting and only sends sealed credentials to the database',
 		open_secret(
 			master_key,
 			stored.secret!.sealed,
-			secret_context(tenant, stored.secret!.id),
+			secret_context(workspace, stored.secret!.id),
 		),
 	).toBe('new-key');
 });
 
 test('a stored credential cannot be opened with the key the web app holds', async () => {
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ ...setup, key: 'new-key' },
 		seal_key,
 	);
@@ -149,7 +149,7 @@ test('a stored credential cannot be opened with the key the web app holds', asyn
 		open_secret(
 			seal_key,
 			stored.secret!.sealed,
-			secret_context(tenant, stored.secret!.id),
+			secret_context(workspace, stored.secret!.id),
 		),
 	).toThrow();
 });
@@ -157,9 +157,9 @@ test('a stored credential cannot be opened with the key the web app holds', asyn
 test('an edit that keeps the credential saves, then has a worker check it', async () => {
 	worker_answers(null);
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, id },
 			seal_key,
 			wait,
@@ -169,14 +169,14 @@ test('an edit that keeps the credential saves, then has a worker check it', asyn
 	expect(check_connection).not.toHaveBeenCalled();
 	expect(update_connection).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		id,
 		4,
 		expect.objectContaining({ secret: undefined }),
 	);
 	expect(request_connection_check).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		id,
 	);
 	expect(
@@ -189,9 +189,9 @@ test('an edit that keeps the credential saves, then has a worker check it', asyn
 test('an edit that keeps the credential reports a failed worker check', async () => {
 	worker_answers('Authentication failed.');
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, id },
 			seal_key,
 			wait,
@@ -203,9 +203,9 @@ test('an edit that keeps the credential reports a failed worker check', async ()
 });
 
 test('replacement stores a new encrypted credential only after a successful check', async () => {
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ ...setup, id, key: 'replacement-key' },
 		seal_key,
 	);
@@ -215,7 +215,7 @@ test('replacement stores a new encrypted credential only after a successful chec
 		open_secret(
 			master_key,
 			stored.secret!.sealed,
-			secret_context(tenant, stored.secret!.id),
+			secret_context(workspace, stored.secret!.id),
 		),
 	).toBe('replacement-key');
 	expect(
@@ -228,9 +228,9 @@ test('replacement stores a new encrypted credential only after a successful chec
 
 test('reconnect cannot change the adapter of existing run and capability references', async () => {
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, id, adapter: 'github' },
 			seal_key,
 		),
@@ -245,9 +245,9 @@ test('failed replacement leaves the old connection and its check metadata unchan
 		message: 'Authentication failed.',
 	});
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, id, key: 'bad-key' },
 			seal_key,
 		),
@@ -258,9 +258,9 @@ test('failed replacement leaves the old connection and its check metadata unchan
 });
 
 test('auth none removes credentials rather than retaining them', async () => {
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ ...setup, id, config: { auth: 'none' } },
 		seal_key,
 	);
@@ -269,23 +269,28 @@ test('auth none removes credentials rather than retaining them', async () => {
 	);
 	expect(update_connection).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		id,
 		4,
 		expect.objectContaining({ secret: null }),
 	);
 });
 
-test('unknown or cross-tenant IDs cannot reach a credential or ask for a check', async () => {
+test('unknown or cross-workspace IDs cannot reach a credential or ask for a check', async () => {
 	vi.mocked(read_connection).mockResolvedValue(undefined);
 	await expect(
-		save_tenant_connection(db, tenant, { ...setup, id }, seal_key),
+		save_workspace_connection(
+			db,
+			workspace,
+			{ ...setup, id },
+			seal_key,
+		),
 	).rejects.toThrow('Unknown connection.');
 	await expect(
-		check_tenant_connection(db, tenant, 'not-an-id'),
+		check_workspace_connection(db, workspace, 'not-an-id'),
 	).rejects.toThrow('Unknown connection.');
 	await expect(
-		check_tenant_connection(db, tenant, id),
+		check_workspace_connection(db, workspace, id),
 	).rejects.toThrow('Unknown connection.');
 	expect(check_connection).not.toHaveBeenCalled();
 	expect(request_connection_check).not.toHaveBeenCalled();
@@ -294,21 +299,21 @@ test('unknown or cross-tenant IDs cannot reach a credential or ask for a check',
 test('an explicit check is run by a worker and returns what it recorded', async () => {
 	worker_answers(null);
 	await expect(
-		check_tenant_connection(db, tenant, id, wait),
+		check_workspace_connection(db, workspace, id, wait),
 	).resolves.toEqual({
 		ok: true,
 		message: 'Connection check succeeded.',
 	});
 	expect(request_connection_check).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		id,
 	);
 	expect(check_connection).not.toHaveBeenCalled();
 
 	worker_answers('Authentication failed.');
 	await expect(
-		check_tenant_connection(db, tenant, id, wait),
+		check_workspace_connection(db, workspace, id, wait),
 	).resolves.toEqual({
 		ok: false,
 		message: 'Authentication failed.',
@@ -316,7 +321,7 @@ test('an explicit check is run by a worker and returns what it recorded', async 
 });
 
 test('an explicit check says so when no worker answers', async () => {
-	const result = await check_tenant_connection(db, tenant, id, {
+	const result = await check_workspace_connection(db, workspace, id, {
 		timeout_ms: 20,
 		poll_ms: 1,
 	});
@@ -330,7 +335,7 @@ test('a check of a connection that changes meanwhile is refused', async () => {
 		.mockResolvedValueOnce(unchecked)
 		.mockResolvedValue({ ...unchecked, revision: 5 });
 	await expect(
-		check_tenant_connection(db, tenant, id, wait),
+		check_workspace_connection(db, workspace, id, wait),
 	).rejects.toThrow('Connection changed or was removed.');
 });
 
@@ -341,15 +346,15 @@ test('the first connection with a classifier model is bound to classify@1', asyn
 			ReturnType<typeof list_connections>
 		>[number],
 	]);
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ adapter: 'openai', name: 'OpenAI', key: 'synthetic' },
 		seal_key,
 	);
 	expect(upsert_capability_binding).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		expect.objectContaining({
 			name: 'classify',
 			version: '1',
@@ -365,28 +370,28 @@ test('an existing classifier binding is kept, and other adapters bind nothing', 
 			ReturnType<typeof list_capability_bindings>
 		>[number],
 	]);
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ adapter: 'openai', name: 'OpenAI', key: 'synthetic' },
 		seal_key,
 	);
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ ...setup, key: 'synthetic' },
 		seal_key,
 	);
 	expect(upsert_capability_binding).not.toHaveBeenCalled();
 });
 
-test('disconnect validates the ID and delegates within the tenant scope', async () => {
+test('disconnect validates the ID and delegates within the workspace scope', async () => {
 	await expect(
-		remove_tenant_connection(db, tenant, 'invalid'),
+		remove_workspace_connection(db, workspace, 'invalid'),
 	).rejects.toThrow('Unknown connection.');
 	expect(remove_connection).not.toHaveBeenCalled();
-	await remove_tenant_connection(db, tenant, id);
-	expect(remove_connection).toHaveBeenCalledWith(db, tenant, id);
+	await remove_workspace_connection(db, workspace, id);
+	expect(remove_connection).toHaveBeenCalledWith(db, workspace, id);
 });
 
 test('validation failure never reaches adapters or persistence', async () => {
@@ -394,9 +399,9 @@ test('validation failure never reaches adapters or persistence', async () => {
 		throw new TypeError('Invalid settings.');
 	});
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, key: 'synthetic' },
 			seal_key,
 		),
@@ -406,9 +411,9 @@ test('validation failure never reaches adapters or persistence', async () => {
 });
 
 test('a new connection is stored trimmed and checked, with exactly these fields', async () => {
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{
 			adapter: 'http',
 			name: '  Example  ',
@@ -429,7 +434,7 @@ test('a new connection is stored trimmed and checked, with exactly these fields'
 	expect(validate_connection_setup).toHaveBeenCalledWith(checked);
 	expect(check_connection).toHaveBeenCalledWith(checked);
 	expect(read_connection).not.toHaveBeenCalled();
-	expect(insert_connection).toHaveBeenCalledWith(db, tenant, {
+	expect(insert_connection).toHaveBeenCalledWith(db, workspace, {
 		adapter: 'http',
 		name: 'Example',
 		base_url: 'https://example.test',
@@ -451,9 +456,9 @@ test('a new connection is stored trimmed and checked, with exactly these fields'
 });
 
 test('a new connection with no authentication or no endpoint stores neither', async () => {
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{
 			adapter: 'http',
 			name: 'Open',
@@ -463,9 +468,9 @@ test('a new connection with no authentication or no endpoint stores neither', as
 		},
 		seal_key,
 	);
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ adapter: 'github', name: 'GitHub', key: 'synthetic' },
 		seal_key,
 	);
@@ -483,9 +488,9 @@ test('a new connection with no authentication or no endpoint stores neither', as
 
 test('an edit that keeps the credential keeps the saved configuration unless it gives one', async () => {
 	worker_answers(null);
-	await save_tenant_connection(
+	await save_workspace_connection(
 		db,
-		tenant,
+		workspace,
 		{ adapter: 'http', name: ' Renamed ', id },
 		seal_key,
 		wait,
@@ -502,7 +507,7 @@ test('an edit that keeps the credential keeps the saved configuration unless it 
 	expect(vi.mocked(update_connection).mock.calls).toEqual([
 		[
 			db,
-			tenant,
+			workspace,
 			id,
 			4,
 			{
@@ -518,9 +523,9 @@ test('an edit that keeps the credential keeps the saved configuration unless it 
 
 test('a replaced credential is stored with exactly these fields, and no classifier is bound', async () => {
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, id, key: 'replacement-key' },
 			seal_key,
 		),
@@ -529,7 +534,7 @@ test('a replaced credential is stored with exactly these fields, and no classifi
 	expect(vi.mocked(update_connection).mock.calls).toEqual([
 		[
 			db,
-			tenant,
+			workspace,
 			id,
 			4,
 			{
@@ -549,9 +554,9 @@ test('a check that throws saves nothing and says only that the check failed', as
 		new Error('authorization: Bearer new-key'),
 	);
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ ...setup, key: 'new-key' },
 			seal_key,
 		),
@@ -572,9 +577,9 @@ test('a classifier that cannot be bound is logged and the connection is still sa
 		new Error('no database'),
 	);
 	await expect(
-		save_tenant_connection(
+		save_workspace_connection(
 			db,
-			tenant,
+			workspace,
 			{ adapter: 'openai', name: 'OpenAI', key: 'synthetic' },
 			seal_key,
 		),
@@ -595,7 +600,12 @@ test('an edit that keeps the credential fails without saving when the settings a
 		throw new TypeError('Invalid settings.');
 	});
 	await expect(
-		save_tenant_connection(db, tenant, { ...setup, id }, seal_key),
+		save_workspace_connection(
+			db,
+			workspace,
+			{ ...setup, id },
+			seal_key,
+		),
 	).rejects.toThrow('Invalid settings.');
 	expect(update_connection).not.toHaveBeenCalled();
 	expect(request_connection_check).not.toHaveBeenCalled();

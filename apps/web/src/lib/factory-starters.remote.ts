@@ -21,7 +21,7 @@ import {
 	update_starter_from_factory as core_update_starter_from_factory,
 	list_starter_candidates,
 	list_starter_overviews,
-	list_tenant_models,
+	list_workspace_models,
 	preview_starter_copy,
 } from '@werkerai/core';
 import { factory_max_teams } from '@werkerai/domain';
@@ -45,7 +45,7 @@ const factory_entity = (factory_id: string, label: string) =>
 export const get_factory_starters = query(() => {
 	const membership = membership_for('view:agent');
 
-	return core_get_factory_starters(db, membership.tenant_id);
+	return core_get_factory_starters(db, membership.workspace_id);
 });
 
 /**
@@ -55,14 +55,14 @@ export const get_factory_starters = query(() => {
 export const get_starter_overviews = query(() => {
 	const membership = membership_for('view:agent');
 
-	return list_starter_overviews(db, membership.tenant_id);
+	return list_starter_overviews(db, membership.workspace_id);
 });
 
 /** Factories with no starter, offered to save as one. */
 export const get_starter_candidates = query(() => {
 	const membership = membership_for('view:agent');
 
-	return list_starter_candidates(db, membership.tenant_id);
+	return list_starter_candidates(db, membership.workspace_id);
 });
 
 /** One starter's overview; a 404 when there is none. */
@@ -72,7 +72,7 @@ export const get_starter_overview = query(id, async (starter_id) => {
 	return found(
 		await core_get_starter_overview(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			starter_id,
 		),
 	);
@@ -87,7 +87,7 @@ export const get_starter_copy_preview = query(
 		return (
 			(await preview_starter_copy(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				factory_id,
 			)) ?? null
 		);
@@ -114,7 +114,7 @@ export const save_factory_as_starter = command(
 			await checked(() =>
 				core_save_factory_as_starter(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					{},
 					author(),
@@ -122,7 +122,7 @@ export const save_factory_as_starter = command(
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.starter_created',
 			message: `Saved a factory as starter ${starter.name}.`,
 			entities: [factory_entity(factory_id, starter.name)],
@@ -145,14 +145,14 @@ export const update_factory_starter = command(
 			await checked(() =>
 				core_update_starter_from_factory(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					author(),
 				),
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.starter_updated',
 			message: `Updated starter ${starter.name} from a factory.`,
 			entities: [factory_entity(factory_id, starter.name)],
@@ -180,14 +180,14 @@ export const rename_factory_starter = command(
 			await checked(() =>
 				core_rename_factory_starter(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					starter_id,
 					input,
 					author(),
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.starter_updated',
 			message: `Renamed a starter to ${input.name.trim()}.`,
 			entities: [],
@@ -210,22 +210,22 @@ export const edit_starter_member = command(
 	}),
 	async ({ starter_id, ...member }) => {
 		const membership = membership_for('update:agent');
-		const { tenant_id } = membership;
+		const { workspace_id } = membership;
 
 		const edited = found(
 			await checked(() =>
 				core_edit_starter_member(
 					db,
-					tenant_id,
+					workspace_id,
 					starter_id,
 					member,
-					() => list_tenant_models(db, tenant_id),
+					() => list_workspace_models(db, workspace_id),
 					author(),
 				),
 			),
 		);
 
-		await audit(tenant_id, {
+		await audit(workspace_id, {
 			action: 'factory.starter_updated',
 			message: `Edited ${member.name.trim()} in starter ${edited.starter_name}.`,
 			entities: [],
@@ -250,7 +250,7 @@ export const edit_starter_settings = command(
 			await checked(() =>
 				core_edit_starter_settings(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					starter_id,
 					settings,
 					author(),
@@ -258,7 +258,7 @@ export const edit_starter_settings = command(
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.starter_updated',
 			message: `Changed the room settings of starter ${edited.starter_name}.`,
 			entities: [],
@@ -277,12 +277,12 @@ export const delete_factory_starter = command(
 		const name = found(
 			await core_delete_factory_starter(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				starter_id,
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.starter_deleted',
 			message: `Deleted starter ${name}.`,
 			entities: [],
@@ -312,13 +312,13 @@ const member_schema = v.object({
 export const create_starter = command(
 	v.object({ name: v.string(), description: v.string() }),
 	async (input) => {
-		const { tenant_id } = membership_for('update:agent');
+		const { workspace_id } = membership_for('update:agent');
 
 		const created = await checked(() =>
-			core_create_starter(db, tenant_id, input, author()),
+			core_create_starter(db, workspace_id, input, author()),
 		);
 
-		await audit(tenant_id, {
+		await audit(workspace_id, {
 			action: 'factory.starter_created',
 			message: `Created starter ${created.name} from the default team.`,
 			entities: [],
@@ -363,22 +363,22 @@ export const edit_starter_team = command(
 		),
 	}),
 	async ({ starter_id, ...input }) => {
-		const { tenant_id } = membership_for('update:agent');
+		const { workspace_id } = membership_for('update:agent');
 
 		const edited = found(
 			await checked(() =>
 				core_edit_starter_team(
 					db,
-					tenant_id,
+					workspace_id,
 					starter_id,
 					input,
-					() => list_tenant_models(db, tenant_id),
+					() => list_workspace_models(db, workspace_id),
 					author(),
 				),
 			),
 		);
 
-		await audit(tenant_id, {
+		await audit(workspace_id, {
 			action: 'factory.starter_updated',
 			message: `${input.reason.trim() || 'Edited the team'} in starter ${edited.starter_name}.`,
 			entities: [],

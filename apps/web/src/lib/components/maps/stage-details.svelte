@@ -11,7 +11,7 @@
 	interface Props {
 		stage: MapStage;
 		text: StageCopy;
-		/** Facts the registry does not hold, such as what a workspace imports. */
+		/** Facts the registry does not hold, such as what a package imports. */
 		children?: Snippet;
 	}
 

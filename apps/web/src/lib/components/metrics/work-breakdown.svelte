@@ -26,11 +26,11 @@
 		range = '30d',
 	}: { scope: WorkScope; range?: ObservabilityRange } = $props();
 
-	// The tenant's work has no one definition to have versions of.
+	// The workspace's work has no one definition to have versions of.
 	const offered = $derived(
 		work_dimensions.filter(
 			(dimension) =>
-				dimension !== 'version' || scope.kind !== 'tenant',
+				dimension !== 'version' || scope.kind !== 'workspace',
 		),
 	);
 

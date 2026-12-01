@@ -43,7 +43,7 @@ export const GET: RequestHandler = async (event) => {
 	try {
 		created = await create_github_app_connection(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			code,
 			// Seals only: the web app cannot open a stored credential.
 			read_seal_key(WERKER_SEAL_PUBLIC_KEY, WERKER_SECRET_KEY),
@@ -53,7 +53,7 @@ export const GET: RequestHandler = async (event) => {
 		throw failure;
 	}
 
-	await audit(membership.tenant_id, {
+	await audit(membership.workspace_id, {
 		action: 'connection.saved',
 		message: github_app_copy.connected(created.name),
 		entities: [

@@ -15,8 +15,8 @@ import {
 	external_owners,
 	sql_owner,
 	vendored_paths,
-	workspace_policy,
-	type WorkspacePolicy,
+	package_policy,
+	type PackagePolicy,
 } from './policy.ts';
 import {
 	define_tool_lines,
@@ -41,8 +41,8 @@ import {
 	nested_ternary_message,
 } from './ternaries.ts';
 
-const policies = new Map<string, WorkspacePolicy>(
-	Object.entries(workspace_policy),
+const policies = new Map<string, PackagePolicy>(
+	Object.entries(package_policy),
 );
 
 const dependency_map = v.optional(v.record(v.string(), v.string()));
@@ -61,7 +61,7 @@ const manifest_schema = v.object({
 
 export type Manifest = v.InferOutput<typeof manifest_schema>;
 
-type Workspace = {
+type Package = {
 	path: string;
 	manifest: Manifest;
 };
@@ -81,8 +81,8 @@ function package_of(specifier: string) {
 		: parts[0]!;
 }
 
-/** Why `workspace` may not use third-party `name`, or undefined. */
-function external_violation(workspace: string, name: string) {
+/** Why `importer` may not use third-party `name`, or undefined. */
+function external_violation(importer: string, name: string) {
 	for (const rule of external_owners) {
 		const matches =
 			rule.package instanceof RegExp
@@ -92,7 +92,7 @@ function external_violation(workspace: string, name: string) {
 		if (!matches) continue;
 
 		// The first matching rule decides, so specific rules come first.
-		return rule.owners.includes(workspace)
+		return rule.owners.includes(importer)
 			? undefined
 			: `${name} belongs to ${rule.owners.join(', ')}: ${rule.reason}.`;
 	}
@@ -145,7 +145,7 @@ function source_files(directory: string): string[] {
 	);
 }
 
-function load_workspace(path: string): Workspace {
+function load_package(path: string): Package {
 	return {
 		path,
 		manifest: v.parse(
@@ -155,8 +155,8 @@ function load_workspace(path: string): Workspace {
 	};
 }
 
-function workspaces_in(root: string) {
-	const workspaces = [load_workspace(root)];
+function packages_in(root: string) {
+	const packages = [load_package(root)];
 
 	for (const group of ['apps', 'packages']) {
 		const path = resolve(root, group);
@@ -170,12 +170,12 @@ function workspaces_in(root: string) {
 				entry.isDirectory() &&
 				existsSync(resolve(directory, 'package.json'))
 			) {
-				workspaces.push(load_workspace(directory));
+				packages.push(load_package(directory));
 			}
 		}
 	}
 
-	return workspaces;
+	return packages;
 }
 
 function within(directory: string, file: string) {
@@ -186,11 +186,11 @@ function within(directory: string, file: string) {
 	);
 }
 
-/** Whether `target` is an app the importing workspace may not import. */
+/** Whether `target` is an app the importing package may not import. */
 function private_app(
 	root: string,
-	target: Workspace,
-	policy?: WorkspacePolicy,
+	target: Package,
+	policy?: PackagePolicy,
 ) {
 	return (
 		within(resolve(root, 'apps'), target.path) &&
@@ -223,10 +223,10 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 function dependency_issues(
 	manifest: Manifest,
 	manifest_file: string,
-	packages: ReadonlyMap<string, Workspace>,
+	packages: ReadonlyMap<string, Package>,
 ): BoundaryIssue[] {
 	const issues: BoundaryIssue[] = [];
-	const allowed = policies.get(manifest.name)?.workspaces;
+	const allowed = policies.get(manifest.name)?.packages;
 
 	const dependencies = {
 		...manifest.dependencies,
@@ -264,13 +264,10 @@ export function inspect_boundaries(
 	root: string,
 	size_baseline: SizeBaseline = {},
 ) {
-	const workspaces = workspaces_in(root);
+	const listed = packages_in(root);
 
 	const packages = new Map(
-		workspaces.map((workspace) => [
-			workspace.manifest.name,
-			workspace,
-		]),
+		listed.map((found) => [found.manifest.name, found]),
 	);
 
 	const issues: BoundaryIssue[] = [];
@@ -278,8 +275,8 @@ export function inspect_boundaries(
 	const owned: string[] = [];
 	let source_count = 0;
 
-	for (const workspace of workspaces) {
-		const { manifest, path } = workspace;
+	for (const found of listed) {
+		const { manifest, path } = found;
 
 		const dependencies = {
 			...manifest.dependencies,
@@ -289,7 +286,7 @@ export function inspect_boundaries(
 		};
 
 		const policy = policies.get(manifest.name);
-		const allowed = policy?.workspaces;
+		const allowed = policy?.packages;
 
 		const manifest_file = relative(
 			root,
@@ -372,7 +369,7 @@ export function inspect_boundaries(
 					if (!within(path, resolve(dirname(file), specifier))) {
 						report(
 							line,
-							'Cross-workspace source import; use a public package entrypoint.',
+							'Cross-package source import; use a public package entrypoint.',
 						);
 					}
 
@@ -407,15 +404,12 @@ export function inspect_boundaries(
 				const target = packages.get(name);
 
 				if (!target) {
-					report(line, `Unknown workspace ${name}.`);
+					report(line, `Unknown package ${name}.`);
 					continue;
 				}
 
 				if (private_app(root, target, policy)) {
-					report(
-						line,
-						'Application workspaces are not package APIs.',
-					);
+					report(line, 'Application packages are not package APIs.');
 				}
 
 				if (name !== manifest.name && !(name in dependencies)) {

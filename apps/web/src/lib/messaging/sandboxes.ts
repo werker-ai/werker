@@ -1,7 +1,7 @@
 export const sandboxes_copy = {
 	tab: 'Sandboxes',
 	description:
-		'Every run gets its own sandbox: a container where its agents run commands and keep files. These settings apply to the whole instance, every tenant included.',
+		'Every run gets its own sandbox: a container where its agents run commands and keep files. These settings apply to the whole instance, every workspace included.',
 	instance_only: 'Instance admins only',
 	host: 'Sandbox host',
 	host_description:
@@ -122,7 +122,7 @@ export const sandboxes_copy = {
 		'A public image reference. The default is what a sandbox starts from when the plan picks none. Probe again after an image’s tag is rebuilt. Removing an image moves work that picked it to the default.',
 	at_once: 'How many at once',
 	at_once_description:
-		'Caps that keep the host from being overloaded and one tenant from taking every slot.',
+		'Caps that keep the host from being overloaded and one workspace from taking every slot.',
 	max_sandboxes: 'Sandboxes at once',
 	fits: (count: number) =>
 		`About ${count} fit: the host's memory divided by memory per sandbox.`,
@@ -130,8 +130,8 @@ export const sandboxes_copy = {
 		'Set memory per sandbox to see how many fit on the host.',
 	runs_per_worker: 'Runs per worker',
 	runs_per_worker_hint: 'Each worker process runs this many at once.',
-	runs_per_tenant: 'Runs per tenant',
-	runs_per_tenant_hint: 'Empty for no cap.',
+	runs_per_workspace: 'Runs per workspace',
+	runs_per_workspace_hint: 'Empty for no cap.',
 	stop_waiting: 'Stop sandboxes of runs waiting for input',
 	stop_waiting_hint:
 		'Frees their CPU and memory. Files stay, and the sandbox starts again when the run continues. Off: waiting sandboxes keep running and count towards the limit.',

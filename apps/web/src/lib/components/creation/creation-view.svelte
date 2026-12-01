@@ -45,7 +45,7 @@
 		/** A described run whose work is not saved yet. */
 		run: RunDetail;
 		permissions: RunPermissions;
-		/** May see the tenant's connections, and so be offered one to add. */
+		/** May see the workspace's connections, and so be offered one to add. */
 		can_admin?: boolean;
 		/** May change the instance's sandbox settings. */
 		instance_admin?: boolean;

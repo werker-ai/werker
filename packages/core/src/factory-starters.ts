@@ -12,7 +12,7 @@ import type {
 	ChangeAuthor,
 	Factory,
 	FactoryInput,
-	TenantModels,
+	WorkspaceModels,
 } from '@werkerai/domain';
 import {
 	factory_text_limits,
@@ -23,7 +23,7 @@ import {
 	starter_teams,
 } from '@werkerai/rules';
 import {
-	list_tenant_tools,
+	list_workspace_tools,
 	usable_run_model,
 } from './connections.ts';
 import { is_id } from './ids.ts';
@@ -38,22 +38,22 @@ export const with_reason = (
 	reason,
 });
 
-/** The tools a factory member can be allowed, of those a tenant has. */
+/** The tools a factory member can be allowed, of those a workspace has. */
 const member_tools: readonly string[] = ['shell', 'classify'];
 
 /**
- * What a starter's members may be given in a tenant now: the IDs of
+ * What a starter's members may be given in a workspace now: the IDs of
  * the models a run can use, in offered order, and the member tools the
- * tenant's setup has.
+ * workspace's setup has.
  */
 export async function starter_offer(
 	db: Db,
-	tenant_id: string,
-	get_models: () => Promise<TenantModels>,
+	workspace_id: string,
+	get_models: () => Promise<WorkspaceModels>,
 ) {
 	const [{ models }, { tools }] = await Promise.all([
 		get_models(),
-		list_tenant_tools(db, tenant_id),
+		list_workspace_tools(db, workspace_id),
 	]);
 
 	return {
@@ -63,32 +63,32 @@ export async function starter_offer(
 }
 
 /** The saved teams new factories can be created from, by name. */
-export function get_factory_starters(db: Db, tenant_id: string) {
-	return list_factory_starters(db, tenant_id);
+export function get_factory_starters(db: Db, workspace_id: string) {
+	return list_factory_starters(db, workspace_id);
 }
 
 /**
  * A starter's teams and members as a new factory is given them now,
- * each member's team as an index into the teams: models the tenant
+ * each member's team as an index into the teams: models the workspace
  * no longer offers fall back to the first it does, and tools it does
  * not have are dropped.
  */
 export async function starter_team(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
-	get_models: () => Promise<TenantModels>,
+	get_models: () => Promise<WorkspaceModels>,
 	model_id?: string,
 ): Promise<
 	Pick<FactoryInput, 'members' | 'settings' | 'starter_id' | 'teams'>
 > {
 	const starter = is_id(starter_id)
-		? await get_factory_starter(db, tenant_id, starter_id)
+		? await get_factory_starter(db, workspace_id, starter_id)
 		: undefined;
 
 	if (!starter) throw new TypeError('No such starter.');
 
-	const offer = await starter_offer(db, tenant_id, get_models);
+	const offer = await starter_offer(db, workspace_id, get_models);
 	const teams = starter_teams(starter);
 
 	return {
@@ -124,13 +124,13 @@ function saved_content(factory: Factory) {
  */
 export async function save_factory_as_starter(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	input: { name?: string; description?: string } = {},
 	by?: ChangeAuthor,
 ) {
 	const factory = is_id(factory_id)
-		? await db_get_factory(db, tenant_id, factory_id)
+		? await db_get_factory(db, workspace_id, factory_id)
 		: undefined;
 
 	if (!factory) return undefined;
@@ -139,7 +139,7 @@ export async function save_factory_as_starter(
 
 	const id = await insert_factory_starter(
 		db,
-		tenant_id,
+		workspace_id,
 		{
 			name,
 			description: (
@@ -161,12 +161,12 @@ export async function save_factory_as_starter(
  */
 export async function update_starter_from_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	by?: ChangeAuthor,
 ) {
 	const factory = is_id(factory_id)
-		? await db_get_factory(db, tenant_id, factory_id)
+		? await db_get_factory(db, workspace_id, factory_id)
 		: undefined;
 
 	if (!factory) return undefined;
@@ -176,7 +176,7 @@ export async function update_starter_from_factory(
 
 	const updated = await update_factory_starter_content(
 		db,
-		tenant_id,
+		workspace_id,
 		factory.starter.id,
 		saved_content(factory),
 		with_reason(by, `Copied from ${factory.name}`),
@@ -188,7 +188,7 @@ export async function update_starter_from_factory(
 /** Changes a starter's name and description; false when there is none. */
 export async function rename_factory_starter(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 	input: { name: string; description: string },
 	by?: ChangeAuthor,
@@ -206,7 +206,7 @@ export async function rename_factory_starter(
 	return is_id(starter_id)
 		? db_rename_factory_starter(
 				db,
-				tenant_id,
+				workspace_id,
 				starter_id,
 				{ name, description: input.description.trim() },
 				with_reason(by, 'Renamed'),
@@ -217,10 +217,10 @@ export async function rename_factory_starter(
 /** Deletes a starter and returns its name; nothing when there is none. */
 export function delete_factory_starter(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 ) {
 	return is_id(starter_id)
-		? db_delete_factory_starter(db, tenant_id, starter_id)
+		? db_delete_factory_starter(db, workspace_id, starter_id)
 		: Promise.resolve(undefined);
 }

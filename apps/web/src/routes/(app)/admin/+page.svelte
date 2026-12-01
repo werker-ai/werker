@@ -134,7 +134,7 @@
 		description={admin_copy.description}
 	>
 		{#snippet facts()}
-			<WorkspaceName name={data.membership?.tenant_name ?? ''} />
+			<WorkspaceName name={data.membership?.workspace_name ?? ''} />
 		{/snippet}
 		{#snippet actions()}
 			<Badge variant="outline" class="gap-1.5 py-1">

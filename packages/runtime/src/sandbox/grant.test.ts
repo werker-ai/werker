@@ -14,20 +14,20 @@ const github = {
 	key: 'github-key',
 };
 
-test('the token depends only on the master key, tenant and run, so a restart grants the same one', () => {
-	const grant = sandbox_grant(master_key, 'tenant', 'run', []);
+test('the token depends only on the master key, workspace and run, so a restart grants the same one', () => {
+	const grant = sandbox_grant(master_key, 'workspace', 'run', []);
 
 	expect(grant).toEqual({
 		token: createHmac('sha256', master_key)
-			.update('werker.sandbox:tenant:run')
+			.update('werker.sandbox:workspace:run')
 			.digest('hex'),
 		connections: {},
 	});
-	expect(sandbox_grant(master_key, 'tenant', 'run', []).token).toBe(
-		grant.token,
-	);
 	expect(
-		sandbox_grant(master_key, 'tenant', 'other', []).token,
+		sandbox_grant(master_key, 'workspace', 'run', []).token,
+	).toBe(grant.token);
+	expect(
+		sandbox_grant(master_key, 'workspace', 'other', []).token,
 	).not.toBe(grant.token);
 	expect(
 		sandbox_grant(master_key, 'other', 'run', []).token,
@@ -36,7 +36,7 @@ test('the token depends only on the master key, tenant and run, so a restart gra
 
 test('a connection is granted by its ID at the origin of its own base URL', () => {
 	expect(
-		sandbox_grant(master_key, 'tenant', 'run', [
+		sandbox_grant(master_key, 'workspace', 'run', [
 			{
 				id: 'model',
 				adapter: 'openai',
@@ -51,7 +51,7 @@ test('a connection is granted by its ID at the origin of its own base URL', () =
 
 test('a connection with no base URL and an adapter with no known origin is not granted', () => {
 	expect(
-		sandbox_grant(master_key, 'tenant', 'run', [
+		sandbox_grant(master_key, 'workspace', 'run', [
 			{
 				id: 'model',
 				adapter: 'no-such-adapter',
@@ -66,7 +66,7 @@ test('a GitHub connection is granted its API and Git for its repositories until 
 	expect(
 		sandbox_grant(
 			master_key,
-			'tenant',
+			'workspace',
 			'run',
 			[],
 			[github],
@@ -91,7 +91,7 @@ test('a GitHub connection with no key is not granted, and one with no repositori
 	expect(
 		sandbox_grant(
 			master_key,
-			'tenant',
+			'workspace',
 			'run',
 			[],
 			[keyless, { ...github, id: 'second', config: {} }],

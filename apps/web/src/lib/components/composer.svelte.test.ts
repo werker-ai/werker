@@ -48,7 +48,7 @@ async function composer() {
 	return mocks.submitted;
 }
 
-test('@ opens a grouped menu of what the tenant has, on a combobox', async () => {
+test('@ opens a grouped menu of what the workspace has, on a combobox', async () => {
 	await composer();
 	await userEvent.keyboard('add tags to @');
 

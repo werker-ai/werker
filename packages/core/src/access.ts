@@ -1,22 +1,22 @@
 import {
-	add_tenant_member,
-	add_user_to_tenant,
+	add_workspace_member,
+	add_user_to_workspace,
 	can_grant_role,
 	create_auth,
 	is_overridable,
 	is_permission,
 	is_role,
-	list_tenant_members,
+	list_workspace_members,
 	permissions,
-	remove_tenant_member,
+	remove_workspace_member,
 	role_can,
 	role_can_by_default,
 	roles,
 	current_user as session_user,
-	set_tenant_member_role,
-	set_tenant_name,
+	set_workspace_member_role,
+	set_workspace_name,
 	sign_in_email,
-	sign_in_tenant,
+	sign_in_workspace,
 	sign_out,
 	type Auth,
 	type CookieToSet,
@@ -40,18 +40,18 @@ import type { Database } from './database.ts';
 import { installation_setup } from './installation.ts';
 
 export {
-	add_user_to_tenant,
+	add_user_to_workspace,
 	is_role,
 	sign_in_email,
-	sign_in_tenant,
+	sign_in_workspace,
 	sign_out,
 };
 
 export type { Auth, CookieToSet };
 
-/** A tenant's members; the caller checks the viewer may see them. */
-export function list_members(auth: Auth, tenant_id: string) {
-	return list_tenant_members(auth, tenant_id);
+/** A workspace's members; the caller checks the viewer may see them. */
+export function list_members(auth: Auth, workspace_id: string) {
+	return list_workspace_members(auth, workspace_id);
 }
 
 /** Sets up Better Auth on its own pool (role `werker_auth`). */
@@ -85,7 +85,7 @@ export function handle_auth_request(auth: Auth, request: Request) {
 
 /**
  * Whether a membership's role holds a permission, counting the
- * tenant's changes to that role.
+ * workspace's changes to that role.
  */
 export function has_permission(
 	membership: Membership | null,
@@ -109,7 +109,7 @@ const overrides_for = (
 
 /**
  * The signed-in user and their membership, or null. The membership
- * carries its tenant's changes to its role, so `has_permission` needs
+ * carries its workspace's changes to its role, so `has_permission` needs
  * no further lookup.
  */
 export async function current_user(
@@ -124,7 +124,7 @@ export async function current_user(
 	const membership: Membership = {
 		...user.membership,
 		overrides: overrides_for(
-			await list_role_overrides(db, user.membership.tenant_id),
+			await list_role_overrides(db, user.membership.workspace_id),
 			user.membership.role,
 		),
 	};
@@ -164,7 +164,7 @@ function why_locked(
 }
 
 /**
- * What each role may do in the actor's tenant, by resource, and which
+ * What each role may do in the actor's workspace, by resource, and which
  * of those the actor may change.
  */
 export async function list_role_permissions(
@@ -174,7 +174,7 @@ export async function list_role_permissions(
 	resources: typeof permissions;
 	roles: RolePermissions[];
 }> {
-	const rows = await list_role_overrides(db, actor.tenant_id);
+	const rows = await list_role_overrides(db, actor.workspace_id);
 
 	return {
 		resources: permissions,
@@ -207,8 +207,8 @@ export async function list_role_permissions(
 }
 
 /**
- * Sets whether a role holds a permission in the actor's tenant. Setting
- * it to the role's built-in value removes the tenant's change.
+ * Sets whether a role holds a permission in the actor's workspace.
+ * Setting it to the role's built-in value removes the workspace's change.
  */
 export async function set_role_permission(
 	db: Database,
@@ -229,7 +229,7 @@ export async function set_role_permission(
 
 	await set_role_override(
 		db,
-		actor.tenant_id,
+		actor.workspace_id,
 		role,
 		permission,
 		allowed === role_can_by_default(role, permission)
@@ -247,7 +247,7 @@ export async function reset_role_permissions(
 	actor: Membership,
 	role?: string,
 ) {
-	const rows = await list_role_overrides(db, actor.tenant_id);
+	const rows = await list_role_overrides(db, actor.workspace_id);
 
 	for (const row of rows) {
 		if (role !== undefined && row.role !== role) continue;
@@ -259,7 +259,7 @@ export async function reset_role_permissions(
 			continue;
 		await set_role_override(
 			db,
-			actor.tenant_id,
+			actor.workspace_id,
 			row.role,
 			row.permission,
 			null,
@@ -275,9 +275,9 @@ export function grantable_roles(actor: Membership) {
 }
 
 /**
- * Adds the person with this email to the actor's tenant. Someone with
+ * Adds the person with this email to the actor's workspace. Someone with
  * no Werker user yet gets one with the password; an existing user's
- * password is left as it is, and one in another tenant is refused.
+ * password is left as it is, and one in another workspace is refused.
  */
 export async function add_member(
 	auth: Auth,
@@ -298,8 +298,8 @@ export async function add_member(
 		throw new TypeError(`You cannot add a member as ${input.role}.`);
 	}
 
-	return add_tenant_member(auth, {
-		tenant_id: actor.tenant_id,
+	return add_workspace_member(auth, {
+		workspace_id: actor.workspace_id,
 		email,
 		password: input.password,
 		role: input.role,
@@ -308,7 +308,7 @@ export async function add_member(
 
 /**
  * The member the actor is about to change. Nobody changes themselves
- * (so a tenant always keeps an owner: only an owner can change one),
+ * (so a workspace always keeps an owner: only an owner can change one),
  * or someone whose role is above their own.
  */
 async function member_to_change(
@@ -319,7 +319,7 @@ async function member_to_change(
 	permission: Permission,
 ) {
 	const member = (
-		await list_tenant_members(auth, actor.tenant_id)
+		await list_workspace_members(auth, actor.workspace_id)
 	).find((candidate) => candidate.user_id === user_id);
 
 	if (!member) throw new TypeError('No such member.');
@@ -338,7 +338,7 @@ async function member_to_change(
 	return member;
 }
 
-/** Changes a member's role in the actor's tenant. */
+/** Changes a member's role in the actor's workspace. */
 export async function change_member_role(
 	auth: Auth,
 	actor: Membership,
@@ -362,15 +362,15 @@ export async function change_member_role(
 		);
 	}
 
-	await set_tenant_member_role(
+	await set_workspace_member_role(
 		auth,
-		actor.tenant_id,
+		actor.workspace_id,
 		member.user_id,
 		input.role,
 	);
 }
 
-/** Removes a member from the actor's tenant. Their user stays. */
+/** Removes a member from the actor's workspace. Their user stays. */
 export async function remove_member(
 	auth: Auth,
 	actor: Membership,
@@ -385,11 +385,15 @@ export async function remove_member(
 		'delete:member',
 	);
 
-	await remove_tenant_member(auth, actor.tenant_id, member.user_id);
+	await remove_workspace_member(
+		auth,
+		actor.workspace_id,
+		member.user_id,
+	);
 }
 
-/** Changes the name of the actor's tenant; gives the saved name. */
-export async function rename_tenant(
+/** Changes the name of the actor's workspace; gives the saved name. */
+export async function rename_workspace(
 	auth: Auth,
 	actor: Membership,
 	name: string,
@@ -404,7 +408,7 @@ export async function rename_tenant(
 
 	const saved = name.trim();
 
-	await set_tenant_name(auth, actor.tenant_id, saved);
+	await set_workspace_name(auth, actor.workspace_id, saved);
 
 	return saved;
 }

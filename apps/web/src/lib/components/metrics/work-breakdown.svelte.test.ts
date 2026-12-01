@@ -105,7 +105,7 @@ test('choosing Task compares the same thing asked again', async () => {
 	});
 });
 
-test('the tenant’s work is compared by model, not by version', async () => {
+test('the workspace’s work is compared by model, not by version', async () => {
 	mocks.breakdown.mockResolvedValue([
 		group({ key: 'gpt-5.6-luna' }),
 		group({ key: 'mixed' }),
@@ -113,7 +113,7 @@ test('the tenant’s work is compared by model, not by version', async () => {
 	]);
 	await render(
 		WorkBreakdown,
-		{ scope: { kind: 'tenant' } },
+		{ scope: { kind: 'workspace' } },
 		{ wrapper: Tooltip.Provider },
 	);
 
@@ -130,7 +130,7 @@ test('the tenant’s work is compared by model, not by version', async () => {
 		.element(page.getByRole('row', { name: /Not recorded/ }))
 		.toBeVisible();
 	expect(mocks.breakdown).toHaveBeenCalledWith({
-		scope: { kind: 'tenant' },
+		scope: { kind: 'workspace' },
 		by: 'model',
 		range: '30d',
 	});

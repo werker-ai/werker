@@ -31,16 +31,16 @@ const range = v.picklist(
 	observability_ranges.map((item) => item.key),
 );
 
-/** A run's trace and what it cost; only the tenant's own runs. */
+/** A run's trace and what it cost; only the workspace's own runs. */
 export const get_run_trace = query(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
 	return found(
-		await core_get_run_trace(db, membership.tenant_id, id),
+		await core_get_run_trace(db, membership.workspace_id, id),
 	);
 });
 
-/** The tenant's runs over a range: totals, per day, per tool, per run. */
+/** The workspace's runs over a range: totals, per day, per tool, per run. */
 export const get_overview = query(
 	v.object({
 		range,
@@ -51,7 +51,7 @@ export const get_overview = query(
 
 		return get_observability_overview(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			chosen,
 			time_zone,
 		);
@@ -62,14 +62,14 @@ export const get_overview = query(
 export const get_failures = query(range, (chosen) => {
 	const membership = membership_for('view:run');
 
-	return core_get_failures(db, membership.tenant_id, chosen);
+	return core_get_failures(db, membership.workspace_id, chosen);
 });
 
 /** Cost per workflow, factory and agent over a range. */
 export const get_cost_rows = query(range, (chosen) => {
 	const membership = membership_for('view:run');
 
-	return core_get_cost_rows(db, membership.tenant_id, chosen);
+	return core_get_cost_rows(db, membership.workspace_id, chosen);
 });
 
 /** What one row of the costs holds, read when it is opened. */
@@ -84,7 +84,7 @@ export const get_cost_detail = query(
 
 		return core_get_cost_detail(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			row,
 			chosen,
 		);
@@ -92,7 +92,7 @@ export const get_cost_detail = query(
 );
 
 const work_scope = v.variant('kind', [
-	v.object({ kind: v.literal('tenant') }),
+	v.object({ kind: v.literal('workspace') }),
 	v.object({
 		kind: v.picklist(['workflow', 'agent', 'factory', 'room']),
 		id: v.string(),
@@ -100,7 +100,7 @@ const work_scope = v.variant('kind', [
 ]);
 
 /**
- * The five metrics per piece of work, for the tenant or for one
+ * The five metrics per piece of work, for the workspace or for one
  * workflow, agent, factory or room, with the change from the period
  * before.
  */
@@ -111,7 +111,7 @@ export const get_work_metrics = query(
 
 		return core_get_work_metrics(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			scope,
 			chosen,
 		);
@@ -133,7 +133,7 @@ export const get_work_breakdown = query(
 
 		return core_get_work_breakdown(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			scope,
 			by,
 			chosen,
@@ -149,7 +149,7 @@ export const get_room_metrics = query(
 
 		return core_get_room_metrics(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			factory_id,
 			chosen,
 		);

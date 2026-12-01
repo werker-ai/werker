@@ -8,7 +8,7 @@
 	type Props = {
 		/** The saved workflow or agent the schedule runs. */
 		target: { workflow_id: string } | { agent_id: string };
-		/** Chat models the tenant's connections offer. */
+		/** Chat models the workspace's connections offer. */
 		models: readonly RunModel[];
 		/** Whether the member may change the schedule. */
 		can_edit: boolean;

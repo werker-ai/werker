@@ -161,16 +161,16 @@ and how much of the server it may use.
 ### Users and access
 
 [Users and access](../apps/site/src/content/docs/users-and-access.md):
-Tenants, members and roles in Werker, how to add people and change
+Workspaces, members and roles in Werker, how to add people and change
 what a role may do, and what is missing.
 
-- **Also:** members, add a person, invite, owner, admin, viewer,
-  instance administrator
+- **Also:** tenant, members, add a person, invite, owner, admin,
+  viewer, instance administrator
 - **Sections:**
-  [Naming a tenant](../apps/site/src/content/docs/users-and-access.md#naming-a-tenant),
+  [Naming a workspace](../apps/site/src/content/docs/users-and-access.md#naming-a-workspace),
   [Adding people](../apps/site/src/content/docs/users-and-access.md#adding-people),
   [Roles](../apps/site/src/content/docs/users-and-access.md#roles),
-  [A new tenant](../apps/site/src/content/docs/users-and-access.md#a-new-tenant),
+  [A new workspace](../apps/site/src/content/docs/users-and-access.md#a-new-workspace),
   [What is recorded](../apps/site/src/content/docs/users-and-access.md#what-is-recorded),
   [Not built](../apps/site/src/content/docs/users-and-access.md#not-built)
 
@@ -209,9 +209,9 @@ Setting up the repository to work on Werker's code, and its commands.
 How the repository is divided into apps and packages, what each one
 owns, and the tools that check it.
 
-- **Also:** packages, workspaces, monorepo, dependency direction
+- **Also:** packages, monorepo, dependency direction
 - **Sections:**
-  [Workspace structure](../apps/site/src/content/docs/engineering/architecture.md#workspace-structure),
+  [Package structure](../apps/site/src/content/docs/engineering/architecture.md#package-structure),
   [Dependency direction](../apps/site/src/content/docs/engineering/architecture.md#dependency-direction),
   [Packages](../apps/site/src/content/docs/engineering/architecture.md#packages),
   [Apps](../apps/site/src/content/docs/engineering/architecture.md#apps),
@@ -420,7 +420,7 @@ How runs are queued, claimed, resumed and followed live, on Postgres.
 
 - **Also:** postgres, listen notify, pub sub, job queue, multi-tenant
 - **Sections:**
-  [Postgres, multi-tenant](../apps/site/src/content/docs/engineering/database-and-events.md#postgres-multi-tenant),
+  [Postgres, with many workspaces](../apps/site/src/content/docs/engineering/database-and-events.md#postgres-with-many-workspaces),
   [Work queue](../apps/site/src/content/docs/engineering/database-and-events.md#work-queue),
   [Durable runs](../apps/site/src/content/docs/engineering/database-and-events.md#durable-runs),
   [Running several runs at once](../apps/site/src/content/docs/engineering/database-and-events.md#running-several-runs-at-once),
@@ -429,18 +429,19 @@ How runs are queued, claimed, resumed and followed live, on Postgres.
   [Limits](../apps/site/src/content/docs/engineering/database-and-events.md#limits),
   [Compared with SQLite and polling](../apps/site/src/content/docs/engineering/database-and-events.md#compared-with-sqlite-and-polling)
 
-### Tenancy and access
+### Workspaces and access
 
-[Tenancy and access](../apps/site/src/content/docs/engineering/tenancy-and-access.md):
-How tenants, roles, permissions and row-level security are designed
+[Workspaces and access](../apps/site/src/content/docs/engineering/workspaces-and-access.md):
+How workspaces, roles, permissions and row-level security are designed
 and built.
 
-- **Also:** tenants, rbac, roles, permissions, row-level security, rls
+- **Also:** tenants, tenancy, rbac, roles, permissions, row-level
+  security, rls
 - **Sections:**
-  [Tenants](../apps/site/src/content/docs/engineering/tenancy-and-access.md#tenants),
-  [Roles and permissions (RBAC)](../apps/site/src/content/docs/engineering/tenancy-and-access.md#roles-and-permissions-rbac),
-  [Row-level security](../apps/site/src/content/docs/engineering/tenancy-and-access.md#row-level-security),
-  [What's built](../apps/site/src/content/docs/engineering/tenancy-and-access.md#whats-built)
+  [Workspaces](../apps/site/src/content/docs/engineering/workspaces-and-access.md#workspaces),
+  [Roles and permissions (RBAC)](../apps/site/src/content/docs/engineering/workspaces-and-access.md#roles-and-permissions-rbac),
+  [Row-level security](../apps/site/src/content/docs/engineering/workspaces-and-access.md#row-level-security),
+  [What's built](../apps/site/src/content/docs/engineering/workspaces-and-access.md#whats-built)
 
 ### Audit log, costs, run traces and analytics
 

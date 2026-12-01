@@ -6,7 +6,7 @@ import {
 	get_project as db_get_project,
 	list_project_saves,
 	read_factory_status,
-	tenant_runs_channel,
+	workspace_runs_channel,
 	type Db,
 } from '@werkerai/db';
 import type { Project, ProjectSave } from '@werkerai/domain';
@@ -34,13 +34,17 @@ export function status_since(asked: string | null, now = Date.now()) {
 }
 
 /**
- * Calls `wake` when a run of the tenant changes status or a message is
+ * Calls `wake` when a run of the workspace changes status or a message is
  * posted in any room, the two things a factory's status reads.
  */
-function watch_factory(db: Db, tenant_id: string, wake: () => void) {
+function watch_factory(
+	db: Db,
+	workspace_id: string,
+	wake: () => void,
+) {
 	return Promise.all([
-		db.listen(tenant_runs_channel, (payload) => {
-			if (payload === undefined || payload === tenant_id) wake();
+		db.listen(workspace_runs_channel, (payload) => {
+			if (payload === undefined || payload === workspace_id) wake();
 		}),
 		db.listen('factory_messages_changed', () => wake()),
 		db.listen('factory_threads_changed', () => wake()),
@@ -51,13 +55,13 @@ function watch_factory(db: Db, tenant_id: string, wake: () => void) {
 
 /**
  * A factory's status (`read_factory_status`), read again whenever one
- * of the tenant's runs changes or a room gets a message, and sent when
+ * of the workspace's runs changes or a room gets a message, and sent when
  * it differs from the last. `since` is the start of the day its cost
  * is counted from.
  */
 export async function* follow_factory_status(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	options: {
 		since: Date;
@@ -70,14 +74,14 @@ export async function* follow_factory_status(
 	let last: string | undefined;
 
 	const changes = wakes(
-		(wake) => watch_factory(db, tenant_id, wake),
+		(wake) => watch_factory(db, workspace_id, wake),
 		options,
 	);
 
 	for await (const _ of changes) {
 		const status = await read_factory_status(
 			db,
-			tenant_id,
+			workspace_id,
 			factory_id,
 			options.since,
 		);
@@ -109,16 +113,20 @@ export type FactoryProject = {
 export async function get_factory_project(
 	db: Db,
 	dir: string,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 ): Promise<FactoryProject | null> {
 	if (!is_id(project_id)) return null;
 
-	const project = await db_get_project(db, tenant_id, project_id);
+	const project = await db_get_project(db, workspace_id, project_id);
 
 	if (!project) return null;
 
-	const saves = await list_project_saves(db, tenant_id, project_id);
+	const saves = await list_project_saves(
+		db,
+		workspace_id,
+		project_id,
+	);
 
 	return {
 		project,
@@ -126,7 +134,7 @@ export async function get_factory_project(
 		latest: saves[0] ?? null,
 		changed: project.head
 			? await changed_project_files(
-					{ dir, tenant_id, project_id },
+					{ dir, workspace_id, project_id },
 					project.head,
 				)
 			: [],

@@ -35,8 +35,8 @@ import {
 	list_instance_audit,
 	list_members,
 	list_role_permissions,
-	list_tenant_connections,
-	list_tenant_models,
+	list_workspace_connections,
+	list_workspace_models,
 	read_seal_key,
 	set_sandbox_key,
 	update_instance_settings,
@@ -51,24 +51,24 @@ import * as v from 'valibot';
 const admin_membership = () => membership_for('configure:settings');
 
 /**
- * What the tenant's runs spent over the last 30 days: per day in the
+ * What the workspace's runs spent over the last 30 days: per day in the
  * viewer's `time_zone`, per model, and the runs that spent most.
  */
 export const get_usage = query(time_zone_schema, (time_zone) => {
 	const membership = admin_membership();
 
-	return get_usage_overview(db, membership.tenant_id, time_zone);
+	return get_usage_overview(db, membership.workspace_id, time_zone);
 });
 
 /**
- * What each role may do with each resource in this tenant, and which
+ * What each role may do with each resource in this workspace, and which
  * of those the viewer may change.
  */
 export const get_permission_matrix = query(() =>
 	list_role_permissions(db, admin_membership()),
 );
 
-/** Switches one permission of one role in this tenant. */
+/** Switches one permission of one role in this workspace. */
 export const set_role_permission = command(
 	v.object({
 		role: v.string(),
@@ -80,7 +80,7 @@ export const set_role_permission = command(
 		await checked(() =>
 			core_set_role_permission(db, membership, change),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'role.permission_changed',
 			message: `${change.allowed ? 'Allowed' : 'Stopped'} ${change.role} to ${change.permission}.`,
 			entities: [
@@ -106,7 +106,7 @@ export const reset_role_permissions = command(
 	async (role) => {
 		const membership = admin_membership();
 		await core_reset_role_permissions(db, membership, role);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'role.permissions_reset',
 			message: role
 				? `Put back the built-in permissions of ${role}.`
@@ -120,14 +120,14 @@ export const reset_role_permissions = command(
 );
 
 /**
- * Members of the active tenant, oldest first, with what the viewer may
+ * Members of the active workspace, oldest first, with what the viewer may
  * do to them.
  */
 export const get_members = query(async () => {
 	const membership = admin_membership();
 
 	return {
-		members: await list_members(auth(), membership.tenant_id),
+		members: await list_members(auth(), membership.workspace_id),
 		/** Roles the viewer may give, and whose holders they may change. */
 		grantable: grantable_roles(membership),
 		can_add: has_permission(membership, 'create:member'),
@@ -146,7 +146,7 @@ function acting_admin() {
 }
 
 /**
- * Adds a person to this tenant. Someone without a Werker user gets one
+ * Adds a person to this workspace. Someone without a Werker user gets one
  * with this password. Says whether a user was created.
  */
 export const add_member = command(
@@ -162,7 +162,7 @@ export const add_member = command(
 			core_add_member(auth(), membership, input),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'member.added',
 			message: `Added ${input.email} as ${input.role}.`,
 			entities: [
@@ -182,7 +182,7 @@ export const add_member = command(
 	},
 );
 
-/** Changes a member's role in this tenant. */
+/** Changes a member's role in this workspace. */
 export const set_member_role = command(
 	v.object({ user_id: v.string(), role: v.string() }),
 	async (input) => {
@@ -190,7 +190,7 @@ export const set_member_role = command(
 		await checked(() =>
 			change_member_role(auth(), membership, user_id, input),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'member.role_changed',
 			message: `Changed member ${short(input.user_id)} to ${input.role}.`,
 			entities: [
@@ -207,13 +207,13 @@ export const set_member_role = command(
 	},
 );
 
-/** Removes a member from this tenant. */
+/** Removes a member from this workspace. */
 export const remove_member = command(v.string(), async (target) => {
 	const { membership, user_id } = acting_admin();
 	await checked(() =>
 		core_remove_member(auth(), membership, user_id, target),
 	);
-	await audit(membership.tenant_id, {
+	await audit(membership.workspace_id, {
 		action: 'member.removed',
 		message: `Removed member ${short(target)}.`,
 		entities: [
@@ -228,34 +228,34 @@ export const remove_member = command(v.string(), async (target) => {
 	void get_members().refresh();
 });
 
-/** Model provider connections of the active tenant (no secrets). */
+/** Model provider connections of the active workspace (no secrets). */
 export const get_connections = query(() => {
 	const membership = membership_for('view:connection');
 
-	return list_tenant_connections(db, membership.tenant_id);
+	return list_workspace_connections(db, membership.workspace_id);
 });
 
 const model_admin = () => membership_for('update:connection');
 
 /**
- * Every chat model the tenant's connections offer, whether its key can
- * use it, and whether the tenant allows it; with each connection's
+ * Every chat model the workspace's connections offer, whether its key can
+ * use it, and whether the workspace allows it; with each connection's
  * last check.
  */
 export const get_models = query(() => {
 	const membership = membership_for('view:connection');
 
-	return list_tenant_models(db, membership.tenant_id);
+	return list_workspace_models(db, membership.workspace_id);
 });
 
 /**
- * The model that plans described work for this tenant; null while the
+ * The model that plans described work for this workspace; null while the
  * model picked for the work plans it too.
  */
 export const get_planning_model = query(() => {
 	const membership = membership_for('view:connection');
 
-	return core_get_planning_model(db, membership.tenant_id);
+	return core_get_planning_model(db, membership.workspace_id);
 });
 
 /** Sets the planning model; null goes back to the picked model. */
@@ -265,10 +265,10 @@ export const set_planning_model = command(
 		const membership = model_admin();
 
 		const chosen = await checked(() =>
-			core_set_planning_model(db, membership.tenant_id, model_id),
+			core_set_planning_model(db, membership.workspace_id, model_id),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'models.planning_changed',
 			message: chosen
 				? `Set the planning model to ${chosen}.`
@@ -281,13 +281,13 @@ export const set_planning_model = command(
 );
 
 /**
- * The tenant's decision model (classify@1): which connection and
+ * The workspace's decision model (classify@1): which connection and
  * model serve it, and every classifier its connections offer.
  */
 export const get_classifier_choice = query(() => {
 	const membership = membership_for('view:connection');
 
-	return core_get_classifier_choice(db, membership.tenant_id);
+	return core_get_classifier_choice(db, membership.workspace_id);
 });
 
 /** Serves classify@1 with this connection's classifier model. */
@@ -300,9 +300,9 @@ export const set_classifier = command(
 		const membership = model_admin();
 
 		await checked(() =>
-			core_set_classifier(db, membership.tenant_id, choice),
+			core_set_classifier(db, membership.workspace_id, choice),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'models.classifier_changed',
 			message: `Set the decision model to ${choice.model_id}.`,
 			entities: [],
@@ -312,15 +312,15 @@ export const set_classifier = command(
 	},
 );
 
-/** Allows only these models in the tenant. */
+/** Allows only these models in the workspace. */
 export const set_allowed_models = command(
 	v.array(v.string()),
 	async (model_ids) => {
 		const membership = model_admin();
 		await checked(() =>
-			core_set_allowed_models(db, membership.tenant_id, model_ids),
+			core_set_allowed_models(db, membership.workspace_id, model_ids),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'models.allowed_changed',
 			message: `Allowed only ${model_ids.length} ${model_ids.length === 1 ? 'model' : 'models'}.`,
 			entities: [],
@@ -338,8 +338,8 @@ export const set_allowed_models = command(
 /** Allows every available model again. */
 export const allow_all_models = command(async () => {
 	const membership = model_admin();
-	await core_allow_all_models(db, membership.tenant_id);
-	await audit(membership.tenant_id, {
+	await core_allow_all_models(db, membership.workspace_id);
+	await audit(membership.workspace_id, {
 		action: 'models.allowed_changed',
 		message: 'Allowed every available model.',
 		entities: [],
@@ -350,13 +350,13 @@ export const allow_all_models = command(async () => {
 });
 
 /**
- * Asks workers to check the tenant's models with each provider. The
+ * Asks workers to check the workspace's models with each provider. The
  * check runs in a worker (it holds the keys); the page re-reads the
  * results when the admin refreshes them.
  */
 export const check_models = command(async () => {
 	const membership = model_admin();
-	await core_check_models(db, membership.tenant_id);
+	await core_check_models(db, membership.workspace_id);
 });
 
 /** The instance's settings and its sandbox host's last check. */
@@ -388,7 +388,7 @@ export const save_instance = command(
 			v.integer(),
 			v.minValue(1),
 		),
-		default_tenant_run_limit: count,
+		default_workspace_run_limit: count,
 		sandbox_adapter: v.picklist(sandbox_adapter_names),
 		sandbox_host: v.nullable(v.string()),
 		sandbox_memory_mb: count,
@@ -449,7 +449,7 @@ export const save_sandbox_key = command(
 );
 
 /**
- * One page of the tenant's audit events, searched, filtered and sorted
+ * One page of the workspace's audit events, searched, filtered and sorted
  * in the database; with a thing's type and ID, only the events
  * touching it.
  */
@@ -462,7 +462,7 @@ export const get_audit_page = query(
 	({ list, ...about }) => {
 		const membership = membership_for('view:audit');
 
-		return list_audit_page(db, membership.tenant_id, about, list);
+		return list_audit_page(db, membership.workspace_id, about, list);
 	},
 );
 

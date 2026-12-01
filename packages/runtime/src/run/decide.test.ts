@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	add_run_usage: vi.fn(async () => {}),
-	tenant_classifier: vi.fn(),
+	workspace_classifier: vi.fn(),
 }));
 
 vi.mock('@werkerai/db', () => ({
@@ -12,7 +12,7 @@ vi.mock('@werkerai/db', () => ({
 
 vi.mock('../classifier.ts', async (actual) => ({
 	...(await actual<typeof import('../classifier.ts')>()),
-	tenant_classifier: mocks.tenant_classifier,
+	workspace_classifier: mocks.workspace_classifier,
 }));
 
 const { step_decider } = await import('./decide.ts');
@@ -21,7 +21,7 @@ const scope = {
 	// SAFETY: the database functions are mocked; the decider only passes it on.
 	db: {} as Db,
 	master_key: Buffer.alloc(32),
-	tenant_id: 't',
+	workspace_id: 't',
 	run_id: 'r',
 };
 
@@ -30,7 +30,7 @@ const request = { state: {}, questions: {} };
 beforeEach(() => vi.clearAllMocks());
 
 test("answers with yes's probability and adds the call to the run's usage", async () => {
-	mocks.tenant_classifier.mockResolvedValue({
+	mocks.workspace_classifier.mockResolvedValue({
 		call: vi.fn(async () => ({
 			answers: { answer: { probability: 0.82 } },
 			model: 'typesafe/jev-latest',
@@ -55,15 +55,15 @@ test("answers with yes's probability and adds the call to the run's usage", asyn
 });
 
 test('no classifier, an unusable answer or a timeout give no answer', async () => {
-	mocks.tenant_classifier.mockResolvedValueOnce({
-		unavailable: 'classify@1 is not bound for this tenant',
+	mocks.workspace_classifier.mockResolvedValueOnce({
+		unavailable: 'classify@1 is not bound for this workspace',
 	});
 	expect(await step_decider(scope)(request)).toEqual({
 		probability: null,
-		why: 'classify@1 is not bound for this tenant',
+		why: 'classify@1 is not bound for this workspace',
 	});
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		call: vi.fn(async () => ({
 			answers: { other: true },
 			model: 'm',
@@ -75,7 +75,7 @@ test('no classifier, an unusable answer or a timeout give no answer', async () =
 		why: 'no usable answer',
 	});
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		call: vi.fn(() => new Promise(() => {})),
 	});
 	expect(await step_decider(scope, 5)(request)).toEqual({

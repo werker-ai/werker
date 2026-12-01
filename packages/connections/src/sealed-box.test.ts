@@ -9,7 +9,7 @@ import {
 import { seal_secret, secret_context } from './secrets.ts';
 
 const master_key = Buffer.alloc(32, 7);
-const context = secret_context('tenant', 'secret-id');
+const context = secret_context('workspace', 'secret-id');
 
 const recipient = () =>
 	parse_seal_public_key(seal_public_key(master_key));
@@ -45,7 +45,7 @@ test('the public key is stable for a master key and seals differently each time'
 	);
 });
 
-test('a sealed secret cannot be moved to another tenant or secret', () => {
+test('a sealed secret cannot be moved to another workspace or secret', () => {
 	const sealed = seal_secret_for_master_key(
 		recipient(),
 		'synthetic-key',
@@ -56,7 +56,7 @@ test('a sealed secret cannot be moved to another tenant or secret', () => {
 		open_secret(
 			master_key,
 			sealed,
-			secret_context('other-tenant', 'secret-id'),
+			secret_context('other-workspace', 'secret-id'),
 		),
 	).toThrow();
 });

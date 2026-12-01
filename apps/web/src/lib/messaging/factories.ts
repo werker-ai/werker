@@ -5,7 +5,7 @@ export const factories_copy = {
 	empty: 'No factories yet.',
 	empty_hint:
 		'A factory is a lead and its specialists. Name one, say what it works on, and start a conversation.',
-	table_label: 'Factories in this tenant',
+	table_label: 'Factories in this workspace',
 	search_noun: 'factories',
 	column_name: 'Name',
 	column_about: 'Works on',

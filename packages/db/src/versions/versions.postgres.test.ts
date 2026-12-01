@@ -33,34 +33,34 @@ import { restore_agent, restore_factory } from './restore.ts';
 type Fixture = {
 	db: Db;
 	owner: pg.Pool;
-	tenant: string;
+	workspace: string;
 	other: string;
 	/** A definition's versions, oldest first. */
 	versions: (entity: VersionedEntity) => Promise<DefinitionVersion[]>;
 };
 
-/** Runs a case against a new database with two tenants, then drops it. */
+/** Runs a case against a new database with two workspaces, then drops it. */
 async function with_database(
 	work: (fixture: Fixture) => Promise<void>,
 ) {
 	const { owner, db, drop } = await test_database();
 
 	try {
-		const tenant = randomUUID();
+		const workspace = randomUUID();
 		const other = randomUUID();
 		await owner.query(
 			`INSERT INTO auth.organization (id, name, slug, "createdAt")
 			 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-			[tenant, other],
+			[workspace, other],
 		);
 		await work({
 			db,
 			owner,
-			tenant,
+			workspace,
 			other,
 			versions: async (entity) =>
 				(
-					await list_definition_versions(db, tenant, entity)
+					await list_definition_versions(db, workspace, entity)
 				).versions.toReversed(),
 		});
 	} finally {
@@ -77,197 +77,210 @@ const ada: ChangeAuthor = {
 };
 
 pg_test(
-	'agents and workflows get a version with each change, per tenant and append-only',
+	'agents and workflows get a version with each change, per workspace and append-only',
 	() =>
-		with_database(async ({ db, owner, tenant, other, versions }) => {
-			const agent = await insert_agent(
-				db,
-				tenant,
-				{ name: 'Researcher', instructions: 'Find sources.' },
-				ada,
-			);
+		with_database(
+			async ({ db, owner, workspace, other, versions }) => {
+				const agent = await insert_agent(
+					db,
+					workspace,
+					{ name: 'Researcher', instructions: 'Find sources.' },
+					ada,
+				);
 
-			const entity = { type: 'agent', id: agent.id } as const;
+				const entity = { type: 'agent', id: agent.id } as const;
 
-			// Saving the same values again is not a version.
-			expect(
-				await update_agent(db, tenant, agent.id, {
-					name: 'Researcher',
-					instructions: 'Find sources.',
-				}),
-			).toBe(true);
-			expect(await versions(entity)).toHaveLength(1);
-
-			await update_agent(
-				db,
-				tenant,
-				agent.id,
-				{
-					name: 'Analyst',
-					instructions: 'Find sources.',
-					task: 'Dig',
-				},
-				{ ...ada, reason: 'Renamed' },
-			);
-
-			expect(await versions(entity)).toMatchObject([
-				{
-					version: 1,
-					source: 'user',
-					actor_user_id: user,
-					actor_label: 'ada@example.com',
-					reason: null,
-					snapshot: {
+				// Saving the same values again is not a version.
+				expect(
+					await update_agent(db, workspace, agent.id, {
 						name: 'Researcher',
 						instructions: 'Find sources.',
-						task: 'Find sources.',
-						member: null,
+					}),
+				).toBe(true);
+				expect(await versions(entity)).toHaveLength(1);
+
+				await update_agent(
+					db,
+					workspace,
+					agent.id,
+					{
+						name: 'Analyst',
+						instructions: 'Find sources.',
+						task: 'Dig',
 					},
-				},
-				{
-					version: 2,
-					reason: 'Renamed',
-					snapshot: { name: 'Analyst', task: 'Dig' },
-				},
-			]);
+					{ ...ada, reason: 'Renamed' },
+				);
 
-			// Another tenant sees none of it.
-			expect(
-				(await list_definition_versions(db, other, entity)).versions,
-			).toEqual([]);
-			expect(
-				await get_definition_version(db, other, entity, 1),
-			).toBeUndefined();
+				expect(await versions(entity)).toMatchObject([
+					{
+						version: 1,
+						source: 'user',
+						actor_user_id: user,
+						actor_label: 'ada@example.com',
+						reason: null,
+						snapshot: {
+							name: 'Researcher',
+							instructions: 'Find sources.',
+							task: 'Find sources.',
+							member: null,
+						},
+					},
+					{
+						version: 2,
+						reason: 'Renamed',
+						snapshot: { name: 'Analyst', task: 'Dig' },
+					},
+				]);
 
-			// The app role can add versions, never change or delete them.
-			await expect(
-				db.with_tenant(tenant, (client) =>
-					client.query("UPDATE definition_versions SET reason = 'x'"),
-				),
-			).rejects.toThrow(/permission denied/);
-			await expect(
-				db.with_tenant(tenant, (client) =>
-					client.query('DELETE FROM definition_versions'),
-				),
-			).rejects.toThrow(/permission denied/);
+				// Another workspace sees none of it.
+				expect(
+					(await list_definition_versions(db, other, entity))
+						.versions,
+				).toEqual([]);
+				expect(
+					await get_definition_version(db, other, entity, 1),
+				).toBeUndefined();
 
-			const workflow_id = await insert_workflow(
-				db,
-				tenant,
-				{ name: 'Report', description: '' },
-				ada,
-			);
+				// The app role can add versions, never change or delete them.
+				await expect(
+					db.with_workspace(workspace, (client) =>
+						client.query(
+							"UPDATE definition_versions SET reason = 'x'",
+						),
+					),
+				).rejects.toThrow(/permission denied/);
+				await expect(
+					db.with_workspace(workspace, (client) =>
+						client.query('DELETE FROM definition_versions'),
+					),
+				).rejects.toThrow(/permission denied/);
 
-			const workflow = { type: 'workflow', id: workflow_id } as const;
-			const step = { name: 'Research', instructions: 'Research it.' };
+				const workflow_id = await insert_workflow(
+					db,
+					workspace,
+					{ name: 'Report', description: '' },
+					ada,
+				);
 
-			// A step naming an agent the tenant lacks rolls back: no version.
-			expect(
-				await replace_workflow(db, tenant, workflow_id, {
+				const workflow = {
+					type: 'workflow',
+					id: workflow_id,
+				} as const;
+
+				const step = {
+					name: 'Research',
+					instructions: 'Research it.',
+				};
+
+				// A step naming an agent the workspace lacks rolls back: no
+				// version.
+				expect(
+					await replace_workflow(db, workspace, workflow_id, {
+						name: 'Report',
+						description: '',
+						steps: [{ ...step, agent_id: randomUUID() }],
+					}),
+				).toEqual({ status: 'unknown_agents', steps: [0] });
+				expect(await versions(workflow)).toHaveLength(1);
+
+				await replace_workflow(db, workspace, workflow_id, {
 					name: 'Report',
 					description: '',
-					steps: [{ ...step, agent_id: randomUUID() }],
-				}),
-			).toEqual({ status: 'unknown_agents', steps: [0] });
-			expect(await versions(workflow)).toHaveLength(1);
+					steps: [{ ...step, agent_id: agent.id }],
+				});
 
-			await replace_workflow(db, tenant, workflow_id, {
-				name: 'Report',
-				description: '',
-				steps: [{ ...step, agent_id: agent.id }],
-			});
+				const saved = await list_definition_versions(
+					db,
+					workspace,
+					workflow,
+				);
 
-			const saved = await list_definition_versions(
-				db,
-				tenant,
-				workflow,
-			);
-
-			// A change nobody is named for is Werker's own.
-			expect(saved.versions).toMatchObject([
-				{
-					version: 2,
-					source: 'system',
-					actor_label: null,
-					snapshot: { steps: [{ ...step, agent_id: agent.id }] },
-				},
-				{ version: 1, snapshot: { name: 'Report', steps: [] } },
-			]);
-			expect(saved.agent_names).toEqual({ [agent.id]: 'Analyst' });
-
-			// A decide question is saved with the step, read back, given
-			// to runs, and kept in the version; none is left out.
-			const decide = {
-				question: 'Did it find anything?',
-				if_true: 'It lists a finding.',
-				if_false: 'It says there is nothing.',
-				on_yes: 'go_on',
-				on_no: 'stop',
-			} as const;
-
-			await replace_workflow(db, tenant, workflow_id, {
-				name: 'Report',
-				description: '',
-				steps: [
-					{ ...step, agent_id: agent.id, decide },
+				// A change nobody is named for is Werker's own.
+				expect(saved.versions).toMatchObject([
 					{
-						name: 'Write',
-						instructions: 'Write.',
-						agent_id: agent.id,
+						version: 2,
+						source: 'system',
+						actor_label: null,
+						snapshot: { steps: [{ ...step, agent_id: agent.id }] },
 					},
-				],
-			});
-			expect(
-				(await get_workflow(db, tenant, workflow_id))?.steps.map(
-					(each) => each.decide,
-				),
-			).toEqual([decide, null]);
-			expect(
-				(await workflow_snapshot(db, tenant, workflow_id))?.snapshot
-					.steps,
-			).toMatchObject([{ decide }, { name: 'Write' }]);
-			expect(
-				(await workflow_snapshot(db, tenant, workflow_id))?.snapshot
-					.steps[1],
-			).not.toHaveProperty('decide');
+					{ version: 1, snapshot: { name: 'Report', steps: [] } },
+				]);
+				expect(saved.agent_names).toEqual({ [agent.id]: 'Analyst' });
 
-			const decided = (await versions(workflow)).at(-1)?.snapshot;
+				// A decide question is saved with the step, read back, given
+				// to runs, and kept in the version; none is left out.
+				const decide = {
+					question: 'Did it find anything?',
+					if_true: 'It lists a finding.',
+					if_false: 'It says there is nothing.',
+					on_yes: 'go_on',
+					on_no: 'stop',
+				} as const;
 
-			expect(decided).toMatchObject({
-				steps: [{ decide }, { name: 'Write' }],
-			});
-			expect(
-				decided && 'steps' in decided ? decided.steps[1] : null,
-			).not.toHaveProperty('decide');
+				await replace_workflow(db, workspace, workflow_id, {
+					name: 'Report',
+					description: '',
+					steps: [
+						{ ...step, agent_id: agent.id, decide },
+						{
+							name: 'Write',
+							instructions: 'Write.',
+							agent_id: agent.id,
+						},
+					],
+				});
+				expect(
+					(await get_workflow(db, workspace, workflow_id))?.steps.map(
+						(each) => each.decide,
+					),
+				).toEqual([decide, null]);
+				expect(
+					(await workflow_snapshot(db, workspace, workflow_id))
+						?.snapshot.steps,
+				).toMatchObject([{ decide }, { name: 'Write' }]);
+				expect(
+					(await workflow_snapshot(db, workspace, workflow_id))
+						?.snapshot.steps[1],
+				).not.toHaveProperty('decide');
 
-			// An agent saved without a version gets one before its first change.
-			const { rows } = await owner.query<{ id: string }>(
-				`INSERT INTO agents (tenant_id, name, instructions)
+				const decided = (await versions(workflow)).at(-1)?.snapshot;
+
+				expect(decided).toMatchObject({
+					steps: [{ decide }, { name: 'Write' }],
+				});
+				expect(
+					decided && 'steps' in decided ? decided.steps[1] : null,
+				).not.toHaveProperty('decide');
+
+				// An agent saved without a version gets one before its first change.
+				const { rows } = await owner.query<{ id: string }>(
+					`INSERT INTO agents (workspace_id, name, instructions)
 				 VALUES ($1, 'Old', 'As it was.') RETURNING id`,
-				[tenant],
-			);
+					[workspace],
+				);
 
-			await update_agent(db, tenant, rows[0]!.id, {
-				name: 'Old',
-				instructions: 'As it is now.',
-			});
+				await update_agent(db, workspace, rows[0]!.id, {
+					name: 'Old',
+					instructions: 'As it is now.',
+				});
 
-			expect(
-				await versions({ type: 'agent', id: rows[0]!.id }),
-			).toMatchObject([
-				{ version: 1, snapshot: { instructions: 'As it was.' } },
-				{ version: 2, snapshot: { instructions: 'As it is now.' } },
-			]);
-		}),
+				expect(
+					await versions({ type: 'agent', id: rows[0]!.id }),
+				).toMatchObject([
+					{ version: 1, snapshot: { instructions: 'As it was.' } },
+					{ version: 2, snapshot: { instructions: 'As it is now.' } },
+				]);
+			},
+		),
 );
 
 pg_test(
 	'a factory and its members are versioned together and restored, unless the team is working',
 	() =>
-		with_database(async ({ db, owner, tenant, versions }) => {
+		with_database(async ({ db, owner, workspace, versions }) => {
 			const factory_id = await insert_factory(
 				db,
-				tenant,
+				workspace,
 				{
 					name: 'Docs team',
 					description: 'Writes docs',
@@ -333,7 +346,7 @@ pg_test(
 
 			await update_factory_member(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				writer.id,
 				{
@@ -344,7 +357,7 @@ pg_test(
 				},
 				ada,
 			);
-			await update_factory_settings(db, tenant, factory_id, {
+			await update_factory_settings(db, workspace, factory_id, {
 				conversation_prompt: 'Be brief.',
 				turn_limit: 5,
 				listen: false,
@@ -365,31 +378,38 @@ pg_test(
 				(await owner.query<{ id: string }>(sql, values)).rows[0]!.id;
 
 			const connection = await one(
-				"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'test') RETURNING id",
-				[tenant],
+				"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'test') RETURNING id",
+				[workspace],
 			);
 
 			const thread = await one(
-				"INSERT INTO factory_threads (tenant_id, factory_id, subject) VALUES ($1, $2, 'Plan') RETURNING id",
-				[tenant, factory_id],
+				"INSERT INTO factory_threads (workspace_id, factory_id, subject) VALUES ($1, $2, 'Plan') RETURNING id",
+				[workspace, factory_id],
 			);
 
 			const message = await one(
-				`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, content)
+				`INSERT INTO factory_messages (workspace_id, factory_id, thread_id, author, content)
 				 VALUES ($1, $2, $3, 'user', 'Start') RETURNING id`,
-				[tenant, factory_id, thread],
+				[workspace, factory_id, thread],
 			);
 
 			const run = await one(
-				`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, agent_id)
+				`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, agent_id)
 				 VALUES ($1, $2, 'a/two', 'Start', $3) RETURNING id`,
-				[tenant, connection, writer.agent_id],
+				[workspace, connection, writer.agent_id],
 			);
 
 			await owner.query(
-				`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, wave_id)
+				`INSERT INTO factory_turns (run_id, workspace_id, factory_id, thread_id, agent_id, message_id, wave_id)
 				 VALUES ($1, $2, $3, $4, $5, $6, $6)`,
-				[run, tenant, factory_id, thread, writer.agent_id, message],
+				[
+					run,
+					workspace,
+					factory_id,
+					thread,
+					writer.agent_id,
+					message,
+				],
 			);
 
 			const first = (await versions(agent))[0]!;
@@ -410,7 +430,7 @@ pg_test(
 			await expect(
 				restore_agent(
 					db,
-					tenant,
+					workspace,
 					writer.agent_id,
 					first.snapshot,
 					restoring,
@@ -420,7 +440,7 @@ pg_test(
 			await expect(
 				restore_factory(
 					db,
-					tenant,
+					workspace,
 					factory_id,
 					team,
 					restoring,
@@ -438,7 +458,7 @@ pg_test(
 			expect(
 				await restore_agent(
 					db,
-					tenant,
+					workspace,
 					writer.agent_id,
 					first.snapshot,
 					restoring,
@@ -464,7 +484,7 @@ pg_test(
 			expect(
 				await restore_factory(
 					db,
-					tenant,
+					workspace,
 					factory_id,
 					team,
 					restoring,
@@ -479,7 +499,7 @@ pg_test(
 			expect(
 				await restore_factory(
 					db,
-					tenant,
+					workspace,
 					factory_id,
 					team,
 					restoring,
@@ -489,7 +509,7 @@ pg_test(
 			expect(
 				await restore_agent(
 					db,
-					tenant,
+					workspace,
 					randomUUID(),
 					first.snapshot,
 					restoring,
@@ -502,21 +522,21 @@ pg_test(
 pg_test(
 	'what the generator saves is version 1, by the generator',
 	() =>
-		with_database(async ({ db, owner, tenant, versions }) => {
+		with_database(async ({ db, owner, workspace, versions }) => {
 			const { rows: connections } = await owner.query<{ id: string }>(
-				"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'test') RETURNING id",
-				[tenant],
+				"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'test') RETURNING id",
+				[workspace],
 			);
 
 			const { rows: runs } = await owner.query<{ id: string }>(
-				`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, status)
+				`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, status)
 				 VALUES ($1, $2, 'a/one', 'Write a report', 'running') RETURNING id`,
-				[tenant, connections[0]!.id],
+				[workspace, connections[0]!.id],
 			);
 
 			const run_id = runs[0]!.id;
 
-			await save_generated_workflow(db, tenant, run_id, {
+			await save_generated_workflow(db, workspace, run_id, {
 				kind: 'workflow',
 				name: 'Report',
 				agents: [
@@ -580,12 +600,12 @@ pg_test(
 );
 
 pg_test(
-	'renaming a factory records a version, only in its own tenant',
+	'renaming a factory records a version, only in its own workspace',
 	() =>
-		with_database(async ({ db, other, tenant, versions }) => {
+		with_database(async ({ db, other, workspace, versions }) => {
 			const factory_id = await insert_factory(
 				db,
-				tenant,
+				workspace,
 				{
 					name: 'Docs team',
 					description: 'Writes docs',
@@ -607,7 +627,7 @@ pg_test(
 				await rename_factory(db, other, factory_id, input, ada),
 			).toBe(false);
 			expect(
-				await rename_factory(db, tenant, factory_id, input, {
+				await rename_factory(db, workspace, factory_id, input, {
 					...ada,
 					reason: 'Renamed',
 				}),
@@ -629,7 +649,7 @@ pg_test(
 pg_test(
 	'restoring a factory brings back its teams, roles and members',
 	() =>
-		with_database(async ({ db, owner, tenant, versions }) => {
+		with_database(async ({ db, owner, workspace, versions }) => {
 			const member = (
 				name: string,
 				role: 'lead' | 'team_lead' | 'member',
@@ -644,7 +664,7 @@ pg_test(
 
 			const factory_id = await insert_factory(
 				db,
-				tenant,
+				workspace,
 				{
 					name: 'Shop',
 					description: 'Builds a shop',
@@ -706,7 +726,7 @@ pg_test(
 			// One team now: Backend gone, Bob removed, Bea a member, a newcomer added.
 			await update_factory_teams(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				{
 					teams: [
@@ -743,7 +763,7 @@ pg_test(
 
 			await restore_factory(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				snapshot,
 				{ ...ada, reason: 'Restored to its version 1' },

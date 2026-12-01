@@ -14,7 +14,7 @@ import { active_statuses } from '../statuses.ts';
  * `apply_factory_change`).
  */
 
-/** Channel notified with a tenant ID when a starter or a change to one is written. */
+/** Channel notified with a workspace ID when a starter or a change to one is written. */
 export const starters_channel = 'starters_changed';
 
 /**
@@ -138,12 +138,12 @@ export type ChangeInput = {
  */
 export function queue_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ChangeTarget,
 	input: ChangeInput,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const found = await lock_target(client, target);
 
 		if (!found) return undefined;
@@ -171,10 +171,10 @@ export function queue_change(
 
 		const run = input.model
 			? await client.query<{ id: string }>(
-					`INSERT INTO runs (tenant_id, connection_id, model_id, instructions)
+					`INSERT INTO runs (workspace_id, connection_id, model_id, instructions)
 					 VALUES ($1, $2, $3, $4) RETURNING id`,
 					[
-						tenant_id,
+						workspace_id,
 						input.model.connection_id,
 						input.model.model_id,
 						`Change ${found.name}: ${input.request}`,
@@ -185,13 +185,13 @@ export function queue_change(
 		const run_id = run?.rows[0]?.id ?? null;
 
 		const change = await client.query<{ id: string }>(
-			`INSERT INTO starter_changes (tenant_id, target, starter_id, factory_id,
+			`INSERT INTO starter_changes (workspace_id, target, starter_id, factory_id,
 			   auto_apply, run_id, request, base_updated_at, offered_models,
 			   offered_tools, error, requested_by_user_id, requested_by_label)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $9, $10, $11, $12, $13)
 			 RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				target.kind,
 				target.kind === 'starter' ? target.id : null,
 				target.kind === 'factory' ? target.id : null,
@@ -223,12 +223,12 @@ export function queue_change(
 /** A target's latest change by asking; null when it has none. */
 export function get_latest_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ChangeTarget,
 ): Promise<ChangeRow | null> {
 	const [where, params] = of_target(target);
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ChangeRow>(
 			`${change_select} WHERE ${where}
 			 ORDER BY c.created_at DESC, c.id LIMIT 1`,
@@ -239,13 +239,13 @@ export function get_latest_change(
 	});
 }
 
-/** One change by asking; undefined when it is not the tenant's. */
+/** One change by asking; undefined when it is not the workspace's. */
 export function get_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 ): Promise<ChangeRow | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ChangeRow>(
 			`${change_select} WHERE c.id = $1`,
 			[change_id],
@@ -257,15 +257,15 @@ export function get_change(
 
 /**
  * Discards a waiting proposal; nothing is written to its target.
- * Undefined when the change is not the tenant's or has no proposal
+ * Undefined when the change is not the workspace's or has no proposal
  * waiting.
  */
 export function discard_change(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 ): Promise<ChangeRow | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const discarded = await client.query(
 			`UPDATE starter_changes SET discarded_at = clock_timestamp()
 			 WHERE id = $1 AND proposal IS NOT NULL
@@ -291,11 +291,11 @@ export function discard_change(
  */
 export function record_change_error(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	change_id: string,
 	error: string,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		client.query(
 			`UPDATE starter_changes SET error = $2
 			 WHERE id = $1 AND applied_at IS NULL`,

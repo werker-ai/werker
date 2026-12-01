@@ -24,12 +24,12 @@ function valid_target(target: ScheduleTarget) {
 /** A saved workflow's or agent's schedule, or null when it has none. */
 export async function get_schedule(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ScheduleTarget,
 ) {
 	if (!valid_target(target)) return null;
 
-	return db_get_schedule(db, tenant_id, target);
+	return db_get_schedule(db, workspace_id, target);
 }
 
 export type ScheduleInput = Pick<
@@ -45,13 +45,13 @@ export type ScheduleInput = Pick<
 
 /**
  * Sets when a saved workflow or agent runs by itself, replacing the
- * schedule it has. The model must be one the tenant can run now.
+ * schedule it has. The model must be one the workspace can run now.
  * Problems are thrown as a TypeError; null when the workflow or agent
- * is not in the tenant.
+ * is not in the workspace.
  */
 export async function save_schedule(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ScheduleTarget,
 	schedule: ScheduleInput,
 ) {
@@ -60,20 +60,20 @@ export async function save_schedule(
 	if (problems.length) throw new TypeError(problems.join(' '));
 
 	if (!valid_target(target)) return null;
-	await run_model_connection(db, tenant_id, schedule.model_id);
+	await run_model_connection(db, workspace_id, schedule.model_id);
 
-	return db_save_schedule(db, tenant_id, target, schedule);
+	return db_save_schedule(db, workspace_id, target, schedule);
 }
 
 /** Removes a schedule; false when there was none. */
 export async function delete_schedule(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	target: ScheduleTarget,
 ) {
 	if (!valid_target(target)) return false;
 
-	return db_delete_schedule(db, tenant_id, target);
+	return db_delete_schedule(db, workspace_id, target);
 }
 
 /**
@@ -90,19 +90,19 @@ export async function run_due_schedules(db: Db) {
 		const due = await claim_due_schedule(db);
 
 		if (!due) return queued;
-		const tenant_id = due.schedule_tenant_id;
+		const workspace_id = due.schedule_workspace_id;
 
 		let run_id: string;
 
 		try {
-			run_id = await queue_run(db, tenant_id, {
+			run_id = await queue_run(db, workspace_id, {
 				model_id: due.schedule_model_id,
 				...(due.schedule_workflow_id
 					? { workflow_id: due.schedule_workflow_id }
 					: { agent_id: due.schedule_agent_id ?? '' }),
 			});
 		} catch (error) {
-			await record_schedule_run(db, tenant_id, due.schedule_id, {
+			await record_schedule_run(db, workspace_id, due.schedule_id, {
 				error: error instanceof Error ? error.message : String(error),
 			});
 			continue;
@@ -113,7 +113,7 @@ export async function run_due_schedules(db: Db) {
 		// The run is queued either way: a failed write here must not stop
 		// the schedules still due.
 		try {
-			await record_schedule_run(db, tenant_id, due.schedule_id, {
+			await record_schedule_run(db, workspace_id, due.schedule_id, {
 				run_id,
 			});
 		} catch (error) {
@@ -124,7 +124,7 @@ export async function run_due_schedules(db: Db) {
 		}
 
 		try {
-			await record_audit_event(db, tenant_id, {
+			await record_audit_event(db, workspace_id, {
 				action: 'run.queued',
 				source: 'system',
 				message: `A schedule started run ${run_id.slice(0, 8)}.`,

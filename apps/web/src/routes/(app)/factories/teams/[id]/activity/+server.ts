@@ -10,14 +10,14 @@ const get_activity: RequestHandler = (event) => {
 		redirect_to_sign_in: false,
 	});
 
-	const { tenant_id } = membership;
+	const { workspace_id } = membership;
 	const { id } = event.params;
 
 	return event_stream(event, membership, 'view:agent', {
 		change: (signal) =>
 			follow_change(
 				db,
-				tenant_id,
+				workspace_id,
 				{ kind: 'starter', id },
 				{ signal },
 			),

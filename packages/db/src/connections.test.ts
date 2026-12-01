@@ -24,20 +24,20 @@ function fake_db(responses: unknown[]) {
 		throw new Error('Unexpected database operation');
 	};
 
-	const with_tenant = vi.fn<Db['with_tenant']>(async (_tenant, fn) =>
-		fn({ query: client_query }),
+	const with_workspace = vi.fn<Db['with_workspace']>(
+		async (_workspace, fn) => fn({ query: client_query }),
 	);
 
 	const db: Db = {
 		query: unused,
 		// SAFETY: the mock returns the generic callback's result unchanged.
-		with_tenant: with_tenant as Db['with_tenant'],
+		with_workspace: with_workspace as Db['with_workspace'],
 		with_user: unused,
 		listen: unused,
 		close: unused,
 	};
 
-	return { db, query, with_tenant };
+	return { db, query, with_workspace };
 }
 
 const input = {
@@ -47,28 +47,28 @@ const input = {
 	secret: { id: 'new-secret', sealed: 'sealed-new' },
 };
 
-test('new connections store metadata and sealed secrets in one tenant transaction', async () => {
-	const { db, query, with_tenant } = fake_db([
+test('new connections store metadata and sealed secrets in one workspace transaction', async () => {
+	const { db, query, with_workspace } = fake_db([
 		{ rows: [] },
 		{ rows: [{ id: 'connection' }] },
 	]);
 
 	await expect(
-		insert_connection(db, 'tenant', {
+		insert_connection(db, 'workspace', {
 			...input,
 			adapter: 'http',
 			checked: true,
 		}),
 	).resolves.toBe('connection');
-	expect(with_tenant).toHaveBeenCalledOnce();
-	expect(with_tenant.mock.calls[0]![0]).toBe('tenant');
+	expect(with_workspace).toHaveBeenCalledOnce();
+	expect(with_workspace.mock.calls[0]![0]).toBe('workspace');
 	expect(query.mock.calls[0]![1]).toEqual([
 		'new-secret',
-		'tenant',
+		'workspace',
 		'sealed-new',
 	]);
 	expect(query.mock.calls[1]![1]).toEqual([
-		'tenant',
+		'workspace',
 		'http',
 		'https://example.test',
 		'new-secret',
@@ -81,7 +81,7 @@ test('new connections store metadata and sealed secrets in one tenant transactio
 test('a stale reconnect is rejected before changing secrets', async () => {
 	const { db, query } = fake_db([{ rows: [] }]);
 	await expect(
-		update_connection(db, 'tenant', 'connection', 3, input),
+		update_connection(db, 'workspace', 'connection', 3, input),
 	).rejects.toThrow('changed or was removed');
 	expect(query).toHaveBeenCalledOnce();
 	expect(query.mock.calls[0]![0]).toContain('FOR UPDATE');
@@ -93,7 +93,7 @@ test('replacement updates the connection before deleting the old unreferenced se
 		{ rows: [{ secret_id: 'old-secret' }] },
 	]);
 
-	await update_connection(db, 'tenant', 'connection', 3, input);
+	await update_connection(db, 'workspace', 'connection', 3, input);
 	const statements = query.mock.calls.map(([sql]) => sql);
 	expect(statements[1]).toContain('INSERT INTO secrets');
 	expect(statements[2]).toContain('UPDATE connections');
@@ -109,7 +109,7 @@ test('omitting a replacement preserves the original secret reference', async () 
 		{ rows: [{ secret_id: 'old-secret' }] },
 	]);
 
-	await update_connection(db, 'tenant', 'connection', 3, {
+	await update_connection(db, 'workspace', 'connection', 3, {
 		...input,
 		secret: undefined,
 	});
@@ -128,7 +128,7 @@ test('auth none clears and cleans the stored secret', async () => {
 		{ rows: [{ secret_id: 'old-secret' }] },
 	]);
 
-	await update_connection(db, 'tenant', 'connection', 3, {
+	await update_connection(db, 'workspace', 'connection', 3, {
 		...input,
 		config: { auth: 'none' },
 		secret: null,
@@ -140,7 +140,7 @@ test('auth none clears and cleans the stored secret', async () => {
 test('late check results cannot overwrite replacement status', async () => {
 	const { db, query } = fake_db([{ rows: [], rowCount: 0 }]);
 	await expect(
-		save_connection_check(db, 'tenant', 'connection', 3, {
+		save_connection_check(db, 'workspace', 'connection', 3, {
 			ok: false,
 			message: 'Authentication failed.',
 		}),
@@ -160,7 +160,7 @@ test('active runs prevent any disconnect changes', async () => {
 	]);
 
 	await expect(
-		remove_connection(db, 'tenant', 'connection'),
+		remove_connection(db, 'workspace', 'connection'),
 	).rejects.toThrow('Stop active runs');
 	expect(query).toHaveBeenCalledTimes(3);
 	expect(query.mock.calls[0]![0]).toContain('pg_advisory_xact_lock');
@@ -176,7 +176,7 @@ test('disconnect clears bindings and secrets without deleting run history', asyn
 		{ rows: [] },
 	]);
 
-	await remove_connection(db, 'tenant', 'connection');
+	await remove_connection(db, 'workspace', 'connection');
 	const statements = query.mock.calls.map(([sql]) => sql);
 	expect(statements[3]).toContain('DELETE FROM capability_bindings');
 	expect(statements[4]).toContain('DELETE FROM connection_models');
@@ -191,10 +191,10 @@ test('disconnect clears bindings and secrets without deleting run history', asyn
 	).toBe(false);
 });
 
-test('unknown or other-tenant connections cannot be disconnected', async () => {
+test('unknown or other-workspace connections cannot be disconnected', async () => {
 	const { db, query } = fake_db([{ rows: [] }, { rows: [] }]);
 	await expect(
-		remove_connection(db, 'tenant', 'connection'),
+		remove_connection(db, 'workspace', 'connection'),
 	).rejects.toThrow('Unknown connection.');
 	expect(query).toHaveBeenCalledTimes(2);
 });
@@ -203,7 +203,7 @@ test('background model checks skip replaced or disconnected credentials', async 
 	const { db, query } = fake_db([{ rows: [], rowCount: 0 }]);
 	await save_connection_models(
 		db,
-		'tenant',
+		'workspace',
 		'connection',
 		{ model_ids: ['stale-model'] },
 		3,
@@ -221,7 +221,7 @@ test('background model checks lock the checked revision before recording availab
 
 	await save_connection_models(
 		db,
-		'tenant',
+		'workspace',
 		'connection',
 		{ model_ids: ['new-model'] },
 		4,
@@ -231,28 +231,28 @@ test('background model checks lock the checked revision before recording availab
 	);
 	expect(query.mock.calls[2]![1]).toEqual([
 		'connection',
-		'tenant',
+		'workspace',
 		['new-model'],
 	]);
 	expect(query.mock.calls[3]![0]).toContain('UPDATE connections');
 });
 
 test('metadata listing excludes secrets and disconnected connections', async () => {
-	const { db, query, with_tenant } = fake_db([{ rows: [] }]);
+	const { db, query, with_workspace } = fake_db([{ rows: [] }]);
 	await expect(
-		list_connection_summaries(db, 'tenant'),
+		list_connection_summaries(db, 'workspace'),
 	).resolves.toEqual([]);
 	const sql = query.mock.calls[0]![0];
 	expect(sql).not.toMatch(/sealed|secret_id/);
 	expect(sql).toContain('deleted_at IS NULL');
 	expect(sql).toContain('coalesce(c.name, c.adapter)');
-	expect(with_tenant.mock.calls[0]![0]).toBe('tenant');
+	expect(with_workspace.mock.calls[0]![0]).toBe('workspace');
 });
 
-test('runtime service listing is tenant-scoped, sealed and limited to service adapters', async () => {
-	const { db, query, with_tenant } = fake_db([{ rows: [] }]);
+test('runtime service listing is workspace-scoped, sealed and limited to service adapters', async () => {
+	const { db, query, with_workspace } = fake_db([{ rows: [] }]);
 	await expect(
-		list_service_connections(db, 'tenant'),
+		list_service_connections(db, 'workspace'),
 	).resolves.toEqual([]);
 	const sql = query.mock.calls[0]![0];
 	expect(sql).toContain('c.adapter = ANY($1)');
@@ -261,5 +261,5 @@ test('runtime service listing is tenant-scoped, sealed and limited to service ad
 	]);
 	expect(sql).toContain('s.sealed');
 	expect(sql).toContain('deleted_at IS NULL');
-	expect(with_tenant.mock.calls[0]![0]).toBe('tenant');
+	expect(with_workspace.mock.calls[0]![0]).toBe('workspace');
 });

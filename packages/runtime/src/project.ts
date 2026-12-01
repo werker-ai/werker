@@ -101,7 +101,7 @@ async function load_project({
 }: ProjectRun) {
 	const project = await find_run_project(
 		scope.db,
-		scope.tenant_id,
+		scope.workspace_id,
 		scope.run_id,
 	);
 
@@ -189,7 +189,7 @@ async function publish_version(
 
 	const recorded = await record_project_save(
 		scope.db,
-		scope.tenant_id,
+		scope.workspace_id,
 		{
 			project_id: project.id,
 			run_id: scope.run_id,
@@ -233,12 +233,12 @@ async function save_project(
 	run: ProjectRun,
 	summary: string,
 ): Promise<SavedProject | null> {
-	const { db, tenant_id, run_id } = run.scope;
+	const { db, workspace_id, run_id } = run.scope;
 	const work = await packed_work(run.sandbox);
 
 	if (!work) return null;
 
-	const project = await ensure_run_project(db, tenant_id, run_id);
+	const project = await ensure_run_project(db, workspace_id, run_id);
 
 	if (!project) return null;
 
@@ -287,7 +287,7 @@ export function project_sandbox(
 		say: (text) => scope.events.record('project', text),
 		location: (project_id) => ({
 			dir: scope.projects_dir,
-			tenant_id: scope.tenant_id,
+			workspace_id: scope.workspace_id,
 			project_id,
 		}),
 	};

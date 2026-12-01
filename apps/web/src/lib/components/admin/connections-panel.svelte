@@ -40,7 +40,7 @@
 	import { toast } from 'svelte-sonner';
 
 	/**
-	 * A tenant's connections, with a search and filters by category and
+	 * A workspace's connections, with a search and filters by category and
 	 * status. Add connection opens the service catalogue as a picker.
 	 */
 	let { connections }: { connections: readonly ConnectionSummary[] } =

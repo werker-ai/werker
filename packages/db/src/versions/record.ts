@@ -14,7 +14,7 @@ const werker: ChangeAuthor = { source: 'system' };
  */
 export async function record_version(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	entity: VersionedEntity,
 	by: ChangeAuthor = werker,
 ) {
@@ -35,7 +35,7 @@ export async function record_version(
 		   ORDER BY version DESC LIMIT 1
 		 )
 		 INSERT INTO definition_versions
-		   (tenant_id, entity_type, entity_id, version, snapshot, source,
+		   (workspace_id, entity_type, entity_id, version, snapshot, source,
 		    actor_user_id, actor_label, reason, run_id)
 		 SELECT $1, $2, $3, coalesce((SELECT version FROM latest), 0) + 1,
 		        $4::jsonb, $5, $6, $7, $8, $9::uuid
@@ -43,7 +43,7 @@ export async function record_version(
 		   SELECT 1 FROM latest WHERE latest.snapshot = $4::jsonb)
 		 RETURNING version`,
 		[
-			tenant_id,
+			workspace_id,
 			entity.type,
 			entity.id,
 			JSON.stringify(snapshot),
@@ -68,14 +68,14 @@ export async function record_version(
  */
 export async function record_agent_versions(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 	by?: ChangeAuthor,
 	factories_by: ChangeAuthor | undefined = by,
 ) {
 	const version = await record_version(
 		client,
-		tenant_id,
+		workspace_id,
 		{ type: 'agent', id: agent_id },
 		by,
 	);
@@ -88,7 +88,7 @@ export async function record_agent_versions(
 	for (const { factory_id } of rows)
 		await record_version(
 			client,
-			tenant_id,
+			workspace_id,
 			{ type: 'factory', id: factory_id },
 			factories_by,
 		);
@@ -105,7 +105,7 @@ export async function record_agent_versions(
  */
 export async function record_factory_versions(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	by?: ChangeAuthor,
 	members_by: ChangeAuthor | undefined = by,
@@ -118,14 +118,14 @@ export async function record_factory_versions(
 	for (const { agent_id } of rows)
 		await record_version(
 			client,
-			tenant_id,
+			workspace_id,
 			{ type: 'agent', id: agent_id },
 			members_by,
 		);
 
 	return record_version(
 		client,
-		tenant_id,
+		workspace_id,
 		{ type: 'factory', id: factory_id },
 		by,
 	);
@@ -139,7 +139,7 @@ export async function record_factory_versions(
  */
 export async function record_baseline(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	entity: VersionedEntity,
 ) {
 	const recorded = await client.query(
@@ -150,7 +150,7 @@ export async function record_baseline(
 
 	if (recorded.rowCount) return;
 
-	await record_version(client, tenant_id, entity, {
+	await record_version(client, workspace_id, entity, {
 		source: 'system',
 		reason: 'As it was before its first recorded change',
 	});

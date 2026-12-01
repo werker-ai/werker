@@ -11,7 +11,7 @@ agents can run code and produce files. Agents and workflows can be
 combined into software factories.
 
 Spike quality: generation, durable runs, sandboxes, sign-in and
-tenants work end to end on one machine. The site and the app are
+workspaces work end to end on one machine. The site and the app are
 deployed on Coolify
 ([self-hosting](apps/site/src/content/docs/self-hosting.md#on-coolify));
 none of it is hardened, and the design is still changing.
@@ -26,7 +26,7 @@ than implying it already works.
   not just chase the goal of the task. Read
   `.agents/skills/whole-project/SKILL.md` before starting.
 - Package boundaries are enforced: `tools/checks/policy.ts` lists what
-  each workspace may depend on. Put code in the package that owns it
+  each package may depend on. Put code in the package that owns it
   ([architecture](apps/site/src/content/docs/engineering/architecture.md));
   change a policy only when the new dependency direction is intended.
 - One source per rule: search for what already does it before adding a
@@ -62,7 +62,7 @@ than implying it already works.
 - Follow the existing Svelte 5 and TypeScript patterns.
 - Keep server-only code in SvelteKit server-only modules.
 - Prefer derived values and event handlers for reactive UI logic.
-- Import workspace packages through their declared public exports.
+- Import packages through their declared public exports.
 - Product copy lives in `apps/web/src/lib/messaging/`, one file per
   area, re-exported by `apps/web/src/lib/messaging.ts`; the site's is
   in `apps/site/src/lib/messaging/`.

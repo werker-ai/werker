@@ -1,6 +1,6 @@
 export {
 	add_member,
-	add_user_to_tenant,
+	add_user_to_workspace,
 	change_member_role,
 	connect_auth,
 	current_user,
@@ -11,11 +11,11 @@ export {
 	list_members,
 	list_role_permissions,
 	remove_member,
-	rename_tenant,
+	rename_workspace,
 	reset_role_permissions,
 	set_role_permission,
 	sign_in_email,
-	sign_in_tenant,
+	sign_in_workspace,
 	sign_out,
 	type Auth,
 	type CookieToSet,
@@ -31,9 +31,9 @@ export {
 	bind_default_classifier,
 	check_models,
 	list_run_models,
-	list_tenant_connections,
-	list_tenant_models,
-	list_tenant_tools,
+	list_workspace_connections,
+	list_workspace_models,
+	list_workspace_tools,
 	master_key_seal_public_key,
 	model_adapters,
 	read_master_key,
@@ -43,9 +43,9 @@ export {
 } from './connections.ts';
 
 export {
-	check_tenant_connection,
-	remove_tenant_connection,
-	save_tenant_connection,
+	check_workspace_connection,
+	remove_workspace_connection,
+	save_workspace_connection,
 } from './managed-connections.ts';
 
 export {
@@ -173,7 +173,7 @@ export {
 
 export {
 	connect_database,
-	resolve_tenant,
+	resolve_workspace,
 	type Database,
 } from './database.ts';
 

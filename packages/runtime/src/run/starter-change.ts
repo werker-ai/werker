@@ -160,12 +160,16 @@ export function starter_change_store(
 	scope: RunScope,
 	images: readonly OfferedImage[] = [],
 ): StarterChangeRun {
-	const { db, tenant_id, run_id, run_attempts } = scope;
+	const { db, workspace_id, run_id, run_attempts } = scope;
 	// The summary this attempt saved; another reads only that one was.
 	let summary: string | null = null;
 
 	const load = async () => {
-		const source = await load_starter_change(db, tenant_id, run_id);
+		const source = await load_starter_change(
+			db,
+			workspace_id,
+			run_id,
+		);
 
 		if (!source)
 			throw new Error('This run does not propose a change.');
@@ -195,7 +199,7 @@ export function starter_change_store(
 
 			const written = await save_starter_proposal(
 				db,
-				tenant_id,
+				workspace_id,
 				run_id,
 				run_attempts,
 				settled,

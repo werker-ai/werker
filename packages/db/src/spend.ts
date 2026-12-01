@@ -73,10 +73,10 @@ export async function service_calls(
 /** A run's sandbox time and service calls, from its audit events. */
 export function read_run_meters(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => ({
+	return db.with_workspace(workspace_id, async (client) => ({
 		sandboxes: await sandbox_usage(client, run_id),
 		services: await service_calls(client, run_id),
 	}));
@@ -85,10 +85,10 @@ export function read_run_meters(
 /** The run's model total from `run_usage`, the authoritative figure. */
 export function read_run_usage_total(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			cost: number;
 			tokens: number;

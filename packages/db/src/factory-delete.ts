@@ -23,10 +23,10 @@ import { active_statuses as active } from './statuses.ts';
  */
 export function delete_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		// Dispatch and queueing a change take the same lock.
 		const factory = await client.query<{ name: string }>(
 			'SELECT name FROM factories WHERE id = $1 FOR UPDATE',

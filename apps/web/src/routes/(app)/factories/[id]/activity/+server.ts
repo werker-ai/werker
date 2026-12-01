@@ -20,7 +20,7 @@ const get_activity: RequestHandler = (event) => {
 		redirect_to_sign_in: false,
 	});
 
-	const { tenant_id } = membership;
+	const { workspace_id } = membership;
 	const { id } = event.params;
 	const since = status_since(event.url.searchParams.get('since'));
 
@@ -28,14 +28,14 @@ const get_activity: RequestHandler = (event) => {
 		change: (signal) =>
 			follow_change(
 				db,
-				tenant_id,
+				workspace_id,
 				{ kind: 'factory', id },
 				{ signal },
 			),
 		threads: (signal) =>
-			follow_factory_threads(db, tenant_id, id, { signal }),
+			follow_factory_threads(db, workspace_id, id, { signal }),
 		status: (signal) =>
-			follow_factory_status(db, tenant_id, id, { since, signal }),
+			follow_factory_status(db, workspace_id, id, { since, signal }),
 	});
 };
 

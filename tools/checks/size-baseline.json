@@ -1,14 +1,14 @@
 {
 	"apps/worker/src/eval/factory/cases.ts#factory_eval_cases": 123,
 	"apps/worker/src/eval/factory/evals.ts#run_factory_evals": 229,
-	"apps/worker/src/eval/generation.ts": 659,
-	"apps/worker/src/eval/generation.ts#top-level try": 429,
+	"apps/worker/src/eval/generation.ts": 633,
+	"apps/worker/src/eval/generation.ts#top-level try": 409,
 	"packages/db/src/factory-rooms.ts": 807,
 	"packages/db/src/factory-rooms.ts#enqueue_factory_message": 129,
-	"packages/db/src/factory-rooms.ts#enqueue_factory_message.with_tenant callback": 115,
+	"packages/db/src/factory-rooms.ts#enqueue_factory_message.with_workspace callback": 115,
 	"packages/db/src/factory-rooms.ts#request_factory_ask": 131,
-	"packages/db/src/factory-rooms.ts#request_factory_ask.with_tenant callback": 114,
-	"tools/checks/boundaries.ts#inspect_boundaries": 203,
+	"packages/db/src/factory-rooms.ts#request_factory_ask.with_workspace callback": 114,
+	"tools/checks/boundaries.ts#inspect_boundaries": 197,
 	"tools/checks/naming.ts#naming_issues": 179,
 	"tools/checks/naming.ts#naming_issues.visit": 143
 }

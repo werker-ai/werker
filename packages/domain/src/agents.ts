@@ -124,7 +124,7 @@ export type PlanUnsupported = {
 };
 
 /**
- * A need with whether the tenant's setup meets it now. `missing` says
+ * A need with whether the workspace's setup meets it now. `missing` says
  * what does not: no sandbox, a sandbox without a network, sites the
  * network does not allow (`hosts`), a sandbox that cannot be given keys
  * (`keys`), no bound classifier, or no such connection.

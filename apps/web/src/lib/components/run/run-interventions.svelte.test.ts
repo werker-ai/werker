@@ -6,7 +6,7 @@ import RunInterventions from './run-interventions.svelte';
 
 const mocks = vi.hoisted(() => ({ interventions: vi.fn() }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/run-record.remote.js', () => ({
 	get_run_interventions: mocks.interventions,
 }));
 

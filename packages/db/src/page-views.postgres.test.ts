@@ -15,7 +15,7 @@ const view = (
 	path: '/',
 	referrer_host: null,
 	signed_in: false,
-	tenant_id: null,
+	workspace_id: null,
 	device: 'desktop',
 	browser: 'Firefox',
 	country: null,
@@ -29,11 +29,11 @@ pg_test(
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now())`,
-				[tenant],
+				[workspace],
 			);
 
 			// One salt per UTC day, the same for every caller that day.
@@ -69,7 +69,7 @@ pg_test(
 					path: '/runs/[id]',
 					visitor_day: one,
 					signed_in: true,
-					tenant_id: tenant,
+					workspace_id: workspace,
 				}),
 			);
 			await insert_page_view(

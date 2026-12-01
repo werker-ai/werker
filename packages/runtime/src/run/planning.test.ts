@@ -4,7 +4,7 @@ import { step_abilities } from './planning.ts';
 
 const settings: InstanceSettings = {
 	worker_concurrency: 1,
-	default_tenant_run_limit: null,
+	default_workspace_run_limit: null,
 	sandbox_adapter: 'docker-gvisor',
 	sandbox_host: 'ssh://fixture',
 	sandbox_image: 'node:24',
@@ -47,7 +47,7 @@ test('service tools are named as scripts call them; other tools are not', () => 
 			null,
 		).split('\n')[2],
 	).toBe(
-		'- Use saved tenant service connections through Code Mode: tools.connections_list, tools.connection_request. Credentials stay in the worker or gateway. Discover connection IDs with connections_list when available; HTTP paths are relative to the saved endpoint. GitHub Git commands use the gateway and require shell. Mutations are not automatically replayed.',
+		'- Use saved workspace service connections through Code Mode: tools.connections_list, tools.connection_request. Credentials stay in the worker or gateway. Discover connection IDs with connections_list when available; HTTP paths are relative to the saved endpoint. GitHub Git commands use the gateway and require shell. Mutations are not automatically replayed.',
 	);
 });
 

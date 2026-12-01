@@ -21,10 +21,11 @@ import { preview_sandbox_changed } from '../preview/audit.ts';
 import { log } from '../run/events.ts';
 
 /**
- * The tenant a probe's sandbox is labelled with: no tenant has this
+ * The workspace a probe's sandbox is labelled with: no workspace has this
  * ID, which is how the sweep tells a probe's sandbox from a run's.
  */
-export const probe_tenant_id = '00000000-0000-0000-0000-000000000000';
+export const probe_workspace_id =
+	'00000000-0000-0000-0000-000000000000';
 
 /** Whether sandboxes of the instance's adapter can be given keys. */
 export const sandbox_keys = (settings: InstanceSettings) =>
@@ -86,10 +87,10 @@ export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 		const { sandboxes } = await adapter.list(host);
 
 		for (const left of sandboxes) {
-			// An image probe's sandbox belongs to no run or tenant: it is
+			// An image probe's sandbox belongs to no run or workspace: it is
 			// left while a probe is running, and removed without an audit
 			// event when a lost worker left it behind.
-			if (left.tenant_id === probe_tenant_id) {
+			if (left.workspace_id === probe_workspace_id) {
 				if (!(await sandbox_image_probe_running(db))) {
 					await adapter.remove(host, left.run_id);
 					log(left.run_id, 'swept a leftover image probe sandbox');
@@ -102,7 +103,7 @@ export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 			// ID where a run's has its run's.
 			const preview = await project_preview_state(
 				db,
-				left.tenant_id,
+				left.workspace_id,
 				left.run_id,
 			);
 
@@ -113,7 +114,7 @@ export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 				log(left.run_id, 'swept a leftover preview sandbox');
 				void record_audit_event(
 					db,
-					left.tenant_id,
+					left.workspace_id,
 					preview_sandbox_changed(
 						'deleted',
 						{ id: left.run_id, project_id: preview.project_id },
@@ -124,11 +125,11 @@ export async function sweep_sandboxes(db: Db, master_key: Buffer) {
 				continue;
 			}
 
-			if (await run_is_live(db, left.tenant_id, left.run_id))
+			if (await run_is_live(db, left.workspace_id, left.run_id))
 				continue;
 			await adapter.remove(host, left.run_id);
 			log(left.run_id, 'swept a leftover sandbox');
-			void record_audit_event(db, left.tenant_id, {
+			void record_audit_event(db, left.workspace_id, {
 				action: 'sandbox.deleted',
 				source: 'system',
 				message: `A leftover sandbox of run ${left.run_id.slice(0, 8)} was swept.`,

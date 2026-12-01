@@ -17,17 +17,17 @@ const classifying = new Set(
 );
 
 /**
- * The tenant's decision model: which connection and model serve
+ * The workspace's decision model: which connection and model serve
  * classify@1 now (null for none), and every classifier its connections
  * offer, with its name and price per million input tokens.
  */
 export async function get_classifier_choice(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 ) {
 	const [connections, bindings] = await Promise.all([
-		list_connections(db, tenant_id),
-		list_capability_bindings(db, tenant_id),
+		list_connections(db, workspace_id),
+		list_capability_bindings(db, workspace_id),
 	]);
 
 	const bound = bindings.find(
@@ -57,14 +57,14 @@ export async function get_classifier_choice(
 /**
  * Serves classify@1 with this connection's classifier model, in place
  * of the one bound before. Throws a TypeError when the connection is
- * not the tenant's or does not offer the model.
+ * not the workspace's or does not offer the model.
  */
 export function set_classifier(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	choice: { connection_id: string; model_id: string },
 ) {
-	return bind_capability(db, tenant_id, {
+	return bind_capability(db, workspace_id, {
 		capability: 'classify@1',
 		...choice,
 	});

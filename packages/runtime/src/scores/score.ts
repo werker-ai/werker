@@ -45,24 +45,25 @@ export type ScoreStore = {
 	save: (question: string, verdict: ScoreVerdict) => Promise<boolean>;
 };
 
-/** The store of one claimed score, in its tenant. */
+/** The store of one claimed score, in its workspace. */
 export function score_store(
 	db: Db,
 	{
 		score_run_id: run_id,
 		score_definition_id: definition_id,
-		score_tenant_id: tenant_id,
+		score_workspace_id: workspace_id,
 	}: ClaimedScore,
 ): ScoreStore {
 	return {
-		job: () => read_score_job(db, tenant_id, run_id, definition_id),
-		step_results: () => list_step_results(db, tenant_id, run_id),
-		spans: () => list_run_spans(db, tenant_id, run_id),
-		turn: () => read_turn_request(db, tenant_id, run_id),
+		job: () =>
+			read_score_job(db, workspace_id, run_id, definition_id),
+		step_results: () => list_step_results(db, workspace_id, run_id),
+		spans: () => list_run_spans(db, workspace_id, run_id),
+		turn: () => read_turn_request(db, workspace_id, run_id),
 		save: (question, verdict) =>
 			save_run_score(
 				db,
-				tenant_id,
+				workspace_id,
 				{ run_id, definition_id, question },
 				verdict,
 			),
@@ -141,7 +142,7 @@ async function verdict_for(
 
 /**
  * Scores one claimed score: builds the evidence from what is stored
- * about the run, asks the tenant's judge and stores the verdict. A
+ * about the run, asks the workspace's judge and stores the verdict. A
  * score that is no longer queued (another worker stored its verdict)
  * is left alone and the judge is not asked. Returns the verdict it
  * stored, else null.

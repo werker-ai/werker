@@ -26,7 +26,7 @@ export type StepFileInput = {
  */
 export function save_step_report(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	report: {
 		resume: number;
@@ -40,7 +40,7 @@ export function save_step_report(
 		files: readonly StepFileInput[];
 	},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const key = [run_id, report.resume, report.position];
 		await client.query(
 			`DELETE FROM step_files
@@ -49,7 +49,7 @@ export function save_step_report(
 		);
 		await client.query(
 			`INSERT INTO run_steps
-			   (run_id, resume, position, tenant_id, name, status, summary,
+			   (run_id, resume, position, workspace_id, name, status, summary,
 			    reason, account)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			 ON CONFLICT (run_id, resume, position) DO UPDATE
@@ -58,7 +58,7 @@ export function save_step_report(
 			     account = EXCLUDED.account, reported_at = now()`,
 			[
 				...key,
-				tenant_id,
+				workspace_id,
 				report.name,
 				report.status,
 				report.summary,
@@ -70,12 +70,12 @@ export function save_step_report(
 		for (const file of report.files) {
 			await client.query(
 				`INSERT INTO step_files
-				   (run_id, tenant_id, resume, position, path, name,
+				   (run_id, workspace_id, resume, position, path, name,
 				    media_type, size, project_id, commit_id)
 				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 				[
 					run_id,
-					tenant_id,
+					workspace_id,
 					report.resume,
 					report.position,
 					file.path,
@@ -93,12 +93,12 @@ export function save_step_report(
 /** A step's report, if it has made one, without its files. */
 export function load_step_report(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	resume: number,
 	position: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			status: StepStatus;
 			summary: string;
@@ -124,10 +124,10 @@ export function load_step_report(
 /** Every step report of a run, oldest first, each with its files. */
 export function list_step_results(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const steps = await client.query<Omit<StepResult, 'files'>>(
 			`SELECT position, resume, name, status, summary, reason, account
 			 FROM run_steps WHERE run_id = $1
@@ -159,11 +159,11 @@ export function list_step_results(
  */
 export function get_run_file(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	file_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<
 			RunFile & { project_id: string; commit_id: string }
 		>(

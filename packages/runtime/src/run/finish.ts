@@ -46,7 +46,7 @@ export function run_ending(
 	scope: RunScope,
 	claim: RunClaim,
 ): RunEnding {
-	const { db, tenant_id, run_id, run_attempts, context, events } =
+	const { db, workspace_id, run_id, run_attempts, context, events } =
 		scope;
 
 	const held: RunHeld = { sandbox: null, save_usage: async () => {} };
@@ -77,7 +77,7 @@ export function run_ending(
 
 		await finish_run(
 			db,
-			tenant_id,
+			workspace_id,
 			run_id,
 			{
 				status,
@@ -91,10 +91,10 @@ export function run_ending(
 		// scores fail or hold up a run. The label's call is spend on the
 		// run, so it comes before the totals the metrics per piece of
 		// work read.
-		await label_outcome(db, scope.master_key, tenant_id, run_id);
-		await record_totals_after_run(db, tenant_id, run_id);
+		await label_outcome(db, scope.master_key, workspace_id, run_id);
+		await record_totals_after_run(db, workspace_id, run_id);
 		// Queuing is all that happens here; a worker judges later.
-		await queue_scores_after_run(db, tenant_id, run_id);
+		await queue_scores_after_run(db, workspace_id, run_id);
 	};
 
 	return { held, finish };
@@ -118,7 +118,7 @@ export function usage_saver(
 		try {
 			await save_run_usage(
 				scope.db,
-				scope.tenant_id,
+				scope.workspace_id,
 				scope.run_id,
 				usage_rows(
 					await harness.usage(BACKGROUND_CONTEXT),
@@ -140,9 +140,9 @@ async function remove_sandbox_unless_live(
 	scope: RunScope,
 	sandbox: Sandbox | null,
 ) {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 
-	if (sandbox && !(await run_is_live(db, tenant_id, run_id))) {
+	if (sandbox && !(await run_is_live(db, workspace_id, run_id))) {
 		await sandbox
 			.destroy()
 			.catch((cause: unknown) =>

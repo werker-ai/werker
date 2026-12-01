@@ -15,7 +15,7 @@
 	> | null>(null);
 
 	// The instance's own events, for an instance admin; hidden while
-	// the tenant's log is narrowed to one thing.
+	// the workspace's log is narrowed to one thing.
 	const instance_events = $derived(
 		about ? [] : await get_instance_audit(),
 	);

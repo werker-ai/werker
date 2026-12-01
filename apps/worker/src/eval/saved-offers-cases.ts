@@ -1,6 +1,6 @@
 /**
  * Requests someone might type into /new, each with the saved items in
- * tenant-a that would do it if run as they are (by name), labelled by
+ * workspace-a that would do it if run as they are (by name), labelled by
  * hand on 2026-11-29 before any classifier answer was seen. Empty for
  * none. Step agents that read an earlier step's file (word-counter,
  * chart-maker, release-notes-reviewer, pr-build-tester) do not do a
@@ -8,7 +8,7 @@
  */
 /**
  * When the labels were written: only the saved items that existed then
- * are scored, as later runs save more (34 in tenant-a).
+ * are scored, as later runs save more (34 in workspace-a).
  */
 export const saved_offers_labelled_at = '2026-11-29T19:19:00Z';
 

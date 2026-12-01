@@ -10,12 +10,12 @@ import type { RunScope } from './scope.ts';
 /**
  * What the person picked beside the description (`runs.picks`), as
  * the planner is told it. Everything is read again by ID as the
- * tenant has it now: a renamed agent has its new name, and something
+ * workspace has it now: a renamed agent has its new name, and something
  * removed since the run was queued is left out. Undefined for a run
  * with no picks, or one that plans nothing.
  */
 export async function run_picked(
-	{ db, tenant_id }: Pick<RunScope, 'db' | 'tenant_id'>,
+	{ db, workspace_id }: Pick<RunScope, 'db' | 'workspace_id'>,
 	run: Pick<RunForExecution, 'generate' | 'picks' | 'project_id'>,
 ): Promise<PickedFacts | undefined> {
 	const { picks } = run;
@@ -23,7 +23,7 @@ export async function run_picked(
 	if (!run.generate || !picks) return undefined;
 
 	const [found, starter] = await Promise.all([
-		read_picks(db, tenant_id, {
+		read_picks(db, workspace_id, {
 			connection_ids: picks.connections.map((item) => item.id),
 			agent_ids: picks.agents.map((item) => item.id),
 			workflow_ids: picks.workflows.map((item) => item.id),
@@ -34,7 +34,7 @@ export async function run_picked(
 		}),
 		// Runs queued before starters could be picked have none.
 		picks.starter
-			? get_factory_starter(db, tenant_id, picks.starter.id)
+			? get_factory_starter(db, workspace_id, picks.starter.id)
 			: undefined,
 	]);
 

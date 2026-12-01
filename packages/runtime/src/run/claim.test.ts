@@ -13,7 +13,7 @@ const db = {} as Db;
 
 const claimed = {
 	run_id: '00000000-0000-4000-8000-000000000001',
-	run_tenant_id: 'tenant',
+	run_workspace_id: 'workspace',
 	run_attempts: 2,
 };
 
@@ -39,7 +39,7 @@ test('a renewed lease keeps the run going and refreshes the Git grants', async (
 	await claim.keep();
 	expect(renew_run_lease).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		claimed.run_id,
 		'30 seconds',
 		2,

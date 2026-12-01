@@ -12,7 +12,7 @@ vi.mock('#lib/admin.remote.js', () => ({
 
 const event = (index: number): AuditEvent => ({
 	id: `event-${index}`,
-	tenant_id: 'tenant',
+	workspace_id: 'workspace',
 	at: new Date(
 		Date.UTC(2026, 10, 23, 12, 0, 0) - index * 1000,
 	).toISOString(),

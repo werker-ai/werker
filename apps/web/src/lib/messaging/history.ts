@@ -48,7 +48,7 @@ export const history_copy = {
 		conversation_prompt: 'How this team talks',
 		turn_limit: 'Turns per message',
 		listen: 'Everyone reads every message',
-		customised: 'Edited by this tenant',
+		customised: 'Edited by this workspace',
 		agent: 'Agent',
 		position: 'Place in the order',
 		step: 'Step',

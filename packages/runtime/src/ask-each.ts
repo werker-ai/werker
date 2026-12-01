@@ -3,12 +3,12 @@ import type { ClassifyUsage } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
 import { classify_rows_limits } from '@werkerai/rules';
 import * as v from 'valibot';
-import type { tenant_classifier } from './classifier.ts';
+import type { workspace_classifier } from './classifier.ts';
 import { redact_value } from './redact.ts';
 import { within } from './within.ts';
 
 type Call = Extract<
-	Awaited<ReturnType<typeof tenant_classifier>>,
+	Awaited<ReturnType<typeof workspace_classifier>>,
 	{ call: unknown }
 >['call'];
 

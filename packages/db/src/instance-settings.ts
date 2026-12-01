@@ -9,7 +9,7 @@ export type { InstanceSettings } from '@werkerai/domain';
 /** The instance's operator-set settings. */
 export async function read_instance_settings(db: Db) {
 	const { rows } = await db.query<InstanceSettingsView>(
-		`SELECT worker_concurrency, default_tenant_run_limit, sandbox_host,
+		`SELECT worker_concurrency, default_workspace_run_limit, sandbox_host,
 		        sandbox_adapter, sandbox_key IS NOT NULL AS sandbox_key_set,
 		        sandbox_image, sandbox_memory_mb, sandbox_cpus,
 		        sandbox_pids_limit, sandbox_max_running, sandbox_stop_waiting,

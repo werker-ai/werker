@@ -2,7 +2,10 @@ import {
 	allow_all_models,
 	set_allowed_models,
 } from '#lib/admin.remote.js';
-import type { TenantModel, TenantModels } from '@werkerai/domain';
+import type {
+	WorkspaceModel,
+	WorkspaceModels,
+} from '@werkerai/domain';
 import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -19,8 +22,8 @@ vi.mock('#lib/admin.remote.js', () => ({
 const model = (
 	id: string,
 	label: string,
-	state: Pick<TenantModel, 'available' | 'allowed'>,
-): TenantModel => ({
+	state: Pick<WorkspaceModel, 'available' | 'allowed'>,
+): WorkspaceModel => ({
 	id,
 	label,
 	adapter: 'openai',
@@ -28,7 +31,7 @@ const model = (
 	...state,
 });
 
-const restricted: TenantModels = {
+const restricted: WorkspaceModels = {
 	checks: [
 		{
 			connection_id: 'connection',

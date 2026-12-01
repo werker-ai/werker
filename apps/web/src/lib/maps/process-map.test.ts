@@ -109,8 +109,8 @@ test('no two stages share a place, and every link joins two stages', () => {
 	).toEqual([]);
 });
 
-test('every workspace in the boundary policy is described', () => {
+test('every package in the boundary policy is described', () => {
 	expect(app_stages.map((stage) => stage.id).sort()).toEqual(
-		Object.keys(maps_copy.workspaces).sort(),
+		Object.keys(maps_copy.packages).sort(),
 	);
 });

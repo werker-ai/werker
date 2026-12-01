@@ -22,11 +22,11 @@ export function run_image_reader(
 	scope: RunScope,
 	default_image: string,
 ): () => Promise<RunImage> {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 	let told = false;
 
 	return async () => {
-		const picked = await run_sandbox_image(db, tenant_id, run_id);
+		const picked = await run_sandbox_image(db, workspace_id, run_id);
 
 		const listed = await list_sandbox_images(db);
 

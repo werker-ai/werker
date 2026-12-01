@@ -39,10 +39,10 @@
 				<dd class="truncate font-medium">{data.email}</dd>
 				{#if data.membership}
 					<dt class="sr-only">
-						{settings_copy.role_in(data.membership.tenant_name)}
+						{settings_copy.role_in(data.membership.workspace_name)}
 					</dt>
 					<dd class="text-muted-foreground">
-						{data.membership.role} · {data.membership.tenant_name}
+						{data.membership.role} · {data.membership.workspace_name}
 					</dd>
 				{/if}
 			</dl>

@@ -55,7 +55,7 @@
 	const runs = $derived(await get_runs_page(list));
 
 	// Follows the database through the stream every page already holds:
-	// when the tenant's runs change, the page shown is read again.
+	// when the workspace's runs change, the page shown is read again.
 	const feed = watch_runs();
 	const data = $derived(await feed);
 
@@ -273,7 +273,10 @@
 </svelte:head>
 
 <div class="flex flex-col gap-6 p-4 md:p-6">
-	<PageHeader title={runs_copy.title} description={data.tenant_name}>
+	<PageHeader
+		title={runs_copy.title}
+		description={data.workspace_name}
+	>
 		{#snippet actions()}
 			<LiveIndicator connected={feed.connected} />
 		{/snippet}

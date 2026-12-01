@@ -5,7 +5,7 @@
 export const observability_copy = {
 	title: 'Observability',
 	description:
-		'What this tenant’s runs did, turn by turn and tool call by tool call, how long each part took, what failed and what it cost.',
+		'What this workspace’s runs did, turn by turn and tool call by tool call, how long each part took, what failed and what it cost.',
 	nav: 'Observability',
 	tab_overview: 'Overview',
 	tab_runs: 'Runs',

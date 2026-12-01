@@ -1,5 +1,5 @@
 /**
- * The dashboard's numbers, worked out from the tenant's run overview:
+ * The dashboard's numbers, worked out from the workspace's run overview:
  * the four tiles for the last 7 days, the days the chart draws, and
  * whether there is anything to show at all.
  */
@@ -75,7 +75,7 @@ export type ActivityPoint = ReturnType<
 	typeof activity_points
 >[number];
 
-/** Whether the tenant has run or saved anything yet. */
+/** Whether the workspace has run or saved anything yet. */
 export function has_runs(overview: RunOverview): boolean {
 	return (
 		overview.week.runs > 0 ||

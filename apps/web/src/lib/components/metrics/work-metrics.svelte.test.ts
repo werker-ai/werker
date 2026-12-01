@@ -148,14 +148,14 @@ test('a part with no price marks the typical cost', async () => {
 	);
 	await render(
 		WorkMetricsStrip,
-		{ scope: { kind: 'tenant' } },
+		{ scope: { kind: 'workspace' } },
 		{ wrapper: Tooltip.Provider },
 	);
 
 	await expect
 		.element(page.getByText('$0.10*', { exact: true }))
 		.toBeVisible();
-	// The tenant's work is too mixed to project.
+	// The workspace's work is too mixed to project.
 	await expect
 		.element(page.getByText(/100 more would cost/))
 		.not.toBeInTheDocument();

@@ -11,26 +11,28 @@ import {
 } from '@werkerai/db';
 
 /**
- * The tenant's classify@1, called with the bound connection's own key,
+ * The workspace's classify@1, called with the bound connection's own key,
  * opened here for this use only; or why there is none (not bound, or
  * its connection cannot serve it).
  */
-export async function tenant_classifier(
+export async function workspace_classifier(
 	db: Db,
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<
 	| { call: ReturnType<typeof metered_classifier> }
 	| { unavailable: string }
 > {
 	const binding = (
-		await list_capability_bindings(db, tenant_id)
+		await list_capability_bindings(db, workspace_id)
 	).find(
 		(bound) => bound.name === 'classify' && bound.version === '1',
 	);
 
 	if (!binding)
-		return { unavailable: 'classify@1 is not bound for this tenant' };
+		return {
+			unavailable: 'classify@1 is not bound for this workspace',
+		};
 
 	try {
 		const connection = {
@@ -48,7 +50,7 @@ export async function tenant_classifier(
 						? open_secret(
 								master_key,
 								binding.sealed,
-								secret_context(tenant_id, binding.secret_id),
+								secret_context(workspace_id, binding.secret_id),
 							)
 						: undefined,
 				model_id: binding.model_id,
@@ -70,7 +72,7 @@ export async function tenant_classifier(
  */
 export function save_classifier_usage(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	spent: { model: string; usage: ClassifyUsage | null },
 ) {
@@ -78,7 +80,7 @@ export function save_classifier_usage(
 
 	if (!usage) return Promise.resolve();
 
-	return add_run_usage(db, tenant_id, run_id, [
+	return add_run_usage(db, workspace_id, run_id, [
 		{
 			model,
 			input_tokens: usage.input_tokens,

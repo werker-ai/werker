@@ -2,10 +2,10 @@ import { app_map } from './app-map.generated.ts';
 import { dependency_columns, is_implied } from './layout.ts';
 import type { MapKind, MapLink, MapStage } from './types.ts';
 
-export type WorkspaceName = keyof typeof app_map;
+export type PackageName = keyof typeof app_map;
 
 const names = Object.keys(app_map).filter(
-	(name): name is WorkspaceName => name in app_map,
+	(name): name is PackageName => name in app_map,
 );
 
 const depends_on: Record<string, readonly string[]> =
@@ -14,13 +14,13 @@ const depends_on: Record<string, readonly string[]> =
 	);
 
 /** The apps are drawn as what they are on the process map. */
-const kinds: Partial<Record<WorkspaceName, MapKind>> = {
+const kinds: Partial<Record<PackageName, MapKind>> = {
 	'@werkerai/web': 'app',
 	'@werkerai/site': 'app',
 	'@werkerai/worker': 'worker',
 };
 
-const folder = (name: WorkspaceName) => {
+const folder = (name: PackageName) => {
 	const short = name.replace('@werkerai/', '');
 
 	return name in kinds ? `apps/${short}` : `packages/${short}`;
@@ -29,12 +29,12 @@ const folder = (name: WorkspaceName) => {
 const places = dependency_columns(depends_on);
 
 /**
- * The workspaces and what each may import, from the boundary policy
+ * The packages and what each may import, from the boundary policy
  * (`app-map.generated.ts`). Nothing here is written by hand except
- * where to read more, so a new workspace appears by itself.
+ * where to read more, so a new package appears by itself.
  */
-export const app_stages: readonly MapStage<WorkspaceName>[] =
-	names.map((name) => ({
+export const app_stages: readonly MapStage<PackageName>[] = names.map(
+	(name) => ({
 		id: name,
 		kind: kinds[name] ?? 'package',
 		row: places[name]?.row ?? 0,
@@ -50,9 +50,10 @@ export const app_stages: readonly MapStage<WorkspaceName>[] =
 						`${folder(name)}/README.md`,
 						'apps/site/src/content/docs/engineering/architecture.md',
 					],
-	}));
+	}),
+);
 
-export const app_links: readonly MapLink<WorkspaceName>[] =
+export const app_links: readonly MapLink<PackageName>[] =
 	names.flatMap((from) =>
 		app_map[from].depends_on.map((to) => ({
 			from,
@@ -61,8 +62,8 @@ export const app_links: readonly MapLink<WorkspaceName>[] =
 		})),
 	);
 
-export const workspace_depends_on = (name: WorkspaceName) =>
+export const package_depends_on = (name: PackageName) =>
 	app_map[name].depends_on;
 
-export const workspace_runtime_agnostic = (name: WorkspaceName) =>
+export const package_runtime_agnostic = (name: PackageName) =>
 	app_map[name].runtime_agnostic;

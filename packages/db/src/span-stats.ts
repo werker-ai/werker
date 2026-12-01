@@ -24,10 +24,10 @@ const aggregate_columns = `
 /** Totals since a time, with model latency percentiles. */
 export function read_stats_totals(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<StatsTotals>(
 			`SELECT count(DISTINCT s.run_id)::int AS runs, ${aggregate_columns},
 			        percentile_disc(0.5) WITHIN GROUP (ORDER BY s.duration_ms)
@@ -45,11 +45,11 @@ export function read_stats_totals(
 /** Per day in `time_zone` (checked by the caller), days with activity only. */
 export function read_daily_stats(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 	time_zone: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<DailyStats>(
 			`SELECT to_char((s.started_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
 			        count(DISTINCT s.run_id)::int AS runs, ${aggregate_columns}
@@ -65,10 +65,10 @@ export function read_daily_stats(
 /** Per tool, most total time first. */
 export function read_tool_stats(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ToolStats>(
 			`SELECT coalesce(s.tool_name, 'unknown tool') AS name,
 			        count(*)::int AS calls,
@@ -91,11 +91,11 @@ export function read_tool_stats(
 /** Runs with spans since a time, most recently active first. */
 export function read_run_stats(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 	limit: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunStats>(
 			`SELECT r.id AS run_id, r.instructions, w.name AS workflow_name,
 			        a.name AS agent_name, r.model_id AS model, r.status,
@@ -131,11 +131,11 @@ export function read_run_stats(
  */
 export function read_failures(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 	limit: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<FailureRow>(
 			`SELECT CASE WHEN s.kind = 'turn' THEN 'model' ELSE 'tool' END AS kind,
 			        s.run_id, r.instructions, w.name AS workflow_name,

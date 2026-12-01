@@ -16,7 +16,7 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import UserCogIcon from '@lucide/svelte/icons/user-cog';
 	import UserMinusIcon from '@lucide/svelte/icons/user-minus';
-	import type { Role, TenantMember } from '@werkerai/domain';
+	import type { Role, WorkspaceMember } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';
@@ -27,9 +27,9 @@
 	import { toast } from 'svelte-sonner';
 
 	type Props = {
-		/** The tenant's members and what the viewer may do to them. */
+		/** The workspace's members and what the viewer may do to them. */
 		access: {
-			members: readonly TenantMember[];
+			members: readonly WorkspaceMember[];
 			/** Roles the viewer may give, and whose holders they may change. */
 			grantable: readonly Role[];
 			can_add: boolean;
@@ -50,7 +50,7 @@
 			dateStyle: 'medium',
 		});
 
-	const columns: Column<TenantMember>[] = [
+	const columns: Column<WorkspaceMember>[] = [
 		{
 			key: 'email',
 			label: admin_copy.email,
@@ -84,13 +84,13 @@
 	}
 
 	// The server refuses the same: yourself, and roles above your own.
-	const changeable = (member: TenantMember) =>
+	const changeable = (member: WorkspaceMember) =>
 		member.email !== email && grantable.includes(member.role);
 
 	// Only someone who may change members is told why a row is locked.
 	const manages = $derived(can_change_role || can_remove);
 
-	const row_actions = (member: TenantMember): RowAction[] => [
+	const row_actions = (member: WorkspaceMember): RowAction[] => [
 		{
 			label: admin_copy.copy_email,
 			icon: CopyIcon,

@@ -37,7 +37,7 @@ named after what it was asked.
 
 A project mentioned with `@` on `/new`
 ([ui](ui.md#mentions-and-commands-on-new)) is checked against the
-tenant when the run is queued and kept as `runs.project_id`; the
+workspace when the run is queued and kept as `runs.project_id`; the
 planner is told to plan the work as a change to it. The run loads it
 into `/work` and saves back to it as its next version, and later runs
 of the agent or workflow that run saved go back to it, ahead of a
@@ -89,8 +89,8 @@ how many files a step names.
 ## Where projects are kept
 
 One bare Git repository for each project, at
-`<projects folder>/<tenant id>/<project id>.git`. Postgres holds which
-projects exist (`projects`) and which run saved which version
+`<projects folder>/<workspace id>/<project id>.git`. Postgres holds
+which projects exist (`projects`) and which run saved which version
 (`project_saves`); the files are not in the database.
 
 - **Development:** `data/projects/` in the repository, beside

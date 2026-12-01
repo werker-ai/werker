@@ -7,9 +7,9 @@ declare global {
 			user: {
 				id: string;
 				email: string;
-				/** Above every tenant: sets what the whole instance shares. */
+				/** Above every workspace: sets what the whole instance shares. */
 				instance_admin: boolean;
-				/** Their role in their tenant; null when they are in none. */
+				/** Their role in their workspace; null when they are in none. */
 				membership: Membership | null;
 			} | null;
 		}

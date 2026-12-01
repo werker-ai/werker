@@ -1,6 +1,6 @@
 /**
  * Two letters for an avatar: the first letters of the first two words
- * ("tenant-a" → "TA"), or the first two letters of a single word.
+ * ("workspace-a" → "WA"), or the first two letters of a single word.
  */
 export function initials(name: string) {
 	const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);

@@ -28,7 +28,7 @@ export const process_stages = [
 		row: row('set_up'),
 		column: 0,
 		route: '/settings',
-		things: ['tenant', 'role_override'],
+		things: ['workspace', 'role_override'],
 		tables: [
 			'auth.session',
 			'auth.account',
@@ -36,7 +36,7 @@ export const process_stages = [
 			'auth.invitation',
 		],
 		sources: [
-			'apps/site/src/content/docs/engineering/tenancy-and-access.md',
+			'apps/site/src/content/docs/engineering/workspaces-and-access.md',
 			'packages/auth/README.md',
 		],
 	},
@@ -162,7 +162,7 @@ export const process_stages = [
 		kind: 'worker',
 		row: row('start'),
 		column: 3,
-		things: ['tenant_limit'],
+		things: ['workspace_limit'],
 		statuses: ['running'],
 		sources: [
 			'apps/site/src/content/docs/engineering/database-and-events.md',
@@ -260,7 +260,7 @@ export const process_stages = [
 			'emails',
 		],
 		sources: [
-			'apps/site/src/content/docs/engineering/tenancy-and-access.md',
+			'apps/site/src/content/docs/engineering/workspaces-and-access.md',
 		],
 	},
 	{

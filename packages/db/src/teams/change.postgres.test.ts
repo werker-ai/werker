@@ -23,31 +23,31 @@ import { remove_factory_member } from './remove.ts';
 type Place = {
 	owner: pg.Pool;
 	db: Db;
-	tenant: string;
+	workspace: string;
 	connection: string;
 };
 
-/** A fresh database with one tenant and a connection, dropped afterwards. */
+/** A fresh database with one workspace and a connection, dropped afterwards. */
 async function with_database(run: (place: Place) => Promise<void>) {
 	const { owner, db, drop } = await test_database();
 
 	try {
-		const tenant = randomUUID();
+		const workspace = randomUUID();
 
 		await owner.query(
 			`INSERT INTO auth.organization (id, name, slug, "createdAt")
 			 VALUES ($1::uuid, 'One', $1::text, now())`,
-			[tenant],
+			[workspace],
 		);
 
 		const connection = (
 			await owner.query<{ id: string }>(
-				"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'test') RETURNING id",
-				[tenant],
+				"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'test') RETURNING id",
+				[workspace],
 			)
 		).rows[0]!.id;
 
-		await run({ owner, db, tenant, connection });
+		await run({ owner, db, workspace, connection });
 	} finally {
 		await drop();
 	}
@@ -61,8 +61,8 @@ const member = (name: string, role: 'lead' | 'member') => ({
 });
 
 /** A factory of a lead and the members named, in one team. */
-const make_factory = ({ db, tenant }: Place, names: string[]) =>
-	insert_factory(db, tenant, {
+const make_factory = ({ db, workspace }: Place, names: string[]) =>
+	insert_factory(db, workspace, {
 		name: 'Desk',
 		description: 'Writes reports.',
 		members: [
@@ -73,11 +73,11 @@ const make_factory = ({ db, tenant }: Place, names: string[]) =>
 
 /** Queues a change and has its run propose `plan`'s team, as a worker would. */
 async function proposed(place: Place, factory_id: string) {
-	const { owner, db, tenant, connection } = place;
+	const { owner, db, workspace, connection } = place;
 
 	const queued = (await queue_change(
 		db,
-		tenant,
+		workspace,
 		{ kind: 'factory', id: factory_id },
 		{
 			request: 'Make it a writing desk with research.',
@@ -92,7 +92,7 @@ async function proposed(place: Place, factory_id: string) {
 		        lease_until = now() + interval '1 hour' WHERE id = $1`,
 		[queued.run_id],
 	);
-	await save_starter_proposal(db, tenant, queued.run_id!, 1, {
+	await save_starter_proposal(db, workspace, queued.run_id!, 1, {
 		// What the diff shows; the plan is what is written.
 		content: {
 			teams: [],
@@ -114,7 +114,7 @@ async function proposed(place: Place, factory_id: string) {
  * point both ways between the rooms.
  */
 async function ask_across_rooms(
-	{ owner, tenant, connection }: Place,
+	{ owner, workspace, connection }: Place,
 	factory_id: string,
 	thread: string,
 	run_id: string,
@@ -131,19 +131,19 @@ async function ask_across_rooms(
 
 	const run = () =>
 		one(
-			"INSERT INTO runs (tenant_id, connection_id, model_id, instructions, status) VALUES ($1, $2, 'small', 'turn', 'done') RETURNING id",
-			[tenant, connection],
+			"INSERT INTO runs (workspace_id, connection_id, model_id, instructions, status) VALUES ($1, $2, 'small', 'turn', 'done') RETURNING id",
+			[workspace, connection],
 		);
 
 	const room = await one(
-		"INSERT INTO factory_threads (tenant_id, factory_id, subject) VALUES ($1, $2, 'Side') RETURNING id",
-		[tenant, factory_id],
+		"INSERT INTO factory_threads (workspace_id, factory_id, subject) VALUES ($1, $2, 'Side') RETURNING id",
+		[workspace, factory_id],
 	);
 
 	const message = (thread_id: string, author: string, from: string) =>
 		one(
-			"INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, author_agent_id, content, run_id) VALUES ($1, $2, $3, 'agent', $4, 'Text', $5) RETURNING id",
-			[tenant, factory_id, thread_id, author, from],
+			"INSERT INTO factory_messages (workspace_id, factory_id, thread_id, author, author_agent_id, content, run_id) VALUES ($1, $2, $3, 'agent', $4, 'Text', $5) RETURNING id",
+			[workspace, factory_id, thread_id, author, from],
 		);
 
 	const asked = await message(room, lead!, run_id);
@@ -158,16 +158,16 @@ async function ask_across_rooms(
 	).rows[0]!.wave_id;
 
 	await owner.query(
-		`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, targets, message_id)
+		`INSERT INTO factory_asks (run_id, workspace_id, attempt, content, targets, message_id)
 		 VALUES ($1, $2, 1, 'Text', '[]', $3)`,
-		[run_id, tenant, asked],
+		[run_id, workspace, asked],
 	);
 	await owner.query(
-		`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, parent_run_id, wave_id)
+		`INSERT INTO factory_turns (run_id, workspace_id, factory_id, thread_id, agent_id, message_id, parent_run_id, wave_id)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		[
 			reply_run,
-			tenant,
+			workspace,
 			factory_id,
 			room,
 			writer,
@@ -180,9 +180,18 @@ async function ask_across_rooms(
 	const reply = await message(room, writer!, reply_run);
 
 	await owner.query(
-		`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, continues_run_id, wave_id)
+		`INSERT INTO factory_turns (run_id, workspace_id, factory_id, thread_id, agent_id, message_id, continues_run_id, wave_id)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		[followup, tenant, factory_id, thread, lead, reply, run_id, wave],
+		[
+			followup,
+			workspace,
+			factory_id,
+			thread,
+			lead,
+			reply,
+			run_id,
+			wave,
+		],
 	);
 	// As in join_asker: the follow-up turn exists before the ask names it.
 	await owner.query(
@@ -200,14 +209,14 @@ pg_test(
 	'a proposal is applied to the factory’s rows, once, and refused once the factory changed',
 	() =>
 		with_database(async (place) => {
-			const { owner, db, tenant } = place;
+			const { owner, db, workspace } = place;
 
 			const factory_id = await make_factory(place, [
 				'Writer',
 				'Analyst',
 			]);
 
-			const before = await get_factory(db, tenant, factory_id);
+			const before = await get_factory(db, workspace, factory_id);
 
 			// Asked, then the factory changes: the proposal is stale.
 			const stale = await proposed(place, factory_id);
@@ -268,7 +277,7 @@ pg_test(
 			};
 
 			await expect(
-				apply_factory_change(db, tenant, stale.change_id, plan),
+				apply_factory_change(db, workspace, stale.change_id, plan),
 			).rejects.toThrow(
 				'The factory changed after this was proposed',
 			);
@@ -278,20 +287,20 @@ pg_test(
 
 			expect(
 				(
-					await get_latest_change(db, tenant, {
+					await get_latest_change(db, workspace, {
 						kind: 'factory',
 						id: factory_id,
 					})
 				)?.status,
 			).toBe('proposed');
 			await expect(
-				apply_factory_change(db, tenant, fresh.change_id, plan, {
+				apply_factory_change(db, workspace, fresh.change_id, plan, {
 					source: 'user',
 					actor_label: 'person@example.com',
 				}),
 			).resolves.toEqual({ factory_id, factory_name: 'Desk' });
 
-			const after = await get_factory(db, tenant, factory_id);
+			const after = await get_factory(db, workspace, factory_id);
 
 			expect(after?.teams.map((team) => team.name)).toEqual([
 				'Writing',
@@ -327,14 +336,14 @@ pg_test(
 			});
 			expect(
 				(
-					await get_latest_change(db, tenant, {
+					await get_latest_change(db, workspace, {
 						kind: 'factory',
 						id: factory_id,
 					})
 				)?.status,
 			).toBe('applied');
 			await expect(
-				apply_factory_change(db, tenant, fresh.change_id, plan),
+				apply_factory_change(db, workspace, fresh.change_id, plan),
 			).rejects.toThrow('There is no proposed change to apply.');
 		}),
 );
@@ -343,26 +352,26 @@ pg_test(
 	'a member is removed only when it does not lead, its team is idle and stands without it',
 	() =>
 		with_database(async (place) => {
-			const { owner, db, tenant, connection } = place;
+			const { owner, db, workspace, connection } = place;
 
 			const factory_id = await make_factory(place, [
 				'Writer',
 				'Editor',
 			]);
 
-			const factory = await get_factory(db, tenant, factory_id);
+			const factory = await get_factory(db, workspace, factory_id);
 			const writer = agent_of(factory, 'Writer');
 
 			const thread = (await insert_factory_thread(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				'Draft',
 			))!;
 
 			const sent = await enqueue_factory_message(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				thread,
 				{
@@ -379,7 +388,7 @@ pg_test(
 			);
 
 			await expect(
-				remove_factory_member(db, tenant, factory_id, writer),
+				remove_factory_member(db, workspace, factory_id, writer),
 			).rejects.toThrow('work in progress');
 
 			await owner.query(
@@ -389,20 +398,20 @@ pg_test(
 			await expect(
 				remove_factory_member(
 					db,
-					tenant,
+					workspace,
 					factory_id,
 					agent_of(factory, 'Lead'),
 				),
 			).rejects.toThrow('leads');
 
 			await expect(
-				remove_factory_member(db, tenant, factory_id, writer),
+				remove_factory_member(db, workspace, factory_id, writer),
 			).resolves.toEqual({
 				factory_name: 'Desk',
 				member_name: 'Writer',
 			});
 
-			const after = await get_factory(db, tenant, factory_id);
+			const after = await get_factory(db, workspace, factory_id);
 
 			expect(after?.members.map((item) => item.name)).toEqual([
 				'Lead',
@@ -414,12 +423,17 @@ pg_test(
 			// Its message and turn stay.
 			expect(
 				(
-					await list_factory_messages(db, tenant, factory_id, thread)
+					await list_factory_messages(
+						db,
+						workspace,
+						factory_id,
+						thread,
+					)
 				).map((message) => message.recipients),
 			).toEqual([[writer]]);
 			// It takes no new turn.
 			await expect(
-				enqueue_factory_message(db, tenant, factory_id, thread, {
+				enqueue_factory_message(db, workspace, factory_id, thread, {
 					content: 'Again.',
 					idempotency_key: 'second',
 					recipients: [
@@ -435,7 +449,7 @@ pg_test(
 			await expect(
 				remove_factory_member(
 					db,
-					tenant,
+					workspace,
 					factory_id,
 					agent_of(after, 'Editor'),
 				),
@@ -447,20 +461,20 @@ pg_test(
 	'a deleted factory takes its team and rooms; its runs, totals, project and versions stay',
 	() =>
 		with_database(async (place) => {
-			const { owner, db, tenant, connection } = place;
+			const { owner, db, workspace, connection } = place;
 			const factory_id = await make_factory(place, ['Writer']);
-			const factory = await get_factory(db, tenant, factory_id);
+			const factory = await get_factory(db, workspace, factory_id);
 
 			const thread = (await insert_factory_thread(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				'Draft',
 			))!;
 
 			const sent = await enqueue_factory_message(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				thread,
 				{
@@ -483,25 +497,25 @@ pg_test(
 			await ask_across_rooms(place, factory_id, thread, run_id);
 
 			await owner.query(
-				`INSERT INTO run_totals (run_id, tenant_id, work_id, work_started_at, factory_id, status, final)
+				`INSERT INTO run_totals (run_id, workspace_id, work_id, work_started_at, factory_id, status, final)
 				 VALUES ($1, $2, $1, now(), $3, 'done', true)`,
-				[run_id, tenant, factory_id],
+				[run_id, workspace, factory_id],
 			);
 			await owner.query(
-				`INSERT INTO run_usage (run_id, model, tenant_id, cost) VALUES ($1, 'test/small', $2, 0.5)`,
-				[run_id, tenant],
+				`INSERT INTO run_usage (run_id, model, workspace_id, cost) VALUES ($1, 'test/small', $2, 0.5)`,
+				[run_id, workspace],
 			);
 
 			const project = (
 				await owner.query<{ id: string }>(
-					"INSERT INTO projects (tenant_id, name, factory_id) VALUES ($1, 'Desk', $2) RETURNING id",
-					[tenant, factory_id],
+					"INSERT INTO projects (workspace_id, name, factory_id) VALUES ($1, 'Desk', $2) RETURNING id",
+					[workspace, factory_id],
 				)
 			).rows[0]!.id;
 
 			await queue_change(
 				db,
-				tenant,
+				workspace,
 				{ kind: 'factory', id: factory_id },
 				{
 					request: 'Add an editor.',
@@ -512,7 +526,7 @@ pg_test(
 			);
 
 			await expect(
-				delete_factory(db, tenant, factory_id),
+				delete_factory(db, workspace, factory_id),
 			).rejects.toThrow('work in progress');
 
 			await owner.query(
@@ -521,10 +535,10 @@ pg_test(
 			);
 
 			await expect(
-				delete_factory(db, tenant, factory_id),
+				delete_factory(db, workspace, factory_id),
 			).resolves.toEqual({ name: 'Desk', agents_deleted: 2 });
 			expect(
-				await get_factory(db, tenant, factory_id),
+				await get_factory(db, workspace, factory_id),
 			).toBeUndefined();
 
 			const left = await owner.query<Record<string, number>>(
@@ -551,7 +565,7 @@ pg_test(
 				changes: 0,
 			});
 			expect(
-				await delete_factory(db, tenant, factory_id),
+				await delete_factory(db, workspace, factory_id),
 			).toBeUndefined();
 		}),
 );

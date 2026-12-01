@@ -107,7 +107,7 @@ await test('rules cannot import application orchestration', (context) => {
 	);
 });
 
-await test('workspace imports must be declared by the importing package', (context) => {
+await test('package imports must be declared by the importing package', (context) => {
 	const root = fixture(context, {
 		'apps/web/src/index.ts': "import {} from '@werkerai/rules';",
 	});
@@ -142,7 +142,7 @@ await test('rejects private package imports and permits exported subpaths', (con
 	assert.match(issues[0].message, /is not a public package export/);
 });
 
-await test('rejects relative source imports across workspaces', (context) => {
+await test('rejects relative source imports across packages', (context) => {
 	const root = fixture(context, {
 		'packages/rules/src/index.ts':
 			"import {} from '../../core/src/index.ts';",
@@ -150,11 +150,11 @@ await test('rejects relative source imports across workspaces', (context) => {
 
 	assert.match(
 		inspect_boundaries(root).issues[0].message,
-		/Cross-workspace source import/,
+		/Cross-package source import/,
 	);
 });
 
-await test('packages cannot import application workspaces', (context) => {
+await test('packages cannot import application packages', (context) => {
 	const root = fixture(context, {
 		'packages/core/src/index.ts': "import {} from '@werkerai/web';",
 	});
@@ -163,7 +163,7 @@ await test('packages cannot import application workspaces', (context) => {
 		inspect_boundaries(root).issues.some(
 			(issue) =>
 				issue.message ===
-				'Application workspaces are not package APIs.',
+				'Application packages are not package APIs.',
 		),
 	);
 });
@@ -189,8 +189,7 @@ await test('an app may be imported only where the policy names it', (context) =>
 
 	const private_imports = inspect_boundaries(root).issues.filter(
 		(issue) =>
-			issue.message ===
-			'Application workspaces are not package APIs.',
+			issue.message === 'Application packages are not package APIs.',
 	);
 
 	assert.deepEqual(
@@ -199,7 +198,7 @@ await test('an app may be imported only where the policy names it', (context) =>
 	);
 });
 
-await test('rejects unknown workspace names', (context) => {
+await test('rejects unknown package names', (context) => {
 	const root = fixture(context, {
 		'packages/core/src/index.ts':
 			"import {} from '@werkerai/missing';",
@@ -207,7 +206,7 @@ await test('rejects unknown workspace names', (context) => {
 
 	assert.equal(
 		inspect_boundaries(root).issues[0].message,
-		'Unknown workspace @werkerai/missing.',
+		'Unknown package @werkerai/missing.',
 	);
 });
 
@@ -280,7 +279,7 @@ await test('reports Svelte parse failures instead of silently skipping a file', 
 const messages = (root: string) =>
 	inspect_boundaries(root).issues.map((issue) => issue.message);
 
-await test('requires every workspace to have a boundary policy', (context) => {
+await test('requires every package to have a boundary policy', (context) => {
 	const root = fixture(
 		context,
 		{},

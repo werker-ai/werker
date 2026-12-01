@@ -87,12 +87,12 @@ Component and form guidance is in
   [the New factory dialog](agents-workflows-factories.md#new-factory-dialog).
 - Team and configuration can be inspected and edited but are not
   needed before the first conversation with the lead.
-- Defaults are resolved against the models and tools the tenant has.
-  Werker does not invent a provider or grant a tool silently.
+- Defaults are resolved against the models and tools the workspace
+  has. Werker does not invent a provider or grant a tool silently.
 - The factory page and room layout follow the chat conventions in
   [factory rooms](factory-rooms.md#the-factory-page).
 - `/factories/teams` (Teams) leads with the saved teams as cards and
-  marks the tenant's default team, which new factories and members
+  marks the workspace's default team, which new factories and members
   start from, with a Default badge: a team is built and changed member
   by member, or by asking with a diff shown before anything is saved.
   See [starters](agents-workflows-factories.md#starters).
@@ -309,7 +309,7 @@ stays plain text. The same menu is in a factory's composers
   `apps/web/src/lib/components/composer/schedule-pick.svelte`).
 - **Sent as data:** the picks are form fields beside the description
   (`queue_run` in `apps/web/src/lib/runs.remote.ts`), never parsed out
-  of the text. The server checks each ID against the tenant and the
+  of the text. The server checks each ID against the workspace and the
   role (`resolve_picks` in `packages/core/src/picks.ts`), refuses a
   team given a project, saved work or a schedule, and keeps them on
   the run: `runs.picks`, and `runs.project_id` for the project.
@@ -341,7 +341,7 @@ dictation ends. It stops itself after five minutes.
 
 - **Setting:** Admin → Models → Dictation
   (`apps/web/src/lib/components/admin/dictation-model.svelte`,
-  `tenant_settings.dictation_model_id`). Off by default; while off
+  `workspace_settings.dictation_model_id`). Off by default; while off
   there is no button.
 - **Models:** `openai/gpt-live-transcribe` only
   (`packages/connections/src/dictation.ts`). Fireworks is not offered:
@@ -357,9 +357,9 @@ dictation ends. It stops itself after five minutes.
 
 ## Planning model
 
-A tenant setting in Admin → Models
+A workspace setting in Admin → Models
 (`apps/web/src/lib/components/admin/planning-model.svelte`,
-`tenant_settings.planning_model_id`). The planning model reads the
+`workspace_settings.planning_model_id`). The planning model reads the
 description, decides between an agent, a workflow and a team, and
 writes it. The model picked on `/new` then only does the work.
 

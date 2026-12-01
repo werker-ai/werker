@@ -76,8 +76,8 @@ export const sandbox_api_urls: Readonly<
 export type InstanceSettings = {
 	/** Runs one worker executes at once. */
 	worker_concurrency: number;
-	/** Running-runs cap per tenant; null for none. */
-	default_tenant_run_limit: number | null;
+	/** Running-runs cap per workspace; null for none. */
+	default_workspace_run_limit: number | null;
 	/**
 	 * What runs the sandboxes: a Docker host with gVisor, Daytona or
 	 * Docker Cloud Sandboxes.

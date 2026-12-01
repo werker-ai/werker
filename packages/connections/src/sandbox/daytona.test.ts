@@ -134,7 +134,7 @@ const open = (
 	daytona_adapter(() => client).open({
 		host,
 		run_id,
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings: { ...settings, ...changed },
 		grant: null,
 	});
@@ -164,7 +164,10 @@ test('a sandbox is created once, without a network by default, and never stops i
 	expect(client.create.mock.calls[0]?.[0]).toMatchObject({
 		name: 'werker-run-run-1',
 		image: 'node:22-alpine',
-		labels: { 'werker.run': 'run-1', 'werker.tenant': 'tenant' },
+		labels: {
+			'werker.run': 'run-1',
+			'werker.workspace': 'workspace',
+		},
 		autoStopInterval: 0,
 		networkBlockAll: true,
 	});
@@ -241,7 +244,7 @@ test('the sweep lists this install’s sandboxes and removes one by run', async 
 		sandboxes: [
 			{
 				run_id: 'run-1',
-				tenant_id: 'tenant',
+				workspace_id: 'workspace',
 				name: 'werker-run-run-1',
 			},
 		],
@@ -290,7 +293,7 @@ test('says when the sandbox is created, stopped, started again and deleted, and 
 		daytona_adapter(() => client).open({
 			host,
 			run_id: 'run-1',
-			tenant_id: 'tenant',
+			workspace_id: 'workspace',
 			settings,
 			grant: null,
 			on_change: (change) => changes.push(change),
@@ -322,7 +325,7 @@ test('says when the sandbox is created, stopped, started again and deleted, and 
 		.open({
 			host,
 			run_id: 'run-2',
-			tenant_id: 'tenant',
+			workspace_id: 'workspace',
 			settings,
 			grant: null,
 			on_change: (change) => unused.push(change),
@@ -357,7 +360,7 @@ function open_recording(client: DaytonaClient, run_id = 'run-1') {
 	const sandbox = daytona_adapter(() => client).open({
 		host,
 		run_id,
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings,
 		grant: null,
 		on_change: (change) => changes.push(change),
@@ -389,7 +392,7 @@ test('the create request is exactly the run’s name, image, labels, limits and 
 				labels: {
 					'werker.scope': 'werker',
 					'werker.run': 'run-1',
-					'werker.tenant': 'tenant',
+					'werker.workspace': 'workspace',
 				},
 				envVars: { WERKER_RUN_ID: 'run-1' },
 				autoStopInterval: 0,
@@ -574,7 +577,7 @@ test('without a key a command fails with the reason and can be retried', async (
 	const sandbox = daytona_adapter(() => client).open({
 		host: { base_url: host.base_url, key: null },
 		run_id: 'run-1',
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings,
 		grant: null,
 	});
@@ -585,7 +588,7 @@ test('without a key a command fails with the reason and can be retried', async (
 	await expect(sandbox.destroy()).rejects.toThrow(/API key/);
 });
 
-test('the sweep asks for this install’s sandboxes and skips ones without a run or tenant', async () => {
+test('the sweep asks for this install’s sandboxes and skips ones without a run or workspace', async () => {
 	const { client, remotes } = fake_daytona();
 	const list = vi.spyOn(client, 'list');
 
@@ -594,9 +597,9 @@ test('the sweep asks for this install’s sandboxes and skips ones without a run
 	const remote = remotes.get('werker-run-run-1')!;
 
 	remotes.set('stray', { ...remote, name: 'stray', labels: {} });
-	remotes.set('no-tenant', {
+	remotes.set('no-workspace', {
 		...remote,
-		name: 'no-tenant',
+		name: 'no-workspace',
 		labels: { 'werker.run': 'run-9' },
 	});
 
@@ -605,7 +608,7 @@ test('the sweep asks for this install’s sandboxes and skips ones without a run
 	expect((await adapter.list(host)).sandboxes).toEqual([
 		{
 			run_id: 'run-1',
-			tenant_id: 'tenant',
+			workspace_id: 'workspace',
 			name: 'werker-run-run-1',
 		},
 	]);
@@ -667,7 +670,7 @@ const open_with = (
 	daytona_adapter(() => client).open({
 		host,
 		run_id,
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings: { ...settings, network: 'open' },
 		grant,
 	});

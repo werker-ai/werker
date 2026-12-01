@@ -2,7 +2,7 @@
 	import { usage_copy } from '#lib/messaging.js';
 	import { money, number_crunch } from '#lib/observability-format.js';
 	import { label_wait_ms } from '#lib/run/label-wait.js';
-	import { get_run_usage } from '#lib/runs.remote.js';
+	import { get_run_usage } from '#lib/run-record.remote.js';
 	import { invalidate } from '$app/navigation';
 	import { model_cost_unknown } from '@werkerai/rules';
 	import { onMount } from 'svelte';

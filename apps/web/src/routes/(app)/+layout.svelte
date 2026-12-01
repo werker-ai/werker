@@ -54,9 +54,9 @@
 
 	onNavigate((navigation) => page_motion(navigation));
 
-	// The tenant's runs, followed on every page: the sidebar counts
+	// The workspace's runs, followed on every page: the sidebar counts
 	// them and RunWatch announces changes. Read without awaiting, so no
-	// page waits for it. Without a tenant there is nothing to follow.
+	// page waits for it. Without a workspace there is nothing to follow.
 	const feed = $derived(data.membership ? watch_runs() : undefined);
 	const runs = $derived(feed?.current?.runs);
 

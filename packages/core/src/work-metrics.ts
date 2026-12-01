@@ -32,14 +32,14 @@ function previous_start(range: ObservabilityRange, start: Date) {
 }
 
 /**
- * The five metrics per piece of work for the tenant, or for one
+ * The five metrics per piece of work for the workspace, or for one
  * workflow, agent, factory or room, over a range, with how each moved
  * from the equal period before it. An ID that is not one reads as no
  * work.
  */
 export async function get_work_metrics(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	scope: WorkScope,
 	range: ObservabilityRange,
 ): Promise<WorkSummary> {
@@ -51,7 +51,7 @@ export async function get_work_metrics(
 			? { current: no_work, previous: no_work }
 			: await read_work_metrics(
 					db,
-					tenant_id,
+					workspace_id,
 					scope,
 					previous_start(range, start),
 					start,
@@ -68,7 +68,7 @@ export async function get_work_metrics(
  */
 export function get_room_metrics(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	range: ObservabilityRange,
 ): Promise<RoomMetrics[]> {
@@ -76,7 +76,7 @@ export function get_room_metrics(
 
 	return read_room_metrics(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		range_start(range),
 	);
@@ -87,11 +87,11 @@ export function get_room_metrics(
  * compared across: the saved version of its workflow, agent or factory
  * when the work began, the model, or the task (the same thing asked
  * again). At most `work_group_limit` groups. Empty for an ID that is
- * not one, and for the tenant's work by version.
+ * not one, and for the workspace's work by version.
  */
 export function get_work_breakdown(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	scope: WorkScope,
 	by: WorkDimension,
 	range: ObservabilityRange,
@@ -100,7 +100,7 @@ export function get_work_breakdown(
 
 	return read_work_breakdown(
 		db,
-		tenant_id,
+		workspace_id,
 		scope,
 		by,
 		range_start(range),

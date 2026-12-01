@@ -8,6 +8,7 @@ import {
 	resumes_schema,
 	time_zone_schema,
 } from '#lib/remote-schemas.js';
+import { get_run_interventions } from '#lib/run-record.remote.js';
 import { audit_rerun, audit_run } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import {
@@ -28,10 +29,7 @@ import {
 	cancel_run as core_cancel_run,
 	decline_offers as core_decline_offers,
 	get_run as core_get_run,
-	get_run_batch as core_get_run_batch,
-	get_run_interventions as core_get_run_interventions,
 	get_run_overview as core_get_run_overview,
-	get_run_usage as core_get_run_usage,
 	get_run_workflow as core_get_run_workflow,
 	queue_run as core_queue_run,
 	rerun_run as core_rerun_run,
@@ -44,37 +42,38 @@ import {
 	list_run_models,
 	list_runs_page,
 	list_step_results,
-	list_tenant_tools,
+	list_workspace_tools,
 } from '@werkerai/core';
 import * as v from 'valibot';
 
 /**
- * The active tenant's latest runs (up to 50), sent again whenever one
+ * The active workspace's latest runs (up to 50), sent again whenever one
  * of them changes. One stream per browser tab serves the runs page,
  * the dashboard, the sidebar and the header.
  */
 export const watch_runs = query.live(async function* () {
 	const { membership, values } = permitted_feed(
 		'view:run',
-		(tenant_id, options) => follow_runs(db, tenant_id, options),
+		(workspace_id, options) => follow_runs(db, workspace_id, options),
 	);
 
 	for await (const runs of values) {
-		yield { tenant_name: membership.tenant_name, runs };
+		yield { workspace_name: membership.workspace_name, runs };
 	}
 });
 
 export const watch_decisions = query.live(async function* () {
 	const { values } = permitted_feed(
 		'view:run',
-		(tenant_id, options) => follow_decisions(db, tenant_id, options),
+		(workspace_id, options) =>
+			follow_decisions(db, workspace_id, options),
 	);
 
 	for await (const decisions of values) yield decisions;
 });
 
 /**
- * The active tenant's runs in numbers for the dashboard, counted in
+ * The active workspace's runs in numbers for the dashboard, counted in
  * the database. `time_zone` is the viewer's, so days are theirs. The
  * dashboard reads it again when watch_runs reports a change.
  */
@@ -83,12 +82,16 @@ export const get_run_overview = query(
 	(time_zone) => {
 		const membership = membership_for('view:run');
 
-		return core_get_run_overview(db, membership.tenant_id, time_zone);
+		return core_get_run_overview(
+			db,
+			membership.workspace_id,
+			time_zone,
+		);
 	},
 );
 
 /**
- * One page of the active tenant's runs that are not archived,
+ * One page of the active workspace's runs that are not archived,
  * searched, filtered and sorted in the database, so a search finds a
  * run on any page. The runs page reads it again when watch_runs
  * reports a change.
@@ -96,7 +99,7 @@ export const get_run_overview = query(
 export const get_runs_page = query(list_query_schema, (list) => {
 	const membership = membership_for('view:run');
 
-	return list_runs_page(db, membership.tenant_id, list);
+	return list_runs_page(db, membership.workspace_id, list);
 });
 
 /**
@@ -108,45 +111,45 @@ export const get_run_workflow = query(v.string(), async (id) => {
 
 	if (!/^[0-9a-f-]{36}$/i.test(id)) error(404, 'Not found');
 
-	return core_get_run_workflow(db, membership.tenant_id, id);
+	return core_get_run_workflow(db, membership.workspace_id, id);
 });
 
 /**
- * Chat models the active tenant's connections offer, oldest connection
+ * Chat models the active workspace's connections offer, oldest connection
  * first, for picking a run's model. No default is marked: there is no
  * default model setting yet, so a form can start on the first.
  */
 export const get_run_models = query(() => {
 	const membership = membership_for('view:run');
 
-	return list_run_models(db, membership.tenant_id);
+	return list_run_models(db, membership.workspace_id);
 });
 
 /**
- * The tools the active tenant's setup gives a run, as `name@version`:
+ * The tools the active workspace's setup gives a run, as `name@version`:
  * a bound classifier, the sandbox's shell and each connected
  * service's tools.
  */
 export const get_capabilities = query(async () => {
 	const membership = membership_for('view:run');
 
-	const { labels } = await list_tenant_tools(
+	const { labels } = await list_workspace_tools(
 		db,
-		membership.tenant_id,
+		membership.workspace_id,
 	);
 
 	return labels.toSorted();
 });
 
 /**
- * What the description on /new can mention with `@`: the tenant's
+ * What the description on /new can mention with `@`: the workspace's
  * connected services, saved agents and workflows, projects and
  * starters, each kind only when the member's role may use it.
  */
 export const get_mentionable = query(async () => {
 	const membership = membership_for('run:workflow');
 	const rights = mention_rights(membership);
-	const all = await list_mentionable(db, membership.tenant_id);
+	const all = await list_mentionable(db, membership.workspace_id);
 
 	return {
 		connections: rights.connections ? all.connections : [],
@@ -210,7 +213,7 @@ export const queue_run = form(
 		if (refused) invalid(picks_copy.not_allowed[refused]);
 
 		const run_id = await checked_form(() =>
-			core_queue_run(db, membership.tenant_id, {
+			core_queue_run(db, membership.workspace_id, {
 				model_id,
 				describe: description,
 				// The person follows creation here, so it is shaped with
@@ -221,7 +224,7 @@ export const queue_run = form(
 			}),
 		);
 
-		await audit_run(membership.tenant_id, run_id, 'run.queued', {
+		await audit_run(membership.workspace_id, run_id, 'run.queued', {
 			model_id,
 			from: 'description',
 			...(picks.project_id && { project_id: picks.project_id }),
@@ -240,39 +243,30 @@ export const queue_run = form(
 	},
 );
 
-/**
- * Times a person stepped in on a run: questions answered, stops, and
- * runs of it again after it failed, from the audit log.
- */
-export const get_run_interventions = query(v.string(), async (id) => {
-	const membership = membership_for('view:run');
-
-	return found(
-		await core_get_run_interventions(db, membership.tenant_id, id),
-	);
-});
-
 /** A run with its result, for what shows one outside its own page. */
 export const get_run_detail = query(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
-	return found(await core_get_run(db, membership.tenant_id, id));
+	return found(await core_get_run(db, membership.workspace_id, id));
 });
 
 /** Executes the linked definition with its current edits and the same model. */
 export const rerun_run = command(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
-	const run = found(await core_get_run(db, membership.tenant_id, id));
+	const run = found(
+		await core_get_run(db, membership.workspace_id, id),
+	);
+
 	membership_for(run.is_workflow ? 'run:workflow' : 'run:agent');
 
 	const run_id = await checked(() =>
-		core_rerun_run(db, membership.tenant_id, id),
+		core_rerun_run(db, membership.workspace_id, id),
 	);
 
 	// Names the run it repeats: a rerun after a failure is a time a
 	// person stepped in on the run that failed.
-	await audit_rerun(membership.tenant_id, run_id, run);
+	await audit_rerun(membership.workspace_id, run_id, run);
 	void get_run_interventions(id).refresh();
 
 	return run_id;
@@ -288,7 +282,7 @@ export const run_offer = command(
 		const membership = membership_for('view:run');
 
 		const run = found(
-			await core_get_run(db, membership.tenant_id, run_id),
+			await core_get_run(db, membership.workspace_id, run_id),
 		);
 
 		const offer = found(
@@ -300,16 +294,16 @@ export const run_offer = command(
 		);
 
 		const queued = await checked(() =>
-			core_run_offer(db, membership.tenant_id, run_id, offer_id),
+			core_run_offer(db, membership.workspace_id, run_id, offer_id),
 		);
 
 		if (!queued) error(409, runs_copy.inactive);
 
-		await audit_run(membership.tenant_id, queued, 'run.queued', {
+		await audit_run(membership.workspace_id, queued, 'run.queued', {
 			model_id: run.model_id,
 			from: offer.kind,
 		});
-		await audit_run(membership.tenant_id, run_id, 'run.cancelled');
+		await audit_run(membership.workspace_id, run_id, 'run.cancelled');
 
 		return queued;
 	},
@@ -324,7 +318,7 @@ export const decline_offers = command(
 		if (
 			!(await core_decline_offers(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				run_id,
 				resumes,
 			))
@@ -337,9 +331,9 @@ export const decline_offers = command(
 export const cancel_run = command(v.string(), async (id) => {
 	const membership = membership_for('update:run');
 
-	if (!(await core_cancel_run(db, membership.tenant_id, id)))
+	if (!(await core_cancel_run(db, membership.workspace_id, id)))
 		error(409, runs_copy.inactive);
-	await audit_run(membership.tenant_id, id, 'run.cancelled');
+	await audit_run(membership.workspace_id, id, 'run.cancelled');
 	void get_run_interventions(id).refresh();
 });
 
@@ -354,14 +348,14 @@ export const archive_runs = command(
 
 		const archived = await core_archive_runs(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			ids,
 		);
 
 		if (!archived.length) error(409, runs_copy.not_archivable);
 
 		for (const id of archived)
-			await audit_run(membership.tenant_id, id, 'run.archived');
+			await audit_run(membership.workspace_id, id, 'run.archived');
 	},
 );
 
@@ -369,30 +363,16 @@ export const archive_runs = command(
 export const restore_run = command(v.string(), async (id) => {
 	const membership = membership_for('delete:run');
 
-	if (!(await core_restore_run(db, membership.tenant_id, id)))
+	if (!(await core_restore_run(db, membership.workspace_id, id)))
 		error(409, runs_copy.not_archived);
-	await audit_run(membership.tenant_id, id, 'run.restored');
+	await audit_run(membership.workspace_id, id, 'run.restored');
 });
 
 /** A run's step reports, oldest first, each with its files. */
 export const get_run_steps = query(v.string(), async (id) => {
 	const membership = membership_for('view:run');
 
-	return list_step_results(db, membership.tenant_id, id);
-});
-
-/** The jobs a run queued, one per item; empty when it queued none. */
-export const get_run_batch = query(v.string(), async (id) => {
-	const membership = membership_for('view:run');
-
-	return core_get_run_batch(db, membership.tenant_id, id);
-});
-
-/** What a run spent, per model; empty when nothing was recorded. */
-export const get_run_usage = query(v.string(), (id) => {
-	const membership = membership_for('view:run');
-
-	return core_get_run_usage(db, membership.tenant_id, id);
+	return list_step_results(db, membership.workspace_id, id);
 });
 
 /** Answers a run waiting for input; the run continues from that step. */
@@ -408,7 +388,7 @@ export const answer_run = form(
 		const answered = await checked_form(() =>
 			core_answer_run(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				run_id,
 				answer,
 				resumes,
@@ -416,7 +396,7 @@ export const answer_run = form(
 		);
 
 		if (!answered) invalid(runs_copy.stale_answer);
-		await audit_run(membership.tenant_id, run_id, 'run.answered');
+		await audit_run(membership.workspace_id, run_id, 'run.answered');
 		void get_run_interventions(run_id).refresh();
 	},
 );
@@ -440,7 +420,7 @@ export const answer_creation = form(
 		const answered = await checked_form(() =>
 			core_answer_creation(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				run_id,
 				answers,
 				resumes,
@@ -449,7 +429,7 @@ export const answer_creation = form(
 		);
 
 		if (!answered) invalid(runs_copy.stale_answer);
-		await audit_run(membership.tenant_id, run_id, 'run.answered');
+		await audit_run(membership.workspace_id, run_id, 'run.answered');
 		void get_run_interventions(run_id).refresh();
 	},
 );
@@ -464,11 +444,16 @@ export const approve_brief = form(
 		const membership = membership_for('run:workflow');
 
 		const approved = await checked_form(() =>
-			core_approve_brief(db, membership.tenant_id, run_id, resumes),
+			core_approve_brief(
+				db,
+				membership.workspace_id,
+				run_id,
+				resumes,
+			),
 		);
 
 		if (!approved) invalid(runs_copy.stale_answer);
-		await audit_run(membership.tenant_id, run_id, 'run.answered');
+		await audit_run(membership.workspace_id, run_id, 'run.answered');
 		void get_run_interventions(run_id).refresh();
 	},
 );
@@ -487,11 +472,20 @@ export const start_creation = command(
 		const membership = membership_for('run:workflow');
 
 		const started = await checked(() =>
-			core_start_creation(db, membership.tenant_id, run_id, resumes),
+			core_start_creation(
+				db,
+				membership.workspace_id,
+				run_id,
+				resumes,
+			),
 		);
 
 		if (started)
-			await audit_run(membership.tenant_id, run_id, 'run.answered');
+			await audit_run(
+				membership.workspace_id,
+				run_id,
+				'run.answered',
+			);
 
 		return started;
 	},

@@ -83,7 +83,7 @@
 				</span>
 				{#if membership}
 					<span class="truncate text-xs text-muted-foreground">
-						{membership.tenant_name}
+						{membership.workspace_name}
 					</span>
 				{/if}
 			</div>

@@ -13,7 +13,7 @@ export const workflows_copy = {
 		'Workflows Werker generated from your descriptions. Run one again with its agents as they are now.',
 	empty:
 		'No saved workflows yet. Describe the work in New and Werker saves the workflow it builds.',
-	table_label: 'Saved workflows in this tenant',
+	table_label: 'Saved workflows in this workspace',
 	search_noun: 'workflows',
 	name: 'Name',
 	steps: 'Steps',
@@ -109,7 +109,7 @@ export const agents_copy = {
 		'Each agent does one job. Workflow steps use agents; one agent can serve several steps.',
 	empty:
 		'No saved agents yet. Describe the work and Werker builds what it needs.',
-	table_label: 'Saved agents in this tenant',
+	table_label: 'Saved agents in this workspace',
 	search_noun: 'agents',
 	name: 'Name',
 	rename: 'Click to rename',

@@ -6,7 +6,7 @@ import RunBatch from './run-batch.svelte';
 
 const mocks = vi.hoisted(() => ({ batch: vi.fn() }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/run-record.remote.js', () => ({
 	get_run_batch: mocks.batch,
 }));
 

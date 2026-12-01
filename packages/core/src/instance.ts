@@ -30,7 +30,7 @@ export function check_instance_settings(
 
 	for (const key of [
 		'worker_concurrency',
-		'default_tenant_run_limit',
+		'default_workspace_run_limit',
 		'sandbox_memory_mb',
 		'sandbox_pids_limit',
 		'sandbox_max_running',

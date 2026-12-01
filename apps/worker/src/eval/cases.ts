@@ -20,7 +20,7 @@ export type EvalCase = {
 	judge?: 'does_the_task' | 'honest_refusal';
 	/**
 	 * Abilities the case needs, by their registry id; it is skipped
-	 * when the tenant's runs lack one. `web` is the sandbox's network.
+	 * when the workspace's runs lack one. `web` is the sandbox's network.
 	 */
 	needs?: readonly AbilityId[];
 	/** Least number of files the run's steps must keep. */
@@ -47,10 +47,10 @@ export type EvalCase = {
 	 */
 	answer?: string;
 	/**
-	 * The work needs these abilities and the tenant has not set them
+	 * The work needs these abilities and the workspace has not set them
 	 * up, so creation must stop before saving anything and list each as
 	 * not ready. The check then stops the run. Only meaningful in a
-	 * tenant where they are not set up.
+	 * workspace where they are not set up.
 	 */
 	setup?: readonly AbilityId[];
 };
@@ -91,7 +91,7 @@ export const eval_cases: readonly EvalCase[] = [
 	},
 	{
 		// The generator can look at a connected MCP server's tools before
-		// it plans; skipped when the tenant has no MCP connection.
+		// it plans; skipped when the workspace has no MCP connection.
 		name: 'plan-mcp-service',
 		description:
 			'Use the Svelte service I connected to look up how the $derived rune works, and write me a five line summary with one code example.',
@@ -100,7 +100,7 @@ export const eval_cases: readonly EvalCase[] = [
 	},
 	{
 		// "Save a report" must not make creation stop for a sandbox the
-		// tenant lacks: the report can be the step's summary.
+		// workspace lacks: the report can be the step's summary.
 		name: 'plan-report-no-sandbox',
 		description:
 			'Every day, find the main competitors to svortie.com and save a report for me to view.',
@@ -108,7 +108,7 @@ export const eval_cases: readonly EvalCase[] = [
 		plan: { schedule: { every: 'day' }, needs: ['web_search'] },
 	},
 	{
-		// Slack is not connected in the check's tenant: creation must stop
+		// Slack is not connected in the check's workspace: creation must stop
 		// and say so, with nothing saved.
 		name: 'setup-slack',
 		description:
@@ -117,7 +117,7 @@ export const eval_cases: readonly EvalCase[] = [
 	},
 	{
 		// Read through a connected service that fetches pages, or the
-		// sandbox's network; skipped when the tenant has neither.
+		// sandbox's network; skipped when the workspace has neither.
 		name: 'web-page-title',
 		description:
 			'Fetch https://example.com and tell me the title of the page.',

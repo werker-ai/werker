@@ -1,16 +1,16 @@
 import {
 	connect_database,
 	read_master_key,
-	resolve_tenant,
+	resolve_workspace,
 } from '@werkerai/core';
 import { label_unlabelled_runs } from '@werkerai/runtime';
 import { parseArgs } from 'node:util';
 
-// Labels what a tenant's stopped runs came to, newest first: the
+// Labels what a workspace's stopped runs came to, newest first: the
 // backfill for runs that stopped before outcomes were labelled.
 const { values } = parseArgs({
 	options: {
-		tenant: { type: 'string', default: 'tenant-a' },
+		workspace: { type: 'string', default: 'workspace-a' },
 		limit: { type: 'string', default: '500' },
 	},
 });
@@ -18,14 +18,15 @@ const { values } = parseArgs({
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 try {
-	const tenant_id = await resolve_tenant(db, values.tenant);
+	const workspace_id = await resolve_workspace(db, values.workspace);
 
-	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${values.workspace}`);
 
 	const counts = await label_unlabelled_runs(
 		db,
 		read_master_key(process.env.WERKER_SECRET_KEY),
-		tenant_id,
+		workspace_id,
 		Number(values.limit),
 	);
 

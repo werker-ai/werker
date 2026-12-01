@@ -25,7 +25,7 @@ const mentionable = {
 	starters: [briefing],
 };
 
-test('the @ menu groups what the tenant has, with handles to type', () => {
+test('the @ menu groups what the workspace has, with handles to type', () => {
 	const groups = mention_groups(mentionable);
 
 	expect(groups.map((group) => group.heading)).toEqual([
@@ -53,7 +53,7 @@ test('the @ menu groups what the tenant has, with handles to type', () => {
 	});
 });
 
-test('a kind the tenant has nothing of, or the role may not use, has no group', () => {
+test('a kind the workspace has nothing of, or the role may not use, has no group', () => {
 	expect(
 		mention_groups({
 			...mentionable,

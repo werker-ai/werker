@@ -38,7 +38,7 @@ Bounces reported after the server accepts an email are not read.
 
 [Self-hosting](../self-hosting.md) creates the install's internal
 secrets and takes the first administrator through account setup.
-Connections belong to a tenant; they are not global provider
+Connections belong to a workspace; they are not global provider
 environment variables. `pnpm connect` is available for operator setup;
 the web app needs no shell or `.env` edit.
 
@@ -67,7 +67,7 @@ A new provider needs a working adapter: a custom endpoint only changes
 where one connects. Model keys stay on the server. The providers, and
 which have been used, are in
 [connections](../connections.md#model-providers). Model selection and
-tenant model restrictions are in
+workspace model restrictions are in
 [capabilities](capabilities.md#whats-built).
 
 ### GitHub
@@ -115,7 +115,7 @@ schemas or ordinary connection metadata.
 
 ## Credentials and sandbox access
 
-Werker encrypts tenant credentials so that only a holder of the
+Werker encrypts workspace credentials so that only a holder of the
 installation master key can open them. The web app seals a credential
 with the matching public key and cannot read it back; the worker holds
 the master key, so it runs **Test connection** and every other use of
@@ -168,8 +168,8 @@ matter.
 
 ## Connection availability
 
-Connections are tenant-wide. A task names the repository, account or
-destination it needs. Factory member tool restrictions still apply.
+Connections are workspace-wide. A task names the repository, account
+or destination it needs. Factory member tool restrictions still apply.
 
 The Code Mode tools are:
 

@@ -6,7 +6,7 @@ import type {
 import type { Db } from './client.ts';
 
 /**
- * Channel notified with `tenant_id:project_id` when a preview is
+ * Channel notified with `workspace_id:project_id` when a preview is
  * asked for or changes: workers start and stop previews on it, and
  * the web app reads the preview again.
  */
@@ -27,23 +27,23 @@ const columns = `id, project_id, commit_id, status, plan, url, error, output,
  */
 export function request_project_preview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	input: {
 		project_id: string;
 		commit_id: string;
 		lifetime_ms: number;
 	},
 ): Promise<{ preview: ProjectPreview; created: boolean }> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const made = await client.query<ProjectPreview>(
 			`INSERT INTO project_previews
-			   (tenant_id, project_id, commit_id, expires_at)
+			   (workspace_id, project_id, commit_id, expires_at)
 			 VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond')
 			 ON CONFLICT (project_id, commit_id) WHERE status IN ${live}
 			 DO NOTHING
 			 RETURNING ${columns}`,
 			[
-				tenant_id,
+				workspace_id,
 				input.project_id,
 				input.commit_id,
 				input.lifetime_ms,
@@ -71,11 +71,11 @@ export function request_project_preview(
  */
 export function latest_project_preview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 	commit_id: string,
 ): Promise<ProjectPreview | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ProjectPreview>(
 			`SELECT ${columns} FROM project_previews
 			 WHERE project_id = $1 AND commit_id = $2
@@ -89,15 +89,15 @@ export function latest_project_preview(
 
 /**
  * Asks workers to stop a preview and delete its sandbox. Gives the
- * preview's project and version, or undefined when the tenant has no
+ * preview's project and version, or undefined when the workspace has no
  * such preview or it has already ended.
  */
 export function request_project_preview_stop(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	preview_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			project_id: string;
 			commit_id: string;
@@ -116,7 +116,7 @@ export function request_project_preview_stop(
 /** A preview a worker took to start. */
 export type ClaimedPreview = {
 	id: string;
-	tenant_id: string;
+	workspace_id: string;
 	project_id: string;
 	commit_id: string;
 };
@@ -130,7 +130,7 @@ export async function claim_project_preview(
 ): Promise<ClaimedPreview | null> {
 	const { rows } = await db.query<{
 		preview_id: string;
-		preview_tenant_id: string;
+		preview_workspace_id: string;
 		preview_project_id: string;
 		preview_commit_id: string;
 	}>('SELECT * FROM claim_project_preview()');
@@ -140,7 +140,7 @@ export async function claim_project_preview(
 	return row
 		? {
 				id: row.preview_id,
-				tenant_id: row.preview_tenant_id,
+				workspace_id: row.preview_workspace_id,
 				project_id: row.preview_project_id,
 				commit_id: row.preview_commit_id,
 			}
@@ -155,7 +155,7 @@ export async function claim_project_preview(
  */
 export function report_project_preview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	preview_id: string,
 	progress: {
 		status?: 'installing' | 'starting';
@@ -163,7 +163,7 @@ export function report_project_preview(
 		sandbox?: string;
 	} = {},
 ): Promise<boolean> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const changed = await client.query(
 			`UPDATE project_previews
 			 SET status = coalesce($2, status),
@@ -190,11 +190,11 @@ export function report_project_preview(
  */
 export function record_project_preview_running(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	preview_id: string,
 	running: { url: string; lifetime_ms: number },
 ): Promise<boolean> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const changed = await client.query(
 			`UPDATE project_previews
 			 SET status = 'running', url = $2, reported_at = now(),
@@ -214,7 +214,7 @@ export function record_project_preview_running(
  */
 export function end_project_preview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	preview_id: string,
 	end: {
 		status: Extract<PreviewStatus, 'stopped' | 'expired' | 'failed'>;
@@ -222,7 +222,7 @@ export function end_project_preview(
 		output?: string | null;
 	},
 ): Promise<boolean> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const changed = await client.query(
 			`UPDATE project_previews
 			 SET status = $2, error = $3, output = $4, ended_at = now()
@@ -239,10 +239,10 @@ export function end_project_preview(
 	});
 }
 
-/** A live preview of any tenant, as workers read it to end it. */
+/** A live preview of any workspace, as workers read it to end it. */
 export type LivePreviewRow = {
 	id: string;
-	tenant_id: string;
+	workspace_id: string;
 	project_id: string;
 	status: PreviewStatus;
 	/** Its sandbox's name at the provider; null before it has one. */
@@ -252,12 +252,12 @@ export type LivePreviewRow = {
 	reported_at: string;
 };
 
-/** Every tenant's previews that have, or are getting, a sandbox. */
+/** Every workspace's previews that have, or are getting, a sandbox. */
 export async function list_live_project_previews(
 	db: Db,
 ): Promise<LivePreviewRow[]> {
 	const { rows } = await db.query<LivePreviewRow>(
-		`SELECT preview_id AS id, preview_tenant_id AS tenant_id,
+		`SELECT preview_id AS id, preview_workspace_id AS workspace_id,
 		        preview_project_id AS project_id, preview_status AS status,
 		        preview_sandbox AS sandbox, stop_requested_at::text, expires_at::text, reported_at::text
 		 FROM live_project_previews()`,
@@ -267,18 +267,18 @@ export async function list_live_project_previews(
 }
 
 /**
- * What a sandbox labelled with `id` is to the tenant's previews:
+ * What a sandbox labelled with `id` is to the workspace's previews:
  * `live` while its preview has or is getting a sandbox, `ended` once
- * it has ended, undefined when `id` is no preview of the tenant's.
+ * it has ended, undefined when `id` is no preview of the workspace's.
  */
 export function project_preview_state(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string,
 ): Promise<
 	{ state: 'live' | 'ended'; project_id: string } | undefined
 > {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			live: boolean;
 			project_id: string;
@@ -302,11 +302,11 @@ export function project_preview_state(
 /** The run that saved a version of a project; null when none is recorded. */
 export function project_version_run(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 	commit_id: string,
 ): Promise<string | null> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ run_id: string | null }>(
 			`SELECT run_id FROM project_saves
 			 WHERE project_id = $1 AND commit_id = $2

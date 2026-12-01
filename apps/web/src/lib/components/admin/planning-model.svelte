@@ -9,7 +9,7 @@
 	import { get_run_models } from '#lib/runs.remote.js';
 
 	/**
-	 * The tenant's planning model: the model that decides what described
+	 * The workspace's planning model: the model that decides what described
 	 * work needs and writes it. Without one, the model picked for the
 	 * work plans it too.
 	 */

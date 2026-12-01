@@ -24,7 +24,7 @@ test('unknown roles hold nothing', () => {
 	expect(role_can('operator', 'view:run')).toBe(false);
 });
 
-test('a tenant override adds or removes a permission', () => {
+test('a workspace override adds or removes a permission', () => {
 	expect(
 		role_can('viewer', 'run:workflow', [
 			{ permission: 'run:workflow', allowed: true },

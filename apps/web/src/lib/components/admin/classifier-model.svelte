@@ -8,8 +8,8 @@
 	import { admin_copy } from '#lib/messaging.js';
 
 	/**
-	 * The tenant's decision model: the classifier that serves classify@1,
-	 * chosen among those its connections offer.
+	 * The workspace's decision model: the classifier that serves
+	 * classify@1, chosen among those its connections offer.
 	 */
 	const choice = $derived(await get_classifier_choice());
 

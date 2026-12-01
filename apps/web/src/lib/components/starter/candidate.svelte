@@ -1,4 +1,4 @@
-<!-- A factory with no starter, offered on /factories/teams while the tenant has none: its members as the factory chat marks them, how many requests it has finished, and Save as starter. -->
+<!-- A factory with no starter, offered on /factories/teams while the workspace has none: its members as the factory chat marks them, how many requests it has finished, and Save as starter. -->
 <script lang="ts">
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
 	import Hint from '#lib/components/hint.svelte';

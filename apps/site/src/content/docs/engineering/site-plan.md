@@ -169,15 +169,15 @@ Each is built from the same lists as the pages
 
 ## Pages
 
-| Page            | Answers                                    | Drafted from                                                     |
-| --------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| `/`             | What Werker is                             | The landing page that was `/` in `apps/web`                      |
-| `/how-it-works` | Describe, generate, run, result; factories | [agents, workflows and factories](agents-workflows-factories.md) |
-| `/security`     | Sandboxes, network, keys, tenants          | [sandboxes](sandboxes.md), [tenancy](tenancy-and-access.md)      |
-| `/pricing`      | The three offerings; no prices             | [hosting plan](https://github.com/werker-ai/werker/issues/77)    |
-| `/status`       | Each built thing and how far it was tested | [status epic](https://github.com/werker-ai/werker/issues/59)     |
-| `/fit`          | Who it suits today and who should wait     | [status epic](https://github.com/werker-ai/werker/issues/59)     |
-| `/faq`          | Short answers                              | The pages above                                                  |
+| Page            | Answers                                    | Drafted from                                                      |
+| --------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `/`             | What Werker is                             | The landing page that was `/` in `apps/web`                       |
+| `/how-it-works` | Describe, generate, run, result; factories | [agents, workflows and factories](agents-workflows-factories.md)  |
+| `/security`     | Sandboxes, network, keys, workspaces       | [sandboxes](sandboxes.md), [workspaces](workspaces-and-access.md) |
+| `/pricing`      | The three offerings; no prices             | [hosting plan](https://github.com/werker-ai/werker/issues/77)     |
+| `/status`       | Each built thing and how far it was tested | [status epic](https://github.com/werker-ai/werker/issues/59)      |
+| `/fit`          | Who it suits today and who should wait     | [status epic](https://github.com/werker-ai/werker/issues/59)      |
+| `/faq`          | Short answers                              | The pages above                                                   |
 
 The pages restate these docs for an outside reader. Nothing keeps them
 in step: when a doc's facts change, change the page and its `updated`

@@ -185,8 +185,8 @@ function start_upkeep(db: Db, master_key: Buffer) {
 /**
  * Claims and runs up to `concurrency` runs at once: woken by the
  * queue's notification, when a run finishes, and by a slow fallback
- * poll in case a notification is missed. The claim skips tenants at
- * their running-runs cap, so one tenant cannot take every slot.
+ * poll in case a notification is missed. The claim skips workspaces at
+ * their running-runs cap, so one workspace cannot take every slot.
  */
 export async function start_worker(db: Db, options: WorkerOptions) {
 	if (

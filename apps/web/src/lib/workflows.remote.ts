@@ -34,39 +34,41 @@ import {
 import type { AuditEntity } from '@werkerai/domain';
 import * as v from 'valibot';
 
-/** One page of the active tenant's saved workflows, searched and sorted in the database. */
+/** One page of the active workspace's saved workflows, searched and sorted in the database. */
 export const get_workflows_page = query(list_query_schema, (list) => {
 	const membership = membership_for('view:workflow');
 
-	return list_workflows_page(db, membership.tenant_id, list);
+	return list_workflows_page(db, membership.workspace_id, list);
 });
 
 /** One saved workflow with its steps and latest runs; 404 if absent. */
 export const get_workflow = query(v.string(), async (id) => {
 	const membership = membership_for('view:workflow');
 
-	return found(await core_get_workflow(db, membership.tenant_id, id));
+	return found(
+		await core_get_workflow(db, membership.workspace_id, id),
+	);
 });
 
-/** The active tenant's saved agents, newest first. */
+/** The active workspace's saved agents, newest first. */
 export const get_agents = query(() => {
 	const membership = membership_for('view:agent');
 
-	return list_agents(db, membership.tenant_id);
+	return list_agents(db, membership.workspace_id);
 });
 
-/** One page of the active tenant's saved agents, searched and sorted in the database. */
+/** One page of the active workspace's saved agents, searched and sorted in the database. */
 export const get_agents_page = query(list_query_schema, (list) => {
 	const membership = membership_for('view:agent');
 
-	return list_agents_page(db, membership.tenant_id, list);
+	return list_agents_page(db, membership.workspace_id, list);
 });
 
 /** One saved agent and the workflows using it; 404 if absent. */
 export const get_agent = query(v.string(), async (id) => {
 	const membership = membership_for('view:agent');
 
-	return found(await core_get_agent(db, membership.tenant_id, id));
+	return found(await core_get_agent(db, membership.workspace_id, id));
 });
 
 /** Runs a saved workflow with its agents as they are now, then opens the run. */
@@ -79,10 +81,13 @@ export const run_workflow = form(
 		const membership = membership_for('run:workflow');
 
 		const run_id = await checked_form(() =>
-			queue_run(db, membership.tenant_id, { model_id, workflow_id }),
+			queue_run(db, membership.workspace_id, {
+				model_id,
+				workflow_id,
+			}),
 		);
 
-		await audit_run(membership.tenant_id, run_id, 'run.queued', {
+		await audit_run(membership.workspace_id, run_id, 'run.queued', {
 			model_id,
 			from: 'workflow',
 		});
@@ -101,10 +106,10 @@ export const run_agent = form(
 		const membership = membership_for('run:agent');
 
 		const run_id = await checked_form(() =>
-			queue_run(db, membership.tenant_id, { agent_id, model_id }),
+			queue_run(db, membership.workspace_id, { agent_id, model_id }),
 		);
 
-		await audit_run(membership.tenant_id, run_id, 'run.queued', {
+		await audit_run(membership.workspace_id, run_id, 'run.queued', {
 			model_id,
 			from: 'agent',
 		});
@@ -128,14 +133,14 @@ export const update_agent = form(
 			await checked_form(() =>
 				core_update_agent(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					agent_id,
 					{ name, instructions, task },
 					author(),
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'agent.saved',
 			message: `Changed agent ${name}.`,
 			entities: [
@@ -157,14 +162,14 @@ export const rename_agent = command(
 		const membership = membership_for('update:agent');
 
 		const agent = found(
-			await core_get_agent(db, membership.tenant_id, agent_id),
+			await core_get_agent(db, membership.workspace_id, agent_id),
 		);
 
 		found(
 			await checked(() =>
 				core_update_agent(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					agent_id,
 					{
 						name,
@@ -175,7 +180,7 @@ export const rename_agent = command(
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'agent.saved',
 			message: `Renamed agent ${agent.name} to ${name}.`,
 			entities: [
@@ -196,11 +201,11 @@ export const discard_equipment = command(
 		found(
 			await core_discard_equipment(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				agent_id,
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'agent.equipment_discarded',
 			message: `Set aside the equipment of agent ${short(agent_id)}.`,
 			entities: [
@@ -263,7 +268,7 @@ const schedule_owner = (target: ScheduleTargetInput): AuditEntity =>
 export const get_schedule = query(schedule_target, (target) => {
 	const membership = schedule_membership(target, 'view');
 
-	return core_get_schedule(db, membership.tenant_id, target);
+	return core_get_schedule(db, membership.workspace_id, target);
 });
 
 /** Sets when a saved workflow or agent runs by itself. */
@@ -285,7 +290,7 @@ export const save_schedule = command(
 			await checked(() =>
 				core_save_schedule(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					target,
 					schedule,
 				),
@@ -294,7 +299,7 @@ export const save_schedule = command(
 
 		const owner = schedule_owner(target);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'schedule.saved',
 			message: `${schedule.enabled ? 'Set' : 'Paused'} the schedule of ${owner.type} ${owner.label}.`,
 			entities: [
@@ -328,16 +333,16 @@ export const delete_schedule = command(
 
 		const existing = await core_get_schedule(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			target,
 		);
 
 		if (
-			await core_delete_schedule(db, membership.tenant_id, target)
+			await core_delete_schedule(db, membership.workspace_id, target)
 		) {
 			const owner = schedule_owner(target);
 
-			await audit(membership.tenant_id, {
+			await audit(membership.workspace_id, {
 				action: 'schedule.deleted',
 				message: `Removed the schedule of ${owner.type} ${owner.label}.`,
 				entities: [...schedule_entities(existing?.id), owner],
@@ -359,13 +364,13 @@ export const create_workflow = form(
 		const id = await checked(() =>
 			core_create_workflow(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				{ name: label },
 				author(),
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'workflow.saved',
 			message: `Created workflow ${label}.`,
 			entities: [{ type: 'workflow', id, label, role: 'primary' }],
@@ -391,14 +396,14 @@ export const save_workflow = command(
 			await checked(() =>
 				core_save_workflow(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					workflow_id,
 					workflow,
 					author(),
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'workflow.saved',
 			message: `Changed workflow ${workflow.name.trim()}.`,
 			entities: [
@@ -426,21 +431,25 @@ export const rename_workflow = command(
 		const membership = membership_for('update:workflow');
 
 		const saved = found(
-			await core_get_workflow(db, membership.tenant_id, workflow_id),
+			await core_get_workflow(
+				db,
+				membership.workspace_id,
+				workflow_id,
+			),
 		);
 
 		found(
 			await checked(() =>
 				core_save_workflow(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					workflow_id,
 					{ name, description, steps: saved.steps },
 					author(),
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'workflow.saved',
 			message: `Renamed workflow ${saved.name} to ${name}.`,
 			entities: [
@@ -464,10 +473,10 @@ export const create_agent = command(
 		const membership = membership_for('create:agent');
 
 		const created = await checked(() =>
-			core_create_agent(db, membership.tenant_id, agent, author()),
+			core_create_agent(db, membership.workspace_id, agent, author()),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'agent.saved',
 			message: `Created agent ${created.name}.`,
 			entities: [

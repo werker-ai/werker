@@ -1,4 +1,4 @@
-<!-- The five metrics per piece of work, for the tenant or one workflow, agent, factory or room. -->
+<!-- The five metrics per piece of work, for the workspace or one workflow, agent, factory or room. -->
 <script lang="ts">
 	import {
 		metrics_copy as copy,
@@ -124,7 +124,7 @@
 				{copy.too_few(metric_change_minimum)}
 			</p>
 		{/if}
-		{#if scope.kind !== 'tenant' && now.cost_mean !== null}
+		{#if scope.kind !== 'workspace' && now.cost_mean !== null}
 			<p class="text-xs text-muted-foreground">
 				{copy.projection(
 					now.finished,

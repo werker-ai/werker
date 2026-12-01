@@ -62,7 +62,7 @@ const input = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.permission.mockReturnValue({ tenant_id: 'tenant-a' });
+	mocks.permission.mockReturnValue({ workspace_id: 'workspace-a' });
 });
 
 test('saving a score needs the settings permission and is recorded', async () => {
@@ -72,7 +72,7 @@ test('saving a score needs the settings permission and is recorded', async () =>
 	expect(mocks.permission.mock.calls[0]?.[1]).toBe(
 		'configure:settings',
 	);
-	expect(mocks.audit).toHaveBeenCalledWith('tenant-a', {
+	expect(mocks.audit).toHaveBeenCalledWith('workspace-a', {
 		action: 'score.saved',
 		message: 'Added score Counted (switched off).',
 		entities: [
@@ -119,7 +119,7 @@ test('scoring past runs is recorded with how many were queued', async () => {
 		'configure:settings',
 	);
 	expect(mocks.audit).toHaveBeenCalledWith(
-		'tenant-a',
+		'workspace-a',
 		expect.objectContaining({
 			action: 'score.backfill_queued',
 			data: { asked: 20, queued: 12 },

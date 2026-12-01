@@ -93,7 +93,7 @@ const unused = (): never => {
 
 const db: Db = {
 	query: unused,
-	with_tenant: unused,
+	with_workspace: unused,
 	with_user: unused,
 	close: unused,
 	async listen(
@@ -156,7 +156,7 @@ beforeEach(() => {
 	vi.mocked(db_api.claim_next_run)
 		.mockResolvedValueOnce({
 			run_id,
-			run_tenant_id: 'tenant',
+			run_workspace_id: 'workspace',
 			run_attempts: 1,
 		})
 		.mockResolvedValue(null);
@@ -186,7 +186,7 @@ beforeEach(() => {
 	vi.mocked(db_api.list_service_connections).mockResolvedValue([]);
 	vi.mocked(db_api.read_instance_settings).mockResolvedValue({
 		worker_concurrency: 1,
-		default_tenant_run_limit: null,
+		default_workspace_run_limit: null,
 		sandbox_adapter: 'docker-gvisor',
 		sandbox_key_set: false,
 		sandbox_host: 'ssh://fixture',
@@ -290,7 +290,7 @@ test('a run reaches every mocked function through the mocks', async () => {
 
 	expect(db_api.insert_run_event).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 		'status',
 		'claimed (attempt 1)',
@@ -298,7 +298,7 @@ test('a run reaches every mocked function through the mocks', async () => {
 	);
 	expect(db_api.insert_run_event).toHaveBeenLastCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 		'status',
 		'workflow done',
@@ -310,7 +310,7 @@ test('a run reaches every mocked function through the mocks', async () => {
 test('a revoked factory model fails visibly before execution', async () => {
 	const run = await db_api.get_run_for_execution(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 	);
 
@@ -319,7 +319,9 @@ test('a revoked factory model fails visibly before execution', async () => {
 		factory_run: true,
 	});
 	vi.mocked(factory_model_connection).mockRejectedValueOnce(
-		new Error('The specialist model is not allowed in this tenant.'),
+		new Error(
+			'The specialist model is not allowed in this workspace.',
+		),
 	);
 	worker = await start_worker(db, {
 		runs_dir: '/tmp/werker-lifecycle-unit',
@@ -332,13 +334,13 @@ test('a revoked factory model fails visibly before execution', async () => {
 	);
 	expect(factory_model_connection).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		'model',
 		'connection',
 	);
 	expect(db_api.finish_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 		expect.objectContaining({
 			status: 'failed',
@@ -406,7 +408,7 @@ test.each([
 		else expect(granted).toBeUndefined();
 		expect(db_api.list_service_connections).toHaveBeenCalledWith(
 			db,
-			'tenant',
+			'workspace',
 		);
 	},
 );
@@ -513,7 +515,7 @@ test('stop notifications abort the durable task, close it and destroy the sandbo
 	expect(db_api.pause_run).not.toHaveBeenCalled();
 	expect(db_api.run_is_live).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 	);
 });
@@ -541,7 +543,7 @@ test("a superseded claim stops locally without aborting the new claim's durable 
 test('a saved agent completes through the same task and result path as a workflow', async () => {
 	const run = await db_api.get_run_for_execution(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 	);
 
@@ -567,7 +569,7 @@ test('a saved agent completes through the same task and result path as a workflo
 	);
 	expect(db_api.finish_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 		{ status: 'done', result: 'Finished report', error: null },
 		1,
@@ -609,7 +611,7 @@ test('a failed renewal stops locally and leaves the durable tasks for recovery',
 test('a second pause persists the prior answered question', async () => {
 	const run = await db_api.get_run_for_execution(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 	);
 
@@ -639,7 +641,7 @@ test('a second pause persists the prior answered question', async () => {
 	await vi.waitFor(() => expect(db_api.pause_run).toHaveBeenCalled());
 	expect(db_api.pause_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 		{
 			index: 0,
@@ -670,14 +672,16 @@ test('a waiting run keeps its sandbox, but a later stop wakes the cleanup sweep'
 		return {} as Awaited<ReturnType<typeof db_api.pause_run>>;
 	});
 	vi.mocked(adapter.list).mockResolvedValue({
-		sandboxes: [{ run_id, tenant_id: 'tenant', name: 'fixture' }],
+		sandboxes: [
+			{ run_id, workspace_id: 'workspace', name: 'fixture' },
+		],
 		grants: [],
 	});
 	await start();
 	await vi.waitFor(() => expect(harness.close).toHaveBeenCalled());
 	expect(db_api.pause_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 		{ index: 0, needs: 'Which website?', outputs: [] },
 		1,

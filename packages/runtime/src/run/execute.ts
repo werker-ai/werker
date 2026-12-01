@@ -34,7 +34,12 @@ export async function execute(
 	options: ExecuteOptions,
 	claimed: ClaimedRun,
 ) {
-	const { run_id, run_tenant_id: tenant_id, run_attempts } = claimed;
+	const {
+		run_id,
+		run_workspace_id: workspace_id,
+		run_attempts,
+	} = claimed;
+
 	const claim = run_claim(db, claimed);
 
 	const scope: RunScope = {
@@ -42,11 +47,11 @@ export async function execute(
 		master_key: options.master_key,
 		runs_dir: options.runs_dir,
 		projects_dir: options.projects_dir,
-		tenant_id,
+		workspace_id,
 		run_id,
 		run_attempts,
 		context: claim.context,
-		events: recorder(db, tenant_id, run_id),
+		events: recorder(db, workspace_id, run_id),
 	};
 
 	let unlisten = () => {};

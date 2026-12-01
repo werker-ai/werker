@@ -76,7 +76,7 @@ export const runs_copy = {
 	},
 	step_decided: (decision: string) => `Decided: ${decision}`,
 	search_noun: 'runs',
-	table_label: 'Runs in this tenant',
+	table_label: 'Runs in this workspace',
 	kind: 'Kind',
 	instructions: 'Instructions',
 	status: 'Status',
@@ -99,7 +99,7 @@ export const runs_copy = {
 	saved_workflow: 'Saved workflow',
 	outcome: 'Outcome',
 	outcome_hint:
-		'What the run came to, labelled when it stopped. Failed, waiting and quiet runs are read from the run; the rest are judged by the tenant’s classifier, and left unlabelled when it is unsure.',
+		'What the run came to, labelled when it stopped. Failed, waiting and quiet runs are read from the run; the rest are judged by the workspace’s classifier, and left unlabelled when it is unsure.',
 	outcome_label: {
 		answered: 'answered',
 		delegated: 'handed on',

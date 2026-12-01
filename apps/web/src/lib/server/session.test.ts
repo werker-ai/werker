@@ -10,14 +10,14 @@ import { set_cookies, with_session } from './session.js';
 
 const session_cookies = [
 	{ name: 'session', value: 'a b', options: { path: '/' } },
-	{ name: 'tenant', value: 'tenant-a', options: { path: '/' } },
+	{ name: 'workspace', value: 'workspace-a', options: { path: '/' } },
 ];
 
 test('set_cookies sets each cookie on the current request, in order', () => {
 	set_cookies(session_cookies);
 	expect(mocks.set.mock.calls).toEqual([
 		['session', 'a b', { path: '/' }],
-		['tenant', 'tenant-a', { path: '/' }],
+		['workspace', 'workspace-a', { path: '/' }],
 	]);
 });
 
@@ -28,7 +28,7 @@ test('with_session replaces the cookie header and keeps the others', () => {
 	);
 
 	expect(headers.get('cookie')).toBe(
-		'session=a%20b; tenant=tenant-a',
+		'session=a%20b; workspace=workspace-a',
 	);
 	expect(headers.get('accept')).toBe('text/html');
 });

@@ -29,11 +29,11 @@ vi.mock('@werkerai/db', async (original) => ({
 	save_connection_check: vi.fn(),
 }));
 
-const tenant = '00000000-0000-4000-8000-00000000000a';
+const workspace = '00000000-0000-4000-8000-00000000000a';
 const id = '00000000-0000-4000-8000-000000000001';
 const master_key = Buffer.alloc(32, 7);
 const stored_key = 'stored-synthetic-key';
-const context = secret_context(tenant, 'secret-id');
+const context = secret_context(workspace, 'secret-id');
 
 const saved: ManagedConnection = {
 	id,
@@ -59,7 +59,7 @@ const unused = (): never => {
 
 const db: Db = {
 	query: unused,
-	with_tenant: unused,
+	with_workspace: unused,
 	with_user: unused,
 	close: unused,
 	async listen(_channel: string, handler: typeof notify) {
@@ -82,7 +82,7 @@ test('checks with the credential the web app sealed and records the revision', a
 	const result = await check_stored_connection(
 		db,
 		master_key,
-		tenant,
+		workspace,
 		id,
 	);
 
@@ -92,7 +92,7 @@ test('checks with the credential the web app sealed and records the revision', a
 	);
 	expect(save_connection_check).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		id,
 		4,
 		result,
@@ -104,7 +104,7 @@ test('credentials sealed directly with the master key still check', async () => 
 		...saved,
 		sealed: seal_secret(master_key, stored_key, context),
 	});
-	await check_stored_connection(db, master_key, tenant, id);
+	await check_stored_connection(db, master_key, workspace, id);
 	expect(check_connection).toHaveBeenCalledWith(
 		expect.objectContaining({ key: stored_key }),
 	);
@@ -118,7 +118,7 @@ test('a failing adapter records a safe message, never the credential', async () 
 	const result = await check_stored_connection(
 		db,
 		master_key,
-		tenant,
+		workspace,
 		id,
 	);
 
@@ -126,7 +126,7 @@ test('a failing adapter records a safe message, never the credential', async () 
 	expect(JSON.stringify(result)).not.toContain(stored_key);
 	expect(save_connection_check).toHaveBeenCalledWith(
 		db,
-		tenant,
+		workspace,
 		id,
 		4,
 		result,
@@ -142,7 +142,7 @@ test('an unreadable stored credential is recorded without a network check', asyn
 	const result = await check_stored_connection(
 		db,
 		master_key,
-		tenant,
+		workspace,
 		id,
 	);
 
@@ -154,28 +154,28 @@ test('an unreadable stored credential is recorded without a network check', asyn
 test('a removed connection is skipped', async () => {
 	vi.mocked(read_connection).mockResolvedValue(undefined);
 	await expect(
-		check_stored_connection(db, master_key, tenant, id),
+		check_stored_connection(db, master_key, workspace, id),
 	).resolves.toBeUndefined();
 	expect(save_connection_check).not.toHaveBeenCalled();
 });
 
-test('a request names its tenant and connection; anything else is ignored', async () => {
+test('a request names its workspace and connection; anything else is ignored', async () => {
 	await start_connection_checks(db, master_key);
 
 	for (const payload of [
 		undefined,
 		'',
 		id,
-		`${tenant}:nope`,
+		`${workspace}:nope`,
 		'a:b',
 	]) {
 		notify(payload);
 	}
 
 	expect(read_connection).not.toHaveBeenCalled();
-	notify(`${tenant}:${id}`);
+	notify(`${workspace}:${id}`);
 	await vi.waitFor(() =>
 		expect(save_connection_check).toHaveBeenCalled(),
 	);
-	expect(read_connection).toHaveBeenCalledWith(db, tenant, id);
+	expect(read_connection).toHaveBeenCalledWith(db, workspace, id);
 });

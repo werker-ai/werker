@@ -57,7 +57,7 @@ test('two definitions sample different runs', () => {
 	expect(taken(definition)).not.toBe(taken(id(888_888)));
 });
 
-test('the questions ask the tenant’s question and offer every reason', () => {
+test('the questions ask the workspace’s question and offer every reason', () => {
 	const questions = score_questions('  Did it count?  ');
 
 	expect(questions.verdict.type).toBe('bool');

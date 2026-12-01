@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	read_listening_turn: vi.fn(),
 	add_run_usage: vi.fn(async () => {}),
-	tenant_classifier: vi.fn(),
+	workspace_classifier: vi.fn(),
 }));
 
 vi.mock('@werkerai/db', () => ({
@@ -15,7 +15,7 @@ vi.mock('@werkerai/db', () => ({
 
 vi.mock('../classifier.ts', async (actual) => ({
 	...(await actual<typeof import('../classifier.ts')>()),
-	tenant_classifier: mocks.tenant_classifier,
+	workspace_classifier: mocks.workspace_classifier,
 }));
 
 const { listen_gate } = await import('./listen-gate.ts');
@@ -24,7 +24,7 @@ const scope = {
 	// SAFETY: the database functions are mocked; the check only passes it on.
 	db: {} as Db,
 	master_key: Buffer.alloc(32),
-	tenant_id: 't',
+	workspace_id: 't',
 	run_id: 'r',
 };
 
@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 test('a clear no skips the turn and its spend is saved on the run', async () => {
-	mocks.tenant_classifier.mockResolvedValue({
+	mocks.workspace_classifier.mockResolvedValue({
 		call: answering({ about_member: { probability: 0.08 } }),
 	});
 
@@ -66,7 +66,7 @@ test('a clear no skips the turn and its spend is saved on the run', async () => 
 });
 
 test('an unsettled answer runs the turn', async () => {
-	mocks.tenant_classifier.mockResolvedValue({
+	mocks.workspace_classifier.mockResolvedValue({
 		call: answering({ about_member: { probability: 0.45 } }),
 	});
 
@@ -77,24 +77,24 @@ test('not a listening turn, no classifier, a failure or no usable answer: the tu
 	mocks.read_listening_turn.mockResolvedValueOnce(null);
 	expect(await listen_gate(scope)).toBeNull();
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		unavailable: 'not bound',
 	});
 	expect(await listen_gate(scope)).toBeNull();
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		call: vi.fn(async () => {
 			throw new Error('provider down');
 		}),
 	});
 	expect(await listen_gate(scope)).toBeNull();
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		call: answering({ something_else: true }),
 	});
 	expect(await listen_gate(scope)).toBeNull();
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		call: vi.fn(() => new Promise(() => {})),
 	});
 	expect(await listen_gate(scope, 5)).toBeNull();

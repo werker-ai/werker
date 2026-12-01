@@ -1,11 +1,11 @@
 /**
- * Which of a tenant's models runs may use: a model has to be available
- * (its provider's key can use it) and allowed by the tenant. The admin
+ * Which of a workspace's models runs may use: a model has to be available
+ * (its provider's key can use it) and allowed by the workspace. The admin
  * page edits the allowed part as a draft of switch changes.
  */
 
 import { admin_copy } from '#lib/messaging.js';
-import type { TenantModel } from '@werkerai/domain';
+import type { WorkspaceModel } from '@werkerai/domain';
 
 /** Switch changes not saved yet, by model ID. */
 export type AllowanceDraft = Readonly<Record<string, boolean>>;
@@ -16,18 +16,18 @@ export type AllowanceChange =
 	| { readonly all: false; readonly model_ids: string[] };
 
 /** Not known to be unavailable: unchecked models count as available. */
-export function available(model: TenantModel): boolean {
+export function available(model: WorkspaceModel): boolean {
 	return model.available !== false;
 }
 
 /** Available and allowed, as saved. */
-export function usable(model: TenantModel): boolean {
+export function usable(model: WorkspaceModel): boolean {
 	return available(model) && model.allowed;
 }
 
 /** Available and allowed, with the draft's change if it has one. */
 export function is_allowed(
-	model: TenantModel,
+	model: WorkspaceModel,
 	draft: AllowanceDraft,
 ): boolean {
 	return available(model) && (draft[model.id] ?? model.allowed);
@@ -35,7 +35,7 @@ export function is_allowed(
 
 /** Whether the draft changes what some model is saved as. */
 export function has_unsaved(
-	models: readonly TenantModel[],
+	models: readonly WorkspaceModel[],
 	draft: AllowanceDraft,
 ): boolean {
 	return models.some(
@@ -47,7 +47,7 @@ export function has_unsaved(
 
 /** A draft that switches every available model on or off. */
 export function all_switched(
-	models: readonly TenantModel[],
+	models: readonly WorkspaceModel[],
 	on: boolean,
 ): Record<string, boolean> {
 	return Object.fromEntries(
@@ -62,7 +62,7 @@ export function all_switched(
  * models a provider adds later are allowed too.
  */
 export function allowance_change(
-	models: readonly TenantModel[],
+	models: readonly WorkspaceModel[],
 	draft: AllowanceDraft,
 ): AllowanceChange {
 	const switchable = models.filter(available);
@@ -73,7 +73,7 @@ export function allowance_change(
 		: { all: false, model_ids: on.map((model) => model.id) };
 }
 
-export function availability(model: TenantModel): string {
+export function availability(model: WorkspaceModel): string {
 	if (model.available === null) return admin_copy.unchecked;
 
 	return model.available
@@ -82,7 +82,7 @@ export function availability(model: TenantModel): string {
 }
 
 export function availability_variant(
-	model: TenantModel,
+	model: WorkspaceModel,
 ): 'outline' | 'secondary' | 'destructive' {
 	if (model.available === null) return 'outline';
 

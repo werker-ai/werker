@@ -28,7 +28,7 @@ export type SandboxDraft = {
 	sandbox_pids_limit: number | null;
 	sandbox_max_running: number | null;
 	worker_concurrency: number | null;
-	default_tenant_run_limit: number | null;
+	default_workspace_run_limit: number | null;
 	sandbox_stop_waiting: boolean;
 	sandbox_network: InstanceSettings['sandbox_network'];
 	sandbox_allowed_hosts: string;
@@ -48,7 +48,7 @@ export function draft_from_saved(
 		sandbox_pids_limit: saved.sandbox_pids_limit,
 		sandbox_max_running: saved.sandbox_max_running,
 		worker_concurrency: saved.worker_concurrency,
-		default_tenant_run_limit: saved.default_tenant_run_limit,
+		default_workspace_run_limit: saved.default_workspace_run_limit,
 		sandbox_stop_waiting: saved.sandbox_stop_waiting,
 		sandbox_network: saved.sandbox_network,
 		sandbox_allowed_hosts: saved.sandbox_allowed_hosts.join('\n'),
@@ -73,8 +73,8 @@ const number_or_null = (value: number | null | undefined) =>
 export function save_payload(draft: SandboxDraft) {
 	return {
 		worker_concurrency: draft.worker_concurrency ?? 1,
-		default_tenant_run_limit: number_or_null(
-			draft.default_tenant_run_limit,
+		default_workspace_run_limit: number_or_null(
+			draft.default_workspace_run_limit,
 		),
 		sandbox_adapter: draft.sandbox_adapter,
 		sandbox_host: draft.sandbox_host.trim() || null,

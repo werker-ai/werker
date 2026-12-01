@@ -125,11 +125,11 @@ async function cost_since(
  */
 export function read_factory_status(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	since: Date,
 ): Promise<FactoryStatus> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const turns = await active_turns(client, factory_id);
 		const asks = await open_asks(client, factory_id);
 		const rooms = await room_states(client, factory_id);
@@ -156,10 +156,10 @@ export function read_factory_status(
 /** What a room's runs cost in all, from `run_totals`. */
 export function read_room_cost(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	thread_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			cost: number;
 			complete: boolean;

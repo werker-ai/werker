@@ -26,7 +26,7 @@ vi.mock('./connections.ts', () => ({
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
 const db = {} as Database;
-const tenant_id = '00000000-0000-4000-8000-00000000000a';
+const workspace_id = '00000000-0000-4000-8000-00000000000a';
 const id = '00000000-0000-4000-8000-000000000001';
 
 const ada = {
@@ -75,7 +75,7 @@ test('a history compares each version with the one before it', async () => {
 		agent_names: {},
 	});
 
-	const history = await list_history(db, tenant_id, {
+	const history = await list_history(db, workspace_id, {
 		type: 'agent',
 		id,
 	});
@@ -96,15 +96,15 @@ test('a history compares each version with the one before it', async () => {
 
 test('an unknown kind or a malformed ID has no history and restores nothing', async () => {
 	expect(
-		await list_history(db, tenant_id, { type: 'run', id }),
+		await list_history(db, workspace_id, { type: 'run', id }),
 	).toEqual([]);
 	expect(
-		await list_history(db, tenant_id, { type: 'agent', id: 'x' }),
+		await list_history(db, workspace_id, { type: 'agent', id: 'x' }),
 	).toEqual([]);
 	expect(
 		await restore_version(
 			db,
-			tenant_id,
+			workspace_id,
 			{ type: 'factory_starter', id: 'owner', version: 1 },
 			ada,
 		),
@@ -131,19 +131,19 @@ test('restoring an agent checks its model and gives the reason', async () => {
 	expect(
 		await restore_version(
 			db,
-			tenant_id,
+			workspace_id,
 			{ type: 'agent', id, version: 3 },
 			ada,
 		),
 	).toEqual({ version: 5, name: 'Researcher' });
 	expect(run_model_connection).toHaveBeenCalledWith(
 		db,
-		tenant_id,
+		workspace_id,
 		'a/one',
 	);
 	expect(db_api.restore_agent).toHaveBeenCalledWith(
 		db,
-		tenant_id,
+		workspace_id,
 		id,
 		{ ...agent, member },
 		{ ...ada, reason: 'Restored version 3' },
@@ -183,7 +183,7 @@ test('a model no longer offered stops a restore before anything is written', asy
 	await expect(
 		restore_version(
 			db,
-			tenant_id,
+			workspace_id,
 			{ type: 'factory', id, version: 1 },
 			ada,
 		),
@@ -209,7 +209,7 @@ test('a workflow whose step lost its agent is not restored', async () => {
 	await expect(
 		restore_version(
 			db,
-			tenant_id,
+			workspace_id,
 			{ type: 'workflow', id, version: 1 },
 			ada,
 		),

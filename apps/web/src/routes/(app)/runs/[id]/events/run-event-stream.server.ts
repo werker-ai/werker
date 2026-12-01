@@ -12,7 +12,7 @@ export type RunBatch = Awaited<ReturnType<typeof read_run_events>>;
 
 /** Where a stream reads one run from, and how it hears of changes. */
 export type RunFeed = {
-	/** The run's events after an event ID, under the tenant's access. */
+	/** The run's events after an event ID, under the workspace's access. */
 	read: (after: number) => Promise<RunBatch>;
 	/** Calls `wake` when the run has new events. */
 	watch: (wake: () => void) => ReturnType<typeof watch_run>;

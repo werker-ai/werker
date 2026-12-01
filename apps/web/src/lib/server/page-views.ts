@@ -243,7 +243,7 @@ export function page_view_of(
 			event.url.hostname,
 		),
 		signed_in: user !== null,
-		tenant_id: user?.membership?.tenant_id ?? null,
+		workspace_id: user?.membership?.workspace_id ?? null,
 		device: agent.device,
 		browser: agent.browser,
 		country: options.country_header

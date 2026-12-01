@@ -18,7 +18,7 @@ export const POST: RequestHandler = (event) => {
 
 	const start = start_github_app({
 		origin: url.origin,
-		name: github_app_copy.app_name(membership.tenant_name),
+		name: github_app_copy.app_name(membership.workspace_name),
 		description: github_app_copy.app_description(
 			url.host,
 			new Date().toISOString().slice(0, 10),

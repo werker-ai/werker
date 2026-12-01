@@ -10,18 +10,18 @@ export type SavedItem = {
 };
 
 /**
- * The tenant's saved work that runs as it is, newest change first, at
+ * The workspace's saved work that runs as it is, newest change first, at
  * most `limit`: workflows with steps, and agents with a task that are
  * not a factory's members. `created_before` keeps only those saved
  * before then, for a check labelled against the work saved at a time.
  */
 export function list_saved_items(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	limit: number,
 	created_before: string | null = null,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<SavedItem>(
 			`SELECT kind, id, name, does FROM (
 			   SELECT 'workflow' AS kind, w.id, w.name,

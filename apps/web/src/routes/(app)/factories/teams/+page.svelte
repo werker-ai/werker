@@ -26,7 +26,7 @@
 	// visit, so the cards do not vanish under the person.
 	let saved_here = $state(false);
 
-	// Offered while the tenant has no saved team besides its default.
+	// Offered while the workspace has no saved team besides its default.
 	const offering = $derived(
 		(starters.every((starter) => starter.is_default) || saved_here) &&
 			candidates.length > 0,

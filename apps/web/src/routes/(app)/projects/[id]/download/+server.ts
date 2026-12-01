@@ -10,14 +10,14 @@ import type { RequestHandler } from './$types';
  * names. It is what agents wrote, so it is only ever downloaded.
  */
 export const GET: RequestHandler = async (event) => {
-	const { tenant_id } = require_permission(event, 'view:run', {
+	const { workspace_id } = require_permission(event, 'view:run', {
 		redirect_to_sign_in: false,
 	});
 
 	const zip = await get_project_zip(
 		db,
 		projects_dir,
-		tenant_id,
+		workspace_id,
 		event.params.id,
 		event.url.searchParams.get('version') ?? undefined,
 	).catch(() => null);

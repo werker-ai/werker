@@ -36,12 +36,12 @@ pg_test(
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			const [failed, again, clean, scripted] = [
@@ -54,54 +54,54 @@ pg_test(
 			// A person answered twice, stopped once.
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'run.answered'),
 			);
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'run.answered'),
 			);
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'run.cancelled'),
 			);
 			// Starting, archiving and restoring are not interventions.
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'run.queued', {
 					data: { from: 'description' },
 				}),
 			);
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'run.archived'),
 			);
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'run.restored'),
 			);
 			// Run again after it failed: counts for the run that failed.
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				rerun(again, failed, 'failed'),
 			);
 			// Run again after it was done: a new run, not an intervention.
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				rerun(clean, again, 'done'),
 			);
 
 			// A script or a schedule is not a person.
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(scripted, 'run.answered', {
 					source: 'system',
 					actor_user_id: null,
@@ -110,17 +110,17 @@ pg_test(
 			);
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(scripted, 'run.cancelled', { source: 'system' }),
 			);
 			// What an agent did in the run is not one either.
 			await insert_audit_event(
 				db,
-				tenant,
+				workspace,
 				about(failed, 'shell.ran', { source: 'agent' }),
 			);
 
-			// Another tenant's events about the same run ID.
+			// Another workspace's events about the same run ID.
 			await insert_audit_event(
 				db,
 				other,
@@ -128,25 +128,25 @@ pg_test(
 			);
 
 			expect(
-				await read_run_interventions(db, tenant, failed),
+				await read_run_interventions(db, workspace, failed),
 			).toEqual({ answers: 2, stops: 1, reruns: 1 });
 			// The new run of a rerun starts with none.
-			expect(await read_run_interventions(db, tenant, again)).toEqual(
-				{
-					answers: 0,
-					stops: 0,
-					reruns: 0,
-				},
-			);
-			expect(await read_run_interventions(db, tenant, clean)).toEqual(
-				{
-					answers: 0,
-					stops: 0,
-					reruns: 0,
-				},
-			);
 			expect(
-				await read_run_interventions(db, tenant, scripted),
+				await read_run_interventions(db, workspace, again),
+			).toEqual({
+				answers: 0,
+				stops: 0,
+				reruns: 0,
+			});
+			expect(
+				await read_run_interventions(db, workspace, clean),
+			).toEqual({
+				answers: 0,
+				stops: 0,
+				reruns: 0,
+			});
+			expect(
+				await read_run_interventions(db, workspace, scripted),
 			).toEqual({ answers: 0, stops: 0, reruns: 0 });
 			expect(await read_run_interventions(db, other, failed)).toEqual(
 				{

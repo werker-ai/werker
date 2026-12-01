@@ -14,7 +14,7 @@
 	import { Input } from '@werkerai/ui/input';
 	import { Switch } from '@werkerai/ui/switch';
 
-	/** How much runs at once: sandboxes, runs per worker and per tenant. */
+	/** How much runs at once: sandboxes, runs per worker and per workspace. */
 	let {
 		settings,
 		draft = $bindable(),
@@ -86,18 +86,18 @@
 					</Field.Description>
 				</Field.Field>
 				<Field.Field>
-					<Field.Label for="runs-per-tenant">
-						{sandboxes_copy.runs_per_tenant}
+					<Field.Label for="runs-per-workspace">
+						{sandboxes_copy.runs_per_workspace}
 					</Field.Label>
 					<Input
-						id="runs-per-tenant"
+						id="runs-per-workspace"
 						type="number"
 						min="1"
 						placeholder={sandboxes_copy.no_limit}
-						bind:value={draft.default_tenant_run_limit}
+						bind:value={draft.default_workspace_run_limit}
 					/>
 					<Field.Description>
-						{sandboxes_copy.runs_per_tenant_hint}
+						{sandboxes_copy.runs_per_workspace_hint}
 					</Field.Description>
 				</Field.Field>
 			</div>

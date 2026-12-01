@@ -15,7 +15,8 @@
 	/**
 	 * The services that would meet one need, each opening the dialog
 	 * Admin connects it with. Rendered only for someone who may see the
-	 * tenant's connections; the buttons only for someone who may add one.
+	 * workspace's connections; the buttons only for someone who may add
+	 * one.
 	 */
 	let { need }: { need: NeedState } = $props();
 

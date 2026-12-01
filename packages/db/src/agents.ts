@@ -19,15 +19,15 @@ const agent_workflow_count = `(SELECT count(DISTINCT s.workflow_id)::int
 	FROM workflow_steps s WHERE s.agent_id = a.id)`;
 
 /**
- * One page of the tenant's saved agents, newest first unless sorted.
+ * One page of the workspace's saved agents, newest first unless sorted.
  * The search looks in an agent's name, instructions and task.
  */
 export function list_agents_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	query: ListQuery,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		read_list_page<AgentSummary>(
 			client,
 			{
@@ -48,8 +48,8 @@ export function list_agents_page(
 	);
 }
 
-export function list_agents(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_agents(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<AgentSummary>(
 			`SELECT a.id, a.name, a.instructions, a.task, a.created_at::text,
 			        a.updated_at::text,
@@ -66,10 +66,10 @@ export function list_agents(db: Db, tenant_id: string) {
 /** An agent and the saved workflows that use it; undefined if absent. */
 export function get_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Agent>(
 			`SELECT id, name, instructions, task, created_at::text, updated_at::text,
 			        plan->'brief' AS brief
@@ -185,21 +185,21 @@ export async function write_agent(
  */
 export function update_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 	change: AgentChange,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const before = await lock_agent(client, agent_id);
 
 		if (!before) return false;
-		await record_baseline(client, tenant_id, {
+		await record_baseline(client, workspace_id, {
 			type: 'agent',
 			id: agent_id,
 		});
 		await write_agent(client, agent_id, before, change);
-		await record_agent_versions(client, tenant_id, agent_id, by);
+		await record_agent_versions(client, workspace_id, agent_id, by);
 
 		return true;
 	});
@@ -208,10 +208,10 @@ export function update_agent(
 /** The procedure an agent's runs are given, if it has one. */
 export function load_agent_equipment(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ procedure: string }>(
 			`SELECT procedure FROM agent_equipment
 			 WHERE agent_id = $1 AND status = 'active'`,
@@ -229,10 +229,10 @@ export function load_agent_equipment(
  */
 export function save_agent_equipment(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	equipment: { agent_id: string; procedure: string; run_id: string },
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const found = await client.query(
 			'SELECT 1 FROM agents WHERE id = $1 FOR UPDATE',
 			[equipment.agent_id],
@@ -247,11 +247,11 @@ export function save_agent_equipment(
 		);
 		await client.query(
 			`INSERT INTO agent_equipment
-			   (agent_id, tenant_id, procedure, source_run_id)
+			   (agent_id, workspace_id, procedure, source_run_id)
 			 VALUES ($1, $2, $3, $4)`,
 			[
 				equipment.agent_id,
-				tenant_id,
+				workspace_id,
 				equipment.procedure,
 				equipment.run_id,
 			],
@@ -262,10 +262,10 @@ export function save_agent_equipment(
 /** Sets an agent's equipment aside; false when it has none. */
 export function discard_agent_equipment(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const agent = await client.query(
 			'SELECT 1 FROM agents WHERE id = $1 FOR UPDATE',
 			[agent_id],
@@ -290,8 +290,8 @@ export function discard_agent_equipment(
  * generator. A factory's members are its own: they cannot be run or
  * scheduled outside it.
  */
-export function list_agent_roles(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_agent_roles(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			name: string;
 			instructions: string;
@@ -312,18 +312,18 @@ export function list_agent_roles(db: Db, tenant_id: string) {
 /** A new agent, made by hand: its version 1. */
 export function insert_agent(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	agent: { name: string; instructions: string; task?: string },
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Agent>(
-			`INSERT INTO agents (tenant_id, name, instructions, task)
+			`INSERT INTO agents (workspace_id, name, instructions, task)
 			 VALUES ($1, $2, $3, $4)
 			 RETURNING id, name, instructions, task, created_at::text,
 			           updated_at::text`,
 			[
-				tenant_id,
+				workspace_id,
 				agent.name,
 				agent.instructions,
 				agent.task ?? agent.instructions,
@@ -332,7 +332,7 @@ export function insert_agent(
 
 		await record_version(
 			client,
-			tenant_id,
+			workspace_id,
 			{ type: 'agent', id: rows[0]!.id },
 			by,
 		);

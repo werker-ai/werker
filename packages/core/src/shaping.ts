@@ -41,7 +41,7 @@ function filled_answers(
  */
 export async function answer_creation(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	answers: readonly string[],
 	resumes: number,
@@ -49,7 +49,7 @@ export async function answer_creation(
 ) {
 	if (!is_id(run_id)) return false;
 
-	const run = await get_run(db, tenant_id, run_id);
+	const run = await get_run(db, workspace_id, run_id);
 
 	if (run?.status !== 'needs_input') return false;
 
@@ -96,7 +96,7 @@ export async function answer_creation(
 
 	return answer_run(
 		db,
-		tenant_id,
+		workspace_id,
 		run_id,
 		decision === 'start'
 			? `${text}\n\n${start_now}`
@@ -113,13 +113,13 @@ export async function answer_creation(
  */
 export async function approve_brief(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	resumes: number,
 ) {
 	if (!is_id(run_id)) return false;
 
-	const run = await get_run(db, tenant_id, run_id);
+	const run = await get_run(db, workspace_id, run_id);
 	const shaping = run?.shaping;
 
 	if (
@@ -132,7 +132,7 @@ export async function approve_brief(
 
 	return answer_run(
 		db,
-		tenant_id,
+		workspace_id,
 		run_id,
 		'The person approved the brief. Save the work as it says.',
 		resumes,
@@ -148,17 +148,17 @@ export async function approve_brief(
  */
 export async function start_creation(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	resumes: number,
 ) {
 	if (!is_id(run_id)) return false;
 
-	const run = await get_run(db, tenant_id, run_id);
+	const run = await get_run(db, workspace_id, run_id);
 
 	if (run?.status !== 'needs_input') return false;
 
 	return run.questions?.length
-		? answer_creation(db, tenant_id, run_id, [], resumes, 'start')
-		: approve_brief(db, tenant_id, run_id, resumes);
+		? answer_creation(db, workspace_id, run_id, [], resumes, 'start')
+		: approve_brief(db, workspace_id, run_id, resumes);
 }

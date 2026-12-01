@@ -105,7 +105,7 @@ function open_sandbox(
 	request: DockerCloudRequest,
 	input: Parameters<SandboxAdapter['open']>[0],
 ): Sandbox {
-	const { host, run_id, tenant_id, settings, on_change } = input;
+	const { host, run_id, workspace_id, settings, on_change } = input;
 	const name = sandbox_name(run_id);
 	const endpoint = sandbox_endpoint(request, () => api(host));
 	let ready: Promise<Remote> | undefined;
@@ -115,7 +115,7 @@ function open_sandbox(
 	const ensure = async () => {
 		const remote = await ensure_running(api(host), {
 			run_id,
-			tenant_id,
+			workspace_id,
 			settings,
 			on_change,
 			git_access: (await git.ensure())?.name,

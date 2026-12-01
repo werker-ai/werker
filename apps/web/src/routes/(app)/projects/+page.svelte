@@ -24,7 +24,7 @@
 	const projects = $derived(await get_projects());
 
 	// A run that finishes may have saved a project, so the list is read
-	// again when the tenant's runs change.
+	// again when the workspace's runs change.
 	onMount(() => follow_runs(() => void get_projects().refresh()));
 
 	// The project whose files are open in the drawer: `?project=<id>`,

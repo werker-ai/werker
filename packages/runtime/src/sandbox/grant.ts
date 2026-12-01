@@ -12,7 +12,7 @@ import type { RuntimeConnection } from '../service-tools.ts';
  */
 export function sandbox_grant(
 	master_key: Buffer,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	connections: readonly {
 		id: string;
@@ -49,7 +49,7 @@ export function sandbox_grant(
 
 	return {
 		token: createHmac('sha256', master_key)
-			.update(`werker.sandbox:${tenant_id}:${run_id}`)
+			.update(`werker.sandbox:${workspace_id}:${run_id}`)
 			.digest('hex'),
 		connections: granted,
 	};

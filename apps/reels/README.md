@@ -17,7 +17,7 @@ public site runs them live in an iframe.
   step it needs there.
 - `src/stage/defaults.ts` is the workspace every scene starts with.
 - The app's pages come from `@werkerai/web/reels`
-  (`apps/web/src/reels.ts`), which only this workspace may import.
+  (`apps/web/src/reels.ts`), which only this package may import.
 
 ```sh
 pnpm reels:dev                                    # port 5240

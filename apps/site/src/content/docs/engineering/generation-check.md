@@ -23,11 +23,12 @@ that.
   support tickets the agent cannot reach) and two that lack an input
   (`broken-links-ask`, `meeting-notes-ask`).
 - **Running:** each case is queued as a workflow generated from its
-  description, for the tenant and model given (`--tenant`, `--model`,
-  default `tenant-a` and `gpt-5.6-luna`; `--only` filters by name). A
-  worker must be running. A case names the abilities it needs by their
-  [registry](registry.md) id (`shell`, `classify`, `web` for the
-  sandbox's network); it is skipped when the tenant's runs lack one.
+  description, for the workspace and model given (`--workspace`,
+  `--model`, default `workspace-a` and `gpt-5.6-luna`; `--only`
+  filters by name). A worker must be running. A case names the
+  abilities it needs by their [registry](registry.md) id (`shell`,
+  `classify`, `web` for the sandbox's network); it is skipped when the
+  workspace's runs lack one.
 - **Plan cases:** a case with `plan` (`plan-*`) is decided by the plan
   the generator saved: the schedule's fields, and the
   [registry](registry.md) ids it must list under needs and
@@ -37,10 +38,11 @@ that.
 - **Setup cases:** a case with `setup` (`setup-slack`) is decided by
   creation stopping before it saves anything, with each listed ability
   not ready (`runs.pause.setup`). The check then stops the run. Needs
-  a tenant with no Slack connection.
+  a workspace with no Slack connection.
 - **Web cases:** `web-page-title` reads a page and
   `web-search-homepage` searches, through a connected web service or
-  the sandbox's network; each is skipped when the tenant has neither.
+  the sandbox's network; each is skipped when the workspace has
+  neither.
 - **Scoring:**
   - **Fixed checks:** strings the result must contain, where the
     answer is known (25 primes, largest 97; left-pad 1.3.0). When a
@@ -84,11 +86,11 @@ and the plan cases (`plan-*`) read these.
 offers before it makes something new
 ([decision models](decision-models.md)): each request in
 `apps/worker/src/eval/saved-offers-cases.ts`, labelled by hand with
-the saved items in `tenant-a` that would do it, is scored against the
-tenant's saved work as creation scores it. It reports right offers,
-wrong offers and fits missed at the 0.7 bar, and saves every score in
-`data/evals/`. It calls only classify@1 and needs no worker. The
-labels name tenant-a's saved items.
+the saved items in `workspace-a` that would do it, is scored against
+the workspace's saved work as creation scores it. It reports right
+offers, wrong offers and fits missed at the 0.7 bar, and saves every
+score in `data/evals/`. It calls only classify@1 and needs no worker.
+The labels name workspace-a's saved items.
 
 ## Rendering check
 
@@ -146,9 +148,9 @@ pnpm eval:generation --only factory --model gpt-4o-mini
 pnpm eval:generation --only factory-delegated-qa --timeout-min 5
 ```
 
-Use a model available to the tenant. A worker and the current database
-schema must be running. These cases need no sandbox or classifier; a
-factory-only selection skips judge controls.
+Use a model available to the workspace. A worker and the current
+database schema must be running. These cases need no sandbox or
+classifier; a factory-only selection skips judge controls.
 
 Each case creates a fresh factory with a written-out lead and
 specialists. Exact result checks also require evidence of the actual
@@ -175,7 +177,7 @@ cases do not cover live sandbox execution or browser rendering.
 which depends on what is installed gets a
 [sandbox image](sandboxes.md#images) that has it. A worker must be
 running, with a sandbox provider and the listed images probed. Options
-as for `eval:generation` (`--tenant`, `--model`, `--only`,
+as for `eval:generation` (`--workspace`, `--model`, `--only`,
 `--timeout-min`). It calls no judge.
 
 - **Cases** (`apps/worker/src/eval/images/cases.ts`): six

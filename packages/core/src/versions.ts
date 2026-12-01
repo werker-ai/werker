@@ -43,7 +43,7 @@ function checked_entity(entity: {
  */
 export async function list_history(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	about: { type: string; id: string },
 ): Promise<HistoryEntry[]> {
 	const entity = checked_entity(about);
@@ -53,7 +53,7 @@ export async function list_history(
 	// One more than shown, to compare the oldest shown with.
 	const { versions, agent_names } = await list_definition_versions(
 		db,
-		tenant_id,
+		workspace_id,
 		entity,
 		history_limit + 1,
 	);
@@ -87,14 +87,14 @@ const is_version = <Type extends VersionedType>(
 /** Sets a workflow back; a step whose agent is gone stops it. */
 async function restore_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow_id: string,
 	snapshot: SnapshotOf['workflow'],
 	by: ChangeAuthor,
 ) {
 	const saved = await replace_workflow(
 		db,
-		tenant_id,
+		workspace_id,
 		workflow_id,
 		snapshot,
 		by,
@@ -132,22 +132,22 @@ export const linked_restore_reason = (
  */
 async function restore_team(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	about: { id: string; version: number },
 	snapshot: SnapshotOf['factory'],
 	by: ChangeAuthor,
 ) {
 	for (const member of await list_members_to_restore(
 		db,
-		tenant_id,
+		workspace_id,
 		about.id,
 		snapshot,
 	))
-		await run_model_connection(db, tenant_id, member.model_id);
+		await run_model_connection(db, workspace_id, member.model_id);
 
 	return restore_factory(
 		db,
-		tenant_id,
+		workspace_id,
 		about.id,
 		snapshot,
 		by,
@@ -165,11 +165,11 @@ async function restore_team(
  * member cannot change while its team is working, and a workflow
  * step's agent must still exist; each is thrown as a TypeError.
  * Returns the restored name, or undefined when the definition or
- * version is not in the tenant.
+ * version is not in the workspace.
  */
 export async function restore_version(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	about: { type: string; id: string; version: number },
 	author: ChangeAuthor,
 ): Promise<{ name: string } | undefined> {
@@ -184,7 +184,7 @@ export async function restore_version(
 
 	const version = await get_definition_version(
 		db,
-		tenant_id,
+		workspace_id,
 		entity,
 		about.version,
 	);
@@ -200,13 +200,13 @@ export async function restore_version(
 		if (version.snapshot.member)
 			await run_model_connection(
 				db,
-				tenant_id,
+				workspace_id,
 				version.snapshot.member.model_id,
 			);
 
 		return restore_agent(
 			db,
-			tenant_id,
+			workspace_id,
 			entity.id,
 			version.snapshot,
 			by,
@@ -221,7 +221,7 @@ export async function restore_version(
 	if (is_version(version, 'workflow'))
 		return restore_workflow(
 			db,
-			tenant_id,
+			workspace_id,
 			entity.id,
 			version.snapshot,
 			by,
@@ -230,7 +230,7 @@ export async function restore_version(
 	if (is_version(version, 'factory'))
 		return restore_team(
 			db,
-			tenant_id,
+			workspace_id,
 			{ id: entity.id, version: about.version },
 			version.snapshot,
 			by,
@@ -240,7 +240,7 @@ export async function restore_version(
 	if (is_version(version, 'factory_starter'))
 		return restore_starter(
 			db,
-			tenant_id,
+			workspace_id,
 			entity.id,
 			version.snapshot,
 			by,

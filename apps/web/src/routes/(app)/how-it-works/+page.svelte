@@ -4,9 +4,9 @@
 	import {
 		app_links,
 		app_stages,
-		workspace_depends_on,
-		workspace_runtime_agnostic,
-		type WorkspaceName,
+		package_depends_on,
+		package_runtime_agnostic,
+		type PackageName,
 	} from '#lib/maps/app-map.js';
 	import {
 		process_links,
@@ -18,8 +18,8 @@
 
 	let tab = $state('process');
 
-	const is_workspace = (id: string): id is WorkspaceName =>
-		id in copy.workspaces;
+	const is_package = (id: string): id is PackageName =>
+		id in copy.packages;
 </script>
 
 <svelte:head>
@@ -55,15 +55,15 @@
 				<MapSection
 					label={copy.app_label}
 					intro={copy.app_intro}
-					heading={copy.workspaces_heading}
+					heading={copy.packages_heading}
 					stages={app_stages}
 					links={app_links}
-					copy={copy.workspaces}
+					copy={copy.packages}
 					curved
 				>
 					{#snippet extra(stage)}
-						{#if is_workspace(stage.id)}
-							{@const imports = workspace_depends_on(stage.id)}
+						{#if is_package(stage.id)}
+							{@const imports = package_depends_on(stage.id)}
 							<div>
 								<dt class="text-xs font-medium text-muted-foreground">
 									{copy.depends_on}
@@ -82,7 +82,7 @@
 									{/each}
 								</dd>
 							</div>
-							{#if workspace_runtime_agnostic(stage.id)}
+							{#if package_runtime_agnostic(stage.id)}
 								<p class="text-xs text-muted-foreground">
 									{copy.runtime_agnostic}
 								</p>

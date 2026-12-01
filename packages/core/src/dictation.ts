@@ -21,19 +21,19 @@ import { randomUUID } from 'node:crypto';
 const answer_ms = 15_000;
 
 /**
- * The live speech-to-text model the tenant dictates with, as
+ * The live speech-to-text model the workspace dictates with, as
  * `adapter/model`. Null while dictation is off.
  */
-export function get_dictation_model(db: Db, tenant_id: string) {
-	return db_get_dictation_model(db, tenant_id);
+export function get_dictation_model(db: Db, workspace_id: string) {
+	return db_get_dictation_model(db, workspace_id);
 }
 
-/** The dictation models the tenant's connections can serve. */
+/** The dictation models the workspace's connections can serve. */
 export async function list_dictation_models(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ) {
-	const connections = await list_connections(db, tenant_id);
+	const connections = await list_connections(db, workspace_id);
 
 	return dictation_models(
 		connections.map((connection) => connection.adapter),
@@ -42,26 +42,26 @@ export async function list_dictation_models(
 
 /**
  * Sets the dictation model, or turns dictation off with null. Refused
- * unless one of the tenant's connections can serve the model.
+ * unless one of the workspace's connections can serve the model.
  */
 export async function set_dictation_model(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	model_id: string | null,
 ) {
 	const chosen = model_id?.trim() || null;
 
 	if (chosen) {
-		const offered = await list_dictation_models(db, tenant_id);
+		const offered = await list_dictation_models(db, workspace_id);
 
 		if (!offered.some((model) => model.id === chosen)) {
 			throw new TypeError(
-				'None of this tenant’s connections offers that dictation model.',
+				'None of this workspace’s connections offers that dictation model.',
 			);
 		}
 	}
 
-	await db_set_dictation_model(db, tenant_id, chosen);
+	await db_set_dictation_model(db, workspace_id, chosen);
 
 	return chosen;
 }
@@ -74,13 +74,15 @@ export async function set_dictation_model(
  */
 export async function start_dictation(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	options: { wait_ms?: number } = {},
 ): Promise<DictationGrant> {
-	const model_id = await db_get_dictation_model(db, tenant_id);
+	const model_id = await db_get_dictation_model(db, workspace_id);
 
 	if (!model_id || !dictation_adapter(model_id)) {
-		throw new TypeError('Dictation is not set up for this tenant.');
+		throw new TypeError(
+			'Dictation is not set up for this workspace.',
+		);
 	}
 
 	const request_id = randomUUID();
@@ -112,7 +114,7 @@ export async function start_dictation(
 	);
 
 	try {
-		await request_dictation(db, tenant_id, request_id);
+		await request_dictation(db, workspace_id, request_id);
 		const answer = await answered;
 
 		if (!answer) {

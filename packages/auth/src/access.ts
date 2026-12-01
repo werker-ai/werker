@@ -44,7 +44,7 @@ export const roles = {
 		audit: ['view'],
 		billing: ['view', 'configure'],
 	}),
-	// Everything but changing billing or deleting the tenant.
+	// Everything but changing billing or deleting the workspace.
 	admin: access_control.newRole({
 		...adminAc.statements,
 		agent: ['view', 'create', 'update', 'delete', 'run'],
@@ -114,8 +114,8 @@ export function is_permission(value: string): value is Permission {
 const rank: readonly Role[] = ['viewer', 'member', 'admin', 'owner'];
 
 /**
- * Whether a tenant may change this role's permissions. The top role
- * keeps its built-in ones, so a tenant cannot lock itself out.
+ * Whether a workspace may change this role's permissions. The top role
+ * keeps its built-in ones, so a workspace cannot lock itself out.
  */
 export function is_overridable(role: Role) {
 	return role !== rank.at(-1);
@@ -142,7 +142,7 @@ export function role_can_by_default(
 }
 
 /**
- * Whether a role holds a permission (no database call): the tenant's
+ * Whether a role holds a permission (no database call): the workspace's
  * override for it if there is one, else the role's built-in list.
  */
 export function role_can(

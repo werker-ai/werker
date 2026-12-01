@@ -81,7 +81,7 @@ const kinds: Record<
 export const get_history = query(v.object(entity), (about) => {
 	const membership = membership_for(kinds[about.type].view);
 
-	return list_history(db, membership.tenant_id, about);
+	return list_history(db, membership.workspace_id, about);
 });
 
 /** Reads the restored definition again wherever a page shows it. */
@@ -113,14 +113,14 @@ export const restore_version = command(
 			await checked(() =>
 				core_restore_version(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					{ type, id, version },
 					author(),
 				),
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: kind.action,
 			message: `Restored ${kind.label} ${restored.name} to version ${version}.`,
 			entities: kind.audited

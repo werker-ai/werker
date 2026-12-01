@@ -4,7 +4,7 @@ description:
   'How the repository is divided into apps and packages, what each one
   owns, and the tools that check it.'
 updated: 2026-12-01
-aliases: [packages, workspaces, monorepo, dependency direction]
+aliases: [packages, monorepo, dependency direction]
 ---
 
 # Werker architecture
@@ -15,7 +15,7 @@ owns, and the tools that check it.
 The processes and the limits that follow from them are in
 [how it's built](../how-its-built.md).
 
-## Workspace structure
+## Package structure
 
 ```text
 apps/web/              SvelteKit UI and Node server; calls core, and
@@ -28,15 +28,15 @@ packages/domain/       Shared types; no dependencies
 packages/rules/        Deterministic decisions over domain values
 packages/db/           Postgres access, migrations, row-level security
 packages/connections/  Provider adapters, secrets, capability bindings
-packages/auth/         Sign-in, sessions, tenants and roles (Better Auth)
+packages/auth/         Sign-in, sessions, workspaces and roles (Better Auth)
 packages/core/         Use cases the apps call
 packages/runtime/      Run engine: queue claims, Pi harness, workflows
 tools/checks/          Executable package and import boundaries
 docs/                  Generated glossary of the docs in apps/site
 ```
 
-Workspace packages use the `@werkerai` npm scope. The project domain
-is `werker.cloud`: the public site is at the apex and the app at
+Packages use the `@werkerai` npm scope. The project domain is
+`werker.cloud`: the public site is at the apex and the app at
 `app.werker.cloud`, both deployed on Coolify
 ([public site](site-plan.md),
 [Coolify](../self-hosting.md#on-coolify)).
@@ -45,7 +45,7 @@ Source entrypoints are under each package's `src/index.ts`.
 
 ## Dependency direction
 
-| Workspace   | May depend on                        |
+| Package     | May depend on                        |
 | ----------- | ------------------------------------ |
 | domain      | nothing                              |
 | rules       | domain                               |
@@ -60,7 +60,7 @@ Source entrypoints are under each package's `src/index.ts`.
 | reels       | web, domain, ui                      |
 | worker      | runtime, core, domain                |
 
-Each workspace may depend only on the workspaces its policy lists in
+Each package may depend only on the packages its policy lists in
 `tools/checks/policy.ts`. Which package owns which third-party
 dependency, and the other enforced rules, are in
 [executable boundary checks](guardrails.md).
@@ -79,8 +79,8 @@ One line each; the README has the detail.
   provider adapters, sealed secrets and capability bindings
   ([capabilities](capabilities.md)).
 - **[auth](../../../../../../packages/auth/README.md):** sign-in,
-  sessions, tenants and roles
-  ([tenancy and access](tenancy-and-access.md)).
+  sessions, workspaces and roles
+  ([workspaces and access](workspaces-and-access.md)).
 - **[core](../../../../../../packages/core/README.md):** the use cases
   the apps call.
 - **[runtime](../../../../../../packages/runtime/README.md):** the run
@@ -116,7 +116,7 @@ One line each; the README has the detail.
 - wiki0 for documentation indexing and linting.
 
 Dependency versions are centralised in the pnpm catalogue.
-`pnpm check` runs [boundary checks](guardrails.md), workspace type
+`pnpm check` runs [boundary checks](guardrails.md), package type
 checks, and root tooling type checks.
 
 ## Tests
@@ -153,9 +153,9 @@ through the gateway to `registry.npmjs.org`, and the dev seed. The
 seed adds the dev user, a connection for each provider key in `.env`,
 and the sandbox host from `WERKER_SANDBOX_HOST` in `.env` (for example
 `ssh://user@box`); without it, eval cases that need a shell are
-skipped. The reset loses runs, workflows, agents and `tenant-b` (which
-`pnpm db:rls-check` needs; `pnpm add-user` adds it back, with an email
-no other tenant has).
+skipped. The reset loses runs, workflows, agents and `workspace-b`
+(which `pnpm db:rls-check` needs; `pnpm add-user` adds it back, with
+an email no other workspace has).
 
 SvelteKit configuration lives in `apps/web/vite.config.ts`. The
 optional root `.env` is read during development and builds, and loaded

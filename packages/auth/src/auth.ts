@@ -24,10 +24,11 @@ export function auth_options(settings: AuthSettings) {
 		advanced: { database: { generateId: 'uuid' } },
 		// Users are added by an operator for now, not by signing up.
 		emailAndPassword: { enabled: true, disableSignUp: true },
-		// Members and the tenant's name are managed through Werker's own checks (core's
-		// access.ts), which apply a tenant's changes to its roles. Better
-		// Auth's HTTP endpoints for the same would skip those. A user has
-		// one tenant, so there is none to accept or switch to either.
+		// Members and the workspace's name are managed through Werker's own
+		// checks (core's access.ts), which apply a workspace's changes to
+		// its roles. Better Auth's HTTP endpoints for the same would skip
+		// those. A user has one workspace, so there is none to accept or
+		// switch to either.
 		disabledPaths: [
 			'/organization/accept-invitation',
 			'/organization/invite-member',
@@ -37,10 +38,10 @@ export function auth_options(settings: AuthSettings) {
 			'/organization/update-member-role',
 		],
 		plugins: [
-			// Instance admins (user role `admin`): above every tenant, they
+			// Instance admins (user role `admin`): above every workspace, they
 			// set what the whole instance shares, such as its sandboxes.
 			// Everyone else has role `user`. The first user added becomes
-			// one (`add_user_to_tenant`).
+			// one (`add_user_to_workspace`).
 			admin({ defaultRole: 'user', adminRoles: ['admin'] }),
 			organization({
 				ac: access_control,

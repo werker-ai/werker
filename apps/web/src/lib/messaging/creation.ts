@@ -26,7 +26,7 @@ export const new_copy = {
 	submit: 'Start',
 	tools: (count: number) =>
 		`${count} ${count === 1 ? 'tool' : 'tools'}`,
-	tools_description: 'Tools every run in this tenant can use.',
+	tools_description: 'Tools every run in this workspace can use.',
 	ideas: 'Ideas',
 	ideas_description: 'Start from one of these and change it.',
 	disclaimer: 'Werker uses AI. Check its results.',

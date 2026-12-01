@@ -46,7 +46,7 @@ export const things = {
 		tables: {
 			agents: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'instructions',
 				'task',
@@ -64,7 +64,7 @@ export const things = {
 		tables: {
 			workflows: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'description',
 				'source_run_id',
@@ -75,7 +75,7 @@ export const things = {
 			workflow_steps: [
 				'workflow_id',
 				'position',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'agent_id',
 				'instructions',
@@ -92,7 +92,7 @@ export const things = {
 		tables: {
 			schedules: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'workflow_id',
 				'agent_id',
 				'model_id',
@@ -122,7 +122,7 @@ export const things = {
 			agent_equipment: [
 				'id',
 				'agent_id',
-				'tenant_id',
+				'workspace_id',
 				'procedure',
 				'source_run_id',
 				'status',
@@ -139,7 +139,7 @@ export const things = {
 		tables: {
 			runs: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'connection_id',
 				'model_id',
 				'instructions',
@@ -169,7 +169,7 @@ export const things = {
 				'run_id',
 				'resume',
 				'position',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'status',
 				'summary',
@@ -180,7 +180,7 @@ export const things = {
 			step_files: [
 				'id',
 				'run_id',
-				'tenant_id',
+				'workspace_id',
 				'resume',
 				'position',
 				'path',
@@ -193,7 +193,7 @@ export const things = {
 			],
 			factory_turns: [
 				'run_id',
-				'tenant_id',
+				'workspace_id',
 				'factory_id',
 				'thread_id',
 				'agent_id',
@@ -205,7 +205,7 @@ export const things = {
 			],
 			run_batches: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'parent_run_id',
 				'position',
 				'concurrency',
@@ -213,7 +213,7 @@ export const things = {
 			],
 			item_runs: [
 				'run_id',
-				'tenant_id',
+				'workspace_id',
 				'batch_id',
 				'workflow_id',
 				'item_key',
@@ -230,7 +230,7 @@ export const things = {
 		tables: {
 			factories: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'description',
 				'conversation_prompt',
@@ -253,7 +253,7 @@ export const things = {
 		tables: {
 			factory_members: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'factory_id',
 				'agent_id',
 				'role',
@@ -276,7 +276,7 @@ export const things = {
 		tables: {
 			factory_teams: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'factory_id',
 				'name',
 				'purpose',
@@ -295,7 +295,7 @@ export const things = {
 		tables: {
 			projects: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'workflow_id',
 				'agent_id',
@@ -309,7 +309,7 @@ export const things = {
 			],
 			project_saves: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'project_id',
 				'run_id',
 				'commit_id',
@@ -320,7 +320,7 @@ export const things = {
 			],
 			project_previews: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'project_id',
 				'commit_id',
 				'status',
@@ -347,7 +347,7 @@ export const things = {
 		tables: {
 			factory_starters: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'description',
 				'members',
@@ -370,7 +370,7 @@ export const things = {
 		tables: {
 			factory_threads: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'factory_id',
 				'subject',
 				'status',
@@ -378,7 +378,7 @@ export const things = {
 				'team_id',
 			],
 			factory_thread_participants: [
-				'tenant_id',
+				'workspace_id',
 				'factory_id',
 				'thread_id',
 				'agent_id',
@@ -395,7 +395,7 @@ export const things = {
 		tables: {
 			factory_messages: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'factory_id',
 				'thread_id',
 				'author',
@@ -408,7 +408,7 @@ export const things = {
 			],
 			factory_asks: [
 				'run_id',
-				'tenant_id',
+				'workspace_id',
 				'attempt',
 				'pause_committed',
 				'content',
@@ -430,7 +430,7 @@ export const things = {
 		tables: {
 			connections: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'adapter',
 				'name',
 				'base_url',
@@ -444,7 +444,7 @@ export const things = {
 				'models_checked_at',
 				'models_check_error',
 			],
-			secrets: ['id', 'tenant_id', 'sealed', 'created_at'],
+			secrets: ['id', 'workspace_id', 'sealed', 'created_at'],
 		},
 	},
 	capability_binding: {
@@ -454,7 +454,7 @@ export const things = {
 		created_by: ['operator', 'system'],
 		tables: {
 			capability_bindings: [
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'version',
 				'connection_id',
@@ -466,21 +466,21 @@ export const things = {
 	model_allow_list: {
 		status: 'built',
 		reason: 'An admin setting.',
-		summary: 'The models a tenant may use; none listed means all.',
+		summary: 'The models a workspace may use; none listed means all.',
 		created_by: ['user'],
 		tables: {
-			tenant_models: ['tenant_id', 'model_id', 'created_at'],
-			tenant_settings: [
-				'tenant_id',
+			workspace_models: ['workspace_id', 'model_id', 'created_at'],
+			workspace_settings: [
+				'workspace_id',
 				'planning_model_id',
 				'dictation_model_id',
 			],
 		},
 	},
-	tenant: {
+	workspace: {
 		status: 'built',
 		reason: 'Access, not work.',
-		summary: 'A tenant and the people in it.',
+		summary: 'A workspace and the people in it.',
 		created_by: ['user', 'operator'],
 		tables: {
 			'auth.organization': 'external',
@@ -491,11 +491,11 @@ export const things = {
 	role_override: {
 		status: 'built',
 		reason: 'Access, not work.',
-		summary: 'A tenant’s change to what a role may do.',
+		summary: 'A workspace’s change to what a role may do.',
 		created_by: ['user'],
 		tables: {
 			role_permission_overrides: [
-				'tenant_id',
+				'workspace_id',
 				'role',
 				'permission',
 				'allowed',
@@ -520,7 +520,7 @@ export const things = {
 				'email_from_name',
 				'email_from_address',
 				'worker_concurrency',
-				'default_tenant_run_limit',
+				'default_workspace_run_limit',
 				'sandbox_image',
 				'sandbox_memory_mb',
 				'sandbox_cpus',
@@ -551,12 +551,14 @@ export const things = {
 			],
 		},
 	},
-	tenant_limit: {
+	workspace_limit: {
 		status: 'built',
 		reason: 'An operator setting.',
-		summary: 'How many runs a tenant may have running at once.',
+		summary: 'How many runs a workspace may have running at once.',
 		created_by: ['operator'],
-		tables: { tenant_limits: ['tenant_id', 'max_running_runs'] },
+		tables: {
+			workspace_limits: ['workspace_id', 'max_running_runs'],
+		},
 	},
 	instance_prices: {
 		status: 'built',
@@ -577,14 +579,14 @@ export const things = {
 	},
 	score: {
 		status: 'built',
-		reason: 'A tenant setting made on Observability → Scores.',
+		reason: 'A workspace setting made on Observability → Scores.',
 		summary:
 			'A question a judge answers about a sample of finished runs, pass or fail.',
 		created_by: ['user', 'system'],
 		tables: {
 			score_definitions: [
 				'id',
-				'tenant_id',
+				'workspace_id',
 				'name',
 				'question',
 				'scope_kind',
@@ -609,7 +611,7 @@ export const record_tables = {
 			'Each change to a starter or a factory’s team, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded. A new factory’s team is fitted to its brief by one applied automatically.',
 		columns: [
 			'id',
-			'tenant_id',
+			'workspace_id',
 			'starter_id',
 			'run_id',
 			'request',
@@ -633,7 +635,7 @@ export const record_tables = {
 			'What people, the system and agents did, written as it happens.',
 		columns: [
 			'id',
-			'tenant_id',
+			'workspace_id',
 			'at',
 			'action',
 			'source',
@@ -671,7 +673,7 @@ export const record_tables = {
 			'path',
 			'referrer_host',
 			'signed_in',
-			'tenant_id',
+			'workspace_id',
 			'device',
 			'browser',
 			'country',
@@ -687,7 +689,7 @@ export const record_tables = {
 		reason: 'The things each audit event touched.',
 		columns: [
 			'event_id',
-			'tenant_id',
+			'workspace_id',
 			'entity_type',
 			'entity_id',
 			'label',
@@ -699,7 +701,7 @@ export const record_tables = {
 			'A snapshot of an agent, workflow, factory or starter each time it changes, written with the change, and the run that made it when there was one.',
 		columns: [
 			'id',
-			'tenant_id',
+			'workspace_id',
 			'entity_type',
 			'entity_id',
 			'version',
@@ -717,7 +719,7 @@ export const record_tables = {
 		columns: [
 			'id',
 			'run_id',
-			'tenant_id',
+			'workspace_id',
 			'at',
 			'kind',
 			'text',
@@ -730,7 +732,7 @@ export const record_tables = {
 			'run_id',
 			'model',
 			'source',
-			'tenant_id',
+			'workspace_id',
 			'input_tokens',
 			'output_tokens',
 			'cache_read_tokens',
@@ -743,7 +745,7 @@ export const record_tables = {
 		reason:
 			'Each model turn and tool call of a run, written by the worker.',
 		columns: [
-			'tenant_id',
+			'workspace_id',
 			'run_id',
 			'conversation_id',
 			'span_key',
@@ -781,7 +783,7 @@ export const record_tables = {
 		columns: [
 			'run_id',
 			'definition_id',
-			'tenant_id',
+			'workspace_id',
 			'status',
 			'question',
 			'reason',
@@ -800,7 +802,7 @@ export const record_tables = {
 			'What each run came to, written by the worker when it pauses or ends: the metrics per piece of work and the costs read these.',
 		columns: [
 			'run_id',
-			'tenant_id',
+			'workspace_id',
 			'work_id',
 			'work_started_at',
 			'workflow_id',
@@ -837,7 +839,7 @@ export const record_tables = {
 		columns: [
 			'run_id',
 			'agent_id',
-			'tenant_id',
+			'workspace_id',
 			'turns',
 			'input_tokens',
 			'output_tokens',
@@ -848,7 +850,7 @@ export const record_tables = {
 	},
 	connection_models: {
 		reason: 'Models a connection was found to offer, by a check.',
-		columns: ['connection_id', 'tenant_id', 'model_id'],
+		columns: ['connection_id', 'workspace_id', 'model_id'],
 	},
 	'auth.session': { reason: 'Sign-in state.', columns: 'external' },
 	'auth.account': { reason: 'Sign-in state.', columns: 'external' },

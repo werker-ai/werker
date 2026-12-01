@@ -14,11 +14,11 @@ const version_columns = `id, entity_type, entity_id, version, snapshot,
  */
 export function list_definition_versions(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	entity: VersionedEntity,
 	limit = 100,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows: versions } = await client.query<DefinitionVersion>(
 			`SELECT ${version_columns} FROM definition_versions
 			 WHERE entity_type = $1 AND entity_id = $2
@@ -53,11 +53,11 @@ export function list_definition_versions(
 /** One version of a definition; undefined if absent. */
 export function get_definition_version(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	entity: VersionedEntity,
 	version: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<DefinitionVersion>(
 			`SELECT ${version_columns} FROM definition_versions
 			 WHERE entity_type = $1 AND entity_id = $2 AND version = $3`,

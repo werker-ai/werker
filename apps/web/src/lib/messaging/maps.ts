@@ -21,9 +21,9 @@ export const maps_copy = {
 	process_intro:
 		'Read each row left to right. A card is one stage; choose it to see what it creates, what it uses and where to read more.',
 	app_intro:
-		'Each card is a workspace. An arrow points from a workspace to one it may import; a faint arrow is one it could also reach through another. Callers are on the left. Choose a card to pick out its own arrows.',
+		'Each card is a package. An arrow points from a package to one it may import; a faint arrow is one it could also reach through another. Callers are on the left. Choose a card to pick out its own arrows.',
 	stages_heading: 'Every stage',
-	workspaces_heading: 'Every workspace',
+	packages_heading: 'Every package',
 	legend: 'Show',
 	show: (kind: string) => `Show ${kind}`,
 	details: 'The chosen stage',
@@ -42,8 +42,8 @@ export const maps_copy = {
 	triggers: 'Starts work',
 	adapters: 'Adapters',
 	depends_on: 'May import',
-	depends_on_nothing: 'Imports no other workspace',
-	owns: 'Only this workspace may use',
+	depends_on_nothing: 'Imports no other package',
+	owns: 'Only this package may use',
 	runtime_agnostic: 'No Node built-ins: runs anywhere',
 	sources: 'Read more',
 	kinds: {
@@ -73,9 +73,9 @@ export const maps_copy = {
 	} satisfies Record<ProcessLinkLabel, string>,
 	stages: {
 		sign_in: {
-			title: 'Sign in to a tenant',
+			title: 'Sign in to a workspace',
 			summary:
-				'Everything belongs to a tenant. Your role there decides what you may see and change.',
+				'Everything belongs to a workspace. Your role there decides what you may see and change.',
 		},
 		connect: {
 			title: 'Connect models and services',
@@ -130,7 +130,7 @@ export const maps_copy = {
 		claim: {
 			title: 'A worker claims it',
 			summary:
-				'One statement claims the oldest run a tenant’s limit allows. The worker holds a 30 second lease and renews it while it works.',
+				'One statement claims the oldest run a workspace’s limit allows. The worker holds a 30 second lease and renews it while it works.',
 		},
 		sandbox: {
 			title: 'Its own sandbox',
@@ -198,7 +198,7 @@ export const maps_copy = {
 				'One run answers one message, and its final report is posted to the room. A member can ask others or open a new room.',
 		},
 	} satisfies Record<ProcessStageId, StageCopy>,
-	workspaces: {
+	packages: {
 		'@werkerai/web': {
 			title: 'web',
 			summary:
@@ -227,7 +227,7 @@ export const maps_copy = {
 		'@werkerai/auth': {
 			title: 'auth',
 			summary:
-				'Sign-in, sessions, tenants and roles. A tenant is a Better Auth organization.',
+				'Sign-in, sessions, workspaces and roles. A workspace is a Better Auth organization.',
 		},
 		'@werkerai/connections': {
 			title: 'connections',
@@ -237,7 +237,7 @@ export const maps_copy = {
 		'@werkerai/db': {
 			title: 'db',
 			summary:
-				'All SQL: the pool, tenant-scoped transactions with row-level security, migrations, and the queue’s queries.',
+				'All SQL: the pool, workspace-scoped transactions with row-level security, migrations, and the queue’s queries.',
 		},
 		'@werkerai/rules': {
 			title: 'rules',

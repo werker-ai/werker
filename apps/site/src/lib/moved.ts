@@ -7,6 +7,10 @@ const moved = new Map([
 	['/connections', '/docs/connections'],
 	['/observability', '/docs/costs-and-traces'],
 	['/architecture', '/docs/how-its-built'],
+	[
+		'/docs/engineering/tenancy-and-access',
+		'/docs/engineering/workspaces-and-access',
+	],
 ]);
 
 /** Where a moved page, or its markdown, is now; undefined if not moved. */

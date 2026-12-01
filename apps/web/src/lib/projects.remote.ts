@@ -38,17 +38,17 @@ export const get_factory_project = query(
 		return core_get_factory_project(
 			db,
 			projects_dir,
-			membership.tenant_id,
+			membership.workspace_id,
 			input.id,
 		);
 	},
 );
 
-/** The active tenant's projects, the most recently saved first. */
+/** The active workspace's projects, the most recently saved first. */
 export const get_projects = query(() => {
 	const membership = membership_for('view:run');
 
-	return core_list_projects(db, membership.tenant_id);
+	return core_list_projects(db, membership.workspace_id);
 });
 
 /** A project, its versions and the files of one of them. */
@@ -61,7 +61,7 @@ export const get_project = query(
 			await core_get_project(
 				db,
 				projects_dir,
-				membership.tenant_id,
+				membership.workspace_id,
 				input.id,
 				input.version,
 			),
@@ -82,7 +82,7 @@ export const get_project_file = query(
 		const content = await core_get_project_file(
 			db,
 			projects_dir,
-			membership.tenant_id,
+			membership.workspace_id,
 			{
 				project_id: input.id,
 				path: input.path,
@@ -118,10 +118,10 @@ export const watch_project_preview = query.live(
 	async function* (input) {
 		const { values } = permitted_feed(
 			'view:run',
-			(tenant_id, options) =>
+			(workspace_id, options) =>
 				follow_project_preview(
 					db,
-					tenant_id,
+					workspace_id,
 					{ project_id: input.id, version: input.version },
 					options,
 				),
@@ -144,7 +144,7 @@ export const start_project_preview = command(
 
 		const asked = found(
 			await checked(() =>
-				core_start_project_preview(db, membership.tenant_id, {
+				core_start_project_preview(db, membership.workspace_id, {
 					project_id: input.id,
 					version: input.version,
 				}),
@@ -152,7 +152,7 @@ export const start_project_preview = command(
 		);
 
 		if (asked.created)
-			await audit(membership.tenant_id, {
+			await audit(membership.workspace_id, {
 				action: 'project.preview_started',
 				message: `Started a preview of project ${short(input.id)}.`,
 				entities: [project_entity(input.id)],
@@ -173,12 +173,12 @@ export const stop_project_preview = command(
 		const stopped = found(
 			await core_stop_project_preview(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				preview_id,
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'project.preview_stopped',
 			message: `Stopped a preview of project ${short(stopped.project_id)}.`,
 			entities: [project_entity(stopped.project_id)],

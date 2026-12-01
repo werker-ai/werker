@@ -6,13 +6,13 @@ import {
 import { run_model_connection } from './connections.ts';
 
 /**
- * The model the tenant plans described work with: it decides between
+ * The model the workspace plans described work with: it decides between
  * an agent, a workflow and a team and writes it, and the model picked
  * for the work then only does the work. Null when none is set: the
  * picked model plans too.
  */
-export function get_planning_model(db: Db, tenant_id: string) {
-	return db_get_planning_model(db, tenant_id);
+export function get_planning_model(db: Db, workspace_id: string) {
+	return db_get_planning_model(db, workspace_id);
 }
 
 /**
@@ -21,14 +21,14 @@ export function get_planning_model(db: Db, tenant_id: string) {
  */
 export async function set_planning_model(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	model_id: string | null,
 ) {
 	const chosen = model_id?.trim() || null;
 
-	if (chosen) await run_model_connection(db, tenant_id, chosen);
+	if (chosen) await run_model_connection(db, workspace_id, chosen);
 
-	await db_set_planning_model(db, tenant_id, chosen);
+	await db_set_planning_model(db, workspace_id, chosen);
 
 	return chosen;
 }

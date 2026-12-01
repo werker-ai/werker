@@ -17,10 +17,10 @@ import {
 	record_version,
 } from './versions/record.ts';
 
-/** Update only an existing member of this tenant's factory. */
+/** Update only an existing member of this workspace's factory. */
 export function update_factory_member(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	member_id: string,
 	input: {
@@ -32,25 +32,25 @@ export function update_factory_member(
 	},
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const member = await client.query<{
 			agent_id: string;
 			instructions: string;
 		}>(
 			`SELECT a.id AS agent_id, a.instructions FROM factory_members m
-			 JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
-			 WHERE m.tenant_id = $1 AND m.factory_id = $2 AND m.id = $3`,
-			[tenant_id, factory_id, member_id],
+			 JOIN agents a ON a.id = m.agent_id AND a.workspace_id = m.workspace_id
+			 WHERE m.workspace_id = $1 AND m.factory_id = $2 AND m.id = $3`,
+			[workspace_id, factory_id, member_id],
 		);
 
 		if (!member.rows[0]) return false;
 
 		await guard_factory_member_work(client, member.rows[0].agent_id);
-		await record_baseline(client, tenant_id, {
+		await record_baseline(client, workspace_id, {
 			type: 'factory',
 			id: factory_id,
 		});
-		await record_baseline(client, tenant_id, {
+		await record_baseline(client, workspace_id, {
 			type: 'agent',
 			id: member.rows[0].agent_id,
 		});
@@ -78,9 +78,9 @@ export function update_factory_member(
 
 		const result = await client.query(
 			`UPDATE factory_members SET responsibilities = $4, model_id = $5, allowed_tools = $6
-			 WHERE tenant_id = $1 AND factory_id = $2 AND id = $3 RETURNING id`,
+			 WHERE workspace_id = $1 AND factory_id = $2 AND id = $3 RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				factory_id,
 				member_id,
 				input.responsibilities,
@@ -92,7 +92,7 @@ export function update_factory_member(
 		// The member's agent and, through it, the factory.
 		await record_agent_versions(
 			client,
-			tenant_id,
+			workspace_id,
 			member.rows[0].agent_id,
 			by,
 		);
@@ -108,55 +108,55 @@ export function update_factory_member(
  */
 export async function insert_member_agent(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	member: FactoryMemberInput,
 ) {
 	if (member.agent) {
 		const written = await client.query<{ id: string }>(
-			`INSERT INTO agents (tenant_id, name, instructions, task)
+			`INSERT INTO agents (workspace_id, name, instructions, task)
 			 VALUES ($1, $2, $3, '') RETURNING id`,
-			[tenant_id, member.agent.name, member.agent.instructions],
+			[workspace_id, member.agent.name, member.agent.instructions],
 		);
 
 		return written.rows[0]!.id;
 	}
 
 	const copy = await client.query<{ id: string }>(
-		`INSERT INTO agents (tenant_id, name, instructions, task)
-		 SELECT tenant_id, name, instructions, task FROM agents WHERE id = $1 AND tenant_id = $2 RETURNING id`,
-		[member.agent_id, tenant_id],
+		`INSERT INTO agents (workspace_id, name, instructions, task)
+		 SELECT workspace_id, name, instructions, task FROM agents WHERE id = $1 AND workspace_id = $2 RETURNING id`,
+		[member.agent_id, workspace_id],
 	);
 
 	if (!copy.rows[0]) throw new TypeError('No such agent template.');
 
 	await client.query(
-		`INSERT INTO agent_equipment (tenant_id, agent_id, procedure)
-		 SELECT tenant_id, $2, procedure FROM agent_equipment
-		 WHERE tenant_id = $1 AND agent_id = $3 AND status = 'active'`,
-		[tenant_id, copy.rows[0].id, member.agent_id],
+		`INSERT INTO agent_equipment (workspace_id, agent_id, procedure)
+		 SELECT workspace_id, $2, procedure FROM agent_equipment
+		 WHERE workspace_id = $1 AND agent_id = $3 AND status = 'active'`,
+		[workspace_id, copy.rows[0].id, member.agent_id],
 	);
 
 	return copy.rows[0].id;
 }
 
 /**
- * Creates the team in one tenant transaction, each member with its own
+ * Creates the team in one workspace transaction, each member with its own
  * agent. The members arrive resolved: this saves them as given.
  */
 export function insert_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	input: FactoryInput,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		// With a chosen ID, saving it a second time changes nothing.
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factories (id, tenant_id, name, description, starter_id, conversation_prompt, turn_limit, listen, brief)
+			`INSERT INTO factories (id, workspace_id, name, description, starter_id, conversation_prompt, turn_limit, listen, brief)
 			 VALUES (coalesce($8, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $9)
 			 ON CONFLICT (id) DO NOTHING RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				input.name,
 				input.description,
 				input.starter_id ?? null,
@@ -172,20 +172,25 @@ export function insert_factory(
 
 		if (!id) return input.id!;
 
-		const team_ids = await insert_teams(client, tenant_id, id, input);
+		const team_ids = await insert_teams(
+			client,
+			workspace_id,
+			id,
+			input,
+		);
 
 		for (const member of input.members) {
 			const agent_id = await insert_member_agent(
 				client,
-				tenant_id,
+				workspace_id,
 				member,
 			);
 
 			await client.query(
-				`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, team_id)
+				`INSERT INTO factory_members (workspace_id, factory_id, agent_id, role, responsibilities, model_id, allowed_tools, team_id)
 				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 				[
-					tenant_id,
+					workspace_id,
 					id,
 					agent_id,
 					member.role,
@@ -200,14 +205,14 @@ export function insert_factory(
 		}
 
 		// Version 1 of the factory and of each member's agent.
-		await record_factory_versions(client, tenant_id, id, by);
+		await record_factory_versions(client, workspace_id, id, by);
 
 		return id;
 	});
 }
 
 // The correlated member lookup uses the (factory_id, agent_id) index.
-// Both reads return the same shape, from one tenant-scoped statement.
+// Both reads return the same shape, from one workspace-scoped statement.
 // Members: the factory lead, then each team's lead and members in the
 // teams' order, each in the order it joined.
 export const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.conversation_prompt, f.turn_limit, f.listen, f.updated_at::text,
@@ -218,22 +223,22 @@ export const factory_select = `SELECT f.id, f.name, f.description, f.brief, f.co
        COALESCE((SELECT jsonb_agg(to_jsonb(team) - 'team_position' ORDER BY team.role <> 'lead', team.team_position, team.role <> 'team_lead', team.id) FROM (
            SELECT m.id, m.agent_id, a.name, a.instructions, m.role, m.team_id, m.responsibilities, m.model_id, m.allowed_tools, m.sandbox_image,
                   t.position AS team_position
-           FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
+           FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.workspace_id = m.workspace_id
            LEFT JOIN factory_teams t ON t.id = m.team_id
            WHERE m.factory_id = f.id AND m.removed_at IS NULL
        ) team), '[]'::jsonb) AS members,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('id', m.id, 'agent_id', m.agent_id, 'name', a.name, 'instructions', a.instructions,
                    'role', m.role, 'team_id', m.team_id, 'responsibilities', m.responsibilities, 'model_id', m.model_id,
                    'allowed_tools', m.allowed_tools, 'sandbox_image', m.sandbox_image) ORDER BY m.removed_at, m.id)
-                 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
+                 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.workspace_id = m.workspace_id
                  WHERE m.factory_id = f.id AND m.removed_at IS NOT NULL), '[]'::jsonb) AS former_members
  FROM factories f LEFT JOIN factory_starters s ON s.id = f.starter_id`;
 
 export function list_factories(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<Factory[]> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Factory>(
 			`${factory_select} ORDER BY f.created_at, f.id`,
 		);
@@ -244,10 +249,10 @@ export function list_factories(
 
 export function get_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Factory>(
 			`${factory_select} WHERE f.id = $1`,
 			[factory_id],
@@ -263,19 +268,19 @@ export function get_factory(
  */
 export function insert_factory_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	subject: string,
 	team_id?: string | null,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO factory_threads (tenant_id, factory_id, subject, team_id)
+			`INSERT INTO factory_threads (workspace_id, factory_id, subject, team_id)
 			 SELECT $1, f.id, $3, CASE WHEN $4::boolean THEN $5::uuid ELSE (
 			   SELECT t.id FROM factory_teams t WHERE t.factory_id = f.id ORDER BY t.position, t.id LIMIT 1) END
 			 FROM factories f WHERE f.id = $2 RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				factory_id,
 				subject,
 				team_id !== undefined,
@@ -289,15 +294,15 @@ export function insert_factory_thread(
 
 export function archive_factory_thread(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const result = await client.query(
 			`UPDATE factory_threads SET status = 'archived'
-			 WHERE tenant_id = $1 AND factory_id = $2 AND id = $3 AND status = 'open'`,
-			[tenant_id, factory_id, thread_id],
+			 WHERE workspace_id = $1 AND factory_id = $2 AND id = $3 AND status = 'open'`,
+			[workspace_id, factory_id, thread_id],
 		);
 
 		if (result.rowCount === 1)
@@ -312,11 +317,11 @@ export function archive_factory_thread(
 
 export function list_factory_messages(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<FactoryMessage>(
 			`SELECT m.id, m.thread_id, m.author, m.author_agent_id, m.recipients, m.content, m.run_id, m.created_at::text,
 			 -- Files belong to the turn; show them on its report, not on what it asked.
@@ -340,11 +345,11 @@ export function list_factory_messages(
 /** Every turn taken in a room, oldest first, with its run's state. */
 export function list_factory_turns(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<FactoryTurn>(
 			`SELECT t.run_id, t.agent_id, t.message_id, t.parent_run_id, t.continues_run_id,
 			        t.listening, r.status, r.outcome, r.started_at::text, r.pause->>'needs' AS needs, r.resumes
@@ -360,11 +365,11 @@ export function list_factory_turns(
 /** The members in a room, by agent ID. */
 export function list_factory_thread_participants(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ agent_id: string }>(
 			`SELECT agent_id FROM factory_thread_participants
 			 WHERE factory_id = $1 AND thread_id = $2 ORDER BY agent_id`,
@@ -378,11 +383,11 @@ export function list_factory_thread_participants(
 /** The room a room was opened from by one of its members, if it was. */
 export function factory_thread_origin(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			id: string;
 			subject: string;
@@ -407,7 +412,7 @@ export function factory_thread_origin(
  */
 export function update_factory_settings(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	settings: {
 		conversation_prompt: string | null;
@@ -418,14 +423,14 @@ export function update_factory_settings(
 ) {
 	const entity = { type: 'factory', id: factory_id } as const;
 
-	return db.with_tenant(tenant_id, async (client) => {
-		await record_baseline(client, tenant_id, entity);
+	return db.with_workspace(workspace_id, async (client) => {
+		await record_baseline(client, workspace_id, entity);
 
 		const result = await client.query(
 			`UPDATE factories SET conversation_prompt = $3, turn_limit = $4, listen = $5
-			 WHERE tenant_id = $1 AND id = $2`,
+			 WHERE workspace_id = $1 AND id = $2`,
 			[
-				tenant_id,
+				workspace_id,
 				factory_id,
 				settings.conversation_prompt,
 				settings.turn_limit,
@@ -433,7 +438,7 @@ export function update_factory_settings(
 			],
 		);
 
-		await record_version(client, tenant_id, entity, by);
+		await record_version(client, workspace_id, entity, by);
 
 		return result.rowCount === 1;
 	});
@@ -442,24 +447,24 @@ export function update_factory_settings(
 /** Renames a factory and records its next version; false when there is none. */
 export function rename_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	input: { name: string; description: string },
 	by?: ChangeAuthor,
 ) {
 	const entity = { type: 'factory', id: factory_id } as const;
 
-	return db.with_tenant(tenant_id, async (client) => {
-		await record_baseline(client, tenant_id, entity);
+	return db.with_workspace(workspace_id, async (client) => {
+		await record_baseline(client, workspace_id, entity);
 
 		const result = await client.query(
-			'UPDATE factories SET name = $3, description = $4 WHERE tenant_id = $1 AND id = $2',
-			[tenant_id, factory_id, input.name, input.description],
+			'UPDATE factories SET name = $3, description = $4 WHERE workspace_id = $1 AND id = $2',
+			[workspace_id, factory_id, input.name, input.description],
 		);
 
 		if (result.rowCount !== 1) return false;
 
-		await record_version(client, tenant_id, entity, by);
+		await record_version(client, workspace_id, entity, by);
 
 		return true;
 	});
@@ -467,10 +472,10 @@ export function rename_factory(
 
 export function list_factory_threads(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<FactoryThread>(
 			`SELECT id, factory_id, subject, status, team_id, created_at::text FROM factory_threads
 			 WHERE factory_id = $1 ORDER BY created_at, id`,

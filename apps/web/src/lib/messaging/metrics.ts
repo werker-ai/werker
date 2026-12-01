@@ -5,7 +5,7 @@
 export const metrics_copy = {
 	// What a piece of work is called, by what is being measured.
 	nouns: {
-		tenant: 'pieces of work',
+		workspace: 'pieces of work',
 		workflow: 'runs',
 		agent: 'runs',
 		factory: 'requests',

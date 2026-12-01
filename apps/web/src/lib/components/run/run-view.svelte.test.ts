@@ -21,15 +21,18 @@ vi.mock('#lib/runs.remote.js', () => ({
 		refresh: mocks.refresh_workflow,
 	})),
 	get_run_steps: vi.fn(async () => []),
+	cancel_run: vi.fn(),
+	rerun_run: vi.fn(),
+	answer_run: vi.fn(),
+}));
+
+vi.mock('#lib/run-record.remote.js', () => ({
 	get_run_usage: vi.fn(async () => []),
 	get_run_interventions: vi.fn(async () => ({
 		answers: 0,
 		stops: 0,
 		reruns: 0,
 	})),
-	cancel_run: vi.fn(),
-	rerun_run: vi.fn(),
-	answer_run: vi.fn(),
 }));
 
 vi.mock('#lib/observability.remote.js', () => ({

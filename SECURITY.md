@@ -17,7 +17,7 @@ version you tested.
 In scope:
 
 - Escaping a run's sandbox, or one run reaching another's files.
-- Reading another tenant's data, or acting as another user.
+- Reading another workspace's data, or acting as another user.
 - Getting a stored provider key or connection credential in plain
   text, from the web app, a sandbox or the logs.
 - Code execution on the web app or the worker.

@@ -19,4 +19,4 @@ lacks. See
 
 Import shared types through `@werkerai/domain`.
 
-This package has no dependencies on other Werker workspaces.
+This package has no dependencies on other Werker packages.

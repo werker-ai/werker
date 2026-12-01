@@ -21,12 +21,12 @@ import {
 } from '$app/env/private';
 import { command, form, query } from '$app/server';
 import {
-	check_tenant_connection,
+	check_workspace_connection,
 	has_permission,
 	model_adapters,
 	read_seal_key,
-	remove_tenant_connection,
-	save_tenant_connection,
+	remove_workspace_connection,
+	save_workspace_connection,
 } from '@werkerai/core';
 
 export const get_connection_adapters = query(() => {
@@ -50,7 +50,8 @@ async function refresh_connections() {
 }
 
 // Keep the original form export and adapter/_key inputs for model onboarding.
-// An ID switches to update permission; the backend scopes that ID to the tenant.
+// An ID switches to update permission; the backend scopes that ID to
+// the workspace.
 export const create_connection = form(
 	connection_schema,
 	async (input) => {
@@ -59,9 +60,9 @@ export const create_connection = form(
 		);
 
 		const connection_id = await checked_form(() =>
-			save_tenant_connection(
+			save_workspace_connection(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				managed_connection_input(input),
 				// Seals only: the web app cannot open a stored credential.
 				read_seal_key(WERKER_SEAL_PUBLIC_KEY, WERKER_SECRET_KEY),
@@ -70,7 +71,7 @@ export const create_connection = form(
 
 		const label = input.name?.trim() || input.adapter;
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'connection.saved',
 			message: `${input.id ? 'Changed' : 'Connected'} ${label}.`,
 			entities: [
@@ -98,9 +99,9 @@ export const test_connection = command(
 		// The refresh is inside too: it was, so its TypeError is a 400 as well.
 		return checked(async () => {
 			// A worker runs the check; only it can open the credential.
-			const result = await check_tenant_connection(
+			const result = await check_workspace_connection(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				id,
 			);
 
@@ -117,10 +118,10 @@ export const delete_connection = command(
 		const membership = membership_for('delete:connection');
 
 		await checked(() =>
-			remove_tenant_connection(db, membership.tenant_id, id),
+			remove_workspace_connection(db, membership.workspace_id, id),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'connection.removed',
 			message: `Disconnected connection ${short(id)}.`,
 			entities: [

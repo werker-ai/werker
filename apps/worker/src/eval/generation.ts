@@ -9,17 +9,13 @@ import {
 	get_run_workflow,
 	is_finished,
 	list_step_results,
-	list_tenant_tools,
+	list_workspace_tools,
 	queue_run,
 	read_master_key,
 	record_script_run,
-	resolve_tenant,
+	resolve_workspace,
 } from '@werkerai/core';
-import type {
-	AbilityId,
-	PlanReport,
-	RunFile,
-} from '@werkerai/domain';
+import type { AbilityId, RunFile } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -32,6 +28,7 @@ import {
 } from './cases.ts';
 import { factory_eval_cases } from './factory/cases.ts';
 import { run_factory_evals } from './factory/evals.ts';
+import { plan_differences } from './plan-differences.ts';
 
 // Generation quality check: queues each case as a workflow generated
 // from its description, waits for the runs (a worker must be running),
@@ -41,7 +38,7 @@ import { run_factory_evals } from './factory/evals.ts';
 // need WERKER_SECRET_KEY for the judge's key, loaded with nopeek.
 const { values } = parseArgs({
 	options: {
-		tenant: { type: 'string', default: 'tenant-a' },
+		workspace: { type: 'string', default: 'workspace-a' },
 		model: { type: 'string', default: 'gpt-5.6-luna' },
 		// Only cases whose name contains this.
 		only: { type: 'string' },
@@ -74,57 +71,15 @@ const db = connect_database(process.env.WERKER_DATABASE_URL);
 const script = 'eval:generation';
 
 /** Stops a run, and records it when it was running. */
-async function stop_run(tenant_id: string, run_id: string) {
-	if (await cancel_run(db, tenant_id, run_id))
+async function stop_run(workspace_id: string, run_id: string) {
+	if (await cancel_run(db, workspace_id, run_id))
 		await record_script_run(
 			db,
-			tenant_id,
+			workspace_id,
 			script,
 			'run.cancelled',
 			run_id,
 		);
-}
-
-/** How a saved plan differs from what a case expects; empty when it matches. */
-function plan_differences(
-	expected: NonNullable<EvalCase['plan']>,
-	plan: PlanReport,
-) {
-	const differences: string[] = [];
-
-	if (expected.schedule === null && plan.schedule)
-		differences.push(
-			`unexpected schedule every ${plan.schedule.every}`,
-		);
-
-	if (expected.schedule) {
-		const schedule = plan.schedule;
-
-		if (!schedule) differences.push('no schedule');
-
-		for (const [field, value] of Object.entries(expected.schedule)) {
-			const actual = new Map(Object.entries(schedule ?? {})).get(
-				field,
-			);
-
-			if (schedule && actual !== value)
-				differences.push(
-					`schedule ${field} is ${actual}, not ${value}`,
-				);
-		}
-	}
-
-	for (const ability of expected.needs ?? []) {
-		if (!plan.needs.some((need) => need.ability === ability))
-			differences.push(`need ${ability} not listed`);
-	}
-
-	for (const part of expected.unsupported ?? []) {
-		if (!plan.unsupported.some((item) => item.part === part))
-			differences.push(`unsupported ${part} not listed`);
-	}
-
-	return differences;
 }
 
 type Outcome = {
@@ -201,7 +156,7 @@ const judge_verdict = v.object({
 });
 
 async function judge(
-	tenant_id: string,
+	workspace_id: string,
 	test: Pick<EvalCase, 'name' | 'description' | 'judge'>,
 	result: string,
 ): Promise<number | undefined> {
@@ -212,10 +167,16 @@ async function judge(
 
 		const verdict = v.parse(
 			judge_verdict,
-			await call_capability(db, tenant_id, master_key, 'classify', {
-				state: { task: test.description, result },
-				questions: { verdict: judge_questions[question] },
-			}),
+			await call_capability(
+				db,
+				workspace_id,
+				master_key,
+				'classify',
+				{
+					state: { task: test.description, result },
+					questions: { verdict: judge_questions[question] },
+				},
+			),
 		);
 
 		return verdict.answers.verdict?.probability;
@@ -228,41 +189,21 @@ async function judge(
 	}
 }
 
-try {
-	const tenant_id = await resolve_tenant(db, values.tenant);
-
-	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
-
-	// One answer for what a run in this tenant can do, shared with the
-	// composer: the sandbox's shell, a bound classifier, and `web` when
-	// the sandbox has its gateway.
-	const { tools, abilities: ready } = await list_tenant_tools(
-		db,
-		tenant_id,
-	);
-
-	if (cases.length && !tools.includes('classify')) {
-		throw new Error(
-			'The judge needs classify@1 bound for this tenant',
-		);
-	}
-
-	const available = new Set<AbilityId>(ready);
-
-	// The judge must get the controls right before its verdicts count.
+/**
+ * How many controls the judge gets right, which it must before its
+ * verdicts count.
+ */
+async function count_right_controls(workspace_id: string) {
 	let controls_right = 0;
 
-	for (const [index, control] of (cases.length
-		? judge_controls
-		: []
-	).entries()) {
+	for (const [index, control] of judge_controls.entries()) {
 		const test = {
 			name: `control ${index + 1}`,
 			description: control.task,
 		};
 
 		const verdict = await judge(
-			tenant_id,
+			workspace_id,
 			control.judge ? { ...test, judge: control.judge } : test,
 			control.result,
 		);
@@ -277,6 +218,35 @@ try {
 			);
 		}
 	}
+
+	return controls_right;
+}
+
+try {
+	const workspace_id = await resolve_workspace(db, values.workspace);
+
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${values.workspace}`);
+
+	// One answer for what a run in this workspace can do, shared with the
+	// composer: the sandbox's shell, a bound classifier, and `web` when
+	// the sandbox has its gateway.
+	const { tools, abilities: ready } = await list_workspace_tools(
+		db,
+		workspace_id,
+	);
+
+	if (cases.length && !tools.includes('classify')) {
+		throw new Error(
+			'The judge needs classify@1 bound for this workspace',
+		);
+	}
+
+	const available = new Set<AbilityId>(ready);
+
+	const controls_right = cases.length
+		? await count_right_controls(workspace_id)
+		: 0;
 
 	console.log(
 		cases.length
@@ -307,7 +277,7 @@ try {
 			continue;
 		}
 
-		const run_id = await queue_run(db, tenant_id, {
+		const run_id = await queue_run(db, workspace_id, {
 			model_id: values.model,
 			describe: test.description,
 			// A person's zone, as the composer sends: plans schedule in it.
@@ -316,7 +286,7 @@ try {
 
 		await record_script_run(
 			db,
-			tenant_id,
+			workspace_id,
 			script,
 			'run.queued',
 			run_id,
@@ -339,7 +309,7 @@ try {
 
 	while (waiting.size && Date.now() < deadline) {
 		for (const run_id of waiting) {
-			const run = await get_run(db, tenant_id, run_id);
+			const run = await get_run(db, workspace_id, run_id);
 			const outcome = outcomes.find((o) => o.run_id === run_id)!;
 			const test = cases.find((c) => c.name === outcome.name)!;
 
@@ -356,7 +326,7 @@ try {
 				if (
 					await answer_run(
 						db,
-						tenant_id,
+						workspace_id,
 						run_id,
 						test.answer,
 						run.resumes,
@@ -364,7 +334,7 @@ try {
 				)
 					await record_script_run(
 						db,
-						tenant_id,
+						workspace_id,
 						script,
 						'run.answered',
 						run_id,
@@ -384,7 +354,7 @@ try {
 			if (
 				test.plan &&
 				run &&
-				(await get_run_plan(db, tenant_id, run_id))
+				(await get_run_plan(db, workspace_id, run_id))
 			) {
 				waiting.delete(run_id);
 				continue;
@@ -410,7 +380,7 @@ try {
 			(candidate) => candidate.name === outcome.name,
 		)!;
 
-		const run = await get_run(db, tenant_id, outcome.run_id);
+		const run = await get_run(db, workspace_id, outcome.run_id);
 		outcome.status = run?.status ?? 'missing';
 
 		// Creation must have stopped for setup, with nothing saved.
@@ -439,7 +409,7 @@ try {
 
 			// The check does not leave a run waiting for someone.
 			if (run?.status === 'needs_input')
-				await stop_run(tenant_id, outcome.run_id);
+				await stop_run(workspace_id, outcome.run_id);
 
 			continue;
 		}
@@ -447,7 +417,7 @@ try {
 		if (test.plan) {
 			const planned = await get_run_plan(
 				db,
-				tenant_id,
+				workspace_id,
 				outcome.run_id,
 			);
 
@@ -460,15 +430,19 @@ try {
 
 			// The check does not keep the work repeating or running.
 			if (planned)
-				await delete_schedule(db, tenant_id, planned.saved);
+				await delete_schedule(db, workspace_id, planned.saved);
 
 			// A step that stops to ask just after a stop leaves the run
 			// waiting again, so stop it until it stays stopped.
 			for (let attempt = 0; attempt < 10; attempt++) {
-				const latest = await get_run(db, tenant_id, outcome.run_id);
+				const latest = await get_run(
+					db,
+					workspace_id,
+					outcome.run_id,
+				);
 
 				if (!latest || is_finished(latest.status)) break;
-				await stop_run(tenant_id, outcome.run_id);
+				await stop_run(workspace_id, outcome.run_id);
 				await new Promise((done) => setTimeout(done, 2000));
 			}
 
@@ -482,7 +456,7 @@ try {
 
 		const workflow = await get_run_workflow(
 			db,
-			tenant_id,
+			workspace_id,
 			outcome.run_id,
 		);
 
@@ -501,7 +475,7 @@ try {
 
 		const steps = await list_step_results(
 			db,
-			tenant_id,
+			workspace_id,
 			outcome.run_id,
 		);
 
@@ -514,7 +488,7 @@ try {
 			for (const kept of step.files) {
 				const read = await read_kept_file(
 					db,
-					tenant_id,
+					workspace_id,
 					outcome.run_id,
 					kept.id,
 				);
@@ -543,7 +517,7 @@ try {
 		) {
 			outcome.asked = true;
 			outcome.result = run.needs ?? '';
-			await stop_run(tenant_id, outcome.run_id);
+			await stop_run(workspace_id, outcome.run_id);
 			outcome.status = 'asked, then stopped';
 			outcome.pass = true;
 			continue;
@@ -551,7 +525,7 @@ try {
 
 		// With an answer given, the judge sees the task as answered.
 		const verdict = await judge(
-			tenant_id,
+			workspace_id,
 			test.answer
 				? {
 						...test,
@@ -608,7 +582,7 @@ try {
 
 	const factory_outcomes = await run_factory_evals(
 		db,
-		tenant_id,
+		workspace_id,
 		values.model,
 		factory_cases,
 		timeout_ms,
@@ -631,7 +605,7 @@ try {
 		JSON.stringify(
 			{
 				model: values.model,
-				tenant: values.tenant,
+				workspace: values.workspace,
 				judge_controls: {
 					right: controls_right,
 					of: cases.length ? judge_controls.length : 0,

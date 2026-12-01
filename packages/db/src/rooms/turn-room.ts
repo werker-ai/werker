@@ -45,10 +45,10 @@ export type AskTarget = {
 /** The room a factory turn runs in; null when the run is not a turn. */
 export function factory_turn_room(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<TurnRoom | null> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const turn = await client.query<{
 			factory_id: string;
 			thread_id: string;
@@ -120,15 +120,15 @@ export function factory_turn_room(
 /** Null means a non-factory run; a missing member fails closed. */
 export function factory_run_allowed_tools(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			allowed_tools: string[] | null;
 		}>(
 			`SELECT m.allowed_tools FROM factory_turns t
-			 LEFT JOIN factory_members m ON m.tenant_id = t.tenant_id
+			 LEFT JOIN factory_members m ON m.workspace_id = t.workspace_id
 			 AND m.factory_id = t.factory_id AND m.agent_id = t.agent_id
 			 WHERE t.run_id = $1`,
 			[run_id],

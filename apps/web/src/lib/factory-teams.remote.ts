@@ -85,7 +85,7 @@ export const edit_factory_teams = command(
 			await checked(() =>
 				core_edit_factory_teams(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					input,
 					author(),
@@ -93,7 +93,7 @@ export const edit_factory_teams = command(
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.teams_changed',
 			message: `${input.reason.trim() || 'Edited the teams'} in factory ${edited.name}.`,
 			entities: [
@@ -130,7 +130,7 @@ export const remove_factory_member = command(
 			await checked(() =>
 				core_remove_factory_member(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					agent_id,
 					author(),
@@ -138,7 +138,7 @@ export const remove_factory_member = command(
 			),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.member_removed',
 			message: `Removed ${removed.member_name} from ${removed.factory_name}.`,
 			entities: [

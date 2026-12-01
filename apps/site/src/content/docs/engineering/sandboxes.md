@@ -50,33 +50,33 @@ after it. Nothing a run generates executes in the worker process.
 - **Code Mode is not a sandbox.** QuickJS isolates the program an
   agent writes, but the tools that program calls run wherever they are
   implemented. A tool implemented in the worker acts with the worker's
-  authority: every tenant's rows and, through `WERKER_SECRET_KEY`,
-  every tenant's keys. So tools that run code, touch files, or reach
-  the network run inside the run's sandbox.
+  authority: every workspace's rows and, through `WERKER_SECRET_KEY`,
+  every workspace's keys. So tools that run code, touch files, or
+  reach the network run inside the run's sandbox.
 - **What stays outside:** the worker keeps what must be trusted and
   durable: the queue claim, durable run state, model calls with the
-  tenant's keys, and writing run events. Tools that must act outside
-  the sandbox (for example calling a provider with a stored key) are
-  scoped to the run's tenant and capability, and recorded in the
-  [audit log](observability.md#audit-log).
+  workspace's keys, and writing run events. Tools that must act
+  outside the sandbox (for example calling a provider with a stored
+  key) are scoped to the run's workspace and capability, and recorded
+  in the [audit log](observability.md#audit-log).
 - **Credentials:** keys never enter a sandbox. The sandbox gets a
   reference to a secret; a proxy outside the sandbox swaps the
   reference for the key on the outgoing call, only for the run's
-  tenant and capability
+  workspace and capability
   ([the gateway](#network-and-key-references-the-gateway)).
 - **A compromised step is not a compromised app:** whatever runs in
   the sandbox can be thrown away with it.
-- **Run state belongs to the tenant, not the sandbox.** Durable run
+- **Run state belongs to the workspace, not the sandbox.** Durable run
   state (steps, outputs, conversation history) lives in Werker's
-  storage, owned by the run's tenant. A sandbox gets only what a step
-  needs and returns its outputs, so a compromised step cannot rewrite
-  the run's history, and the sandbox stays disposable.
+  storage, owned by the run's workspace. A sandbox gets only what a
+  step needs and returns its outputs, so a compromised step cannot
+  rewrite the run's history, and the sandbox stays disposable.
 - **The agent loop runs in the worker.** The Pi harness runs outside
   the sandbox and sends code and tool calls into it; nothing is synced
   back out.
 
 Limit: durable run state is a SQLite file per run on the worker's disk
-(`data/runs/<id>.sqlite`). It is not held to its tenant the way
+(`data/runs/<id>.sqlite`). It is not held to its workspace the way
 Postgres rows are by row-level security.
 
 ## Options
@@ -134,8 +134,8 @@ command -v runsc         # gVisor installed
   needs `provider_api` waits with the reason `keys`.
 - Git on Daytona and Docker Cloud Sandboxes
   (`SandboxAdapter.provider_git`): with a network, the run's sandbox
-  is granted the tenant's GitHub App connection, never a personal
-  token, and none when the tenant has more than one App connection.
+  is granted the workspace's GitHub App connection, never a personal
+  token, and none when the workspace has more than one App connection.
   The worker keeps the App's installation token in the provider's own
   secret store (`packages/connections/src/sandbox/git-access.ts`):
   made before the sandbox, which mounts it as `GH_TOKEN`; its value
@@ -161,8 +161,9 @@ command -v runsc         # gVisor installed
   table constraint: a container with an open network could reach that
   host's network. The adapter treats it as `none`.
 - Every adapter names its sandbox `werker-run-<run id>`, labelled with
-  the run and tenant, created on the run's first command. A restarted
-  worker finds it by name and reuses it, starting it if stopped.
+  the run and workspace, created on the run's first command. A
+  restarted worker finds it by name and reuses it, starting it if
+  stopped.
 - Files come out through `Sandbox.read_file`
   ([files out](#files-out-of-the-sandbox)) and project files move in
   pieces through the sandbox's shell, so no adapter needs its own
@@ -193,9 +194,9 @@ command -v runsc         # gVisor installed
 - **`--pids-limit`** counts gVisor's own host threads as well as the
   sandbox's processes, so under runsc it bounds host threads. On a
   4-CPU host, 512 or lower fails to start; 1024 works.
-- **Tool:** `shell@1`, for every tenant when the instance has a
-  sandbox host. Tenants bringing their own sandbox host is not built.
-  Code Mode scripts call `tools.shell({ command })` and get
+- **Tool:** `shell@1`, for every workspace when the instance has a
+  sandbox host. Workspaces bringing their own sandbox host is not
+  built. Code Mode scripts call `tools.shell({ command })` and get
   `{ stdout, stderr, exit_code }`. It is not replay-safe: a command
   cut off by a crash is reported as interrupted, not run again.
 - **Over SSH** each Docker call opens a new connection (about 3 s). A
@@ -268,7 +269,7 @@ command -v runsc         # gVisor installed
   same way.
 - **Names:** the display name is `werker-run-<run id>` (Docker refuses
   a second with the same name), with labels for the install, run and
-  tenant.
+  workspace.
 - **Sizes:** Docker accepts five sizes only: 1 CPU with 2 GB, 2 with
   4, 4 with 8, 8 with 16 and 16 with 32. The CPU and memory limits
   pick the smallest that covers both; no limits means the smallest.
@@ -369,9 +370,9 @@ work needs.
   each member that has the shell a `sandbox_image`
   (`factory_members.sandbox_image`). Each turn of that member starts
   its sandbox from it. Team shows it as a badge beside the tools.
-- **Probe sandboxes** are labelled with a tenant ID no tenant has. The
-  [sweep](#sweep) leaves one while a probe is running and removes one
-  a lost worker left behind.
+- **Probe sandboxes** are labelled with a workspace ID no workspace
+  has. The [sweep](#sweep) leaves one while a probe is running and
+  removes one a lost worker left behind.
 - **A larger image starts more slowly.** On Docker Cloud Sandboxes the
   first command of a run on `continuumio/anaconda3:latest` took 67.9 s
   the first time the image was used and 7.2 s in the next run.
@@ -407,7 +408,7 @@ With `sandbox_network = gateway`:
 - **Key references:** when a run starts, the worker writes a grant to
   the gateway over the same SSH connection: the run's token and, per
   connection ID, its API origin and key (the run's chat connection and
-  the tenant's bound connections). It sits in the gateway's
+  the workspace's bound connections). It sits in the gateway's
   memory-only `/run/grants`. The sandbox gets only `WERKER_RUN_ID`,
   `WERKER_RUN_TOKEN` and `WERKER_CONNECTIONS` (connection IDs). A
   request to `$WERKER_GATEWAY/v1/connections/<id>/<path>` with the

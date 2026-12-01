@@ -165,9 +165,9 @@ export type FactoryStarterMember = {
 	name: string;
 	instructions: string;
 	responsibilities: string;
-	/** As saved. It is resolved against the tenant's models at creation. */
+	/** As saved. It is resolved against the workspace's models at creation. */
 	model_id: string;
-	/** As saved. Tools the tenant lacks are dropped at creation. */
+	/** As saved. Tools the workspace lacks are dropped at creation. */
 	allowed_tools: string[];
 	/**
 	 * Only in a factory's team as a change by asking reads it: the
@@ -200,8 +200,8 @@ export type FactoryStarter = FactoryStarterContent & {
 	name: string;
 	description: string;
 	/**
-	 * The tenant's default team: what a new factory starts with when
-	 * none is picked, and what a new member starts as. One per tenant.
+	 * The workspace's default team: what a new factory starts with when
+	 * none is picked, and what a new member starts as. One per workspace.
 	 */
 	is_default: boolean;
 	updated_at: string;

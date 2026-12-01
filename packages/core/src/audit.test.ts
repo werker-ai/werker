@@ -18,7 +18,7 @@ beforeEach(() => {
 test('a run a script started is recorded from Werker, naming the script', async () => {
 	await record_script_run(
 		db,
-		'tenant',
+		'workspace',
 		'enqueue',
 		'run.queued',
 		'0123456789abcdef',
@@ -26,7 +26,7 @@ test('a run a script started is recorded from Werker, naming the script', async 
 	);
 	expect(db_api.record_audit_event).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		{
 			action: 'run.queued',
 			source: 'system',
@@ -45,14 +45,14 @@ test('a run a script started is recorded from Werker, naming the script', async 
 });
 
 test('an operator action is recorded from Werker', async () => {
-	await record_system_action(db, 'tenant', {
+	await record_system_action(db, 'workspace', {
 		action: 'member.added',
 		message: 'Added ada@example.test as owner.',
 		entities: [],
 	});
 	expect(db_api.record_audit_event).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			action: 'member.added',
 			source: 'system',

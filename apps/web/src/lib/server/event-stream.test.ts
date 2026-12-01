@@ -9,8 +9,8 @@ vi.mock('./live.ts', () => ({
 }));
 
 const membership: Membership = {
-	tenant_id: 'tenant-1',
-	tenant_name: 'Tenant',
+	workspace_id: 'workspace-1',
+	workspace_name: 'Workspace',
 	role: 'owner',
 };
 

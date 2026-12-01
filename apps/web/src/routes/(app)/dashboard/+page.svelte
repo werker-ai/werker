@@ -25,7 +25,7 @@
 	const data = $derived(await get_run_overview(time_zone));
 
 	// Stays current through the stream every page already holds: when
-	// the tenant's runs change, the numbers are read again. No second
+	// the workspace's runs change, the numbers are read again. No second
 	// connection is opened for the dashboard.
 	const feed = watch_runs();
 

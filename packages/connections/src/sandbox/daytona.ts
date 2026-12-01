@@ -15,7 +15,7 @@ import {
 	delete_attempts,
 	sandbox_scope,
 	scope_label,
-	tenant_label,
+	workspace_label,
 } from './scope.ts';
 import type {
 	Sandbox,
@@ -252,7 +252,7 @@ type OpenInput = Parameters<SandboxAdapter['open']>[0];
  */
 function create_remote(
 	client: DaytonaClient,
-	{ run_id, tenant_id, settings }: OpenInput,
+	{ run_id, workspace_id, settings }: OpenInput,
 	git: string | undefined,
 ) {
 	return client
@@ -263,7 +263,7 @@ function create_remote(
 				labels: {
 					[scope_label]: prefix,
 					[run_label]: run_id,
-					[tenant_label]: tenant_id,
+					[workspace_label]: workspace_id,
 				},
 				envVars: { WERKER_RUN_ID: run_id },
 				autoStopInterval: 0,
@@ -405,11 +405,11 @@ function open_sandbox(
 	};
 }
 
-/** This install's sandboxes on Daytona, by run and tenant. */
+/** This install's sandboxes on Daytona, by run and workspace. */
 async function listed_runs(client: DaytonaClient) {
 	const sandboxes: {
 		run_id: string;
-		tenant_id: string;
+		workspace_id: string;
 		name: string;
 	}[] = [];
 
@@ -417,10 +417,10 @@ async function listed_runs(client: DaytonaClient) {
 		labels: { [scope_label]: prefix },
 	})) {
 		const run_id = remote.labels[run_label];
-		const tenant_id = remote.labels[tenant_label];
+		const workspace_id = remote.labels[workspace_label];
 
-		if (run_id && tenant_id && !is_gone(remote))
-			sandboxes.push({ run_id, tenant_id, name: remote.name });
+		if (run_id && workspace_id && !is_gone(remote))
+			sandboxes.push({ run_id, workspace_id, name: remote.name });
 	}
 
 	return sandboxes;

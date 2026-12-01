@@ -1,7 +1,7 @@
 /**
  * The audit log: one append-only record of what people, the system
  * and agents did, with the things each event touched. Everything that
- * changes a tenant's setup or costs money is written here, so one
+ * changes a workspace's setup or costs money is written here, so one
  * place answers "what happened to this, and who did it".
  */
 
@@ -125,7 +125,7 @@ export type AuditEventInput = {
 export type AuditEvent = {
 	readonly id: string;
 	/** Null for an event of the whole instance. */
-	readonly tenant_id: string | null;
+	readonly workspace_id: string | null;
 	readonly at: string;
 	readonly action: AuditAction;
 	readonly source: AuditSource;

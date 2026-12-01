@@ -62,18 +62,18 @@ function overview(
 }
 
 /**
- * A tenant's starters by name, each with how the factories linked to
+ * A workspace's starters by name, each with how the factories linked to
  * it have done over all their requests and which of those factories'
  * teams now differ from it.
  */
 export async function list_starter_overviews(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<StarterOverview[]> {
 	const [starters, work, factories] = await Promise.all([
-		list_factory_starters(db, tenant_id),
-		read_starter_work(db, tenant_id),
-		list_starter_factories(db, tenant_id),
+		list_factory_starters(db, workspace_id),
+		read_starter_work(db, workspace_id),
+		list_starter_factories(db, workspace_id),
 	]);
 
 	return starters.map((starter) =>
@@ -81,18 +81,18 @@ export async function list_starter_overviews(
 	);
 }
 
-/** One starter's overview; undefined when the tenant has no such starter. */
+/** One starter's overview; undefined when the workspace has no such starter. */
 export async function get_starter_overview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	starter_id: string,
 ): Promise<StarterOverview | undefined> {
 	if (!is_id(starter_id)) return undefined;
 
 	const [starter, work, factories] = await Promise.all([
-		get_factory_starter(db, tenant_id, starter_id),
-		read_starter_work(db, tenant_id, starter_id),
-		list_starter_factories(db, tenant_id, starter_id),
+		get_factory_starter(db, workspace_id, starter_id),
+		read_starter_work(db, workspace_id, starter_id),
+		list_starter_factories(db, workspace_id, starter_id),
 	]);
 
 	return starter && overview(starter, work, factories);
@@ -105,16 +105,16 @@ export async function get_starter_overview(
  */
 export async function preview_starter_copy(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ): Promise<StarterCopyPreview | undefined> {
 	const factory = is_id(factory_id)
-		? await get_factory(db, tenant_id, factory_id)
+		? await get_factory(db, workspace_id, factory_id)
 		: undefined;
 
 	const starter =
 		factory?.starter &&
-		(await get_factory_starter(db, tenant_id, factory.starter.id));
+		(await get_factory_starter(db, workspace_id, factory.starter.id));
 
 	if (!factory || !starter) return undefined;
 
@@ -133,11 +133,11 @@ export async function preview_starter_copy(
  */
 export async function list_starter_candidates(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<StarterCandidate[]> {
 	const [factories, requests] = await Promise.all([
-		list_factories(db, tenant_id),
-		read_factory_requests(db, tenant_id),
+		list_factories(db, workspace_id),
+		read_factory_requests(db, workspace_id),
 	]);
 
 	return factories

@@ -54,7 +54,7 @@ export function step_abilities(
 
 	if (services.length)
 		lines.push(
-			`- Use saved tenant service connections through Code Mode: ${services.map((name) => `tools.${name}`).join(', ')}. Credentials stay in the worker or gateway. Discover connection IDs with connections_list when available; HTTP paths are relative to the saved endpoint. GitHub Git commands use the gateway and require shell. Mutations are not automatically replayed.`,
+			`- Use saved workspace service connections through Code Mode: ${services.map((name) => `tools.${name}`).join(', ')}. Credentials stay in the worker or gateway. Discover connection IDs with connections_list when available; HTTP paths are relative to the saved endpoint. GitHub Git commands use the gateway and require shell. Mutations are not automatically replayed.`,
 		);
 
 	if (sandbox) {
@@ -100,7 +100,7 @@ export function run_planning(
 	sandbox: InstanceSettings | null,
 	images: readonly OfferedImage[] = [],
 ): Planning {
-	// The tenant's service connections as a plan names them, each
+	// The workspace's service connections as a plan names them, each
 	// with the registry service it was made from.
 	const connections = services.map((connection) => ({
 		id: connection.id,

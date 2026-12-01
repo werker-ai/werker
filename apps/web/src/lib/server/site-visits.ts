@@ -66,7 +66,7 @@ export function site_view_of(
 		path,
 		referrer_host: referrer_host(visit.referrer || null, host),
 		signed_in: false,
-		tenant_id: null,
+		workspace_id: null,
 		device: agent.device,
 		browser: agent.browser,
 		country: options.country_header

@@ -5,7 +5,7 @@ import {
 	list_factory_messages,
 } from '../../factories.ts';
 import { enqueue_factory_message } from '../../factory-rooms.ts';
-import { refused, use_tenant, type Fixture } from './context.ts';
+import { refused, use_workspace, type Fixture } from './context.ts';
 
 /** The rows the factory checks create, for the checks after them. */
 export type FactoryFixture = {
@@ -83,18 +83,18 @@ async function insert_factory_rows(fx: Fixture) {
 
 	const agent_id = await insert_id(
 		fx,
-		"INSERT INTO agents (tenant_id, name, instructions) VALUES ($1, 'Factory fixture', 'Test') RETURNING id",
+		"INSERT INTO agents (workspace_id, name, instructions) VALUES ($1, 'Factory fixture', 'Test') RETURNING id",
 		[a.id],
 	);
 
 	const factory_id = await insert_id(
 		fx,
-		"INSERT INTO factories (tenant_id, name) VALUES ($1, 'Factory fixture') RETURNING id",
+		"INSERT INTO factories (workspace_id, name) VALUES ($1, 'Factory fixture') RETURNING id",
 		[a.id],
 	);
 
 	await fx.client.query(
-		"INSERT INTO factory_members (tenant_id, factory_id, agent_id, role, responsibilities, model_id) VALUES ($1, $2, $3, 'lead', 'Test', 'test')",
+		"INSERT INTO factory_members (workspace_id, factory_id, agent_id, role, responsibilities, model_id) VALUES ($1, $2, $3, 'lead', 'Test', 'test')",
 		[a.id, factory_id, agent_id],
 	);
 
@@ -114,14 +114,14 @@ async function insert_room_rows(fx: Fixture, turn_run_id: string) {
 	const { client, a } = fx;
 
 	const ask = await client.query(
-		"INSERT INTO factory_asks (run_id, tenant_id, attempt, content, targets) VALUES ($1, $2, 1, 'Test', '[]')",
+		"INSERT INTO factory_asks (run_id, workspace_id, attempt, content, targets) VALUES ($1, $2, 1, 'Test', '[]')",
 		[turn_run_id, a.id],
 	);
 
 	assert.equal(ask.rowCount, 1);
 
 	const override = await client.query(
-		"INSERT INTO role_permission_overrides (tenant_id, role, permission, allowed) VALUES ($1, 'viewer', 'run:agent', true)",
+		"INSERT INTO role_permission_overrides (workspace_id, role, permission, allowed) VALUES ($1, 'viewer', 'run:agent', true)",
 		[a.id],
 	);
 
@@ -135,36 +135,36 @@ async function check_table_hidden(
 	assert.equal(
 		(
 			await client.query(
-				`SELECT 1 FROM ${table} WHERE tenant_id = $1`,
+				`SELECT 1 FROM ${table} WHERE workspace_id = $1`,
 				[a.id],
 			)
 		).rowCount! > 0,
 		true,
 		`owner sees ${table}`,
 	);
-	await use_tenant(client, b.id);
+	await use_workspace(client, b.id);
 	assert.equal(
 		(
 			await client.query(
-				`SELECT 1 FROM ${table} WHERE tenant_id = $1`,
+				`SELECT 1 FROM ${table} WHERE workspace_id = $1`,
 				[a.id],
 			)
 		).rowCount,
 		0,
-		`other tenant cannot see ${table}`,
+		`other workspace cannot see ${table}`,
 	);
 
 	if (!append_only.includes(table))
 		assert.equal(
 			(
 				await client.query(
-					`UPDATE ${table} SET tenant_id = tenant_id WHERE tenant_id = $1`,
+					`UPDATE ${table} SET workspace_id = workspace_id WHERE workspace_id = $1`,
 					[a.id],
 				)
 			).rowCount,
 			0,
 		);
-	await use_tenant(client, a.id);
+	await use_workspace(client, a.id);
 }
 
 async function check_writes_refused(
@@ -191,14 +191,14 @@ async function check_writes_refused(
 		[ids.turn_run_id],
 		/permission denied/,
 	);
-	await use_tenant(client, b.id);
+	await use_workspace(client, b.id);
 	await refused(
 		client,
-		"INSERT INTO factories (tenant_id, name) VALUES ($1, 'Forbidden')",
+		"INSERT INTO factories (workspace_id, name) VALUES ($1, 'Forbidden')",
 		[a.id],
 		/row-level security/,
 	);
-	await use_tenant(client, a.id);
+	await use_workspace(client, a.id);
 }
 
 async function check_thread_archive(
@@ -236,7 +236,7 @@ async function check_thread_archive(
 	);
 }
 
-/** Factory rooms: tenant isolation, append-only tables, archiving. */
+/** Factory rooms: workspace isolation, append-only tables, archiving. */
 export async function check_factory_rows(
 	fx: Fixture,
 ): Promise<FactoryFixture> {

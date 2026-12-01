@@ -9,7 +9,7 @@ import type { PageServerLoad } from './$types';
  * work is saved the run has its own page.
  */
 export const load: PageServerLoad = async (event) => {
-	const { run, tenant_id } = await load_run_page(
+	const { run, workspace_id } = await load_run_page(
 		event,
 		event.params.id,
 	);
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async (event) => {
 	if (!run.is_generating) redirect(307, `/runs/${run.id}`);
 
 	// Creation made a team: its factory's page is where the work is.
-	const factory = await get_run_factory(db, tenant_id, run.id);
+	const factory = await get_run_factory(db, workspace_id, run.id);
 
 	if (factory) redirect(307, `/factories/${factory.id}`);
 

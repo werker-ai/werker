@@ -136,7 +136,7 @@ export type StarterCopyPreview = {
 
 /**
  * A factory that could be saved as a starter: one with no starter of
- * its own, offered while the tenant has no starters.
+ * its own, offered while the workspace has no starters.
  */
 export type StarterCandidate = {
 	readonly id: string;

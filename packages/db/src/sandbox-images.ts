@@ -114,10 +114,10 @@ export async function sandbox_image_probe_running(db: Db) {
  */
 export function run_sandbox_image(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ image: string | null }>(
 			`SELECT COALESCE(
 			          r.plan->>'sandbox_image',

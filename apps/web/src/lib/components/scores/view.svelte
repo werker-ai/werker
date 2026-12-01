@@ -21,7 +21,7 @@
 	/**
 	 * Observability → Scores: each definition with its pass rate over
 	 * the range and its failing runs. Adding and editing a definition
-	 * are in a sheet, for those who may change the tenant's settings.
+	 * are in a sheet, for those who may change the workspace's settings.
 	 */
 	let {
 		range,

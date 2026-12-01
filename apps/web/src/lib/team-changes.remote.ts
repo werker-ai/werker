@@ -17,7 +17,7 @@ import {
 	apply_change as core_apply_change,
 	ask_change as core_ask_change,
 	discard_change as core_discard_change,
-	list_tenant_models,
+	list_workspace_models,
 	read_change,
 } from '@werkerai/core';
 import type { ChangeTarget } from '@werkerai/domain';
@@ -37,8 +37,8 @@ const target = v.variant('kind', [
 	v.object({ kind: v.literal('factory'), id }),
 ]);
 
-const models = (tenant_id: string) => () =>
-	list_tenant_models(db, tenant_id);
+const models = (workspace_id: string) => () =>
+	list_workspace_models(db, workspace_id);
 
 /** What the audit names: a factory whose team changes, and the run. */
 function entities(
@@ -104,31 +104,31 @@ function refresh(changed: ChangeTarget) {
  * (`change.auto_apply`), and why when it failed (`change.error`).
  */
 export const get_change = query(target, (changed) => {
-	const { tenant_id } = membership_for('view:agent');
+	const { workspace_id } = membership_for('view:agent');
 
-	return read_change(db, tenant_id, changed);
+	return read_change(db, workspace_id, changed);
 });
 
 /** Asks for a change to a team in words; nothing is saved yet. */
 export const ask_change = command(
 	v.object({ target, request: v.string() }),
 	async ({ target: changed, request }) => {
-		const { tenant_id } = membership_for('update:agent');
+		const { workspace_id } = membership_for('update:agent');
 
 		const asked = found(
 			await checked(() =>
 				core_ask_change(
 					db,
-					tenant_id,
+					workspace_id,
 					changed,
 					request,
-					models(tenant_id),
+					models(workspace_id),
 					{ by: author() },
 				),
 			),
 		);
 
-		await audit(tenant_id, {
+		await audit(workspace_id, {
 			action: asked.run_id
 				? 'factory.starter_change_queued'
 				: 'factory.starter_change_failed',
@@ -146,15 +146,15 @@ export const ask_change = command(
 
 /** Writes a waiting proposal to its team, as its next version. */
 export const apply_change = command(id, async (change_id) => {
-	const { tenant_id } = membership_for('update:agent');
+	const { workspace_id } = membership_for('update:agent');
 
 	const applied = found(
 		await checked(() =>
-			core_apply_change(db, tenant_id, change_id, author()),
+			core_apply_change(db, workspace_id, change_id, author()),
 		),
 	);
 
-	await audit(tenant_id, {
+	await audit(workspace_id, {
 		action: 'factory.starter_changed',
 		message: `Applied a proposed change to ${applied.name}.`,
 		entities: entities(applied.target, applied.name),
@@ -167,13 +167,13 @@ export const apply_change = command(id, async (change_id) => {
 
 /** Discards a waiting proposal; the team is not changed. */
 export const discard_change = command(id, async (change_id) => {
-	const { tenant_id } = membership_for('update:agent');
+	const { workspace_id } = membership_for('update:agent');
 
 	const discarded = found(
-		await core_discard_change(db, tenant_id, change_id),
+		await core_discard_change(db, workspace_id, change_id),
 	);
 
-	await audit(tenant_id, {
+	await audit(workspace_id, {
 		action: 'factory.starter_change_discarded',
 		message: `Discarded a proposed change to ${discarded.name}.`,
 		entities: entities(discarded.target, discarded.name),

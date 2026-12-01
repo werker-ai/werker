@@ -13,15 +13,15 @@ import {
 import type { RuntimeConnection } from '../service-tools.ts';
 import type { RunScope } from './scope.ts';
 
-/** What of the tenant's connections this run may use. */
+/** What of the workspace's connections this run may use. */
 export type RunConnections = {
 	/** Whether the run may use the tool; a factory member's preferences limit it. */
 	permits: (name: string) => boolean;
-	/** The tenant's service connections as they are now, keys opened. */
+	/** The workspace's service connections as they are now, keys opened. */
 	load_services: () => Promise<RuntimeConnection[]>;
 	/** The service connections when the run started. */
 	services: RuntimeConnection[];
-	/** The tenant's bound capabilities the run may use, each with its own key. */
+	/** The workspace's bound capabilities the run may use, each with its own key. */
 	bindings: BoundConnection[];
 	/** The bindings that have an implementation, so become tools. */
 	tool_bindings: BoundConnection[];
@@ -50,11 +50,11 @@ async function installation_token(
 export async function load_connections(
 	scope: RunScope,
 ): Promise<RunConnections> {
-	const { db, tenant_id, run_id, master_key } = scope;
+	const { db, workspace_id, run_id, master_key } = scope;
 
 	const allowed_tools = await factory_run_allowed_tools(
 		db,
-		tenant_id,
+		workspace_id,
 		run_id,
 	);
 
@@ -63,7 +63,7 @@ export async function load_connections(
 
 	const load_services = async (): Promise<RuntimeConnection[]> => {
 		const opened = (
-			await list_service_connections(db, tenant_id)
+			await list_service_connections(db, workspace_id)
 		).map((connection) => {
 			const service: RuntimeConnection = {
 				id: connection.id,
@@ -77,7 +77,7 @@ export async function load_connections(
 				service.key = open_secret(
 					master_key,
 					connection.sealed,
-					secret_context(tenant_id, connection.secret_id),
+					secret_context(workspace_id, connection.secret_id),
 				);
 
 			return service;
@@ -89,7 +89,7 @@ export async function load_connections(
 	const services = await load_services();
 
 	const bindings = (
-		await list_capability_bindings(db, tenant_id)
+		await list_capability_bindings(db, workspace_id)
 	).filter((binding) => permits(binding.name));
 
 	const tool_bindings = bindings.filter((binding) =>

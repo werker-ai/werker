@@ -11,7 +11,7 @@ export const starters_copy = {
 	title: 'Teams',
 	description:
 		'Teams you start factories from. Build one here, or save one from a factory that works; each keeps its members and room settings.',
-	list_label: 'Starters in this tenant',
+	list_label: 'Starters in this workspace',
 	empty_title: 'No starters yet',
 	empty:
 		'Open a factory whose team works well, then select Team → Save as starter. It appears here, ready to start the next factory from.',

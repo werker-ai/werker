@@ -41,7 +41,7 @@ so buttons, links and badges keep the theme tokens below.
 ## Where the logo appears
 
 - Sidebar header (`app-sidebar.svelte`): the tile, then the wordmark
-  and the tenant's name. Collapsed, the tile alone.
+  and the workspace's name. Collapsed, the tile alone.
 - Sign-in page: tile and wordmark above the card.
 - Public page at `/`: tile and wordmark in the header. The example run
   in its hero repeats the mark's rule: nodes joined by handoffs, and

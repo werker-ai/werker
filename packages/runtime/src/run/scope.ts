@@ -11,7 +11,7 @@ export type RunScope = {
 	runs_dir: string;
 	/** Directory every project's files and history are kept under. */
 	projects_dir: string;
-	tenant_id: string;
+	workspace_id: string;
 	run_id: string;
 	/** Which claim of the run this is; database writes are checked against it. */
 	run_attempts: number;

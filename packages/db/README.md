@@ -2,7 +2,7 @@
 
 Postgres access for Werker: the only package that uses `pg`.
 
-- `create_db(url)`: a connection pool, `with_tenant()` transactions
+- `create_db(url)`: a connection pool, `with_workspace()` transactions
   scoped by row-level security, and `listen()` on a shared `LISTEN`
   connection that reconnects and tells handlers when notifications may
   have been missed.
@@ -32,10 +32,10 @@ Postgres access for Werker: the only package that uses `pg`.
   throwaway container (`scratch-postgres.ts`).
 - `create_auth_pool(url)`: the pool Better Auth uses, as the
   `werker_auth` role with `search_path=auth`.
-- `pnpm db:rls-check` checks tenant isolation, and that `werker_app`
-  cannot read Better Auth's tables.
+- `pnpm db:rls-check` checks workspace isolation, and that
+  `werker_app` cannot read Better Auth's tables.
 
-Better Auth's tables live in the `auth` schema; Werker's tenant-owned
-tables reference `auth.organization (id)`. Migrations run as the
-database owner; Werker's queries connect as the restricted
+Better Auth's tables live in the `auth` schema; Werker's
+workspace-owned tables reference `auth.organization (id)`. Migrations
+run as the database owner; Werker's queries connect as the restricted
 `werker_app` role.

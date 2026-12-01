@@ -17,7 +17,7 @@ vi.mock('#lib/admin.remote.js', () => ({
 
 const docker_host: InstanceSettingsView = {
 	worker_concurrency: 2,
-	default_tenant_run_limit: null,
+	default_workspace_run_limit: null,
 	sandbox_adapter: 'docker-gvisor',
 	sandbox_host: 'ssh://deploy@sandbox-host',
 	sandbox_image: 'node:22-alpine',

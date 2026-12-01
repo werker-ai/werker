@@ -399,7 +399,7 @@ const open = (
 	docker_cloud_adapter(docker.request).open({
 		host,
 		run_id,
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings: { ...settings, ...changed },
 		grant: null,
 		on_change,
@@ -453,7 +453,7 @@ test('a sandbox is created once, with every site denied by default, in the small
 		labels: {
 			'werker.scope': 'werker',
 			'werker.run': 'run-1',
-			'werker.tenant': 'tenant',
+			'werker.workspace': 'workspace',
 		},
 		networkPolicies: [{ mode: 'denyAll', denyNetworks: ['**'] }],
 		features: { timeouts: { timeout: '86400s', onTimeout: 'stop' } },
@@ -576,7 +576,7 @@ test('a run whose sandbox another worker created first uses that one', async () 
 		.open({
 			host,
 			run_id: 'run-1',
-			tenant_id: 'tenant',
+			workspace_id: 'workspace',
 			settings,
 			grant: null,
 			on_change: (change) => changes.push(change),
@@ -636,7 +636,7 @@ test('the sweep lists this install’s sandboxes and removes one by run', async 
 		sandboxes: [
 			{
 				run_id: 'run-1',
-				tenant_id: 'tenant',
+				workspace_id: 'workspace',
 				name: 'werker-run-run-1',
 			},
 		],
@@ -848,7 +848,7 @@ test('every request of a run keeps its order, address, headers and body', async 
 				labels: {
 					'werker.scope': 'werker',
 					'werker.run': 'run-1',
-					'werker.tenant': 'tenant',
+					'werker.workspace': 'workspace',
 				},
 				networkPolicies: [
 					{ mode: 'denyAll', allowNetworks: ['registry.npmjs.org'] },
@@ -1639,7 +1639,7 @@ test('without an API address nothing is sent, and each call rejects rather than 
 	const sandbox = adapter.open({
 		host: nowhere,
 		run_id: 'run-1',
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings,
 		grant: null,
 	});
@@ -1661,7 +1661,7 @@ test('the sweep reads every page of sandboxes, and the check reads one sandbox',
 	const labels = {
 		'werker.scope': 'werker',
 		'werker.run': 'run-9',
-		'werker.tenant': 'tenant',
+		'werker.workspace': 'workspace',
 	};
 
 	const request = replaced(docker, (url) => {
@@ -1696,8 +1696,12 @@ test('the sweep reads every page of sandboxes, and the check reads one sandbox',
 
 	expect(await adapter.list(host)).toEqual({
 		sandboxes: [
-			{ run_id: 'run-8', tenant_id: 'tenant', name: 'first' },
-			{ run_id: 'run-9', tenant_id: 'tenant', name: 'sandboxes/b' },
+			{ run_id: 'run-8', workspace_id: 'workspace', name: 'first' },
+			{
+				run_id: 'run-9',
+				workspace_id: 'workspace',
+				name: 'sandboxes/b',
+			},
 		],
 		grants: [],
 	});
@@ -1761,7 +1765,7 @@ const open_with = (
 	docker_cloud_adapter(docker.request).open({
 		host,
 		run_id,
-		tenant_id: 'tenant',
+		workspace_id: 'workspace',
 		settings: { ...settings, network: 'open' },
 		grant,
 	});

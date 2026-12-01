@@ -56,12 +56,12 @@ async function check_team_left(
  */
 export function remove_factory_member(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	agent_id: string,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const factory = await client.query<{ name: string }>(
 			'SELECT name FROM factories WHERE id = $1 FOR UPDATE',
 			[factory_id],
@@ -90,13 +90,18 @@ export function remove_factory_member(
 				`${found.name} leads. Make another member the lead first.`,
 			);
 
-		await record_baseline(client, tenant_id, {
+		await record_baseline(client, workspace_id, {
 			type: 'factory',
 			id: factory_id,
 		});
 		await remove_members(client, factory_id, [agent_id]);
 		await check_team_left(client, factory_id);
-		await record_factory_versions(client, tenant_id, factory_id, by);
+		await record_factory_versions(
+			client,
+			workspace_id,
+			factory_id,
+			by,
+		);
 
 		return { factory_name, member_name: found.name };
 	});

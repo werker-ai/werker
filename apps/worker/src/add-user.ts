@@ -1,5 +1,5 @@
 import {
-	add_user_to_tenant,
+	add_user_to_workspace,
 	connect_auth,
 	connect_database,
 	is_role,
@@ -7,14 +7,14 @@ import {
 } from '@werkerai/core';
 import { parseArgs } from 'node:util';
 
-// Operator action: adds a user (if new) to a tenant with a role. A
-// tenant that does not exist yet is created with the user as owner.
+// Operator action: adds a user (if new) to a workspace with a role. A
+// workspace that does not exist yet is created with the user as owner.
 // The password is read from the environment variable named by
 // --password-env and is never printed; Better Auth stores its hash.
 const { values } = parseArgs({
 	options: {
 		email: { type: 'string' },
-		tenant: { type: 'string', default: 'tenant-a' },
+		workspace: { type: 'string', default: 'workspace-a' },
 		role: { type: 'string', default: 'owner' },
 		'password-env': {
 			type: 'string',
@@ -36,19 +36,19 @@ const { auth, close } = connect_auth({
 });
 
 try {
-	const result = await add_user_to_tenant(auth, {
+	const result = await add_user_to_workspace(auth, {
 		email: values.email,
 		password,
-		tenant_slug: values.tenant,
+		workspace_slug: values.workspace,
 		role: values.role,
 	});
 
 	// Only a membership this added: never the password.
-	if (result.member_added && result.tenant_id) {
+	if (result.member_added && result.workspace_id) {
 		const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 		try {
-			await record_system_action(db, result.tenant_id, {
+			await record_system_action(db, result.workspace_id, {
 				action: 'member.added',
 				message: `Added ${values.email} as ${result.role}.`,
 				entities: [
@@ -62,7 +62,7 @@ try {
 				data: {
 					role: result.role,
 					user_created: result.user_created,
-					tenant_created: result.tenant_created,
+					workspace_created: result.workspace_created,
 					script: 'add-user',
 				},
 			});
@@ -75,8 +75,8 @@ try {
 		[
 			result.user_created ? 'created user' : 'existing user',
 			values.email,
-			result.tenant_created ? 'in new tenant' : 'in tenant',
-			values.tenant,
+			result.workspace_created ? 'in new workspace' : 'in workspace',
+			values.workspace,
 			'as',
 			result.role,
 			result.instance_admin ? '(instance admin)' : '',

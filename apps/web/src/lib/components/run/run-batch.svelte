@@ -3,7 +3,7 @@
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import { markdown_line } from '#lib/markdown.js';
 	import { runs_copy } from '#lib/messaging.js';
-	import { get_run_batch } from '#lib/runs.remote.js';
+	import { get_run_batch } from '#lib/run-record.remote.js';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { active_run_statuses, status_in } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';

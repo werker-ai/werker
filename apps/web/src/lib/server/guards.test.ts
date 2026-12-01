@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe('membership_for', () => {
 	it('checks the permission on the current request, without a redirect', () => {
-		const membership = { tenant_id: 'tenant-a' };
+		const membership = { workspace_id: 'workspace-a' };
 		mocks.permission.mockReturnValue(membership);
 
 		expect(membership_for('view:run')).toBe(membership);

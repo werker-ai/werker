@@ -14,5 +14,5 @@ How Werker reaches external services. The only package that uses
   describes the management flow, Git gateway and current limitations.
 
 - `seal_secret` and `open_secret`: AES-256-GCM under the install's
-  master key (`WERKER_SECRET_KEY`), bound to the tenant and secret ID
-  so a sealed value cannot be moved to another tenant.
+  master key (`WERKER_SECRET_KEY`), bound to the workspace and secret
+  ID so a sealed value cannot be moved to another workspace.

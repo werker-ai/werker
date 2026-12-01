@@ -1,6 +1,6 @@
 export const github_app_copy = {
 	/** The App's name on GitHub; GitHub keeps the first 34 characters. */
-	app_name: (tenant: string) => `Werker (${tenant})`,
+	app_name: (workspace: string) => `Werker (${workspace})`,
 	/** Shown on GitHub, so whoever finds the App later knows what it is. */
 	app_description: (host: string, date: string) =>
 		`Lets Werker (self-hosted, ${host}) clone and read the repositories you select, for agents running in its sandboxes. Created from Werker Admin → Connections on ${date}. Uninstall it on GitHub to cut off its access.`,

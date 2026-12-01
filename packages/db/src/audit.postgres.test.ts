@@ -10,17 +10,17 @@ import {
 import { pg_test, test_database } from './testing.ts';
 
 pg_test(
-	'audit events are per tenant, append-only and add up sandbox time',
+	'audit events are per workspace, append-only and add up sandbox time',
 	async () => {
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 			VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			const run = randomUUID();
@@ -39,7 +39,7 @@ pg_test(
 				label: 'run',
 			} as const;
 
-			await insert_audit_event(db, tenant, {
+			await insert_audit_event(db, workspace, {
 				action: 'connection.saved',
 				source: 'user',
 				actor_user_id: user,
@@ -62,7 +62,7 @@ pg_test(
 				'sandbox.started',
 				'sandbox.deleted',
 			] as const) {
-				await insert_audit_event(db, tenant, {
+				await insert_audit_event(db, workspace, {
 					action,
 					source: 'system',
 					message: action,
@@ -82,15 +82,15 @@ pg_test(
 			await insert_audit_event(db, other, {
 				action: 'run.queued',
 				source: 'user',
-				message: 'Another tenant.',
+				message: 'Another workspace.',
 				entities: [],
 			});
 
-			const events = await list_audit_events(db, tenant);
+			const events = await list_audit_events(db, workspace);
 
 			expect(events).toHaveLength(5);
 			expect(
-				events.every((event) => event.tenant_id === tenant),
+				events.every((event) => event.workspace_id === workspace),
 			).toBe(true);
 			expect(
 				events.find((event) => event.action === 'connection.saved'),
@@ -110,7 +110,7 @@ pg_test(
 
 			expect(
 				(
-					await list_audit_events(db, tenant, { group: 'sandbox' })
+					await list_audit_events(db, workspace, { group: 'sandbox' })
 				).map((event) => event.action),
 			).toEqual([
 				'sandbox.deleted',
@@ -119,17 +119,19 @@ pg_test(
 				'sandbox.created',
 			]);
 			expect(
-				await list_audit_events(db, tenant, {
+				await list_audit_events(db, workspace, {
 					entity: { type: 'run', id: run },
 				}),
 			).toHaveLength(4);
 
 			// The next page starts after the event it is given.
-			const page = await list_audit_events(db, tenant, { limit: 2 });
+			const page = await list_audit_events(db, workspace, {
+				limit: 2,
+			});
 
 			expect(
 				(
-					await list_audit_events(db, tenant, {
+					await list_audit_events(db, workspace, {
 						before: page[1]?.id,
 						limit: 2,
 					})
@@ -138,7 +140,7 @@ pg_test(
 
 			const [time] = await read_sandbox_time(
 				db,
-				tenant,
+				workspace,
 				new Date(Date.now() - 3_600_000),
 			);
 
@@ -151,17 +153,18 @@ pg_test(
 
 			// Append-only: the app role cannot change or delete an event.
 			await expect(
-				db.with_tenant(tenant, (client) =>
+				db.with_workspace(workspace, (client) =>
 					client.query("UPDATE audit_events SET message = 'x'"),
 				),
 			).rejects.toThrow(/permission denied/);
 			await expect(
-				db.with_tenant(tenant, (client) =>
+				db.with_workspace(workspace, (client) =>
 					client.query('DELETE FROM audit_events'),
 				),
 			).rejects.toThrow(/permission denied/);
 
-			// Instance events belong to no tenant and no tenant lists them.
+			// Instance events belong to no workspace and no workspace lists
+			// them.
 			await record_audit_event(db, null, {
 				action: 'instance.settings_changed',
 				source: 'user',
@@ -181,20 +184,20 @@ pg_test(
 
 			expect(await list_instance_audit_events(db)).toMatchObject([
 				{
-					tenant_id: null,
+					workspace_id: null,
 					action: 'instance.settings_changed',
 					data: { sandbox_adapter: 'daytona' },
 					entities: [{ type: 'instance', id: 'instance' }],
 				},
 			]);
-			expect(await list_audit_events(db, tenant)).toHaveLength(5);
+			expect(await list_audit_events(db, workspace)).toHaveLength(5);
 
 			// A log that cannot be written is reported, never thrown.
 			await expect(
 				record_audit_event(db, randomUUID(), {
 					action: 'run.queued',
 					source: 'user',
-					message: 'No such tenant.',
+					message: 'No such workspace.',
 					entities: [],
 				}),
 			).resolves.toBeUndefined();

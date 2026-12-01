@@ -170,8 +170,8 @@ test('the summary names the service, what the connection reaches and when it was
 test('an App connection’s summary says its repositories are chosen on GitHub', () => {
 	const app = {
 		...github,
-		name: 'Werker (tenant)',
-		config: { app: { id: 7, slug: 'werker-tenant' } },
+		name: 'Werker (workspace)',
+		config: { app: { id: 7, slug: 'werker-workspace' } },
 		checked_at: null,
 	};
 

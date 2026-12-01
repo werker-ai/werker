@@ -15,7 +15,7 @@ export const equipment_copy = {
 export const audit_copy = {
 	tab: 'Audit',
 	description:
-		'What people, Werker and agents did in this tenant, newest first. Nothing here can be changed or deleted.',
+		'What people, Werker and agents did in this workspace, newest first. Nothing here can be changed or deleted.',
 	groups: {
 		connection: 'Connection',
 		member: 'Member',
@@ -51,7 +51,7 @@ export const audit_copy = {
 	clear: 'Show everything',
 	copy_details: 'Copy details',
 	search_noun: 'events',
-	table_label: 'Audit events in this tenant',
+	table_label: 'Audit events in this workspace',
 	instance_table_label: 'Audit events of the instance',
 	run_title: 'Audit log',
 	run_description:

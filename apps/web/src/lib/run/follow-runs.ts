@@ -1,7 +1,7 @@
 import { watch_runs } from '#lib/runs.remote.js';
 
 /**
- * Calls `changed` when the tenant's runs change, through the stream
+ * Calls `changed` when the workspace's runs change, through the stream
  * every page already holds. Returns what stops it; give both to
  * `onMount`.
  */

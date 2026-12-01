@@ -10,7 +10,8 @@ import { mention_handle, schedule_problems } from '@werkerai/rules';
 /**
  * What the `/new` composer's `@` and `/` menus offer, and what the
  * person has picked from them. The picks are sent with the form as
- * IDs; the server checks each against the tenant (apps/site/src/content/docs/engineering/ui.md).
+ * IDs; the server checks each against the workspace
+ * (apps/site/src/content/docs/engineering/ui.md).
  */
 
 /** A connected service; `search` marks one a mention only prefers. */
@@ -18,7 +19,7 @@ export type PickedConnection = PickedItem & {
 	readonly search?: boolean;
 };
 
-/** What a tenant has that a description can mention. */
+/** What a workspace has that a description can mention. */
 export type Mentionable = {
 	readonly connections: readonly PickedConnection[];
 	readonly agents: readonly PickedItem[];
@@ -83,7 +84,7 @@ const thing = (
 	pick: { type, item },
 });
 
-/** The `@` menu's groups; a group the tenant has nothing for is left out. */
+/** The `@` menu's groups; a group the workspace has nothing for is left out. */
 export function mention_groups(
 	mentionable: Mentionable,
 ): MenuGroup<PickOption>[] {

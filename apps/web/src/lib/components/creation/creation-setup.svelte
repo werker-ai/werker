@@ -17,7 +17,7 @@
 		/** What the work needs that is not set up. */
 		setup: readonly NeedState[];
 		resumes: number;
-		/** May see the tenant's connections, so can be offered one to add. */
+		/** May see the workspace's connections, so can be offered one to add. */
 		can_admin: boolean;
 		/** May change the instance's sandbox settings. */
 		instance_admin: boolean;

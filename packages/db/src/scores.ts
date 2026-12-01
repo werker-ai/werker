@@ -49,20 +49,20 @@ const scorable = `(
 	AND NOT ${is_starter_change_run('r')}
 )`;
 
-/** Gives the tenant each built-in definition it does not have yet. */
+/** Gives the workspace each built-in definition it does not have yet. */
 async function ensure_builtin_scores(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 ) {
 	await client.query(
 		`INSERT INTO score_definitions
-		   (tenant_id, name, question, sample_percent, builtin, include_trace)
+		   (workspace_id, name, question, sample_percent, builtin, include_trace)
 		 SELECT $1, b.name, b.question, $3, b.key, b.include_trace
 		 FROM jsonb_to_recordset($2::jsonb)
 		   AS b (key text, name text, question text, include_trace boolean)
-		 ON CONFLICT (tenant_id, builtin) DO NOTHING`,
+		 ON CONFLICT (workspace_id, builtin) DO NOTHING`,
 		[
-			tenant_id,
+			workspace_id,
 			JSON.stringify(builtin_scores),
 			builtin_score_sample_percent,
 		],
@@ -79,12 +79,12 @@ const definition_columns = `d.id, d.name, d.question, d.scope_kind,
 	END AS scope_name`;
 
 /**
- * The tenant's score definitions, built-in ones first. A tenant reading
- * them for the first time is given the built-in ones.
+ * The workspace's score definitions, built-in ones first. A workspace
+ * reading them for the first time is given the built-in ones.
  */
-export function list_score_definitions(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
-		await ensure_builtin_scores(client, tenant_id);
+export function list_score_definitions(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
+		await ensure_builtin_scores(client, workspace_id);
 
 		const { rows } = await client.query<ScoreDefinition>(
 			`SELECT ${definition_columns}
@@ -98,16 +98,16 @@ export function list_score_definitions(db: Db, tenant_id: string) {
 
 /**
  * Adds a definition (`id` null) or changes one. Returns its ID;
- * `scope` when the agent, workflow or factory is not the tenant's, and
+ * `scope` when the agent, workflow or factory is not the workspace's, and
  * `missing` when there is no such definition to change.
  */
 export function save_score_definition(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string | null,
 	input: ScoreDefinitionInput,
 ): Promise<{ id: string } | { problem: 'scope' | 'missing' }> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const scope = await client.query<{ found: boolean }>(
 			`SELECT CASE $1::text
 			   WHEN 'all' THEN true
@@ -142,9 +142,9 @@ export function save_score_definition(
 			: await client.query<{ id: string }>(
 					`INSERT INTO score_definitions
 					   (name, question, scope_kind, scope_id, sample_percent,
-					    enabled, include_trace, tenant_id)
+					    enabled, include_trace, workspace_id)
 					 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-					[...values, tenant_id],
+					[...values, workspace_id],
 				);
 
 		const row = saved.rows[0];
@@ -159,11 +159,11 @@ export function save_score_definition(
  */
 export function list_applicable_scores(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
-		await ensure_builtin_scores(client, tenant_id);
+	return db.with_workspace(workspace_id, async (client) => {
+		await ensure_builtin_scores(client, workspace_id);
 
 		const { rows } = await client.query<{
 			id: string;
@@ -187,19 +187,19 @@ export function list_applicable_scores(
  */
 export function insert_run_scores(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	definition_ids: readonly string[],
 ) {
 	if (!definition_ids.length) return Promise.resolve(0);
 
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const inserted = await client.query(
-			`INSERT INTO run_scores (run_id, definition_id, tenant_id, source)
+			`INSERT INTO run_scores (run_id, definition_id, workspace_id, source)
 			 SELECT $1, d.id, $3, 'run_end'
 			 FROM score_definitions d WHERE d.id = ANY($2::uuid[])
 			 ON CONFLICT (run_id, definition_id) DO NOTHING`,
-			[run_id, definition_ids, tenant_id],
+			[run_id, definition_ids, workspace_id],
 		);
 
 		return inserted.rowCount ?? 0;
@@ -214,11 +214,11 @@ export function insert_run_scores(
  */
 export function queue_score_backfill(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	definition_id: string,
 	count: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const known = await client.query(
 			'SELECT 1 FROM score_definitions WHERE id = $1',
 			[definition_id],
@@ -227,10 +227,10 @@ export function queue_score_backfill(
 		if (!known.rowCount) return null;
 
 		const queued = await client.query(
-			`INSERT INTO run_scores (run_id, definition_id, tenant_id, source)
-			 SELECT r.id, d.id, d.tenant_id, 'backfill'
+			`INSERT INTO run_scores (run_id, definition_id, workspace_id, source)
+			 SELECT r.id, d.id, d.workspace_id, 'backfill'
 			 FROM score_definitions d
-			 JOIN runs r ON r.tenant_id = d.tenant_id
+			 JOIN runs r ON r.workspace_id = d.workspace_id
 			 WHERE d.id = $1 AND r.archived_at IS NULL
 			   AND ${scorable} AND ${in_scope}
 			 ORDER BY r.finished_at DESC NULLS LAST
@@ -252,11 +252,11 @@ export function queue_score_backfill(
 export type ClaimedScore = {
 	score_run_id: string;
 	score_definition_id: string;
-	score_tenant_id: string;
+	score_workspace_id: string;
 };
 
 /**
- * Claims the oldest queued score no worker holds, across tenants, for
+ * Claims the oldest queued score no worker holds, across workspaces, for
  * `lease`; null when there is none.
  */
 export async function claim_next_run_score(
@@ -288,11 +288,11 @@ export type ScoreJob = {
 /** The job of a score that is still queued; undefined once it is not. */
 export function read_score_job(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	definition_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<ScoreJob>(
 			`SELECT d.question, d.builtin, d.include_trace, r.instructions, r.status, r.result, r.error,
 			        CASE WHEN jsonb_typeof(r.workflow->'steps') = 'array'
@@ -316,11 +316,11 @@ export function read_score_job(
  */
 export function save_run_score(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	key: { run_id: string; definition_id: string; question: string },
 	verdict: ScoreVerdict,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const saved = await client.query(
 			`UPDATE run_scores
 			 SET status = $3, question = $4, reason = $5, judge = $6,
@@ -347,10 +347,10 @@ export function save_run_score(
 /** A run's scores, in the order they were queued. */
 export function list_run_scores(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunScore>(
 			`SELECT s.run_id, s.definition_id, d.name AS definition_name,
 			        coalesce(s.question, d.question) AS question,
@@ -380,18 +380,18 @@ export type ScoreCounts = {
 };
 
 /**
- * The tenant's definitions with their verdicts since a time: counts
+ * The workspace's definitions with their verdicts since a time: counts
  * and judging cost per definition, and each one's newest failing runs
  * (at most `failure_limit` each).
  */
 export function read_score_overview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 	failure_limit = 20,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
-		await ensure_builtin_scores(client, tenant_id);
+	return db.with_workspace(workspace_id, async (client) => {
+		await ensure_builtin_scores(client, workspace_id);
 
 		const definitions = await client.query<ScoreDefinition>(
 			`SELECT ${definition_columns}

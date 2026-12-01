@@ -9,7 +9,7 @@ import { auth, db } from './db.ts';
 
 /**
  * Whether the session that opened a stream still holds `permission`
- * in the same tenant, read from the session again on each call.
+ * in the same workspace, read from the session again on each call.
  */
 function permission_check(
 	event: Pick<RequestEvent, 'request'>,
@@ -32,7 +32,7 @@ function permission_check(
 		}
 
 		return (
-			user.membership?.tenant_id === membership.tenant_id &&
+			user.membership?.workspace_id === membership.workspace_id &&
 			has_permission(user.membership, permission)
 		);
 	};
@@ -40,10 +40,10 @@ function permission_check(
 
 /**
  * Keeps a live query's stream open only while the session that opened
- * it still holds `permission` in the same tenant. A stream outlives
+ * it still holds `permission` in the same workspace. A stream outlives
  * the request's first check, so the session is read again at most once
  * a minute before a value is sent; signing out, losing the role or
- * leaving the tenant ends the stream.
+ * leaving the workspace ends the stream.
  */
 export function while_permitted<T>(
 	event: Pick<RequestEvent, 'request'>,
@@ -78,14 +78,14 @@ export function permitted_chunks(
 
 /**
  * A live query's feed for the current remote call: checks `permission`
- * (a 404 without it), opens the tenant's feed with the request's abort
+ * (a 404 without it), opens the workspace's feed with the request's abort
  * signal, and passes its values on only while the session still holds
  * the permission. Gives the membership too, for what is sent with them.
  */
 export function permitted_feed<T>(
 	permission: Permission,
 	follow: (
-		tenant_id: string,
+		workspace_id: string,
 		options: { signal: AbortSignal },
 	) => AsyncIterable<T>,
 ) {
@@ -95,7 +95,7 @@ export function permitted_feed<T>(
 		redirect_to_sign_in: false,
 	});
 
-	const feed = follow(membership.tenant_id, {
+	const feed = follow(membership.workspace_id, {
 		signal: event.request.signal,
 	});
 

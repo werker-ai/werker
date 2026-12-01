@@ -25,14 +25,14 @@ versions.
 ## What a version holds
 
 One row of `definition_versions` (`packages/db/sql/001_schema.sql`):
-the tenant, the kind and ID of the definition, a version number that
-counts up from 1 for that definition, the snapshot as JSON, `source`
-(`user`, `system` or `agent`, as in the audit log), the user's ID and
-email as it was then, an optional reason, `run_id` (the run that made
-or motivated the change, set by a change asked for in words) and the
-time. The app role can add and read rows, never change or delete them;
-row-level security keeps a tenant to its own. There is no foreign key
-to the definition, so versions outlive it.
+the workspace, the kind and ID of the definition, a version number
+that counts up from 1 for that definition, the snapshot as JSON,
+`source` (`user`, `system` or `agent`, as in the audit log), the
+user's ID and email as it was then, an optional reason, `run_id` (the
+run that made or motivated the change, set by a change asked for in
+words) and the time. The app role can add and read rows, never change
+or delete them; row-level security keeps a workspace to its own. There
+is no foreign key to the definition, so versions outlive it.
 
 The snapshot types are in `packages/domain/src/versions.ts`:
 

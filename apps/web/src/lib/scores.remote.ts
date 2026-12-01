@@ -30,24 +30,24 @@ const range = v.picklist(
 export const get_scores = query(range, (chosen) => {
 	const membership = membership_for('view:run');
 
-	return get_score_summaries(db, membership.tenant_id, chosen);
+	return get_score_summaries(db, membership.workspace_id, chosen);
 });
 
-/** A run's verdicts; only the tenant's own runs. */
+/** A run's verdicts; only the workspace's own runs. */
 export const get_run_scores = query(v.string(), (run_id) => {
 	const membership = membership_for('view:run');
 
-	return core_get_run_scores(db, membership.tenant_id, run_id);
+	return core_get_run_scores(db, membership.workspace_id, run_id);
 });
 
-/** What a score can be about: the tenant's agents, workflows and factories. */
+/** What a score can be about: the workspace's agents, workflows and factories. */
 export const get_score_targets = query(async () => {
-	const { tenant_id } = membership_for('configure:settings');
+	const { workspace_id } = membership_for('configure:settings');
 
 	const [agents, workflows, factories] = await Promise.all([
-		list_agents(db, tenant_id),
-		list_workflows(db, tenant_id),
-		list_factories(db, tenant_id),
+		list_agents(db, workspace_id),
+		list_workflows(db, workspace_id),
+		list_factories(db, workspace_id),
 	]);
 
 	const named = (items: readonly { id: string; name: string }[]) =>
@@ -77,13 +77,13 @@ export const save_score = command(
 
 		const saved = found(
 			await checked(() =>
-				core_save_score(db, membership.tenant_id, id, input),
+				core_save_score(db, membership.workspace_id, id, input),
 			),
 		);
 
 		const name = input.name.trim();
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'score.saved',
 			message: `${id ? 'Changed' : 'Added'} score ${name}${input.enabled ? '' : ' (switched off)'}.`,
 			entities: [
@@ -121,7 +121,7 @@ export const score_past_runs = command(
 		const queued = await checked(() =>
 			queue_score_backfill(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				definition_id,
 				count,
 			),
@@ -129,7 +129,7 @@ export const score_past_runs = command(
 
 		if (queued === null) found(null);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'score.backfill_queued',
 			message: `Put the last ${count} runs up for score ${short(definition_id)}.`,
 			entities: [

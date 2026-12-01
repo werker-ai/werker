@@ -5,21 +5,21 @@ import {
 	type Db,
 } from '@werkerai/db';
 
-/** Resolve a model using the same availability and tenant allow-list rules as queue_run. */
+/** Resolve a model using the same availability and workspace allow-list rules as queue_run. */
 export async function factory_model_connection(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	model_id: string,
 	connection_id?: string,
 ) {
 	const [connections, allowed] = await Promise.all([
-		list_connection_models(db, tenant_id),
-		list_allowed_models(db, tenant_id),
+		list_connection_models(db, workspace_id),
+		list_allowed_models(db, workspace_id),
 	]);
 
 	if (allowed.length && !allowed.includes(model_id))
 		throw new Error(
-			'The specialist model is not allowed in this tenant.',
+			'The specialist model is not allowed in this workspace.',
 		);
 
 	const connection = connections.find(
@@ -41,14 +41,14 @@ export async function factory_model_connection(
 }
 
 /**
- * The IDs of the models a run in the tenant can use, as core lists
+ * The IDs of the models a run in the workspace can use, as core lists
  * them: offered by a connection, not known unavailable to its key, and
- * allowed by the tenant. Oldest connection first.
+ * allowed by the workspace. Oldest connection first.
  */
-export async function usable_model_ids(db: Db, tenant_id: string) {
+export async function usable_model_ids(db: Db, workspace_id: string) {
 	const [connections, allowed] = await Promise.all([
-		list_connection_models(db, tenant_id),
-		list_allowed_models(db, tenant_id),
+		list_connection_models(db, workspace_id),
+		list_allowed_models(db, workspace_id),
 	]);
 
 	const usable = connections.flatMap((connection) =>

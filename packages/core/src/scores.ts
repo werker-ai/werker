@@ -59,12 +59,12 @@ export function score_problems(input: ScoreDefinitionInput) {
 	return problems;
 }
 
-/** The tenant's score definitions, built-in ones first. */
+/** The workspace's score definitions, built-in ones first. */
 export function list_scores(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<ScoreDefinition[]> {
-	return list_score_definitions(db, tenant_id);
+	return list_score_definitions(db, workspace_id);
 }
 
 /**
@@ -74,7 +74,7 @@ export function list_scores(
  */
 export async function save_score(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	id: string | null,
 	input: ScoreDefinitionInput,
 ) {
@@ -84,7 +84,7 @@ export async function save_score(
 
 	if (problems.length) throw new TypeError(problems.join(' '));
 
-	const saved = await save_score_definition(db, tenant_id, id, {
+	const saved = await save_score_definition(db, workspace_id, id, {
 		name: input.name.trim(),
 		question: input.question.trim(),
 		scope_kind: input.scope_kind,
@@ -98,7 +98,7 @@ export async function save_score(
 
 	if (saved.problem === 'scope')
 		throw new TypeError(
-			'That agent, workflow or factory is not in this tenant.',
+			'That agent, workflow or factory is not in this workspace.',
 		);
 
 	return null;
@@ -113,7 +113,7 @@ export async function save_score(
  */
 export async function queue_score_backfill(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	definition_id: string,
 	count: number,
 ) {
@@ -128,18 +128,23 @@ export async function queue_score_backfill(
 			`Score between 1 and ${score_backfill_limit} runs at a time.`,
 		);
 
-	return db_queue_score_backfill(db, tenant_id, definition_id, count);
+	return db_queue_score_backfill(
+		db,
+		workspace_id,
+		definition_id,
+		count,
+	);
 }
 
 /** A run's verdicts; empty for an ID that is not a run. */
 export async function get_run_scores(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<RunScore[]> {
 	if (!is_id(run_id)) return [];
 
-	return list_run_scores(db, tenant_id, run_id);
+	return list_run_scores(db, workspace_id, run_id);
 }
 
 /**
@@ -149,12 +154,12 @@ export async function get_run_scores(
  */
 export async function get_score_summaries(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	range: ObservabilityRange,
 ): Promise<ScoreSummary[]> {
 	const overview = await read_score_overview(
 		db,
-		tenant_id,
+		workspace_id,
 		range_start(range),
 	);
 

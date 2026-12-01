@@ -128,7 +128,7 @@ const teamed = (
 };
 
 // SAFETY: ask_targets reads only these fields of the scope.
-const scope = { db: {}, tenant_id: 'tenant' } as RunScope;
+const scope = { db: {}, workspace_id: 'workspace' } as RunScope;
 
 test('a member asking a member of another team is refused, pointed at its own lead', async () => {
 	await expect(

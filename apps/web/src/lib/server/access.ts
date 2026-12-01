@@ -40,7 +40,7 @@ export function require_permission(
 
 /**
  * The signed-in user, if they are an instance admin (above every
- * tenant: they set what the whole instance shares). Anyone else gets a
+ * workspace: they set what the whole instance shares). Anyone else gets a
  * 404, so a refusal does not reveal the settings exist.
  */
 export function require_instance_admin(

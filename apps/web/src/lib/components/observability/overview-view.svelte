@@ -71,7 +71,7 @@
 			</Empty.Header>
 		</Empty.Root>
 	{:else}
-		<WorkMetrics scope={{ kind: 'tenant' }} {range} />
+		<WorkMetrics scope={{ kind: 'workspace' }} {range} />
 		<section
 			class="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"
 			aria-label={copy.totals}

@@ -116,7 +116,7 @@ async function check_fit(
  */
 export async function write_teams(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	teams: readonly TeamsEditTeam[],
 ) {
@@ -135,9 +135,15 @@ export async function write_teams(
 					[factory_id, team.id, team.name, team.purpose, position],
 				)
 			: await client.query<{ id: string }>(
-					`INSERT INTO factory_teams (tenant_id, factory_id, name, purpose, position)
+					`INSERT INTO factory_teams (workspace_id, factory_id, name, purpose, position)
 					 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-					[tenant_id, factory_id, team.name, team.purpose, position],
+					[
+						workspace_id,
+						factory_id,
+						team.name,
+						team.purpose,
+						position,
+					],
 				);
 
 		ids.push(rows[0]!.id);
@@ -149,12 +155,12 @@ export async function write_teams(
 /** Rewrites what a member the factory has is told and given. */
 async function rewrite_member(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	agent_id: string,
 	fields: TeamsEditFields,
 ) {
-	await record_baseline(client, tenant_id, {
+	await record_baseline(client, workspace_id, {
 		type: 'agent',
 		id: agent_id,
 	});
@@ -202,7 +208,7 @@ async function rewrite_member(
  */
 async function write_members(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	edit: TeamsEdit,
 	team_ids: readonly string[],
@@ -235,7 +241,7 @@ async function write_members(
 			if (member.fields)
 				await rewrite_member(
 					client,
-					tenant_id,
+					workspace_id,
 					factory_id,
 					member.agent_id,
 					member.fields,
@@ -244,7 +250,7 @@ async function write_members(
 			continue;
 		}
 
-		const agent_id = await insert_member_agent(client, tenant_id, {
+		const agent_id = await insert_member_agent(client, workspace_id, {
 			agent: member.agent,
 			role: member.role,
 			responsibilities: member.responsibilities,
@@ -253,11 +259,11 @@ async function write_members(
 		});
 
 		await client.query(
-			`INSERT INTO factory_members (tenant_id, factory_id, agent_id, role,
+			`INSERT INTO factory_members (workspace_id, factory_id, agent_id, role,
 			   responsibilities, model_id, allowed_tools, team_id, sandbox_image)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 			[
-				tenant_id,
+				workspace_id,
 				factory_id,
 				agent_id,
 				member.role,
@@ -284,7 +290,7 @@ async function write_members(
  */
 export async function save_team(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	edit: TeamsEdit,
 	{
@@ -300,19 +306,25 @@ export async function save_team(
 ) {
 	await guard_factory_work(client, factory_id, applying);
 	await check_fit(client, factory_id, edit);
-	await record_baseline(client, tenant_id, {
+	await record_baseline(client, workspace_id, {
 		type: 'factory',
 		id: factory_id,
 	});
 
 	const team_ids = await write_teams(
 		client,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		edit.teams,
 	);
 
-	await write_members(client, tenant_id, factory_id, edit, team_ids);
+	await write_members(
+		client,
+		workspace_id,
+		factory_id,
+		edit,
+		team_ids,
+	);
 	await client.query(
 		'DELETE FROM factory_teams WHERE factory_id = $1 AND NOT (id = ANY($2::uuid[]))',
 		[factory_id, team_ids],
@@ -332,7 +344,7 @@ export async function save_team(
 
 	return record_factory_versions(
 		client,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		by,
 		members_by,
@@ -341,19 +353,19 @@ export async function save_team(
 
 /**
  * Saves a factory's teams and who is in them from the board, in one
- * tenant transaction (`save_team`); none is removed here. The edit
+ * workspace transaction (`save_team`); none is removed here. The edit
  * arrives checked (`team_plan_problems`); the database still holds one
  * factory lead, one lead per team and different team names. False when
  * there is no such factory.
  */
 export function update_factory_teams(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	edit: TeamsEdit,
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const locked = await client.query(
 			'SELECT 1 FROM factories WHERE id = $1 FOR UPDATE',
 			[factory_id],
@@ -361,7 +373,7 @@ export function update_factory_teams(
 
 		if (!locked.rowCount) return false;
 
-		await save_team(client, tenant_id, factory_id, edit, { by });
+		await save_team(client, workspace_id, factory_id, edit, { by });
 
 		return true;
 	});

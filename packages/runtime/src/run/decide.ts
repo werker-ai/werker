@@ -3,7 +3,7 @@ import { step_decide_result_limit } from '@werkerai/rules';
 import * as v from 'valibot';
 import {
 	save_classifier_usage,
-	tenant_classifier,
+	workspace_classifier,
 } from '../classifier.ts';
 import { redact_value } from '../redact.ts';
 import { within } from '../within.ts';
@@ -19,23 +19,26 @@ const decide_answers = v.object({
 });
 
 /**
- * Asks the tenant's classify@1 a workflow step's decide question. The
+ * Asks the workspace's classify@1 a workflow step's decide question. The
  * call's tokens and cost are added to the run's usage. Never throws:
  * no classifier, a failed or timed-out call, or an unusable answer
  * comes back as no answer, with why.
  */
 export function step_decider(
-	scope: Pick<RunScope, 'db' | 'master_key' | 'tenant_id' | 'run_id'>,
+	scope: Pick<
+		RunScope,
+		'db' | 'master_key' | 'workspace_id' | 'run_id'
+	>,
 	timeout_ms = step_decide_timeout_ms,
 ): StepDecider {
-	const { db, master_key, tenant_id, run_id } = scope;
+	const { db, master_key, workspace_id, run_id } = scope;
 
 	return async (request) => {
 		try {
-			const source = await tenant_classifier(
+			const source = await workspace_classifier(
 				db,
 				master_key,
-				tenant_id,
+				workspace_id,
 			);
 
 			if (!('call' in source))
@@ -48,7 +51,7 @@ export function step_decider(
 				timeout_ms,
 			);
 
-			await save_classifier_usage(db, tenant_id, run_id, result);
+			await save_classifier_usage(db, workspace_id, run_id, result);
 
 			const answers = v.safeParse(decide_answers, result.answers);
 

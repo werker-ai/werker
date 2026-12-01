@@ -33,14 +33,14 @@ const thread_key = v.object({ factory_id: id, thread_id: id });
 const tools = v.array(v.picklist(['shell', 'classify']));
 
 /**
- * The tenant's factories as the index first shows them. It follows
+ * The workspace's factories as the index first shows them. It follows
  * changes on `/factories/activity`.
  */
 export const get_factories = query(async () => {
 	const membership = membership_for('view:agent');
 
 	return {
-		factories: await core_list_factories(db, membership.tenant_id),
+		factories: await core_list_factories(db, membership.workspace_id),
 		can_create: has_permission(membership, 'create:agent'),
 	};
 });
@@ -49,7 +49,7 @@ export const get_factory = query(id, async (factory_id) => {
 	const membership = membership_for('view:agent');
 
 	return found(
-		await core_get_factory(db, membership.tenant_id, factory_id),
+		await core_get_factory(db, membership.workspace_id, factory_id),
 	);
 });
 
@@ -61,7 +61,7 @@ export const get_factory_thread = query(
 		return found(
 			await core_get_factory_thread(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				factory_id,
 				thread_id,
 			),
@@ -85,7 +85,7 @@ export const update_factory_member = command(
 			await checked(() =>
 				core_update_factory_member(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					member_id,
 					input,
@@ -93,7 +93,7 @@ export const update_factory_member = command(
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.member_changed',
 			message: `Changed factory member ${input.agent.name}.`,
 			entities: [
@@ -133,7 +133,7 @@ export const rename_factory = command(
 			await checked(() =>
 				core_rename_factory(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					input,
 					author(),
@@ -143,7 +143,7 @@ export const rename_factory = command(
 
 		const name = input.name.trim();
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.saved',
 			message: `Renamed factory ${short(factory_id)} to ${name}.`,
 			entities: [
@@ -180,14 +180,14 @@ export const set_factory_settings = command(
 			await checked(() =>
 				core_set_factory_settings(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					settings,
 					author(),
 				),
 			),
 		);
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'factory.saved',
 			message: `Changed how the rooms of factory ${short(factory_id)} run.`,
 			entities: [
@@ -226,7 +226,7 @@ export const create_factory_thread = command(
 			await checked(() =>
 				core_create_factory_thread(
 					db,
-					membership.tenant_id,
+					membership.workspace_id,
 					factory_id,
 					{ subject, team_id },
 				),
@@ -242,7 +242,7 @@ export const archive_factory_thread = command(
 
 		const archived = await core_archive_factory_thread(
 			db,
-			membership.tenant_id,
+			membership.workspace_id,
 			factory_id,
 			thread_id,
 		);
@@ -265,7 +265,7 @@ export const send_factory_message = command(
 		await checked(() =>
 			core_send_factory_message(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				factory_id,
 				thread_id,
 				input,
@@ -289,7 +289,7 @@ export const stop_factory_room = command(
 		const stopped = found(
 			await core_stop_factory_room(
 				db,
-				membership.tenant_id,
+				membership.workspace_id,
 				factory_id,
 				thread_id,
 			),
@@ -297,7 +297,7 @@ export const stop_factory_room = command(
 
 		for (const turn of stopped)
 			await audit_run(
-				membership.tenant_id,
+				membership.workspace_id,
 				turn.run_id,
 				'run.cancelled',
 				{
@@ -326,11 +326,11 @@ export const delete_factory = command(id, async (factory_id) => {
 
 	const deleted = found(
 		await checked(() =>
-			core_delete_factory(db, membership.tenant_id, factory_id),
+			core_delete_factory(db, membership.workspace_id, factory_id),
 		),
 	);
 
-	await audit(membership.tenant_id, {
+	await audit(membership.workspace_id, {
 		action: 'factory.deleted',
 		message: `Deleted factory ${deleted.name}.`,
 		entities: [

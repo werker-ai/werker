@@ -59,16 +59,16 @@ function known_time_zone(time_zone: string) {
  */
 export async function get_run_trace(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<RunTrace | null> {
 	if (!is_id(run_id)) return null;
 
 	const [spans, workflow, meters, usage, prices] = await Promise.all([
-		list_run_spans(db, tenant_id, run_id),
-		load_run_workflow(db, tenant_id, run_id),
-		read_run_meters(db, tenant_id, run_id),
-		read_run_usage_total(db, tenant_id, run_id),
+		list_run_spans(db, workspace_id, run_id),
+		load_run_workflow(db, workspace_id, run_id),
+		read_run_meters(db, workspace_id, run_id),
+		read_run_usage_total(db, workspace_id, run_id),
 		read_prices(db),
 	]);
 
@@ -124,12 +124,12 @@ export async function get_run_trace(
 }
 
 /**
- * The tenant's work over a range, as my-pi's overview: totals with
+ * The workspace's work over a range, as my-pi's overview: totals with
  * model latency, per day in `time_zone`, per tool and per run.
  */
 export async function get_observability_overview(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	range: ObservabilityRange,
 	time_zone: string,
 	run_limit = 100,
@@ -137,15 +137,15 @@ export async function get_observability_overview(
 	const since = range_start(range);
 
 	const [totals, daily, tools, runs] = await Promise.all([
-		read_stats_totals(db, tenant_id, since),
+		read_stats_totals(db, workspace_id, since),
 		read_daily_stats(
 			db,
-			tenant_id,
+			workspace_id,
 			since,
 			known_time_zone(time_zone),
 		),
-		read_tool_stats(db, tenant_id, since),
-		read_run_stats(db, tenant_id, since, run_limit),
+		read_tool_stats(db, workspace_id, since),
+		read_run_stats(db, workspace_id, since, run_limit),
 	]);
 
 	return { since: since.toISOString(), totals, daily, tools, runs };
@@ -154,11 +154,11 @@ export async function get_observability_overview(
 /** Failed tool and model calls over a range, newest first. */
 export function get_failures(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	range: ObservabilityRange,
 	limit = 30,
 ) {
-	return read_failures(db, tenant_id, range_start(range), limit);
+	return read_failures(db, workspace_id, range_start(range), limit);
 }
 
 /**
@@ -167,12 +167,12 @@ export function get_failures(
  */
 export function get_run_interventions(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
 	if (!is_id(run_id)) return Promise.resolve(null);
 
-	return read_run_interventions(db, tenant_id, run_id);
+	return read_run_interventions(db, workspace_id, run_id);
 }
 
 /** The instance's price list. */

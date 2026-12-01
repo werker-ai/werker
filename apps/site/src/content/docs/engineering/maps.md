@@ -22,9 +22,9 @@ of the page.
   up, Describe, Start a run, Do the work, Follow, Factories). Stages
   and links are in `apps/web/src/lib/maps/process-map.ts`; their words
   are in `apps/web/src/lib/messaging/maps.ts`.
-- **How the code fits:** one card per workspace, with an arrow to each
-  workspace it may import. Nothing is written by hand except each
-  workspace's two-line description.
+- **How the code fits:** one card per package, with an arrow to each
+  package it may import. Nothing is written by hand except each
+  package's two-line description.
 
 ## What updates by itself
 
@@ -53,7 +53,7 @@ than the docs it opens.
   - a run status is on no stage (a new `RunStatus` also fails to
     compile there);
   - a stage's page or one of its source files no longer exists;
-  - a workspace in the policy has no description, which also fails the
+  - a package in the policy has no description, which also fails the
     type check of `messaging/maps.ts`.
 
 ## What is still written by hand

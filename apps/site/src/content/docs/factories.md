@@ -99,7 +99,7 @@ Teams page shows each saved team, how its factories have done and
 which have changed since. **Copy into starter** brings a factory's
 changes back.
 
-Every tenant starts with one default team, "New members", which new
+Every workspace starts with one default team, "New members", which new
 factories and new members start from. You can edit it but not delete
 it.
 

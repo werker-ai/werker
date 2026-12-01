@@ -75,7 +75,7 @@ async function play_step(director: Director, index: number) {
 }
 
 const ordered_runs = () => ({
-	tenant_name: 'Northwind Studio',
+	workspace_name: 'Northwind Studio',
 	runs: [],
 });
 

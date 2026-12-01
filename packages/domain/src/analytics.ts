@@ -21,8 +21,8 @@ export type PageViewInput = {
 	/** The referring site's host name; null for none or the same site. */
 	readonly referrer_host: string | null;
 	readonly signed_in: boolean;
-	/** The signed-in visitor's tenant; null when signed out. */
-	readonly tenant_id: string | null;
+	/** The signed-in visitor's workspace; null when signed out. */
+	readonly workspace_id: string | null;
 	readonly device: PageViewDevice;
 	/** Browser family, such as `Chrome` or `Firefox`; `Other` when unknown. */
 	readonly browser: string;

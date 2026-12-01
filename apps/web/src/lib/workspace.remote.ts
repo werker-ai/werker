@@ -2,21 +2,21 @@ import { audit } from '#lib/server/audit.js';
 import { auth } from '#lib/server/db.js';
 import { checked, membership_for } from '#lib/server/guards.js';
 import { command } from '$app/server';
-import { rename_tenant } from '@werkerai/core';
+import { rename_workspace as core_rename_workspace } from '@werkerai/core';
 import * as v from 'valibot';
 
-/** Changes the name of the viewer's workspace (their tenant). */
+/** Changes the name of the viewer's workspace. */
 export const rename_workspace = command(v.string(), async (name) => {
 	const membership = membership_for('configure:settings');
 
 	const saved = await checked(() =>
-		rename_tenant(auth(), membership, name),
+		core_rename_workspace(auth(), membership, name),
 	);
 
-	await audit(membership.tenant_id, {
+	await audit(membership.workspace_id, {
 		action: 'workspace.renamed',
 		message: `Renamed the workspace to ${saved}.`,
 		entities: [],
-		data: { from: membership.tenant_name, to: saved },
+		data: { from: membership.workspace_name, to: saved },
 	});
 });

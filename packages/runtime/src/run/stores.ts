@@ -25,7 +25,7 @@ export function workflow_store(
 	scope: RunScope,
 	saved_as: (kind: string) => void,
 ): GeneratedWorkflowStore {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 
 	return {
 		save: async (generated, plan) => {
@@ -34,23 +34,23 @@ export function workflow_store(
 			// the plan with its schedule.
 			await save_generated_workflow(
 				db,
-				tenant_id,
+				workspace_id,
 				run_id,
 				generated,
 				plan,
 			);
 		},
-		load: () => load_run_workflow(db, tenant_id, run_id),
-		plan: () => load_run_plan(db, tenant_id, run_id),
-		agents: () => list_agent_roles(db, tenant_id),
+		load: () => load_run_workflow(db, workspace_id, run_id),
+		plan: () => load_run_plan(db, workspace_id, run_id),
+		agents: () => list_agent_roles(db, workspace_id),
 	};
 }
 
-/** Saved procedures (equipment) of the tenant's agents. */
+/** Saved procedures (equipment) of the workspace's agents. */
 export function equipment_store(scope: RunScope): EquipmentStore {
 	return {
 		load: (agent_id) =>
-			load_agent_equipment(scope.db, scope.tenant_id, agent_id),
+			load_agent_equipment(scope.db, scope.workspace_id, agent_id),
 	};
 }
 
@@ -71,7 +71,7 @@ export function step_reports(
 		| undefined,
 	resume: number,
 ): StepReports {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 
 	return {
 		save: async (position, name, report, agent_id) => {
@@ -87,7 +87,7 @@ export function step_reports(
 
 			const files = step_files(report.files, saved);
 
-			await save_step_report(db, tenant_id, run_id, {
+			await save_step_report(db, workspace_id, run_id, {
 				resume,
 				position,
 				name,
@@ -100,7 +100,7 @@ export function step_reports(
 
 			// Equipment: what the agent worked out, for its next run.
 			if (agent_id && report.procedure) {
-				await save_agent_equipment(db, tenant_id, {
+				await save_agent_equipment(db, workspace_id, {
 					agent_id,
 					procedure: report.procedure,
 					run_id,
@@ -110,7 +110,7 @@ export function step_reports(
 		load: async (position) => {
 			const saved = await load_step_report(
 				db,
-				tenant_id,
+				workspace_id,
 				run_id,
 				resume,
 				position,

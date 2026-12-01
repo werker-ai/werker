@@ -22,11 +22,17 @@ const get_activity: RequestHandler = (event) => {
 
 	return event_stream(event, membership, 'view:agent', {
 		thread: (signal) =>
-			follow_factory_thread(db, membership.tenant_id, id, thread_id, {
-				signal,
-			}),
+			follow_factory_thread(
+				db,
+				membership.workspace_id,
+				id,
+				thread_id,
+				{
+					signal,
+				},
+			),
 		status: (signal) =>
-			follow_factory_status(db, membership.tenant_id, id, {
+			follow_factory_status(db, membership.workspace_id, id, {
 				since,
 				signal,
 			}),

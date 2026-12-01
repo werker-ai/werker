@@ -4,11 +4,11 @@ import { memoryAdapter } from 'better-auth/adapters/memory';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { create_auth, type Auth } from './auth.ts';
 import {
-	add_tenant_member,
-	add_user_to_tenant,
-	remove_tenant_member,
-	set_tenant_name,
-	sign_in_tenant,
+	add_workspace_member,
+	add_user_to_workspace,
+	remove_workspace_member,
+	set_workspace_name,
+	sign_in_workspace,
 } from './session.ts';
 
 const empty = () => ({
@@ -50,34 +50,34 @@ beforeEach(() => {
 
 const password = 'a long password';
 
-const operator_add = (email: string, tenant_slug: string) =>
-	add_user_to_tenant(auth, {
+const operator_add = (email: string, workspace_slug: string) =>
+	add_user_to_workspace(auth, {
 		email,
 		password,
-		tenant_slug,
+		workspace_slug,
 		role: 'member',
 	});
 
-const add = (email: string, tenant_id: string) =>
-	add_tenant_member(auth, {
+const add = (email: string, workspace_id: string) =>
+	add_workspace_member(auth, {
 		email,
 		password,
-		tenant_id,
+		workspace_id,
 		role: 'member',
 	});
 
-/** Makes a tenant with this owner, and gives its ID. */
-async function tenant(slug: string, owner: string) {
-	const { tenant_id } = await operator_add(owner, slug);
+/** Makes a workspace with this owner, and gives its ID. */
+async function workspace(slug: string, owner: string) {
+	const { workspace_id } = await operator_add(owner, slug);
 
-	if (!tenant_id) throw new Error('No tenant was made.');
+	if (!workspace_id) throw new Error('No workspace was made.');
 
-	return tenant_id;
+	return workspace_id;
 }
 
-test('someone in another tenant is refused, without naming it', async () => {
-	await tenant('first', 'ada@example.test');
-	const second = await tenant('second', 'bob@example.test');
+test('someone in another workspace is refused, without naming it', async () => {
+	await workspace('first', 'ada@example.test');
+	const second = await workspace('second', 'bob@example.test');
 
 	await expect(add('ada@example.test', second)).rejects.toThrow(
 		'ada@example.test already has a Werker account. Use another email.',
@@ -85,61 +85,61 @@ test('someone in another tenant is refused, without naming it', async () => {
 	expect(rows.member).toHaveLength(2);
 });
 
-test('someone already in this tenant is told so', async () => {
-	const first = await tenant('first', 'ada@example.test');
+test('someone already in this workspace is told so', async () => {
+	const first = await workspace('first', 'ada@example.test');
 
 	await expect(add('ada@example.test', first)).rejects.toThrow(
 		'is already a member',
 	);
 });
 
-test('someone removed from a tenant can be added to another', async () => {
-	const first = await tenant('first', 'ada@example.test');
-	const second = await tenant('second', 'bob@example.test');
+test('someone removed from a workspace can be added to another', async () => {
+	const first = await workspace('first', 'ada@example.test');
+	const second = await workspace('second', 'bob@example.test');
 	const added = await add('cy@example.test', first);
 
-	await remove_tenant_member(auth, first, added.user_id);
-	expect(await sign_in_tenant(auth, 'cy@example.test')).toBeNull();
+	await remove_workspace_member(auth, first, added.user_id);
+	expect(await sign_in_workspace(auth, 'cy@example.test')).toBeNull();
 	await add('cy@example.test', second);
-	expect(await sign_in_tenant(auth, 'cy@example.test')).toEqual({
-		tenant_id: second,
+	expect(await sign_in_workspace(auth, 'cy@example.test')).toEqual({
+		workspace_id: second,
 		user_id: added.user_id,
 	});
 });
 
-test('the operator cannot add someone in another tenant, to an existing or new one', async () => {
-	await tenant('first', 'ada@example.test');
-	await tenant('second', 'bob@example.test');
+test('the operator cannot add someone in another workspace, to an existing or new one', async () => {
+	await workspace('first', 'ada@example.test');
+	await workspace('second', 'bob@example.test');
 
 	for (const slug of ['first', 'third'])
 		await expect(
 			operator_add('bob@example.test', slug),
 		).rejects.toThrow('Use another email');
 	expect(rows.member).toHaveLength(2);
-	// No empty tenant is left behind.
+	// No empty workspace is left behind.
 	expect(rows.organization).toHaveLength(2);
 });
 
 test('the operator adding someone again leaves their membership', async () => {
-	await tenant('first', 'ada@example.test');
+	await workspace('first', 'ada@example.test');
 
 	expect(
 		await operator_add('ada@example.test', 'first'),
 	).toMatchObject({ member_added: false, role: 'owner' });
 });
 
-test('a tenant is renamed, and is still found by its slug', async () => {
-	const first = await tenant('first', 'ada@example.test');
-	await tenant('second', 'bob@example.test');
+test('a workspace is renamed, and is still found by its slug', async () => {
+	const first = await workspace('first', 'ada@example.test');
+	await workspace('second', 'bob@example.test');
 
-	await set_tenant_name(auth, first, 'Acme');
+	await set_workspace_name(auth, first, 'Acme');
 	expect(rows.organization).toMatchObject([
 		{ name: 'Acme', slug: 'first' },
 		{ name: 'second', slug: 'second' },
 	]);
 });
 
-test('accepting an invitation, switching tenant and renaming one are off over HTTP', async () => {
+test('accepting an invitation, switching workspace and renaming one are off over HTTP', async () => {
 	for (const path of ['accept-invitation', 'set-active', 'update']) {
 		const response = await auth.handler(
 			new Request(

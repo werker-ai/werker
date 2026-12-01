@@ -4,23 +4,26 @@ import { getRequestEvent } from '$app/server';
 import {
 	current_user,
 	record_action,
-	sign_in_tenant,
+	sign_in_workspace,
 	type CookieToSet,
 	type UserAction,
 } from '@werkerai/core';
 import type { AuditData } from '@werkerai/domain';
 
 /**
- * Records what the signed-in user just did, in a tenant's audit log or
- * (with a null tenant) the instance's. Call it once the action has
+ * Records what the signed-in user just did, in a workspace's audit log or
+ * (with a null workspace) the instance's. Call it once the action has
  * succeeded; it never throws.
  */
-export function audit(tenant_id: string | null, action: UserAction) {
+export function audit(
+	workspace_id: string | null,
+	action: UserAction,
+) {
 	const user = getRequestEvent().locals.user;
 
 	return record_action(
 		db,
-		tenant_id,
+		workspace_id,
 		{ user_id: user?.id ?? null, email: user?.email ?? null },
 		action,
 	);
@@ -50,12 +53,12 @@ const run_messages = {
  * or restored a run.
  */
 export function audit_run(
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	action: keyof typeof run_messages,
 	data: AuditData = {},
 ) {
-	return audit(tenant_id, {
+	return audit(workspace_id, {
 		action,
 		message: `${run_messages[action]} ${short(run_id)}.`,
 		entities: [
@@ -77,11 +80,11 @@ export function audit_run(
  * after a failure can be counted against the run that failed.
  */
 export function audit_rerun(
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	of: { id: string; status: string; model_id: string },
 ) {
-	return audit(tenant_id, {
+	return audit(workspace_id, {
 		action: 'run.queued',
 		message: `Started run ${short(run_id)} again from ${short(of.id)}.`,
 		entities: [
@@ -108,10 +111,10 @@ export function audit_rerun(
 }
 
 /**
- * Records a sign-in in the user's tenant. A failed one is a warning
- * in the tenant the email would have signed in to; an email no user has
- * is not recorded, as there is no tenant to record it in. Never the
- * password. It never throws.
+ * Records a sign-in in the user's workspace. A failed one is a warning
+ * in the workspace the email would have signed in to; an email no user
+ * has is not recorded, as there is no workspace to record it in. Never
+ * the password. It never throws.
  */
 export async function audit_sign_in(
 	email: string,
@@ -119,13 +122,13 @@ export async function audit_sign_in(
 ) {
 	try {
 		if (!session_cookies) {
-			const target = await sign_in_tenant(auth(), email);
+			const target = await sign_in_workspace(auth(), email);
 
 			if (!target) return;
 
 			await record_action(
 				db,
-				target.tenant_id,
+				target.workspace_id,
 				{ user_id: null, email },
 				{
 					action: 'session.sign_in_failed',
@@ -158,7 +161,7 @@ export async function audit_sign_in(
 
 		await record_action(
 			db,
-			user.membership.tenant_id,
+			user.membership.workspace_id,
 			{ user_id: user.id, email: user.email },
 			{
 				action: 'session.signed_in',
@@ -180,13 +183,13 @@ export async function audit_sign_in(
 	}
 }
 
-/** Records that the signed-in user is signing out, in their tenant. */
+/** Records that the signed-in user is signing out, in their workspace. */
 export async function audit_sign_out() {
 	const user = getRequestEvent().locals.user;
 
 	if (!user?.membership) return;
 
-	await audit(user.membership.tenant_id, {
+	await audit(user.membership.workspace_id, {
 		action: 'session.signed_out',
 		message: `${user.email} signed out.`,
 		entities: [

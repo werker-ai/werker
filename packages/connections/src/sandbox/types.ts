@@ -107,7 +107,7 @@ export type SandboxAdapter = {
 	open(input: {
 		host: SandboxHost;
 		run_id: string;
-		tenant_id: string;
+		workspace_id: string;
 		settings: SandboxSettings;
 		/** Keys the run may use through the gateway (gateway network). */
 		grant: SandboxGrant | null;
@@ -120,7 +120,11 @@ export type SandboxAdapter = {
 	}): Sandbox;
 	/** Sandboxes and grants on a host, for the sweep. */
 	list(host: SandboxHost): Promise<{
-		sandboxes: { run_id: string; tenant_id: string; name: string }[];
+		sandboxes: {
+			run_id: string;
+			workspace_id: string;
+			name: string;
+		}[];
 		grants: string[];
 	}>;
 	/** Removes a run's sandbox and grant (sweep). */

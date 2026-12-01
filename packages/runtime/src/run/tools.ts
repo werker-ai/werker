@@ -16,7 +16,7 @@ import type { RunConnections } from './connections.ts';
 import { is_tool_name } from './planning.ts';
 import type { RunScope } from './scope.ts';
 
-/** The run's bound capabilities as tools, each using its tenant's key. */
+/** The run's bound capabilities as tools, each using its workspace's key. */
 function capability_tools(
 	scope: RunScope,
 	{ bindings, tool_bindings }: RunConnections,
@@ -47,7 +47,7 @@ function capability_tools(
 				? open_secret(
 						scope.master_key,
 						sealed,
-						secret_context(scope.tenant_id, secret_id),
+						secret_context(scope.workspace_id, secret_id),
 					)
 				: undefined;
 		},

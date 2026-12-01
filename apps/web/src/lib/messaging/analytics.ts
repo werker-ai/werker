@@ -54,7 +54,7 @@ export const analytics_copy = {
 export const usage_copy = {
 	tab: 'Usage',
 	description:
-		"What runs in this tenant spent on models over the last 30 days. Cost is at the provider catalog's prices and is an estimate.",
+		"What runs in this workspace spent on models over the last 30 days. Cost is at the provider catalog's prices and is an estimate.",
 	cost: 'Cost, 30 days',
 	input: 'Input tokens',
 	output: 'Output tokens',

@@ -80,10 +80,10 @@ export async function member_replies(
  */
 export function read_turn_request(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<ScoreTurn | null> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			listening: boolean;
 			parent_run_id: string | null;

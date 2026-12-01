@@ -73,7 +73,7 @@ const workflow_id = '00000000-0000-4000-8000-000000000003';
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.permission.mockReturnValue({ tenant_id: 'tenant-a' });
+	mocks.permission.mockReturnValue({ workspace_id: 'workspace-a' });
 });
 
 test('a created agent and a saved workflow are recorded', async () => {
@@ -90,14 +90,14 @@ test('a created agent and a saved workflow are recorded', async () => {
 		steps: [],
 	});
 	expect(mocks.audit).toHaveBeenCalledWith(
-		'tenant-a',
+		'workspace-a',
 		expect.objectContaining({
 			action: 'agent.saved',
 			data: { created: true },
 		}),
 	);
 	expect(mocks.audit).toHaveBeenCalledWith(
-		'tenant-a',
+		'workspace-a',
 		expect.objectContaining({
 			action: 'workflow.saved',
 			message: 'Changed workflow Weekly report.',
@@ -119,7 +119,7 @@ test('saving a schedule records when it runs and whether it is on', async () => 
 		enabled: false,
 	});
 	expect(mocks.audit).toHaveBeenCalledWith(
-		'tenant-a',
+		'workspace-a',
 		expect.objectContaining({
 			action: 'schedule.saved',
 			message: 'Paused the schedule of workflow 00000000.',
@@ -142,7 +142,7 @@ test('removing a schedule is recorded only when there was one', async () => {
 	mocks.delete_schedule.mockResolvedValueOnce(true);
 	await delete_schedule({ agent_id: 'agent-id' });
 	expect(mocks.audit).toHaveBeenCalledWith(
-		'tenant-a',
+		'workspace-a',
 		expect.objectContaining({
 			action: 'schedule.deleted',
 			entities: [

@@ -28,7 +28,7 @@ beforeEach(() => {
 	root = mkdtempSync(join(tmpdir(), 'werker-store-'));
 	location = {
 		dir: join(root, 'projects'),
-		tenant_id: randomUUID(),
+		workspace_id: randomUUID(),
 		project_id: randomUUID(),
 	};
 });

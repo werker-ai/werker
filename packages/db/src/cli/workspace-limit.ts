@@ -2,12 +2,12 @@ import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { local_owner_url } from '../client.ts';
 
-// Operator action: caps how many runs a tenant may have running at
+// Operator action: caps how many runs a workspace may have running at
 // once, across all workers. --clear removes the cap, so the instance's
-// default_tenant_run_limit (Admin → Sandboxes) applies instead.
+// default_workspace_run_limit (Admin → Sandboxes) applies instead.
 const { values } = parseArgs({
 	options: {
-		tenant: { type: 'string', default: 'tenant-a' },
+		workspace: { type: 'string', default: 'workspace-a' },
 		'max-running-runs': { type: 'string' },
 		clear: { type: 'boolean', default: false },
 	},
@@ -22,19 +22,20 @@ const pool = new pg.Pool({
 try {
 	const { rows } = await pool.query<{ id: string }>(
 		'SELECT id FROM auth.organization WHERE slug = $1',
-		[values.tenant],
+		[values.workspace],
 	);
 
-	const tenant_id = rows[0]?.id;
+	const workspace_id = rows[0]?.id;
 
-	if (!tenant_id) throw new Error(`Unknown tenant ${values.tenant}`);
+	if (!workspace_id)
+		throw new Error(`Unknown workspace ${values.workspace}`);
 
 	if (values.clear) {
 		await pool.query(
-			'DELETE FROM tenant_limits WHERE tenant_id = $1',
-			[tenant_id],
+			'DELETE FROM workspace_limits WHERE workspace_id = $1',
+			[workspace_id],
 		);
-		console.log(`${values.tenant}: no running-runs cap`);
+		console.log(`${values.workspace}: no running-runs cap`);
 	} else {
 		const max = Number(values['max-running-runs']);
 
@@ -45,12 +46,12 @@ try {
 		}
 
 		await pool.query(
-			`INSERT INTO tenant_limits (tenant_id, max_running_runs)
+			`INSERT INTO workspace_limits (workspace_id, max_running_runs)
 			 VALUES ($1, $2)
-			 ON CONFLICT (tenant_id) DO UPDATE SET max_running_runs = $2`,
-			[tenant_id, max],
+			 ON CONFLICT (workspace_id) DO UPDATE SET max_running_runs = $2`,
+			[workspace_id, max],
 		);
-		console.log(`${values.tenant}: at most ${max} running runs`);
+		console.log(`${values.workspace}: at most ${max} running runs`);
 	}
 } finally {
 	await pool.end();

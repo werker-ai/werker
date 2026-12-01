@@ -8,7 +8,7 @@ import type { Db } from './client.ts';
 import { read_list_page } from './list-page.ts';
 
 /** An event's columns with its entities gathered beside it. */
-const event_columns = `e.id, e.tenant_id, e.at, e.action, e.source,
+const event_columns = `e.id, e.workspace_id, e.at, e.action, e.source,
 	e.actor_user_id, e.actor_label, e.level, e.message, e.data,
 	coalesce((
 		SELECT jsonb_agg(jsonb_build_object(
@@ -19,23 +19,23 @@ const event_columns = `e.id, e.tenant_id, e.at, e.action, e.source,
 	), '[]'::jsonb) AS entities`;
 
 /**
- * Adds an event to a tenant's audit log, with the things it touched.
+ * Adds an event to a workspace's audit log, with the things it touched.
  * Throws if it cannot be written; see `record_audit_event`.
  */
 export function insert_audit_event(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	event: AuditEventInput,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO audit_events
-			   (tenant_id, action, source, actor_user_id, actor_label,
+			   (workspace_id, action, source, actor_user_id, actor_label,
 			    level, message, data)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			 RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				event.action,
 				event.source,
 				event.actor_user_id ?? null,
@@ -53,13 +53,13 @@ export function insert_audit_event(
 		for (const entity of event.entities) {
 			await client.query(
 				`INSERT INTO audit_event_entities
-				   (event_id, tenant_id, entity_type, entity_id, label,
+				   (event_id, workspace_id, entity_type, entity_id, label,
 				    entity_role)
 				 VALUES ($1, $2, $3, $4, $5, $6)
 				 ON CONFLICT DO NOTHING`,
 				[
 					id,
-					tenant_id,
+					workspace_id,
 					entity.type,
 					entity.id,
 					entity.label,
@@ -87,15 +87,16 @@ export async function insert_instance_audit_event(
  * Writes an audit event and never throws: what was done has already
  * happened, so a log that cannot be written is reported on the
  * console, not turned into a failed action or a failed run. A null
- * tenant writes an instance event.
+ * workspace writes an instance event.
  */
 export async function record_audit_event(
 	db: Db,
-	tenant_id: string | null,
+	workspace_id: string | null,
 	event: AuditEventInput,
 ) {
 	try {
-		if (tenant_id) await insert_audit_event(db, tenant_id, event);
+		if (workspace_id)
+			await insert_audit_event(db, workspace_id, event);
 		else await insert_instance_audit_event(db, event);
 	} catch (cause) {
 		console.error(
@@ -116,13 +117,13 @@ export type AuditFilter = {
 	readonly limit?: number | undefined;
 };
 
-/** A tenant's audit events, newest first. */
+/** A workspace's audit events, newest first. */
 export function list_audit_events(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	filter: AuditFilter = {},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<AuditEvent>(
 			`SELECT ${event_columns}
 			 FROM audit_events e
@@ -153,18 +154,18 @@ const event_run = `(SELECT min(x.label) FROM audit_event_entities x
 	WHERE x.event_id = e.id AND x.entity_type = 'run')`;
 
 /**
- * One page of a tenant's audit events, newest first unless sorted;
+ * One page of a workspace's audit events, newest first unless sorted;
  * with `entity`, only those touching that thing. The search looks in an
  * event's message, action, who did it, its facts and the labels of the
  * things it touched.
  */
 export function list_audit_events_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	entity: AuditFilter['entity'],
 	query: ListQuery,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		read_list_page<AuditEvent>(
 			client,
 			{
@@ -224,17 +225,17 @@ export type SandboxTime = {
 };
 
 /**
- * Sandbox time per run for a tenant since `since`: each stretch from
+ * Sandbox time per run for a workspace since `since`: each stretch from
  * `sandbox.created` or `sandbox.started` to the next `sandbox.stopped`
  * or `sandbox.deleted` of the same sandbox. A sandbox still running
  * counts up to now.
  */
 export function read_sandbox_time(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	since: Date,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<SandboxTime>(
 			`WITH marks AS (
 			   SELECT s.entity_id AS sandbox, r.entity_id AS run_id,

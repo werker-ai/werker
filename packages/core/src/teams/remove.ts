@@ -20,7 +20,7 @@ import { refuse_during_team_fit } from '../starters/changes.ts';
  */
 export async function remove_factory_member(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	agent_id: string,
 	by?: ChangeAuthor,
@@ -30,11 +30,11 @@ export async function remove_factory_member(
 	if (!is_id(agent_id))
 		throw new TypeError('That member is not in this factory.');
 
-	const factory = await db_get_factory(db, tenant_id, factory_id);
+	const factory = await db_get_factory(db, workspace_id, factory_id);
 
 	if (!factory) return undefined;
 
-	await refuse_during_team_fit(db, tenant_id, factory_id);
+	await refuse_during_team_fit(db, workspace_id, factory_id);
 
 	const refusal = removal_refusal(factory, agent_id);
 
@@ -42,7 +42,7 @@ export async function remove_factory_member(
 
 	return db_remove_factory_member(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		agent_id,
 		by,
@@ -59,10 +59,10 @@ export async function remove_factory_member(
  */
 export function delete_factory(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 ) {
 	return is_id(factory_id)
-		? db_delete_factory(db, tenant_id, factory_id)
+		? db_delete_factory(db, workspace_id, factory_id)
 		: Promise.resolve(undefined);
 }

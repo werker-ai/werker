@@ -2,8 +2,8 @@ import * as db_api from '@werkerai/db';
 import type {
 	FactoryStarter,
 	FactoryStarterMember,
-	TenantModel,
-	TenantModels,
+	WorkspaceModel,
+	WorkspaceModels,
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as connections from '../connections.ts';
@@ -19,14 +19,14 @@ vi.mock('@werkerai/db', async (original) => ({
 
 vi.mock('../connections.ts', async (original) => ({
 	...(await original<typeof import('../connections.ts')>()),
-	list_tenant_tools: vi.fn(),
+	list_workspace_tools: vi.fn(),
 }));
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
 const db = {} as db_api.Db;
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
-const model = (model_id: string): TenantModel => ({
+const model = (model_id: string): WorkspaceModel => ({
 	id: model_id,
 	label: model_id,
 	adapter: 'openai',
@@ -35,7 +35,7 @@ const model = (model_id: string): TenantModel => ({
 	allowed: true,
 });
 
-const get_models = (): Promise<TenantModels> =>
+const get_models = (): Promise<WorkspaceModels> =>
 	Promise.resolve({
 		checks: [],
 		models: [model('a/one')],
@@ -84,7 +84,7 @@ beforeEach(() => {
 	vi.mocked(db_api.update_factory_starter_content).mockResolvedValue(
 		true,
 	);
-	vi.mocked(connections.list_tenant_tools).mockResolvedValue({
+	vi.mocked(connections.list_workspace_tools).mockResolvedValue({
 		tools: ['shell'],
 		labels: [],
 		abilities: [],

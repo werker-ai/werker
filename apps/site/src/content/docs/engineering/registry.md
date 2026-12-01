@@ -77,22 +77,22 @@ says why.
   key. Why: It holds credentials; a person connects a service.
 - thing `capability_binding`: Which connection and model serve a
   capability. Why: An operator setting.
-- thing `model_allow_list`: The models a tenant may use; none listed
-  means all. Why: An admin setting.
-- thing `tenant`: A tenant and the people in it. Why: Access, not
-  work.
-- thing `role_override`: A tenant’s change to what a role may do. Why:
-  Access, not work.
+- thing `model_allow_list`: The models a workspace may use; none
+  listed means all. Why: An admin setting.
+- thing `workspace`: A workspace and the people in it. Why: Access,
+  not work.
+- thing `role_override`: A workspace’s change to what a role may do.
+  Why: Access, not work.
 - thing `instance_settings`: Worker concurrency, the email connection
   and the sandbox: host, network, limits, and the images a sandbox can
   start from with what a probe found installed in each. Why: An
   operator setting.
-- thing `tenant_limit`: How many runs a tenant may have running at
-  once. Why: An operator setting.
+- thing `workspace_limit`: How many runs a workspace may have running
+  at once. Why: An operator setting.
 - thing `instance_prices`: What sandbox time and service calls cost,
   for the cost of a run. Why: An operator setting.
 - thing `score`: A question a judge answers about a sample of finished
-  runs, pass or fail. Why: A tenant setting made on Observability →
+  runs, pass or fail. Why: A workspace setting made on Observability →
   Scores.
 - ability `team`: Ask other members of a factory, or open a room. Why:
   Only a factory turn has other members to ask.

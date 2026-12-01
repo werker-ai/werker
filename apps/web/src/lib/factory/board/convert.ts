@@ -151,8 +151,8 @@ export function factory_plan(board: Board) {
 }
 
 /**
- * What a lead and a member added on the board start as: the tenant's
- * default team's lead and first specialist, on a model the tenant
+ * What a lead and a member added on the board start as: the workspace's
+ * default team's lead and first specialist, on a model the workspace
  * offers (else `model`) and with the tools it has.
  */
 export function board_presets(

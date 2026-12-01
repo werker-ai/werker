@@ -24,7 +24,7 @@ export type ServicePreset = {
 };
 
 /**
- * One thing a tenant can connect. Every entry is saved through an
+ * One thing a workspace can connect. Every entry is saved through an
  * implemented adapter: a model provider, `github`, `http` or `mcp`.
  * An entry with a `preset` asks only for a name and a credential; one
  * without asks for the endpoint too.

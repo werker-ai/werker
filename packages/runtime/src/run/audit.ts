@@ -6,11 +6,11 @@ import type { ServiceCall } from '../service-tools.ts';
 import type { RunScope } from './scope.ts';
 
 // What a run did that costs money or touches the outside world goes
-// to the tenant's audit log. Never worth failing a run over.
+// to the workspace's audit log. Never worth failing a run over.
 
-/** Writes an audit event for the run's tenant, without waiting. */
+/** Writes an audit event for the run's workspace, without waiting. */
 export function audit(scope: RunScope, event: AuditEventInput) {
-	void record_audit_event(scope.db, scope.tenant_id, event);
+	void record_audit_event(scope.db, scope.workspace_id, event);
 }
 
 /** A run as an audit event names it. */

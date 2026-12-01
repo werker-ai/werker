@@ -47,5 +47,5 @@ export const schedule_copy = {
 	saving: 'Saving…',
 	remove: 'Remove schedule',
 	removing: 'Removing…',
-	choose_model: 'Choose a model this tenant can run.',
+	choose_model: 'Choose a model this workspace can run.',
 } as const;

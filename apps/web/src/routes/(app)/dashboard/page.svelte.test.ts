@@ -93,7 +93,7 @@ const nothing: RunOverview = {
 /** A run being started, until the test says which run it became. */
 type Starting = { finish?: (run_id: string) => void };
 
-/** The tenant's runs changing, as the page's feed reports it. */
+/** The workspace's runs changing, as the page's feed reports it. */
 type Feed = { change: () => void };
 
 /** A feed that gives the list as it is now, then a value per change. */
@@ -165,7 +165,7 @@ test('the tiles show the last 7 days, read for the viewer’s time zone', async 
 		.toHaveTextContent('Live');
 });
 
-test('a tenant with no runs is pointed at New instead of empty numbers', async () => {
+test('a workspace with no runs is pointed at New instead of empty numbers', async () => {
 	show(nothing);
 	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });
 
@@ -308,7 +308,7 @@ test('Run again is offered only for what the member may run', async () => {
 		.not.toBeInTheDocument();
 });
 
-test('the numbers are read again when the tenant’s runs change, not for the list as it is', async () => {
+test('the numbers are read again when the workspace’s runs change, not for the list as it is', async () => {
 	const feed = set_feed();
 
 	await render(DashboardPage, {}, { wrapper: Tooltip.Provider });

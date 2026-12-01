@@ -25,35 +25,35 @@ const verdict = {
 } as const;
 
 pg_test(
-	'scores are per tenant, queued once per run and definition, and counted',
+	'scores are per workspace, queued once per run and definition, and counted',
 	async () => {
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			const one = async (sql: string, values: unknown[]) =>
 				(await owner.query<{ id: string }>(sql, values)).rows[0]!.id;
 
 			const connection = await one(
-				"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'openai') RETURNING id",
-				[tenant],
+				"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'openai') RETURNING id",
+				[workspace],
 			);
 
 			const agent = await one(
-				"INSERT INTO agents (tenant_id, name, instructions) VALUES ($1, 'Counter', 'Count.') RETURNING id",
-				[tenant],
+				"INSERT INTO agents (workspace_id, name, instructions) VALUES ($1, 'Counter', 'Count.') RETURNING id",
+				[workspace],
 			);
 
 			const workflow = await one(
-				"INSERT INTO workflows (tenant_id, name, description) VALUES ($1, 'Daily count', 'Counts.') RETURNING id",
-				[tenant],
+				"INSERT INTO workflows (workspace_id, name, description) VALUES ($1, 'Daily count', 'Counts.') RETURNING id",
+				[workspace],
 			);
 
 			// `ago` minutes since it finished; a workflow run uses the agent in a step.
@@ -63,12 +63,12 @@ pg_test(
 				in_workflow: boolean,
 			) =>
 				one(
-					`INSERT INTO runs (tenant_id, connection_id, model_id,
+					`INSERT INTO runs (workspace_id, connection_id, model_id,
 					   instructions, status, result, finished_at, workflow_id, workflow)
 					 VALUES ($1, $2, 'gpt', 'Count files', $3, 'Counted 3.',
 					   now() - make_interval(mins => $4), $5, $6) RETURNING id`,
 					[
-						tenant,
+						workspace,
 						connection,
 						status,
 						ago,
@@ -92,19 +92,19 @@ pg_test(
 			const oldest = await run('done', 3, true);
 			const cancelled = await run('cancelled', 0, true);
 
-			// A tenant is given the built-in definitions once.
-			const definitions = await list_score_definitions(db, tenant);
+			// A workspace is given the built-in definitions once.
+			const definitions = await list_score_definitions(db, workspace);
 
 			expect(definitions.map((item) => item.builtin)).toEqual(
 				builtin_scores.map((item) => item.key),
 			);
-			expect(await list_score_definitions(db, tenant)).toHaveLength(
-				builtin_scores.length,
-			);
+			expect(
+				await list_score_definitions(db, workspace),
+			).toHaveLength(builtin_scores.length);
 
 			const builtin = definitions[0]!;
 
-			// A scope must be the tenant's own agent, workflow or factory.
+			// A scope must be the workspace's own agent, workflow or factory.
 			expect(
 				await save_score_definition(db, other, null, {
 					name: 'Theirs',
@@ -117,7 +117,7 @@ pg_test(
 				}),
 			).toEqual({ problem: 'scope' });
 
-			const saved = await save_score_definition(db, tenant, null, {
+			const saved = await save_score_definition(db, workspace, null, {
 				name: 'Counted',
 				question: 'Did it count?',
 				scope_kind: 'agent',
@@ -129,9 +129,9 @@ pg_test(
 
 			if (!('id' in saved)) throw new Error('definition not saved');
 
-			const scoped = (await list_score_definitions(db, tenant)).find(
-				(item) => item.id === saved.id,
-			);
+			const scoped = (
+				await list_score_definitions(db, workspace)
+			).find((item) => item.id === saved.id);
 
 			expect(scoped).toMatchObject({
 				scope_name: 'Counter',
@@ -139,7 +139,7 @@ pg_test(
 				include_trace: true,
 				builtin: null,
 			});
-			// Another tenant cannot change it.
+			// Another workspace cannot change it.
 			expect(
 				await save_score_definition(db, other, saved.id, {
 					...scoped!,
@@ -152,7 +152,7 @@ pg_test(
 			// with its step, not to the run without it; a cancelled run
 			// is never scored.
 			const ids = async (run_id: string) =>
-				(await list_applicable_scores(db, tenant, run_id)).map(
+				(await list_applicable_scores(db, workspace, run_id)).map(
 					(item) => item.id,
 				);
 
@@ -166,15 +166,15 @@ pg_test(
 
 			// Queued once per run and definition, however often asked.
 			expect(
-				await insert_run_scores(db, tenant, newest, [saved.id]),
+				await insert_run_scores(db, workspace, newest, [saved.id]),
 			).toBe(1);
 			expect(
-				await insert_run_scores(db, tenant, newest, [saved.id]),
+				await insert_run_scores(db, workspace, newest, [saved.id]),
 			).toBe(0);
 
 			// Score the last 2 runs: the newest is already queued.
 			expect(
-				await queue_score_backfill(db, tenant, saved.id, 2),
+				await queue_score_backfill(db, workspace, saved.id, 2),
 			).toBe(1);
 			expect(await queue_score_backfill(db, other, saved.id, 2)).toBe(
 				null,
@@ -185,10 +185,15 @@ pg_test(
 			expect(claimed).toEqual({
 				score_run_id: newest,
 				score_definition_id: saved.id,
-				score_tenant_id: tenant,
+				score_workspace_id: workspace,
 			});
 
-			const job = await read_score_job(db, tenant, newest, saved.id);
+			const job = await read_score_job(
+				db,
+				workspace,
+				newest,
+				saved.id,
+			);
 
 			expect(job).toMatchObject({
 				question: 'Did it count?',
@@ -207,17 +212,17 @@ pg_test(
 			};
 
 			// The first verdict stands; a second worker's is dropped.
-			expect(await save_run_score(db, tenant, key, verdict)).toBe(
+			expect(await save_run_score(db, workspace, key, verdict)).toBe(
 				true,
 			);
 			expect(
-				await save_run_score(db, tenant, key, {
+				await save_run_score(db, workspace, key, {
 					...verdict,
 					status: 'pass',
 				}),
 			).toBe(false);
 			expect(
-				await read_score_job(db, tenant, newest, saved.id),
+				await read_score_job(db, workspace, newest, saved.id),
 			).toBeUndefined();
 
 			// The other queued score is claimed next, and only once
@@ -229,7 +234,7 @@ pg_test(
 
 			await save_run_score(
 				db,
-				tenant,
+				workspace,
 				{ ...key, run_id: oldest },
 				{
 					status: 'not_scored',
@@ -243,10 +248,10 @@ pg_test(
 
 			// A run that could not be scored is tried again when asked.
 			expect(
-				await queue_score_backfill(db, tenant, saved.id, 5),
+				await queue_score_backfill(db, workspace, saved.id, 5),
 			).toBe(1);
 
-			const scores = await list_run_scores(db, tenant, newest);
+			const scores = await list_run_scores(db, workspace, newest);
 
 			expect(scores).toHaveLength(1);
 			expect(scores[0]).toMatchObject({
@@ -262,7 +267,7 @@ pg_test(
 
 			const overview = await read_score_overview(
 				db,
-				tenant,
+				workspace,
 				new Date(Date.now() - 86_400_000),
 			);
 
@@ -294,7 +299,7 @@ pg_test(
 
 			// The app role cannot delete a verdict.
 			await expect(
-				db.with_tenant(tenant, (client) =>
+				db.with_workspace(workspace, (client) =>
 					client.query('DELETE FROM run_scores'),
 				),
 			).rejects.toThrow(/permission denied/);

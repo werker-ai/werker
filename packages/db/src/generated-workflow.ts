@@ -18,7 +18,7 @@ const generated_by = (run_id: string): ChangeAuthor => ({
 
 /** Where a plan's schedule is saved, and the model its runs use. */
 type ScheduleSource = {
-	tenant_id: string;
+	workspace_id: string;
 	model_id: string;
 	plan: PlanReport | null;
 };
@@ -32,7 +32,7 @@ type ScheduleSource = {
  */
 export function save_generated_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	generated: GeneratedWorkflow,
 	/**
@@ -42,7 +42,7 @@ export function save_generated_workflow(
 	 */
 	plan: PlanReport | null = null,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const run = await lock_running_run(client, run_id);
 
 		// A replay must not replace a definition the user may have edited.
@@ -54,7 +54,7 @@ export function save_generated_workflow(
 		const reused = new Set(agents.keys());
 
 		await insert_new_agents(client, agents, {
-			tenant_id,
+			workspace_id,
 			run_id,
 			generated,
 			run_instructions: run.instructions,
@@ -63,7 +63,7 @@ export function save_generated_workflow(
 		const snapshot = snapshot_of(generated, agents, plan);
 		const first = snapshot.steps[0]!.agent!;
 		const agent = { id: first.id!, name: first.name };
-		const schedule = { tenant_id, model_id: run.model_id, plan };
+		const schedule = { workspace_id, model_id: run.model_id, plan };
 
 		// A schedule runs a saved agent's own task. A reused agent keeps
 		// the task it was saved with, so repeating work that reuses one
@@ -109,7 +109,7 @@ async function lock_running_run(client: Queryable, run_id: string) {
 
 	const run = runs[0];
 
-	if (!run) throw new Error('Run not visible to its tenant');
+	if (!run) throw new Error('Run not visible to its workspace');
 
 	if (run.status !== 'running')
 		throw new Error('Run is no longer running');
@@ -138,12 +138,12 @@ async function delete_earlier_definition(
 	);
 }
 
-/** The tenant's saved agents the generator named, by lowercase name. */
+/** The workspace's saved agents the generator named, by lowercase name. */
 async function read_reusable_agents(
 	client: Queryable,
 	generated: GeneratedWorkflow,
 ) {
-	// An agent the tenant already has under this name is reused as it
+	// An agent the workspace already has under this name is reused as it
 	// is saved now: the generator was shown the saved agents and chose
 	// it, and the user may have edited it since. Only new names are
 	// saved as new agents.
@@ -167,7 +167,7 @@ async function insert_new_agents(
 	client: Queryable,
 	agents: Map<string, SavedAgent>,
 	run: {
-		tenant_id: string;
+		workspace_id: string;
 		run_id: string;
 		generated: GeneratedWorkflow;
 		run_instructions: string;
@@ -179,10 +179,10 @@ async function insert_new_agents(
 		if (agents.has(key)) continue;
 
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO agents (tenant_id, name, instructions, source_run_id, task)
+			`INSERT INTO agents (workspace_id, name, instructions, source_run_id, task)
 				 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
 			[
-				run.tenant_id,
+				run.workspace_id,
 				agent.name,
 				agent.instructions,
 				run.run_id,
@@ -194,7 +194,7 @@ async function insert_new_agents(
 
 		await record_version(
 			client,
-			run.tenant_id,
+			run.workspace_id,
 			{ type: 'agent', id: rows[0]!.id },
 			generated_by(run.run_id),
 		);
@@ -242,12 +242,12 @@ async function schedule_for(
 	// and is kept.
 	await client.query(
 		`INSERT INTO schedules
-				   (tenant_id, workflow_id, agent_id, model_id, every,
+				   (workspace_id, workflow_id, agent_id, model_id, every,
 				    minute, hour, weekday, time_zone, enabled)
 				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 				 ON CONFLICT DO NOTHING`,
 		[
-			source.tenant_id,
+			source.workspace_id,
 			'workflow_id' in target ? target.workflow_id : null,
 			'agent_id' in target ? target.agent_id : null,
 			source.model_id,
@@ -298,12 +298,12 @@ async function save_as_workflow(
 		description: string;
 	},
 ) {
-	const { tenant_id, plan } = schedule;
+	const { workspace_id, plan } = schedule;
 
 	const { rows: created } = await client.query<{ id: string }>(
-		`INSERT INTO workflows (tenant_id, name, description, source_run_id, plan)
+		`INSERT INTO workflows (workspace_id, name, description, source_run_id, plan)
 			 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		[tenant_id, saved.name, saved.description, saved.run_id, plan],
+		[workspace_id, saved.name, saved.description, saved.run_id, plan],
 	);
 
 	const workflow_id = created[0]!.id;
@@ -311,12 +311,12 @@ async function save_as_workflow(
 	for (const [position, step] of saved.snapshot.steps.entries()) {
 		await client.query(
 			`INSERT INTO workflow_steps
-				   (workflow_id, position, tenant_id, name, agent_id, instructions)
+				   (workflow_id, position, workspace_id, name, agent_id, instructions)
 				 VALUES ($1, $2, $3, $4, $5, $6)`,
 			[
 				workflow_id,
 				position,
-				tenant_id,
+				workspace_id,
 				step.name,
 				step.agent!.id,
 				step.instructions,
@@ -326,7 +326,7 @@ async function save_as_workflow(
 
 	await record_version(
 		client,
-		tenant_id,
+		workspace_id,
 		{ type: 'workflow', id: workflow_id },
 		generated_by(saved.run_id),
 	);

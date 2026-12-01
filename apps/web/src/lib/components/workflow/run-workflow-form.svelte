@@ -11,7 +11,7 @@
 	type Props = {
 		workflow_id?: string;
 		agent_id?: string;
-		/** Chat models the tenant's connections offer, oldest first. */
+		/** Chat models the workspace's connections offer, oldest first. */
 		models: readonly RunModel[];
 		step_count: number;
 		/** Unsaved builder changes: running would use the saved steps. */

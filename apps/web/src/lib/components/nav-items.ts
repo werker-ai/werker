@@ -72,7 +72,7 @@ export const docs_link = {
 	icon: BookOpenIcon,
 };
 
-/** Pages that explain Werker, not ones that hold the tenant's work. */
+/** Pages that explain Werker, not ones that hold the workspace's work. */
 export const help_nav = [
 	{ title: maps_copy.nav, href: '/how-it-works', icon: MapIcon },
 ];

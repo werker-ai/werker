@@ -1,4 +1,4 @@
-/** The most characters a workspace's (tenant's) name may have. */
+/** The most characters a workspace's name may have. */
 export const workspace_name_length = 60;
 
 /** What is wrong with a workspace's name, or null when it can be saved. */

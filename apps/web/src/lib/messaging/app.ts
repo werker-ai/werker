@@ -28,7 +28,7 @@ export const app_copy = {
 
 export const dashboard_copy = {
 	title: 'Dashboard',
-	description: 'How work in this tenant is going.',
+	description: 'How work in this workspace is going.',
 	week_runs: 'Runs, last 7 days',
 	success_rate: 'Success rate',
 	success_note: (done: number, ended: number) =>
@@ -68,7 +68,7 @@ export const settings_copy = {
 	profile: 'Profile',
 	profile_description: 'The account you are signed in with.',
 	email: 'Email',
-	role_in: (tenant: string) => `Role in ${tenant}`,
+	role_in: (workspace: string) => `Role in ${workspace}`,
 	sign_out: 'Sign out',
 	appearance: 'Appearance',
 	appearance_description: 'Saved in this browser.',
@@ -80,7 +80,7 @@ export const projects_copy = {
 		'The folder each workflow, agent and factory works in. A run starts with its project’s files and saves them back when a step finishes; a one-off run has a project of its own.',
 	empty:
 		'No projects yet. A project is made the first time a run leaves files in its sandbox.',
-	table_label: 'Projects in this tenant',
+	table_label: 'Projects in this workspace',
 	search_noun: 'projects',
 	name: 'Name',
 	owner: 'Works in it',

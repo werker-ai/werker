@@ -18,12 +18,12 @@ import type {
 /** The largest file of a project the web app shows in place. */
 export const max_project_preview_bytes = 2 * 1024 * 1024;
 
-/** A tenant's projects, the most recently saved first. */
+/** A workspace's projects, the most recently saved first. */
 export function list_projects(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 ): Promise<Project[]> {
-	return db_list_projects(db, tenant_id);
+	return db_list_projects(db, workspace_id);
 }
 
 export type ProjectDetail = {
@@ -37,7 +37,7 @@ export type ProjectDetail = {
 };
 
 /**
- * The version of a project the tenant may read: one of its saved
+ * The version of a project the workspace may read: one of its saved
  * versions, or its newest when none is named. Null for anything else,
  * so a version of another project is never read.
  */
@@ -54,23 +54,23 @@ function readable_version(
 }
 
 /**
- * The version of a tenant's project that `version` names, or its
- * newest when none is named. Null when the tenant has no such
+ * The version of a workspace's project that `version` names, or its
+ * newest when none is named. Null when the workspace has no such
  * project, it has no such version, or nothing is saved yet.
  */
 export async function project_version(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 	version?: string,
 ): Promise<string | null> {
-	const project = await db_get_project(db, tenant_id, project_id);
+	const project = await db_get_project(db, workspace_id, project_id);
 
 	if (!project) return null;
 
 	return readable_version(
 		project,
-		await list_project_saves(db, tenant_id, project_id),
+		await list_project_saves(db, workspace_id, project_id),
 		version,
 	);
 }
@@ -78,20 +78,25 @@ export async function project_version(
 /**
  * A project with its versions and the files of one of them (the
  * newest unless `version` names another). `dir` is where projects are
- * kept on disk. Undefined when the tenant has no such project.
+ * kept on disk. Undefined when the workspace has no such project.
  */
 export async function get_project(
 	db: Db,
 	dir: string,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 	version?: string,
 ): Promise<ProjectDetail | undefined> {
-	const project = await db_get_project(db, tenant_id, project_id);
+	const project = await db_get_project(db, workspace_id, project_id);
 
 	if (!project) return undefined;
 
-	const saves = await list_project_saves(db, tenant_id, project_id);
+	const saves = await list_project_saves(
+		db,
+		workspace_id,
+		project_id,
+	);
+
 	const shown = readable_version(project, saves, version);
 
 	return {
@@ -100,7 +105,7 @@ export async function get_project(
 		version: shown,
 		files: shown
 			? await list_project_files(
-					{ dir, tenant_id, project_id },
+					{ dir, workspace_id, project_id },
 					shown,
 				)
 			: [],
@@ -115,7 +120,7 @@ export async function get_project(
 export async function get_project_file(
 	db: Db,
 	dir: string,
-	tenant_id: string,
+	workspace_id: string,
 	input: {
 		project_id: string;
 		path: string;
@@ -126,7 +131,7 @@ export async function get_project_file(
 ): Promise<Buffer | null> {
 	const project = await db_get_project(
 		db,
-		tenant_id,
+		workspace_id,
 		input.project_id,
 	);
 
@@ -134,14 +139,14 @@ export async function get_project_file(
 
 	const shown = readable_version(
 		project,
-		await list_project_saves(db, tenant_id, input.project_id),
+		await list_project_saves(db, workspace_id, input.project_id),
 		input.version,
 	);
 
 	if (!shown) return null;
 
 	return read_project_file(
-		{ dir, tenant_id, project_id: input.project_id },
+		{ dir, workspace_id, project_id: input.project_id },
 		shown,
 		input.path,
 		input.max_bytes ?? max_project_preview_bytes,
@@ -152,17 +157,17 @@ export async function get_project_file(
 export async function get_project_zip(
 	db: Db,
 	dir: string,
-	tenant_id: string,
+	workspace_id: string,
 	project_id: string,
 	version?: string,
 ): Promise<{ name: string; content: Buffer } | null> {
-	const project = await db_get_project(db, tenant_id, project_id);
+	const project = await db_get_project(db, workspace_id, project_id);
 
 	if (!project) return null;
 
 	const shown = readable_version(
 		project,
-		await list_project_saves(db, tenant_id, project_id),
+		await list_project_saves(db, workspace_id, project_id),
 		version,
 	);
 
@@ -171,7 +176,7 @@ export async function get_project_zip(
 	return {
 		name: project.name,
 		content: await pack_project(
-			{ dir, tenant_id, project_id },
+			{ dir, workspace_id, project_id },
 			shown,
 			'zip',
 		),

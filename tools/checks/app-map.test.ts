@@ -32,7 +32,7 @@ await test('the web app map matches the boundary policy', () => {
 	);
 });
 
-await test('lists each workspace with what it may depend on', () => {
+await test('lists each package with what it may depend on', () => {
 	const map = app_map();
 
 	assert.deepEqual(map['@werkerai/web']?.depends_on, [

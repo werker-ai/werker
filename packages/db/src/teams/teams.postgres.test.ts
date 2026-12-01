@@ -35,15 +35,15 @@ pg_test(
 	'teams are created, renamed, swapped and removed in one edit each, with a version',
 	() =>
 		with_database(async (owner, db) => {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now())`,
-				[tenant],
+				[workspace],
 			);
 
-			const factory_id = await insert_factory(db, tenant, {
+			const factory_id = await insert_factory(db, workspace, {
 				name: 'Shop',
 				description: '',
 				members: [
@@ -53,7 +53,7 @@ pg_test(
 				],
 			});
 
-			const before = (await get_factory(db, tenant, factory_id))!;
+			const before = (await get_factory(db, workspace, factory_id))!;
 
 			const agent = (name: string) =>
 				before.members.find((each) => each.name === name)!.agent_id;
@@ -85,13 +85,13 @@ pg_test(
 			};
 
 			expect(
-				await update_factory_teams(db, tenant, factory_id, split, {
+				await update_factory_teams(db, workspace, factory_id, split, {
 					source: 'user',
 					reason: 'Split in two',
 				}),
 			).toBe(true);
 
-			const two = (await get_factory(db, tenant, factory_id))!;
+			const two = (await get_factory(db, workspace, factory_id))!;
 			const second = two.teams[1]!.id;
 
 			expect(two.teams).toMatchObject([
@@ -114,7 +114,7 @@ pg_test(
 
 			const room = await insert_factory_thread(
 				db,
-				tenant,
+				workspace,
 				factory_id,
 				'Pages',
 				second,
@@ -127,7 +127,7 @@ pg_test(
 			)!.agent_id;
 
 			expect(
-				await update_factory_teams(db, tenant, factory_id, {
+				await update_factory_teams(db, workspace, factory_id, {
 					teams: [
 						{ id: first, name: 'Frontend', purpose: '' },
 						{ id: second, name: 'Backend', purpose: '' },
@@ -141,14 +141,14 @@ pg_test(
 				}),
 			).toBe(true);
 			expect(
-				(await get_factory(db, tenant, factory_id))!.teams.map(
+				(await get_factory(db, workspace, factory_id))!.teams.map(
 					(team) => team.name,
 				),
 			).toEqual(['Frontend', 'Backend']);
 
 			// Leaving a member out is refused and changes nothing.
 			await expect(
-				update_factory_teams(db, tenant, factory_id, {
+				update_factory_teams(db, workspace, factory_id, {
 					teams: [{ id: first, name: 'Team', purpose: '' }],
 					members: [
 						{ agent_id: head!, role: 'lead', team: null },
@@ -159,7 +159,7 @@ pg_test(
 
 			// Back to one team: the second's room becomes the leads'.
 			expect(
-				await update_factory_teams(db, tenant, factory_id, {
+				await update_factory_teams(db, workspace, factory_id, {
 					teams: [{ id: first, name: 'Team', purpose: '' }],
 					members: [
 						{ agent_id: head!, role: 'lead', team: null },
@@ -170,14 +170,14 @@ pg_test(
 				}),
 			).toBe(true);
 
-			const one = (await get_factory(db, tenant, factory_id))!;
+			const one = (await get_factory(db, workspace, factory_id))!;
 
 			expect(one.teams).toMatchObject([{ id: first, name: 'Team' }]);
 			expect(
 				one.members.every((each) => each.role !== 'team_lead'),
 			).toBe(true);
 			expect(
-				(await list_factory_threads(db, tenant, factory_id)).find(
+				(await list_factory_threads(db, workspace, factory_id)).find(
 					(thread) => thread.id === room,
 				)?.team_id,
 			).toBeNull();

@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { pg_test, test_database } from './testing.ts';
 
 pg_test(
-	'a user cannot be a member of a second tenant',
+	'a user cannot be a member of a second workspace',
 	async () => {
 		const { owner, drop } = await test_database();
 
@@ -14,11 +14,11 @@ pg_test(
 				randomUUID(),
 			];
 
-			for (const tenant of [first, second])
+			for (const workspace of [first, second])
 				await owner.query(
 					`INSERT INTO auth.organization (id, name, slug, "createdAt")
 					 VALUES ($1::uuid, 'One', $1::text, now())`,
-					[tenant],
+					[workspace],
 				);
 
 			await owner.query(
@@ -27,12 +27,12 @@ pg_test(
 				[user],
 			);
 
-			const join = (tenant: string) =>
+			const join = (workspace: string) =>
 				owner.query(
 					`INSERT INTO auth.member
 					 ("organizationId", "userId", role, "createdAt")
 					 VALUES ($1, $2, 'member', now())`,
-					[tenant, user],
+					[workspace, user],
 				);
 
 			await join(first);

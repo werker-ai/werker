@@ -5,7 +5,7 @@ import * as v from 'valibot';
  * pi-observability (`src/redact.ts` and the payload summary limits in
  * `src/index.ts` and `src/message-text.ts`). A trace keeps summaries,
  * never a whole request, and is stored in Postgres beside the
- * tenant's other records.
+ * workspace's other records.
  */
 
 export const redacted = '[REDACTED]';

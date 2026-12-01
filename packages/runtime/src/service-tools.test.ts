@@ -87,7 +87,7 @@ test('registers only allowed tools and makes mutations non-replayable', () => {
 	).not.toContain('github_git');
 });
 
-test('lists metadata without credentials and rejects another tenant’s connection ID', async () => {
+test('lists metadata without credentials and rejects another workspace’s connection ID', async () => {
 	const tools = service_tools(connections, () => true, null);
 
 	const result = await tools
@@ -104,7 +104,7 @@ test('lists metadata without credentials and rejects another tenant’s connecti
 		tools
 			.find((tool) => tool.name === 'connection_request')!
 			.execute(
-				{ ...args, connection_id: 'another-tenant' },
+				{ ...args, connection_id: 'another-workspace' },
 				api,
 				BACKGROUND_CONTEXT,
 			),
@@ -275,7 +275,7 @@ test('each tool is offered exactly as defined', () => {
 		    "callers": [
 		      "tools",
 		    ],
-		    "description": "List this tenant’s service connections and repository selection. Returns IDs and metadata only, never credentials. Use connection_request for GitHub/HTTP and mcp_list_tools/mcp_call_tool for MCP.",
+		    "description": "List this workspace’s service connections and repository selection. Returns IDs and metadata only, never credentials. Use connection_request for GitHub/HTTP and mcp_list_tools/mcp_call_tool for MCP.",
 		    "name": "connections_list",
 		    "parameters": "{"type":"object","properties":{},"additionalProperties":false}",
 		    "replay": "safe",

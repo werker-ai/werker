@@ -70,7 +70,7 @@ async function room_history(client: Queryable, thread_id: string) {
 /** Queues one member's turn in a room and adds the member to the room. */
 async function queue_turn(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	turn: {
 		factory_id: string;
 		thread_id: string;
@@ -93,7 +93,7 @@ async function queue_turn(
 		responsibilities: string;
 	}>(
 		`SELECT a.name, a.instructions, m.responsibilities
-		 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.tenant_id = m.tenant_id
+		 FROM factory_members m JOIN agents a ON a.id = m.agent_id AND a.workspace_id = m.workspace_id
 		 WHERE m.factory_id = $1 AND m.agent_id = $2`,
 		[turn.factory_id, turn.agent_id],
 	);
@@ -120,10 +120,10 @@ async function queue_turn(
 	};
 
 	const run = await client.query<{ id: string }>(
-		`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, workflow, agent_id)
+		`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, workflow, agent_id)
 		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
 		[
-			tenant_id,
+			workspace_id,
 			turn.connection_id,
 			turn.model_id,
 			instructions,
@@ -135,11 +135,11 @@ async function queue_turn(
 	const run_id = run.rows[0]!.id;
 
 	await client.query(
-		`INSERT INTO factory_turns (run_id, tenant_id, factory_id, thread_id, agent_id, message_id, parent_run_id, continues_run_id, wave_id, listening)
+		`INSERT INTO factory_turns (run_id, workspace_id, factory_id, thread_id, agent_id, message_id, parent_run_id, continues_run_id, wave_id, listening)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		[
 			run_id,
-			tenant_id,
+			workspace_id,
 			turn.factory_id,
 			turn.thread_id,
 			turn.agent_id,
@@ -151,9 +151,9 @@ async function queue_turn(
 		],
 	);
 	await client.query(
-		`INSERT INTO factory_thread_participants (tenant_id, factory_id, thread_id, agent_id)
+		`INSERT INTO factory_thread_participants (workspace_id, factory_id, thread_id, agent_id)
 		 VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-		[tenant_id, turn.factory_id, turn.thread_id, turn.agent_id],
+		[workspace_id, turn.factory_id, turn.thread_id, turn.agent_id],
 	);
 
 	return run_id;
@@ -165,7 +165,7 @@ async function queue_turn(
  */
 async function queue_listeners(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	message: {
 		factory_id: string;
 		thread_id: string;
@@ -203,7 +203,7 @@ async function queue_listeners(
 			continue;
 
 		queued.add(listener.agent_id);
-		await queue_turn(client, tenant_id, {
+		await queue_turn(client, workspace_id, {
 			factory_id: message.factory_id,
 			thread_id: message.thread_id,
 			agent_id: listener.agent_id,
@@ -229,7 +229,7 @@ const same_members = (a: readonly string[], b: readonly string[]) =>
  */
 export function enqueue_factory_message(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 	input: {
@@ -240,7 +240,7 @@ export function enqueue_factory_message(
 		listeners?: readonly AskTarget[];
 	},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await lock_factory(client, factory_id);
 
 		const thread = await client.query<{ status: string }>(
@@ -308,10 +308,10 @@ export function enqueue_factory_message(
 			throw new TypeError('No such factory member.');
 
 		const message = await client.query<{ id: string }>(
-			`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, recipients, content, idempotency_key)
+			`INSERT INTO factory_messages (workspace_id, factory_id, thread_id, author, recipients, content, idempotency_key)
 			 VALUES ($1, $2, $3, 'user', $4::uuid[], $5, $6) RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				factory_id,
 				thread_id,
 				recipients,
@@ -325,7 +325,7 @@ export function enqueue_factory_message(
 
 		for (const recipient of input.recipients) {
 			run_ids.push(
-				await queue_turn(client, tenant_id, {
+				await queue_turn(client, workspace_id, {
 					factory_id,
 					thread_id,
 					agent_id: recipient.agent_id,
@@ -342,7 +342,7 @@ export function enqueue_factory_message(
 
 		await queue_listeners(
 			client,
-			tenant_id,
+			workspace_id,
 			{
 				factory_id,
 				thread_id,
@@ -364,7 +364,7 @@ export function enqueue_factory_message(
  */
 async function save_ask(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	attempt: number,
 	ask: {
@@ -376,7 +376,7 @@ async function save_ask(
 	},
 ) {
 	await client.query(
-		`INSERT INTO factory_asks (run_id, tenant_id, attempt, content, room_subject, targets, listeners, room_team_id)
+		`INSERT INTO factory_asks (run_id, workspace_id, attempt, content, room_subject, targets, listeners, room_team_id)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 ON CONFLICT (run_id) DO UPDATE SET attempt = EXCLUDED.attempt,
 		 content = EXCLUDED.content, room_subject = EXCLUDED.room_subject,
@@ -386,7 +386,7 @@ async function save_ask(
 		 AND factory_asks.attempt < EXCLUDED.attempt`,
 		[
 			run_id,
-			tenant_id,
+			workspace_id,
 			attempt,
 			ask.content,
 			ask.room_subject,
@@ -405,7 +405,7 @@ async function save_ask(
  */
 export function request_factory_ask(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	attempt: number,
 	input: {
@@ -419,7 +419,7 @@ export function request_factory_ask(
 		room_team_id?: string | null;
 	},
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
 			'SELECT id FROM runs WHERE id = $1 FOR UPDATE',
 			[run_id],
@@ -527,7 +527,7 @@ export function request_factory_ask(
 		if (!still_live.rowCount)
 			throw new Error('This turn is no longer active.');
 
-		await save_ask(client, tenant_id, run_id, attempt, {
+		await save_ask(client, workspace_id, run_id, attempt, {
 			...input,
 			room_subject,
 			listeners,
@@ -578,7 +578,7 @@ function load_turn(client: Queryable, run_id: string) {
  */
 export async function settle_factory_turn(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	outcome: { done: boolean; report: string | null },
 ) {
@@ -606,10 +606,10 @@ export async function settle_factory_turn(
 			: undefined;
 
 		await client.query(
-			`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, author_agent_id, recipients, content, run_id)
+			`INSERT INTO factory_messages (workspace_id, factory_id, thread_id, author, author_agent_id, recipients, content, run_id)
 			 VALUES ($1, $2, $3, 'agent', $4, $5::uuid[], $6, $7)`,
 			[
-				tenant_id,
+				workspace_id,
 				turn.factory_id,
 				turn.thread_id,
 				turn.agent_id,
@@ -636,9 +636,9 @@ export async function settle_factory_turn(
 		: undefined;
 
 	if (ask?.rows[0]) {
-		await send_ask(client, tenant_id, turn, ask.rows[0]);
+		await send_ask(client, workspace_id, turn, ask.rows[0]);
 	} else {
-		await join_asker(client, tenant_id, turn.parent_run_id);
+		await join_asker(client, workspace_id, turn.parent_run_id);
 	}
 
 	await notify_thread(client, turn.thread_id);
@@ -647,7 +647,7 @@ export async function settle_factory_turn(
 /** Posts an ask to its room, or a new one, and queues the members' turns. */
 async function send_ask(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	turn: Turn,
 	ask: {
 		content: string;
@@ -663,13 +663,13 @@ async function send_ask(
 		// The team the asker chose, if it still exists; with one team,
 		// that team (an ask from before teams has none).
 		const room = await client.query<{ id: string }>(
-			`INSERT INTO factory_threads (tenant_id, factory_id, subject, team_id)
+			`INSERT INTO factory_threads (workspace_id, factory_id, subject, team_id)
 			 VALUES ($1, $2, $3, coalesce(
 			   (SELECT t.id FROM factory_teams t WHERE t.id = $4::uuid AND t.factory_id = $2),
 			   (SELECT min(t.id::text)::uuid FROM factory_teams t WHERE t.factory_id = $2 HAVING count(*) = 1)))
 			 RETURNING id`,
 			[
-				tenant_id,
+				workspace_id,
 				turn.factory_id,
 				ask.room_subject,
 				ask.room_team_id,
@@ -678,17 +678,17 @@ async function send_ask(
 
 		thread_id = room.rows[0]!.id;
 		await client.query(
-			`INSERT INTO factory_thread_participants (tenant_id, factory_id, thread_id, agent_id)
+			`INSERT INTO factory_thread_participants (workspace_id, factory_id, thread_id, agent_id)
 			 VALUES ($1, $2, $3, $4)`,
-			[tenant_id, turn.factory_id, thread_id, turn.agent_id],
+			[workspace_id, turn.factory_id, thread_id, turn.agent_id],
 		);
 	}
 
 	const message = await client.query<{ id: string }>(
-		`INSERT INTO factory_messages (tenant_id, factory_id, thread_id, author, author_agent_id, recipients, content, run_id)
+		`INSERT INTO factory_messages (workspace_id, factory_id, thread_id, author, author_agent_id, recipients, content, run_id)
 		 VALUES ($1, $2, $3, 'agent', $4, $5::uuid[], $6, $7) RETURNING id`,
 		[
-			tenant_id,
+			workspace_id,
 			turn.factory_id,
 			thread_id,
 			turn.agent_id,
@@ -701,7 +701,7 @@ async function send_ask(
 	const message_id = message.rows[0]!.id;
 
 	for (const target of ask.targets) {
-		await queue_turn(client, tenant_id, {
+		await queue_turn(client, workspace_id, {
 			factory_id: turn.factory_id,
 			thread_id,
 			agent_id: target.agent_id,
@@ -719,7 +719,7 @@ async function send_ask(
 	if (thread_id === turn.thread_id)
 		await queue_listeners(
 			client,
-			tenant_id,
+			workspace_id,
 			{
 				factory_id: turn.factory_id,
 				thread_id,
@@ -748,7 +748,7 @@ async function send_ask(
  */
 export async function join_asker(
 	client: Queryable,
-	tenant_id: string,
+	workspace_id: string,
 	asker_run_id: string | null,
 ) {
 	if (!asker_run_id) return;
@@ -785,7 +785,7 @@ export async function join_asker(
 
 	const outcomes = await member_replies(client, asker_run_id);
 
-	const followup = await queue_turn(client, tenant_id, {
+	const followup = await queue_turn(client, workspace_id, {
 		factory_id: asker.factory_id,
 		thread_id: asker.thread_id,
 		agent_id: asker.agent_id,

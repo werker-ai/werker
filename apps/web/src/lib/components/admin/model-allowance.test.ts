@@ -1,4 +1,4 @@
-import type { TenantModel } from '@werkerai/domain';
+import type { WorkspaceModel } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {
 	all_switched,
@@ -13,8 +13,8 @@ import {
 
 const model = (
 	id: string,
-	state: Pick<TenantModel, 'available' | 'allowed'>,
-): TenantModel => ({
+	state: Pick<WorkspaceModel, 'available' | 'allowed'>,
+): WorkspaceModel => ({
 	id,
 	label: id,
 	adapter: 'openai',

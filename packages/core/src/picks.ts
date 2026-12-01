@@ -12,7 +12,7 @@ import type { Database } from './database.ts';
 import { is_id } from './ids.ts';
 
 /**
- * What a description on /new can mention with `@`: the tenant's
+ * What a description on /new can mention with `@`: the workspace's
  * connected services (`search` marks one that searches the web, which
  * a mention prefers and does not require), the saved agents that run
  * by themselves, the saved workflows, the projects and the starters
@@ -20,9 +20,12 @@ import { is_id } from './ids.ts';
  */
 export async function list_mentionable(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 ) {
-	const { connections, ...rest } = await list_pickable(db, tenant_id);
+	const { connections, ...rest } = await list_pickable(
+		db,
+		workspace_id,
+	);
 
 	return {
 		...rest,
@@ -80,15 +83,15 @@ function refuse_for_a_team(picks: RunPicks) {
 
 /**
  * Checks what a person picked beside a description against what the
- * tenant has, and returns it as it is kept on the run; null when they
- * picked nothing. Throws a TypeError for anything the tenant does not
+ * workspace has, and returns it as it is kept on the run; null when they
+ * picked nothing. Throws a TypeError for anything the workspace does not
  * have, a schedule Werker cannot run, or a team asked for with
  * something a team cannot take. `time_zone` is the person's, for the
  * schedule.
  */
 export async function resolve_picks(
 	db: Database,
-	tenant_id: string,
+	workspace_id: string,
 	input: RunPicksInput | undefined,
 	time_zone: string | null,
 ): Promise<RunPicks | null> {
@@ -108,7 +111,7 @@ export async function resolve_picks(
 	if (ids.starter_id && !is_id(ids.starter_id))
 		throw new TypeError('The starter mentioned is not known.');
 
-	const found = await read_picks(db, tenant_id, ids);
+	const found = await read_picks(db, workspace_id, ids);
 
 	if (found.connections.length !== ids.connection_ids.length)
 		throw new TypeError(

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 	read_turn_request: vi.fn(async () => null),
 	save_run_outcome: vi.fn(async () => {}),
 	add_run_usage: vi.fn(async () => {}),
-	tenant_classifier: vi.fn(),
+	workspace_classifier: vi.fn(),
 }));
 
 vi.mock('@werkerai/db', () => ({
@@ -19,7 +19,7 @@ vi.mock('@werkerai/db', () => ({
 
 vi.mock('../classifier.ts', async (actual) => ({
 	...(await actual<typeof import('../classifier.ts')>()),
-	tenant_classifier: mocks.tenant_classifier,
+	workspace_classifier: mocks.workspace_classifier,
 }));
 
 const { label_outcome } = await import('./outcome.ts');
@@ -50,7 +50,7 @@ test('code labels a failed run without asking the classifier', async () => {
 	});
 
 	expect(await label_outcome(db, key, 't', 'r')).toBe('failed');
-	expect(mocks.tenant_classifier).not.toHaveBeenCalled();
+	expect(mocks.workspace_classifier).not.toHaveBeenCalled();
 	expect(mocks.save_run_outcome).toHaveBeenCalledWith(
 		db,
 		't',
@@ -61,7 +61,7 @@ test('code labels a failed run without asking the classifier', async () => {
 
 test('the classifier labels a done run code cannot settle', async () => {
 	mocks.read_outcome_source.mockResolvedValue(source);
-	mocks.tenant_classifier.mockResolvedValue(
+	mocks.workspace_classifier.mockResolvedValue(
 		answering({
 			answered: { probability: 0.92 },
 			blocked: { probability: 0.03 },
@@ -73,7 +73,7 @@ test('the classifier labels a done run code cannot settle', async () => {
 
 test("the classifier's spend is added to the run's usage", async () => {
 	mocks.read_outcome_source.mockResolvedValue(source);
-	mocks.tenant_classifier.mockResolvedValue({
+	mocks.workspace_classifier.mockResolvedValue({
 		call: vi.fn(async () => ({
 			answers: {
 				answered: { probability: 0.92 },
@@ -100,12 +100,12 @@ test("the classifier's spend is added to the run's usage", async () => {
 test('no classifier, an unsettled answer or a failure leaves it unlabelled', async () => {
 	mocks.read_outcome_source.mockResolvedValue(source);
 
-	mocks.tenant_classifier.mockResolvedValueOnce({
+	mocks.workspace_classifier.mockResolvedValueOnce({
 		unavailable: 'no',
 	});
 	expect(await label_outcome(db, key, 't', 'r')).toBeNull();
 
-	mocks.tenant_classifier.mockResolvedValueOnce(
+	mocks.workspace_classifier.mockResolvedValueOnce(
 		answering({
 			answered: { probability: 0.5 },
 			blocked: { probability: 0.1 },
@@ -113,7 +113,7 @@ test('no classifier, an unsettled answer or a failure leaves it unlabelled', asy
 	);
 	expect(await label_outcome(db, key, 't', 'r')).toBeNull();
 
-	mocks.tenant_classifier.mockRejectedValueOnce(new Error('down'));
+	mocks.workspace_classifier.mockRejectedValueOnce(new Error('down'));
 	expect(await label_outcome(db, key, 't', 'r')).toBeNull();
 	expect(mocks.save_run_outcome).not.toHaveBeenCalled();
 });

@@ -33,7 +33,7 @@ behaviour in the video listed under
   factory can switch reading along off (`factories.listen`). It
   applies to the user's messages and to what members ask, not to
   replies.
-- **Read-along check.** When the tenant has `classify@1` bound, a
+- **Read-along check.** When the workspace has `classify@1` bound, a
   listening turn first asks it whether the message is about the
   member's responsibilities, given the message, its author, who it
   addresses and the member (`listen_gate` in
@@ -99,7 +99,7 @@ dispatch, the join and the follow-up are in
   (failed, stopped, finished without replying) still shows under the
   message it answers.
 - **Live:** the room's stream re-reads on a message in the room and on
-  any run of the tenant changing status (`follow_factory_thread` in
+  any run of the workspace changing status (`follow_factory_thread` in
   `packages/core/src/factory-threads.ts`), and also sends the
   factory's status for the side panel (`follow_factory_status` in
   `packages/core/src/factory-status.ts`).

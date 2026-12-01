@@ -19,7 +19,7 @@ import {
  * them: teams created (`id` null), renamed, reordered or removed (those
  * not listed; their rooms become rooms of the leads), each member's
  * role and team set, and new members (`agent_id` null) created with
- * their own agents and a model the tenant can run. Every member of the
+ * their own agents and a model the workspace can run. Every member of the
  * factory must be listed: none is removed. Checked with
  * `factory_teams_problems` (which includes `team_plan_problems`); the
  * first problem is thrown. Refused while the team is fitted to its
@@ -29,7 +29,7 @@ import {
  */
 export async function edit_factory_teams(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	input: FactoryTeamsInput,
 	by?: ChangeAuthor,
@@ -50,11 +50,11 @@ export async function edit_factory_teams(
 			'A member in this edit is not one of the factory’s.',
 		);
 
-	const factory = await db_get_factory(db, tenant_id, factory_id);
+	const factory = await db_get_factory(db, workspace_id, factory_id);
 
 	if (!factory) return undefined;
 
-	await refuse_during_team_fit(db, tenant_id, factory_id);
+	await refuse_during_team_fit(db, workspace_id, factory_id);
 
 	const [problem] = factory_teams_problems(factory, input);
 
@@ -69,11 +69,11 @@ export async function edit_factory_teams(
 	);
 
 	for (const model_id of models)
-		await run_model_connection(db, tenant_id, model_id);
+		await run_model_connection(db, workspace_id, model_id);
 
 	const saved = await update_factory_teams(
 		db,
-		tenant_id,
+		workspace_id,
 		factory_id,
 		edit,
 		with_reason(

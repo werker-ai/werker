@@ -26,9 +26,9 @@ export function parse_master_key(
 }
 
 /**
- * Encrypts a secret with AES-256-GCM. `context` (for example tenant and
- * secret ID) is authenticated but not stored: the sealed value only
- * opens with the same context, so it cannot be moved between tenants.
+ * Encrypts a secret with AES-256-GCM. `context` (for example workspace
+ * and secret ID) is authenticated but not stored: the sealed value only
+ * opens with the same context, so it cannot be moved between workspaces.
  */
 export function seal_secret(
 	master_key: Buffer,
@@ -78,7 +78,10 @@ export function open_secret(
 	]).toString('utf8');
 }
 
-/** The authenticated context binding a secret to its tenant and ID. */
-export function secret_context(tenant_id: string, secret_id: string) {
-	return `werker-secret:${tenant_id}:${secret_id}`;
+/** The authenticated context binding a secret to its workspace and ID. */
+export function secret_context(
+	workspace_id: string,
+	secret_id: string,
+) {
+	return `werker-secret:${workspace_id}:${secret_id}`;
 }

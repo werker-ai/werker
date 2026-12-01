@@ -23,17 +23,20 @@
 	import { admin_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability-format.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
-	import type { TenantModel, TenantModels } from '@werkerai/domain';
+	import type {
+		WorkspaceModel,
+		WorkspaceModels,
+	} from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Empty from '@werkerai/ui/empty';
 	import { Switch } from '@werkerai/ui/switch';
 
 	/**
-	 * The chat models a tenant's connections offer, with a switch per
+	 * The chat models a workspace's connections offer, with a switch per
 	 * model for whether runs may use it and each provider's last check.
 	 */
-	let { settings }: { settings: TenantModels } = $props();
+	let { settings }: { settings: WorkspaceModels } = $props();
 
 	// Switch changes not saved yet, by model ID.
 	let draft = $state<Record<string, boolean>>({});
@@ -87,7 +90,7 @@
 		}
 	}
 
-	const columns: Column<TenantModel>[] = [
+	const columns: Column<WorkspaceModel>[] = [
 		{
 			key: 'allowed',
 			label: admin_copy.allowed,

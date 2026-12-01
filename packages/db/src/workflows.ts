@@ -25,15 +25,15 @@ const workflow_last_run = `(SELECT max(r.queued_at) FROM runs r
 	WHERE r.workflow_id = w.id)`;
 
 /**
- * One page of the tenant's saved workflows, newest first unless
+ * One page of the workspace's saved workflows, newest first unless
  * sorted. The search looks in a workflow's name and description.
  */
 export function list_workflows_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	query: ListQuery,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		read_list_page<WorkflowSummary>(
 			client,
 			{
@@ -57,8 +57,8 @@ export function list_workflows_page(
 	);
 }
 
-export function list_workflows(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_workflows(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<WorkflowSummary>(
 			`SELECT w.id, w.name, w.description, w.created_at::text,
 			        (SELECT count(*)::int FROM workflow_steps s
@@ -102,10 +102,10 @@ async function read_workflow(client: Queryable, workflow_id: string) {
 /** A workflow, its steps and its latest runs; undefined if absent. */
 export function get_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const workflow = await read_workflow(client, workflow_id);
 
 		if (!workflow) return undefined;
@@ -144,10 +144,10 @@ export function get_workflow(
  */
 export function workflow_snapshot(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const workflow = await read_workflow(client, workflow_id);
 
 		if (!workflow) return undefined;
@@ -182,22 +182,22 @@ export function workflow_snapshot(
  */
 export function insert_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow: { name: string; description: string },
 	by?: ChangeAuthor,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ id: string }>(
-			`INSERT INTO workflows (tenant_id, name, description)
+			`INSERT INTO workflows (workspace_id, name, description)
 			 VALUES ($1, $2, $3) RETURNING id`,
-			[tenant_id, workflow.name, workflow.description],
+			[workspace_id, workflow.name, workflow.description],
 		);
 
 		const id = rows[0]!.id;
 
 		await record_version(
 			client,
-			tenant_id,
+			workspace_id,
 			{ type: 'workflow', id },
 			by,
 		);
@@ -209,12 +209,12 @@ export function insert_workflow(
 /**
  * Replaces a workflow's name, description and steps in one
  * transaction, and records the version. Returns `missing` when the workflow is not in the
- * tenant, `unknown_agents` (the step indexes) when a step names an
- * agent the tenant does not have, else `saved`.
+ * workspace, `unknown_agents` (the step indexes) when a step names an
+ * agent the workspace does not have, else `saved`.
  */
 export function replace_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	workflow_id: string,
 	workflow: {
 		name: string;
@@ -232,15 +232,15 @@ export function replace_workflow(
 	const entity = { type: 'workflow', id: workflow_id } as const;
 
 	return db
-		.with_tenant(
-			tenant_id,
+		.with_workspace(
+			workspace_id,
 			async (
 				client,
 			): Promise<
 				| { status: 'saved' | 'missing' }
 				| { status: 'unknown_agents'; steps: number[] }
 			> => {
-				await record_baseline(client, tenant_id, entity);
+				await record_baseline(client, workspace_id, entity);
 
 				const updated = await client.query(
 					`UPDATE workflows SET name = $2, description = $3,
@@ -279,12 +279,12 @@ export function replace_workflow(
 				for (const [position, step] of workflow.steps.entries()) {
 					await client.query(
 						`INSERT INTO workflow_steps
-					   (workflow_id, position, tenant_id, name, agent_id, instructions, for_each, decide)
+					   (workflow_id, position, workspace_id, name, agent_id, instructions, for_each, decide)
 					 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 						[
 							workflow_id,
 							position,
-							tenant_id,
+							workspace_id,
 							step.name,
 							step.agent_id,
 							step.instructions,
@@ -294,7 +294,7 @@ export function replace_workflow(
 					);
 				}
 
-				await record_version(client, tenant_id, entity, by);
+				await record_version(client, workspace_id, entity, by);
 
 				return { status: 'saved' };
 			},

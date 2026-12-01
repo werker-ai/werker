@@ -10,7 +10,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	list_decisions: vi.fn(),
 }));
 
-const tenant_id = '00000000-0000-4000-8000-00000000000a';
+const workspace_id = '00000000-0000-4000-8000-00000000000a';
 
 const run = (status: RunSummary['status']): RunSummary[] => [
 	{
@@ -51,7 +51,7 @@ function database() {
 
 	const db: Database = {
 		query: unused,
-		with_tenant: unused,
+		with_workspace: unused,
 		with_user: unused,
 		listen,
 		close: unused,
@@ -69,13 +69,16 @@ beforeEach(() => {
 	vi.clearAllMocks();
 });
 
-test('decision feed reads the tenant inbox again after a change', async () => {
+test('decision feed reads the workspace inbox again after a change', async () => {
 	const { db, notify } = database();
 	vi.mocked(db_api.list_decisions).mockResolvedValue([]);
-	const feed = follow_decisions(db, tenant_id);
+	const feed = follow_decisions(db, workspace_id);
 
 	await expect(feed.next()).resolves.toMatchObject({ value: [] });
-	expect(db_api.list_decisions).toHaveBeenCalledWith(db, tenant_id);
+	expect(db_api.list_decisions).toHaveBeenCalledWith(
+		db,
+		workspace_id,
+	);
 	const next = feed.next();
 	vi.mocked(db_api.list_decisions).mockResolvedValueOnce([
 		{
@@ -91,41 +94,45 @@ test('decision feed reads the tenant inbox again after a change', async () => {
 			request: null,
 		},
 	]);
-	notify(tenant_id);
+	notify(workspace_id);
 	await expect(next).resolves.toMatchObject({
 		value: [{ needs: 'Question' }],
 	});
 	await feed.return();
 });
 
-test('sends the list first, then again when the tenant is notified', async () => {
+test('sends the list first, then again when the workspace is notified', async () => {
 	const { db, listen, notify } = database();
 	vi.mocked(db_api.list_runs)
 		.mockResolvedValueOnce(run('queued'))
 		.mockResolvedValueOnce(run('running'));
-	const feed = follow_runs(db, tenant_id);
+	const feed = follow_runs(db, workspace_id);
 	await expect(feed.next()).resolves.toMatchObject({
 		value: [{ status: 'queued' }],
 	});
 	expect(listen).toHaveBeenCalledWith(
-		db_api.tenant_runs_channel,
+		db_api.workspace_runs_channel,
 		expect.any(Function),
 	);
 	const next = feed.next();
-	notify(tenant_id);
+	notify(workspace_id);
 	await expect(next).resolves.toMatchObject({
 		value: [{ status: 'running' }],
 	});
 	await feed.return();
 });
 
-test("ignores another tenant's changes and unchanged lists", async () => {
+test("ignores another workspace's changes and unchanged lists", async () => {
 	vi.useFakeTimers();
 
 	try {
 		const { db, notify, unsubscribe } = database();
 		vi.mocked(db_api.list_runs).mockResolvedValue(run('queued'));
-		const feed = follow_runs(db, tenant_id, { fallback_ms: 60_000 });
+
+		const feed = follow_runs(db, workspace_id, {
+			fallback_ms: 60_000,
+		});
+
 		await feed.next();
 		const sent = vi.fn();
 		void feed.next().then(sent);
@@ -135,7 +142,7 @@ test("ignores another tenant's changes and unchanged lists", async () => {
 		expect(db_api.list_runs).toHaveBeenCalledOnce();
 
 		// Read again, but the same list is not sent twice.
-		notify(tenant_id);
+		notify(workspace_id);
 		await vi.advanceTimersByTimeAsync(1_000);
 		expect(db_api.list_runs).toHaveBeenCalledTimes(2);
 		expect(sent).not.toHaveBeenCalled();

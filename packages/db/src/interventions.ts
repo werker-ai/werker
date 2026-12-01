@@ -56,10 +56,10 @@ export async function interventions(
 /** Times a person stepped in on one run; zeros when nobody did. */
 export function read_run_interventions(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ): Promise<RunInterventions> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const [row] = await interventions(client, run_id);
 
 		return {

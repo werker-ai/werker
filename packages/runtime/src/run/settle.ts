@@ -65,7 +65,7 @@ async function wait_for_input(
 	{ held }: RunEnding,
 	{ outputs, paused }: Paused,
 ) {
-	const { db, tenant_id, run_id, run_attempts, events } = scope;
+	const { db, workspace_id, run_id, run_attempts, events } = scope;
 
 	const { index, needs, questions, setup, brief, kind, offers } =
 		paused;
@@ -78,7 +78,7 @@ async function wait_for_input(
 
 	await pause_run(
 		db,
-		tenant_id,
+		workspace_id,
 		run_id,
 		// Creation asked: its questions, one per field. Or it stopped
 		// with a brief to approve, or for what is not set up. Where
@@ -112,7 +112,7 @@ async function wait_for_input(
 	}
 
 	// What it has spent so far; written again when it ends.
-	await record_totals_after_run(db, tenant_id, run_id);
+	await record_totals_after_run(db, workspace_id, run_id);
 }
 
 /**

@@ -6,7 +6,7 @@ import { secret_context } from '../secrets.ts';
 
 /**
  * What the instance's sandbox provider key is sealed under: it belongs
- * to the install, not to a tenant.
+ * to the install, not to a workspace.
  */
 export const sandbox_key_context = () =>
 	secret_context('instance', 'sandbox-key');

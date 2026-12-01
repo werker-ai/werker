@@ -28,8 +28,8 @@ const run_summary_columns = `r.id, r.status, r.outcome, r.instructions, r.attemp
 	 FROM run_steps s
 	 WHERE s.run_id = r.id AND s.status = 'done') AS worked_around`;
 
-export function list_runs(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_runs(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunSummary>(
 			`SELECT ${run_summary_columns}
 			 FROM runs r LEFT JOIN workflows w ON w.id = r.workflow_id
@@ -49,16 +49,16 @@ const run_kind = `CASE
 	THEN 'workflow' ELSE 'agent' END`;
 
 /**
- * One page of the tenant's runs that are not archived, newest first
+ * One page of the workspace's runs that are not archived, newest first
  * unless sorted. The search looks in a run's instructions, the name of
  * its agent or workflow, its status and its ID.
  */
 export function list_runs_page(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	query: ListQuery,
 ) {
-	return db.with_tenant(tenant_id, (client) =>
+	return db.with_workspace(workspace_id, (client) =>
 		read_list_page<RunSummary>(
 			client,
 			{
@@ -93,8 +93,8 @@ export function list_runs_page(
 }
 
 /** All waiting runs, including those older than the recent-runs limit. */
-export function list_decisions(db: Db, tenant_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function list_decisions(db: Db, workspace_id: string) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<
 			RunDetail & {
 				factory_id: string | null;
@@ -121,8 +121,12 @@ export function list_decisions(db: Db, tenant_id: string) {
 	});
 }
 
-export function get_run(db: Db, tenant_id: string, run_id: string) {
-	return db.with_tenant(tenant_id, async (client) => {
+export function get_run(
+	db: Db,
+	workspace_id: string,
+	run_id: string,
+) {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunDetail>(
 			`SELECT ${run_summary_columns}, r.model_id,
 			        r.result, r.error, r.pause->>'needs' AS needs,
@@ -143,11 +147,11 @@ export function get_run(db: Db, tenant_id: string, run_id: string) {
 /** Events after `after`, plus the run's current outcome. */
 export function read_run_events(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 	after: number,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const events = await client.query<RunEvent>(
 			`SELECT id::int, at::text, kind, text, data FROM run_events
 			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
@@ -170,10 +174,10 @@ export function read_run_events(
 
 export function load_run_workflow(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			workflow: WorkflowInput | null;
 		}>('SELECT workflow FROM runs WHERE id = $1', [run_id]);
@@ -185,10 +189,10 @@ export function load_run_workflow(
 /** A generated run's plan and the saved item it belongs to. */
 export function load_run_plan(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{
 			plan: PlanReport | null;
 			workflow_id: string | null;
@@ -214,13 +218,13 @@ export function load_run_plan(
 	});
 }
 
-/** Whether a run is queued, running or waiting for input in its tenant. */
+/** Whether a run is queued, running or waiting for input in its workspace. */
 export function run_is_live(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	run_id: string,
 ) {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<{ status: string }>(
 			'SELECT status FROM runs WHERE id = $1',
 			[run_id],

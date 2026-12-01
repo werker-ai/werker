@@ -43,7 +43,7 @@ describe('site_view_of', () => {
 			path: '/pricing',
 			referrer_host: 'example.com',
 			signed_in: false,
-			tenant_id: null,
+			workspace_id: null,
 			device: 'desktop',
 			browser: 'Chrome',
 			country: 'NL',

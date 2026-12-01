@@ -12,7 +12,7 @@ vi.mock('@werkerai/db', async (original) => ({
 }));
 
 // SAFETY: @werkerai/db is mocked, so db is only handed on, never used.
-const scope = { db: {}, tenant_id: 'tenant' } as RunScope;
+const scope = { db: {}, workspace_id: 'workspace' } as RunScope;
 
 const picks: RunPicks = {
 	connections: [
@@ -46,7 +46,7 @@ test('a run with no picks, or one that plans nothing, tells the planner nothing'
 	expect(db_api.read_picks).not.toHaveBeenCalled();
 });
 
-test('picks are read again by ID, as the tenant has them now', async () => {
+test('picks are read again by ID, as the workspace has them now', async () => {
 	vi.mocked(db_api.read_picks).mockResolvedValue({
 		connections: [
 			{
@@ -70,13 +70,17 @@ test('picks are read again by ID, as the tenant has them now', async () => {
 		project_id: 'p1',
 	});
 
-	expect(db_api.read_picks).toHaveBeenCalledWith(scope.db, 'tenant', {
-		connection_ids: ['c-search', 'c-gone'],
-		agent_ids: ['a1'],
-		workflow_ids: [],
-		project_id: 'p1',
-		starter_id: null,
-	});
+	expect(db_api.read_picks).toHaveBeenCalledWith(
+		scope.db,
+		'workspace',
+		{
+			connection_ids: ['c-search', 'c-gone'],
+			agent_ids: ['a1'],
+			workflow_ids: [],
+			project_id: 'p1',
+			starter_id: null,
+		},
+	);
 	expect(picked).toEqual({
 		connections: [{ id: 'c-search', name: 'Tavily', search: true }],
 		agents: [{ name: 'New name', instructions: 'Checks links.' }],
@@ -189,7 +193,7 @@ test('a picked starter is read again, as who is on its team', async () => {
 
 	expect(db_api.get_factory_starter).toHaveBeenCalledWith(
 		scope.db,
-		'tenant',
+		'workspace',
 		's1',
 	);
 	expect(picked?.starter).toEqual({

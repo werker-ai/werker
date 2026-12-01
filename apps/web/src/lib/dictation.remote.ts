@@ -10,11 +10,14 @@ import {
 } from '@werkerai/core';
 import * as v from 'valibot';
 
-/** Whether people in this tenant can dictate what they describe. */
+/** Whether people in this workspace can dictate what they describe. */
 export const get_dictation_ready = query(async () => {
 	const membership = membership_for('run:workflow');
 
-	return !!(await core_get_dictation_model(db, membership.tenant_id));
+	return !!(await core_get_dictation_model(
+		db,
+		membership.workspace_id,
+	));
 });
 
 /**
@@ -26,20 +29,20 @@ export const start_dictation = command(() => {
 	const membership = membership_for('run:workflow');
 
 	return checked(() =>
-		core_start_dictation(db, membership.tenant_id),
+		core_start_dictation(db, membership.workspace_id),
 	);
 });
 
 /**
- * The dictation models the tenant's connections can serve, and the
+ * The dictation models the workspace's connections can serve, and the
  * one chosen; null while dictation is off.
  */
 export const get_dictation_setting = query(async () => {
 	const membership = membership_for('view:connection');
 
 	const [models, chosen] = await Promise.all([
-		list_dictation_models(db, membership.tenant_id),
-		core_get_dictation_model(db, membership.tenant_id),
+		list_dictation_models(db, membership.workspace_id),
+		core_get_dictation_model(db, membership.workspace_id),
 	]);
 
 	return { models, chosen };
@@ -52,10 +55,10 @@ export const set_dictation_model = command(
 		const membership = membership_for('update:connection');
 
 		const chosen = await checked(() =>
-			core_set_dictation_model(db, membership.tenant_id, model_id),
+			core_set_dictation_model(db, membership.workspace_id, model_id),
 		);
 
-		await audit(membership.tenant_id, {
+		await audit(membership.workspace_id, {
 			action: 'models.dictation_changed',
 			message: chosen
 				? `Set the dictation model to ${chosen}.`

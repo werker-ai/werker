@@ -58,7 +58,7 @@ async function end_preview(
 
 	const ended = await end_project_preview(
 		worker.db,
-		preview.tenant_id,
+		preview.workspace_id,
 		preview.id,
 		ended_as[end],
 	);
@@ -68,7 +68,7 @@ async function end_preview(
 	if (ended && preview.sandbox)
 		void record_audit_event(
 			worker.db,
-			preview.tenant_id,
+			preview.workspace_id,
 			preview_sandbox_changed('deleted', preview, {
 				sandbox: preview.sandbox,
 			}),

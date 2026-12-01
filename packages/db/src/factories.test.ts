@@ -41,7 +41,8 @@ function fake_db(responses: unknown[]) {
 
 	const db: Db = {
 		query: unused,
-		with_tenant: async (_tenant, fn) => fn({ query: client_query }),
+		with_workspace: async (_workspace, fn) =>
+			fn({ query: client_query }),
 		with_user: unused,
 		listen: unused,
 		close: unused,
@@ -65,7 +66,7 @@ test('written-out members get their own agents, each in its team', async () => {
 	]);
 
 	await expect(
-		insert_factory(db, 'tenant', {
+		insert_factory(db, 'workspace', {
 			name: 'Team',
 			description: '',
 			members: [
@@ -91,17 +92,17 @@ test('written-out members get their own agents, each in its team', async () => {
 	expect(query.mock.calls[5]?.[1]?.[7]).toBe('team');
 });
 
-test('member configuration is scoped by tenant and factory', async () => {
+test('member configuration is scoped by workspace and factory', async () => {
 	const { db, query } = fake_db([{ rows: [] }]);
 	await expect(
-		update_factory_member(db, 'tenant', 'factory', 'member', {
+		update_factory_member(db, 'workspace', 'factory', 'member', {
 			responsibilities: 'Help',
 			model_id: 'model',
 			allowed_tools: ['shell'],
 		}),
 	).resolves.toBe(false);
 	expect(query.mock.calls[0]?.[0]).toContain(
-		'm.tenant_id = $1 AND m.factory_id = $2 AND m.id = $3',
+		'm.workspace_id = $1 AND m.factory_id = $2 AND m.id = $3',
 	);
 });
 
@@ -112,7 +113,7 @@ test('thread messages include files from the producing run', async () => {
 
 	const { db, query } = fake_db([{ rows: [{ artifacts }] }]);
 	await expect(
-		list_factory_messages(db, 'tenant', 'factory', 'thread'),
+		list_factory_messages(db, 'workspace', 'factory', 'thread'),
 	).resolves.toEqual([{ artifacts }]);
 	expect(query.mock.calls[0]?.[0]).toContain(
 		'FROM step_files f WHERE f.run_id = m.run_id',
@@ -122,7 +123,7 @@ test('thread messages include files from the producing run', async () => {
 test('standalone member runs are rejected even without active factory work', async () => {
 	const { db, query } = fake_db([{ rowCount: 1 }]);
 	await expect(
-		insert_run(db, 'tenant', {
+		insert_run(db, 'workspace', {
 			connection_id: 'connection',
 			model_id: 'model',
 			instructions: 'Work',
@@ -143,7 +144,7 @@ test('unrelated standalone agents still launch', async () => {
 	]);
 
 	await expect(
-		insert_run(db, 'tenant', {
+		insert_run(db, 'workspace', {
 			connection_id: 'connection',
 			model_id: 'model',
 			instructions: 'Work',
@@ -156,7 +157,7 @@ test('unrelated standalone agents still launch', async () => {
 test('standalone workflows cannot launch factory members', async () => {
 	const { db } = fake_db([{ rowCount: 1 }]);
 	await expect(
-		insert_run(db, 'tenant', {
+		insert_run(db, 'workspace', {
 			connection_id: 'connection',
 			model_id: 'model',
 			instructions: 'Work',
@@ -187,7 +188,7 @@ test('member configuration is refused while the team is working', async () => {
 	]);
 
 	await expect(
-		update_factory_member(db, 'tenant', 'factory', 'member', {
+		update_factory_member(db, 'workspace', 'factory', 'member', {
 			responsibilities: 'Help',
 			model_id: 'model',
 			allowed_tools: [],
@@ -201,11 +202,11 @@ test('member configuration is refused while the team is working', async () => {
 test('ordinary agent edits and equipment discard are refused while the team is working', async () => {
 	for (const operation of [
 		(db: Db) =>
-			update_agent(db, 'tenant', 'agent', {
+			update_agent(db, 'workspace', 'agent', {
 				name: 'Name',
 				instructions: 'Help',
 			}),
-		(db: Db) => discard_agent_equipment(db, 'tenant', 'agent'),
+		(db: Db) => discard_agent_equipment(db, 'workspace', 'agent'),
 	]) {
 		const { db, query } = fake_db([
 			{ rows: [{ instructions: 'Help', task: 'Task' }], rowCount: 1 },
@@ -226,7 +227,7 @@ test('runtime equipment save is not blocked by active work', async () => {
 		{ rowCount: 1 },
 	]);
 
-	await save_agent_equipment(db, 'tenant', {
+	await save_agent_equipment(db, 'workspace', {
 		agent_id: 'agent',
 		procedure: 'Work',
 		run_id: 'run',
@@ -242,18 +243,18 @@ test('factory run preferences distinguish standalone and missing members', async
 	] as const) {
 		const { db, query } = fake_db([{ rows }]);
 		await expect(
-			factory_run_allowed_tools(db, 'tenant', 'run'),
+			factory_run_allowed_tools(db, 'workspace', 'run'),
 		).resolves.toEqual(expected);
 		expect(query.mock.calls[0]?.[0]).toContain('factory_turns');
 	}
 });
 
-test('archive is tenant-scoped and notifies thread subscribers', async () => {
+test('archive is workspace-scoped and notifies thread subscribers', async () => {
 	const { db, query } = fake_db([{ rowCount: 1 }, { rows: [] }]);
 	await expect(
-		archive_factory_thread(db, 'tenant', 'factory', 'thread'),
+		archive_factory_thread(db, 'workspace', 'factory', 'thread'),
 	).resolves.toBe(true);
-	expect(query.mock.calls[0]?.[0]).toContain('tenant_id = $1');
+	expect(query.mock.calls[0]?.[0]).toContain('workspace_id = $1');
 	expect(query.mock.calls[1]?.[0]).toContain(
 		'factory_messages_changed',
 	);
@@ -262,7 +263,7 @@ test('archive is tenant-scoped and notifies thread subscribers', async () => {
 test('archive does not notify when absent', async () => {
 	const { db, query } = fake_db([{ rowCount: 0 }]);
 	await expect(
-		archive_factory_thread(db, 'tenant', 'factory', 'thread'),
+		archive_factory_thread(db, 'workspace', 'factory', 'thread'),
 	).resolves.toBe(false);
 	expect(query).toHaveBeenCalledTimes(1);
 });
@@ -274,7 +275,13 @@ test('archived threads reject new messages', async () => {
 	]);
 
 	await expect(
-		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
+		enqueue_factory_message(
+			db,
+			'workspace',
+			'factory',
+			'thread',
+			input,
+		),
 	).rejects.toThrow('No open thread');
 });
 
@@ -291,7 +298,13 @@ test('a retry returns the same turns without queueing more', async () => {
 	]);
 
 	await expect(
-		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
+		enqueue_factory_message(
+			db,
+			'workspace',
+			'factory',
+			'thread',
+			input,
+		),
 	).resolves.toEqual({ message_id: 'message', run_ids: ['run'] });
 	expect(query).toHaveBeenCalledTimes(4);
 });
@@ -310,7 +323,13 @@ test.each([
 	]);
 
 	await expect(
-		enqueue_factory_message(db, 'tenant', 'factory', 'thread', input),
+		enqueue_factory_message(
+			db,
+			'workspace',
+			'factory',
+			'thread',
+			input,
+		),
 	).rejects.toThrow('different message');
 	expect(query).toHaveBeenCalledTimes(3);
 });
@@ -326,7 +345,7 @@ test('a message must address at least one member, each once', async () => {
 		]);
 
 		await expect(
-			enqueue_factory_message(db, 'tenant', 'factory', 'thread', {
+			enqueue_factory_message(db, 'workspace', 'factory', 'thread', {
 				...input,
 				recipients,
 			}),
@@ -343,10 +362,10 @@ test('the default team is not deleted', async () => {
 	]);
 
 	await expect(
-		delete_factory_starter(db, 'tenant', 'default'),
+		delete_factory_starter(db, 'workspace', 'default'),
 	).rejects.toThrow('The default team cannot be deleted');
 	expect(query.mock.calls[0]?.[0]).toContain('AND NOT is_default');
 	await expect(
-		delete_factory_starter(db, 'tenant', 'missing'),
+		delete_factory_starter(db, 'workspace', 'missing'),
 	).resolves.toBeUndefined();
 });

@@ -194,7 +194,7 @@ export async function set_up_run(
 	claim: RunClaim,
 	held: RunHeld,
 ) {
-	const { db, tenant_id, run_id } = scope;
+	const { db, workspace_id, run_id } = scope;
 	const model = await load_run(scope);
 	const { run } = model;
 	const planner = await load_planner(scope, run);
@@ -209,7 +209,7 @@ export async function set_up_run(
 	held.sandbox = opened.sandbox;
 	claim.renews_with(opened.refresh_git_grants);
 	const tools = await bind_tools(scope, connections, opened);
-	const room = await factory_turn_room(db, tenant_id, run_id);
+	const room = await factory_turn_room(db, workspace_id, run_id);
 	const trace = run_trace(scope, run, room ? 'factory_turn' : 'step');
 	// The harness and the workflow task need each other.
 	let harness_ref: Harness | undefined;

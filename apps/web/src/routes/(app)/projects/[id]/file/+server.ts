@@ -19,14 +19,14 @@ const max_bytes = 50 * 1024 * 1024;
 export const GET: RequestHandler = async (event) => {
 	const { params, url } = event;
 
-	const { tenant_id } = require_permission(event, 'view:run', {
+	const { workspace_id } = require_permission(event, 'view:run', {
 		redirect_to_sign_in: false,
 	});
 
 	const path = url.searchParams.get('path') ?? '';
 
 	const content = path
-		? await get_project_file(db, projects_dir, tenant_id, {
+		? await get_project_file(db, projects_dir, workspace_id, {
 				project_id: params.id,
 				path,
 				version: url.searchParams.get('version') ?? undefined,

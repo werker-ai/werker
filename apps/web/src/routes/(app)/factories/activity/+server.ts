@@ -4,7 +4,7 @@ import { event_stream } from '#lib/server/event-stream.js';
 import { follow_factories } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 
-/** The tenant's factories, live: the factory index follows it. */
+/** The workspace's factories, live: the factory index follows it. */
 const get_activity: RequestHandler = (event) => {
 	const membership = require_permission(event, 'view:agent', {
 		redirect_to_sign_in: false,
@@ -12,7 +12,7 @@ const get_activity: RequestHandler = (event) => {
 
 	return event_stream(event, membership, 'view:agent', {
 		factories: (signal) =>
-			follow_factories(db, membership.tenant_id, { signal }),
+			follow_factories(db, membership.workspace_id, { signal }),
 	});
 };
 

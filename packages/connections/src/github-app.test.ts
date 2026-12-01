@@ -59,7 +59,7 @@ const in_an_hour = () =>
 
 test('the manifest registers a private App with no webhook and only the permissions Werker uses', () => {
 	const manifest = github_app_manifest({
-		name: 'Werker (a tenant with a long name that GitHub will cut)',
+		name: 'Werker (a workspace with a long name that GitHub will cut)',
 		description: 'What it is for',
 		url: 'http://localhost:5173',
 		redirect_url: 'http://localhost:5173/admin/github-app/created',

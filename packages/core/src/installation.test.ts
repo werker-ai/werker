@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@werkerai/auth', () => ({
-	add_user_to_tenant: vi.fn(async () => {
+	add_user_to_workspace: vi.fn(async () => {
 		state.created += 1;
 		state.present = true;
 

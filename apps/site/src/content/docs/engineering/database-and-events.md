@@ -11,11 +11,11 @@ aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 
 How runs are queued, claimed, resumed and followed live.
 
-## Postgres, multi-tenant
+## Postgres, with many workspaces
 
 - Werker uses Postgres, not SQLite.
-- Every offering is multi-tenant: a self-hosted instance can serve one
-  user, one team or several tenants, the same as the
+- Every offering can hold many workspaces: a self-hosted instance can
+  serve one user, one team or several workspaces, the same as the
   [hosted offerings](https://github.com/werker-ai/werker/issues/77).
 - Postgres provides the two things below that SQLite does not:
   row-locking for a shared queue and LISTEN/NOTIFY for pub/sub.
@@ -72,8 +72,8 @@ Pi Durable 1.5.0 removed `viewState()`; `watch()` replaces it.
 
 ## Running several runs at once
 
-One server's CPU, memory and sandboxes are shared by every tenant, so
-a tenant must not be able to take them all.
+One server's CPU, memory and sandboxes are shared by every workspace,
+so a workspace must not be able to take them all.
 
 Settings live in the database, not environment variables, so the
 operator can change them without a restart; workers re-read them
@@ -86,19 +86,19 @@ user is an instance admin.
   - `worker_concurrency`: runs one worker executes at once (default
     1). A machine can override it with `WERKER_WORKER_CONCURRENCY`,
     since it depends on that machine's size.
-  - `default_tenant_run_limit`: the running-runs cap for tenants
+  - `default_workspace_run_limit`: the running-runs cap for workspaces
     without their own; none by default.
   - `sandbox_max_running`: most sandboxes at once on the sandbox host,
     counting running runs and waiting runs whose sandbox keeps
     running; none by default.
-- `tenant_limits`, set with
-  `pnpm db:tenant-limit --tenant <slug> --max-running-runs <n>` (or
-  `--clear`): one tenant's cap.
+- `workspace_limits`, set with
+  `pnpm db:workspace-limit --workspace <slug> --max-running-runs <n>`
+  (or `--clear`): one workspace's cap.
 - The cap counts running runs with a live lease across all workers.
-  `claim_next_run()` skips runs of tenants at their cap and claims the
-  oldest other run; claims take a transaction lock so two workers
+  `claim_next_run()` skips runs of workspaces at their cap and claims
+  the oldest other run; claims take a transaction lock so two workers
   cannot overshoot a cap. Each run gets its own sandbox, so the cap
-  also bounds a tenant's sandboxes.
+  also bounds a workspace's sandboxes.
 - Leases are 30 seconds, renewed every 10.
 
 ## Live updates (pub/sub)
@@ -119,12 +119,12 @@ the query is what keeps the result correct.
 ### What is live in the web app
 
 Built. Two streams, both woken by `NOTIFY` and both sending only what
-a query under the tenant's row-level security returned:
+a query under the workspace's row-level security returned:
 
-- **A tenant's runs** (`watch_runs` in
+- **A workspace's runs** (`watch_runs` in
   `apps/web/src/lib/runs.remote.ts`, a SvelteKit `query.live`). The
-  triggers in `packages/db/sql/001_schema.sql` notify `tenant_runs`
-  with the tenant ID when a run is queued, changes status, gets its
+  triggers in `packages/db/sql/001_schema.sql` notify `workspace_runs`
+  with the workspace ID when a run is queued, changes status, gets its
   agent or workflow, or reports a step; lease renewals do not notify.
   `follow_runs` in `packages/core/src/run-feeds.ts` re-reads the
   latest 50 runs and sends the list only when it differs. The
@@ -139,13 +139,13 @@ a query under the tenant's row-level security returned:
 
 - **A factory's status** (`follow_factory_status` in
   `packages/core/src/factory-status.ts`, sent as `status` on a
-  factory's and a room's activity stream). Woken by `tenant_runs`,
+  factory's and a room's activity stream). Woken by `workspace_runs`,
   `factory_messages_changed` and `factory_threads_changed`; re-reads
   the factory's turns queued, running or waiting, open asks, each
   room's state, today's cost and its project (`read_factory_status` in
   `packages/db/src/team-status.ts`). A room's own stream also wakes on
-  `tenant_runs`, so its turns' states change as their runs start and
-  end.
+  `workspace_runs`, so its turns' states change as their runs start
+  and end.
 
 ### Which kind of stream a page uses
 
@@ -170,16 +170,16 @@ every tab, and a stream holds one for as long as it is open.
 
 How the runs stream is shared and guarded:
 
-- **One read per tenant and change.** Every stream following the same
-  tenant in a web process shares one listener and one query per change
-  (`SharedFeed` in `packages/core/src/shared-feed.ts`); the first
-  stream starts it and the last one to close stops it.
+- **One read per workspace and change.** Every stream following the
+  same workspace in a web process shares one listener and one query
+  per change (`SharedFeed` in `packages/core/src/shared-feed.ts`); the
+  first stream starts it and the last one to close stops it.
 - **Access is checked again.** A stream outlives the request that
   opened it, so before a value is sent the session is read again, at
   most once a minute (`while_permitted` in
   `apps/web/src/lib/server/live.ts`). Signing out, losing the role or
-  leaving the tenant ends the stream. The run-events stream is checked
-  only when it opens; it closes when its run stops.
+  leaving the workspace ends the stream. The run-events stream is
+  checked only when it opens; it closes when its run stops.
 - **The dashboard opens no stream of its own.** Its numbers are a
   plain query (`get_run_overview`, counted in the database by
   `read_run_overview` in `packages/db/src/run-overview.ts`) that the

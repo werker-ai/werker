@@ -24,7 +24,7 @@ export const load: LayoutServerLoad = ({
 	return {
 		email: locals.user.email,
 		membership,
-		// Admin shows tenant settings to a tenant's admins, and the
+		// Admin shows workspace settings to a workspace's admins, and the
 		// instance's (Sandboxes) to instance admins.
 		can_admin:
 			has_permission(membership, 'configure:settings') ||

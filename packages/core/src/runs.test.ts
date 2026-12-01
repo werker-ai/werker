@@ -77,15 +77,15 @@ test('reruns the current saved workflow, not its old description or snapshot', a
 		description: 'Edited description',
 		snapshot,
 	});
-	expect(await rerun_run(db, 'tenant', run_id)).toBe('new-run');
+	expect(await rerun_run(db, 'workspace', run_id)).toBe('new-run');
 	expect(db_api.workflow_snapshot).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		workflow_id,
 	);
 	expect(db_api.insert_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			workflow_id,
 			model_id: 'model',
@@ -113,10 +113,10 @@ test('reruns a saved agent with its edited task and standing instructions', asyn
 		workflows: [],
 		runs: [],
 	});
-	await rerun_run(db, 'tenant', run_id);
+	await rerun_run(db, 'workspace', run_id);
 	expect(db_api.insert_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			agent_id,
 			model_id: 'model',
@@ -146,7 +146,7 @@ test('never regenerates a run whose generation has not defined anything', async 
 		workflow_id: null,
 	});
 	vi.mocked(db_api.load_run_workflow).mockResolvedValue(null);
-	await expect(rerun_run(db, 'tenant', run_id)).rejects.toThrow(
+	await expect(rerun_run(db, 'workspace', run_id)).rejects.toThrow(
 		'no definition',
 	);
 	expect(db_api.insert_run).not.toHaveBeenCalled();
@@ -166,10 +166,10 @@ test('old explicit workflows retain their agent snapshot when repeated', async (
 		workflow_id: null,
 	});
 	vi.mocked(db_api.load_run_workflow).mockResolvedValue({ steps });
-	await rerun_run(db, 'tenant', run_id);
+	await rerun_run(db, 'workspace', run_id);
 	expect(db_api.insert_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({ workflow: { steps }, generate: false }),
 	);
 });
@@ -177,10 +177,10 @@ test('old explicit workflows retain their agent snapshot when repeated', async (
 test('rejects inaccessible definitions and ambiguous targets before queuing', async () => {
 	vi.mocked(db_api.get_agent).mockResolvedValue(undefined);
 	await expect(
-		queue_run(db, 'other-tenant', { agent_id, model_id: 'model' }),
+		queue_run(db, 'other-workspace', { agent_id, model_id: 'model' }),
 	).rejects.toThrow('No such agent');
 	await expect(
-		queue_run(db, 'tenant', {
+		queue_run(db, 'workspace', {
 			agent_id,
 			workflow_id,
 			model_id: 'model',
@@ -189,15 +189,15 @@ test('rejects inaccessible definitions and ambiguous targets before queuing', as
 	expect(db_api.insert_run).not.toHaveBeenCalled();
 });
 
-test('cancellation is tenant scoped; stopped runs are terminal', async () => {
+test('cancellation is workspace scoped; stopped runs are terminal', async () => {
 	vi.mocked(db_api.cancel_run).mockResolvedValue(true);
-	expect(await cancel_run(db, 'tenant', run_id)).toBe(true);
+	expect(await cancel_run(db, 'workspace', run_id)).toBe(true);
 	expect(db_api.cancel_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 	);
-	expect(await cancel_run(db, 'tenant', 'not-an-id')).toBe(false);
+	expect(await cancel_run(db, 'workspace', 'not-an-id')).toBe(false);
 	expect(db_api.cancel_run).toHaveBeenCalledTimes(1);
 	expect(is_finished('cancelled')).toBe(true);
 	expect(is_finished('running')).toBe(false);
@@ -206,24 +206,30 @@ test('cancellation is tenant scoped; stopped runs are terminal', async () => {
 test('archiving passes on each real run ID once, and none when there are none', async () => {
 	vi.mocked(db_api.archive_runs).mockResolvedValue([run_id]);
 	expect(
-		await archive_runs(db, 'tenant', [run_id, 'not-an-id', run_id]),
+		await archive_runs(db, 'workspace', [
+			run_id,
+			'not-an-id',
+			run_id,
+		]),
 	).toEqual([run_id]);
-	expect(db_api.archive_runs).toHaveBeenCalledWith(db, 'tenant', [
+	expect(db_api.archive_runs).toHaveBeenCalledWith(db, 'workspace', [
 		run_id,
 	]);
-	expect(await archive_runs(db, 'tenant', ['not-an-id'])).toEqual([]);
+	expect(await archive_runs(db, 'workspace', ['not-an-id'])).toEqual(
+		[],
+	);
 	expect(db_api.archive_runs).toHaveBeenCalledTimes(1);
 });
 
-test('restoring is tenant scoped and ignores what is not a run ID', async () => {
+test('restoring is workspace scoped and ignores what is not a run ID', async () => {
 	vi.mocked(db_api.restore_run).mockResolvedValue(true);
-	expect(await restore_run(db, 'tenant', run_id)).toBe(true);
+	expect(await restore_run(db, 'workspace', run_id)).toBe(true);
 	expect(db_api.restore_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		run_id,
 	);
-	expect(await restore_run(db, 'tenant', 'not-an-id')).toBe(false);
+	expect(await restore_run(db, 'workspace', 'not-an-id')).toBe(false);
 	expect(db_api.restore_run).toHaveBeenCalledTimes(1);
 });
 
@@ -238,7 +244,7 @@ test('described work is queued with what the person picked, and /now is not shap
 		starter: null,
 	});
 
-	await queue_run(db, 'tenant', {
+	await queue_run(db, 'workspace', {
 		model_id: 'model',
 		describe: 'add tags to @todo-app',
 		shape: true,
@@ -246,7 +252,7 @@ test('described work is queued with what the person picked, and /now is not shap
 	});
 	expect(db_api.insert_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			generate: true,
 			shape: false,
@@ -260,14 +266,14 @@ test('described work is queued with what the person picked, and /now is not shap
 });
 
 test('described work with nothing picked is shaped as before, with no project', async () => {
-	await queue_run(db, 'tenant', {
+	await queue_run(db, 'workspace', {
 		model_id: 'model',
 		describe: 'count the files',
 		shape: true,
 	});
 	expect(db_api.insert_run).toHaveBeenCalledWith(
 		db,
-		'tenant',
+		'workspace',
 		expect.objectContaining({
 			shape: true,
 			picks: null,

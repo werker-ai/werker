@@ -17,7 +17,7 @@
 		align = 'start',
 		onclose,
 	}: {
-		/** Chat models the tenant's connections offer, grouped by adapter. */
+		/** Chat models the workspace's connections offer, grouped by adapter. */
 		models: readonly RunModel[];
 		/** The selected model's ID. */
 		value: string;

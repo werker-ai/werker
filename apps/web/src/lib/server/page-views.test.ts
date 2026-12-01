@@ -202,7 +202,7 @@ describe('country_code', () => {
 });
 
 describe('page_view_of', () => {
-	const tenant = '11111111-1111-4111-8111-111111111111';
+	const workspace = '11111111-1111-4111-8111-111111111111';
 
 	const event = (
 		headers: Record<string, string>,
@@ -237,7 +237,7 @@ describe('page_view_of', () => {
 			path: '/runs/[id]',
 			referrer_host: 'search.example',
 			signed_in: false,
-			tenant_id: null,
+			workspace_id: null,
 			device: 'desktop',
 			browser: 'Firefox',
 			country: null,
@@ -258,7 +258,7 @@ describe('page_view_of', () => {
 		).toBe('DE');
 	});
 
-	it('records a signed-in visitor with their tenant', () => {
+	it('records a signed-in visitor with their workspace', () => {
 		const view = page_view_of(
 			event(
 				{},
@@ -267,8 +267,8 @@ describe('page_view_of', () => {
 					email: 'me@example.com',
 					instance_admin: false,
 					membership: {
-						tenant_id: tenant,
-						tenant_name: 'One',
+						workspace_id: workspace,
+						workspace_name: 'One',
 						role: 'owner',
 						overrides: [],
 					},
@@ -280,7 +280,7 @@ describe('page_view_of', () => {
 
 		expect(view).toMatchObject({
 			signed_in: true,
-			tenant_id: tenant,
+			workspace_id: workspace,
 		});
 	});
 

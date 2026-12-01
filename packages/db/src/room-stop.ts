@@ -41,11 +41,11 @@ async function stop_turns(client: Queryable, thread_id: string) {
  */
 export function stop_room(
 	db: Db,
-	tenant_id: string,
+	workspace_id: string,
 	factory_id: string,
 	thread_id: string,
 ): Promise<StoppedTurn[] | undefined> {
-	return db.with_tenant(tenant_id, async (client) => {
+	return db.with_workspace(workspace_id, async (client) => {
 		const room = await client.query(
 			'SELECT 1 FROM factory_threads WHERE id = $2 AND factory_id = $1',
 			[factory_id, thread_id],
@@ -90,7 +90,7 @@ export function stop_room(
 		);
 
 		for (const asker of askers)
-			await join_asker(client, tenant_id, asker);
+			await join_asker(client, workspace_id, asker);
 
 		for (const room_id of new Set([
 			thread_id,

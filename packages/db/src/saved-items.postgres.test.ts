@@ -10,48 +10,48 @@ pg_test(
 		const { owner, db, drop } = await test_database();
 
 		try {
-			const tenant = randomUUID();
+			const workspace = randomUUID();
 			const other = randomUUID();
 			await owner.query(
 				`INSERT INTO auth.organization (id, name, slug, "createdAt")
 				 VALUES ($1::uuid, 'One', $1::text, now()), ($2::uuid, 'Two', $2::text, now())`,
-				[tenant, other],
+				[workspace, other],
 			);
 
 			const insert = async (sql: string, values: unknown[]) =>
 				(await owner.query<{ id: string }>(sql, values)).rows[0]!.id;
 
 			const agent = await insert(
-				"INSERT INTO agents (tenant_id, name, instructions, task) VALUES ($1, 'Haiku', 'Writes.', 'Write a haiku.') RETURNING id",
-				[tenant],
+				"INSERT INTO agents (workspace_id, name, instructions, task) VALUES ($1, 'Haiku', 'Writes.', 'Write a haiku.') RETURNING id",
+				[workspace],
 			);
 
 			await insert(
-				"INSERT INTO agents (tenant_id, name, instructions) VALUES ($1, 'No task', 'Helps.') RETURNING id",
-				[tenant],
+				"INSERT INTO agents (workspace_id, name, instructions) VALUES ($1, 'No task', 'Helps.') RETURNING id",
+				[workspace],
 			);
 			await insert(
-				"INSERT INTO agents (tenant_id, name, instructions, task) VALUES ($1, 'Theirs', 'Writes.', 'Write.') RETURNING id",
+				"INSERT INTO agents (workspace_id, name, instructions, task) VALUES ($1, 'Theirs', 'Writes.', 'Write.') RETURNING id",
 				[other],
 			);
 
 			const workflow = await insert(
-				"INSERT INTO workflows (tenant_id, name, description) VALUES ($1, 'Bees', 'Facts, then a haiku.') RETURNING id",
-				[tenant],
+				"INSERT INTO workflows (workspace_id, name, description) VALUES ($1, 'Bees', 'Facts, then a haiku.') RETURNING id",
+				[workspace],
 			);
 
 			await owner.query(
-				"INSERT INTO workflow_steps (workflow_id, position, tenant_id, name, agent_id, instructions) VALUES ($1, 0, $2, 'Write', $3, 'Write.')",
-				[workflow, tenant, agent],
+				"INSERT INTO workflow_steps (workflow_id, position, workspace_id, name, agent_id, instructions) VALUES ($1, 0, $2, 'Write', $3, 'Write.')",
+				[workflow, workspace, agent],
 			);
 			await insert(
-				"INSERT INTO workflows (tenant_id, name, description) VALUES ($1, 'Empty', 'Nothing yet.') RETURNING id",
-				[tenant],
+				"INSERT INTO workflows (workspace_id, name, description) VALUES ($1, 'Empty', 'Nothing yet.') RETURNING id",
+				[workspace],
 			);
 
-			// Workflows with steps and agents with a task; the tenant's own.
+			// Workflows with steps and agents with a task; the workspace's own.
 			expect(
-				(await list_saved_items(db, tenant, 40)).toSorted((a, b) =>
+				(await list_saved_items(db, workspace, 40)).toSorted((a, b) =>
 					a.name.localeCompare(b.name),
 				),
 			).toEqual([
@@ -68,7 +68,9 @@ pg_test(
 					does: 'Write a haiku.',
 				},
 			]);
-			expect(await list_saved_items(db, tenant, 1)).toHaveLength(1);
+			expect(await list_saved_items(db, workspace, 1)).toHaveLength(
+				1,
+			);
 
 			const offers = [
 				{
@@ -81,15 +83,15 @@ pg_test(
 			];
 
 			const connection = await insert(
-				"INSERT INTO connections (tenant_id, adapter) VALUES ($1, 'openai') RETURNING id",
-				[tenant],
+				"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'openai') RETURNING id",
+				[workspace],
 			);
 
 			const run = await insert(
-				`INSERT INTO runs (tenant_id, connection_id, model_id, instructions, status, pause)
+				`INSERT INTO runs (workspace_id, connection_id, model_id, instructions, status, pause)
 				 VALUES ($1, $2, 'gpt', 'Write a haiku', 'needs_input', $3) RETURNING id`,
 				[
-					tenant,
+					workspace,
 					connection,
 					JSON.stringify({
 						index: -1,
@@ -100,7 +102,7 @@ pg_test(
 				],
 			);
 
-			expect((await get_run(db, tenant, run))?.offers).toEqual(
+			expect((await get_run(db, workspace, run))?.offers).toEqual(
 				offers,
 			);
 		} finally {

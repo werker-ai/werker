@@ -30,7 +30,7 @@ pnpm dev
 ```sh
 pnpm dev           # Postgres, migrations, dev seed, web (http://localhost:5230) and worker
 pnpm dev:site      # the public site (http://localhost:5232); needs no database
-pnpm dev:seed      # dev user auto-dev@werker.local in tenant-a, connections for keys in .env, and the sandbox at WERKER_SANDBOX_HOST
+pnpm dev:seed      # dev user auto-dev@werker.local in workspace-a, connections for keys in .env, and the sandbox at WERKER_SANDBOX_HOST
 pnpm db:reset      # wipe the local database, then rebuild it (migrations and dev seed)
 pnpm check         # formatting, linting, package boundaries, Svelte, and TypeScript (changes nothing)
 pnpm format        # format the repository and apply lint fixes

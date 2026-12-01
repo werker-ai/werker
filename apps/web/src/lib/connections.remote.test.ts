@@ -61,9 +61,9 @@ vi.mock('#lib/runs.remote.js', () => ({
 }));
 
 vi.mock('@werkerai/core', () => ({
-	save_tenant_connection: mocks.save,
-	check_tenant_connection: mocks.check,
-	remove_tenant_connection: mocks.remove,
+	save_workspace_connection: mocks.save,
+	check_workspace_connection: mocks.check,
+	remove_workspace_connection: mocks.remove,
 	read_seal_key: mocks.seal_key,
 	model_adapters: () => ['openai'],
 	has_permission: () => true,
@@ -76,7 +76,7 @@ import {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.permission.mockReturnValue({ tenant_id: 'tenant-a' });
+	mocks.permission.mockReturnValue({ workspace_id: 'workspace-a' });
 	mocks.save.mockResolvedValue('connection');
 	mocks.check.mockResolvedValue({ ok: true, message: 'Connected.' });
 	mocks.remove.mockResolvedValue(undefined);
@@ -87,7 +87,7 @@ const save = (input: v.InferInput<typeof connection_schema>) =>
 	mocks.form_handler(v.parse(connection_schema, input));
 
 describe('connection remote permission and credential boundary', () => {
-	it('creates for the active tenant and only returns a saved flag', async () => {
+	it('creates for the active workspace and only returns a saved flag', async () => {
 		const result = await save({
 			adapter: 'github',
 			_key: 'synthetic-token',
@@ -101,7 +101,7 @@ describe('connection remote permission and credential boundary', () => {
 		);
 		expect(mocks.save).toHaveBeenCalledWith(
 			{},
-			'tenant-a',
+			'workspace-a',
 			{
 				adapter: 'github',
 				name: 'github',
@@ -111,7 +111,7 @@ describe('connection remote permission and credential boundary', () => {
 			Buffer.alloc(32, 9),
 		);
 		// What was done is recorded with the connection's name, never its key.
-		expect(mocks.audit).toHaveBeenCalledWith('tenant-a', {
+		expect(mocks.audit).toHaveBeenCalledWith('workspace-a', {
 			action: 'connection.saved',
 			message: 'Connected github.',
 			entities: [
@@ -174,7 +174,7 @@ describe('connection remote permission and credential boundary', () => {
 		expect(mocks.refresh).not.toHaveBeenCalled();
 	});
 
-	it('tests by tenant and ID, returns only safe check output and refreshes status', async () => {
+	it('tests by workspace and ID, returns only safe check output and refreshes status', async () => {
 		expect(await test_connection('connection')).toEqual({
 			ok: true,
 			message: 'Connected.',
@@ -187,7 +187,7 @@ describe('connection remote permission and credential boundary', () => {
 		// No key of any kind: a worker opens the credential and checks.
 		expect(mocks.check).toHaveBeenCalledWith(
 			{},
-			'tenant-a',
+			'workspace-a',
 			'connection',
 		);
 		expect(mocks.seal_key).not.toHaveBeenCalled();
@@ -211,7 +211,7 @@ describe('connection remote permission and credential boundary', () => {
 		);
 		expect(mocks.remove).toHaveBeenCalledWith(
 			{},
-			'tenant-a',
+			'workspace-a',
 			'connection',
 		);
 		expect(mocks.refresh).not.toHaveBeenCalled();
@@ -221,7 +221,7 @@ describe('connection remote permission and credential boundary', () => {
 		await delete_connection('connection');
 		expect(mocks.refresh).toHaveBeenCalledTimes(4);
 		expect(mocks.audit).toHaveBeenCalledWith(
-			'tenant-a',
+			'workspace-a',
 			expect.objectContaining({ action: 'connection.removed' }),
 		);
 	});

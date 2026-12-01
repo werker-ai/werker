@@ -156,7 +156,7 @@ export type GeneratedWorkflowStore = {
 		saved: { workflow_id: string } | { agent_id: string };
 	} | null>;
 	/**
-	 * Agents the tenant has saved, by name with the start of their
+	 * Agents the workspace has saved, by name with the start of their
 	 * role, so the generator reuses one instead of defining it again.
 	 */
 	agents(): Promise<
@@ -179,7 +179,7 @@ export type Planning = {
 	images: readonly OfferedImage[];
 	/** The viewer's IANA time zone; null when not known. */
 	time_zone: string | null;
-	/** The tenant's service connections, to name in a need. */
+	/** The workspace's service connections, to name in a need. */
 	connections: readonly {
 		id: string;
 		adapter: string;
@@ -324,7 +324,7 @@ export type StarterChangeRun = {
  */
 export type FactoryCreation = {
 	/**
-	 * Saves the factory with the tenant's starting team and queues the
+	 * Saves the factory with the workspace's starting team and queues the
 	 * change that fits the team to `description`; with a starter picked,
 	 * saves it with the starter's team and queues nothing.
 	 * Done once: a second call for the same run changes nothing.
@@ -371,7 +371,7 @@ export type WorkflowDependencies = {
 	/** Where a for_each step's jobs are queued; without it, none can be. */
 	batch?: BatchQueue | undefined;
 	/**
-	 * The model the generator plans with, when the tenant set one other
+	 * The model the generator plans with, when the workspace set one other
 	 * than the run's own. Steps always run on the run's model.
 	 */
 	planner?: ModelRef | undefined;

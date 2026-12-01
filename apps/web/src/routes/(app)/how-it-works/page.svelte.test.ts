@@ -52,7 +52,7 @@ test('a stage that nothing starts yet is marked planned', async () => {
 	expect(panel.element().textContent).toContain('Planned');
 });
 
-test('the code map lists what each workspace may import', async () => {
+test('the code map lists what each package may import', async () => {
 	await render(Page, {}, { wrapper: Tooltip.Provider });
 
 	await page.getByRole('tab', { name: 'How the code fits' }).click();

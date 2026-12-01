@@ -59,9 +59,9 @@
 		capabilities?: readonly string[];
 		/** Example descriptions, offered in a menu beside the tools. */
 		ideas?: readonly string[];
-		/** Whether the tenant has a dictation model: shows the microphone. */
+		/** Whether the workspace has a dictation model: shows the microphone. */
 		dictation?: boolean;
-		/** What `@` offers: what the tenant has that the person may use. */
+		/** What `@` offers: what the workspace has that the person may use. */
 		mentionable?: Mentionable;
 		/** What is picked when the page opens, such as `/new?starter=`. */
 		picked?: Picks;

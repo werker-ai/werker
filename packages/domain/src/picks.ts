@@ -4,7 +4,7 @@ import type { CreationOutcome } from './shaping.ts';
 /**
  * What a person picked while describing work on /new: `@` mentions of
  * things to use and `/` commands. It is sent as data beside the
- * description, checked against the tenant, kept on the run
+ * description, checked against the workspace, kept on the run
  * (`runs.picks`, and `runs.project_id` for the project) and given to
  * the planner as instructions. See apps/site/src/content/docs/engineering/ui.md.
  */
