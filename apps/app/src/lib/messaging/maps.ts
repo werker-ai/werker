@@ -209,6 +209,11 @@ export const maps_copy = {
 			summary:
 				'A small process that starts the run engine, plus the operator scripts: enqueue, connect, add a user, seed.',
 		},
+		'@werkerai/cli': {
+			title: 'cli',
+			summary:
+				'The published command, werker. It starts and manages work in a Werker over its HTTP API, with an API key.',
+		},
 		'@werkerai/site': {
 			title: 'site',
 			summary:

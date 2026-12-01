@@ -77,6 +77,9 @@ export const package_policy = {
 			'@werkerai/domain',
 		],
 	},
+	// The published CLI. It talks to a Werker over HTTP, so the shared
+	// types are all it takes.
+	'@werkerai/cli': { packages: ['@werkerai/domain'] },
 	// The public site: pages, the blog and its own waiting list. UI and
 	// pure rules only, so it can never reach the database, sign-in or a
 	// use case.
@@ -116,6 +119,11 @@ export const external_owners: readonly {
 		owners: ['@werkerai/connections'],
 		reason:
 			'model providers are reached through @werkerai/connections',
+	},
+	{
+		package: 'citty',
+		owners: ['@werkerai/cli'],
+		reason: 'commands are in apps/cli',
 	},
 	{
 		package: 'nodemailer',
