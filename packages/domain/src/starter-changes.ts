@@ -2,7 +2,7 @@
  * Starters as they evolve: how the factories made from one have done,
  * which of them have changed their team since, and changes to a
  * starter proposed by a model from a person's request, shown as a
- * diff before anything is saved. 
+ * diff before anything is saved.
  * See apps/site/src/content/docs/engineering/ui.md "Starters".
  */
 
