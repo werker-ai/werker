@@ -1,5 +1,12 @@
 import { link_days, token_in } from '#lib/waiting-list.ts';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	expect,
+	test,
+	vi,
+} from 'vitest';
 
 const env = vi.hoisted(() => ({
 	RESEND_API_KEY: 'send',
@@ -32,6 +39,10 @@ const emailed_token = () => {
 
 	return token_in(new URL(url).hash) ?? '';
 };
+
+// The first load compiles what it imports, which on a busy machine took
+// longer than a test may; a test that timed out went on into the next.
+beforeAll(load, 30_000);
 
 beforeEach(() => {
 	env.RESEND_API_KEY = 'send';
