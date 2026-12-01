@@ -2,7 +2,7 @@
 	import { waiting_list_copy } from '#lib/messaging.ts';
 	import { confirm } from '#lib/waiting-list.remote.ts';
 	import { token_in, type ConfirmResult } from '#lib/waiting-list.ts';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { Button } from '@werkerai/ui/button';
 	import * as Dialog from '@werkerai/ui/dialog';
 	import { onMount } from 'svelte';
@@ -35,7 +35,7 @@
 		if (!token) return;
 		token = null;
 		// The link is used: it does not stay in the address.
-		replaceState(location.pathname, {});
+		void goto(location.pathname, { shallow: true, replace: true });
 	}
 
 	async function act() {

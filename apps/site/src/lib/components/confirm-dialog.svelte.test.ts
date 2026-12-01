@@ -8,7 +8,7 @@ import ConfirmDialog from './confirm-dialog.svelte';
 
 vi.mock('#lib/waiting-list.remote.ts', () => ({ confirm: vi.fn() }));
 
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 const copy = waiting_list_copy.dialog;
 
