@@ -153,7 +153,8 @@ seed adds the dev user, a connection for each provider key in `.env`,
 and the sandbox host from `WERKER_SANDBOX_HOST` in `.env` (for example
 `ssh://user@box`); without it, eval cases that need a shell are
 skipped. The reset loses runs, workflows, agents and `tenant-b` (which
-`pnpm db:rls-check` needs; `pnpm add-user` adds it back).
+`pnpm db:rls-check` needs; `pnpm add-user` adds it back, with an email
+no other tenant has).
 
 SvelteKit configuration lives in `apps/web/vite.config.ts`. The
 optional root `.env` is read during development and builds, and loaded

@@ -7,23 +7,26 @@
 		workspace_nav,
 	} from '#lib/components/nav-items.js';
 	import NavUser from '#lib/components/nav-user.svelte';
-	import TenantSwitcher from '#lib/components/tenant-switcher.svelte';
-	import { app_copy, maps_copy, runs_copy } from '#lib/messaging.js';
+	import {
+		app_copy,
+		maps_copy,
+		product,
+		runs_copy,
+	} from '#lib/messaging.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Membership } from '@werkerai/domain';
+	import Logo from '@werkerai/ui/logo';
 	import * as Sidebar from '@werkerai/ui/sidebar';
 
 	let {
 		email,
-		memberships,
 		membership,
 		can_admin,
 		attention,
 		decision_count,
 	}: {
 		email: string;
-		memberships: readonly Membership[];
 		membership: Membership | null;
 		can_admin: boolean;
 		/** Runs working now, and runs waiting for the user. */
@@ -66,7 +69,25 @@
 
 <Sidebar.Root collapsible="icon" variant="inset">
 	<Sidebar.Header>
-		<TenantSwitcher {memberships} {membership} />
+		<div
+			class="flex h-12 items-center gap-2 overflow-clip p-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0"
+		>
+			<Logo />
+			<div
+				class="grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden"
+			>
+				<span
+					class="truncate text-base font-semibold tracking-tighter lowercase"
+				>
+					{product.name}
+				</span>
+				{#if membership}
+					<span class="truncate text-xs text-muted-foreground">
+						{membership.tenant_name}
+					</span>
+				{/if}
+			</div>
+		</div>
 	</Sidebar.Header>
 	<Sidebar.Content>
 		{#each groups as group (group.label)}

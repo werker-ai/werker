@@ -6,7 +6,6 @@
  */
 import type { RequestEvent } from '@sveltejs/kit';
 import {
-	choose_membership,
 	page_view_salt,
 	record_page_view,
 	type Database,
@@ -244,10 +243,7 @@ export function page_view_of(
 			event.url.hostname,
 		),
 		signed_in: user !== null,
-		tenant_id: user
-			? (choose_membership(user.memberships, user.active_tenant_id)
-					?.tenant_id ?? null)
-			: null,
+		tenant_id: user?.membership?.tenant_id ?? null,
 		device: agent.device,
 		browser: agent.browser,
 		country: options.country_header

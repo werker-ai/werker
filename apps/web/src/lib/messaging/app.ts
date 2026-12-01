@@ -24,7 +24,6 @@ export const app_copy = {
 	account: 'Account',
 	sign_out: 'Sign out',
 	toggle_sidebar: 'Toggle sidebar',
-	tenants: 'Tenants',
 } as const;
 
 export const dashboard_copy = {
@@ -65,7 +64,7 @@ export const dashboard_copy = {
 
 export const settings_copy = {
 	title: 'Settings',
-	description: 'Your account, how Werker looks, and your tenants.',
+	description: 'Your account and how Werker looks.',
 	profile: 'Profile',
 	profile_description: 'The account you are signed in with.',
 	email: 'Email',
@@ -73,11 +72,6 @@ export const settings_copy = {
 	sign_out: 'Sign out',
 	appearance: 'Appearance',
 	appearance_description: 'Saved in this browser.',
-	tenants: 'Tenants',
-	tenants_description:
-		'Tenants you belong to. Runs, connections and members belong to the active one.',
-	active: 'Active',
-	switch: 'Switch',
 } as const;
 
 export const projects_copy = {

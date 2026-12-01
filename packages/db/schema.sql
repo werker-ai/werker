@@ -2724,7 +2724,7 @@ CREATE INDEX "member_organizationId_idx" ON auth.member USING btree ("organizati
 -- Name: member_userId_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
-CREATE INDEX "member_userId_idx" ON auth.member USING btree ("userId");
+CREATE UNIQUE INDEX "member_userId_idx" ON auth.member USING btree ("userId");
 
 --
 -- Name: session_userId_idx; Type: INDEX; Schema: auth; Owner: -

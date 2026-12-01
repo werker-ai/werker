@@ -1,13 +1,12 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
-import { choose_membership, has_permission } from '@werkerai/core';
+import { has_permission } from '@werkerai/core';
 import type { Permission } from '@werkerai/domain';
 
 /**
- * The membership a request acts through (the session's active tenant,
- * or the user's first), if its role holds the permission. Signed-out
- * page requests go to sign-in; a missing permission is a 404, so a
- * refusal does not reveal that the thing exists. Remote functions
- * pass `redirect_to_sign_in: false`.
+ * The signed-in user's membership, if its role holds the permission.
+ * Signed-out page requests go to sign-in; a missing permission is a
+ * 404, so a refusal does not reveal that the thing exists. Remote
+ * functions pass `redirect_to_sign_in: false`.
  */
 export function require_permission(
 	event: Pick<RequestEvent, 'locals' | 'url'>,
@@ -30,10 +29,7 @@ export function require_permission(
 		error(404, 'Not found');
 	}
 
-	const membership = choose_membership(
-		locals.user.memberships,
-		locals.user.active_tenant_id,
-	);
+	const { membership } = locals.user;
 
 	if (!membership || !has_permission(membership, permission)) {
 		error(404, 'Not found');

@@ -2,7 +2,6 @@ import { auth, db } from '#lib/server/db.js';
 import { with_session } from '#lib/server/session.js';
 import { getRequestEvent } from '$app/server';
 import {
-	choose_membership,
 	current_user,
 	record_action,
 	sign_in_tenant,
@@ -109,10 +108,10 @@ export function audit_rerun(
 }
 
 /**
- * Records a sign-in in the tenant that becomes active. A failed one is
- * a warning in the tenant the email would have signed in to; an email
- * no user has is not recorded, as there is no tenant to record it in.
- * Never the password. It never throws.
+ * Records a sign-in in the user's tenant. A failed one is a warning
+ * in the tenant the email would have signed in to; an email no user has
+ * is not recorded, as there is no tenant to record it in. Never the
+ * password. It never throws.
  */
 export async function audit_sign_in(
 	email: string,
@@ -155,15 +154,11 @@ export async function audit_sign_in(
 			),
 		);
 
-		const membership =
-			user &&
-			choose_membership(user.memberships, user.active_tenant_id);
-
-		if (!user || !membership) return;
+		if (!user?.membership) return;
 
 		await record_action(
 			db,
-			membership.tenant_id,
+			user.membership.tenant_id,
 			{ user_id: user.id, email: user.email },
 			{
 				action: 'session.signed_in',
@@ -185,20 +180,13 @@ export async function audit_sign_in(
 	}
 }
 
-/** Records that the signed-in user is signing out, in their active tenant. */
+/** Records that the signed-in user is signing out, in their tenant. */
 export async function audit_sign_out() {
 	const user = getRequestEvent().locals.user;
 
-	if (!user) return;
+	if (!user?.membership) return;
 
-	const membership = choose_membership(
-		user.memberships,
-		user.active_tenant_id,
-	);
-
-	if (!membership) return;
-
-	await audit(membership.tenant_id, {
+	await audit(user.membership.tenant_id, {
 		action: 'session.signed_out',
 		message: `${user.email} signed out.`,
 		entities: [

@@ -3,14 +3,6 @@ import type { Handlers } from '../kit/handlers.ts';
 /** What every scene's workspace starts with. A scene may replace any. */
 export const base_data = {
 	email: 'sam@example.com',
-	memberships: [
-		{
-			tenant_id: 't-1',
-			tenant_name: 'Northwind Studio',
-			tenant_slug: 'northwind',
-			role: 'owner',
-		},
-	],
 	membership: {
 		tenant_id: 't-1',
 		tenant_name: 'Northwind Studio',

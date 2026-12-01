@@ -13,7 +13,6 @@ import {
 	role_can_by_default,
 	roles,
 	current_user as session_user,
-	set_active_tenant,
 	set_tenant_member_role,
 	sign_in_email,
 	sign_in_tenant,
@@ -35,13 +34,12 @@ import type {
 	Role,
 	RolePermissions,
 } from '@werkerai/domain';
-import { installation_setup } from './installation.ts';
 import type { Database } from './database.ts';
+import { installation_setup } from './installation.ts';
 
 export {
 	add_user_to_tenant,
 	is_role,
-	set_active_tenant,
 	sign_in_email,
 	sign_in_tenant,
 	sign_out,
@@ -84,21 +82,6 @@ export function handle_auth_request(auth: Auth, request: Request) {
 }
 
 /**
- * The membership a request acts through: the active tenant, or the
- * user's first. Null when the user belongs to no tenant.
- */
-export function choose_membership(
-	memberships: readonly Membership[],
-	active_tenant_id: string | null,
-) {
-	return (
-		memberships.find((m) => m.tenant_id === active_tenant_id) ??
-		memberships[0] ??
-		null
-	);
-}
-
-/**
  * Whether a membership's role holds a permission, counting the
  * tenant's changes to that role.
  */
@@ -123,9 +106,9 @@ const overrides_for = (
 	);
 
 /**
- * The signed-in user, their active tenant and memberships, or null.
- * Each membership carries its tenant's changes to its role, so
- * `has_permission` needs no further lookup.
+ * The signed-in user and their membership, or null. The membership
+ * carries its tenant's changes to its role, so `has_permission` needs
+ * no further lookup.
  */
 export async function current_user(
 	auth: Auth,
@@ -134,19 +117,17 @@ export async function current_user(
 ) {
 	const user = await session_user(auth, headers);
 
-	if (!user) return null;
+	if (!user?.membership) return user;
 
-	const memberships: Membership[] = await Promise.all(
-		user.memberships.map(async (membership) => ({
-			...membership,
-			overrides: overrides_for(
-				await list_role_overrides(db, membership.tenant_id),
-				membership.role,
-			),
-		})),
-	);
+	const membership: Membership = {
+		...user.membership,
+		overrides: overrides_for(
+			await list_role_overrides(db, user.membership.tenant_id),
+			user.membership.role,
+		),
+	};
 
-	return { ...user, memberships };
+	return { ...user, membership };
 }
 
 const role_names = Object.keys(roles).filter(is_role);
@@ -294,7 +275,7 @@ export function grantable_roles(actor: Membership) {
 /**
  * Adds the person with this email to the actor's tenant. Someone with
  * no Werker user yet gets one with the password; an existing user's
- * password is left as it is.
+ * password is left as it is, and one in another tenant is refused.
  */
 export async function add_member(
 	auth: Auth,

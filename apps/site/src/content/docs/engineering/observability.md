@@ -548,7 +548,7 @@ One row in `page_views` per page view
 | `path`          | The route with groups removed (`/runs/[id]`, so no IDs); the pathname for a 404. Never a query string.      |
 | `referrer_host` | The referring site's host without `www.`; null for none or the same site. Never the full URL.               |
 | `signed_in`     | Whether the visitor was signed in.                                                                          |
-| `tenant_id`     | The signed-in visitor's active tenant; null when signed out.                                                |
+| `tenant_id`     | The signed-in visitor's tenant; null when signed out or in none.                                            |
 | `device`        | `desktop`, `mobile`, `tablet` or `other`, from the user agent.                                              |
 | `browser`       | Browser family (`Chrome`, `Edge`, `Firefox`, `Safari`, `Opera`, `Samsung Internet`, `Other`).               |
 | `country`       | Two-letter code from the header named by `WERKER_COUNTRY_HEADER` (such as `cf-ipcountry`); null when unset. |

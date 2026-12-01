@@ -20,8 +20,9 @@ aliases:
 
 A **tenant** is a private workspace. It owns its connections, agents,
 workflows, factories, runs and audit log, and no tenant can see
-another. Setup makes the first one. A person can belong to several and
-switches between them at the top of the sidebar.
+another. Setup makes the first one. A login belongs to one; someone
+with a personal workspace and a company one has a login, with its own
+email, for each.
 
 An **instance administrator** looks after the whole install, such as
 [sandboxes](sandboxes.md). The first account is one. It does not give
@@ -30,7 +31,9 @@ access to other tenants.
 ## Adding people
 
 In **Admin → Members**, add someone by email and type a password for
-them. Werker sends no invites, so give it to them yourself.
+them. Werker sends no invites, so give it to them yourself. They see
+the tenant's work. An email that is already in another tenant is
+refused.
 
 You can only give a role at or below your own, and you cannot change
 or remove yourself, so a tenant always keeps an owner.

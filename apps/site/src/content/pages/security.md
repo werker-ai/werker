@@ -105,11 +105,10 @@ choose an image by hand, use private images or build one.
 
 A tenant is a private workspace: a company with several users, or one
 person. It owns its connections, agents, workflows, runs and audit
-log. A self-hosted install usually has one tenant. A user can belong
-to several.
+log. A self-hosted install usually has one tenant. A user belongs to
+one.
 
-- Roles are owner, admin, member and viewer, held per membership, so
-  someone can be an admin in one tenant and a member in another. An
+- Roles are owner, admin, member and viewer, held per membership. An
   admin can switch permissions on or off per role. A denied request
   returns 404, so it does not reveal that the thing exists.
 - Row-level security: tenant-owned Postgres tables carry a tenant ID

@@ -21,13 +21,6 @@ vi.mock('@werkerai/core', () => ({
 	record_action: mocks.record,
 	current_user: mocks.current_user,
 	sign_in_tenant: mocks.sign_in_tenant,
-	choose_membership: (
-		memberships: { tenant_id: string }[],
-		active: string | null,
-	) =>
-		memberships.find((m) => m.tenant_id === active) ??
-		memberships[0] ??
-		null,
 }));
 
 import {
@@ -39,8 +32,7 @@ import {
 const user = {
 	id: 'user-id',
 	email: 'ada@example.test',
-	active_tenant_id: 'tenant-b',
-	memberships: [{ tenant_id: 'tenant-a' }, { tenant_id: 'tenant-b' }],
+	membership: { tenant_id: 'tenant-b' },
 };
 
 beforeEach(() => {
@@ -48,7 +40,7 @@ beforeEach(() => {
 	mocks.user.mockReturnValue(null);
 });
 
-test('a sign-in is recorded in the tenant that becomes active', async () => {
+test('a sign-in is recorded in their tenant', async () => {
 	mocks.current_user.mockResolvedValue(user);
 	await audit_sign_in('ada@example.test', [
 		{ name: 'session', value: 'new', options: { path: '/' } },
@@ -106,7 +98,7 @@ test('a failed sign-in with an email nobody has is not recorded', async () => {
 	expect(mocks.record).not.toHaveBeenCalled();
 });
 
-test('a sign-out is recorded in the active tenant', async () => {
+test('a sign-out is recorded in their tenant', async () => {
 	mocks.user.mockReturnValue(user);
 	await audit_sign_out();
 	expect(mocks.record).toHaveBeenCalledWith(

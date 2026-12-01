@@ -3,7 +3,7 @@ title: Logo and colours
 description:
   'The Werker logo, its variations, and the colours and theme tokens
   the app and the site use.'
-updated: 2026-11-26
+updated: 2026-12-01
 aliases: [brand, logo, mark, wordmark, favicon, colours, theme tokens]
 ---
 
@@ -40,8 +40,8 @@ so buttons, links and badges keep the theme tokens below.
 
 ## Where the logo appears
 
-- Sidebar header (`tenant-switcher.svelte`): the tile, then the
-  wordmark and the tenant's name. Collapsed, the tile alone.
+- Sidebar header (`app-sidebar.svelte`): the tile, then the wordmark
+  and the tenant's name. Collapsed, the tile alone.
 - Sign-in page: tile and wordmark above the card.
 - Public page at `/`: tile and wordmark in the header. The example run
   in its hero repeats the mark's rule: nodes joined by handoffs, and

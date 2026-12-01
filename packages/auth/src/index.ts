@@ -23,7 +23,6 @@ export {
 	current_user,
 	list_tenant_members,
 	remove_tenant_member,
-	set_active_tenant,
 	set_tenant_member_role,
 	sign_in_email,
 	sign_in_tenant,

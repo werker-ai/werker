@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { choose_membership, has_permission } from '@werkerai/core';
+import { has_permission } from '@werkerai/core';
 import { is_apple } from '@werkerai/ui/shortcut';
 import type { LayoutServerLoad } from './$types';
 
@@ -11,14 +11,10 @@ export const load: LayoutServerLoad = ({ locals, url, request }) => {
 		);
 	}
 
-	const membership = choose_membership(
-		locals.user.memberships,
-		locals.user.active_tenant_id,
-	);
+	const { membership } = locals.user;
 
 	return {
 		email: locals.user.email,
-		memberships: locals.user.memberships,
 		membership,
 		// Admin shows tenant settings to a tenant's admins, and the
 		// instance's (Sandboxes) to instance admins.

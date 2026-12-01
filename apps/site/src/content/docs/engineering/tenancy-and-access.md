@@ -22,8 +22,9 @@ that another exists.
 
 - A tenant owns everything in it: connections, agents, workflows,
   runs, the audit log, usage and credits.
-- Users join tenants through memberships. One user can belong to
-  several tenants.
+- A user belongs to one tenant, through a membership. Someone with a
+  personal workspace and a company one has two logins, with two
+  emails.
 - The instance admin (whoever installed Werker) manages the instance
   and its tenants. Setup creates the first tenant.
 - Connections exist at two levels:
@@ -46,8 +47,8 @@ field on the organization would make that possible later.
 - Each role's permissions are written out, not computed from every
   combination, so a sensitive permission can be left off a role
   deliberately.
-- A role belongs to a membership, not to a user: someone can be an
-  admin in one tenant and a member in another.
+- A role belongs to a membership, not to a user: someone removed from
+  one tenant and added to another starts with the role given there.
 - Instance admin is a separate role above all tenants: Better Auth's
   admin plugin, user role `admin` (everyone else has `user`). The
   first user added becomes one (`add_user_to_tenant`). Instance admins
@@ -108,12 +109,13 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   (`packages/core/src/dev-user.ts`), which is created if missing, so a
   database reset needs no new sign-up. `/sign-in` still shows the
   form.
-- **Active tenant:** the session's active organization (Better Auth's
-  `organization/set-active`), or the user's first.
-- **The tenant list** at the top of the sidebar shows only the tenants
-  the signed-in user is a member of (`current_user` in
-  `packages/auth/src/session.ts`). Being an instance admin adds none.
-  Someone in one tenant sees one name there.
+- **One tenant per user:** a unique index on `auth.member ("userId")`
+  (`004_one_tenant.sql`). `current_user` in
+  `packages/auth/src/session.ts` gives the one membership, or null.
+  `add_tenant_member` and `add_user_to_tenant` refuse someone in
+  another tenant without naming it. Being an instance admin adds no
+  tenant. Better Auth's `session."activeOrganizationId"` is not read,
+  and its `set-active` and `accept-invitation` endpoints are off.
 - **What an instance shares today:** sandboxes only. Admin → Sandboxes
   (instance admins) sets where every tenant's sandboxes run, including
   the hosted providers' keys. Model and service keys belong to one
@@ -126,7 +128,7 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   on or off for admin, member or viewer. Only differences from the
   built-in lists are stored (`role_permission_overrides`,
   `packages/db/src/role-permissions.ts`); `current_user` in
-  `packages/core/src/access.ts` loads them with each membership, so
+  `packages/core/src/access.ts` loads them with the membership, so
   `has_permission` applies them on every check. Changing one needs
   `configure:settings`. The owner role cannot be changed, nobody
   changes their own role's permissions, and nobody switches a

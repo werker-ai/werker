@@ -26,10 +26,13 @@ export function auth_options(settings: AuthSettings) {
 		emailAndPassword: { enabled: true, disableSignUp: true },
 		// Members are managed through Werker's own checks (core's
 		// access.ts), which apply a tenant's changes to its roles. Better
-		// Auth's HTTP endpoints for the same would skip those.
+		// Auth's HTTP endpoints for the same would skip those. A user has
+		// one tenant, so there is none to accept or switch to either.
 		disabledPaths: [
+			'/organization/accept-invitation',
 			'/organization/invite-member',
 			'/organization/remove-member',
+			'/organization/set-active',
 			'/organization/update-member-role',
 		],
 		plugins: [

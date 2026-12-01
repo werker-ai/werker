@@ -174,7 +174,6 @@
 <Sidebar.Provider>
 	<AppSidebar
 		email={data.email}
-		memberships={data.memberships}
 		membership={data.membership}
 		can_admin={data.can_admin}
 		{attention}

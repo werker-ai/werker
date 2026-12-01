@@ -78,7 +78,7 @@ export const admin_copy = {
 		'They can sign in with this email and password straight away. Werker sends no email, so pass the password on yourself.',
 	password: 'Password',
 	password_hint:
-		'At least 8 characters. Ignored when this person already has a Werker account: they keep their own password.',
+		'At least 8 characters. Ignored for someone who was removed from a tenant: they keep their own password.',
 	adding: 'Adding…',
 	add: 'Add',
 	member_added: (email: string) => `Added ${email}.`,

@@ -19,7 +19,6 @@ vi.mock('#lib/server/db.js', () => ({ db: {}, auth: () => ({}) }));
 
 vi.mock('@werkerai/core', () => ({
 	current_user: vi.fn(),
-	choose_membership: vi.fn(),
 	has_permission: vi.fn(),
 }));
 

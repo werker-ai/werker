@@ -3,7 +3,7 @@ title: Database, queue and live updates
 description:
   'How runs are queued, claimed, resumed and followed live, on
   Postgres.'
-updated: 2026-11-30
+updated: 2026-12-01
 aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 ---
 
@@ -178,7 +178,7 @@ How the runs stream is shared and guarded:
   opened it, so before a value is sent the session is read again, at
   most once a minute (`while_permitted` in
   `apps/web/src/lib/server/live.ts`). Signing out, losing the role or
-  switching tenant ends the stream. The run-events stream is checked
+  leaving the tenant ends the stream. The run-events stream is checked
   only when it opens; it closes when its run stops.
 - **The dashboard opens no stream of its own.** Its numbers are a
   plain query (`get_run_overview`, counted in the database by

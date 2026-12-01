@@ -3,11 +3,7 @@ import { periodic_check, while_allowed } from '#lib/while-allowed.js';
 import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import type { RequestEvent } from '@sveltejs/kit';
-import {
-	choose_membership,
-	current_user,
-	has_permission,
-} from '@werkerai/core';
+import { current_user, has_permission } from '@werkerai/core';
 import type { Membership, Permission } from '@werkerai/domain';
 import { auth, db } from './db.ts';
 
@@ -35,14 +31,9 @@ function permission_check(
 			return dev;
 		}
 
-		const current = choose_membership(
-			user.memberships,
-			user.active_tenant_id,
-		);
-
 		return (
-			current?.tenant_id === membership.tenant_id &&
-			has_permission(current, permission)
+			user.membership?.tenant_id === membership.tenant_id &&
+			has_permission(user.membership, permission)
 		);
 	};
 }
@@ -52,7 +43,7 @@ function permission_check(
  * it still holds `permission` in the same tenant. A stream outlives
  * the request's first check, so the session is read again at most once
  * a minute before a value is sent; signing out, losing the role or
- * switching tenant ends the stream.
+ * leaving the tenant ends the stream.
  */
 export function while_permitted<T>(
 	event: Pick<RequestEvent, 'request'>,

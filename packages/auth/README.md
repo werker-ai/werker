@@ -12,8 +12,9 @@ Sign-in, sessions, tenants and roles, using
   (`src/access.ts`).
 - `sign_in_email`, `sign_out`: return the cookies to set, for a
   SvelteKit form action.
-- `current_user`: the session's user, active tenant and memberships.
-- `add_user_to_tenant`: the operator's add-user action.
+- `current_user`: the session's user and their membership.
+- `add_user_to_tenant`: the operator's add-user action. A user is in
+  one tenant; someone in another is refused.
 - `pnpm --filter @werkerai/auth schema-sql` prints the SQL Better Auth
   needs, compared with the database; paste it into `packages/db/sql`
   after changing auth options or upgrading.

@@ -9,9 +9,8 @@ declare global {
 				email: string;
 				/** Above every tenant: sets what the whole instance shares. */
 				instance_admin: boolean;
-				/** The tenant the session last switched to, if any. */
-				active_tenant_id: string | null;
-				memberships: Membership[];
+				/** Their role in their tenant; null when they are in none. */
+				membership: Membership | null;
 			} | null;
 		}
 	}

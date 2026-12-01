@@ -258,7 +258,7 @@ describe('page_view_of', () => {
 		).toBe('DE');
 	});
 
-	it('records a signed-in visitor with their active tenant', () => {
+	it('records a signed-in visitor with their tenant', () => {
 		const view = page_view_of(
 			event(
 				{},
@@ -266,15 +266,12 @@ describe('page_view_of', () => {
 					id: 'u1',
 					email: 'me@example.com',
 					instance_admin: false,
-					active_tenant_id: tenant,
-					memberships: [
-						{
-							tenant_id: tenant,
-							tenant_name: 'One',
-							role: 'owner',
-							overrides: [],
-						},
-					],
+					membership: {
+						tenant_id: tenant,
+						tenant_name: 'One',
+						role: 'owner',
+						overrides: [],
+					},
 				},
 			),
 			html,

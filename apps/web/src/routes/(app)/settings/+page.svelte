@@ -5,7 +5,6 @@
 	import { product, settings_copy } from '#lib/messaging.js';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import * as Avatar from '@werkerai/ui/avatar';
-	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';
 
@@ -70,53 +69,6 @@
 		</Card.Header>
 		<Card.Content>
 			<ThemePicker />
-		</Card.Content>
-	</Card.Root>
-
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>{settings_copy.tenants}</Card.Title>
-			<Card.Description
-				>{settings_copy.tenants_description}</Card.Description
-			>
-		</Card.Header>
-		<Card.Content>
-			<ul class="divide-y rounded-lg border">
-				{#each data.memberships as membership (membership.tenant_id)}
-					{@const active =
-						membership.tenant_id === data.membership?.tenant_id}
-					<li class="flex items-center gap-3 px-4 py-3">
-						<div
-							class="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium"
-						>
-							{initials(membership.tenant_name)}
-						</div>
-						<div class="grid min-w-0 flex-1">
-							<span class="truncate text-sm font-medium">
-								{membership.tenant_name}
-							</span>
-							<span class="text-xs text-muted-foreground">
-								{membership.role}
-							</span>
-						</div>
-						{#if active}
-							<Badge variant="secondary">{settings_copy.active}</Badge
-							>
-						{:else}
-							<!-- Submits the sidebar's switch form for this tenant; a remote
-							     form can only be on one element. -->
-							<Button
-								type="submit"
-								form={`switch-tenant-${membership.tenant_id}`}
-								variant="outline"
-								size="sm"
-							>
-								{settings_copy.switch}
-							</Button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
 		</Card.Content>
 	</Card.Root>
 </div>
