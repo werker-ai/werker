@@ -192,10 +192,10 @@ to work around that.
 
 ## On Coolify
 
-How Werker's own instance was set up, on Coolify 4.7.10 on 2026-11-30.
-There is no Dockerfile: Coolify builds the repository with Railpack.
-These steps replace the install script, and you need no SSH once
-Coolify is running.
+How Werker's own instance was set up, on Coolify 4.7.10, on 2026-11-30
+and again on another server on 2026-12-01. There is no Dockerfile:
+Coolify builds the repository with Railpack. These steps replace the
+install script, and you need no SSH once Coolify is running.
 
 ### Before you start
 
@@ -205,16 +205,18 @@ Coolify is running.
   record pointing at the server. Coolify says whether it matches.
 - **A GitHub source in Coolify** (Sources), a GitHub App with access
   to the repository or your fork of it. A push to the branch then
-  redeploys.
+  redeploys. For a repository in an organisation, install the App on
+  the organisation.
 - **A key for Daytona or Docker Cloud Sandboxes.** The app's container
   has no Docker socket, so gVisor sandboxes do not run there
   ([sandboxes](sandboxes.md)).
 
 ### 1. Add the database
 
-Add a PostgreSQL 17 database to a project, and **press Start**. The
-app cannot start without it. From its General page, copy the
-**internal** Postgres URL, not the public one.
+Add a PostgreSQL 17 database to a project (Coolify offers 18 first;
+Werker is tested on 17), and **press Start**. The app cannot start
+without it. From its General page, copy the **internal** Postgres URL,
+not the public one.
 
 ### 2. Add the app
 
@@ -298,7 +300,45 @@ Untick build time for the ones under "Runtime only".
    sandbox.
 
 On 2026-11-30 a sandboxed run worked this way, and runs, connections
-and a project survived a redeploy.
+and a project survived a redeploy. No run has been checked on the
+server set up on 2026-12-01.
+
+### 7. Keep it running
+
+- **Health check** (the app's Healthcheck page): HTTP GET, port 3000,
+  path `/api/health`, start period 30 seconds, then **Enable** and
+  confirm. Without one Coolify sends traffic to a new container before
+  it knows the container works.
+- **Memory limit** (Resource Limits): Werker's own is 4 GB, on a
+  server it shares.
+- **Backups** (the database's Backups page): add a schedule such as
+  `0 3 * * *`, and under Retention set how many to keep; 0 keeps them
+  all. Change the number with its + and - buttons: typed, it was not
+  saved. Run **Back up now** once and see that it succeeds.
+- A backup on the same server is lost with it, so add S3 storage. It
+  does not hold `/app/data`, and provider keys in it cannot be read
+  without `WERKER_SECRET_KEY`.
+
+The limit and health check apply from the next deploy.
+
+### Moving to another server
+
+Set up the new one beside the old, then point the domain at it. Before
+merging or pushing a change the old database cannot take, set the old
+application to **Manual deployments only** (Advanced): a push deploys
+every Coolify application that follows the branch.
+
+- A database made before 2026-12-01 cannot be moved
+  ([data and backups](#data-and-backups)). Its page views can: copy
+  `page_views` out, and into the new database once its first account
+  exists, with `tenant_id` becoming `workspace_id`. 354 were moved
+  this way.
+- To reuse an emptied database instead, drop the `public` and `auth`
+  schemas, then `CREATE SCHEMA public` and
+  `GRANT USAGE ON SCHEMA public TO PUBLIC`. Without the grant the app
+  cannot see its tables. This was rehearsed on a throwaway database.
+- Coolify's **Stop** has Docker cleanup ticked, which removes unused
+  images across the whole server.
 
 ### How it differs from the Docker install
 
@@ -317,8 +357,8 @@ and a project survived a redeploy.
   2026-11-30.
 - **Public HTTPS from the install script:** `--domain` has not issued
   a real certificate.
-- **Upgrades and restore** have not been rehearsed, and there is no
-  scheduled backup or automatic upgrade.
+- **Upgrades and restore** have not been rehearsed, and the Docker
+  install has no scheduled backup or automatic upgrade.
 - **Account recovery:** there is no email or password recovery.
 - **Postgres restarting** stops the web app and worker, instead of
   them reconnecting.
