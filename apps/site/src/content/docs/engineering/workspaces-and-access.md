@@ -155,7 +155,7 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   (`packages/core/src/api-keys.ts`). `find_api_key` finds none that
   has expired, whose owner is banned, or whose member is in another
   workspace, and the owner's role is read again on each request. What
-  accepts a key is in [API and CLI](api-and-cli.md).
+  accepts a key is in [API, CLI and MCP](api-and-cli.md).
 - **Members:** `add_member`, `change_member_role` and `remove_member`
   in `packages/core/src/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`

@@ -24,10 +24,15 @@
 		"eval:rendering": "vp test run --project=eval"
 	},
 	"dependencies": {
+		"@tmcp/adapter-valibot": "catalog:",
+		"@tmcp/session-manager": "catalog:",
+		"@tmcp/transport-http": "catalog:",
 		"@werkerai/core": "workspace:*",
 		"@werkerai/domain": "workspace:*",
 		"@werkerai/rules": "workspace:*",
+		"@werkerai/scripts": "workspace:*",
 		"@werkerai/ui": "workspace:*",
+		"tmcp": "catalog:",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

@@ -1,17 +1,26 @@
 ---
-title: API and CLI
+title: 'API, CLI and MCP'
 description:
-  How operations are shared by the app, the HTTP API and the CLI, and
-  how API keys are checked.
+  How operations are shared by the app, the HTTP API, the CLI and MCP,
+  how API keys are checked, and how scripts are run.
 updated: 2026-12-01
-aliases: [operations, http api, api keys, werker command, cli]
+aliases:
+  [
+    operations,
+    http api,
+    api keys,
+    werker command,
+    cli,
+    mcp,
+    code mode,
+  ]
 ---
 
-# API and CLI
+# API, CLI and MCP
 
-How operations are shared by the app, the HTTP API and the CLI. What a
-person does with them is in [the CLI](../cli.md) and
-[API keys](../users-and-access.md#api-keys).
+How operations are shared by the app, the HTTP API, the CLI and MCP.
+What a person does with them is in [the CLI](../cli.md),
+[MCP](../mcp.md) and [API keys](../users-and-access.md#api-keys).
 
 ## Operations
 
@@ -49,7 +58,7 @@ Routes are in `apps/app/src/routes/api/v1/`; `with_api_key`
 
 - A key comes as `Authorization: Bearer`. A session is never accepted,
   and a key never opens a page: `hooks.server.ts` reads no session for
-  these paths.
+  these paths, or for `/mcp`.
 - Every response has `werker-api-version`. The CLI refuses another
   version, since an install and a CLI are updated apart.
 - `werker-client` is how a client names itself, for the audit log. It
@@ -65,3 +74,44 @@ follows no redirect.
 
 `pnpm release:cli` builds and publishes it, by hand. Versions come
 from changesets; every other package is private.
+
+## MCP
+
+`apps/app/src/routes/mcp/+server.ts` answers MCP over HTTP with tmcp
+(`apps/app/src/lib/server/mcp/`), for an API key like the API.
+
+- **Tools:** `docs` gives the operations as TypeScript, `read` runs a
+  script that may call `read` operations, and `write` one that may
+  call every kind. `write` is left out of the list for a key that
+  cannot use it, and refuses one that calls it anyway. Each operation
+  still checks the key and the role.
+- **Nothing is all or nothing:** each call a script makes is done when
+  it is made, so what it did before failing stays done.
+- **Sessions:** MCP 2026-07-28 has none. Clients from before it think
+  they have one, but `sessions.ts` keeps nothing in it, so a restart
+  loses nothing. Closing one sends a `DELETE`, which SvelteKit refuses
+  with a 403 before the route; there is nothing to close.
+- **Browsers:** a request from another origin is refused.
+- **OAuth** is not built, so a client that only signs in with OAuth
+  cannot connect.
+
+## Scripts
+
+`packages/scripts` runs each script in a process of its own, so a
+model writes code that never runs in the web app or the worker.
+
+- **QuickJS** (`pi-codemode`) is where the script runs: no network,
+  files, modules or timers, and 64 MB of memory.
+- **The process** around it is started with no environment and Node's
+  `--permission`: it reads the repository's `node_modules`,
+  `packages/scripts` and `packages/domain`, and cannot write a file or
+  start a process or thread.
+- **Its network is not limited on Node 24**, which production runs.
+  Node 25 and later refuse it, with no change here. A script would
+  have to break out of QuickJS and WebAssembly to reach it.
+- **Calls** go to the web app as messages, which are checked as
+  untrusted. The app does them with the key's own rights.
+- **Limits** (`packages/scripts/src/limits.ts`): 30 seconds, 50 calls,
+  50,000 characters of code, two scripts at once per person and four
+  in all. The app kills the process at its deadline, or when the
+  client goes.

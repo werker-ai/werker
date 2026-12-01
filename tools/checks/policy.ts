@@ -56,6 +56,9 @@ export const package_policy = {
 		],
 	},
 
+	// Runs a script a model wrote, in a process of its own.
+	'@werkerai/scripts': { packages: ['@werkerai/domain'] },
+
 	// The theme, the logo and the shadcn-svelte primitives every web
 	// app is built from. No Werker dependencies: it is only UI.
 	'@werkerai/ui': { packages: [] },
@@ -67,6 +70,7 @@ export const package_policy = {
 			'@werkerai/core',
 			'@werkerai/domain',
 			'@werkerai/rules',
+			'@werkerai/scripts',
 			'@werkerai/ui',
 		],
 	},
@@ -137,6 +141,21 @@ export const external_owners: readonly {
 			'sandbox providers are reached through @werkerai/connections',
 	},
 	{
+		package: '@earendil-works/pi-codemode',
+		owners: ['@werkerai/runtime', '@werkerai/scripts'],
+		reason: 'model-written code runs in runtime or scripts',
+	},
+	{
+		package: 'tmcp',
+		owners: ['@werkerai/app'],
+		reason: 'the MCP server is a route of apps/app',
+	},
+	{
+		package: /^@tmcp\//,
+		owners: ['@werkerai/app'],
+		reason: 'the MCP server is a route of apps/app',
+	},
+	{
 		package: /^@earendil-works\//,
 		owners: ['@werkerai/runtime'],
 		reason: 'the Pi harness is contained in @werkerai/runtime',
@@ -201,6 +220,8 @@ export const sql_owner = 'packages/db/';
  * external API requires it.
  */
 export const external_property_names: ReadonlySet<string> = new Set([
+	// A tool's result in MCP.
+	'isError',
 	// package.json manifest keys
 	'devDependencies',
 	'optionalDependencies',

@@ -39,10 +39,12 @@ await test('lists each package with what it may depend on', () => {
 		'@werkerai/core',
 		'@werkerai/domain',
 		'@werkerai/rules',
+		'@werkerai/scripts',
 		'@werkerai/ui',
 	]);
 	assert.deepEqual(map['@werkerai/db']?.owns, ['pg']);
 	assert.deepEqual(map['@werkerai/runtime']?.owns, [
+		'@earendil-works/pi-codemode',
 		'@earendil-works/*',
 	]);
 	assert.equal(map.werker, undefined);

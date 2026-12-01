@@ -70,9 +70,9 @@ user. Running it inside the Docker install is not documented yet.
 
 ## API keys
 
-A key lets the [CLI](cli.md), or an agent of yours, work as you. Make
-one in **Settings → API keys**: name it, choose what it may do and how
-long it lasts, and copy it. It is shown only then.
+A key lets the [CLI](cli.md), or an assistant over [MCP](mcp.md), work
+as you. Make one in **Settings → API keys**: name it, choose what it
+may do and how long it lasts, and copy it. It is shown only then.
 
 - **Read** sees what you can see. **Read and write** also starts,
   stops and changes work, which can spend money.

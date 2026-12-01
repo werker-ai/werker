@@ -19,6 +19,7 @@ export const doc_groups: readonly {
 			'projects',
 			'costs-and-traces',
 			'cli',
+			'mcp',
 		],
 	},
 	{

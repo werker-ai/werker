@@ -22,8 +22,10 @@ The policy is `tools/checks/policy.ts`.
 - Third-party packages with an owner may only be declared or imported
   by that owner: `pg` by `@werkerai/db`, `better-auth` by
   `@werkerai/auth`, `@earendil-works/pi-ai` and `@daytona/sdk` by
-  `@werkerai/connections`, other `@earendil-works/*` packages by
-  `@werkerai/runtime`.
+  `@werkerai/connections`, `@earendil-works/pi-codemode` by
+  `@werkerai/runtime` and `@werkerai/scripts`, other
+  `@earendil-works/*` packages by `@werkerai/runtime`, and `tmcp` and
+  `@tmcp/*` by `@werkerai/app`.
 - `.sql` files may only live under `packages/db/`.
 - Production domain and rules modules cannot import Node built-ins.
   Test files can use Node's test and assertion tools.

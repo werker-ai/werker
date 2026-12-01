@@ -32,6 +32,7 @@ packages/connections/  Provider adapters, secrets, capability bindings
 packages/auth/         Sign-in, sessions, workspaces and roles (Better Auth)
 packages/core/         Use cases the apps call
 packages/runtime/      Run engine: queue claims, Pi harness, workflows
+packages/scripts/      Runs an assistant's script in its own process
 tools/checks/          Executable package and import boundaries
 docs/                  Generated glossary of the docs in apps/site
 ```
@@ -55,8 +56,9 @@ Source entrypoints are under each package's `src/index.ts`.
 | auth        | domain, db                           |
 | core        | domain, rules, db, connections, auth |
 | runtime     | domain, rules, db, connections       |
+| scripts     | domain                               |
 | ui          | nothing                              |
-| web         | core, domain, rules, ui              |
+| web         | core, domain, rules, scripts, ui     |
 | site        | ui, rules                            |
 | reels       | web, domain, ui                      |
 | worker      | runtime, core, domain                |
@@ -87,6 +89,9 @@ One line each; the README has the detail.
   the apps call.
 - **[runtime](../../../../../../packages/runtime/README.md):** the run
   engine: queue claims, Pi Durable, sandboxes, workflows.
+- **[scripts](../../../../../../packages/scripts/README.md):** runs a
+  script an assistant wrote over MCP
+  ([scripts](api-and-cli.md#scripts)).
 - **[ui](../../../../../../packages/ui/README.md):** theme, logo and
   UI primitives.
 
@@ -109,7 +114,7 @@ One line each; the README has the detail.
 
 - **`apps/cli`:** the command `werker`, for npm as `@werkerai/cli`. It
   talks to a Werker over HTTP and bundles the types it shares
-  ([API and CLI](api-and-cli.md)).
+  ([API, CLI and MCP](api-and-cli.md)).
 
 ## Tooling and checks
 

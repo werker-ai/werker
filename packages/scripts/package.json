@@ -1,0 +1,23 @@
+{
+	"name": "@werkerai/scripts",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./child": "./src/child.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@earendil-works/pi-codemode": "catalog:",
+		"@werkerai/domain": "workspace:*",
+		"valibot": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}
