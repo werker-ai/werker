@@ -2,7 +2,7 @@
 export const frames = {
 	wide: { width: 1280, height: 720 },
 	/** The app as on a phone. The camera stays on the whole of it. */
-	tall: { width: 390, height: 488 },
+	tall: { width: 390, height: 600 },
 };
 
 export type Shape = keyof typeof frames;

@@ -153,7 +153,7 @@
 	aria-label={label}
 	class="group relative m-0 overflow-hidden rounded-xl border bg-card shadow-2xl shadow-foreground/10"
 >
-	<div class="relative aspect-390/488 sm:aspect-video">
+	<div class="relative aspect-390/600 sm:aspect-video">
 		{#each themes as still_theme (still_theme)}
 			<picture>
 				<source

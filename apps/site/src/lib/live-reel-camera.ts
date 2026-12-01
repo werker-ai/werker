@@ -5,7 +5,7 @@ export type Camera = { x: number; y: number; zoom: number };
 export const stages = {
 	wide: { width: 1280, height: 720 },
 	/** On a phone. */
-	tall: { width: 390, height: 488 },
+	tall: { width: 390, height: 600 },
 };
 
 export type Shape = keyof typeof stages;
