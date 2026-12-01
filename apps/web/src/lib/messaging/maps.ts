@@ -212,7 +212,7 @@ export const maps_copy = {
 		'@werkerai/site': {
 			title: 'site',
 			summary:
-				'The public site: the landing page, the pages about Werker and the blog, prerendered, and the waiting list. No database or sign-in.',
+				'The public site: the landing page, the pages about Werker, the docs and the blog, prerendered, and the waiting list. No database or sign-in.',
 		},
 		'@werkerai/core': {
 			title: 'core',

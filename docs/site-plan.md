@@ -40,7 +40,7 @@ either is deployed.
   `apps/site/build/`.
 - `pnpm dev:site` serves it on port 5232.
 - Pages and posts are markdown in `apps/site/src/content/pages/` and
-  `apps/site/src/content/blog/`, compiled by mdsvex 1.0.1 (a Vite
+  `apps/site/src/content/blog/`, compiled by mdsvex 1.1.0 (a Vite
   plugin). Code fences are highlighted with twinkleplop at build time;
   the colours are `@twinkleplop/theme-night-owl` (Light Owl, and Night
   Owl in dark mode), imported by the theme.
@@ -50,6 +50,28 @@ either is deployed.
 - The order of pages, in menus and in `llms.txt`, is `page_order` in
   the same file. Short menu names are in
   `apps/site/src/lib/messaging/chrome.ts`.
+
+### The docs section
+
+`/docs` is this folder. The site reads `docs/*.md` when it is built
+(`apps/site/src/lib/server/docs.ts`) and keeps no copy.
+
+- **Order:** `docs/index.md` is `/docs`; the rest follow the order it
+  lists them. A doc it leaves out fails a test.
+- **Description:** a doc's first paragraph, so start a doc with a
+  sentence saying what it is about.
+- **Links:** between docs they become pages; anything else in the
+  repository opens on GitHub (`apps/site/src/lib/docs/links.ts`). A
+  link to a missing doc or heading fails the build.
+- **Writing:** the rule on `{`, `}`, `<` and `>` below applies here.
+- **Search:** ⌘K or Ctrl+K on a docs page. The browser fetches every
+  section once, from `/docs/search.json`, and ranks them itself
+  (`apps/site/src/lib/docs/search.ts`).
+- **Link graph:** `/docs/graph`, drawn with layerchart and d3-force.
+- **Credit:** the section is modelled on
+  [wiki0](https://github.com/spences10/wiki0), and each docs page says
+  so with the command to run it. None of wiki0's code runs on the
+  site.
 
 ### Adding a page or a post
 
@@ -65,15 +87,16 @@ either is deployed.
 Each is built from the same lists as the pages
 (`apps/site/src/lib/server/machine-files.ts`).
 
-| Address           | What it is                                                    |
-| ----------------- | ------------------------------------------------------------- |
-| `/<slug>.md`      | The page as markdown, with its title and address on top       |
-| `/blog/<slug>.md` | The post as markdown                                          |
-| `/llms.txt`       | An index: what Werker is, then a link to each page's markdown |
-| `/llms-full.txt`  | Every page and post in one markdown file                      |
-| `/sitemap.xml`    | Every page and post with the date it was updated              |
-| `/robots.txt`     | Allows every crawler and names the sitemap                    |
-| `/blog/rss.xml`   | The blog as RSS 2.0                                           |
+| Address           | What it is                                                              |
+| ----------------- | ----------------------------------------------------------------------- |
+| `/<slug>.md`      | The page as markdown, with its title and address on top                 |
+| `/blog/<slug>.md` | The post as markdown                                                    |
+| `/docs/<slug>.md` | The doc as markdown                                                     |
+| `/llms.txt`       | An index: what Werker is, then a link to each page's and doc's markdown |
+| `/llms-full.txt`  | Every page, doc and post in one markdown file                           |
+| `/sitemap.xml`    | Every page, doc and post; pages and posts with the date updated         |
+| `/robots.txt`     | Allows every crawler and names the sitemap                              |
+| `/blog/rss.xml`   | The blog as RSS 2.0                                                     |
 
 ### Head tags and share cards
 
@@ -86,11 +109,12 @@ Each is built from the same lists as the pages
   `SoftwareApplication` on `/`, `TechArticle` on a page, `BlogPosting`
   on a post, and `FAQPage` on `/faq`, read from its `##` headings
   (`apps/site/src/lib/server/faq.ts`).
-- Every page and post has its own share card, a 1200 by 630 PNG at
-  `/api/og-image/<slug>.png` (`blog-<slug>` for a post, `site` for
-  `/`). Nothing is drawn by hand: the card is an SVG built from the
-  page's title and description and rendered with Resvg (WASM) while
-  the site is built (`apps/site/src/lib/og/cards.ts`,
+- Every page, post and doc has its own share card, a 1200 by 630 PNG
+  at `/api/og-image/<slug>.png` (`blog-<slug>` for a post,
+  `docs-<slug>` for a doc, `site` for `/`). Nothing is drawn by hand:
+  the card is an SVG built from the page's title and description and
+  rendered with Resvg (WASM) while the site is built
+  (`apps/site/src/lib/og/cards.ts`,
   `apps/site/src/lib/server/og/render.ts`). A new page gets a card by
   existing.
 - The cards are set in Inter, from two TTF files in

@@ -25,6 +25,8 @@ The policy is `tools/checks/policy.ts`.
 - Workspace imports must be declared by the importing workspace.
 - Imports must match the target package's public exports.
 - Relative imports cannot reach outside their workspace.
+  `import.meta.glob` is not checked; the one use that does is
+  `apps/site` reading `docs/` ([public site](site-plan.md)).
 - Application workspaces cannot be imported as package APIs, except
   where a policy's `apps` names one (`apps/reels` imports `apps/web`'s
   exports).

@@ -71,6 +71,9 @@ To run Werker on a server, see the
 
 ## Documentation
 
+Read it at [werker.cloud/docs](https://werker.cloud/docs), or locally
+with `pnpx @wiki0/cli ui .` from the root of the repository.
+
 - [Documentation index](docs/index.md)
 - [Status and open work](https://github.com/werker-ai/werker/issues/59)
 - [Architecture](docs/architecture.md)

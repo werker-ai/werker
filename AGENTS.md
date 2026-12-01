@@ -41,8 +41,9 @@ than implying it already works.
 - The app and the public site are separate: signed-in pages go in
   `apps/web`, public pages and blog posts in `apps/site`
   ([public site](docs/site-plan.md)). A page or post is a markdown
-  file in `apps/site/src/content/`; state what is built, how far it
-  has been tested and what is planned, as separate things.
+  file in `apps/site/src/content/`, and `docs/` is the site's `/docs`;
+  state what is built, how far it has been tested and what is planned,
+  as separate things.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.
