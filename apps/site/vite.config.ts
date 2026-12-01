@@ -27,7 +27,11 @@ export default defineConfig(({ command }) => ({
 		// Pages and posts are markdown in src/content, compiled to Svelte
 		// components. Code fences are highlighted with twinkleplop at
 		// build time; the colours come from the theme in packages/ui.
-		mdsvex({ extensions: ['.md'] }),
+		mdsvex({
+			extensions: ['.md'],
+			heading_ids: true,
+			components: ['#lib/markdown-components.ts'],
+		}),
 		sveltekit({
 			// Every page is prerendered; the server only runs the waiting
 			// list's remote functions. No database or sign-in.
