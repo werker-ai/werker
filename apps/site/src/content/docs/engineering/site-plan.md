@@ -86,7 +86,9 @@ stale.
 - **Links to other sites** open in a new tab
   (`apps/site/src/lib/components/document-link.svelte`), in pages and
   posts too.
-- **Link graph:** `/docs/graph`, drawn with layerchart and d3-force.
+- **Link graph:** `/docs/graph`, drawn with layerchart and d3-force
+  (`apps/site/src/lib/components/docs/graph.svelte`), coloured by the
+  sidebar's groups.
 - **Credit:** the section is modelled on
   [wiki0](https://github.com/spences10/wiki0), and the sidebar says so
   with the command to run it. None of wiki0's code runs on the site.

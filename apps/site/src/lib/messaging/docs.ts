@@ -23,6 +23,10 @@ export const docs_copy = {
 			'How the docs link to each other: a larger circle has more links.',
 		help: 'Click a doc to open it. Drag one to move it, drag the background to pan, and scroll to zoom.',
 		label: 'The docs and the links between them',
+		counts: (docs: number, links: number) =>
+			`${docs} docs · ${links} links`,
+		links: (count: number) =>
+			`linked with ${count} ${count === 1 ? 'doc' : 'docs'}`,
 	},
 	search: {
 		open: 'Search docs',

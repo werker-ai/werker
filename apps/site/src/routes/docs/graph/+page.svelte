@@ -15,19 +15,12 @@
 	path="/docs/graph"
 />
 
-<!-- The graph fills what the top bar leaves. -->
-<div class="flex h-[calc(100dvh-3.5rem)] flex-col">
-	<div class="px-5 py-4 lg:px-10">
-		<h1 class="font-display text-2xl font-semibold tracking-tight">
+<div class="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:px-10">
+	<div>
+		<h1 class="font-display text-4xl font-semibold tracking-tight">
 			{copy.title}
 		</h1>
-		<p class="mt-1 text-sm text-muted-foreground">
-			{copy.description}
-			{copy.help}
-		</p>
+		<p class="mt-2 text-muted-foreground">{copy.description}</p>
 	</div>
-	<DocGraph
-		docs={data.groups.flatMap((group) => group.docs)}
-		edges={data.edges}
-	/>
+	<DocGraph groups={data.groups} edges={data.edges} />
 </div>
