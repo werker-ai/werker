@@ -144,7 +144,10 @@ async function move_member(d: Director) {
 	await d.click('text=Move to team');
 	await d.click('text=Docs');
 	await d.wait(500);
-	await d.zoom('text=Docs', 1.3);
+
+	// On a phone the team is a column past the right edge.
+	const name = await d.find('text=Docs');
+	await d.zoom_to((d.phone && name.closest('section')) || name, 1.3);
 	await d.wait(600);
 }
 

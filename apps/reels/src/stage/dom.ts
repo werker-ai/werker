@@ -53,6 +53,34 @@ export const page_panel = (el: Element) => {
 	};
 };
 
+/**
+ * What scrolls an element sideways, and how far before or after what
+ * is seen of it the element is; null if nothing does.
+ */
+export const side_panel = (el: Element) => {
+	const box = el.getBoundingClientRect();
+
+	for (
+		let panel = el.parentElement;
+		panel;
+		panel = panel.parentElement
+	)
+		if (
+			panel.scrollWidth > panel.clientWidth &&
+			/auto|scroll/.test(getComputedStyle(panel).overflowX)
+		) {
+			const seen = panel.getBoundingClientRect();
+
+			return {
+				panel,
+				before: box.left - seen.left,
+				after: box.right - seen.right,
+			};
+		}
+
+	return null;
+};
+
 const by_text = (text: string, root: Document) =>
 	[...root.querySelectorAll('body *')].findLast(
 		(el) =>

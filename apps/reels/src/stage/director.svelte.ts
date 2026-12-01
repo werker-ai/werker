@@ -16,6 +16,7 @@ import {
 	press_key,
 	select_field,
 	shown_element,
+	side_panel,
 } from './dom.ts';
 import { mark_hover } from './marks.ts';
 import { Pace } from './pace.ts';
@@ -231,7 +232,13 @@ export class Director {
 		const el = await this.find(target);
 		const page = page_panel(el);
 
-		if (page) await this.#scroll(page.panel, page.above - 24, ms);
+		if (page)
+			await this.#scroll(
+				page.panel,
+				'scrollTop',
+				page.above - 24,
+				ms,
+			);
 	}
 
 	/** Scrolls the page only as far as an element needs to be seen. */
@@ -247,14 +254,25 @@ export class Director {
 
 		const by = needed_scroll(page.above, page.below);
 
-		if (by) await this.#scroll(page.panel, by, 450);
+		if (by) await this.#scroll(page.panel, 'scrollTop', by, 450);
+
+		const side = side_panel(el);
+		const across = side && needed_scroll(side.before, side.after);
+
+		if (across)
+			await this.#scroll(side.panel, 'scrollLeft', across, 450);
 	}
 
-	async #scroll(panel: Element, by: number, ms: number) {
-		const from = panel.scrollTop;
+	async #scroll(
+		panel: Element,
+		way: 'scrollTop' | 'scrollLeft',
+		by: number,
+		ms: number,
+	) {
+		const from = panel[way];
 
 		await this.tween(ms, (at) => {
-			panel.scrollTop = from + by * at;
+			panel[way] = from + by * at;
 		});
 	}
 
