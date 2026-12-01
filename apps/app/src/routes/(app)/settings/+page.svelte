@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OwnKeys from '#lib/components/api-keys/own-keys.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import ThemePicker from '#lib/components/theme-picker.svelte';
 	import { initials } from '#lib/initials.js';
@@ -15,7 +16,7 @@
 	<title>{settings_copy.title} | {product.name}</title>
 </svelte:head>
 
-<div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 md:p-6">
+<div class="flex flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={settings_copy.title}
 		description={settings_copy.description}
@@ -67,8 +68,12 @@
 				{settings_copy.appearance_description}
 			</Card.Description>
 		</Card.Header>
-		<Card.Content>
+		<Card.Content class="max-w-3xl">
 			<ThemePicker />
 		</Card.Content>
 	</Card.Root>
+
+	{#if data.membership}
+		<OwnKeys />
+	{/if}
 </div>

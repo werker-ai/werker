@@ -1,5 +1,6 @@
 import type { Db, Queryable } from './client.ts';
 import { is_quiet, listening_prompt } from './rooms/quiet.ts';
+import { same_members, sent_before } from './rooms/sent-before.ts';
 import { check_turn_limit } from './rooms/turn-limit.ts';
 import {
 	followup_prompt,
@@ -219,13 +220,10 @@ async function queue_listeners(
 	}
 }
 
-const same_members = (a: readonly string[], b: readonly string[]) =>
-	a.length === b.length && a.every((id) => b.includes(id));
-
 /**
  * Records the user's message and queues a turn for each member it
  * addresses, in one transaction. A retry with the same key returns the
- * same work.
+ * same work, with `created` false.
  */
 export function enqueue_factory_message(
 	db: Db,
@@ -259,34 +257,12 @@ export function enqueue_factory_message(
 		)
 			throw new TypeError('Address at least one member, each once.');
 
-		const prior = await client.query<{
-			id: string;
-			content: string;
-			recipients: string[];
-		}>(
-			'SELECT id, content, recipients FROM factory_messages WHERE thread_id = $1 AND idempotency_key = $2',
-			[thread_id, input.idempotency_key],
-		);
+		const sent = await sent_before(client, thread_id, {
+			...input,
+			recipients,
+		});
 
-		if (prior.rows[0]) {
-			if (
-				prior.rows[0].content !== input.content ||
-				!same_members(prior.rows[0].recipients, recipients)
-			)
-				throw new TypeError(
-					'Idempotency key already used for a different message.',
-				);
-
-			const turns = await client.query<{ run_id: string }>(
-				'SELECT run_id FROM factory_turns WHERE message_id = $1 AND parent_run_id IS NULL AND continues_run_id IS NULL AND NOT listening',
-				[prior.rows[0].id],
-			);
-
-			return {
-				message_id: prior.rows[0].id,
-				run_ids: turns.rows.map((row) => row.run_id),
-			};
-		}
+		if (sent) return { ...sent, created: false };
 
 		const members = await client.query<{
 			agent_id: string;
@@ -353,7 +329,7 @@ export function enqueue_factory_message(
 			input.listeners ?? [],
 		);
 
-		return { message_id, run_ids };
+		return { message_id, run_ids, created: true };
 	});
 }
 

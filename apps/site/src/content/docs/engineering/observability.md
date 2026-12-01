@@ -90,11 +90,21 @@ The lists of actions and entity types are in
 | `factory.starter_deleted`                                                     | user   | Web app                          |
 | `models.allowed_changed`                                                      | user   | Web app                          |
 | `score.saved`, `score.backfill_queued`                                        | user   | Web app                          |
+| `factory.message_sent`                                                        | user   | Web app, API                     |
+| `api_key.created`, `api_key.revoked`                                          | user   | Web app                          |
 | `session.signed_in`, `session.signed_out`, `session.sign_in_failed`           | user   | Web app                          |
 | `sandbox.created`, `sandbox.started`, `sandbox.stopped`, `sandbox.deleted`    | system | Worker                           |
 | `shell.ran`                                                                   | agent  | Worker                           |
 | `service.called`, `mcp.called`                                                | agent  | Worker                           |
 
+- **An operation** ([operations](api-and-cli.md#operations)) records
+  itself, whichever way it was asked for. From the API, `data.via` is
+  `api`, `cli` or `mcp`, as the client named itself, and the event
+  also names the API key (`api_key`). The source is still `user`: the
+  key's owner.
+- **`factory.message_sent`** is about the room (`thread`), and names
+  the factory and the runs it queued. It never holds the message. A
+  retry with the same idempotency key is not recorded.
 - **Sandbox events** carry the adapter, image, CPUs, memory and
   network, and link the sandbox and its run. Both adapters report them
   (`on_change` in `packages/connections/src/sandbox/types.ts`), so
@@ -106,11 +116,10 @@ The lists of actions and entity types are in
   (such as `tavily`), the method and path without its query string,
   the HTTP status and how long it took. **`mcp.called`** carries the
   tool's name.
-- **Run again** in the web app (`audit_rerun` in
-  `apps/app/src/lib/server/audit.ts`) is a `run.queued` event about
-  the new run with `data.from` = `rerun`, the run it repeats in
-  `data.rerun_of` and that run's status then in `data.rerun_status`;
-  it also links the repeated run.
+- **Run again** (`rerun_action` in `packages/core/src/audit.ts`) is a
+  `run.queued` event about the new run with `data.from` = `rerun`, the
+  run it repeats in `data.rerun_of` and that run's status then in
+  `data.rerun_status`; it also links the repeated run.
 - **A run a schedule queued** (`run_due_schedules` in
   `packages/core/src/schedules.ts`) has `data.from` = `schedule` and
   the schedule's ID, and links the run, the schedule and its workflow

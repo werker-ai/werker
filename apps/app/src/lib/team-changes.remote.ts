@@ -4,7 +4,7 @@ import {
 	get_starter_overview,
 	get_starter_overviews,
 } from '#lib/factory-starters.remote.js';
-import { audit, short } from '#lib/server/audit.js';
+import { audit } from '#lib/server/audit.js';
 import { author } from '#lib/server/author.js';
 import { db } from '#lib/server/db.js';
 import {
@@ -19,6 +19,7 @@ import {
 	discard_change as core_discard_change,
 	list_workspace_models,
 	read_change,
+	short,
 } from '@werkerai/core';
 import type { ChangeTarget } from '@werkerai/domain';
 import * as v from 'valibot';

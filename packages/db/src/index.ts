@@ -11,6 +11,16 @@ export {
 } from './client.ts';
 
 export {
+	delete_api_key,
+	find_api_key,
+	insert_api_key,
+	list_api_keys,
+	touch_api_key,
+	type ApiKeyRow,
+	type FoundApiKey,
+} from './api-keys.ts';
+
+export {
 	installation_has_users,
 	with_installation_lock,
 } from './installation.ts';

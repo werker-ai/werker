@@ -70,6 +70,11 @@ export const app_map = {
 		owns: [],
 		runtime_agnostic: false,
 	},
+	'@werkerai/cli': {
+		depends_on: ['@werkerai/domain'],
+		owns: ['citty'],
+		runtime_agnostic: false,
+	},
 	'@werkerai/site': {
 		depends_on: ['@werkerai/ui', '@werkerai/rules'],
 		owns: [],

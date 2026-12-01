@@ -1,48 +1,34 @@
-import { list_query_schema } from '#lib/list-query.js';
-import { picks_copy, runs_copy } from '#lib/messaging.js';
+import { runs_copy } from '#lib/messaging.js';
 import {
 	field_schedule,
 	schedule_field_pattern,
 } from '#lib/new-picks.js';
-import {
-	resumes_schema,
-	time_zone_schema,
-} from '#lib/remote-schemas.js';
+import { resumes_field } from '#lib/remote-schemas.js';
 import { get_run_interventions } from '#lib/run-record.remote.js';
-import { audit_rerun, audit_run } from '#lib/server/audit.js';
+import { audit_run } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import {
 	checked,
-	checked_form,
 	found,
 	membership_for,
 } from '#lib/server/guards.js';
 import { permitted_feed } from '#lib/server/live.js';
-import { mention_rights, refused_picks } from '#lib/server/picks.js';
+import { run, run_form } from '#lib/server/operations.js';
 import { command, form, query } from '$app/server';
-import { error, invalid, redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import {
-	answer_creation as core_answer_creation,
-	answer_run as core_answer_run,
-	approve_brief as core_approve_brief,
 	archive_runs as core_archive_runs,
-	cancel_run as core_cancel_run,
 	decline_offers as core_decline_offers,
 	get_run as core_get_run,
 	get_run_overview as core_get_run_overview,
 	get_run_workflow as core_get_run_workflow,
-	queue_run as core_queue_run,
-	rerun_run as core_rerun_run,
 	restore_run as core_restore_run,
 	run_offer as core_run_offer,
-	start_creation as core_start_creation,
 	follow_decisions,
 	follow_runs,
-	list_mentionable,
-	list_run_models,
-	list_runs_page,
-	list_step_results,
-	list_workspace_tools,
+	list_query_schema,
+	operate,
+	time_zone_schema,
 } from '@werkerai/core';
 import * as v from 'valibot';
 
@@ -96,11 +82,9 @@ export const get_run_overview = query(
  * run on any page. The runs page reads it again when watch_runs
  * reports a change.
  */
-export const get_runs_page = query(list_query_schema, (list) => {
-	const membership = membership_for('view:run');
-
-	return list_runs_page(db, membership.workspace_id, list);
-});
+export const get_runs_page = query(list_query_schema, (list) =>
+	run(operate.runs_list, list),
+);
 
 /**
  * The steps a workflow run executes, each with its agent; null for an
@@ -119,46 +103,27 @@ export const get_run_workflow = query(v.string(), async (id) => {
  * first, for picking a run's model. No default is marked: there is no
  * default model setting yet, so a form can start on the first.
  */
-export const get_run_models = query(() => {
-	const membership = membership_for('view:run');
-
-	return list_run_models(db, membership.workspace_id);
-});
+export const get_run_models = query(() =>
+	run(operate.workspace_models, {}),
+);
 
 /**
  * The tools the active workspace's setup gives a run, as `name@version`:
  * a bound classifier, the sandbox's shell and each connected
  * service's tools.
  */
-export const get_capabilities = query(async () => {
-	const membership = membership_for('view:run');
-
-	const { labels } = await list_workspace_tools(
-		db,
-		membership.workspace_id,
-	);
-
-	return labels.toSorted();
-});
+export const get_capabilities = query(() =>
+	run(operate.workspace_tools, {}),
+);
 
 /**
  * What the description on /new can mention with `@`: the workspace's
  * connected services, saved agents and workflows, projects and
  * starters, each kind only when the member's role may use it.
  */
-export const get_mentionable = query(async () => {
-	const membership = membership_for('run:workflow');
-	const rights = mention_rights(membership);
-	const all = await list_mentionable(db, membership.workspace_id);
-
-	return {
-		connections: rights.connections ? all.connections : [],
-		agents: rights.agents ? all.agents : [],
-		workflows: rights.workflows ? all.workflows : [],
-		projects: rights.projects ? all.projects : [],
-		starters: rights.starters ? all.starters : [],
-	};
-});
+export const get_mentionable = query(() =>
+	run(operate.workspace_mentionable, {}),
+);
 
 const picked_ids = v.optional(
 	v.pipe(
@@ -194,48 +159,16 @@ export const queue_run = form(
 			v.pipe(v.string(), v.regex(schedule_field_pattern)),
 		),
 	}),
-	async ({ description, model_id, time_zone, ...picked }) => {
-		const membership = membership_for('run:workflow');
-
-		const picks = {
-			connection_ids: picked.connection_ids,
-			agent_ids: picked.agent_ids,
-			workflow_ids: picked.workflow_ids,
-			project_id: picked.project_id || undefined,
-			starter_id: picked.starter_id || undefined,
-			kind: picked.kind,
-			now: !!picked.now,
-			schedule: field_schedule(picked.schedule),
-		};
-
-		const [refused] = refused_picks(membership, picks);
-
-		if (refused) invalid(picks_copy.not_allowed[refused]);
-
-		const run_id = await checked_form(() =>
-			core_queue_run(db, membership.workspace_id, {
-				model_id,
-				describe: description,
-				// The person follows creation here, so it is shaped with
-				// them, unless they picked /now.
-				shape: true,
-				time_zone: time_zone ?? '',
-				picks,
-			}),
-		);
-
-		await audit_run(membership.workspace_id, run_id, 'run.queued', {
-			model_id,
-			from: 'description',
-			...(picks.project_id && { project_id: picks.project_id }),
-			...(picks.starter_id && { starter_id: picks.starter_id }),
-			...(picks.kind && { kind: picks.kind }),
-			...(picks.now && { now: true }),
-			...(picks.schedule && { schedule: picked.schedule ?? '' }),
-			mentioned:
-				picks.connection_ids.length +
-				picks.agent_ids.length +
-				picks.workflow_ids.length,
+	async ({ now, schedule, project_id, starter_id, ...described }) => {
+		const { run_id } = await run_form(operate.runs_start, {
+			...described,
+			// The person follows creation here, so it is shaped with
+			// them, unless they picked /now.
+			shape: true,
+			project_id: project_id || undefined,
+			starter_id: starter_id || undefined,
+			now: !!now,
+			schedule: field_schedule(schedule),
 		});
 
 		// Creation is followed on its own page until the work is saved.
@@ -244,29 +177,14 @@ export const queue_run = form(
 );
 
 /** A run with its result, for what shows one outside its own page. */
-export const get_run_detail = query(v.string(), async (id) => {
-	const membership = membership_for('view:run');
-
-	return found(await core_get_run(db, membership.workspace_id, id));
-});
+export const get_run_detail = query(v.string(), (run_id) =>
+	run(operate.runs_get, { run_id }),
+);
 
 /** Executes the linked definition with its current edits and the same model. */
 export const rerun_run = command(v.string(), async (id) => {
-	const membership = membership_for('view:run');
+	const { run_id } = await run(operate.runs_rerun, { run_id: id });
 
-	const run = found(
-		await core_get_run(db, membership.workspace_id, id),
-	);
-
-	membership_for(run.is_workflow ? 'run:workflow' : 'run:agent');
-
-	const run_id = await checked(() =>
-		core_rerun_run(db, membership.workspace_id, id),
-	);
-
-	// Names the run it repeats: a rerun after a failure is a time a
-	// person stepped in on the run that failed.
-	await audit_rerun(membership.workspace_id, run_id, run);
 	void get_run_interventions(id).refresh();
 
 	return run_id;
@@ -299,11 +217,11 @@ export const run_offer = command(
 
 		if (!queued) error(409, runs_copy.inactive);
 
-		await audit_run(membership.workspace_id, queued, 'run.queued', {
+		await audit_run(membership.workspace_id, 'run.queued', queued, {
 			model_id: run.model_id,
 			from: offer.kind,
 		});
-		await audit_run(membership.workspace_id, run_id, 'run.cancelled');
+		await audit_run(membership.workspace_id, 'run.cancelled', run_id);
 
 		return queued;
 	},
@@ -328,13 +246,9 @@ export const decline_offers = command(
 );
 
 /** Stops an execution, without deleting its definition or results. */
-export const cancel_run = command(v.string(), async (id) => {
-	const membership = membership_for('update:run');
-
-	if (!(await core_cancel_run(db, membership.workspace_id, id)))
-		error(409, runs_copy.inactive);
-	await audit_run(membership.workspace_id, id, 'run.cancelled');
-	void get_run_interventions(id).refresh();
+export const cancel_run = command(v.string(), async (run_id) => {
+	await run(operate.runs_cancel, { run_id });
+	void get_run_interventions(run_id).refresh();
 });
 
 /**
@@ -355,7 +269,7 @@ export const archive_runs = command(
 		if (!archived.length) error(409, runs_copy.not_archivable);
 
 		for (const id of archived)
-			await audit_run(membership.workspace_id, id, 'run.archived');
+			await audit_run(membership.workspace_id, 'run.archived', id);
 	},
 );
 
@@ -365,39 +279,28 @@ export const restore_run = command(v.string(), async (id) => {
 
 	if (!(await core_restore_run(db, membership.workspace_id, id)))
 		error(409, runs_copy.not_archived);
-	await audit_run(membership.workspace_id, id, 'run.restored');
+	await audit_run(membership.workspace_id, 'run.restored', id);
 });
 
 /** A run's step reports, oldest first, each with its files. */
-export const get_run_steps = query(v.string(), async (id) => {
-	const membership = membership_for('view:run');
+export const get_run_steps = query(v.string(), (run_id) =>
+	run(operate.runs_steps, { run_id }),
+);
 
-	return list_step_results(db, membership.workspace_id, id);
-});
+const waiting = {
+	run_id: v.pipe(v.string(), v.minLength(1)),
+	resumes: resumes_field,
+};
 
 /** Answers a run waiting for input; the run continues from that step. */
 export const answer_run = form(
 	v.object({
-		run_id: v.pipe(v.string(), v.minLength(1)),
+		...waiting,
 		answer: v.pipe(v.string(), v.trim(), v.minLength(1)),
-		resumes: resumes_schema,
 	}),
-	async ({ run_id, answer, resumes }) => {
-		const membership = membership_for('run:workflow');
-
-		const answered = await checked_form(() =>
-			core_answer_run(
-				db,
-				membership.workspace_id,
-				run_id,
-				answer,
-				resumes,
-			),
-		);
-
-		if (!answered) invalid(runs_copy.stale_answer);
-		await audit_run(membership.workspace_id, run_id, 'run.answered');
-		void get_run_interventions(run_id).refresh();
+	async (input) => {
+		await run_form(operate.runs_answer, input);
+		void get_run_interventions(input.run_id).refresh();
 	},
 );
 
@@ -409,52 +312,22 @@ export const answer_run = form(
  */
 export const answer_creation = form(
 	v.object({
-		run_id: v.pipe(v.string(), v.minLength(1)),
+		...waiting,
 		answers: v.optional(v.array(v.pipe(v.string(), v.trim())), []),
-		resumes: resumes_schema,
 		decision: v.optional(v.picklist(['answered', 'start'])),
 	}),
-	async ({ run_id, answers, resumes, decision }) => {
-		const membership = membership_for('run:workflow');
-
-		const answered = await checked_form(() =>
-			core_answer_creation(
-				db,
-				membership.workspace_id,
-				run_id,
-				answers,
-				resumes,
-				decision,
-			),
-		);
-
-		if (!answered) invalid(runs_copy.stale_answer);
-		await audit_run(membership.workspace_id, run_id, 'run.answered');
-		void get_run_interventions(run_id).refresh();
+	async (input) => {
+		await run_form(operate.runs_answer_creation, input);
+		void get_run_interventions(input.run_id).refresh();
 	},
 );
 
 /** Approves the brief creation stopped with; the work is saved and starts. */
 export const approve_brief = form(
-	v.object({
-		run_id: v.pipe(v.string(), v.minLength(1)),
-		resumes: resumes_schema,
-	}),
-	async ({ run_id, resumes }) => {
-		const membership = membership_for('run:workflow');
-
-		const approved = await checked_form(() =>
-			core_approve_brief(
-				db,
-				membership.workspace_id,
-				run_id,
-				resumes,
-			),
-		);
-
-		if (!approved) invalid(runs_copy.stale_answer);
-		await audit_run(membership.workspace_id, run_id, 'run.answered');
-		void get_run_interventions(run_id).refresh();
+	v.object(waiting),
+	async (input) => {
+		await run_form(operate.runs_approve_brief, input);
+		void get_run_interventions(input.run_id).refresh();
 	},
 );
 
@@ -464,28 +337,9 @@ export const approve_brief = form(
  * False when it was not waiting for either.
  */
 export const start_creation = command(
-	v.object({
-		run_id: v.pipe(v.string(), v.minLength(1)),
-		resumes: resumes_schema,
-	}),
-	async ({ run_id, resumes }) => {
-		const membership = membership_for('run:workflow');
-
-		const started = await checked(() =>
-			core_start_creation(
-				db,
-				membership.workspace_id,
-				run_id,
-				resumes,
-			),
-		);
-
-		if (started)
-			await audit_run(
-				membership.workspace_id,
-				run_id,
-				'run.answered',
-			);
+	v.object(waiting),
+	async (input) => {
+		const { started } = await run(operate.runs_start_creation, input);
 
 		return started;
 	},

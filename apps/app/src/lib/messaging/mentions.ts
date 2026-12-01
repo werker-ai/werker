@@ -57,13 +57,6 @@ export const picks_copy = {
 	schedule_title: 'When it repeats',
 	schedule_set: 'Set schedule',
 	schedule_cancel: 'Cancel',
-	not_allowed: {
-		connections: 'Your role cannot use connections here.',
-		agents: 'Your role cannot run saved agents.',
-		workflows: 'Your role cannot run saved workflows.',
-		projects: 'Your role cannot open projects.',
-		starters: 'Your role cannot make a team from a starter.',
-	},
 } as const;
 
 /** The menus of a factory conversation's composer. */

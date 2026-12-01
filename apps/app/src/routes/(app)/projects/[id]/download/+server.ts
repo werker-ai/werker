@@ -1,5 +1,6 @@
 import { require_permission } from '#lib/server/access.js';
 import { db } from '#lib/server/db.js';
+import { download_zip } from '#lib/server/download.js';
 import { projects_dir } from '#lib/server/projects.js';
 import { error } from '@sveltejs/kit';
 import { get_project_zip } from '@werkerai/core';
@@ -24,17 +25,5 @@ export const GET: RequestHandler = async (event) => {
 
 	if (!zip) error(404, 'Not found');
 
-	const name = encodeURIComponent(
-		`${zip.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'project'}.zip`,
-	);
-
-	return new Response(new Uint8Array(zip.content), {
-		headers: {
-			'content-type': 'application/zip',
-			'content-length': String(zip.content.length),
-			'content-disposition': `attachment; filename*=UTF-8''${name}`,
-			'x-content-type-options': 'nosniff',
-			'cache-control': 'private, no-store',
-		},
-	});
+	return download_zip(zip);
 };

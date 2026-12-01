@@ -6,6 +6,7 @@
 		get_models,
 		get_permission_matrix,
 	} from '#lib/admin.remote.js';
+	import { get_member_api_keys } from '#lib/api-keys.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ClassifierModel from '#lib/components/admin/classifier-model.svelte';
@@ -25,6 +26,7 @@
 	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import WorkspaceName from '#lib/components/admin/workspace-name.svelte';
+	import MemberKeys from '#lib/components/api-keys/member-keys.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import {
 		admin_copy,
@@ -48,7 +50,7 @@
 
 	let { data } = $props();
 
-	// One await for all six, so none waits for another. The instance's
+	// One await for all seven, so none waits for another. The instance's
 	// settings only for instance admins.
 	const [
 		permissions,
@@ -57,6 +59,7 @@
 		tools,
 		model_settings,
 		instance,
+		member_keys,
 	] = $derived(
 		await Promise.all([
 			get_permission_matrix(),
@@ -65,6 +68,7 @@
 			get_capabilities(),
 			get_models(),
 			data.instance_admin ? get_instance() : null,
+			get_member_api_keys(),
 		]),
 	);
 
@@ -198,6 +202,14 @@
 
 		<Tabs.Content value="members" class="grid gap-4">
 			<MembersPanel access={members} email={data.email} />
+			{#if members.can_change_role}
+				<MemberKeys
+					keys={member_keys}
+					members={members.members}
+					grantable={members.grantable}
+					email={data.email}
+				/>
+			{/if}
 		</Tabs.Content>
 
 		<Tabs.Content value="connections" class="grid gap-4">

@@ -18,6 +18,7 @@ export const doc_groups: readonly {
 			'factories',
 			'projects',
 			'costs-and-traces',
+			'cli',
 		],
 	},
 	{
@@ -49,6 +50,7 @@ export const doc_groups: readonly {
 			'engineering/projects',
 			'engineering/database-and-events',
 			'engineering/workspaces-and-access',
+			'engineering/api-and-cli',
 			'engineering/observability',
 			'engineering/scores',
 			'engineering/ui',

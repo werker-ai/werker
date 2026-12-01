@@ -32,7 +32,6 @@ vi.mock('#lib/server/db.js', () => ({ db: {} }));
 
 vi.mock('#lib/server/audit.js', () => ({
 	audit: mocks.audit,
-	short: (id: string) => id.slice(0, 8),
 }));
 
 vi.mock('@werkerai/core', () => ({
@@ -43,6 +42,7 @@ vi.mock('@werkerai/core', () => ({
 	list_workflows: vi.fn(),
 	queue_score_backfill: mocks.queue_score_backfill,
 	save_score: mocks.save_score,
+	short: (id: string) => id.slice(0, 8),
 }));
 
 import { save_score, score_past_runs } from './scores.remote.js';

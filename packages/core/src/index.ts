@@ -251,7 +251,11 @@ export {
 	record_action,
 	record_script_run,
 	record_system_action,
+	rerun_action,
+	run_action,
+	short,
 	type AuditActor,
+	type RunAction,
 	type ScriptRunAction,
 	type UserAction,
 } from './audit.ts';
@@ -315,3 +319,34 @@ export {
 	get_classifier_choice,
 	set_classifier,
 } from './classifier-choice.ts';
+
+export {
+	bearer_key,
+	check_api_key,
+	create_api_key,
+	list_member_api_keys,
+	list_own_api_keys,
+	revoke_member_api_key,
+	revoke_own_api_key,
+	type KeyHolder,
+	type KeyOwner,
+} from './api-keys.ts';
+
+export { operation_catalog } from './operations/catalog.ts';
+
+export {
+	find_operation,
+	list_query_schema,
+	operate,
+	OperationError,
+	operations,
+	resumes_schema,
+	schedule_target_schema,
+	time_zone_schema,
+	workflow_step_schema,
+	type Caller,
+	type Operation,
+	type OperationFailure,
+	type OperationKind,
+	type OperationScope,
+} from './operations/index.ts';

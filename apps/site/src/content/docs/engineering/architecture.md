@@ -23,6 +23,7 @@ apps/app/              SvelteKit UI and Node server; calls core, and
 apps/site/             Public site, docs, blog and waiting list; UI and rules only
 apps/reels/            The web app's pages as scripted demos for the site
 apps/worker/           Starts the run engine; enqueue script
+apps/cli/              The command werker, for npm; types only
 packages/ui/           Theme, logo and UI primitives; no dependencies
 packages/domain/       Shared types; no dependencies
 packages/rules/        Deterministic decisions over domain values
@@ -59,6 +60,7 @@ Source entrypoints are under each package's `src/index.ts`.
 | site        | ui, rules                            |
 | reels       | web, domain, ui                      |
 | worker      | runtime, core, domain                |
+| cli         | domain                               |
 
 Each package may depend only on the packages its policy lists in
 `tools/checks/policy.ts`. Which package owns which third-party
@@ -104,6 +106,10 @@ One line each; the README has the detail.
   it into the site's static files.
 - **`apps/worker`:** `src/main.ts` starts the run engine;
   `src/enqueue.ts` queues a run or workflow.
+
+- **`apps/cli`:** the command `werker`, for npm as `@werkerai/cli`. It
+  talks to a Werker over HTTP and bundles the types it shares
+  ([API and CLI](api-and-cli.md)).
 
 ## Tooling and checks
 

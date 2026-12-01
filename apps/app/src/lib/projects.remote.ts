@@ -1,4 +1,4 @@
-import { audit, short } from '#lib/server/audit.js';
+import { audit } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import {
 	checked,
@@ -6,16 +6,16 @@ import {
 	membership_for,
 } from '#lib/server/guards.js';
 import { permitted_feed } from '#lib/server/live.js';
+import { run } from '#lib/server/operations.js';
 import { projects_dir } from '#lib/server/projects.js';
 import { command, query } from '$app/server';
 import {
 	get_factory_project as core_get_factory_project,
-	get_project as core_get_project,
-	get_project_file as core_get_project_file,
-	list_projects as core_list_projects,
 	start_project_preview as core_start_project_preview,
 	stop_project_preview as core_stop_project_preview,
 	follow_project_preview,
+	operate,
+	short,
 } from '@werkerai/core';
 import * as v from 'valibot';
 
@@ -45,28 +45,16 @@ export const get_factory_project = query(
 );
 
 /** The active workspace's projects, the most recently saved first. */
-export const get_projects = query(() => {
-	const membership = membership_for('view:run');
-
-	return core_list_projects(db, membership.workspace_id);
-});
+export const get_projects = query(() =>
+	run(operate.projects_list, {}),
+);
 
 /** A project, its versions and the files of one of them. */
-export const get_project = query(
-	v.object({ id, version }),
-	async (input) => {
-		const membership = membership_for('view:run');
-
-		return found(
-			await core_get_project(
-				db,
-				projects_dir,
-				membership.workspace_id,
-				input.id,
-				input.version,
-			),
-		);
-	},
+export const get_project = query(v.object({ id, version }), (input) =>
+	run(operate.projects_get, {
+		project_id: input.id,
+		version: input.version,
+	}),
 );
 
 /**
@@ -76,26 +64,12 @@ export const get_project = query(
  */
 export const get_project_file = query(
 	v.object({ id, version, path: v.pipe(v.string(), v.minLength(1)) }),
-	async (input) => {
-		const membership = membership_for('view:run');
-
-		const content = await core_get_project_file(
-			db,
-			projects_dir,
-			membership.workspace_id,
-			{
-				project_id: input.id,
-				path: input.path,
-				version: input.version,
-			},
-		);
-
-		// A zero byte means the file is not text.
-		return {
-			text:
-				content && !content.includes(0) ? content.toString() : null,
-		};
-	},
+	(input) =>
+		run(operate.projects_file, {
+			project_id: input.id,
+			version: input.version,
+			path: input.path,
+		}),
 );
 
 /** A project as an audit event names it. */

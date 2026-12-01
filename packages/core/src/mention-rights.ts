@@ -1,5 +1,5 @@
-import { has_permission } from '@werkerai/core';
 import type { Membership, RunPicksInput } from '@werkerai/domain';
+import { has_permission } from './access.ts';
 
 /**
  * Which kinds of thing a member's role may mention on /new: a

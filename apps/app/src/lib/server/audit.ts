@@ -4,8 +4,10 @@ import { getRequestEvent } from '$app/server';
 import {
 	current_user,
 	record_action,
+	run_action,
 	sign_in_workspace,
 	type CookieToSet,
+	type RunAction,
 	type UserAction,
 } from '@werkerai/core';
 import type { AuditData } from '@werkerai/domain';
@@ -29,8 +31,11 @@ export function audit(
 	);
 }
 
-/** A short form of an ID, for a label. */
-export const short = (id: string) => id.slice(0, 8);
+/** Records what the signed-in user did to a run. */
+export const audit_run = (
+	workspace_id: string,
+	...done: [action: RunAction, run_id: string, data?: AuditData]
+) => audit(workspace_id, run_action(...done));
 
 /** What an event of the whole instance is about. */
 export const instance_entity = {
@@ -39,76 +44,6 @@ export const instance_entity = {
 	label: 'Instance',
 	role: 'primary',
 } as const;
-
-const run_messages = {
-	'run.queued': 'Started run',
-	'run.cancelled': 'Stopped run',
-	'run.answered': 'Answered run',
-	'run.archived': 'Archived run',
-	'run.restored': 'Restored run',
-} as const;
-
-/**
- * Records that the signed-in user started, stopped, answered, archived
- * or restored a run.
- */
-export function audit_run(
-	workspace_id: string,
-	run_id: string,
-	action: keyof typeof run_messages,
-	data: AuditData = {},
-) {
-	return audit(workspace_id, {
-		action,
-		message: `${run_messages[action]} ${short(run_id)}.`,
-		entities: [
-			{
-				type: 'run',
-				id: run_id,
-				label: short(run_id),
-				role: 'primary',
-			},
-		],
-		data,
-	});
-}
-
-/**
- * Records that the signed-in user ran a run again: a `run.queued`
- * event about the new run that also names the run it repeats and how
- * that one stood (`data.rerun_of`, `data.rerun_status`), so a rerun
- * after a failure can be counted against the run that failed.
- */
-export function audit_rerun(
-	workspace_id: string,
-	run_id: string,
-	of: { id: string; status: string; model_id: string },
-) {
-	return audit(workspace_id, {
-		action: 'run.queued',
-		message: `Started run ${short(run_id)} again from ${short(of.id)}.`,
-		entities: [
-			{
-				type: 'run',
-				id: run_id,
-				label: short(run_id),
-				role: 'primary',
-			},
-			{
-				type: 'run',
-				id: of.id,
-				label: short(of.id),
-				role: 'related',
-			},
-		],
-		data: {
-			model_id: of.model_id,
-			from: 'rerun',
-			rerun_of: of.id,
-			rerun_status: of.status,
-		},
-	});
-}
 
 /**
  * Records a sign-in in the user's workspace. A failed one is a warning

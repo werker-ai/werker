@@ -14,7 +14,12 @@ const page_view_options = {
 const handle_user: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 
-	if (path.startsWith('/api/auth/')) {
+	// The API takes a key and never a session (lib/server/api.ts).
+	if (
+		path.startsWith('/api/auth/') ||
+		path === '/api/v1' ||
+		path.startsWith('/api/v1/')
+	) {
 		event.locals.user = null;
 
 		return resolve(event);

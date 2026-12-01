@@ -23,11 +23,7 @@ vi.mock('@werkerai/core', () => ({
 	sign_in_workspace: mocks.sign_in_workspace,
 }));
 
-import {
-	audit_rerun,
-	audit_sign_in,
-	audit_sign_out,
-} from './audit.js';
+import { audit_sign_in, audit_sign_out } from './audit.js';
 
 const user = {
 	id: 'user-id',
@@ -106,46 +102,5 @@ test('a sign-out is recorded in their workspace', async () => {
 		'workspace-b',
 		{ user_id: 'user-id', email: 'ada@example.test' },
 		expect.objectContaining({ action: 'session.signed_out' }),
-	);
-});
-
-test('a rerun is a queued run that names the run it repeats and how that one stood', async () => {
-	mocks.user.mockReturnValue({
-		id: 'user-id',
-		email: 'ada@example.test',
-	});
-	await audit_rerun('workspace-a', 'new-run-id', {
-		id: 'old-run-id',
-		status: 'failed',
-		model_id: 'gpt',
-	});
-	expect(mocks.record).toHaveBeenCalledExactlyOnceWith(
-		{},
-		'workspace-a',
-		{ user_id: 'user-id', email: 'ada@example.test' },
-		{
-			action: 'run.queued',
-			message: 'Started run new-run- again from old-run-.',
-			entities: [
-				{
-					type: 'run',
-					id: 'new-run-id',
-					label: 'new-run-',
-					role: 'primary',
-				},
-				{
-					type: 'run',
-					id: 'old-run-id',
-					label: 'old-run-',
-					role: 'related',
-				},
-			],
-			data: {
-				model_id: 'gpt',
-				from: 'rerun',
-				rerun_of: 'old-run-id',
-				rerun_status: 'failed',
-			},
-		},
 	);
 });

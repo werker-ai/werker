@@ -155,7 +155,7 @@ pg_test(
 					thread,
 					message,
 				),
-			).resolves.toEqual(sent);
+			).resolves.toEqual({ ...sent, created: false });
 			await expect(
 				enqueue_factory_message(db, workspace, factory, thread, {
 					...message,

@@ -51,6 +51,7 @@ export const audit_actions = [
 	'factory.starter_change_discarded',
 	'factory.member_removed',
 	'factory.deleted',
+	'factory.message_sent',
 	'models.allowed_changed',
 	'models.classifier_changed',
 	'models.dictation_changed',
@@ -62,6 +63,8 @@ export const audit_actions = [
 	'session.signed_in',
 	'session.signed_out',
 	'session.sign_in_failed',
+	'api_key.created',
+	'api_key.revoked',
 ] as const;
 
 export type AuditAction = (typeof audit_actions)[number];
@@ -80,6 +83,8 @@ export const audit_entity_types = [
 	'factory',
 	'score',
 	'project',
+	'thread',
+	'api_key',
 ] as const;
 
 export type AuditEntityType = (typeof audit_entity_types)[number];

@@ -111,6 +111,7 @@ export default defineConfig({
 		expect: { requireAssertions: true },
 		include: [
 			'packages/**/*.test.ts',
+			'apps/cli/**/*.test.ts',
 			'apps/worker/**/*.test.ts',
 			'apps/reels/**/*.test.ts',
 		],
