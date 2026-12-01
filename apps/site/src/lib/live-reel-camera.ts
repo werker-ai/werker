@@ -1,8 +1,14 @@
-/** The stage's camera, in the 1280x720 pixels scenes are laid out in. */
+/** The stage's camera, in the pixels its scene is laid out in. */
 export type Camera = { x: number; y: number; zoom: number };
 
-/** The size every scene is laid out in. */
-export const stage = { width: 1280, height: 720 };
+/** The sizes a scene is laid out in (`apps/reels`, `camera.ts`). */
+export const stages = {
+	wide: { width: 1280, height: 720 },
+	/** On a phone. */
+	tall: { width: 390, height: 488 },
+};
+
+export type Shape = keyof typeof stages;
 
 /** What the stage's window exposes to whoever is playing it. */
 export type ReelWindow = Window & {
@@ -21,11 +27,15 @@ const clamp = (value: number, max: number) =>
 	Math.max(0, Math.min(max, value));
 
 /**
- * The CSS transform that shows the stage's 1280x720 frame, scaled by
+ * The CSS transform that shows the stage's frame, scaled by
  * `fit` to the frame it is in, through the camera. It never
  * shows past the stage's edges.
  */
-export function camera_transform(fit: number, camera?: Camera) {
+export function camera_transform(
+	stage: { width: number; height: number },
+	fit: number,
+	camera?: Camera,
+) {
 	if (!camera) return `scale(${fit})`;
 
 	const left = clamp(

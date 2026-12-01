@@ -140,6 +140,8 @@ const activity = async (director: Director) => {
 	const say = (kind: string, text: string) =>
 		director.emit(events_path, 'run-event', plain_event(kind, text));
 
+	// On a phone it is below the run's title and buttons.
+	if (director.phone) await director.scroll_to('text=Activity');
 	say('pi.user', request);
 	await director.wait(700);
 	say('pi.assistant', 'I will read the CSV first.');

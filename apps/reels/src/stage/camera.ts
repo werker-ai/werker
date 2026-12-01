@@ -1,5 +1,16 @@
-/** The viewport every scene is laid out in, in CSS pixels. */
-export const frame = { width: 1280, height: 720 };
+/** The viewports a scene is laid out in, in CSS pixels. */
+export const frames = {
+	wide: { width: 1280, height: 720 },
+	/** The app as on a phone. The camera stays on the whole of it. */
+	tall: { width: 390, height: 488 },
+};
+
+export type Shape = keyof typeof frames;
+
+export const shapes: readonly Shape[] = ['wide', 'tall'];
+
+/** The only one the camera moves in. */
+const frame = frames.wide;
 
 /** Where the camera looks: a middle point, and how close. */
 export type Camera = { x: number; y: number; zoom: number };

@@ -79,7 +79,7 @@
 		position: absolute;
 		inset: 0;
 		display: grid;
-		grid-template-rows: 48px 1fr;
+		grid-template: 48px 1fr / minmax(0, 1fr);
 		background: var(--background);
 		pointer-events: auto;
 		animation: tab 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -96,12 +96,17 @@
 	}
 	.label {
 		padding: 6px 14px;
+		white-space: nowrap;
 		border-radius: 8px 8px 0 0;
 		background: var(--background);
 		font-weight: 500;
 	}
 	.address {
 		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		padding: 6px 14px;
 		border-radius: 999px;
 		background: var(--background);

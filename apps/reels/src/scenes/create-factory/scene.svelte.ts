@@ -137,6 +137,10 @@ async function team_appears(director: Director) {
 	for (const members of [2, 3, 4, 5]) {
 		state.members = members;
 		await director.wait(450);
+
+		// The list grows past the bottom of a phone's frame.
+		if (director.phone)
+			await director.zoom('[aria-label="Team now"]', 1.15, 0);
 	}
 
 	await director.wait(900);

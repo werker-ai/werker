@@ -293,11 +293,20 @@ async function finish_work(d: Director) {
 }
 
 async function show_project(d: Director) {
+	if (d.phone) await d.click('text=Team and project');
 	await d.zoom('section[aria-label="Project"]', 1.6, 800);
 	await d.wait(1200);
 	await d.wide(500);
 	await d.click('text=Browse');
 	await d.wait(900);
 	await d.click('text=+page.svelte');
+
+	if (d.phone) {
+		// Its text opens under the list of files.
+		await d.wait(300);
+		const path = await d.find('text=src/routes/cancel/+page.svelte');
+		path.scrollIntoView({ block: 'start' });
+	}
+
 	await d.wait(1500);
 }

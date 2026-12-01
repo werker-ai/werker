@@ -1,3 +1,4 @@
+import { IsMobile } from '@werkerai/ui/hooks/is-mobile';
 import { emit } from '../kit/events.ts';
 import { goto } from '../kit/navigation.ts';
 import {
@@ -8,16 +9,17 @@ import {
 	type Camera,
 } from './camera.ts';
 import {
+	mouse_down,
+	mouse_up,
 	page_box,
 	page_panel,
-	mouse_down,
 	press_key,
-	mouse_up,
 	select_field,
 	shown_element,
 } from './dom.ts';
 import { mark_hover } from './marks.ts';
 import { Pace } from './pace.ts';
+import { needed_scroll } from './scroll.ts';
 
 /** A selector, `text=Label`, or either behind `tab:`. */
 export type Target = string;
@@ -30,6 +32,8 @@ export class Director {
 	card = $state<string | null>(null);
 	/** The page has settled, and the script starts. */
 	ready = false;
+	/** The app is laid out as on a phone: it scrolls, and never zooms. */
+	readonly phone = new IsMobile().current;
 	#pace = new Pace(() => performance.now());
 	/** Holds the script where it is, and lets it go on. */
 	pause = () => this.#pace.hold();
@@ -236,10 +240,9 @@ export class Director {
 			return;
 		}
 
-		if (page.above < 0)
-			await this.#scroll(page.panel, page.above - 24, 450);
-		else if (page.below > 0)
-			await this.#scroll(page.panel, page.below + 24, 450);
+		const by = needed_scroll(page.above, page.below);
+
+		if (by) await this.#scroll(page.panel, by, 450);
 	}
 
 	async #scroll(panel: Element, by: number, ms: number) {
@@ -250,14 +253,16 @@ export class Director {
 		});
 	}
 
-	/** Zooms on an element. */
+	/** Zooms on an element; on a phone, scrolls to it. */
 	async zoom(target: Target, zoom = 1.6, ms = 700) {
 		await this.zoom_to(await this.find(target), zoom, ms);
 	}
 
 	/** Zooms on an element the script already has. */
 	async zoom_to(el: Element, zoom = 1.6, ms = 700) {
-		this.#look({ el, to: camera_on(page_box(el), zoom) }, ms);
+		if (this.phone) await this.#bring(el);
+		else this.#look({ el, to: camera_on(page_box(el), zoom) }, ms);
+
 		await this.wait(ms);
 	}
 

@@ -1,12 +1,13 @@
 /**
- * Plays every reel to its end, in an iframe as on the site, and fails
- * if one stops, logs an error, asks to scroll past its page's end, or
- * disturbs the page around it.
+ * Plays every reel to its end, in both shapes, in an iframe as on the
+ * site, and fails if one stops, logs an error, asks to scroll past its
+ * page's end, or disturbs the page around it.
  *
  *   pnpm reels:build && pnpm reels:play
  */
 import { chromium, type Browser } from 'playwright';
 import { scenes, serve_stage } from './serve.ts';
+import { frames, shapes, type Shape } from './src/stage/camera.ts';
 
 const longest_ms = 60_000;
 const stage = serve_stage(5243);
@@ -52,7 +53,7 @@ function watch_scrolls() {
 	Object.assign(Element.prototype, { scroll, scrollTo: scroll });
 }
 
-async function play(browser: Browser, scene: string) {
+async function play(browser: Browser, scene: string, shape: Shape) {
 	const page = await browser.newPage();
 	const problems: string[] = [];
 	const ended = Promise.withResolvers<void>();
@@ -68,7 +69,8 @@ async function play(browser: Browser, scene: string) {
 		route.fulfill({
 			contentType: 'text/html',
 			body: `<button>Around</button><div style="height: 300px"></div>
-				<iframe inert width="1280" height="720"
+				<iframe inert width="${frames[shape].width}"
+					height="${frames[shape].height}"
 					src="${stage.address(scene, 'light')}"></iframe>
 				<div style="height: 2000px"></div>`,
 		}),
@@ -95,21 +97,23 @@ async function play(browser: Browser, scene: string) {
 	if (around.scrolled) problems.push('It scrolled the page.');
 	await page.close();
 
-	return { scene, problems };
+	return { scene, shape, problems };
 }
 
 const browser = await chromium.launch();
 
 const played = await Promise.all(
-	scenes.map((scene) => play(browser, scene)),
+	scenes.flatMap((scene) =>
+		shapes.map((shape) => play(browser, scene, shape)),
+	),
 );
 
 await browser.close();
 
 stage.close();
 
-for (const { scene, problems } of played)
-	console.log(scene, problems.length ? problems : 'played');
+for (const { scene, shape, problems } of played)
+	console.log(scene, shape, problems.length ? problems : 'played');
 
 if (played.some(({ problems }) => problems.length))
 	process.exitCode = 1;

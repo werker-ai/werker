@@ -151,6 +151,20 @@
 			main.cancelled .lead {
 				display: none;
 			}
+			@media (width < 640px) {
+				header {
+					padding: 18px 20px;
+				}
+				main {
+					margin-top: 20px;
+					width: calc(100% - 32px);
+					padding: 24px;
+				}
+				h1,
+				.done h2 {
+					font-size: 28px;
+				}
+			}
 		</style>
 	</head>
 	<body>

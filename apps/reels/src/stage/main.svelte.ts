@@ -110,7 +110,8 @@ async function start() {
 	});
 	window.__reel = director;
 
-	if (!scene.sidebar) {
+	// On a phone it is closed, and this would open it.
+	if (!scene.sidebar && !director.phone) {
 		const toggle = await director.find('[data-sidebar=trigger]');
 
 		if (toggle instanceof HTMLElement) toggle.click();

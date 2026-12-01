@@ -183,6 +183,7 @@ export const scene: Scene = {
 async function run_it(d: Director) {
 	const card = 'section[aria-label="Project"]';
 
+	if (d.phone) await d.click('text=Team and project');
 	await d.zoom(card, 1.7, 700);
 	await d.click('text=Run it');
 	await d.wait(500);

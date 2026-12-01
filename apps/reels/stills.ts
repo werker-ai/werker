@@ -1,14 +1,14 @@
 /**
- * Takes each reel's first frame, in both themes, for the public site
+ * Takes each reel's first frame, in both themes and shapes, for the public site
  * to show until the reel runs.
  *
  *   pnpm reels:build && pnpm reels:stills
-
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
 import { scenes, serve_stage } from './serve.ts';
+import { frames, shapes } from './src/stage/camera.ts';
 
 const to = fileURLToPath(
 	new URL('../site/src/lib/reels/', import.meta.url),
@@ -37,34 +37,42 @@ async function webp(page: Page, png: Buffer) {
 
 const browser = await chromium.launch();
 
-for (const scene of scenes)
-	for (const theme of ['light', 'dark'] as const) {
-		const page = await browser.newPage({
-			viewport: { width: 1280, height: 720 },
-			deviceScaleFactor: 1.5,
-			colorScheme: theme,
-		});
+const themes = ['light', 'dark'] as const;
 
-		const ready = Promise.withResolvers<void>();
+const stills = scenes.flatMap((scene) =>
+	shapes.flatMap((shape) =>
+		themes.map((theme) => ({ scene, shape, theme })),
+	),
+);
 
-		// Never answered, so the script does not start.
-		await page.exposeFunction('__reel_ready', () => {
-			ready.resolve();
+for (const { scene, shape, theme } of stills) {
+	const page = await browser.newPage({
+		viewport: frames[shape],
+		// A phone's screen is denser.
+		deviceScaleFactor: shape === 'tall' ? 2 : 1.5,
+		colorScheme: theme,
+	});
 
-			return new Promise(() => {});
-		});
-		await page.exposeFunction('__reel_failed', (message: string) =>
-			ready.reject(new Error(message)),
-		);
-		await page.goto(stage.address(scene, theme));
-		await ready.promise;
-		writeFileSync(
-			`${to}${scene}-${theme}.webp`,
-			await webp(page, await page.screenshot()),
-		);
-		await page.close();
-		console.log(scene, theme);
-	}
+	const ready = Promise.withResolvers<void>();
+
+	// Never answered, so the script does not start.
+	await page.exposeFunction('__reel_ready', () => {
+		ready.resolve();
+
+		return new Promise(() => {});
+	});
+	await page.exposeFunction('__reel_failed', (message: string) =>
+		ready.reject(new Error(message)),
+	);
+	await page.goto(stage.address(scene, theme));
+	await ready.promise;
+	writeFileSync(
+		`${to}${scene}-${shape}-${theme}.webp`,
+		await webp(page, await page.screenshot()),
+	);
+	await page.close();
+	console.log(scene, shape, theme);
+}
 
 await browser.close();
 

@@ -1,4 +1,5 @@
 import { mark_focus } from './marks.ts';
+import { scrolls } from './scroll.ts';
 
 export const visible = (el: Element) => {
 	const box = el.getBoundingClientRect();
@@ -27,20 +28,28 @@ export const page_box = (el: Element) => {
 };
 
 /**
- * The app's page, which scrolls under its top bar, and how far above
- * or below what is seen of it an element is; null outside the page.
+ * What scrolls the app's page under its top bar (its panel, or on a
+ * phone the document), and how far above or below what is seen of it
+ * an element is; null outside the page.
  */
 export const page_panel = (el: Element) => {
-	const panel = el.closest('[data-slot=sidebar-inset]');
-	const bar = panel?.querySelector('header');
+	const inset = el.closest('[data-slot=sidebar-inset]');
+	const bar = inset?.querySelector('header');
 
-	if (!panel || !bar || bar.contains(el)) return null;
+	if (!inset || !bar || bar.contains(el)) return null;
+	const own = scrolls(inset);
+	const panel = own ? inset : document.documentElement;
+
+	const bottom = own
+		? inset.getBoundingClientRect().bottom
+		: innerHeight;
+
 	const box = el.getBoundingClientRect();
 
 	return {
 		panel,
 		above: box.top - bar.getBoundingClientRect().bottom,
-		below: box.bottom - panel.getBoundingClientRect().bottom,
+		below: box.bottom - bottom,
 	};
 };
 

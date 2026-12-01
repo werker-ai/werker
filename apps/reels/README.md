@@ -11,6 +11,10 @@ public site runs them live in an iframe.
 - `src/stage/director.svelte.ts` is what a script can do: `click`,
   `type`, `key`, `move`, `zoom`, `wide`, `title`, `wait`, `go`,
   `open_tab`, and `emit` (a server event to an EventSource path).
+- A scene plays in two shapes (`frames` in `src/stage/camera.ts`):
+  wide, and tall, the app as on a phone. In the tall one `zoom` only
+  scrolls to its target, and a script can ask `director.phone` for a
+  step it needs there.
 - `src/stage/defaults.ts` is the workspace every scene starts with.
 - The app's pages come from `@werkerai/web/reels`
   (`apps/web/src/reels.ts`), which only this workspace may import.
@@ -22,10 +26,11 @@ pnpm reels:dev                                    # port 5240
 `pnpm reels:build` builds the stage into
 `apps/site/static/reels/build/` (not in git), which the site needs to
 run them. After it, `pnpm reels:stills` takes each reel's first frame
-into `apps/site/src/lib/reels/`, which the site shows until the reel
-runs.
+in both shapes into `apps/site/src/lib/reels/`, which the site shows
+until the reel runs.
 
-`pnpm reels:play` plays every built reel to its end, as CI does, so a
+`pnpm reels:play` plays every built reel to its end in both shapes, as
+CI does, and fails one that asks to scroll past its page's end, so a
 change to the app that breaks one is caught.
 
 Preview one scene without the camera:
