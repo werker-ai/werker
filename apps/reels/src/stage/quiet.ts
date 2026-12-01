@@ -1,4 +1,5 @@
 import { mark_focus } from './marks.ts';
+import { scroll_limit, scrolls } from './scroll.ts';
 
 /** Scrolls one box so that `el` is in it. */
 const scroll_box = (box: Element, el: Element, block: string) => {
@@ -16,11 +17,37 @@ const scroll_box = (box: Element, el: Element, block: string) => {
 /** The boxes around an element that scroll, the nearest first. */
 function* scrolled_by(el: Element) {
 	for (let box = el.parentElement; box; box = box.parentElement)
-		if (
-			box === document.scrollingElement ||
-			/auto|scroll/.test(getComputedStyle(box).overflowY)
-		)
-			yield box;
+		if (box === document.scrollingElement || scrolls(box)) yield box;
+}
+
+/**
+ * On an iPhone a reel was seen scrolled past its page's end, by what
+ * it had asked for. Nothing here, the app included, gets to ask.
+ */
+function keep_scroll_inside() {
+	const own = Object.getOwnPropertyDescriptor(
+		Element.prototype,
+		'scrollTop',
+	);
+
+	Object.defineProperty(Element.prototype, 'scrollTop', {
+		...own,
+		set(this: Element, top: number) {
+			own?.set?.call(this, scroll_limit(this, top));
+		},
+	});
+
+	Object.assign(Element.prototype, {
+		scrollTo(this: Element, to: ScrollToOptions) {
+			// The browser's own, under its other name.
+			this.scroll({
+				...to,
+				...(to.top !== undefined && {
+					top: scroll_limit(this, to.top),
+				}),
+			});
+		},
+	});
 }
 
 /**
@@ -30,6 +57,7 @@ function* scrolled_by(el: Element) {
  */
 export function keep_to_itself() {
 	if (window === window.parent) return;
+	keep_scroll_inside();
 
 	Object.assign(HTMLElement.prototype, {
 		focus(this: HTMLElement, options?: FocusOptions) {
