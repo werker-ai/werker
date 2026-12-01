@@ -1,4 +1,6 @@
-/** The form on the landing page, and the page an email links to. */
+import { link_days } from '#lib/waiting-list.ts';
+
+/** The form on the landing page, and the dialog an email's link opens. */
 export const waiting_list_copy = {
 	title: 'Interested?',
 	lead: 'Werker is not open to everyone yet. Tell us what you want it for and we will email you when there is news.',
@@ -30,18 +32,17 @@ export const waiting_list_copy = {
 			'You asked us to keep you posted about Werker. Confirm this address and we will email you when there is news.',
 		],
 		action: 'Confirm my email',
-		footer:
-			'The link works for 7 days. If you did not ask for this, ignore it and nothing happens.',
+		footer: `The link works for ${link_days} days. If you did not ask for this, ignore it and nothing happens.`,
 	},
-	page: {
-		title: 'Waiting list',
-		lead: 'Confirm your email to join the waiting list.',
-		no_link: 'Open this page from the link in your email.',
+	dialog: {
+		title: 'Confirm your email',
+		lead: 'One click and you are on the waiting list.',
 		confirm: 'Confirm my email',
-		confirmed:
-			'You are on the list. We will email you when there is news.',
-		old_link:
-			'This link does not work any more. Join again from the front page.',
-		home: 'Back to the front page',
+		confirming: 'Confirming…',
+		done_title: 'You are on the list',
+		done: 'We will email you when there is news.',
+		old_title: 'This link does not work any more',
+		join_again: 'Join again',
+		old: `Links work for ${link_days} days. Join again to get a new one.`,
 	},
 } as const;

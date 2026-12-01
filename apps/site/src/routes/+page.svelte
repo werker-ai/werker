@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ConfirmDialog from '#lib/components/confirm-dialog.svelte';
 	import LiveReel from '#lib/components/live-reel.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import WaitingListForm from '#lib/components/waiting-list-form.svelte';
@@ -34,6 +35,8 @@
 		{link.label}
 	</a>
 {/snippet}
+
+<ConfirmDialog />
 
 <main class="mx-auto max-w-7xl px-5 sm:px-10">
 	<!-- The headline and the top of the video share the first screen. -->

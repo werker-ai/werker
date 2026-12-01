@@ -1,9 +1,11 @@
 import { waiting_list_copy } from '#lib/messaging.ts';
 import { absolute_url, site } from '#lib/site.ts';
-import type {
-	ConfirmResult,
-	Interest,
-	JoinResult,
+import {
+	link_days,
+	link_hash,
+	type ConfirmResult,
+	type Interest,
+	type JoinResult,
 } from '#lib/waiting-list.ts';
 import { dev } from '$app/env';
 import {
@@ -17,9 +19,7 @@ import { add_contact, send_email } from './resend.ts';
 import { send_limit } from './send-limit.ts';
 import { read_link, sign_link } from './signed-link.ts';
 
-const link_ms = 7 * 24 * 60 * 60_000;
-
-const link_path = '/waiting-list';
+const link_ms = link_days * 24 * 60 * 60_000;
 
 /** Null unless every part is set. */
 const setup =
@@ -71,7 +71,7 @@ export async function join_waiting_list(
 	});
 
 	// In the fragment, which no server or log sees.
-	const path = `${link_path}#${token}`;
+	const path = `/${link_hash(token)}`;
 	const { action, ...words } = waiting_list_copy.email;
 
 	const text = email_text({
@@ -104,7 +104,9 @@ export async function join_waiting_list(
 export async function confirm_waiting_list(
 	token: string,
 ): Promise<ConfirmResult> {
-	const link = setup && read_link(setup.contacts_key, token);
+	if (!setup) return 'closed';
+
+	const link = read_link(setup.contacts_key, token);
 
 	if (!link) return 'old_link';
 

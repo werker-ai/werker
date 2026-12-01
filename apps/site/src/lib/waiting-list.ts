@@ -7,4 +7,18 @@ export type Interest = (typeof interests)[number];
 export type JoinResult = 'joined' | 'closed' | 'failed';
 
 /** How using an emailed link ended. */
-export type ConfirmResult = 'done' | 'old_link' | 'failed';
+export type ConfirmResult = 'done' | 'old_link' | 'closed' | 'failed';
+
+/** How long an emailed link works. */
+export const link_days = 7;
+
+const hash_start = '#confirm=';
+
+/** The end of an emailed link: the landing page opens its dialog on it. */
+export const link_hash = (token: string) => `${hash_start}${token}`;
+
+/** The token in a page's hash; null when there is none. */
+export const token_in = (hash: string) =>
+	hash.startsWith(hash_start) && hash.length > hash_start.length
+		? hash.slice(hash_start.length)
+		: null;

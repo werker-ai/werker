@@ -121,12 +121,13 @@ date.
 ## Waiting list
 
 To see who wants to use Werker and who wants it hosted. The form on
-the landing page and the page `/waiting-list` use remote functions
-(`apps/site/src/lib/waiting-list.remote.ts`), and the site's server
-calls Resend itself: the app has no part in it.
+the landing page and the dialog a link opens there use remote
+functions (`apps/site/src/lib/waiting-list.remote.ts`), and the site's
+server calls Resend itself: the app has no part in it.
 
-- Joining emails a link; a button on the linked page adds the address
-  to a Resend segment, one per answer. Opening the link does not.
+- Joining emails a link to the landing page; a button in its dialog
+  adds the address to a Resend segment, one per answer. Opening the
+  link does not.
 - The site keeps no list. What was asked for is signed into the link,
   in the fragment, and lasts 7 days.
 - Set `RESEND_API_KEY` (sending access), `RESEND_CONTACTS_KEY` (full
