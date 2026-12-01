@@ -28,8 +28,11 @@
 >
 	{chrome_copy.skip}
 </a>
-<SiteHeader />
-<div id="content">
-	{@render children()}
+<!-- The footer stays at the bottom of a page shorter than the screen. -->
+<div class="flex min-h-dvh flex-col">
+	<SiteHeader />
+	<div id="content" class="flex-1">
+		{@render children()}
+	</div>
+	<SiteFooter />
 </div>
-<SiteFooter />
