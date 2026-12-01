@@ -82,7 +82,7 @@ type MemberRow = {
 
 type OrganizationRow = { id: string; name: string };
 
-/** A user's membership row: they have one at most (004_one_tenant.sql). */
+/** A user's membership row: they have one at most (001_schema.sql). */
 async function find_member(auth: Auth, user_id: string) {
 	const { adapter } = await auth.$context;
 

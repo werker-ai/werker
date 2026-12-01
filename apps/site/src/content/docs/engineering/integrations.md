@@ -23,7 +23,7 @@ One SMTP connection for the whole instance, kept in
 - The password is sealed to the install's public key, so only a worker
   can open it. Changing the server or username needs it again: a
   stored password is never sent to a server it was not entered for
-  (`packages/db/sql/003_email_settings.sql`).
+  (`packages/db/sql/001_schema.sql`).
 - Email is queued in Postgres (`emails`) and sent by a worker, which
   claims each one (`packages/runtime/src/email.ts`). An email queued
   with more than one attempt is tried again after 1 minute, then

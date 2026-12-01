@@ -110,12 +110,12 @@ Sign-in and tenancy use [Better Auth](https://www.better-auth.com)
   database reset needs no new sign-up. `/sign-in` still shows the
   form.
 - **One tenant per user:** a unique index on `auth.member ("userId")`
-  (`004_one_tenant.sql`). `current_user` in
-  `packages/auth/src/session.ts` gives the one membership, or null.
-  `add_tenant_member` and `add_user_to_tenant` refuse someone in
-  another tenant without naming it. Being an instance admin adds no
-  tenant. Better Auth's `session."activeOrganizationId"` is not read,
-  and its `set-active` and `accept-invitation` endpoints are off.
+  (`001_schema.sql`). `current_user` in `packages/auth/src/session.ts`
+  gives the one membership, or null. `add_tenant_member` and
+  `add_user_to_tenant` refuse someone in another tenant without naming
+  it. Being an instance admin adds no tenant. Better Auth's
+  `session."activeOrganizationId"` is not read, and its `set-active`
+  and `accept-invitation` endpoints are off.
 - **Name:** `rename_tenant` in `packages/core/src/access.ts`, needing
   `configure:settings`, changes the organization's name, not the slug
   operator scripts use. Better Auth's `organization/update` is off. A

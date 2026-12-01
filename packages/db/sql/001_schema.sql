@@ -45,7 +45,8 @@ create index "session_userId_idx" on auth."session" ("userId");
 create index "account_userId_idx" on auth."account" ("userId");
 create index "verification_identifier_idx" on auth."verification" ("identifier");
 create index "member_organizationId_idx" on auth."member" ("organizationId");
-create index "member_userId_idx" on auth."member" ("userId");
+-- Werker's own: a user is in one tenant at most.
+create unique index "member_userId_idx" on auth."member" ("userId");
 create index "invitation_organizationId_idx" on auth."invitation" ("organizationId");
 create index "invitation_email_idx" on auth."invitation" ("email");
 
@@ -270,7 +271,24 @@ CREATE TABLE instance_settings (
 	sandbox_host_memory_mb integer,
 	sandbox_host_checked_at timestamptz,
 	-- Why the last check failed; null when it worked.
-	sandbox_host_error text
+	sandbox_host_error text,
+	-- The instance's SMTP connection: all set, or all null while email
+	-- is not set up.
+	email_host text CHECK (btrim(email_host) <> ''),
+	email_port integer CHECK (email_port BETWEEN 1 AND 65535),
+	-- `tls`: encrypted from the first byte. `starttls`: upgraded before
+	-- signing in, and refused if the server cannot.
+	email_security text
+		CHECK (email_security IN ('tls', 'starttls')),
+	email_username text CHECK (btrim(email_username) <> ''),
+	-- Sealed like `sandbox_key`: only a worker can open it.
+	email_password text CHECK (btrim(email_password) <> ''),
+	email_from_name text,
+	email_from_address text CHECK (btrim(email_from_address) <> ''),
+	CHECK (num_nulls(
+		email_host, email_port, email_security, email_username,
+		email_password, email_from_name, email_from_address
+	) IN (0, 7))
 );
 INSERT INTO instance_settings DEFAULT VALUES;
 GRANT SELECT ON instance_settings TO werker_app;
@@ -2370,6 +2388,151 @@ CREATE POLICY tenant_isolation ON item_runs
 	USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 	WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 GRANT SELECT, INSERT ON run_batches, item_runs TO werker_app;
+
+-- Email: the instance's SMTP connection (on `instance_settings`), and
+-- the queue workers send from. Neither belongs to a tenant.
+
+-- Saves the settings. A null password keeps the stored one, only while
+-- the server and username stay the same: a stored password is never
+-- sent to a server it was not entered for.
+CREATE FUNCTION save_email_settings(change jsonb)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	UPDATE instance_settings SET
+		email_host = change->>'host',
+		email_port = (change->>'port')::integer,
+		email_security = change->>'security',
+		email_username = change->>'username',
+		email_password = COALESCE(change->>'password', email_password),
+		email_from_name = change->>'from_name',
+		email_from_address = change->>'from_address'
+	WHERE change->>'password' IS NOT NULL
+	   OR (email_host = change->>'host'
+	       AND email_username = change->>'username');
+	RETURN FOUND;
+END
+$$;
+
+CREATE FUNCTION remove_email_settings() RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+	UPDATE instance_settings SET
+		email_host = NULL, email_port = NULL, email_security = NULL,
+		email_username = NULL, email_password = NULL,
+		email_from_name = NULL, email_from_address = NULL;
+$$;
+
+-- Emails to send. The app role has no access to the table: it holds
+-- every tenant's and visitor's addresses. The functions below are the
+-- only way in.
+CREATE TABLE emails (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	to_address text NOT NULL CHECK (btrim(to_address) <> ''),
+	subject text NOT NULL,
+	-- Emptied once the email is sent or given up on.
+	body text NOT NULL,
+	status text NOT NULL DEFAULT 'queued'
+		CHECK (status IN ('queued', 'sending', 'sent', 'failed')),
+	attempts integer NOT NULL DEFAULT 0,
+	max_attempts integer NOT NULL CHECK (max_attempts > 0),
+	send_after timestamptz NOT NULL DEFAULT now(),
+	lease_until timestamptz,
+	error text,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	finished_at timestamptz
+);
+CREATE INDEX emails_open_idx ON emails (send_after)
+	WHERE status IN ('queued', 'sending');
+
+-- Queues one email and wakes the workers.
+CREATE FUNCTION queue_email(
+	recipient text, email_subject text, email_body text, most_attempts integer
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+	email_id uuid;
+BEGIN
+	INSERT INTO emails (to_address, subject, body, max_attempts)
+	VALUES (recipient, email_subject, email_body, most_attempts)
+	RETURNING emails.id INTO email_id;
+	PERFORM pg_notify('email_queued', '');
+	RETURN email_id;
+END
+$$;
+
+-- Claims the next email due, or one whose worker died while sending it
+-- and that has attempts left. One with none left is given up on.
+CREATE FUNCTION claim_next_email(lease interval)
+RETURNS TABLE (
+	email_id uuid, recipient text, email_subject text, email_body text,
+	attempt integer, most_attempts integer
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	UPDATE emails e
+	SET status = 'failed', body = '', finished_at = now(),
+	    error = 'A worker stopped while sending this email.'
+	WHERE e.status = 'sending' AND e.lease_until < now()
+	  AND e.attempts >= e.max_attempts;
+
+	RETURN QUERY
+	UPDATE emails e
+	SET status = 'sending', attempts = e.attempts + 1,
+	    lease_until = now() + lease
+	WHERE e.id = (
+		SELECT q.id FROM emails q
+		WHERE (q.status = 'queued' AND q.send_after <= now())
+		   OR (q.status = 'sending' AND q.lease_until < now())
+		ORDER BY q.send_after
+		FOR UPDATE SKIP LOCKED
+		LIMIT 1
+	)
+	RETURNING e.id, e.to_address, e.subject, e.body, e.attempts,
+	          e.max_attempts;
+END
+$$;
+
+-- Records how one attempt ended: sent (no problem), to be tried again
+-- after a wait, or failed (a problem and no wait). Only the attempt
+-- that holds the claim counts. Finished emails are kept 30 days.
+CREATE FUNCTION finish_email(
+	finished uuid, finished_attempt integer, problem text, retry_in interval
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+	UPDATE emails e SET
+		status = CASE WHEN problem IS NULL THEN 'sent'
+			WHEN retry_in IS NULL THEN 'failed' ELSE 'queued' END,
+		body = CASE WHEN problem IS NULL OR retry_in IS NULL
+			THEN '' ELSE e.body END,
+		error = problem,
+		lease_until = NULL,
+		send_after = now() + COALESCE(retry_in, interval '0'),
+		finished_at = CASE WHEN problem IS NULL OR retry_in IS NULL
+			THEN now() END
+	WHERE e.id = finished AND e.status = 'sending'
+	  AND e.attempts = finished_attempt;
+
+	DELETE FROM emails e WHERE e.finished_at < now() - interval '30 days';
+END
+$$;
+
+-- How one email stands: never its address or words.
+CREATE FUNCTION email_status(wanted uuid)
+RETURNS TABLE (status text, error text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT e.status, e.error FROM emails e WHERE e.id = wanted;
+$$;
+
+REVOKE ALL ON FUNCTION save_email_settings(jsonb), remove_email_settings(),
+	queue_email(text, text, text, integer), claim_next_email(interval),
+	finish_email(uuid, integer, text, interval), email_status(uuid)
+	FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION save_email_settings(jsonb),
+	remove_email_settings(), queue_email(text, text, text, integer),
+	claim_next_email(interval),
+	finish_email(uuid, integer, text, interval), email_status(uuid)
+	TO werker_app;
 
 -- Indexes for foreign keys whose parent rows are deleted (see the rules
 -- at the top): the delete looks the children up by these columns.
