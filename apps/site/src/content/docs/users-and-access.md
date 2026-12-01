@@ -68,11 +68,33 @@ There is no screen for making one. `pnpm add-user`, run from Werker's
 source with access to its database, makes a workspace with its first
 user. Running it inside the Docker install is not documented yet.
 
+## API keys
+
+A key lets the [CLI](cli.md), or an agent of yours, work as you. Make
+one in **Settings → API keys**: name it, choose what it may do and how
+long it lasts, and copy it. It is shown only then.
+
+- **Read** sees what you can see. **Read and write** also starts,
+  stops and changes work, which can spend money.
+- **Let it answer for you** is off unless you choose it. With it, an
+  agent holding the key could approve its own work.
+- A key never does more than your role may, and follows your role if
+  it changes. It cannot manage members, roles, connections, settings
+  or keys.
+- Revoking a key stops it at once. Removing a member removes theirs.
+
+Someone who may change members sees every member's keys in **Admin →
+Members**, never the keys themselves, and can revoke those of people
+they may change.
+
+There is no limit on how often a key is used or what it spends
+([#99](https://github.com/werker-ai/werker/issues/99)).
+
 ## What is recorded
 
 Sign-ins, failed sign-ins of a known email, and changes to members,
-roles and connections are in **Admin → Audit**
-([costs and traces](costs-and-traces.md#the-audit-log)).
+roles, connections and API keys, and what a key does, are in **Admin →
+Audit** ([costs and traces](costs-and-traces.md#the-audit-log)).
 
 ## Not built
 

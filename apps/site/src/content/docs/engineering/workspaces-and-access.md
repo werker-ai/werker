@@ -150,11 +150,12 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   `configure:settings`. The owner role cannot be changed, nobody
   changes their own role's permissions, and nobody switches a
   permission they do not hold (`can_edit_permission`).
-- **API keys:** only the table, `api_keys`, and its lookup,
-  `find_api_key`, for a CLI and MCP that are not built. A key belongs
-  to a membership and is deleted with it. The lookup finds none that
+- **API keys:** a key belongs to a membership (`api_keys`) and is
+  deleted with it. Only its SHA-256 hash is kept
+  (`packages/core/src/api-keys.ts`). `find_api_key` finds none that
   has expired, whose owner is banned, or whose member is in another
-  workspace.
+  workspace, and the owner's role is read again on each request. What
+  accepts a key is in [API and CLI](api-and-cli.md).
 - **Members:** `add_member`, `change_member_role` and `remove_member`
   in `packages/core/src/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`

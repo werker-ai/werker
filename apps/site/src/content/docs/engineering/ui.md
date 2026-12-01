@@ -299,7 +299,7 @@ stays plain text. The same menu is in a factory's composers
 - **`@` menu:** Connections (search providers, GitHub, MCP servers),
   Agents and workflows (saved ones that run by themselves), Projects.
   Each group only when the member's role may use it (`mention_rights`
-  in `apps/app/src/lib/server/picks.ts`). Picks also show as chips
+  in `packages/core/src/mention-rights.ts`). Picks also show as chips
   under the box, with the commands; a chip is the only way to take a
   pick back (deleting the `@word` does not), so the chips stay.
 - **Commands:** `/agent`, `/workflow`, `/factory` (what is made; the

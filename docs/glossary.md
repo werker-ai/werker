@@ -106,6 +106,21 @@ and how far each record has been tested.
   [Visitor analytics](../apps/site/src/content/docs/costs-and-traces.md#visitor-analytics),
   [What is not recorded or built yet](../apps/site/src/content/docs/costs-and-traces.md#what-is-not-recorded-or-built-yet)
 
+### The werker CLI
+
+[The werker CLI](../apps/site/src/content/docs/cli.md): Start and
+follow Werker work from a terminal, or let your own agent do it with
+an API key.
+
+- **Also:** command line, terminal, api key, coding agent,
+  @werkerai/cli
+- **Sections:**
+  [Signing in](../apps/site/src/content/docs/cli.md#signing-in),
+  [Using it](../apps/site/src/content/docs/cli.md#using-it),
+  [Exit codes](../apps/site/src/content/docs/cli.md#exit-codes),
+  [What has been tested](../apps/site/src/content/docs/cli.md#what-has-been-tested),
+  [Not built](../apps/site/src/content/docs/cli.md#not-built)
+
 ### Self-hosting
 
 [Self-hosting](../apps/site/src/content/docs/self-hosting.md): What
@@ -171,6 +186,7 @@ what a role may do, and what is missing.
   [Adding people](../apps/site/src/content/docs/users-and-access.md#adding-people),
   [Roles](../apps/site/src/content/docs/users-and-access.md#roles),
   [A new workspace](../apps/site/src/content/docs/users-and-access.md#a-new-workspace),
+  [API keys](../apps/site/src/content/docs/users-and-access.md#api-keys),
   [What is recorded](../apps/site/src/content/docs/users-and-access.md#what-is-recorded),
   [Not built](../apps/site/src/content/docs/users-and-access.md#not-built)
 
@@ -442,6 +458,18 @@ and built.
   [Roles and permissions (RBAC)](../apps/site/src/content/docs/engineering/workspaces-and-access.md#roles-and-permissions-rbac),
   [Row-level security](../apps/site/src/content/docs/engineering/workspaces-and-access.md#row-level-security),
   [What's built](../apps/site/src/content/docs/engineering/workspaces-and-access.md#whats-built)
+
+### API and CLI
+
+[API and CLI](../apps/site/src/content/docs/engineering/api-and-cli.md):
+How operations are shared by the app, the HTTP API and the CLI, and
+how API keys are checked.
+
+- **Also:** operations, http api, api keys, werker command, cli
+- **Sections:**
+  [Operations](../apps/site/src/content/docs/engineering/api-and-cli.md#operations),
+  [HTTP API](../apps/site/src/content/docs/engineering/api-and-cli.md#http-api),
+  [CLI](../apps/site/src/content/docs/engineering/api-and-cli.md#cli)
 
 ### Audit log, costs, run traces and analytics
 
