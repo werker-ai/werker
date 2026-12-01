@@ -2,7 +2,12 @@ import type { RunDetail } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Client } from './client.ts';
 import { exit_codes } from './failure.ts';
-import { follow_run, run_code, run_lines } from './follow.ts';
+import {
+	follow_run,
+	progress_line,
+	run_code,
+	run_lines,
+} from './follow.ts';
 
 const client = new Client({ url: 'http://localhost', key: 'k' });
 
@@ -49,7 +54,9 @@ test('a run is followed from its last event until it ends', async () => {
 	const call = vi
 		.spyOn(client, 'call')
 		.mockResolvedValueOnce({
-			events: [{ id: 4, text: 'Started' }],
+			events: [
+				{ id: 4, kind: 'status', text: 'Started', data: null },
+			],
 			run: { status: 'running' },
 		})
 		.mockResolvedValueOnce({ events: [], run: { status: 'done' } })
@@ -111,4 +118,36 @@ test('a run that asks says how to answer it', () => {
 			},
 		}).join('\n'),
 	).toContain('--approve');
+});
+
+const event = { id: 1, at: '', kind: 'status', text: 'claimed' };
+
+test('progress is what the run does, not what its planner was told', () => {
+	expect(progress_line({ ...event, data: null })).toBe('claimed');
+	expect(
+		progress_line({ ...event, kind: 'picked', data: null }),
+	).toBeNull();
+
+	const saying = {
+		type: 'creation',
+		line: 'a',
+		kind: 'saying',
+		text: 'I will look',
+	} as const;
+
+	expect(
+		progress_line({ ...event, data: { ...saying, done: false } }),
+	).toBeNull();
+	expect(
+		progress_line({ ...event, data: { ...saying, done: true } }),
+	).toBe('I will look');
+	expect(
+		progress_line({
+			...event,
+			data: {
+				type: 'generated',
+				steps: [{ name: 'Read', instructions: 'A long prompt' }],
+			},
+		}),
+	).toBe('Planned: Read');
 });

@@ -30,6 +30,30 @@ export function run_code(
 }
 
 /**
+ * An event as a line of progress; null for what is Werker's own working,
+ * such as what the planner was told, or is in the result anyway.
+ */
+export function progress_line({ kind, text, data }: RunEvent) {
+	if (!data)
+		return kind === 'status' || kind === 'project' ? text : null;
+
+	switch (data.type) {
+		case 'creation':
+			// A line is sent again as it grows: only the finished one.
+			return data.done && data.text ? data.text : null;
+		case 'generated':
+			return `Planned: ${data.steps.map(({ name }) => name).join(', ')}`;
+		case 'factory':
+			return `Made the factory ${data.name}`;
+		case 'generating':
+		case 'step':
+			return text;
+		default:
+			return null;
+	}
+}
+
+/**
  * Follows a run until it ends, stops for an answer or the time is up,
  * telling what it does on stderr so stdout stays the result.
  */
@@ -54,8 +78,8 @@ export async function follow_run(
 		after = events.at(-1)?.id ?? after;
 
 		if (!options.quiet)
-			for (const event of events)
-				if (event.text) console.error(plain(event.text));
+			for (const line of events.map(progress_line))
+				if (line) console.error(plain(line));
 
 		const code = run_code(run.status);
 		const over = Date.now() >= until;

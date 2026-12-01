@@ -20,14 +20,18 @@ import {
 /** What a request with a key runs in. */
 type KeyScope = OperationScope & { readonly caller: KeyHolder };
 
-/** An API response: never cached, and it names the API's version. */
+/** Names the API's version on a response: a client checks every one. */
+function with_version(response: Response) {
+	response.headers.set(api_version_header, String(api_version));
+
+	return response;
+}
+
+/** An API response, never cached. */
 export const api_json = <Body>(body: Body, status = 200) =>
 	Response.json(body ?? null, {
 		status,
-		headers: {
-			[api_version_header]: String(api_version),
-			'cache-control': 'no-store',
-		},
+		headers: { 'cache-control': 'no-store' },
 	});
 
 export const api_failure = (
@@ -68,7 +72,12 @@ function refused_key() {
  * so another page in the browser cannot call the API as the person
  * signed in.
  */
-export async function with_api_key(
+export const with_api_key = async (
+	request: Request,
+	answer: (scope: KeyScope) => Promise<Response>,
+) => with_version(await answered(request, answer));
+
+async function answered(
 	request: Request,
 	answer: (scope: KeyScope) => Promise<Response>,
 ): Promise<Response> {

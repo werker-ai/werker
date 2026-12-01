@@ -22,6 +22,7 @@ vi.mock('@werkerai/core', async (original) => ({
 
 import { OperationError } from '@werkerai/core';
 import { api_json, with_api_key } from './api.js';
+import { download } from './download.js';
 
 const holder = {
 	user_id: 'user-id',
@@ -110,4 +111,15 @@ test('a failure of Werker’s own is not told to the caller', async () => {
 			throw new Error('connection string');
 		}),
 	).rejects.toThrow('connection string');
+});
+
+test('a download names the API’s version too, or the CLI refuses it', async () => {
+	const response = await with_api_key(request(), async () =>
+		download('when.txt', new Uint8Array([1])),
+	);
+
+	expect(response.headers.get('werker-api-version')).toBe('1');
+	expect(response.headers.get('content-disposition')).toContain(
+		'attachment',
+	);
 });
