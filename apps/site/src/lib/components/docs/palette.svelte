@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { doc_path } from '#lib/docs/links.ts';
-	import { search_docs, type DocSection } from '#lib/docs/search.ts';
+	import {
+		doc_matches,
+		search_docs,
+		type DocSection,
+	} from '#lib/docs/search.ts';
 	import type { DocLink } from '#lib/docs/types.ts';
 	import { docs_copy } from '#lib/messaging.ts';
 	import { goto } from '$app/navigation';
@@ -29,13 +33,9 @@
 
 	const hits = $derived(search_docs(sections, query, most_hits));
 
-	const matches = $derived.by(() => {
-		const words = query.trim().toLowerCase();
-
-		return docs.filter((doc) =>
-			doc.title.toLowerCase().includes(words),
-		);
-	});
+	const matches = $derived(
+		docs.filter((doc) => doc_matches(doc, query)),
+	);
 
 	const empty_text = $derived.by(() => {
 		if (progress === 'loading') return copy.loading;

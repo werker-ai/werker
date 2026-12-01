@@ -2,6 +2,8 @@
 export type DocLink = {
 	readonly slug: string;
 	readonly title: string;
+	/** Other names it may be looked for by. */
+	readonly aliases: readonly string[];
 };
 
 /** Docs under one heading of the sidebar. */

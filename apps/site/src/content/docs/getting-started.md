@@ -4,6 +4,7 @@ description:
   Install Werker on a Linux server, connect a model provider, choose
   where agent code runs and describe your first piece of work.
 updated: 2026-12-01
+aliases: [quick start, first run, setup code, tutorial]
 ---
 
 # Getting started

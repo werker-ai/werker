@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { doc_path } from '#lib/docs/links.ts';
+	import { doc_matches } from '#lib/docs/search.ts';
 	import type { DocGroup } from '#lib/docs/types.ts';
 	import { chrome_copy, docs_copy } from '#lib/messaging.ts';
 	import { afterNavigate } from '$app/navigation';
@@ -29,17 +30,13 @@
 
 	let filter = $state('');
 
-	const shown = $derived.by(() => {
-		const words = filter.trim().toLowerCase();
-
-		return groups.flatMap(({ title, docs }) => {
-			const found = docs.filter((doc) =>
-				`${doc.title} ${doc.slug}`.toLowerCase().includes(words),
-			);
+	const shown = $derived(
+		groups.flatMap(({ title, docs }) => {
+			const found = docs.filter((doc) => doc_matches(doc, filter));
 
 			return found.length > 0 ? [{ title, docs: found }] : [];
-		});
-	});
+		}),
+	);
 
 	// On a phone the sidebar is a sheet; it closes when a doc opens.
 	afterNavigate(() => {

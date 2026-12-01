@@ -4,6 +4,7 @@ description:
   Prompts to paste into Werker and change, for single agents,
   workflows of several steps and factories.
 updated: 2026-12-01
+aliases: [prompts, example prompts, what to make, recipes]
 ---
 
 # Examples

@@ -56,8 +56,10 @@ Ask what the reader is trying to do.
 ## Writing a page
 
 1. Frontmatter: `title`, `description` (200 characters at most),
-   `updated`, and `aliases` for other names. A bad field fails the
-   build.
+   `updated`, and `aliases`: what else someone might search for, such
+   as `[factory, software factory]`. Search, the sidebar filter, the
+   glossary and wiki0 use them. A bad field fails the build, and no
+   aliases fails a test.
 2. Start with `# Title`, then a sentence saying what it is about.
 3. Add its slug to a group in `apps/site/src/lib/docs/groups.ts`,
    which orders the sidebar and search. A missing one fails a test.

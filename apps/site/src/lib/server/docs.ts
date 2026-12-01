@@ -61,9 +61,10 @@ export const docs: readonly PageMeta[] = doc_groups.flatMap(
 	({ slugs }) => slugs.flatMap((slug) => find_doc(slug) ?? []),
 );
 
-const doc_link = ({ slug, title }: PageMeta): DocLink => ({
+const doc_link = ({ slug, title, aliases }: PageMeta): DocLink => ({
 	slug,
 	title,
+	aliases,
 });
 
 /** The docs as the sidebar lists them. */
@@ -109,10 +110,11 @@ export const linked_from = (slug: string): DocLink[] =>
 
 /** Every section of every doc, for searching. */
 export const doc_sections: readonly DocSection[] = docs.flatMap(
-	({ slug, title }) =>
+	({ slug, title, aliases }) =>
 		sections_of(slug).map((section) => ({
 			slug,
 			title,
+			aliases,
 			// A doc's own title is its start, not a place in it.
 			id: section.depth > 1 ? (section.id ?? '') : '',
 			heading: section.depth > 1 ? section.heading : '',

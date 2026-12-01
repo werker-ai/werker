@@ -4,6 +4,7 @@ description:
   'How the repository is divided into apps and packages, what each one
   owns, and the tools that check it.'
 updated: 2026-12-01
+aliases: [packages, workspaces, monorepo, dependency direction]
 ---
 
 # Werker architecture

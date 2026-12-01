@@ -4,6 +4,16 @@ description:
   How described work becomes a saved agent or workflow, and how to
   answer it, run it again, edit it, schedule it and read its result.
 updated: 2026-12-01
+aliases:
+  [
+    new,
+    describe work,
+    brief,
+    run again,
+    scheduling,
+    result,
+    stop a run,
+  ]
 ---
 
 # Agents and workflows

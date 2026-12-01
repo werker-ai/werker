@@ -1,11 +1,9 @@
 /** Searching the docs in the browser, one section at a time. */
 import { is_engineering } from './links.ts';
+import type { DocLink } from './types.ts';
 
 /** A heading of a doc and the text under it. */
-export type DocSection = {
-	readonly slug: string;
-	/** The doc's title. */
-	readonly title: string;
+export type DocSection = DocLink & {
 	/** The heading's id, or empty for the start of the doc. */
 	readonly id: string;
 	readonly heading: string;
@@ -21,13 +19,24 @@ export type DocHit = {
 const excerpt_length = 120;
 
 /** What a word counts for, by where it is found. */
-const weights = { title: 4, heading: 4, text: 1 } as const;
+const weights = { name: 4, heading: 4, text: 1 } as const;
 
 /** Docs about the code count for less, so those for users come first. */
 const engineering_weight = 0.5;
 
 /** How many times a word can count in one section's text. */
 const most_in_text = 5;
+
+/** What a doc is called, for matching: its title and aliases. */
+const names_of = ({ title, aliases }: DocLink) =>
+	[title, ...aliases].join('\n').toLowerCase();
+
+/** Whether a doc's name or address has what was typed in it. */
+export function doc_matches(doc: DocLink, typed: string) {
+	const text = typed.trim().toLowerCase();
+
+	return names_of(doc).includes(text) || doc.slug.includes(text);
+}
 
 const words_of = (query: string) =>
 	query.toLowerCase().match(/[\p{L}\p{N}_@./-]+/gu) ?? [];
@@ -46,14 +55,14 @@ function count(text: string, word: string) {
 
 /** How well a section matches; 0 unless every word is in it. */
 function score(section: DocSection, words: readonly string[]) {
-	const title = section.title.toLowerCase();
+	const names = names_of(section);
 	const heading = section.heading.toLowerCase();
 	const text = section.text.toLowerCase();
 	let total = 0;
 
 	for (const word of words) {
 		const points =
-			(title.includes(word) ? weights.title : 0) +
+			(names.includes(word) ? weights.name : 0) +
 			(heading.includes(word) ? weights.heading : 0) +
 			count(text, word) * weights.text;
 

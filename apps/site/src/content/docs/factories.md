@@ -4,6 +4,7 @@ description:
   A saved team with a lead that you send work to, how to make one,
   talk to it in rooms, change its members and reuse the team.
 updated: 2026-12-01
+aliases: [team, lead, member, room, saved team, starter]
 ---
 
 # Factories

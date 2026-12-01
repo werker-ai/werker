@@ -4,6 +4,7 @@ description:
   The folder of files an agent, workflow or factory keeps between
   runs, how versions work, and running what was built.
 updated: 2026-12-01
+aliases: [keep files, download files, run it, preview a project]
 ---
 
 # Projects

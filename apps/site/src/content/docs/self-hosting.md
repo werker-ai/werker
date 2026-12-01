@@ -4,6 +4,15 @@ description:
   What you need to run Werker on your own Linux server, how to
   install, back up and operate it, and what is not ready.
 updated: 2026-12-01
+aliases:
+  [
+    install,
+    private VPS installation,
+    Docker Compose,
+    Coolify,
+    backup,
+    upgrade,
+  ]
 ---
 
 # Self-hosting

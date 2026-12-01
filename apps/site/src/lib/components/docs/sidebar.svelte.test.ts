@@ -7,13 +7,19 @@ import DocSidebar from './sidebar-harness.svelte';
 const groups = [
 	{
 		title: 'Start here',
-		docs: [{ slug: 'getting-started', title: 'Getting started' }],
+		docs: [
+			{
+				slug: 'getting-started',
+				title: 'Getting started',
+				aliases: [],
+			},
+		],
 	},
 	{
 		title: 'Running it',
 		docs: [
-			{ slug: 'sandboxes', title: 'Sandboxes' },
-			{ slug: 'connections', title: 'Connections' },
+			{ slug: 'sandboxes', title: 'Sandboxes', aliases: ['gvisor'] },
+			{ slug: 'connections', title: 'Connections', aliases: [] },
 		],
 	},
 ];
@@ -38,11 +44,11 @@ test('marks the doc being read', async () => {
 		.not.toHaveAttribute('aria-current');
 });
 
-test('filters by title, and says when nothing matches', async () => {
+test("filters by any of a doc's names, and says when nothing matches", async () => {
 	await open_sidebar('/docs/getting-started');
 	const filter = page.getByRole('searchbox', { name: 'Filter docs' });
 
-	await filter.fill('SAND');
+	await filter.fill('gVisor');
 	await expect
 		.element(page.getByRole('link', { name: 'Sandboxes' }))
 		.toBeVisible();

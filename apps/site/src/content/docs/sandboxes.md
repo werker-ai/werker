@@ -4,6 +4,8 @@ description:
   Choose where agent code runs, what network it can reach, which image
   it starts from and how much of the server it may use.
 updated: 2026-12-01
+aliases:
+  [choose a sandbox, allowed sites, sandbox image, sandbox network]
 ---
 
 # Sandboxes

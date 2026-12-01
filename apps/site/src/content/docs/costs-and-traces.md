@@ -4,6 +4,7 @@ description:
   What Werker records about a run, what it cost and who changed what,
   and how far each record has been tested.
 updated: 2026-12-01
+aliases: [spend, usage, trace, audit, metrics, what a run cost]
 ---
 
 # Costs and traces

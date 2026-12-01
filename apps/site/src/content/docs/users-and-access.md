@@ -4,6 +4,16 @@ description:
   Tenants, members and roles in Werker, how to add people and change
   what a role may do, and what is missing.
 updated: 2026-12-01
+aliases:
+  [
+    members,
+    add a person,
+    invite,
+    owner,
+    admin,
+    viewer,
+    instance administrator,
+  ]
 ---
 
 # Users and access

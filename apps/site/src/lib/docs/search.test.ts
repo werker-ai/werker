@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { search_docs, type DocSection } from './search.ts';
+import {
+	doc_matches,
+	search_docs,
+	type DocSection,
+} from './search.ts';
 
 const section = (
 	slug: string,
@@ -8,6 +12,7 @@ const section = (
 ): DocSection => ({
 	slug,
 	title: slug,
+	aliases: slug === 'scores' ? ['grading'] : [],
 	id: heading.toLowerCase(),
 	heading,
 	text,
@@ -28,6 +33,10 @@ describe('search_docs', () => {
 	it('gives one section per doc, the heading match first', () => {
 		expect(headings('network')).toEqual(['Network']);
 		expect(headings('run')).toHaveLength(2);
+	});
+
+	it('finds a doc by another of its names', () => {
+		expect(headings('grading')).toEqual(['Scales']);
 	});
 
 	it('needs every word, in any case and any order', () => {
@@ -55,5 +64,24 @@ describe('search_docs', () => {
 		const [hit] = search_docs([section('a', 'A', long)], 'needle', 1);
 
 		expect(hit?.excerpt).toMatch(/^….*needle.*…$/);
+	});
+});
+
+describe('doc_matches', () => {
+	const doc = {
+		slug: 'engineering/ui',
+		title: 'UI design',
+		aliases: ['look and feel'],
+	};
+
+	it.each(['ui des', 'LOOK', 'engineering', ' '])(
+		'finds it by "%s"',
+		(typed) => {
+			expect(doc_matches(doc, typed)).toBe(true);
+		},
+	);
+
+	it('does not find it by anything else', () => {
+		expect(doc_matches(doc, 'sandbox')).toBe(false);
 	});
 });

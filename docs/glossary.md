@@ -14,6 +14,7 @@ section, run `pnpx @wiki0/cli search "<words>"`.
 Install Werker on a Linux server, connect a model provider, choose
 where agent code runs and describe your first piece of work.
 
+- **Also:** quick start, first run, setup code, tutorial
 - **Sections:**
   [1. Install it](../apps/site/src/content/docs/getting-started.md#1-install-it),
   [2. Create your account](../apps/site/src/content/docs/getting-started.md#2-create-your-account),
@@ -29,6 +30,7 @@ where agent code runs and describe your first piece of work.
 paste into Werker and change, for single agents, workflows of several
 steps and factories.
 
+- **Also:** prompts, example prompts, what to make, recipes
 - **Sections:**
   [If Werker asks questions](../apps/site/src/content/docs/examples.md#if-werker-asks-questions),
   [Agents](../apps/site/src/content/docs/examples.md#agents),
@@ -41,6 +43,8 @@ steps and factories.
 How described work becomes a saved agent or workflow, and how to
 answer it, run it again, edit it, schedule it and read its result.
 
+- **Also:** new, describe work, brief, run again, scheduling, result,
+  stop a run
 - **Sections:**
   [Describing work](../apps/site/src/content/docs/agents-and-workflows.md#describing-work),
   [Questions and the brief](../apps/site/src/content/docs/agents-and-workflows.md#questions-and-the-brief),
@@ -58,6 +62,7 @@ answer it, run it again, edit it, schedule it and read its result.
 with a lead that you send work to, how to make one, talk to it in
 rooms, change its members and reuse the team.
 
+- **Also:** team, lead, member, room, saved team, starter
 - **Sections:**
   [Making one](../apps/site/src/content/docs/factories.md#making-one),
   [Rooms](../apps/site/src/content/docs/factories.md#rooms),
@@ -73,6 +78,7 @@ rooms, change its members and reuse the team.
 files an agent, workflow or factory keeps between runs, how versions
 work, and running what was built.
 
+- **Also:** keep files, download files, run it, preview a project
 - **Sections:**
   [Which project a run uses](../apps/site/src/content/docs/projects.md#which-project-a-run-uses),
   [What is kept](../apps/site/src/content/docs/projects.md#what-is-kept),
@@ -86,6 +92,7 @@ work, and running what was built.
 What Werker records about a run, what it cost and who changed what,
 and how far each record has been tested.
 
+- **Also:** spend, usage, trace, audit, metrics, what a run cost
 - **Sections:**
   [Summary of what exists](../apps/site/src/content/docs/costs-and-traces.md#summary-of-what-exists),
   [Usage per run](../apps/site/src/content/docs/costs-and-traces.md#usage-per-run),
@@ -105,6 +112,8 @@ and how far each record has been tested.
 you need to run Werker on your own Linux server, how to install, back
 up and operate it, and what is not ready.
 
+- **Also:** install, private VPS installation, Docker Compose,
+  Coolify, backup, upgrade
 - **Sections:**
   [Requirements](../apps/site/src/content/docs/self-hosting.md#requirements),
   [Install](../apps/site/src/content/docs/self-hosting.md#install),
@@ -122,6 +131,8 @@ up and operate it, and what is not ready.
 model providers, GitHub, HTTP APIs, MCP servers and email, what each
 gives a run, how keys are kept and what is verified.
 
+- **Also:** connect a service, API key, model provider, GitHub App,
+  MCP server, SMTP
 - **Sections:**
   [Adding one](../apps/site/src/content/docs/connections.md#adding-one),
   [Model providers](../apps/site/src/content/docs/connections.md#model-providers),
@@ -138,6 +149,8 @@ gives a run, how keys are kept and what is verified.
 agent code runs, what network it can reach, which image it starts from
 and how much of the server it may use.
 
+- **Also:** choose a sandbox, allowed sites, sandbox image, sandbox
+  network
 - **Sections:**
   [Choosing a provider](../apps/site/src/content/docs/sandboxes.md#choosing-a-provider),
   [Network](../apps/site/src/content/docs/sandboxes.md#network),
@@ -151,6 +164,8 @@ and how much of the server it may use.
 Tenants, members and roles in Werker, how to add people and change
 what a role may do, and what is missing.
 
+- **Also:** members, add a person, invite, owner, admin, viewer,
+  instance administrator
 - **Sections:**
   [Adding people](../apps/site/src/content/docs/users-and-access.md#adding-people),
   [Roles](../apps/site/src/content/docs/users-and-access.md#roles),
@@ -164,6 +179,7 @@ what a role may do, and what is missing.
 Werker is made of, how runs stay durable on Postgres, and the
 architectural limits that matter before you run or trust it.
 
+- **Also:** web app and worker, processes, durable runs, known limits
 - **Sections:**
   [The two processes](../apps/site/src/content/docs/how-its-built.md#the-two-processes),
   [Postgres as database and queue](../apps/site/src/content/docs/how-its-built.md#postgres-as-database-and-queue),
@@ -194,6 +210,7 @@ Setting up the repository to work on Werker's code, and its commands.
 How the repository is divided into apps and packages, what each one
 owns, and the tools that check it.
 
+- **Also:** packages, workspaces, monorepo, dependency direction
 - **Sections:**
   [Workspace structure](../apps/site/src/content/docs/engineering/architecture.md#workspace-structure),
   [Dependency direction](../apps/site/src/content/docs/engineering/architecture.md#dependency-direction),
@@ -208,6 +225,7 @@ owns, and the tools that check it.
 [Executable boundary checks](../apps/site/src/content/docs/engineering/guardrails.md):
 What the boundary checker enforces: imports, sizes, names and layout.
 
+- **Also:** boundary checker, size limits, lint rules, policy.ts
 - **Sections:**
   [Enforced boundaries](../apps/site/src/content/docs/engineering/guardrails.md#enforced-boundaries),
   [Size limits](../apps/site/src/content/docs/engineering/guardrails.md#size-limits),

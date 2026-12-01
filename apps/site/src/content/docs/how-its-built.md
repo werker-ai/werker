@@ -4,6 +4,7 @@ description:
   What Werker is made of, how runs stay durable on Postgres, and the
   architectural limits that matter before you run or trust it.
 updated: 2026-12-01
+aliases: [web app and worker, processes, durable runs, known limits]
 ---
 
 # How it's built

@@ -4,6 +4,7 @@ description:
   'What the boundary checker enforces: imports, sizes, names and
   layout.'
 updated: 2026-12-01
+aliases: [boundary checker, size limits, lint rules, policy.ts]
 ---
 
 # Executable boundary checks

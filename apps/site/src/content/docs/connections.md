@@ -4,6 +4,15 @@ description:
   Connect model providers, GitHub, HTTP APIs, MCP servers and email,
   what each gives a run, how keys are kept and what is verified.
 updated: 2026-12-01
+aliases:
+  [
+    connect a service,
+    API key,
+    model provider,
+    GitHub App,
+    MCP server,
+    SMTP,
+  ]
 ---
 
 # Connections

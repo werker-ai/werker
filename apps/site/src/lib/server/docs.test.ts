@@ -28,10 +28,14 @@ describe('docs', () => {
 			text: 'On Coolify',
 			depth: 2,
 		});
-		expect(linked_from('self-hosting')).toContainEqual({
-			slug: 'getting-started',
-			title: 'Getting started',
-		});
+		expect(
+			linked_from('self-hosting').map((doc) => doc.slug),
+		).toContain('getting-started');
+	});
+
+	it('each have another name to be found by', () => {
+		for (const { slug, aliases } of docs)
+			expect(aliases, slug).not.toEqual([]);
 	});
 
 	it('give search every heading with an id to open', () => {
