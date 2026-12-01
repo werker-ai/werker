@@ -123,6 +123,16 @@ const project_tables = (): Table[] => [
 	},
 ];
 
+/** API keys, which belong to a member of the workspace. */
+const key_table = (member_id: string): Table => ({
+	name: 'api_keys',
+	insert:
+		"INSERT INTO api_keys (workspace_id, member_id, name, key_hash, key_start, expires_at) VALUES ($1, $2, 'Fixture', 'fixture', 'fix', now())",
+	params: [member_id],
+	can_update: false,
+	can_delete: true,
+});
+
 /** Each table checked, inserting rows that point at the fixtures. */
 function new_tables(
 	factory: FactoryFixture,
@@ -230,12 +240,15 @@ export async function check_new_tables(
 ) {
 	const definition_id = await insert_definition(fx);
 
-	for (const table of new_tables(factory, definition_id)) {
+	for (const table of [
+		key_table(fx.a.member_id),
+		...new_tables(factory, definition_id),
+	]) {
 		await check_isolated(fx, table);
 		await check_grants(fx, table);
 	}
 
 	console.log(
-		'starters, changes by asking, versions, scores, run totals and batches are scoped to their workspace, and the app role cannot change what its grants withhold',
+		'API keys, starters, changes by asking, versions, scores, run totals and batches are scoped to their workspace, and the app role cannot change what its grants withhold',
 	);
 }

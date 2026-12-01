@@ -30,6 +30,7 @@ export const process_stages = [
 		route: '/settings',
 		things: ['workspace', 'role_override'],
 		tables: [
+			'api_keys',
 			'auth.session',
 			'auth.account',
 			'auth.verification',

@@ -168,11 +168,11 @@ export type {
 	StepOutput,
 	StepResult,
 	StepStatus,
-	WorkspaceModel,
-	WorkspaceModels,
 	UsageOverview,
 	WorkflowInput,
 	WorkflowStep,
+	WorkspaceModel,
+	WorkspaceModels,
 } from './runs.ts';
 
 export {

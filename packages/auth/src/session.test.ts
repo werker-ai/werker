@@ -139,8 +139,13 @@ test('a workspace is renamed, and is still found by its slug', async () => {
 	]);
 });
 
-test('accepting an invitation, switching workspace and renaming one are off over HTTP', async () => {
-	for (const path of ['accept-invitation', 'set-active', 'update']) {
+test('accepting an invitation, leaving, switching workspace and renaming one are off over HTTP', async () => {
+	for (const path of [
+		'accept-invitation',
+		'leave',
+		'set-active',
+		'update',
+	]) {
 		const response = await auth.handler(
 			new Request(
 				`http://werker.test/api/auth/organization/${path}`,

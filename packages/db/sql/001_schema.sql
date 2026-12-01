@@ -1349,6 +1349,58 @@ CREATE POLICY workspace_isolation ON role_permission_overrides
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
 GRANT SELECT, INSERT, UPDATE, DELETE ON role_permission_overrides TO werker_app;
 
+-- A person's keys for the CLI and MCP, which are not built. Only a hash
+-- is kept. A key goes with its membership, so removing someone deletes
+-- their keys.
+CREATE TABLE api_keys (
+	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	workspace_id uuid NOT NULL REFERENCES auth.organization (id),
+	member_id uuid NOT NULL REFERENCES auth.member (id) ON DELETE CASCADE,
+	name text NOT NULL CHECK (btrim(name) <> ''),
+	key_hash text NOT NULL UNIQUE,
+	-- The first characters, so its owner can tell keys apart.
+	key_start text NOT NULL,
+	can_write boolean NOT NULL DEFAULT false,
+	can_answer boolean NOT NULL DEFAULT false,
+	expires_at timestamptz NOT NULL,
+	last_used_at timestamptz,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX api_keys_member_idx ON api_keys (member_id);
+CREATE INDEX api_keys_workspace_idx
+	ON api_keys (workspace_id, created_at DESC, id);
+
+ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
+CREATE POLICY workspace_isolation ON api_keys
+	USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+	WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+GRANT SELECT, INSERT, DELETE ON api_keys TO werker_app;
+GRANT UPDATE (last_used_at) ON api_keys TO werker_app;
+
+-- The key with this hash and whose it is, if it can be used: not
+-- expired, its owner not banned, and still a member of its workspace (a
+-- foreign key alone lets a row name another workspace's member). Runs
+-- as the table owner, as the workspace is not known until the key is.
+CREATE FUNCTION find_api_key(hash text)
+RETURNS TABLE (
+	id uuid, workspace_id uuid, can_write boolean, can_answer boolean,
+	user_id uuid, email text, role text
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+	SELECT k.id, k.workspace_id, k.can_write, k.can_answer,
+	       u.id, u.email, m.role
+	FROM api_keys k
+	JOIN auth.member m
+	  ON m.id = k.member_id AND m."organizationId" = k.workspace_id
+	JOIN auth."user" u ON u.id = m."userId"
+	WHERE k.key_hash = hash
+	  AND k.expires_at > now()
+	  AND (u.banned IS NOT TRUE OR u."banExpires" <= now());
+$$;
+
+REVOKE ALL ON FUNCTION find_api_key(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION find_api_key(text) TO werker_app;
+
 -- Wake the factory lists when a workspace's factories change.
 CREATE FUNCTION notify_factory_changed() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

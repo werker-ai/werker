@@ -175,6 +175,8 @@ what the connection can do.
 
 ## Tables that are records, not things
 
+- `api_keys`: A person’s keys for the CLI and MCP, kept as a hash.
+  Nothing makes or reads one yet.
 - `starter_changes`: Each change to a starter or a factory’s team,
   asked for in words: the run that proposed it, the proposal and
   whether it was applied or discarded. A new factory’s team is fitted

@@ -33,8 +33,13 @@ const owner = new pg.Pool({
 const { rows: workspaces } = await owner.query<{
 	id: string;
 	name: string;
+	member_id: string;
 }>(
-	`SELECT id, slug AS name FROM auth.organization
+	`SELECT id, slug AS name, (
+	   SELECT m.id FROM auth.member m
+	   WHERE m."organizationId" = o.id LIMIT 1
+	 ) AS member_id
+	 FROM auth.organization o
 	 WHERE slug IN ('workspace-a', 'workspace-b') ORDER BY slug`,
 );
 

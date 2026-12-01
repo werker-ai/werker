@@ -13,9 +13,9 @@ import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
 	external_owners,
+	package_policy,
 	sql_owner,
 	vendored_paths,
-	package_policy,
 	type PackagePolicy,
 } from './policy.ts';
 import {

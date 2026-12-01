@@ -606,6 +606,23 @@ export type ThingId = keyof typeof things;
 
 /** Tables that record what happened; nothing creates them as a part. */
 export const record_tables = {
+	api_keys: {
+		reason:
+			'A person’s keys for the CLI and MCP, kept as a hash. Nothing makes or reads one yet.',
+		columns: [
+			'id',
+			'workspace_id',
+			'member_id',
+			'name',
+			'key_hash',
+			'key_start',
+			'can_write',
+			'can_answer',
+			'expires_at',
+			'last_used_at',
+			'created_at',
+		],
+	},
 	starter_changes: {
 		reason:
 			'Each change to a starter or a factory’s team, asked for in words: the run that proposed it, the proposal and whether it was applied or discarded. A new factory’s team is fitted to its brief by one applied automatically.',

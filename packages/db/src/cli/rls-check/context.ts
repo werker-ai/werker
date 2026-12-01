@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import type { Db, Queryable } from '../../client.ts';
 
-export type Workspace = { id: string; name: string };
+export type Workspace = {
+	id: string;
+	name: string;
+	/** One of its members, which the app role cannot look up. */
+	member_id: string;
+};
 
 export type Connection = {
 	id: string;

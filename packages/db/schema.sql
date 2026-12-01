@@ -308,6 +308,25 @@ CREATE FUNCTION public.email_status(wanted uuid) RETURNS TABLE(status text, erro
 $$;
 
 --
+-- Name: find_api_key(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.find_api_key(hash text) RETURNS TABLE(id uuid, workspace_id uuid, can_write boolean, can_answer boolean, user_id uuid, email text, role text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	SELECT k.id, k.workspace_id, k.can_write, k.can_answer,
+	       u.id, u.email, m.role
+	FROM api_keys k
+	JOIN auth.member m
+	  ON m.id = k.member_id AND m."organizationId" = k.workspace_id
+	JOIN auth."user" u ON u.id = m."userId"
+	WHERE k.key_hash = hash
+	  AND k.expires_at > now()
+	  AND (u.banned IS NOT TRUE OR u."banExpires" <= now());
+$$;
+
+--
 -- Name: finish_email(uuid, integer, text, interval); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1179,6 +1198,25 @@ CREATE TABLE public.agents (
     plan jsonb,
     CONSTRAINT agents_instructions_check CHECK ((btrim(instructions) <> ''::text)),
     CONSTRAINT agents_name_check CHECK ((btrim(name) <> ''::text))
+);
+
+--
+-- Name: api_keys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.api_keys (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    member_id uuid NOT NULL,
+    name text NOT NULL,
+    key_hash text NOT NULL,
+    key_start text NOT NULL,
+    can_write boolean DEFAULT false NOT NULL,
+    can_answer boolean DEFAULT false NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    last_used_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT api_keys_name_check CHECK ((btrim(name) <> ''::text))
 );
 
 --
@@ -2256,6 +2294,20 @@ ALTER TABLE ONLY public.agents
     ADD CONSTRAINT agents_workspace_id_id_unique UNIQUE (workspace_id, id);
 
 --
+-- Name: api_keys api_keys_key_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_key_hash_key UNIQUE (key_hash);
+
+--
+-- Name: api_keys api_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_pkey PRIMARY KEY (id);
+
+--
 -- Name: audit_event_entities audit_event_entities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2743,6 +2795,18 @@ CREATE INDEX verification_identifier_idx ON auth.verification USING btree (ident
 --
 
 CREATE UNIQUE INDEX agent_equipment_active_idx ON public.agent_equipment USING btree (agent_id) WHERE (status = 'active'::text);
+
+--
+-- Name: api_keys_member_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX api_keys_member_idx ON public.api_keys USING btree (member_id);
+
+--
+-- Name: api_keys_workspace_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX api_keys_workspace_idx ON public.api_keys USING btree (workspace_id, created_at DESC, id);
 
 --
 -- Name: audit_event_entities_entity; Type: INDEX; Schema: public; Owner: -
@@ -3336,6 +3400,20 @@ ALTER TABLE ONLY public.agents
 
 ALTER TABLE ONLY public.agents
     ADD CONSTRAINT agents_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: api_keys api_keys_member_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_member_id_fkey FOREIGN KEY (member_id) REFERENCES auth.member(id) ON DELETE CASCADE;
+
+--
+-- Name: api_keys api_keys_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.api_keys
+    ADD CONSTRAINT api_keys_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: audit_event_entities audit_event_entities_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4043,6 +4121,12 @@ ALTER TABLE public.agent_equipment ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agents ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: api_keys; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: audit_event_entities; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -4281,6 +4365,12 @@ CREATE POLICY workspace_isolation ON public.agent_equipment USING ((workspace_id
 --
 
 CREATE POLICY workspace_isolation ON public.agents USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: api_keys workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.api_keys USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
 -- Name: audit_event_entities workspace_isolation; Type: POLICY; Schema: public; Owner: -
@@ -4599,6 +4689,13 @@ REVOKE ALL ON FUNCTION public.email_status(wanted uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.email_status(wanted uuid) TO werker_app;
 
 --
+-- Name: FUNCTION find_api_key(hash text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.find_api_key(hash text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.find_api_key(hash text) TO werker_app;
+
+--
 -- Name: FUNCTION finish_email(finished uuid, finished_attempt integer, problem text, retry_in interval); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4770,6 +4867,18 @@ GRANT SELECT,INSERT,UPDATE ON TABLE public.agent_equipment TO werker_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.agents TO werker_app;
+
+--
+-- Name: TABLE api_keys; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE public.api_keys TO werker_app;
+
+--
+-- Name: COLUMN api_keys.last_used_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(last_used_at) ON TABLE public.api_keys TO werker_app;
 
 --
 -- Name: TABLE audit_event_entities; Type: ACL; Schema: public; Owner: -

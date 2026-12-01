@@ -150,13 +150,18 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   `configure:settings`. The owner role cannot be changed, nobody
   changes their own role's permissions, and nobody switches a
   permission they do not hold (`can_edit_permission`).
+- **API keys:** only the table, `api_keys`, and its lookup,
+  `find_api_key`, for a CLI and MCP that are not built. A key belongs
+  to a membership and is deleted with it. The lookup finds none that
+  has expired, whose owner is banned, or whose member is in another
+  workspace.
 - **Members:** `add_member`, `change_member_role` and `remove_member`
   in `packages/core/src/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`
   (`packages/auth/src/access.ts`) limits both the role given and the
   member changed to roles at or below the actor's own. Nobody changes
   or removes themselves, so a workspace keeps an owner. Better Auth's
-  own HTTP endpoints for inviting, removing and changing members are
+  own HTTP endpoints for inviting, removing, changing and leaving are
   switched off (`disabledPaths` in `packages/auth/src/auth.ts`),
   because they would skip a workspace's changes to its roles.
 - **Web:** run pages and `/runs/<id>/events` require `view:run`; a
