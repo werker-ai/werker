@@ -35,6 +35,8 @@ Domain: [werker.cloud](https://werker.cloud). npm scope: `@werkerai`.
 
 - [Werker docs](https://werker.cloud/docs): using it, running it and
   working on its code. Written in `apps/site/src/content/docs/`.
+- **Read them locally:** `pnpx @wiki0/cli ui .` from the root of the
+  repository.
 - [Glossary](docs/glossary.md): where to look for what.
 - [Status and open work](https://github.com/werker-ai/werker/issues/59)
 - [Agent guidance](AGENTS.md)
