@@ -78,9 +78,8 @@ resolves the secret through a caller-supplied function.
   through the model; limits are in `classify_rows_limits`
   (`packages/rules/src/classify-rows.ts`).
 - **shell@1:** runs a command in the run's own sandbox (see
-  [sandboxes](sandboxes.md#whats-built-docker-with-gvisor)); every
-  workspace has it when the instance has a sandbox host (Admin →
-  Sandboxes).
+  [sandboxes](sandboxes.md)); every workspace has it when the instance
+  has a sandbox host (Admin → Sandboxes).
 - **Chat model:** a run uses the workspace's oldest connection that
   offers its model.
 - **Model check:** workers ask each `openai` and `fireworks`

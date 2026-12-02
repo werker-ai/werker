@@ -3,9 +3,8 @@ title: Sandboxes
 description:
   Choose where agent code runs, what network it can reach, which image
   it starts from and how much of the server it may use.
-updated: 2026-12-01
-aliases:
-  [choose a sandbox, allowed sites, sandbox image, sandbox network]
+updated: 2026-12-02
+aliases: [choose a sandbox, sandbox image, sandbox network]
 ---
 
 # Sandboxes
@@ -17,7 +16,7 @@ in [security](../pages/security.md).
 
 ## Choosing a provider
 
-|                   | Docker with gVisor             | Daytona                          | Docker Cloud Sandboxes               |
+|                   | Your Docker host (gVisor)      | Daytona                          | Docker Cloud Sandboxes               |
 | ----------------- | ------------------------------ | -------------------------------- | ------------------------------------ |
 | Runs on           | Your own server                | Daytona's service                | Docker's service                     |
 | You need          | gVisor, which the install adds | A Daytona API key                | A Docker ID and access token         |
@@ -30,47 +29,37 @@ install it first. To use a hosted provider, choose it under "Sandboxes
 run on", press **Save**, then add its key. The key is sealed when
 saved and never shown again.
 
-- **Daytona:** Git needs a key with `manage:secrets`. Sandboxes do not
-  stop on their own: if every worker stays down they keep running, and
-  costing, until you delete them in Daytona.
+- **Daytona:** Git needs a key with `manage:secrets`. Werker turns
+  Daytona's auto-stop off, so if every worker stays down sandboxes
+  keep running until you delete them in Daytona.
 - **Docker Cloud Sandboxes:** make the token with "Allow Cloud
-  Sandboxes access". Docker ends a session after 24 hours and calls
-  the platform experimental.
+  Sandboxes access". Werker stops a sandbox 24 hours after it starts.
 
 ## Network
 
-- **none:** nothing. The default on your own server.
-- **gateway:** only the sites you list. `.example.com` allows
-  subdomains.
-- **open:** every site. Hosted providers only, where it is what Admin
-  picks: an open container on your server could reach your network.
-
-Two things to know about allowed sites on hosted providers:
-
-- A new Docker account allows every site, which beats your list.
-  Werker stops with an error until you run
-  `sbx --cloud policy init deny-all` for the account.
-- On Daytona's tiers 1 and 2 the organisation's own restrictions
-  apply, whatever Werker sets.
+Daytona and Docker Cloud Sandboxes default to **Open**. Your Docker
+host defaults to **No network**.
 
 ## Images
 
 A sandbox starts from an image, which decides what is installed. List
 the ones you want under Images and pick a default (`node:22-alpine` to
-begin with). Werker starts each once, with no network, to see which
-languages and tools it has, and then picks one that suits the work.
-Press **Probe again** after rebuilding a tag. Private images are not
-supported.
+begin with). Werker starts each once to see which languages and tools
+it has, and then picks one that suits the work. Press **Probe again**
+after rebuilding a tag.
 
 ## Limits
 
-Set CPUs, memory and processes for each sandbox, and how many may run
-at once. All are off until set. On Docker with gVisor, Admin shows how
-many sandboxes fit in the server's memory.
+On your Docker host and Daytona, set CPUs, memory and processes for
+each sandbox; empty means no limit. Daytona ignores the process limit.
+Docker Cloud Sandboxes has a **Size** menu instead. **Sandboxes at
+once** caps how many run together. On your Docker host, Admin shows
+how many fit once memory per sandbox is set.
 
-A waiting run's sandbox is stopped by default and kept, because its
-files are the work so far. Workers remove sandboxes left over from
-finished runs every 10 minutes.
+**Stop sandboxes of runs waiting for input** is on by default: a
+waiting run's sandbox is stopped and kept, because its files are the
+work so far. Workers remove sandboxes left over from finished runs
+every 10 minutes.
 
 ## What has not been tested
 

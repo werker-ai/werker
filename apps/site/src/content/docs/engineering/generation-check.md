@@ -175,9 +175,9 @@ cases do not cover live sandbox execution or browser rendering.
 
 `pnpm eval:images` (`apps/worker/src/eval/images.ts`) checks that work
 which depends on what is installed gets a
-[sandbox image](sandboxes.md#images) that has it. A worker must be
-running, with a sandbox provider and the listed images probed. Options
-as for `eval:generation` (`--workspace`, `--model`, `--only`,
+[sandbox image](sandboxes.md) that has it. A worker must be running,
+with a sandbox provider and the listed images probed. Options as for
+`eval:generation` (`--workspace`, `--model`, `--only`,
 `--timeout-min`). It calls no judge.
 
 - **Cases** (`apps/worker/src/eval/images/cases.ts`): six

@@ -221,8 +221,7 @@ Sandboxes.
 
 Docker Cloud Sandboxes and Daytona can give a port an address; Docker
 with gVisor cannot, so there Run it is disabled and the drawer says
-why. Which adapter does what is in
-[sandboxes](sandboxes.md#preview-addresses).
+why. Which adapter does what is in [sandboxes](sandboxes.md).
 
 ### When it stops
 
@@ -241,8 +240,7 @@ why. Which adapter does what is in
   seconds. After 90 seconds without a report (`preview_stale_ms`) the
   preview is marked failed and its sandbox deleted.
 - **The sweep** keeps the sandbox of a preview that has not ended and
-  removes the sandbox of one that has
-  ([sandboxes](sandboxes.md#sweep)).
+  removes the sandbox of one that has ([sandboxes](sandboxes.md)).
 - **If every worker stays down** nothing ends a preview. Docker stops
   its sandbox after 24 hours; Daytona does not.
 

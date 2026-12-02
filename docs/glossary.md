@@ -176,8 +176,7 @@ gives a run, how keys are kept and what is verified.
 agent code runs, what network it can reach, which image it starts from
 and how much of the server it may use.
 
-- **Also:** choose a sandbox, allowed sites, sandbox image, sandbox
-  network
+- **Also:** choose a sandbox, sandbox image, sandbox network
 - **Sections:**
   [Choosing a provider](../apps/site/src/content/docs/sandboxes.md#choosing-a-provider),
   [Network](../apps/site/src/content/docs/sandboxes.md#network),
@@ -405,26 +404,15 @@ How connections, credentials, the Git gateway and email are built.
 ### How sandboxes work
 
 [How sandboxes work](../apps/site/src/content/docs/engineering/sandboxes.md):
-Why agent code is sandboxed, and how each sandbox adapter, image,
-network and gateway works.
+Where agent code runs: the three sandbox adapters, and one sandbox per
+run.
 
 - **Also:** sandbox adapters, gvisor, daytona, microvm, firecracker,
   microsandbox, docker cloud sandboxes, sbx
 - **Sections:**
   [Why sandbox](../apps/site/src/content/docs/engineering/sandboxes.md#why-sandbox),
   [A sandbox is a connection](../apps/site/src/content/docs/engineering/sandboxes.md#a-sandbox-is-a-connection),
-  [Every run gets its own sandbox](../apps/site/src/content/docs/engineering/sandboxes.md#every-run-gets-its-own-sandbox),
-  [Options](../apps/site/src/content/docs/engineering/sandboxes.md#options),
-  [What the built providers support](../apps/site/src/content/docs/engineering/sandboxes.md#what-the-built-providers-support),
-  [What's built: Docker with gVisor](../apps/site/src/content/docs/engineering/sandboxes.md#whats-built-docker-with-gvisor),
-  [What's built: Daytona (hosted)](../apps/site/src/content/docs/engineering/sandboxes.md#whats-built-daytona-hosted),
-  [What's built: Docker Cloud Sandboxes (hosted)](../apps/site/src/content/docs/engineering/sandboxes.md#whats-built-docker-cloud-sandboxes-hosted),
-  [Images](../apps/site/src/content/docs/engineering/sandboxes.md#images),
-  [Network and key references: the gateway](../apps/site/src/content/docs/engineering/sandboxes.md#network-and-key-references-the-gateway),
-  [Preview addresses](../apps/site/src/content/docs/engineering/sandboxes.md#preview-addresses),
-  [Sweep](../apps/site/src/content/docs/engineering/sandboxes.md#sweep),
-  [Files out of the sandbox](../apps/site/src/content/docs/engineering/sandboxes.md#files-out-of-the-sandbox),
-  [Gateway limits](../apps/site/src/content/docs/engineering/sandboxes.md#gateway-limits)
+  [Every run gets its own sandbox](../apps/site/src/content/docs/engineering/sandboxes.md#every-run-gets-its-own-sandbox)
 
 ### How projects work
 

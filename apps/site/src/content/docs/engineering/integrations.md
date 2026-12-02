@@ -130,7 +130,7 @@ will be sent to the newly chosen endpoint. Which service holds which
 key is in
 [self-hosting](../self-hosting.md#which-service-holds-which-secret).
 Instance-level sandbox keys are sealed the same way
-([sandboxes](sandboxes.md#whats-built-daytona-hosted)).
+([sandboxes](sandboxes.md)).
 
 Endpoint URLs are visible metadata, not secret storage. Do not paste
 passwords, tokens or secret webhook URLs into that field. The current
@@ -154,12 +154,10 @@ encrypted Git connection, so Git smart HTTP has its own endpoint.
 Redirects do not forward a credential to another destination. A
 credential helper handing the sandbox a short-lived token was not
 chosen, because sandbox code could obtain the token. The gateway is
-only on Docker with gVisor
-([sandboxes](sandboxes.md#network-and-key-references-the-gateway)). On
-Daytona and Docker Cloud Sandboxes, the provider's own proxy adds a
-GitHub App connection's installation token instead, and the sandbox
-holds a placeholder
-([sandboxes](sandboxes.md#what-the-built-providers-support)).
+only on Docker with gVisor ([sandboxes](sandboxes.md)). On Daytona and
+Docker Cloud Sandboxes, the provider's own proxy adds a GitHub App
+connection's installation token instead, and the sandbox holds a
+placeholder ([sandboxes](sandboxes.md)).
 
 Keeping tokens outside a sandbox prevents direct token disclosure; it
 does not stop code in an authorized sandbox from using its granted
