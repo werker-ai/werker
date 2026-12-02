@@ -50,6 +50,10 @@ than implying it already works.
   only a generated glossary: after changing a doc's frontmatter or
   headings run `pnpm docs:glossary`. See
   `.agents/skills/docs/SKILL.md`.
+- Docs describe; they are not rules and can be out of date. Check a
+  claim against the code before relying on it or repeating it, and
+  write docs as dry facts. See
+  `.agents/skills/docs-not-rules/SKILL.md`.
 - Postgres (`pg`) and SQL only in `packages/db`; pi-ai and the Daytona
   SDK only in `packages/connections`; Pi Durable only in
   `packages/runtime`.
