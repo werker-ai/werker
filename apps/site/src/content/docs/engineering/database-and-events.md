@@ -195,6 +195,21 @@ Limits:
   over HTTP/1.1 wait for a connection. Not handled in the app; HTTP/2
   is left to a reverse proxy.
 
+## Retention
+
+`instance_settings` holds `keep_run_detail_days` (default 90),
+`keep_audit_days` (365) and `keep_ended_items_days` (30), set with
+`update_retention_settings` and read in
+`packages/db/src/retention.ts`; null keeps for ever. Once a day, and
+at start, every worker calls `delete_expired_records()`
+(`packages/runtime/src/loops/retention.ts`), which deletes
+`run_events` and `observability.run_spans` of runs that ended more
+than the run-detail days ago, `audit_events` older than the audit days
+(their entities cascade), and `project_previews` and `starter_changes`
+that ended or were discarded more than the ended-items days ago.
+`run_usage`, `run_totals` and `run_steps` are not touched. Several
+workers deleting at once is harmless.
+
 ## How LISTEN/NOTIFY behaves
 
 - `LISTEN` belongs to a session, so it needs its own connection, not

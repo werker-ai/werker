@@ -3,7 +3,7 @@ title: Users and access
 description:
   Workspaces, members and roles in Werker, how to add people and
   change what a role may do, and what is missing.
-updated: 2026-12-01
+updated: 2026-12-02
 aliases:
   [
     tenant,
@@ -92,6 +92,18 @@ There is no limit on how often a key is used or what it spends
 Sign-ins, failed sign-ins of a known email, and changes to members,
 roles, connections and API keys, and what a key does, are in **Admin →
 Audit** ([costs and traces](costs-and-traces.md#the-audit-log)).
+
+## How long data is kept
+
+An instance admin sets, in **Admin → Data retention**, how many days
+the instance keeps **Run detail** (the activity and trace of a run,
+counted from when it ended), the **Audit log** and **Ended items**
+(project previews, and discarded changes to starters and factories).
+The defaults are 90, 365 and 30 days. Empty keeps for ever, and each
+field shows its default. A worker deletes what is older once a day.
+Spend, totals, step results, factory conversations and versions are
+always kept. The deletion has been run against test data, not against
+a long-lived installation.
 
 ## Not built
 

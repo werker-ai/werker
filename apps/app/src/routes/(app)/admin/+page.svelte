@@ -1,26 +1,19 @@
 <script lang="ts">
-	import {
-		get_connections,
-		get_instance,
-		get_members,
-		get_models,
-		get_permission_matrix,
-	} from '#lib/remote/admin.remote.js';
-	import { get_member_api_keys } from '#lib/remote/api-keys.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
-	import ClassifierModel from '#lib/components/admin/models/classifier-model.svelte';
 	import ConnectionsPanel from '#lib/components/admin/connections/panel.svelte';
-	import DictationModel from '#lib/components/admin/models/dictation-model.svelte';
 	import EmailSettings from '#lib/components/admin/email/settings.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import {
 		available,
 		usable,
 	} from '#lib/components/admin/models/allowance.js';
+	import ClassifierModel from '#lib/components/admin/models/classifier-model.svelte';
+	import DictationModel from '#lib/components/admin/models/dictation-model.svelte';
 	import ModelsPanel from '#lib/components/admin/models/panel.svelte';
 	import PlanningModel from '#lib/components/admin/models/planning-model.svelte';
 	import PriceSettings from '#lib/components/admin/price-settings.svelte';
+	import RetentionSettings from '#lib/components/admin/retention-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxImagesCard from '#lib/components/admin/sandbox/images-card.svelte';
 	import SandboxSettings from '#lib/components/admin/sandbox/settings.svelte';
@@ -34,9 +27,18 @@
 		audit_copy,
 		email_copy,
 		product,
+		retention_copy,
 		sandboxes_copy,
 		usage_copy,
 	} from '#lib/messaging.js';
+	import {
+		get_connections,
+		get_instance,
+		get_members,
+		get_models,
+		get_permission_matrix,
+	} from '#lib/remote/admin.remote.js';
+	import { get_member_api_keys } from '#lib/remote/api-keys.remote.js';
 	import { get_capabilities } from '#lib/remote/runs.remote.js';
 	import { page } from '$app/state';
 	import BoxIcon from '@lucide/svelte/icons/box';
@@ -83,6 +85,7 @@
 		'sandboxes',
 		'email',
 		'analytics',
+		'retention',
 	];
 
 	const asked_tab = page.url.searchParams.get('tab') ?? '';
@@ -197,6 +200,9 @@
 				<Tabs.Trigger value="analytics">
 					{analytics_copy.tab}
 				</Tabs.Trigger>
+				<Tabs.Trigger value="retention">
+					{retention_copy.tab}
+				</Tabs.Trigger>
 			{/if}
 		</Tabs.List>
 
@@ -286,6 +292,12 @@
 			<Tabs.Content value="analytics">
 				{#if tab === 'analytics'}
 					<AnalyticsPanel />
+				{/if}
+			</Tabs.Content>
+
+			<Tabs.Content value="retention">
+				{#if tab === 'retention'}
+					<RetentionSettings />
 				{/if}
 			</Tabs.Content>
 		{/if}

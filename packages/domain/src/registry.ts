@@ -509,7 +509,7 @@ export const things = {
 		status: 'built',
 		reason: 'An operator setting.',
 		summary:
-			'Worker concurrency, the email connection and the sandbox: host, network, limits, and the images a sandbox can start from with what a probe found installed in each.',
+			'Worker concurrency, the email connection and the sandbox: host, network, limits, the images a sandbox can start from with what a probe found installed in each, and how many days to keep run detail, audit events and ended items.',
 		created_by: ['operator'],
 		tables: {
 			instance_settings: [
@@ -539,6 +539,9 @@ export const things = {
 				'sandbox_host_memory_mb',
 				'sandbox_host_checked_at',
 				'sandbox_host_error',
+				'keep_run_detail_days',
+				'keep_audit_days',
+				'keep_ended_items_days',
 			],
 			sandbox_provider_keys: ['adapter', 'sandbox_key'],
 			sandbox_images: [

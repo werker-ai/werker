@@ -172,6 +172,11 @@ export {
 } from './instance/instance.ts';
 
 export {
+	get_retention_settings,
+	update_retention_settings,
+} from './instance/retention.ts';
+
+export {
 	connect_database,
 	resolve_workspace,
 	type Database,

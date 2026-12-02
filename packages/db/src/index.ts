@@ -236,6 +236,12 @@ export {
 } from './email.ts';
 
 export {
+	delete_expired_records,
+	read_retention_settings,
+	update_retention_settings,
+} from './retention.ts';
+
+export {
 	read_instance_settings,
 	read_sandbox_key,
 	record_sandbox_host_check,

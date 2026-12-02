@@ -153,3 +153,32 @@ export const admin_copy = {
 	cancel: 'Cancel',
 	no_models: 'No chat models. Add a model connection first.',
 } as const;
+
+export const retention_copy = {
+	tab: 'Data retention',
+	title: 'Data retention',
+	description:
+		'How long this instance keeps what grows with use, for every workspace. A worker deletes what is older once a day. Leave a field empty to keep it for ever. Spend, totals, step results, factory conversations and versions are always kept.',
+	fields: {
+		keep_run_detail_days: {
+			label: 'Run detail',
+			description:
+				'The activity and trace of a run, counted from when the run ended. A run still going keeps its detail.',
+		},
+		keep_audit_days: {
+			label: 'Audit log',
+			description: 'Audit events, counted from when they happened.',
+		},
+		keep_ended_items_days: {
+			label: 'Ended items',
+			description:
+				'Project previews, counted from when they ended, and discarded changes to starters and factories, counted from when they were discarded.',
+		},
+	},
+	days: 'days',
+	placeholder: 'Keep for ever',
+	default_note: (days: number) => `Default: ${days} days.`,
+	save: 'Save',
+	saving: 'Saving…',
+	saved: 'Retention settings saved.',
+} as const;
