@@ -19,7 +19,6 @@ const ability_labels = {
 	github_git: 'A GitHub repository',
 	team: 'A team',
 	standing_input: 'Remembering an answer for later runs',
-	memory: 'Keeping data between runs',
 	file_input: 'A file you upload',
 	delivery: 'Sending the result somewhere',
 	web_search: 'Web search',

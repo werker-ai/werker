@@ -54,11 +54,10 @@ test('a plan with no schedule, needs or unsupported parts has no problems', () =
 
 test('planned parts can be named as unsupported, not as needs', () => {
 	expect(offered_abilities).toContain('web');
-	expect(offered_abilities).not.toContain('memory');
+	expect(offered_abilities).not.toContain('delivery');
 	expect(unsupported_parts).toEqual([
 		'event',
 		'standing_input',
-		'memory',
 		'file_input',
 		'delivery',
 		'other',
@@ -134,7 +133,7 @@ test('an unsupported part is a planned one and says what it affects', () => {
 			{
 				...plan,
 				unsupported: [
-					{ part: 'memory', what: 'Compare with yesterday.' },
+					{ part: 'delivery', what: 'Email the report.' },
 					{ part: 'teleport', what: '' },
 				],
 			},

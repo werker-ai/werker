@@ -89,8 +89,10 @@ rates and email me what changed."
 - `needs`: `web` for the hosts, if the pages are named.
 - `needs`: `http_service` with a `service` hint for email; readiness
   says no such connection exists.
-- `unsupported`: `memory` (yesterday's prices) and `standing_input`
-  (the five pages and the rates, if not given).
+- `needs`: `files`, to keep yesterday's prices in `/work` for the next
+  run.
+- `unsupported`: `standing_input` (the five pages and the rates, if
+  not given).
 
 ## Limits
 

@@ -30,8 +30,8 @@ plan.
 - ability `ask_user`: Stop and ask the person who asked for the work.
 - ability `classify`: Label or score data against questions.
 - ability `shell`: Run commands in the run’s own Linux sandbox.
-- ability `files`: Write files in the sandbox and keep them with the
-  run.
+- ability `files`: Write files in /work, the work’s project, kept with
+  the run and for its next run.
 - ability `web`: Read web pages: the hosts the sandbox network allows,
   or any page through a connected service that fetches pages.
 - ability `provider_api`: Call a connected model provider from the
@@ -105,8 +105,6 @@ be met.
 - trigger `event`: Incoming work, such as a new issue. Why: Not built.
 - ability `standing_input`: A value the person gives once, kept for
   later runs. Why: An answer is kept only for the run that asked.
-- ability `memory`: Data kept from one run to the next. Why: Only an
-  agent’s procedure text carries between runs.
 - ability `file_input`: A file the person supplies. Why: There is no
   upload.
 - ability `delivery`: Send the result somewhere, or notify someone.

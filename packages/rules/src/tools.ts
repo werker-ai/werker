@@ -147,7 +147,6 @@ const ready = {
 	github_git: (has) => has('github_git'),
 	team: (has) => has('ask_members'),
 	standing_input: () => false,
-	memory: () => false,
 	file_input: () => false,
 	delivery: () => false,
 	web_search: (has, _gateway, offered) =>

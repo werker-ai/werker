@@ -3,7 +3,7 @@ title: Examples
 description:
   Prompts to paste into Werker and change, for single agents,
   workflows of several steps and factories.
-updated: 2026-12-01
+updated: 2026-12-02
 aliases: [prompts, example prompts, what to make, recipes]
 ---
 
@@ -23,20 +23,12 @@ pages ([connections](connections.md)).
 
 ## If Werker asks questions
 
-Answer in the boxes, then press **Continue**. Two that come up:
+Answer in the boxes, then press **Continue**. One that comes up is
+**Which project or repository do you mean?** Give the full link:
 
-- **Which project or repository do you mean?** Give the full link:
-
-  ```text
-  https://github.com/earendil-works/pi
-  ```
-
-- **Which repository should hold the file?** When the file is only for
-  the agent's own later runs, it needs no Git repository:
-
-  ```text
-  No Git repository. Keep the list in /work/reported.json, this agent's own Werker project, which is saved between runs.
-  ```
+```text
+https://github.com/earendil-works/pi
+```
 
 **Just do it now** sends the answers as they are picked and starts,
 with no brief to approve.

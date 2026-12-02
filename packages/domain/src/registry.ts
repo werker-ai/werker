@@ -923,7 +923,8 @@ export const abilities = {
 	},
 	files: {
 		status: 'offered',
-		summary: 'Write files in the sandbox and keep them with the run.',
+		summary:
+			'Write files in /work, the work’s project, kept with the run and for its next run.',
 	},
 	web: {
 		status: 'offered',
@@ -956,11 +957,6 @@ export const abilities = {
 		status: 'planned',
 		reason: 'An answer is kept only for the run that asked.',
 		summary: 'A value the person gives once, kept for later runs.',
-	},
-	memory: {
-		status: 'planned',
-		reason: 'Only an agent’s procedure text carries between runs.',
-		summary: 'Data kept from one run to the next.',
 	},
 	file_input: {
 		status: 'planned',
