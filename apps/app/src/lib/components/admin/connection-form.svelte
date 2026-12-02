@@ -2,9 +2,9 @@
 	import {
 		service_text,
 		type ServiceEntry,
-	} from '#lib/connection-catalog.js';
-	import { connection_schema } from '#lib/connection-schemas.js';
-	import { create_connection } from '#lib/connections.remote.js';
+	} from '#lib/connections/catalog.js';
+	import { connection_schema } from '#lib/connections/schemas.js';
+	import { create_connection } from '#lib/remote/connections.remote.js';
 	import { connection_copy } from '#lib/messaging.js';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import type { ConnectionSummary } from '@werkerai/domain';

@@ -1,9 +1,9 @@
 <!-- The jobs a run queued for its for_each step, one row per item: its status, its result or what it waits for, and its run. Read when the run has finished; Refresh reads them again. -->
 <script lang="ts">
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
-	import { markdown_line } from '#lib/markdown.js';
+	import { markdown_line } from '#lib/markdown/markdown.js';
 	import { runs_copy } from '#lib/messaging.js';
-	import { get_run_batch } from '#lib/run-record.remote.js';
+	import { get_run_batch } from '#lib/remote/run-record.remote.js';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { active_run_statuses, status_in } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';

@@ -15,7 +15,7 @@
 		number_crunch,
 		relative_time,
 		short_id,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import type { RunStats } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';

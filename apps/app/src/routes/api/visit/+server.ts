@@ -1,9 +1,9 @@
 import { db } from '#lib/server/db.js';
-import { visitor_hash } from '#lib/server/page-views.js';
+import { visitor_hash } from '#lib/server/visits/page-views.js';
 import {
 	site_view_of,
 	site_visit_schema,
-} from '#lib/server/site-visits.js';
+} from '#lib/server/visits/site-visits.js';
 import {
 	WERKER_COUNTRY_HEADER,
 	WERKER_SITE_ORIGIN,

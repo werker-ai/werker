@@ -1,6 +1,6 @@
 <script lang="ts">
 	import RunVerdicts from '#lib/components/scores/run-verdicts.svelte';
-	import { get_run_scores } from '#lib/scores.remote.js';
+	import { get_run_scores } from '#lib/remote/scores.remote.js';
 
 	// Mounted once the run has stopped: a run is put up for scoring
 	// only after its result is stored.

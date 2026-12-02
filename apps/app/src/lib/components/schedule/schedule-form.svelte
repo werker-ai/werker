@@ -1,11 +1,11 @@
 <script lang="ts">
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { schedule_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import {
 		delete_schedule,
 		save_schedule,
-	} from '#lib/workflows.remote.js';
+	} from '#lib/remote/workflows.remote.js';
 	import type { RunModel, Schedule } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';

@@ -2,7 +2,7 @@
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
-	import { money } from '#lib/observability-format.js';
+	import { money } from '#lib/observability/format.js';
 
 	let {
 		cost,

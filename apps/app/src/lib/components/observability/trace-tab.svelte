@@ -4,7 +4,7 @@
 	import TraceSpanRow from '#lib/components/observability/trace-span-row.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { slide_open, trace_enter } from '#lib/motion.js';
-	import { clock, duration } from '#lib/observability-format.js';
+	import { clock, duration } from '#lib/observability/format.js';
 	import {
 		contains_failure,
 		failed_spans,
@@ -12,7 +12,7 @@
 		is_open as run_is_open,
 		run_of,
 		trace_rows,
-	} from '#lib/trace.js';
+	} from '#lib/observability/trace.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';

@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Composer from '#lib/components/composer.svelte';
-	import { get_dictation_ready } from '#lib/dictation.remote.js';
+	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
 	import { new_copy, product } from '#lib/messaging.js';
-	import { no_picks } from '#lib/new-picks.js';
+	import { no_picks } from '#lib/mentions/new-picks.js';
 	import {
 		get_capabilities,
 		get_mentionable,
 		get_run_models,
 		queue_run,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import { page } from '$app/state';
 
 	// One await for all, so none waits for another.

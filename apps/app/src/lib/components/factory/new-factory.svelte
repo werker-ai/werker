@@ -7,8 +7,11 @@
 		no_picks,
 		type Mentionable,
 		type Picks,
-	} from '#lib/new-picks.js';
-	import { get_run_detail, queue_run } from '#lib/runs.remote.js';
+	} from '#lib/mentions/new-picks.js';
+	import {
+		get_run_detail,
+		queue_run,
+	} from '#lib/remote/runs.remote.js';
 	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { RunModel } from '@werkerai/domain';

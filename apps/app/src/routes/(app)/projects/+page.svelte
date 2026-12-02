@@ -8,8 +8,8 @@
 	import ProjectBrowser from '#lib/components/project/project-browser.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import { product, projects_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
-	import { get_projects } from '#lib/projects.remote.js';
+	import { date_and_time } from '#lib/observability/format.js';
+	import { get_projects } from '#lib/remote/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
 	import { follow_runs } from '#lib/run/follow-runs.js';
 	import { goto } from '$app/navigation';

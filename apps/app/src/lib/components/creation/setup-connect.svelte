@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { get_connections } from '#lib/admin.remote.js';
+	import { get_connections } from '#lib/remote/admin.remote.js';
 	import ConnectionDialog from '#lib/components/admin/connection-dialog.svelte';
 	import {
 		service_catalog,
 		service_text,
 		type ServiceEntry,
-	} from '#lib/connection-catalog.js';
-	import { get_connection_adapters } from '#lib/connections.remote.js';
+	} from '#lib/connections/catalog.js';
+	import { get_connection_adapters } from '#lib/remote/connections.remote.js';
 	import { creation_copy } from '#lib/messaging.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { services, type NeedState } from '@werkerai/domain';

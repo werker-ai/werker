@@ -6,21 +6,21 @@
 	} from '#lib/components/data-table/index.js';
 	import NewFactory from '#lib/components/factory/new-factory.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import { get_dictation_ready } from '#lib/dictation.remote.js';
+	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
 	import { parse_time } from '#lib/duration.js';
-	import { get_factories } from '#lib/factories.remote.js';
+	import { get_factories } from '#lib/remote/factories.remote.js';
 	import { live_events } from '#lib/live-events.js';
 	import {
 		factories_copy,
 		product,
 		table_copy,
 	} from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import {
 		get_capabilities,
 		get_mentionable,
 		get_run_models,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';

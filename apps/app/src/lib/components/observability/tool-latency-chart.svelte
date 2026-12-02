@@ -4,7 +4,7 @@
 	import {
 		duration,
 		tool_display_name,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import type { ToolStats } from '@werkerai/domain';
 	import { BarChart, defaultChartPadding } from 'layerchart';
 

@@ -3,7 +3,7 @@
 	import {
 		get_dictation_setting,
 		set_dictation_model,
-	} from '#lib/dictation.remote.js';
+	} from '#lib/remote/dictation.remote.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
 

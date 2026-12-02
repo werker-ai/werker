@@ -5,7 +5,7 @@
 		service_keywords,
 		service_text,
 		type ServiceEntry,
-	} from '#lib/connection-catalog.js';
+	} from '#lib/connections/catalog.js';
 	import { connection_copy } from '#lib/messaging.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import { Badge } from '@werkerai/ui/badge';

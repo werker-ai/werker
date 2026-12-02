@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PickedChips from '#lib/components/composer/picked-chips.svelte';
 	import { creation_copy } from '#lib/messaging.js';
-	import { picked_chips } from '#lib/new-picks.js';
+	import { picked_chips } from '#lib/mentions/new-picks.js';
 	import type { RunPicks } from '@werkerai/domain';
 
 	let {

@@ -4,10 +4,10 @@
 	import FileView from '#lib/components/run/file-view.svelte';
 	import RunAccount from '#lib/components/run/run-account.svelte';
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
-	import { shown_files } from '#lib/markdown.js';
+	import { shown_files } from '#lib/markdown/markdown.js';
 	import { runs_copy } from '#lib/messaging.js';
 	import { run_account } from '#lib/run/account.js';
-	import { get_run_steps } from '#lib/runs.remote.js';
+	import { get_run_steps } from '#lib/remote/runs.remote.js';
 	import * as Accordion from '@werkerai/ui/accordion';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Card from '@werkerai/ui/card';

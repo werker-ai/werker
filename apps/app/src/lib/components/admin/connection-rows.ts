@@ -1,4 +1,4 @@
-import { date_and_time } from '#lib/observability-format.js';
+import { date_and_time } from '#lib/observability/format.js';
 /**
  * The connections list without the page: each connection's status and
  * summary text, the rows the list shows, and the search and filters
@@ -10,7 +10,7 @@ import {
 	service_for,
 	service_text,
 	type ServiceEntry,
-} from '#lib/connection-catalog.js';
+} from '#lib/connections/catalog.js';
 import { connection_copy } from '#lib/messaging.js';
 import type { ConnectionSummary } from '@werkerai/domain';
 

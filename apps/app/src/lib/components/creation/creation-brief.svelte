@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { shaping_copy } from '#lib/messaging.js';
-	import { approve_brief } from '#lib/runs.remote.js';
+	import { approve_brief } from '#lib/remote/runs.remote.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import type { CreationBrief } from '@werkerai/domain';

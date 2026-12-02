@@ -122,17 +122,18 @@ Built. Two streams, both woken by `NOTIFY` and both sending only what
 a query under the workspace's row-level security returned:
 
 - **A workspace's runs** (`watch_runs` in
-  `apps/app/src/lib/runs.remote.ts`, a SvelteKit `query.live`). The
-  triggers in `packages/db/sql/001_schema.sql` notify `workspace_runs`
-  with the workspace ID when a run is queued, changes status, gets its
-  agent or workflow, or reports a step; lease renewals do not notify.
-  `follow_runs` in `packages/core/src/feeds/run-feeds.ts` re-reads the
-  latest 50 runs and sends the list only when it differs. The
-  sidebar's count, the header's list of runs in progress and waiting,
-  and the notices for finished, failed and waiting runs all read this
-  one stream, so a browser tab holds one connection for it. The runs
-  page shows one page of every run (`get_runs_page`) and reads that
-  page again when the stream reports a change.
+  `apps/app/src/lib/remote/runs.remote.ts`, a SvelteKit `query.live`).
+  The triggers in `packages/db/sql/001_schema.sql` notify
+  `workspace_runs` with the workspace ID when a run is queued, changes
+  status, gets its agent or workflow, or reports a step; lease
+  renewals do not notify. `follow_runs` in
+  `packages/core/src/feeds/run-feeds.ts` re-reads the latest 50 runs
+  and sends the list only when it differs. The sidebar's count, the
+  header's list of runs in progress and waiting, and the notices for
+  finished, failed and waiting runs all read this one stream, so a
+  browser tab holds one connection for it. The runs page shows one
+  page of every run (`get_runs_page`) and reads that page again when
+  the stream reports a change.
 - **One run's events** (`/runs/[id]/events`, server-sent events), open
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
@@ -157,10 +158,10 @@ every tab, and a stream holds one for as long as it is open.
   the browser garbage-collects the query, so one opened by a page
   stays open for an unpredictable time after the page is left.
 - **Opened by a page:** server-sent events from `event_stream`
-  (`apps/app/src/lib/server/event-stream.ts`), read with `live_events`
-  (`apps/app/src/lib/live-events.ts`), which closes the connection
-  when the page is left. The page reads its data once with an ordinary
-  query and then follows the stream. The factories index
+  (`apps/app/src/lib/server/live/event-stream.ts`), read with
+  `live_events` (`apps/app/src/lib/live-events.ts`), which closes the
+  connection when the page is left. The page reads its data once with
+  an ordinary query and then follows the stream. The factories index
   (`/factories/activity`), a factory (`/factories/[id]/activity`) and
   a room (`/factories/[id]/threads/[thread_id]/activity`) do this.
 - **Why (2026-11-25):** the factories index and each room used
@@ -178,9 +179,9 @@ How the runs stream is shared and guarded:
 - **Access is checked again.** A stream outlives the request that
   opened it, so before a value is sent the session is read again, at
   most once a minute (`while_permitted` in
-  `apps/app/src/lib/server/live.ts`). Signing out, losing the role or
-  leaving the workspace ends the stream. The run-events stream is
-  checked only when it opens; it closes when its run stops.
+  `apps/app/src/lib/server/live/live.ts`). Signing out, losing the
+  role or leaving the workspace ends the stream. The run-events stream
+  is checked only when it opens; it closes when its run stops.
 - **The dashboard opens no stream of its own.** Its numbers are a
   plain query (`get_run_overview`, counted in the database by
   `read_run_overview` in `packages/db/src/runs/overview.ts`) that the

@@ -1,6 +1,6 @@
 <!-- Ported from my-pi's pi-observability (charts/daily-bars.svelte). -->
 <script lang="ts">
-	import { day_label } from '#lib/observability-format.js';
+	import { day_label } from '#lib/observability/format.js';
 	import { BarChart, defaultChartPadding } from 'layerchart';
 
 	type Row = { day: string; value: number };

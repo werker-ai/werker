@@ -1,4 +1,4 @@
-import type { KeyScope } from '#lib/server/api.js';
+import type { KeyScope } from '#lib/server/api/api.js';
 import {
 	find_operation,
 	operation_catalog,

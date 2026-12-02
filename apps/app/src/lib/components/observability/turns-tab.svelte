@@ -6,7 +6,7 @@
 		duration,
 		money,
 		number_crunch,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import type { TurnSpanRow } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Table from '@werkerai/ui/table';

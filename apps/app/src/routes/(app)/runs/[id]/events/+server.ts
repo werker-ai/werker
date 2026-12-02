@@ -1,6 +1,6 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { db } from '#lib/server/db.js';
-import { permitted_chunks } from '#lib/server/live.js';
+import { permitted_chunks } from '#lib/server/live/live.js';
 import { error } from '@sveltejs/kit';
 import {
 	read_run_events,

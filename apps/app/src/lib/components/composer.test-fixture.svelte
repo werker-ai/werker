@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { Mentionable, Picks } from '#lib/new-picks.js';
+	import type {
+		Mentionable,
+		Picks,
+	} from '#lib/mentions/new-picks.js';
 	// The test replaces this module with a stand-in form.
-	import { queue_run } from '#lib/runs.remote.js';
+	import { queue_run } from '#lib/remote/runs.remote.js';
 	import Composer from './composer.svelte';
 
 	let {

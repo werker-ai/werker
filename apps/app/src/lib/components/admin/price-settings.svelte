@@ -4,7 +4,7 @@
 	import {
 		get_prices,
 		save_prices,
-	} from '#lib/observability.remote.js';
+	} from '#lib/remote/observability.remote.js';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 	import {
 		sandbox_adapter_names,

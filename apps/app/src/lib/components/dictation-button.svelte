@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
-	import { start_dictation } from '#lib/dictation.remote.js';
+	import { start_dictation } from '#lib/remote/dictation.remote.js';
 	import {
 		connect_openai_dictation,
 		type LiveDictation,

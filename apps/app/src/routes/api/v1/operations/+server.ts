@@ -1,4 +1,4 @@
-import { api_json, with_api_key } from '#lib/server/api.js';
+import { api_json, with_api_key } from '#lib/server/api/api.js';
 import { operation_catalog } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 

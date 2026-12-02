@@ -1,4 +1,4 @@
-import { no_picks } from '#lib/new-picks.js';
+import { no_picks } from '#lib/mentions/new-picks.js';
 import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -7,7 +7,7 @@ import Fixture from './composer.test-fixture.svelte';
 
 const mocks = vi.hoisted(() => ({ submitted: vi.fn() }));
 
-vi.mock('#lib/runs.remote.js', async () => {
+vi.mock('#lib/remote/runs.remote.js', async () => {
 	const { fake_queue_run } =
 		await import('./composer-form.test-fixture.svelte.ts');
 

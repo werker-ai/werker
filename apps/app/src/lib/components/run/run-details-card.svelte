@@ -5,7 +5,7 @@
 	import RunOutcomeBadge from '#lib/components/run/run-outcome-badge.svelte';
 	import RunUsage from '#lib/components/run/run-usage.svelte';
 	import { runs_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import type { RunDetail, RunOutcome } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 

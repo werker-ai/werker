@@ -17,12 +17,12 @@
 		service_catalog,
 		words_filter,
 		type ServiceEntry,
-	} from '#lib/connection-catalog.js';
+	} from '#lib/connections/catalog.js';
 	import {
 		delete_connection,
 		get_connection_adapters,
 		test_connection,
-	} from '#lib/connections.remote.js';
+	} from '#lib/remote/connections.remote.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy, connection_copy } from '#lib/messaging.js';
 	import PlugIcon from '@lucide/svelte/icons/plug';

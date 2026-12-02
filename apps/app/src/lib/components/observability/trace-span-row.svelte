@@ -3,8 +3,8 @@
 	import {
 		duration,
 		tool_display_name,
-	} from '#lib/observability-format.js';
-	import { bar_position } from '#lib/trace.js';
+	} from '#lib/observability/format.js';
+	import { bar_position } from '#lib/observability/trace.js';
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import RepeatIcon from '@lucide/svelte/icons/repeat';

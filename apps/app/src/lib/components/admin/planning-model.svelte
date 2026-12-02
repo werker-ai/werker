@@ -2,11 +2,11 @@
 	import {
 		get_planning_model,
 		set_planning_model,
-	} from '#lib/admin.remote.js';
+	} from '#lib/remote/admin.remote.js';
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
-	import { get_run_models } from '#lib/runs.remote.js';
+	import { get_run_models } from '#lib/remote/runs.remote.js';
 
 	/**
 	 * The workspace's planning model: the model that decides what described

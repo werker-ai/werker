@@ -1,4 +1,4 @@
-import { service_catalog } from '#lib/connection-catalog.js';
+import { service_catalog } from '#lib/connections/catalog.js';
 import type { ConnectionSummary } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {

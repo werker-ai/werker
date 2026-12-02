@@ -4,7 +4,7 @@
 		check_models,
 		get_models,
 		set_allowed_models,
-	} from '#lib/admin.remote.js';
+	} from '#lib/remote/admin.remote.js';
 	import {
 		all_switched,
 		allowance_change,
@@ -21,7 +21,7 @@
 	} from '#lib/components/data-table/index.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import type {
 		WorkspaceModel,

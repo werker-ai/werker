@@ -2,11 +2,11 @@
 	import EditableTitle from '#lib/components/editable-title.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
-	import { agent_tone } from '#lib/workflow-canvas.js';
+	import { agent_tone } from '#lib/workflow/canvas.js';
 	import {
 		rename_workflow,
 		save_workflow,
-	} from '#lib/workflows.remote.js';
+	} from '#lib/remote/workflows.remote.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import BotIcon from '@lucide/svelte/icons/bot';

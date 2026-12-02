@@ -1,4 +1,4 @@
-import { get_run_workflow } from '#lib/runs.remote.js';
+import { get_run_workflow } from '#lib/remote/runs.remote.js';
 import { invalidate } from '$app/navigation';
 import type {
 	RunDetail,

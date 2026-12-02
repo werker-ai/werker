@@ -1,7 +1,7 @@
 <!-- Ported from my-pi's pi-observability (charts/turn-time-chart.svelte). -->
 <script lang="ts">
 	import { observability_copy } from '#lib/messaging.js';
-	import { duration } from '#lib/observability-format.js';
+	import { duration } from '#lib/observability/format.js';
 	import type { TurnSpanRow } from '@werkerai/domain';
 	import { BarChart, defaultChartPadding } from 'layerchart';
 

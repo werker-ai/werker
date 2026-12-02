@@ -2,14 +2,14 @@ import {
 	get_instance,
 	save_instance,
 	save_sandbox_key,
-} from '#lib/admin.remote.js';
+} from '#lib/remote/admin.remote.js';
 import type { InstanceSettingsView } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import SandboxSettings from './settings.svelte';
 
-vi.mock('#lib/admin.remote.js', () => ({
+vi.mock('#lib/remote/admin.remote.js', () => ({
 	get_instance: vi.fn(),
 	save_instance: vi.fn(),
 	save_sandbox_key: vi.fn(),

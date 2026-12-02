@@ -26,7 +26,7 @@
 		product,
 		runs_copy,
 	} from '#lib/messaging.js';
-	import { get_run_trace } from '#lib/observability.remote.js';
+	import { get_run_trace } from '#lib/remote/observability.remote.js';
 	import {
 		run_kind_label,
 		type RunPermissions,

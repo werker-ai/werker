@@ -7,7 +7,7 @@
 	import ServiceLogo from '#lib/components/admin/service-logo.svelte';
 	import type { RowAction } from '#lib/components/data-table/index.js';
 	import RowMenu from '#lib/components/data-table/row-menu.svelte';
-	import type { ServiceEntry } from '#lib/connection-catalog.js';
+	import type { ServiceEntry } from '#lib/connections/catalog.js';
 	import {
 		admin_copy,
 		connection_copy,

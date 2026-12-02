@@ -1,4 +1,4 @@
-import type { CanvasStep } from '#lib/workflow-canvas.js';
+import type { CanvasStep } from '#lib/workflow/canvas.js';
 import { createContext } from 'svelte';
 
 /**

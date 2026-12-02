@@ -13,7 +13,7 @@
 		factory_page_copy as copy,
 		team_rooms_copy,
 	} from '#lib/messaging.js';
-	import { money } from '#lib/observability-format.js';
+	import { money } from '#lib/observability/format.js';
 	import type { FactoryStatus } from '@werkerai/domain';
 	import { has_teams, type TeamShape } from '@werkerai/rules';
 	import { Badge } from '@werkerai/ui/badge';

@@ -2,7 +2,7 @@
 	import {
 		directive_file_path,
 		type DirectiveProps,
-	} from '#lib/markdown.js';
+	} from '#lib/markdown/markdown.js';
 	import FileBlock from './file-block.svelte';
 
 	// `::file[report.csv]` or `::file(path="report.csv")`

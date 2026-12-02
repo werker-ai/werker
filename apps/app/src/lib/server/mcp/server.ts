@@ -1,4 +1,4 @@
-import type { KeyScope } from '#lib/server/api.js';
+import type { KeyScope } from '#lib/server/api/api.js';
 import { ValibotJsonSchemaAdapter } from '@tmcp/adapter-valibot';
 import { HttpTransport } from '@tmcp/transport-http';
 import { api_version } from '@werkerai/domain';

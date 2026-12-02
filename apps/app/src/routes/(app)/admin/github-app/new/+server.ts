@@ -1,5 +1,5 @@
 import { github_app_copy } from '#lib/messaging.js';
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { keep_github_app_state } from '#lib/server/github-app.js';
 import { json } from '@sveltejs/kit';
 import { start_github_app } from '@werkerai/core';

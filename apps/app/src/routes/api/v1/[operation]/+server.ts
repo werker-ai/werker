@@ -2,7 +2,7 @@ import {
 	api_failure,
 	api_json,
 	with_api_key,
-} from '#lib/server/api.js';
+} from '#lib/server/api/api.js';
 import { find_operation } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 

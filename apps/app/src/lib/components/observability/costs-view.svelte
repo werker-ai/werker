@@ -15,8 +15,8 @@
 	} from '#lib/components/observability/costs/parts.js';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import { metrics_copy as copy } from '#lib/messaging.js';
-	import { money } from '#lib/observability-format.js';
-	import { get_cost_rows } from '#lib/observability.remote.js';
+	import { money } from '#lib/observability/format.js';
+	import { get_cost_rows } from '#lib/remote/observability.remote.js';
 	import type {
 		CostKind,
 		CostRow,

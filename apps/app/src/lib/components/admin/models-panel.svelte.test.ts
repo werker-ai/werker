@@ -1,7 +1,7 @@
 import {
 	allow_all_models,
 	set_allowed_models,
-} from '#lib/admin.remote.js';
+} from '#lib/remote/admin.remote.js';
 import type {
 	WorkspaceModel,
 	WorkspaceModels,
@@ -12,7 +12,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import ModelsPanel from './models-panel.svelte';
 
-vi.mock('#lib/admin.remote.js', () => ({
+vi.mock('#lib/remote/admin.remote.js', () => ({
 	allow_all_models: vi.fn(),
 	check_models: vi.fn(),
 	get_models: vi.fn(),

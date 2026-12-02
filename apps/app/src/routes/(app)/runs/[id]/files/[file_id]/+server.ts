@@ -1,4 +1,4 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { db } from '#lib/server/db.js';
 import { projects_dir } from '#lib/server/projects.js';
 import { error } from '@sveltejs/kit';

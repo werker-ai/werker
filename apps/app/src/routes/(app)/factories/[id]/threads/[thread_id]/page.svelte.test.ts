@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 	},
 }));
 
-vi.mock('#lib/factories.remote.js', () => ({
+vi.mock('#lib/remote/factories.remote.js', () => ({
 	get_factory: mocks.get_factory,
 	get_factory_thread: mocks.get_factory_thread,
 	send_factory_message: mocks.send_factory_message,

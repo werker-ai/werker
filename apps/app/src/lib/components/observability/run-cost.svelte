@@ -6,7 +6,7 @@
 		duration,
 		money,
 		number_crunch,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import type { RunTrace, StepTotals } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import * as Card from '@werkerai/ui/card';

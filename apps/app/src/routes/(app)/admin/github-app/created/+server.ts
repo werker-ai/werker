@@ -1,5 +1,5 @@
 import { github_app_copy } from '#lib/messaging.js';
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { audit } from '#lib/server/audit.js';
 import { db } from '#lib/server/db.js';
 import { take_github_app_state } from '#lib/server/github-app.js';

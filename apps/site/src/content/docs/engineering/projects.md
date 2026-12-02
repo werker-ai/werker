@@ -174,8 +174,9 @@ and says what it looked for.
 The web app starts nothing. It inserts a row in `project_previews`
 (`start_project_preview` in `packages/core/src/project-previews.ts`)
 and follows it (`watch_project_preview` in
-`apps/app/src/lib/projects.remote.ts`). Every change to a row notifies
-the `project_previews` channel, which wakes workers and the drawer.
+`apps/app/src/lib/remote/projects.remote.ts`). Every change to a row
+notifies the `project_previews` channel, which wakes workers and the
+drawer.
 
 A worker (`packages/runtime/src/preview/`):
 

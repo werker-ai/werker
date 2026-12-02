@@ -7,7 +7,7 @@ import RunResults from './run-results.svelte';
 
 const mocks = vi.hoisted(() => ({ steps: vi.fn() }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	get_run_steps: mocks.steps,
 }));
 

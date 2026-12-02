@@ -1,6 +1,6 @@
 <!-- "New team": names a team built by hand and opens its page, where members are added, removed and changed. It starts as a lead and one specialist copied from the default team. -->
 <script lang="ts">
-	import { create_starter } from '#lib/factory-starters.remote.js';
+	import { create_starter } from '#lib/remote/factory-starters.remote.js';
 	import { teams_copy as copy } from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import PlusIcon from '@lucide/svelte/icons/plus';

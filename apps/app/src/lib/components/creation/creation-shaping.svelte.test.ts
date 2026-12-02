@@ -23,7 +23,7 @@ vi.mock('$app/navigation', () => ({
 	invalidate: mocks.refresh_run,
 }));
 
-vi.mock('#lib/runs.remote.js', async () => {
+vi.mock('#lib/remote/runs.remote.js', async () => {
 	const { fake_form } =
 		await import('./creation-forms.test-fixture.ts');
 

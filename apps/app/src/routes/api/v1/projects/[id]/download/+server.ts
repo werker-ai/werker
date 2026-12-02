@@ -1,5 +1,5 @@
-import { api_failure, with_api_key } from '#lib/server/api.js';
-import { download_zip } from '#lib/server/download.js';
+import { api_failure, with_api_key } from '#lib/server/api/api.js';
+import { download_zip } from '#lib/server/api/download.js';
 import { get_project_zip, has_permission } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 

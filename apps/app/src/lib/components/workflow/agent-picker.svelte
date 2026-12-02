@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { workflows_copy } from '#lib/messaging.js';
-	import { agent_tone } from '#lib/workflow-canvas.js';
+	import { agent_tone } from '#lib/workflow/canvas.js';
 	import BotIcon from '@lucide/svelte/icons/bot';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { AgentSummary } from '@werkerai/domain';

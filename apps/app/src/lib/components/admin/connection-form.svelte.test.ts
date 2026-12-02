@@ -1,7 +1,7 @@
 import {
 	service_catalog,
 	service_for,
-} from '#lib/connection-catalog.js';
+} from '#lib/connections/catalog.js';
 import type { ConnectionSummary } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 
 // Exercise rendered controls and enhancement without making a network request.
 // The shared schema and server handler are covered in the Node tests.
-vi.mock('#lib/connections.remote.js', () => {
+vi.mock('#lib/remote/connections.remote.js', () => {
 	const fields = Object.fromEntries(
 		[
 			'id',

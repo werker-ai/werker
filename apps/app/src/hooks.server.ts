@@ -1,6 +1,6 @@
 import { auth, db } from '#lib/server/db.js';
-import { dev_sign_in } from '#lib/server/dev-sign-in.js';
-import { record_visit } from '#lib/server/page-views.js';
+import { dev_sign_in } from '#lib/server/auth/dev-sign-in.js';
+import { record_visit } from '#lib/server/visits/page-views.js';
 import { dev } from '$app/env';
 import { WERKER_COUNTRY_HEADER } from '$app/env/private';
 import { sequence, type Handle } from '@sveltejs/kit/hooks';
@@ -14,7 +14,7 @@ const page_view_options = {
 const handle_user: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 
-	// The API and MCP take a key and never a session (lib/server/api.ts).
+	// The API and MCP take a key and never a session (lib/server/api/api.ts).
 	if (
 		path.startsWith('/api/auth/') ||
 		path === '/mcp' ||

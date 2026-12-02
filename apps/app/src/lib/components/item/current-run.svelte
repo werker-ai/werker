@@ -3,7 +3,7 @@
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import { item_copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';
-	import { get_run_detail } from '#lib/runs.remote.js';
+	import { get_run_detail } from '#lib/remote/runs.remote.js';
 	import type { RunSummary } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 

@@ -2,7 +2,7 @@ import {
 	create_agent,
 	rename_workflow,
 	save_workflow,
-} from '#lib/workflows.remote.js';
+} from '#lib/remote/workflows.remote.js';
 import type { AgentSummary, Workflow } from '@werkerai/domain';
 import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -10,7 +10,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import Fixture from './workflow-editor.test-fixture.svelte';
 
-vi.mock('#lib/workflows.remote.js', () => ({
+vi.mock('#lib/remote/workflows.remote.js', () => ({
 	create_agent: Object.assign(vi.fn(), { pending: 0 }),
 	save_workflow: vi.fn(),
 	rename_workflow: vi.fn(),

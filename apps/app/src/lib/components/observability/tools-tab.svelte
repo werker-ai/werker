@@ -6,7 +6,7 @@
 		clock,
 		duration,
 		tool_display_name,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import ArrowDownWideNarrowIcon from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import CornerDownRightIcon from '@lucide/svelte/icons/corner-down-right';

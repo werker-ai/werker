@@ -2,7 +2,7 @@
 	import {
 		get_classifier_choice,
 		set_classifier,
-	} from '#lib/admin.remote.js';
+	} from '#lib/remote/admin.remote.js';
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';

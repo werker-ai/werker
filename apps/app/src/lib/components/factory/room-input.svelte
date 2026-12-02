@@ -11,14 +11,14 @@
 	import {
 		mentioned_members,
 		with_new_mentions,
-	} from '#lib/mentions.js';
+	} from '#lib/mentions/mentions.js';
 	import { room_menu_copy } from '#lib/messaging.js';
 	import {
 		member_groups,
 		member_handles,
 		room_command_groups,
 		type RoomOption,
-	} from '#lib/room-menu.js';
+	} from '#lib/mentions/room-menu.js';
 	import type { ShapeTeam } from '@werkerai/rules';
 	import { Textarea } from '@werkerai/ui/textarea';
 	import { tick, untrack, type Snippet } from 'svelte';

@@ -228,11 +228,11 @@ and `run.restored`. Runs cannot be deleted.
 Results render as markdown from parsed nodes (`@mdsvex/parse`, the
 parser of mdsvex 1.0) into components; no HTML from model output is
 inserted: raw HTML, Svelte syntax and unknown directives show as their
-source text (`apps/app/src/lib/markdown.ts`). The parser's dialect has
-`*a*` as strong; Werker reads marks the CommonMark way models write
-them, so `**a**` is strong and `*a*` emphasis. Setext headings,
-indented code blocks and two-space line breaks are not read. Fenced
-blocks become components: ` ```csv ` and ` ```tsv ` a table,
+source text (`apps/app/src/lib/markdown/markdown.ts`). The parser's
+dialect has `*a*` as strong; Werker reads marks the CommonMark way
+models write them, so `**a**` is strong and `*a*` emphasis. Setext
+headings, indented code blocks and two-space line breaks are not read.
+Fenced blocks become components: ` ```csv ` and ` ```tsv ` a table,
 ` ```chart ` a chart (JSON `{type, data, x, y, title}`), ` ```file `
 one of the run's files. A leaf directive on its own line places a
 registered component
@@ -243,7 +243,7 @@ block. The step prompt (`finishing` in
 kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
 they wrote ([generation check](generation-check.md)). A line still
 being written (`live` on `markdown.svelte`) is parsed as it streams
-(`apps/app/src/lib/markdown-stream.ts`, with `@mdsvex/parse` 1.1.0's
+(`apps/app/src/lib/markdown/stream.ts`, with `@mdsvex/parse` 1.1.0's
 `PFMParser` and `TreeBuilder`): each update feeds only the added text,
 and the line being written shows as it arrives. Text that does not
 extend the last is parsed again from the start; finished text is
@@ -402,8 +402,8 @@ a "Start from a saved team" control. A saved team's Try it opens
 The run the composer queues is followed in the dialog itself: the
 dialog cancels the navigation to `/new/<run>` and shows
 `components/creation/creation-view.svelte` (`embedded`) for it, read
-with `get_creation_run` (`apps/app/src/lib/runs.remote.ts`): the
-questions, the brief and Just do it now, as on `/new`. When the
+with `get_creation_run` (`apps/app/src/lib/remote/runs.remote.ts`):
+the questions, the brief and Just do it now, as on `/new`. When the
 factory is saved, its page opens. Without a starter its team is then
 fitted to its brief
 ([changed by asking](#a-factorys-team-changed-by-asking)); with one,
@@ -656,10 +656,11 @@ How it works:
   → Costs names a factory id with no factory "Deleted factory".
 - **Server functions:** `get_change`, `ask_change`, `apply_change` and
   `discard_change` take a target
-  (`apps/app/src/lib/team-changes.remote.ts`, the same for a starter
-  and a factory); `remove_factory_member` (`factory-teams.remote.ts`)
-  and `delete_factory` (`factories.remote.ts`, `delete:agent`); the
-  rest need `update:agent`. Audit: the `factory.starter_change_*` and
+  (`apps/app/src/lib/remote/team-changes.remote.ts`, the same for a
+  starter and a factory); `remove_factory_member`
+  (`factory-teams.remote.ts`) and `delete_factory`
+  (`factories.remote.ts`, `delete:agent`); the rest need
+  `update:agent`. Audit: the `factory.starter_change_*` and
   `factory.starter_changed` actions with `target` in their data,
   `factory.member_removed`, `factory.deleted`.
 

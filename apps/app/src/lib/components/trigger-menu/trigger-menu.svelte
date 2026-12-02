@@ -1,5 +1,5 @@
 <script lang="ts" generics="Option extends MenuOption">
-	import type { MenuOption } from '#lib/trigger-menu.js';
+	import type { MenuOption } from '#lib/mentions/trigger-menu.js';
 	import type { TriggerMenu } from './menu-state.svelte.js';
 
 	let {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { sign_in_schema } from '#lib/auth-schemas.js';
-	import { sign_in } from '#lib/auth.remote.js';
+	import { sign_in_schema } from '#lib/remote/auth-schemas.js';
+	import { sign_in } from '#lib/remote/auth.remote.js';
 	import { product, sign_in_copy } from '#lib/messaging.js';
 	import { page } from '$app/state';
 	import * as Alert from '@werkerai/ui/alert';

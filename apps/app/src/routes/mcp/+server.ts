@@ -1,4 +1,4 @@
-import { api_failure, with_api_key } from '#lib/server/api.js';
+import { api_failure, with_api_key } from '#lib/server/api/api.js';
 import { respond_mcp } from '#lib/server/mcp/server.js';
 import type { RequestHandler } from './$types';
 

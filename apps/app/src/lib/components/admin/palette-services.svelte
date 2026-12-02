@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { get_connections } from '#lib/admin.remote.js';
+	import { get_connections } from '#lib/remote/admin.remote.js';
 	import ServicePicker from '#lib/components/admin/service-picker.svelte';
 	import {
 		service_catalog,
 		service_for,
 		type ServiceEntry,
-	} from '#lib/connection-catalog.js';
-	import { get_connection_adapters } from '#lib/connections.remote.js';
+	} from '#lib/connections/catalog.js';
+	import { get_connection_adapters } from '#lib/remote/connections.remote.js';
 
 	/**
 	 * The service catalogue for the command palette, loaded only when

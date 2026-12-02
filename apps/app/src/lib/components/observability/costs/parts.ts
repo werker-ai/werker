@@ -1,5 +1,5 @@
 import { metrics_copy as copy } from '#lib/messaging.js';
-import { money, number_crunch } from '#lib/observability-format.js';
+import { money, number_crunch } from '#lib/observability/format.js';
 import type { CostRow, CostSums } from '@werkerai/domain';
 
 /** Sandbox time as "738 s"; null with none. */

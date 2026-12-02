@@ -15,7 +15,7 @@
 		room_menu_copy,
 		team_rooms_copy,
 	} from '#lib/messaging.js';
-	import { money } from '#lib/observability-format.js';
+	import { money } from '#lib/observability/format.js';
 	import SquareIcon from '@lucide/svelte/icons/square';
 	import type { FactoryStatus } from '@werkerai/domain';
 	import { type TeamMention } from '@werkerai/rules';

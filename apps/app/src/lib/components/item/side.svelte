@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { item_copy, shaping_copy } from '#lib/messaging.js';
 	import { project_of } from '#lib/project/owned.js';
-	import { get_projects } from '#lib/projects.remote.js';
+	import { get_projects } from '#lib/remote/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
 	import type { ProjectOwner, RunSummary } from '@werkerai/domain';
 	import Runs from './runs.svelte';

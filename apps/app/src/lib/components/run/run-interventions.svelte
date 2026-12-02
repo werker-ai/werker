@@ -2,7 +2,7 @@
 	import Hint from '#lib/components/hint.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { intervention_parts } from '#lib/run/account.js';
-	import { get_run_interventions } from '#lib/run-record.remote.js';
+	import { get_run_interventions } from '#lib/remote/run-record.remote.js';
 	import { intervention_count } from '@werkerai/rules';
 
 	// A row for the run's details list: how many times a person

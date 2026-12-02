@@ -4,8 +4,8 @@
 		setup_copy,
 		sign_in_copy,
 	} from '#lib/messaging.js';
-	import { setup_schema } from '#lib/setup-schemas.js';
-	import { complete_setup } from '#lib/setup.remote.js';
+	import { setup_schema } from '#lib/remote/setup-schemas.js';
+	import { complete_setup } from '#lib/remote/setup.remote.js';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';

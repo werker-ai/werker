@@ -1,4 +1,4 @@
-import type { DirectiveProps } from '#lib/markdown.js';
+import type { DirectiveProps } from '#lib/markdown/markdown.js';
 import type { Component } from 'svelte';
 import FileDirective from './file-directive.svelte';
 

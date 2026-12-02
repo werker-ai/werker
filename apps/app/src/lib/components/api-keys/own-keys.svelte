@@ -3,7 +3,7 @@
 	import {
 		get_own_api_keys,
 		revoke_own_api_key,
-	} from '#lib/api-keys.remote.js';
+	} from '#lib/remote/api-keys.remote.js';
 	import { api_keys_copy } from '#lib/messaging.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { Button } from '@werkerai/ui/button';

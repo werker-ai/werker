@@ -10,7 +10,7 @@
 	import {
 		words_filter,
 		type ServiceEntry,
-	} from '#lib/connection-catalog.js';
+	} from '#lib/connections/catalog.js';
 	import { app_copy, connection_copy } from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';

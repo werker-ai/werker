@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { picks_copy } from '#lib/messaging.js';
 	import { chip_change } from '#lib/motion.js';
-	import type { Chip } from '#lib/new-picks.js';
+	import type { Chip } from '#lib/mentions/new-picks.js';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Badge } from '@werkerai/ui/badge';
 

@@ -2,8 +2,8 @@
 <script lang="ts">
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
-	import { money } from '#lib/observability-format.js';
-	import { get_overview } from '#lib/observability.remote.js';
+	import { money } from '#lib/observability/format.js';
+	import { get_overview } from '#lib/remote/observability.remote.js';
 	import type {
 		ObservabilityRange,
 		RunStats,

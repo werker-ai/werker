@@ -9,7 +9,7 @@
 		money,
 		number_crunch,
 		tool_display_name,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import type { TimelineSpan } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Sheet from '@werkerai/ui/sheet';

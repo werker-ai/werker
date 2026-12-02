@@ -1,4 +1,4 @@
-import { safe_next } from '#lib/server/access.js';
+import { safe_next } from '#lib/server/auth/access.js';
 import { installation } from '#lib/server/db.js';
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { sign_out } from '#lib/auth.remote.js';
+	import { sign_out } from '#lib/remote/auth.remote.js';
 	import { app_copy } from '#lib/messaging.js';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';

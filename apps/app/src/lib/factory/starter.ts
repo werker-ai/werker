@@ -9,7 +9,7 @@ import {
 	team_tone,
 	type MemberMark,
 } from '#lib/factory/marks.js';
-import { money } from '#lib/observability-format.js';
+import { money } from '#lib/observability/format.js';
 import type {
 	StarterOutcomes,
 	VersionChange,

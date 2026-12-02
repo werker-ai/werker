@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { ServiceEntry } from '#lib/connection-catalog.js';
-	import { service_logos } from '#lib/service-logos.js';
+	import type { ServiceEntry } from '#lib/connections/catalog.js';
+	import { service_logos } from '#lib/connections/service-logos.js';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import BriefcaseIcon from '@lucide/svelte/icons/briefcase';

@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { get_usage } from '#lib/admin.remote.js';
+	import { get_usage } from '#lib/remote/admin.remote.js';
 	import {
 		chart_padding,
 		chart_tooltip,
 		series_colour,
 		short_date,
-	} from '#lib/chart-style.js';
+	} from '#lib/charts/style.js';
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import { usage_copy } from '#lib/messaging.js';
 	import {
 		axis_cost,
 		money,
 		number_crunch,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import { model_cost_unknown } from '@werkerai/rules';
 	import * as Card from '@werkerai/ui/card';

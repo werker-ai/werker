@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { failure_message } from '#lib/failure-message.js';
 	import { workflows_copy } from '#lib/messaging.js';
-	import { create_agent } from '#lib/workflows.remote.js';
+	import { create_agent } from '#lib/remote/workflows.remote.js';
 	import { Button } from '@werkerai/ui/button';
 	import * as Dialog from '@werkerai/ui/dialog';
 	import * as Field from '@werkerai/ui/field';

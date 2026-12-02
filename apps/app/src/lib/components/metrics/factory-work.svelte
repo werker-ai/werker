@@ -1,7 +1,7 @@
 <!-- A factory's requests: the five metrics, then what each room's requests came to. -->
 <script lang="ts">
 	import { metrics_copy as copy } from '#lib/messaging.js';
-	import { get_room_metrics } from '#lib/observability.remote.js';
+	import { get_room_metrics } from '#lib/remote/observability.remote.js';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import RoomsTable from './rooms-table.svelte';
 	import WorkBreakdown from './work-breakdown.svelte';

@@ -15,7 +15,7 @@
 		cancel_run,
 		rerun_run,
 		restore_run,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import { goto, invalidate } from '$app/navigation';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
 	import ArchiveRestoreIcon from '@lucide/svelte/icons/archive-restore';

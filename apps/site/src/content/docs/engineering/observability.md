@@ -494,7 +494,7 @@ built from stored rows by `packages/rules/src/observability/trace.ts`.
 - Admin → Usage is unchanged.
 
 Data comes from `run_spans` for the signed-in workspace through remote
-functions (`apps/app/src/lib/observability.remote.ts` →
+functions (`apps/app/src/lib/remote/observability.remote.ts` →
 `packages/core` → `packages/db`). Werker stores spans, not lifecycle
 events, so there is no Events tab; a run's events are on the Activity
 tab. A turn's tool time adds up top-level calls only; tool counts
@@ -523,16 +523,17 @@ so it records nothing itself. Each page it shows posts its path and
 referrer to the app's `POST /api/visit` (`apps/site/src/lib/visit.ts`,
 `apps/app/src/routes/api/visit/+server.ts`), which records a
 signed-out page view in the same table, under the same rules as below
-(`apps/app/src/lib/server/site-visits.ts`). The endpoint exists only
-when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
-`Origin` header is all that is checked, so a script can post made-up
-views; the path must be a plain pathname of at most 300 characters.
+(`apps/app/src/lib/server/visits/site-visits.ts`). The endpoint exists
+only when `WERKER_SITE_ORIGIN` is set, and answers only that origin.
+The `Origin` header is all that is checked, so a script can post
+made-up views; the path must be a plain pathname of at most 300
+characters.
 
 ### What is recorded
 
 The server hook (`apps/app/src/hooks.server.ts`) calls `record_visit`
-in `apps/app/src/lib/server/page-views.ts` after the response is made,
-without awaiting it; a failure is only logged
+in `apps/app/src/lib/server/visits/page-views.ts` after the response
+is made, without awaiting it; a failure is only logged
 (`page view was not recorded: …`). A request is recorded only when all
 of these hold (`should_record`, `classify_user_agent`):
 
@@ -593,7 +594,7 @@ and reads only through `record_page_view`, `page_view_salt`,
 `page_view_overview` and `delete_old_page_views` (SECURITY DEFINER).
 `page_view_overview` returns totals only, and the web app calls it
 only for instance admins (`get_analytics` in
-`apps/app/src/lib/admin.remote.ts`, `require_instance_admin`).
+`apps/app/src/lib/remote/admin.remote.ts`, `require_instance_admin`).
 
 **Retention.** Every worker deletes page views older than 400 days
 every 6 hours (`prune_page_views` in

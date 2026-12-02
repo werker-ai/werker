@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
 	import { scores_copy as copy } from '#lib/messaging.js';
-	import { money } from '#lib/observability-format.js';
+	import { money } from '#lib/observability/format.js';
 	import type { RunScore } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Card from '@werkerai/ui/card';

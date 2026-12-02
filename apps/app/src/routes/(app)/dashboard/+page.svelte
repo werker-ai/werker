@@ -8,7 +8,10 @@
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import { dashboard_copy, product } from '#lib/messaging.js';
-	import { get_run_overview, watch_runs } from '#lib/runs.remote.js';
+	import {
+		get_run_overview,
+		watch_runs,
+	} from '#lib/remote/runs.remote.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';

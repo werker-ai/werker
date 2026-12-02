@@ -3,8 +3,8 @@
 	import Hint from '#lib/components/hint.svelte';
 	import LongText from '#lib/components/item/long-text.svelte';
 	import { equipment_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
-	import { discard_equipment } from '#lib/workflows.remote.js';
+	import { date_and_time } from '#lib/observability/format.js';
+	import { discard_equipment } from '#lib/remote/workflows.remote.js';
 	import type { AgentEquipment } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';

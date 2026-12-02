@@ -2,7 +2,7 @@
 <script lang="ts">
 	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
 	import { item_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import type { RunSummary } from '@werkerai/domain';
 
 	let { run }: { run: RunSummary | undefined } = $props();

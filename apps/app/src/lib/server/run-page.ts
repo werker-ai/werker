@@ -1,4 +1,4 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { db } from '#lib/server/db.js';
 import { error, type ServerLoadEvent } from '@sveltejs/kit';
 import { get_run } from '@werkerai/core';

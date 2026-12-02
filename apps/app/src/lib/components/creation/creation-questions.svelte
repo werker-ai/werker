@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { shaping_copy } from '#lib/messaging.js';
-	import { answer_creation } from '#lib/runs.remote.js';
+	import { answer_creation } from '#lib/remote/runs.remote.js';
 	import {
 		chosen_answer,
 		initial_choice,
 		offered_answers,
 		other_pick,
-	} from '#lib/shaping.js';
+	} from '#lib/creation/shaping.js';
 	import type { CreationQuestion } from '@werkerai/domain';
 	import { typed_answer_problem } from '@werkerai/rules';
 	import * as Alert from '@werkerai/ui/alert';

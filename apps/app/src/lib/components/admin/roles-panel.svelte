@@ -2,7 +2,7 @@
 	import {
 		reset_role_permissions,
 		set_role_permission,
-	} from '#lib/admin.remote.js';
+	} from '#lib/remote/admin.remote.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { admin_copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';

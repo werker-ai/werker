@@ -24,14 +24,14 @@
 		product,
 		workflows_copy,
 	} from '#lib/messaging.js';
-	import { get_projects } from '#lib/projects.remote.js';
+	import { get_projects } from '#lib/remote/projects.remote.js';
 	import { follow_runs } from '#lib/run/follow-runs.js';
 	import {
 		get_run_detail,
 		get_run_models,
 		get_run_steps,
-	} from '#lib/runs.remote.js';
-	import { get_workflow } from '#lib/workflows.remote.js';
+	} from '#lib/remote/runs.remote.js';
+	import { get_workflow } from '#lib/remote/workflows.remote.js';
 	import { page } from '$app/state';
 	import PencilRulerIcon from '@lucide/svelte/icons/pencil-ruler';
 	import { Button } from '@werkerai/ui/button';

@@ -4,7 +4,7 @@
 	import { failure_message } from '#lib/failure-message.js';
 	import { membership_key } from '#lib/load-keys.js';
 	import { admin_copy } from '#lib/messaging.js';
-	import { rename_workspace } from '#lib/workspace.remote.js';
+	import { rename_workspace } from '#lib/remote/workspace.remote.js';
 	import { invalidate } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 

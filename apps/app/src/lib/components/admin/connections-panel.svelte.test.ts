@@ -2,7 +2,7 @@ import {
 	delete_connection,
 	get_connection_adapters,
 	test_connection,
-} from '#lib/connections.remote.js';
+} from '#lib/remote/connections.remote.js';
 import type { ConnectionSummary } from '@werkerai/domain';
 import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -13,7 +13,7 @@ import ConnectionsPanel from './connections-panel.svelte';
 // The connect dialog renders the real form, so the remote form needs
 // enough of its shape to draw fields. Submitting is covered by the
 // form's own tests.
-vi.mock('#lib/connections.remote.js', () => {
+vi.mock('#lib/remote/connections.remote.js', () => {
 	const fields = Object.fromEntries(
 		[
 			'id',

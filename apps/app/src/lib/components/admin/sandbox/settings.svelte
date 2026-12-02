@@ -3,7 +3,7 @@
 		get_instance,
 		save_instance,
 		save_sandbox_key,
-	} from '#lib/admin.remote.js';
+	} from '#lib/remote/admin.remote.js';
 	import SandboxConcurrencyCard from '#lib/components/admin/sandbox/concurrency-card.svelte';
 	import {
 		draft_changed,

@@ -25,8 +25,8 @@
 		type Mentionable,
 		type PickOption,
 		type Picks,
-	} from '#lib/new-picks.js';
-	import type { queue_run } from '#lib/runs.remote.js';
+	} from '#lib/mentions/new-picks.js';
+	import type { queue_run } from '#lib/remote/runs.remote.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';

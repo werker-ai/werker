@@ -217,8 +217,8 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
   (`creation/thinking-label.svelte`). The feed sends no reasoning text
   (`part_lines` in `packages/runtime/src/creation-feed.ts`); runs
   before 2026-11-29 stored it, and `creation_view` in
-  `apps/app/src/lib/creation.ts` ignores it. What the generator says
-  renders as markdown while it streams.
+  `apps/app/src/lib/creation/creation.ts` ignores it. What the
+  generator says renders as markdown while it streams.
 
 ## Shaping on `/new`
 
@@ -232,8 +232,8 @@ generator-side flow (`request_details`, `propose_brief`,
   "a workflow", "a factory"; "Shaping your work" until the planner has
   said) and "Step n of 4": Understand, Questions, Brief, Start
   (`apps/app/src/lib/components/creation/shaping-progress.svelte`,
-  `shaping_stage` in `apps/app/src/lib/shaping.ts`). Stages count
-  stages, not questions.
+  `shaping_stage` in `apps/app/src/lib/creation/shaping.ts`). Stages
+  count stages, not questions.
 - **Questions:** one card per round, written by the planner with
   `request_details`: at most four questions (`most_questions` in
   `packages/rules/src/creation/creation.ts`), each with a recommended
@@ -285,8 +285,8 @@ spaces); a picked command is taken out of the text. An unknown `/word`
 stays plain text. The same menu is in a factory's composers
 ([factory rooms](factory-rooms.md#how-a-room-works)).
 
-- **Menu:** `apps/app/src/lib/trigger-menu.ts` (where a trigger is,
-  filtering, replacing the word),
+- **Menu:** `apps/app/src/lib/mentions/trigger-menu.ts` (where a
+  trigger is, filtering, replacing the word),
   `apps/app/src/lib/components/trigger-menu/` (keyboard state and the
   list, a combobox with `aria-activedescendant`).
 - **Badges in the text:** each recognised mention has a badge
@@ -295,7 +295,7 @@ stays plain text. The same menu is in a factory's composers
   `bg-accent` span round each mention, follows its scroll and reserves
   the same scrollbar space
   (`apps/app/src/lib/components/composer/mention-mirror.svelte`,
-  ranges from `apps/app/src/lib/mention-ranges.ts`). On `/new` only
+  ranges from `apps/app/src/lib/mentions/ranges.ts`). On `/new` only
   mentions picked from the menu get one.
 - **`@` menu:** Connections (search providers, GitHub, MCP servers),
   Agents and workflows (saved ones that run by themselves), Projects.
@@ -309,11 +309,12 @@ stays plain text. The same menu is in a factory's composers
   minute, hour and weekday;
   `apps/app/src/lib/components/composer/schedule-pick.svelte`).
 - **Sent as data:** the picks are form fields beside the description
-  (`queue_run` in `apps/app/src/lib/runs.remote.ts`), never parsed out
-  of the text. The server checks each ID against the workspace and the
-  role (`resolve_picks` in `packages/core/src/picks.ts`), refuses a
-  team given a project, saved work or a schedule, and keeps them on
-  the run: `runs.picks`, and `runs.project_id` for the project.
+  (`queue_run` in `apps/app/src/lib/remote/runs.remote.ts`), never
+  parsed out of the text. The server checks each ID against the
+  workspace and the role (`resolve_picks` in
+  `packages/core/src/picks.ts`), refuses a team given a project, saved
+  work or a schedule, and keeps them on the run: `runs.picks`, and
+  `runs.project_id` for the project.
 - **The planner:** every pick is read again by ID when the run starts
   (`packages/runtime/src/run/setup/picked.ts`) and becomes explicit
   lines in its instructions (`picks_instructions` in

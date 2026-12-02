@@ -1,6 +1,6 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { db } from '#lib/server/db.js';
-import { event_stream } from '#lib/server/event-stream.js';
+import { event_stream } from '#lib/server/live/event-stream.js';
 import { follow_factories } from '@werkerai/core';
 import type { RequestHandler } from './$types';
 

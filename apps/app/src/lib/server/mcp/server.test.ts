@@ -8,9 +8,9 @@ vi.mock('@werkerai/scripts', async (original) => ({
 	run_script: mocks.run_script,
 }));
 
-vi.mock('#lib/server/api.js', () => ({}));
+vi.mock('#lib/server/api/api.js', () => ({}));
 
-import type { KeyScope } from '#lib/server/api.js';
+import type { KeyScope } from '#lib/server/api/api.js';
 import { respond_mcp } from './server.js';
 
 const scope = (

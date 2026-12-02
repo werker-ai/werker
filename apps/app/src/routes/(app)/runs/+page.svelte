@@ -13,7 +13,7 @@
 	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
 	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import {
 		can_archive_run,
 		can_rerun_run,
@@ -27,7 +27,7 @@
 		get_runs_page,
 		rerun_run,
 		watch_runs,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';

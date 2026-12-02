@@ -19,7 +19,7 @@
 		get_factory,
 		rename_factory,
 		send_factory_message,
-	} from '#lib/factories.remote.js';
+	} from '#lib/remote/factories.remote.js';
 	import { team_fitting } from '#lib/factory/fit.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose, with_line } from '#lib/factory/purpose.js';

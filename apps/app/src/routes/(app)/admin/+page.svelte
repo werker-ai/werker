@@ -5,8 +5,8 @@
 		get_members,
 		get_models,
 		get_permission_matrix,
-	} from '#lib/admin.remote.js';
-	import { get_member_api_keys } from '#lib/api-keys.remote.js';
+	} from '#lib/remote/admin.remote.js';
+	import { get_member_api_keys } from '#lib/remote/api-keys.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
 	import ClassifierModel from '#lib/components/admin/classifier-model.svelte';
@@ -37,7 +37,7 @@
 		sandboxes_copy,
 		usage_copy,
 	} from '#lib/messaging.js';
-	import { get_capabilities } from '#lib/runs.remote.js';
+	import { get_capabilities } from '#lib/remote/runs.remote.js';
 	import { page } from '$app/state';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import PlugIcon from '@lucide/svelte/icons/plug';

@@ -2,7 +2,7 @@
 <script lang="ts">
 	import type { StarterSource } from '#lib/components/team-page/source.js';
 	import TeamPage from '#lib/components/team-page/team-page.svelte';
-	import { get_builtin_room_settings } from '#lib/factories.remote.js';
+	import { get_builtin_room_settings } from '#lib/remote/factories.remote.js';
 	import {
 		delete_factory_starter,
 		edit_starter_member,
@@ -12,14 +12,14 @@
 		get_starter_overview,
 		rename_factory_starter,
 		update_factory_starter,
-	} from '#lib/factory-starters.remote.js';
+	} from '#lib/remote/factory-starters.remote.js';
 	import {
 		board_presets,
 		starter_board,
 		starter_plan,
 	} from '#lib/factory/board/convert.js';
 	import { member_tools } from '#lib/factory/team.js';
-	import { get_history } from '#lib/history.remote.js';
+	import { get_history } from '#lib/remote/history.remote.js';
 	import { live_events } from '#lib/live-events.js';
 	import {
 		starters_copy as copy,
@@ -30,8 +30,8 @@
 	import {
 		get_capabilities,
 		get_run_models,
-	} from '#lib/runs.remote.js';
-	import { get_change } from '#lib/team-changes.remote.js';
+	} from '#lib/remote/runs.remote.js';
+	import { get_change } from '#lib/remote/team-changes.remote.js';
 	import { page } from '$app/state';
 	import type { StarterChangeState } from '@werkerai/domain';
 	import { onMount } from 'svelte';

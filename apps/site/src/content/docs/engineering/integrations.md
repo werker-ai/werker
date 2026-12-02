@@ -46,7 +46,7 @@ Adding a connection, step by step, is in the
 [site's docs](../connections.md#adding-one).
 
 The catalogue is a fixed list in
-`apps/app/src/lib/connection-catalog.ts`, not a hosted app directory.
+`apps/app/src/lib/connections/catalog.ts`, not a hosted app directory.
 Each entry is saved through an implemented adapter: a model provider,
 `github`, `http` or `mcp`. Listed services are presets for those
 adapters (for example Slack and GitLab as HTTP APIs; Linear, Stripe

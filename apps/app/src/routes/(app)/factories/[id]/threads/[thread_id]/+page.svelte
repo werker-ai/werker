@@ -13,7 +13,7 @@
 		get_factory_thread,
 		send_factory_message,
 		stop_factory_room,
-	} from '#lib/factories.remote.js';
+	} from '#lib/remote/factories.remote.js';
 	import { room_feed } from '#lib/factory/fold.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { room_messages } from '#lib/factory/room-view.js';

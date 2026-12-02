@@ -13,8 +13,8 @@
 		number_crunch,
 		percent,
 		ratio,
-	} from '#lib/observability-format.js';
-	import { get_overview } from '#lib/observability.remote.js';
+	} from '#lib/observability/format.js';
+	import { get_overview } from '#lib/remote/observability.remote.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';

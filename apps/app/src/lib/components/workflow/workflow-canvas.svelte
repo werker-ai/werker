@@ -6,7 +6,7 @@
 		columns_for,
 		nearest_step,
 		type CanvasStep,
-	} from '#lib/workflow-canvas.js';
+	} from '#lib/workflow/canvas.js';
 	import type { Edge, Node } from '@xyflow/svelte';
 	import { untrack } from 'svelte';
 	import { set_canvas } from './canvas-context.js';

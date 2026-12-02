@@ -4,7 +4,7 @@
 		chart_tooltip as shared_tooltip,
 		short_date,
 		status_colours,
-	} from '#lib/chart-style.js';
+	} from '#lib/charts/style.js';
 	import {
 		activity_points,
 		type ActivityPoint,

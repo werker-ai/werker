@@ -13,8 +13,8 @@
 		money,
 		number_crunch,
 		percent,
-	} from '#lib/observability-format.js';
-	import { get_run_trace } from '#lib/observability.remote.js';
+	} from '#lib/observability/format.js';
+	import { get_run_trace } from '#lib/remote/observability.remote.js';
 	import type { RunDetail } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 	import * as Empty from '@werkerai/ui/empty';

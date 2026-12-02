@@ -2,7 +2,7 @@
 	import FailingRuns from '#lib/components/scores/failing-runs.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { scores_copy as copy } from '#lib/messaging.js';
-	import { money, percent } from '#lib/observability-format.js';
+	import { money, percent } from '#lib/observability/format.js';
 	import {
 		score_backfill_limit,
 		type ScoreSummary,

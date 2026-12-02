@@ -7,7 +7,7 @@ import {
 	type MenuOption,
 	type Trigger,
 	type TriggerKind,
-} from '#lib/trigger-menu.js';
+} from '#lib/mentions/trigger-menu.js';
 import { tick } from 'svelte';
 
 type Options<Option extends MenuOption> = {

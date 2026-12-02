@@ -57,13 +57,13 @@ behaviour in the video listed under
 - **The user.** The room page's composer addresses one member,
   several, or everyone, from the recipient control or by typing
   `@name` (the member's name with hyphens for spaces), `@lead` or
-  `@all` (`apps/app/src/lib/mentions.ts`). Typing `@` opens a menu of
-  the members, `@lead` and `@all`; a picked one is typed in and
-  addresses the member, and recognised mentions show as badges in the
-  text ([menu and badges](ui.md#mentions-and-commands-on-new)).
+  `@all` (`apps/app/src/lib/mentions/mentions.ts`). Typing `@` opens a
+  menu of the members, `@lead` and `@all`; a picked one is typed in
+  and addresses the member, and recognised mentions show as badges in
+  the text ([menu and badges](ui.md#mentions-and-commands-on-new)).
   `/status` sends the lead a fixed request for a report
-  (`apps/app/src/lib/room-menu.ts`). Starting a conversation from a
-  factory page works the same way; the lead is the default.
+  (`apps/app/src/lib/mentions/room-menu.ts`). Starting a conversation
+  from a factory page works the same way; the lead is the default.
 - **Room links.** A message links to the room its turn opened, and
   that room links back. A factory's list of rooms updates live.
 

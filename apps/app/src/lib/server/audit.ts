@@ -1,5 +1,5 @@
 import { auth, db } from '#lib/server/db.js';
-import { with_session } from '#lib/server/session.js';
+import { with_session } from '#lib/server/auth/session.js';
 import { getRequestEvent } from '$app/server';
 import {
 	current_user,

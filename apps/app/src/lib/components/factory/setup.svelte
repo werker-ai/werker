@@ -1,7 +1,7 @@
 <!-- What a factory works on and who is in it, to read; the team is edited on its own page. -->
 <script lang="ts">
 	import FactoryBrief from '#lib/components/factory/factory-brief.svelte';
-	import type { get_factory } from '#lib/factories.remote.js';
+	import type { get_factory } from '#lib/remote/factories.remote.js';
 	import { item_copy } from '#lib/messaging.js';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import { Badge } from '@werkerai/ui/badge';

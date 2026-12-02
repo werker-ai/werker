@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { parse_chart_spec } from '#lib/chart-spec.js';
+	import { parse_chart_spec } from '#lib/charts/spec.js';
 	import {
 		chart_padding,
 		chart_tooltip,
 		series_colour,
-	} from '#lib/chart-style.js';
+	} from '#lib/charts/style.js';
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import * as Chart from '@werkerai/ui/chart';
 	import { AreaChart, BarChart, LineChart } from 'layerchart';

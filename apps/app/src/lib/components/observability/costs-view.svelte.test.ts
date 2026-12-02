@@ -12,7 +12,7 @@ import CostsView from './costs-view.svelte';
 
 const mocks = vi.hoisted(() => ({ rows: vi.fn(), detail: vi.fn() }));
 
-vi.mock('#lib/observability.remote.js', () => ({
+vi.mock('#lib/remote/observability.remote.js', () => ({
 	get_cost_rows: mocks.rows,
 	get_cost_detail: mocks.detail,
 }));
