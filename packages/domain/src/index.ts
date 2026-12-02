@@ -174,6 +174,7 @@ export {
 
 export type {
 	DecisionRun,
+	ItemRun,
 	ModelCheckStatus,
 	RunDetail,
 	RunEvent,

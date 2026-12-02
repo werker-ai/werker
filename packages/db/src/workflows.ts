@@ -1,7 +1,7 @@
 import type {
 	ChangeAuthor,
+	ItemRun,
 	ListQuery,
-	RunSummary,
 	SavedWorkflowStep,
 	StepDecide,
 	Workflow,
@@ -110,8 +110,8 @@ export function get_workflow(
 
 		if (!workflow) return undefined;
 
-		const { rows: runs } = await client.query<RunSummary>(
-			`SELECT id, status, instructions, attempts, queued_at::text,
+		const { rows: runs } = await client.query<ItemRun>(
+			`SELECT id, status, model_id, instructions, attempts, queued_at::text,
 			        started_at::text, finished_at::text,
 			        0 AS steps_total, 0 AS steps_done,
 			        true AS is_workflow, false AS is_generating, workflow_id, $2::text AS workflow_name,
@@ -121,7 +121,7 @@ export function get_workflow(
 			[workflow_id, workflow.name],
 		);
 
-		const result: Workflow & { runs: RunSummary[] } = {
+		const result: Workflow & { runs: ItemRun[] } = {
 			...workflow,
 			steps: workflow.steps.map((step) => ({
 				name: step.name,

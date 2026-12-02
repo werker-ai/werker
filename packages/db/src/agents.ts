@@ -3,11 +3,11 @@ import type {
 	AgentEquipment,
 	AgentSummary,
 	ChangeAuthor,
+	ItemRun,
 	ListQuery,
-	RunSummary,
 } from '@werkerai/domain';
-import { guard_factory_member_work } from './factories/work-guard.ts';
 import type { Db, Queryable } from './client/client.ts';
+import { guard_factory_member_work } from './factories/work-guard.ts';
 import { read_list_page } from './list-page.ts';
 import {
 	record_agent_versions,
@@ -103,8 +103,8 @@ export function get_agent(
 			equipment: equipment.at(0) ?? null,
 			workflows: workflows.map(({ id, name }) => ({ id, name })),
 			runs: (
-				await client.query<RunSummary>(
-					`SELECT id, status, instructions, attempts, queued_at::text,
+				await client.query<ItemRun>(
+					`SELECT id, status, model_id, instructions, attempts, queued_at::text,
 				        started_at::text, finished_at::text,
 				        0 AS steps_total, 0 AS steps_done,
 				        false AS is_workflow, false AS is_generating, NULL::uuid AS workflow_id,

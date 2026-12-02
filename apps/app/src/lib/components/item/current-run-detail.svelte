@@ -1,4 +1,4 @@
-<!-- What the latest run needs or is doing, above everything else on the page. -->
+<!-- What the latest run needs or is doing, read from its detail (current-run.svelte decides whether there is anything to say). -->
 <script lang="ts">
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import { item_copy } from '#lib/messaging.js';

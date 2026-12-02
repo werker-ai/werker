@@ -19,7 +19,6 @@
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import { agents_copy, item_copy, product } from '#lib/messaging.js';
 	import { get_projects } from '#lib/remote/projects.remote.js';
-	import { follow_runs } from '#lib/run/follow-runs.js';
 	import {
 		get_run_detail,
 		get_run_models,
@@ -29,6 +28,7 @@
 		rename_agent,
 		update_agent,
 	} from '#lib/remote/workflows.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -57,10 +57,6 @@
 	);
 
 	const line = $derived(agent_line(agent.instructions, agent.task));
-
-	const last = $derived(
-		latest ? await get_run_detail(latest.id) : undefined,
-	);
 
 	const can_edit = $derived(page.data.edit_permissions.agent);
 
@@ -125,7 +121,7 @@
 						{models}
 						step_count={1}
 						{dirty}
-						last_model={last?.model_id}
+						last_model={latest?.model_id}
 					/>
 				{/if}
 			</div>

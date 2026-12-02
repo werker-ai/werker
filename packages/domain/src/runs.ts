@@ -237,6 +237,9 @@ export type RunDetail = RunSummary & {
 	readonly picks?: RunPicks | null;
 };
 
+/** A run in an agent's or workflow's list, with the model it ran on. */
+export type ItemRun = RunSummary & { readonly model_id: string };
+
 /** A run waiting for the person, as the decisions list shows it. */
 export type DecisionRun = RunDetail & {
 	readonly factory_id: string | null;

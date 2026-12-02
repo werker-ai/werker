@@ -15,23 +15,23 @@
 	import PageFrame from '#lib/components/page/frame.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
+	import WorkflowCanvas from '#lib/components/workflow/canvas/workflow-canvas.svelte';
 	import LatestSteps from '#lib/components/workflow/latest-steps.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import StepTexts from '#lib/components/workflow/step-texts.svelte';
-	import WorkflowCanvas from '#lib/components/workflow/canvas/workflow-canvas.svelte';
 	import {
 		item_copy,
 		product,
 		workflows_copy,
 	} from '#lib/messaging.js';
 	import { get_projects } from '#lib/remote/projects.remote.js';
-	import { follow_runs } from '#lib/run/follow-runs.js';
 	import {
 		get_run_detail,
 		get_run_models,
 		get_run_steps,
 	} from '#lib/remote/runs.remote.js';
 	import { get_workflow } from '#lib/remote/workflows.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
 	import { page } from '$app/state';
 	import PencilRulerIcon from '@lucide/svelte/icons/pencil-ruler';
 	import { Button } from '@werkerai/ui/button';
@@ -53,10 +53,6 @@
 
 	const finished = $derived(
 		workflow.runs.find((run) => run.status === 'done'),
-	);
-
-	const last = $derived(
-		latest ? await get_run_detail(latest.id) : undefined,
 	);
 
 	const can_edit = $derived(page.data.edit_permissions.workflow);
@@ -124,7 +120,7 @@
 					workflow_id={workflow.id}
 					{models}
 					step_count={workflow.steps.length}
-					last_model={last?.model_id}
+					last_model={latest?.model_id}
 				/>
 			</div>
 		{/snippet}
