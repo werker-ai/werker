@@ -121,8 +121,9 @@ the query is what keeps the result correct.
 Built. Two streams, both woken by `NOTIFY` and both sending only what
 a query under the workspace's row-level security returned:
 
-- **A workspace's runs** (`watch_runs` in
-  `apps/app/src/lib/remote/runs.remote.ts`, a SvelteKit `query.live`).
+- **A workspace's runs and decisions** (`/runs/activity`, server-sent
+  events with a `runs` and a `decisions` feed, read through
+  `workspace_activity` in `apps/app/src/lib/run/workspace-activity.ts`).
   The triggers in `packages/db/sql/001_schema.sql` notify
   `workspace_runs` with the workspace ID when a run is queued, changes
   status, gets its agent or workflow, or reports a step; lease
@@ -130,10 +131,11 @@ a query under the workspace's row-level security returned:
   `packages/core/src/feeds/run-feeds.ts` re-reads the latest 50 runs
   and sends the list only when it differs. The sidebar's count, the
   header's list of runs in progress and waiting, and the notices for
-  finished, failed and waiting runs all read this one stream, so a
-  browser tab holds one connection for it. The runs page shows one
-  page of every run (`get_runs_page`) and reads that page again when
-  the stream reports a change.
+  finished, failed and waiting runs, the dashboard and the decisions
+  page all read this one stream, so a browser tab holds one connection
+  for it. The runs page shows one page of every run (`get_runs_page`)
+  and reads that page again when the stream reports a change
+  (`follow_runs` in `apps/app/src/lib/run/follow-runs.ts`).
 - **One run's events** (`/runs/[id]/events`, server-sent events), open
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
@@ -153,10 +155,14 @@ a query under the workspace's row-level security returned:
 A browser allows six connections to one host over HTTP/1.1, shared by
 every tab, and a stream holds one for as long as it is open.
 
-- **Always open, in the layout:** `query.live` (`watch_runs`,
-  `watch_decisions`). SvelteKit closes a `query.live` stream only when
-  the browser garbage-collects the query, so one opened by a page
-  stays open for an unpredictable time after the page is left.
+- **Always open, in the layout:** `/runs/activity`, one event stream
+  for the workspace's runs and decisions. The layout subscribes for as
+  long as the tab is open; pages that follow runs subscribe to the same
+  store, so they open nothing more.
+- **Not used for anything always open:** `query.live`. SvelteKit
+  closes a `query.live` stream only when the browser garbage-collects
+  the query, so one stays open for an unpredictable time after it is
+  left.
 - **Opened by a page:** server-sent events from `event_stream`
   (`apps/app/src/lib/server/live/event-stream.ts`), read with
   `live_events` (`apps/app/src/lib/live-events.ts`), which closes the
@@ -167,7 +173,10 @@ every tab, and a stream holds one for as long as it is open.
 - **Why (2026-11-25):** the factories index and each room used
   `query.live`. Opening a few rooms left enough streams open to use
   all six connections, and every later request waited: the app stopped
-  responding until one was collected.
+  responding until one was collected. On 2026-12-02 the layout's two
+  `query.live` streams and a run page's own stream used up the six
+  with three tabs open, so they became the one `/runs/activity`
+  stream.
 
 How the runs stream is shared and guarded:
 
