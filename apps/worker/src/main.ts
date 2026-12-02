@@ -23,7 +23,6 @@ function whole_number(name: string) {
 const db = connect_database(process.env.WERKER_DATABASE_URL);
 
 await start_worker(db, {
-	runs_dir: new URL('../../../data/runs/', import.meta.url).pathname,
 	// Shared with the web app, which reads projects from the same folder.
 	projects_dir,
 	master_key: read_master_key(process.env.WERKER_SECRET_KEY),

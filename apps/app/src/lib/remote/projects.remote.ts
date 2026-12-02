@@ -1,12 +1,12 @@
+import { run } from '#lib/server/api/operations.js';
 import { audit } from '#lib/server/audit.js';
-import { db } from '#lib/server/db.js';
 import {
 	checked,
 	found,
 	membership_for,
 } from '#lib/server/auth/guards.js';
+import { db } from '#lib/server/db.js';
 import { permitted_feed } from '#lib/server/live/live.js';
-import { run } from '#lib/server/api/operations.js';
 import { projects_dir } from '#lib/server/projects.js';
 import { command, query } from '$app/server';
 import {
@@ -48,6 +48,16 @@ export const get_factory_project = query(
 export const get_projects = query(() =>
 	run(operate.projects_list, {}),
 );
+
+/**
+ * Deletes a project and its files, which a worker then removes. The
+ * operation refuses with its reason while a run works in the project
+ * or a preview of it is running.
+ */
+export const delete_project = command(id, async (project_id) => {
+	await run(operate.projects_delete, { project_id });
+	await get_projects().refresh();
+});
 
 /** A project, its versions and the files of one of them. */
 export const get_project = query(v.object({ id, version }), (input) =>

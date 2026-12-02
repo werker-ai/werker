@@ -110,7 +110,7 @@ async function cost_since(
 	}>(
 		`SELECT coalesce(sum(${run_cost}), 0)::float AS cost,
 		        coalesce(bool_and(t.sandbox_cost IS NOT NULL AND t.service_cost IS NOT NULL), true) AS complete
-		 FROM run_totals t WHERE t.factory_id = $1 AND t.work_started_at >= $2`,
+		 FROM observability.run_totals t WHERE t.factory_id = $1 AND t.work_started_at >= $2`,
 		[factory_id, since],
 	);
 
@@ -166,7 +166,7 @@ export function read_room_cost(
 		}>(
 			`SELECT coalesce(sum(${run_cost}), 0)::float AS cost,
 			        coalesce(bool_and(t.sandbox_cost IS NOT NULL AND t.service_cost IS NOT NULL), true) AS complete
-			 FROM run_totals t WHERE t.thread_id = $1`,
+			 FROM observability.run_totals t WHERE t.thread_id = $1`,
 			[thread_id],
 		);
 

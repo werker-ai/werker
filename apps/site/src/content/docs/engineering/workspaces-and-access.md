@@ -77,6 +77,14 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   in the `auth` schema, used by the `werker_auth` role. Werker's
   workspace-owned tables reference `auth.organization (id)`, and RLS
   on them works as before. `werker_app` cannot read the `auth` schema.
+- **Werker's own schemas:** `durable` holds each run's Pi Durable
+  state, `observability` the run traces, spend, totals and scores
+  (`run_spans`, `run_usage`, `run_totals`, `run_agent_totals`,
+  `run_scores`, `score_definitions`), and `analytics` the public
+  site's page views (`page_views`, `page_view_salt`). Everything else
+  is in `public`. SQL in `packages/db/src` names those tables with
+  their schema; the workspace-owned ones have the same row-level
+  security as the rest.
 - **Sign-in:** email and password through Better Auth, from a
   SvelteKit form action; Better Auth's endpoints are mounted at
   `/api/auth`. Public sign-up is off: an operator adds users with

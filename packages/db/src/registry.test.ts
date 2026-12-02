@@ -85,7 +85,21 @@ function schema_tables() {
 		for (const match of sql.matchAll(
 			/alter table\s+([\w."]+)([^;]*);/gi,
 		)) {
-			const columns = tables.get(unquoted(match[1] ?? ''));
+			const name = unquoted(match[1] ?? '');
+			const columns = tables.get(name);
+
+			const moved = /^\s*set schema\s+([\w"]+)\s*$/i.exec(
+				match[2] ?? '',
+			);
+
+			// A table moved to another schema is named by it from then on.
+			if (moved && columns) {
+				tables.delete(name);
+				tables.set(
+					`${unquoted(moved[1] ?? '')}.${name.split('.').at(-1)}`,
+					columns,
+				);
+			}
 
 			for (const added of (match[2] ?? '').matchAll(
 				/add column\s+(?:if not exists\s+)?([\w"]+)/gi,

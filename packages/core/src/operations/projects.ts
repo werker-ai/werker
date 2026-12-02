@@ -1,10 +1,11 @@
 import * as v from 'valibot';
 import {
+	delete_project,
 	get_project,
 	get_project_file,
 	list_projects,
 } from '../projects.ts';
-import { define_operation, found } from './define.ts';
+import { define_operation, found, OperationError } from './define.ts';
 import { id_schema, text_schema } from './schemas.ts';
 
 const version = v.optional(
@@ -66,5 +67,43 @@ export const projects_file = define_operation({
 			text:
 				content && !content.includes(0) ? content.toString() : null,
 		};
+	},
+});
+
+export const projects_delete = define_operation({
+	name: 'projects.delete',
+	kind: 'write',
+	summary:
+		'Deletes a project and its files. Refused while a run works in it or a preview of it is running; the next run of what worked in it starts a new, empty project.',
+	permission: 'delete:run',
+	input: v.object({ project_id: id_schema }),
+	run: async (context, { project_id }) => {
+		const { db, workspace_id } = context;
+
+		const name = found(
+			await delete_project(db, workspace_id, project_id).catch(
+				(cause: unknown) => {
+					if (cause instanceof TypeError)
+						throw new OperationError('conflict', cause.message);
+
+					throw cause;
+				},
+			),
+		);
+
+		await context.audit({
+			action: 'project.deleted',
+			message: `Deleted project ${name}.`,
+			entities: [
+				{
+					type: 'project',
+					id: project_id,
+					label: name,
+					role: 'primary',
+				},
+			],
+		});
+
+		return { deleted: true };
 	},
 });

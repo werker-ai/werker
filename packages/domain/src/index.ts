@@ -153,6 +153,12 @@ export {
 	type EmailStatus,
 } from './email.ts';
 
+export {
+	retention_defaults,
+	type ExpiredRecordsCount,
+	type RetentionSettings,
+} from './retention.ts';
+
 export type {
 	InstanceSettings,
 	InstanceSettingsView,

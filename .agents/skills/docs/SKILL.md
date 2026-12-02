@@ -65,7 +65,8 @@ Ask what the reader is trying to do.
 4. Outside code, do not write `{`, `}`, `<` or `>`: mdsvex reads them
    as Svelte.
 5. State what is built, how far it has been tested and what is
-   planned, as separate things. Check a claim against the code.
+   planned, as separate things. Write it as
+   `.agents/skills/docs-not-rules/SKILL.md` says.
 6. Change `updated` when the facts change.
 7. Run `pnpm docs:glossary`.
 

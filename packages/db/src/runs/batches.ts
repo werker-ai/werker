@@ -59,36 +59,48 @@ export function queue_batch(
 
 		const batch_id = rows[0]!.id;
 
-		for (const job of batch.jobs) {
-			const seen = await client.query(
-				'SELECT 1 FROM item_runs WHERE workflow_id = $1 AND item_key = $2',
-				[workflow_id, job.key],
-			);
-
-			if (seen.rowCount) continue;
-
-			const run = await client.query<{ id: string }>(
-				`INSERT INTO runs (workspace_id, connection_id, model_id, instructions,
-				                   workflow, workflow_id, time_zone, project_id)
-				 SELECT workspace_id, connection_id, model_id, $2, $3, workflow_id,
-				        time_zone, project_id
-				 FROM runs WHERE id = $1 RETURNING id`,
-				[parent_run_id, job.label, job.workflow],
-			);
-
-			await client.query(
-				`INSERT INTO item_runs (run_id, workspace_id, batch_id, workflow_id, item_key, label)
-				 VALUES ($1, $2, $3, $4, $5, $6)`,
-				[
-					run.rows[0]!.id,
-					workspace_id,
-					batch_id,
-					workflow_id,
-					job.key,
-					job.label,
-				],
-			);
-		}
+		// Each item not queued before by this workflow, once, in one
+		// statement: a run copied from the parent, and its item row.
+		await client.query(
+			`WITH jobs AS (
+			   SELECT DISTINCT ON (j.value->>'key') j.value->>'key' AS key,
+			          j.value->>'label' AS label, j.value->'workflow' AS workflow,
+			          j.n
+			   FROM jsonb_array_elements($4::jsonb) WITH ORDINALITY AS j(value, n)
+			   WHERE NOT EXISTS (
+			     SELECT 1 FROM item_runs i
+			     WHERE i.workflow_id = $3 AND i.item_key = j.value->>'key'
+			   )
+			   ORDER BY j.value->>'key', j.n
+			 ), fresh AS (
+			   SELECT gen_random_uuid() AS run_id, * FROM jobs
+			 ), made AS (
+			   INSERT INTO runs (id, workspace_id, connection_id, model_id,
+			                     instructions, workflow, workflow_id, time_zone,
+			                     project_id)
+			   SELECT f.run_id, p.workspace_id, p.connection_id, p.model_id,
+			          f.label, f.workflow, p.workflow_id, p.time_zone, p.project_id
+			   FROM fresh f CROSS JOIN runs p
+			   WHERE p.id = $1
+			   ORDER BY f.n
+			 )
+			 INSERT INTO item_runs (run_id, workspace_id, batch_id, workflow_id,
+			                        item_key, label)
+			 SELECT run_id, $5, $2, $3, key, label FROM fresh`,
+			[
+				parent_run_id,
+				batch_id,
+				workflow_id,
+				JSON.stringify(
+					batch.jobs.map(({ key, label, workflow }) => ({
+						key,
+						label,
+						workflow,
+					})),
+				),
+				workspace_id,
+			],
+		);
 
 		const { rows: counted } = await client.query<{ jobs: number }>(
 			'SELECT count(*)::int AS jobs FROM item_runs WHERE batch_id = $1',

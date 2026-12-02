@@ -6,11 +6,11 @@ import type {
 	TokenTotals,
 } from '@werkerai/domain';
 import type { Db } from '../client/client.ts';
-import { interventions } from '../runs/interventions.ts';
 import {
 	sandbox_usage,
 	service_calls,
 } from '../observability/spend.ts';
+import { interventions } from '../runs/interventions.ts';
 
 /** Turns, tokens and model spend of one agent in one run. */
 export type AgentSpend = TokenTotals & {
@@ -120,7 +120,7 @@ const run_row = `SELECT r.status, r.workflow_id::text AS workflow_id,
 	 -- A change to a factory's team by asking is its factory's work.
 	 LEFT JOIN starter_changes sc ON sc.run_id = r.id
 	 LEFT JOIN factory_messages m ON m.id = ft.wave_id
-	 LEFT JOIN run_totals t ON t.run_id = r.id
+	 LEFT JOIN observability.run_totals t ON t.run_id = r.id
 	 WHERE r.id = $1`;
 
 /**
@@ -141,7 +141,7 @@ const agent_spend = `SELECT coalesce(
 	        coalesce(sum(s.duration_ms) FILTER (
 	          WHERE s.kind = 'turn' OR s.parent_tool_call_id IS NULL
 	        ), 0)::float AS work_ms
-	 FROM run_spans s
+	 FROM observability.run_spans s
 	 JOIN runs r ON r.id = s.run_id
 	 LEFT JOIN factory_turns ft ON ft.run_id = r.id
 	 WHERE s.run_id = $1
@@ -172,7 +172,7 @@ export function read_run_totals_source(
 		}>(
 			`SELECT coalesce(sum(cost), 0)::float AS cost,
 			        coalesce(sum(input_tokens + output_tokens), 0)::float AS tokens
-			 FROM run_usage WHERE run_id = $1`,
+			 FROM observability.run_usage WHERE run_id = $1`,
 			[run_id],
 		);
 
@@ -286,13 +286,13 @@ export function write_run_totals(
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
 		await client.query(
-			`INSERT INTO run_totals (workspace_id, ${columns.join(', ')})
+			`INSERT INTO observability.run_totals (workspace_id, ${columns.join(', ')})
 			 VALUES ($1, ${placeholders})
 			 ON CONFLICT (run_id) DO UPDATE SET ${replaced}, updated_at = now()`,
 			[workspace_id, ...columns.map((column) => totals[column])],
 		);
 		await client.query(
-			'DELETE FROM run_agent_totals WHERE run_id = $1',
+			'DELETE FROM observability.run_agent_totals WHERE run_id = $1',
 			[totals.run_id],
 		);
 
@@ -300,7 +300,7 @@ export function write_run_totals(
 
 		if (!spent.length) return;
 		await client.query(
-			`INSERT INTO run_agent_totals (run_id, workspace_id, agent_id, turns,
+			`INSERT INTO observability.run_agent_totals (run_id, workspace_id, agent_id, turns,
 			   model_cost, input_tokens, output_tokens, cache_read_tokens,
 			   cache_write_tokens)
 			 SELECT $1, $2, a.agent_id, a.turns, a.model_cost, a.input_tokens,
@@ -326,7 +326,7 @@ export async function write_run_interventions(
 ) {
 	await db.with_workspace(workspace_id, (client) =>
 		client.query(
-			`UPDATE run_totals SET interventions = $2, updated_at = now()
+			`UPDATE observability.run_totals SET interventions = $2, updated_at = now()
 			 WHERE run_id = $1 AND interventions <> $2`,
 			[run_id, count],
 		),

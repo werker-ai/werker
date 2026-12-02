@@ -1,22 +1,21 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
+	delete_finished_durable_state,
 	runs_cancelled_channel,
 	type ClaimedRun,
 	type Db,
 } from '@werkerai/db';
 import { factory_quiet_reply } from '@werkerai/domain';
 import { lease_renew_ms, run_claim } from './claim.ts';
-import { recorder } from './events.ts';
-import { end_after_error, run_ending } from './finish.ts';
 import { listen_gate } from './decisions/listen-gate.ts';
+import { log, recorder } from './events.ts';
+import { end_after_error, run_ending } from './finish.ts';
 import type { RunScope } from './scope.ts';
 import { set_up_run } from './setup/setup.ts';
 import { take_turns } from './turns.ts';
 
-/** Where a worker keeps runs' files, and the key that opens their secrets. */
+/** Where a worker keeps projects' files, and the key that opens secrets. */
 export type ExecuteOptions = {
-	/** Directory for each run's durable storage file. */
-	runs_dir: string;
 	/** Directory every project's files and history are kept under. */
 	projects_dir: string;
 	/** The install's master key, to open connection secrets. */
@@ -45,7 +44,6 @@ export async function execute(
 	const scope: RunScope = {
 		db,
 		master_key: options.master_key,
-		runs_dir: options.runs_dir,
 		projects_dir: options.projects_dir,
 		workspace_id,
 		run_id,
@@ -100,5 +98,15 @@ export async function execute(
 		unlisten();
 		clearInterval(renew);
 		await scope.events.flushed();
+		// Its durable state goes once the run has finished; a run waiting
+		// for input, or claimed by another worker, keeps it. What this
+		// misses, the worker's upkeep sweeps.
+		await delete_finished_durable_state(
+			db,
+			workspace_id,
+			run_id,
+		).catch((cause: unknown) =>
+			log(run_id, `durable state delete failed: ${String(cause)}`),
+		);
 	}
 }

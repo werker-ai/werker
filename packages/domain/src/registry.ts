@@ -164,6 +164,7 @@ export const things = {
 				'shape',
 				'project_id',
 				'picks',
+				'totals_final',
 			],
 			run_steps: [
 				'run_id',
@@ -335,6 +336,7 @@ export const things = {
 				'expires_at',
 				'ended_at',
 			],
+			project_removals: ['project_id', 'workspace_id', 'created_at'],
 		},
 	},
 	factory_starter: {
@@ -507,7 +509,7 @@ export const things = {
 		status: 'built',
 		reason: 'An operator setting.',
 		summary:
-			'Worker concurrency, the email connection and the sandbox: host, network, limits, and the images a sandbox can start from with what a probe found installed in each.',
+			'Worker concurrency, the email connection and the sandbox: host, network, limits, the images a sandbox can start from with what a probe found installed in each, and how many days to keep run detail, audit events and ended items.',
 		created_by: ['operator'],
 		tables: {
 			instance_settings: [
@@ -537,6 +539,9 @@ export const things = {
 				'sandbox_host_memory_mb',
 				'sandbox_host_checked_at',
 				'sandbox_host_error',
+				'keep_run_detail_days',
+				'keep_audit_days',
+				'keep_ended_items_days',
 			],
 			sandbox_provider_keys: ['adapter', 'sandbox_key'],
 			sandbox_images: [
@@ -584,7 +589,7 @@ export const things = {
 			'A question a judge answers about a sample of finished runs, pass or fail.',
 		created_by: ['user', 'system'],
 		tables: {
-			score_definitions: [
+			'observability.score_definitions': [
 				'id',
 				'workspace_id',
 				'name',
@@ -681,7 +686,7 @@ export const record_tables = {
 			'finished_at',
 		],
 	},
-	page_views: {
+	'analytics.page_views': {
 		reason:
 			'Visitor analytics: one row per page view, written by the web app; no IP address or cookie.',
 		columns: [
@@ -697,7 +702,7 @@ export const record_tables = {
 			'visitor_day',
 		],
 	},
-	page_view_salt: {
+	'analytics.page_view_salt': {
 		reason:
 			"Today's random salt for visitor hashes, replaced each UTC day.",
 		columns: ['id', 'day', 'salt'],
@@ -743,7 +748,7 @@ export const record_tables = {
 			'data',
 		],
 	},
-	run_usage: {
+	'observability.run_usage': {
 		reason: 'Tokens and cost of a run, written by the worker.',
 		columns: [
 			'run_id',
@@ -758,7 +763,7 @@ export const record_tables = {
 			'updated_at',
 		],
 	},
-	run_spans: {
+	'observability.run_spans': {
 		reason:
 			'Each model turn and tool call of a run, written by the worker.',
 		columns: [
@@ -794,7 +799,7 @@ export const record_tables = {
 			'updated_at',
 		],
 	},
-	run_scores: {
+	'observability.run_scores': {
 		reason:
 			"A judge's verdict on a run for one score, written by the worker.",
 		columns: [
@@ -814,7 +819,7 @@ export const record_tables = {
 			'scored_at',
 		],
 	},
-	run_totals: {
+	'observability.run_totals': {
 		reason:
 			'What each run came to, written by the worker when it pauses or ends: the metrics per piece of work and the costs read these.',
 		columns: [
@@ -850,7 +855,7 @@ export const record_tables = {
 			'updated_at',
 		],
 	},
-	run_agent_totals: {
+	'observability.run_agent_totals': {
 		reason:
 			'Model spend per agent within a run, written with the run’s totals.',
 		columns: [
@@ -877,6 +882,43 @@ export const record_tables = {
 	},
 	'auth.invitation': {
 		reason: 'Invitations are switched off.',
+		columns: 'external',
+	},
+	// A run's Pi Durable state, deleted once the run has finished. The
+	// tables and columns are Pi's SQLite layout, keyed by run.
+	'durable.runs': {
+		reason:
+			'The next id and commit sequence of a run’s durable state.',
+		columns: 'external',
+	},
+	'durable.record_ids': {
+		reason:
+			'Which record type owns each id of a run’s durable state.',
+		columns: 'external',
+	},
+	'durable.conversations': {
+		reason: 'A run’s Pi conversations.',
+		columns: 'external',
+	},
+	'durable.entries': {
+		reason: 'The entries of a run’s Pi conversations.',
+		columns: 'external',
+	},
+	'durable.tasks': {
+		reason: 'A run’s Pi tasks.',
+		columns: 'external',
+	},
+	'durable.submissions': {
+		reason: 'What was submitted to a run’s Pi conversations.',
+		columns: 'external',
+	},
+	'durable.documents': {
+		reason: 'A run’s Pi documents.',
+		columns: 'external',
+	},
+	'durable.document_revisions': {
+		reason:
+			'The content of a run’s Pi documents, as a base and deltas.',
 		columns: 'external',
 	},
 } as const satisfies Record<

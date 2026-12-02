@@ -7,19 +7,25 @@
 	import PageHeader from '#lib/components/page/header.svelte';
 	import ProjectBrowser from '#lib/components/project/project-browser.svelte';
 	import { parse_time } from '#lib/duration.js';
+	import { failure_message } from '#lib/failure-message.js';
 	import { product, projects_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability/format.js';
-	import { get_projects } from '#lib/remote/projects.remote.js';
+	import {
+		delete_project,
+		get_projects,
+	} from '#lib/remote/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
 	import { follow_runs } from '#lib/run/follow-runs.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
 	import type { Project } from '@werkerai/domain';
 	import * as Empty from '@werkerai/ui/empty';
 	import * as Sheet from '@werkerai/ui/sheet';
 	import { onMount } from 'svelte';
+	import { toast } from 'svelte-sonner';
 
 	const projects = $derived(await get_projects());
 
@@ -87,6 +93,19 @@
 		},
 	];
 
+	// The operation says why when it refuses: a run is working in the
+	// project, or a preview of it is running.
+	async function remove_project(project: Project) {
+		try {
+			await delete_project(project.id);
+			toast.success(projects_copy.deleted(project.name));
+
+			if (open_project?.id === project.id) await goto('/projects');
+		} catch (failure) {
+			toast.error(failure_message(failure));
+		}
+	}
+
 	const project_actions = (project: Project): RowAction[] => [
 		{
 			label: projects_copy.open,
@@ -100,6 +119,23 @@
 				window.open(`/projects/${project.id}/download`, '_self');
 			},
 		},
+		...(page.data.run_permissions.delete_project
+			? [
+					{
+						label: projects_copy.delete,
+						icon: TrashIcon,
+						destructive: true,
+						confirm: {
+							title: projects_copy.delete,
+							description: projects_copy.delete_description(
+								project.name,
+							),
+							action: projects_copy.delete,
+						},
+						run: () => remove_project(project),
+					},
+				]
+			: []),
 	];
 </script>
 
