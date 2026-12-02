@@ -1,19 +1,14 @@
 <script lang="ts">
+	import Hint from '#lib/components/hint.svelte';
+	import RunActivity from '#lib/components/run/run-activity.svelte';
+	import RunWatch from '#lib/components/run/run-watch.svelte';
 	import AppSidebar from '#lib/components/shell/app-sidebar.svelte';
 	import CommandPalette from '#lib/components/shell/command-palette.svelte';
-	import Hint from '#lib/components/hint.svelte';
 	import {
 		account_nav,
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
-	import RunActivity from '#lib/components/run/run-activity.svelte';
-	import RunWatch from '#lib/components/run/run-watch.svelte';
-	import {
-		get_factory,
-		get_factory_thread,
-	} from '#lib/remote/factories.remote.js';
-	import { get_starter_overview } from '#lib/remote/factory-starters.remote.js';
 	import {
 		app_copy,
 		creation_copy,
@@ -23,7 +18,11 @@
 		workflows_copy,
 	} from '#lib/messaging.js';
 	import { page_motion } from '#lib/page-motion.js';
-	import { run_attention } from '#lib/run/feed.js';
+	import {
+		get_factory,
+		get_factory_thread,
+	} from '#lib/remote/factories.remote.js';
+	import { get_starter_overview } from '#lib/remote/factory-starters.remote.js';
 	import {
 		watch_decisions,
 		watch_runs,
@@ -32,6 +31,7 @@
 		get_agent,
 		get_workflow,
 	} from '#lib/remote/workflows.remote.js';
+	import { run_attention } from '#lib/run/feed.js';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -53,9 +53,13 @@
 
 	let panel = $state<HTMLElement | null>(null);
 
-	afterNavigate(({ type }) => {
-		if (type !== 'popstate')
-			panel?.scrollTo({ top: 0, behavior: 'instant' });
+	// A new page starts at the top. Changing only the query string, such
+	// as opening a span or switching a tab, keeps the reader's place.
+	afterNavigate(({ type, from, to }) => {
+		if (type === 'popstate') return;
+
+		if (from?.url.pathname === to?.url.pathname) return;
+		panel?.scrollTo({ top: 0, behavior: 'instant' });
 	});
 
 	onNavigate((navigation) => page_motion(navigation));
