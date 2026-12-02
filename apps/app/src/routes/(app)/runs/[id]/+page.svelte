@@ -7,7 +7,11 @@
 
 	let { data }: PageProps = $props();
 	const run = $derived(data.run);
-	const snapshot = $derived(await get_run_workflow(run.id));
+
+	// Read without waiting: the page shows at once, and the workflow's
+	// steps fill in the canvas when they arrive.
+	const workflow = $derived(get_run_workflow(run.id));
+	const snapshot = $derived(workflow.current ?? null);
 
 	// ?tab=trace opens the run's trace; ?span= one span in it.
 	const view = $derived(

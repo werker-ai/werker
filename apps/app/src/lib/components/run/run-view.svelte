@@ -3,22 +3,23 @@
 	import PageColumns from '#lib/components/page/columns.svelte';
 	import PageFrame from '#lib/components/page/frame.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
-	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
+	import Pending from '#lib/components/page/pending.svelte';
+	import RunDetailsCard from '#lib/components/run/details/run-details-card.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import PlanCard from '#lib/components/run/plan-card.svelte';
+	import RunResults from '#lib/components/run/results/run-results.svelte';
+	import RunWorkarounds from '#lib/components/run/results/run-workarounds.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import RunAudit from '#lib/components/run/run-audit.svelte';
 	import RunBatch from '#lib/components/run/run-batch.svelte';
-	import RunDetailsCard from '#lib/components/run/details/run-details-card.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunInstructions from '#lib/components/run/run-instructions.svelte';
-	import RunResults from '#lib/components/run/results/run-results.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import {
 		RunStream,
 		stopped,
 	} from '#lib/components/run/run-stream.svelte.js';
-	import RunWorkarounds from '#lib/components/run/results/run-workarounds.svelte';
 	import RunScores from '#lib/components/scores/run-scores.svelte';
 	import WorkflowCanvas from '#lib/components/workflow/canvas/workflow-canvas.svelte';
 	import {
@@ -26,6 +27,7 @@
 		product,
 		runs_copy,
 	} from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import { get_run_trace } from '#lib/remote/observability.remote.js';
 	import {
 		run_kind_label,
@@ -165,7 +167,8 @@
 	</PageHeader>
 
 	{#if run.is_workflow && canvas_steps.length > 0}
-		<div class="min-w-0">
+		<!-- The workflow's steps can arrive after the page shows. -->
+		<div class="min-w-0" transition:slide_open>
 			<WorkflowCanvas
 				title={run.workflow_name ?? runs_copy.workflow}
 				steps={canvas_steps}
@@ -204,8 +207,13 @@
 					/>
 				{/if}
 				{#if finished}
-					<RunResults run_id={run.id} result={current.result} />
-					<RunBatch run_id={run.id} />
+					<svelte:boundary>
+						<RunResults run_id={run.id} result={current.result} />
+						<RunBatch run_id={run.id} />
+						{#snippet pending()}
+							<Pending class="h-40" />
+						{/snippet}
+					</svelte:boundary>
 				{/if}
 				<section
 					class="grid min-w-0 gap-3"
@@ -266,10 +274,20 @@
 							<PlanCard plan={report.plan} saved={report.saved} />
 						{/if}
 
-						<RunDetailsCard {run} {current} {finished} />
+						<svelte:boundary>
+							<RunDetailsCard {run} {current} {finished} />
+							{#snippet pending()}
+								<Pending class="h-48" />
+							{/snippet}
+						</svelte:boundary>
 
 						{#if current.status === 'done' || current.status === 'failed'}
-							<RunScores run_id={run.id} />
+							<svelte:boundary>
+								<RunScores run_id={run.id} />
+								{#snippet pending()}
+									<Pending class="h-24" />
+								{/snippet}
+							</svelte:boundary>
 						{/if}
 					</aside>
 				{/snippet}
@@ -277,15 +295,20 @@
 		</Tabs.Content>
 		<Tabs.Content value="trace" class="min-w-0">
 			{#if view === 'trace'}
-				<RunTrace
-					{run}
-					step_names={(snapshot?.steps ?? []).map(
-						(step) => step.name,
-					)}
-					{span}
-					on_select={(span_id) =>
-						onnavigate?.({ view: 'trace', span: span_id })}
-				/>
+				<svelte:boundary>
+					<RunTrace
+						{run}
+						step_names={(snapshot?.steps ?? []).map(
+							(step) => step.name,
+						)}
+						{span}
+						on_select={(span_id) =>
+							onnavigate?.({ view: 'trace', span: span_id })}
+					/>
+					{#snippet pending()}
+						<Pending class="h-96" />
+					{/snippet}
+				</svelte:boundary>
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>
