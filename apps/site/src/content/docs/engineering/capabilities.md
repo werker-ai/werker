@@ -70,7 +70,7 @@ resolves the secret through a caller-supplied function.
   `packages/runtime/src/usage.ts`). Where the provider's catalog gives
   the model no price, as for `jev-latest`, the tokens are stored and
   the cost is shown as "Unknown" (`model_cost_unknown` in
-  `packages/rules/src/costs.ts`).
+  `packages/rules/src/observability/costs.ts`).
 - **tools.classify_rows:** given with `classify@1`, the same binding
   asked one yes/no question about each of many rows (a script's rows,
   such as a CSV it read from `/work`). It returns the top rows'

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { member_tools_offered } from './factory-team.ts';
+import { member_tools_offered } from './members.ts';
 
 test('member tools are offered only when the workspace has them', () => {
 	expect(member_tools_offered([], false)).toEqual([]);

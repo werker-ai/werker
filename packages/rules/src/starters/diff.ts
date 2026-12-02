@@ -5,8 +5,8 @@ import type {
 	StarterSnapshot,
 	VersionChange,
 } from '@werkerai/domain';
-import { starter_content } from '../factory-starters.ts';
-import { field_changes, whole } from '../version-fields.ts';
+import { starter_content } from './content.ts';
+import { field_changes, whole } from '../versions/fields.ts';
 import { team_diff } from './team-diff.ts';
 
 type Member = Readonly<FactoryStarterMember>;

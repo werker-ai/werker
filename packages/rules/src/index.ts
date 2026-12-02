@@ -22,7 +22,7 @@ export {
 	web_readers,
 	type PlanConnection,
 	type ReadinessFacts,
-} from './plan.ts';
+} from './creation/plan.ts';
 
 export {
 	answers_text,
@@ -36,13 +36,13 @@ export {
 	recommended_answers,
 	typed_answer_length,
 	typed_answer_problem,
-} from './creation.ts';
+} from './creation/creation.ts';
 
 export {
 	lookup_request_problem,
 	lookup_sources,
 	type LookupSource,
-} from './lookups.ts';
+} from './creation/lookups.ts';
 
 export {
 	is_search_service,
@@ -51,7 +51,7 @@ export {
 	picks_problems,
 	schedule_words,
 	type PickedFacts,
-} from './picks.ts';
+} from './creation/picks.ts';
 
 export {
 	brief_problems,
@@ -64,7 +64,7 @@ export {
 	work_brief,
 	work_brief_problems,
 	work_brief_text,
-} from './shaping.ts';
+} from './creation/shaping.ts';
 
 export {
 	adapter_tools,
@@ -84,7 +84,7 @@ export {
 	starter_purpose,
 	starter_teams,
 	type StarterOffer,
-} from './factory-starters.ts';
+} from './starters/content.ts';
 
 export {
 	diff_starter_content,
@@ -144,7 +144,7 @@ export {
 	member_text_problems,
 	member_tools_offered,
 	team_limits,
-} from './factory-team.ts';
+} from './teams/members.ts';
 
 export {
 	factory_content,
@@ -168,7 +168,7 @@ export {
 	type RunImagePick,
 } from './sandbox-images.ts';
 
-export { has_workflow_instructions } from './workflow-request.ts';
+export { has_workflow_instructions } from './creation/workflow-request.ts';
 
 export {
 	generated_workflow_problems,
@@ -184,7 +184,7 @@ export {
 	model_cost_unknown,
 	sandbox_cost,
 	service_cost,
-} from './costs.ts';
+} from './observability/costs.ts';
 
 export {
 	enough_work,
@@ -194,9 +194,13 @@ export {
 	stepped_in_rate,
 	success_rate,
 	work_figures,
-} from './work-metrics.ts';
+} from './observability/work-metrics.ts';
 
-export { model_totals, span_totals, step_totals } from './spans.ts';
+export {
+	model_totals,
+	span_totals,
+	step_totals,
+} from './observability/spans.ts';
 
 export {
 	build_timeline,
@@ -204,7 +208,7 @@ export {
 	trace_metrics,
 	trace_span_id,
 	turn_rows,
-} from './trace.ts';
+} from './observability/trace.ts';
 
 export {
 	score_by_code,
@@ -219,20 +223,20 @@ export {
 	agent_fit_limits,
 	agent_fit_request,
 	fitting_agents,
-} from './agent-fit.ts';
+} from './decisions/agent-fit.ts';
 
 export {
 	saved_offer_limits,
 	saved_offer_request,
 	saved_offers,
 	saved_offers_text,
-} from './saved-offers.ts';
+} from './decisions/saved-offers.ts';
 
 export {
 	settled_answer,
 	settled_band,
 	type SettledAnswer,
-} from './settled.ts';
+} from './decisions/settled.ts';
 
 export {
 	step_after,
@@ -241,15 +245,15 @@ export {
 	step_decision,
 	step_decision_text,
 	type StepDecision,
-} from './step-decide.ts';
+} from './decisions/step-decide.ts';
 
 export {
 	score_evidence,
 	score_evidence_limits,
 	type ScoreEvidenceInput,
-} from './score-evidence.ts';
+} from './decisions/score-evidence.ts';
 
-export { diff_lines, diff_versions } from './version-diff.ts';
+export { diff_lines, diff_versions } from './versions/diff.ts';
 
 export {
 	preview_end,
@@ -267,7 +271,7 @@ export {
 	listen_gate_clear_no,
 	listen_gate_request,
 	listen_gate_skips,
-} from './listen-gate.ts';
+} from './decisions/listen-gate.ts';
 
 export {
 	outcome_by_code,
@@ -275,7 +279,7 @@ export {
 	outcome_label_timeout_ms,
 	outcome_request,
 	type OutcomeFacts,
-} from './run-outcome.ts';
+} from './decisions/run-outcome.ts';
 
 export {
 	classify_rows_limits,

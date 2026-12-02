@@ -95,7 +95,7 @@ export const process_stages = [
 		column: 2,
 		abilities: ['standing_input', 'memory', 'file_input', 'delivery'],
 		sources: [
-			'packages/rules/src/plan.ts',
+			'packages/rules/src/creation/plan.ts',
 			'apps/site/src/content/docs/engineering/registry.md',
 		],
 	},

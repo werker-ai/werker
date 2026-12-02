@@ -6,7 +6,7 @@ import {
 	type FactoryStarterMember,
 	type FactoryStarterTeam,
 } from '@werkerai/domain';
-import { team_plan_problems } from './teams/limits.ts';
+import { team_plan_problems } from '../teams/limits.ts';
 
 /**
  * What a starter saves of a factory as it is now: each member's role,

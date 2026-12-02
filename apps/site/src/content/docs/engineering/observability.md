@@ -211,7 +211,7 @@ in three parts:
   a Docker host, whose sandboxes without limits may use the whole
   host, so that time has no price.
 - **No price, no figure:** `cost_parts` in
-  `packages/rules/src/costs.ts`.
+  `packages/rules/src/observability/costs.ts`.
 - **Where it shows:** the run page's Trace tab ("Cost of this run":
   the three parts, calls per service, per step, per model),
   Observability → Costs, and the typical cost in the
@@ -282,8 +282,9 @@ What each figure means to a reader is in
 [costs and traces](../costs-and-traces.md#metrics-per-piece-of-work).
 
 - **Change from the period before** (`work_figures` in
-  `packages/rules/src/work-metrics.ts`): coloured good or bad by
-  direction, except Finished. Not shown below `metric_change_minimum`.
+  `packages/rules/src/observability/work-metrics.ts`): coloured good
+  or bad by direction, except Finished. Not shown below
+  `metric_change_minimum`.
 - **Where they show**
   (`apps/app/src/lib/components/metrics/work-metrics.svelte`):
   Observability → Overview for the workspace, over the chosen range;
@@ -372,11 +373,11 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   comparison by version, model and task, the cost rows and a row's
   detail, against a real Postgres),
   `packages/runtime/src/totals.test.ts` (totals, when a row is final,
-  reruns, the sweep), `packages/rules/src/work-metrics.test.ts` (rates
-  and changes), `packages/core/src/work-metrics.test.ts`, the
-  workspace isolation check (`pnpm db:rls-check`) and browser
-  component tests of the five tiles, the comparison and the Costs
-  table.
+  reruns, the sweep),
+  `packages/rules/src/observability/work-metrics.test.ts` (rates and
+  changes), `packages/core/src/work-metrics.test.ts`, the workspace
+  isolation check (`pnpm db:rls-check`) and browser component tests of
+  the five tiles, the comparison and the Costs table.
 
 ## Interventions
 
@@ -471,7 +472,7 @@ conversations (`read_spans`, `spans_of` in
 The trace design comes from the pi-observability package in
 [my-pi](https://github.com/spences10/my-pi). Components are in
 `apps/app/src/lib/components/observability/`; the trace shapes are
-built from stored rows by `packages/rules/src/trace.ts`.
+built from stored rows by `packages/rules/src/observability/trace.ts`.
 
 - **Run page → Trace** (`run-trace.svelte`, needs `view:run`): tiles
   (cost, tokens, turns, tool calls, model time, tool time), where each

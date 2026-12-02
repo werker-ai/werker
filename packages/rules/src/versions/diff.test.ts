@@ -4,7 +4,7 @@ import type {
 	WorkflowSnapshot,
 } from '@werkerai/domain';
 import { expect, test } from 'vitest';
-import { diff_lines, diff_versions } from './version-diff.ts';
+import { diff_lines, diff_versions } from './diff.ts';
 
 const agent: AgentSnapshot = {
 	name: 'Researcher',

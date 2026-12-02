@@ -6,15 +6,11 @@ import type {
 	VersionChange,
 	WorkflowSnapshot,
 } from '@werkerai/domain';
-import { starter_snapshot_changes } from './starters/diff.ts';
-import { team_diff } from './starters/team-diff.ts';
-import {
-	field_changes,
-	value_change,
-	whole,
-} from './version-fields.ts';
+import { starter_snapshot_changes } from '../starters/diff.ts';
+import { team_diff } from '../starters/team-diff.ts';
+import { field_changes, value_change, whole } from './fields.ts';
 
-export { diff_lines } from './version-fields.ts';
+export { diff_lines } from './fields.ts';
 
 const member_fields = {
 	values: ['role', 'model_id', 'allowed_tools'],

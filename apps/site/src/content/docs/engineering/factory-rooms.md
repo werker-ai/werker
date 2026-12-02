@@ -38,8 +38,8 @@ behaviour in the video listed under
   member's responsibilities, given the message, its author, who it
   addresses and the member (`listen_gate` in
   `packages/runtime/src/run/listen-gate.ts`, the question and rule in
-  `packages/rules/src/listen-gate.ts`). Below 0.3 the turn ends
-  `(quiet)` at once, with no sandbox and no model turn, and its
+  `packages/rules/src/decisions/listen-gate.ts`). Below 0.3 the turn
+  ends `(quiet)` at once, with no sandbox and no model turn, and its
   activity says "skipped reading along"; otherwise, and whenever no
   classifier is bound or the call fails or takes over 10 seconds, it
   runs as before. The call's cost is on the listening run.

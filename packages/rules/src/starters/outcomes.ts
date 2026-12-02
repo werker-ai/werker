@@ -1,5 +1,5 @@
 import type { StarterOutcomes } from '@werkerai/domain';
-import { success_rate } from '../work-metrics.ts';
+import { success_rate } from '../observability/work-metrics.ts';
 
 /**
  * Ended requests a starter's factories need before their figures are

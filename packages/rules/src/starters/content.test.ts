@@ -6,7 +6,7 @@ import {
 	starter_problems,
 	starter_purpose,
 	starter_teams,
-} from './factory-starters.ts';
+} from './content.ts';
 
 const lead = {
 	role: 'lead' as const,

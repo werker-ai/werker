@@ -14,8 +14,8 @@ import {
 	adapter_tools,
 	ready_abilities,
 	type ToolFacts,
-} from './tools.ts';
-import { generated_workflow_problems } from './workflow-steps.ts';
+} from '../tools.ts';
+import { generated_workflow_problems } from '../workflow-steps.ts';
 
 const registry = { ...triggers, ...abilities };
 

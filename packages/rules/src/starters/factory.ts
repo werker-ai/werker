@@ -5,10 +5,7 @@ import type {
 	FactoryTeamPlan,
 	FactoryTeamPlanMember,
 } from '@werkerai/domain';
-import {
-	starter_content,
-	starter_teams,
-} from '../factory-starters.ts';
+import { starter_content, starter_teams } from './content.ts';
 import {
 	picked_image,
 	type OfferedImage,

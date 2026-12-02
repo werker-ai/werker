@@ -236,13 +236,13 @@ generator-side flow (`request_details`, `propose_brief`,
   stages, not questions.
 - **Questions:** one card per round, written by the planner with
   `request_details`: at most four questions (`most_questions` in
-  `packages/rules/src/creation.ts`), each with a recommended answer
-  already picked, other answers where it gave any, and "Something
-  else" for free text
+  `packages/rules/src/creation/creation.ts`), each with a recommended
+  answer already picked, other answers where it gave any, and
+  "Something else" for free text
   (`apps/app/src/lib/components/creation/creation-questions.svelte`).
   A question that recommends nothing is free text. At most two rounds
-  (`most_rounds` in `packages/rules/src/shaping.ts`): after the
-  second, the planner is not given the tool.
+  (`most_rounds` in `packages/rules/src/creation/shaping.ts`): after
+  the second, the planner is not given the tool.
 - **Brief:** the planner's `propose_brief` stops creation with what
   will be made (kind, name, summary, its steps or members), what done
   means and what was assumed
@@ -264,9 +264,9 @@ generator-side flow (`request_details`, `propose_brief`,
   it by default. The page shows "Looking up …" with the planner's own
   words. An HTTP connection only takes the search and page requests
   the registry lists for its service (`lookup_request_problem` in
-  `packages/rules/src/lookups.ts`); an MCP connection only tools its
-  server marks `readOnlyHint`. Each call is in the audit log as
-  `service.called`. At most four per planning conversation.
+  `packages/rules/src/creation/lookups.ts`); an MCP connection only
+  tools its server marks `readOnlyHint`. Each call is in the audit log
+  as `service.called`. At most four per planning conversation.
 - **Where it is kept:** where shaping stands is `runs.pause.shaping`
   (`Shaping` in `packages/domain/src/shaping.ts`). `runs.shape` says
   the run is shaped at all: `/new` sets it; the command line
@@ -316,11 +316,12 @@ stays plain text. The same menu is in a factory's composers
 - **The planner:** every pick is read again by ID when the run starts
   (`packages/runtime/src/run/picked.ts`) and becomes explicit lines in
   its instructions (`picks_instructions` in
-  `packages/rules/src/picks.ts`), logged on the run as a `picked`
-  event. A mentioned search provider is preferred, not required: the
-  planner may use a better connected one and say so under Assumed.
-  Every other pick is firm, and a plan that leaves one out is sent
-  back (`picks_problems`). A picked schedule replaces the plan's.
+  `packages/rules/src/creation/picks.ts`), logged on the run as a
+  `picked` event. A mentioned search provider is preferred, not
+  required: the planner may use a better connected one and say so
+  under Assumed. Every other pick is firm, and a plan that leaves one
+  out is sent back (`picks_problems`). A picked schedule replaces the
+  plan's.
 - **Project:** a mentioned project wins over the run's usual owner
   (`run_owner` in `packages/db/src/projects.ts`): the run loads it
   into `/work` and saves back to it, and so do later runs of the agent

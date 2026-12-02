@@ -107,8 +107,8 @@ interrupted workflow continues from its last completed step.
     (`runs.time_zone`, sent by `/new`), and is left out of the
     instructions. The work still runs once now.
   - `needs`: the [registry](registry.md) abilities the work depends
-    on. `plan_readiness` (`packages/rules/src/plan.ts`) marks each
-    ready or not, with what is missing.
+    on. `plan_readiness` (`packages/rules/src/creation/plan.ts`) marks
+    each ready or not, with what is missing.
   - `unsupported`: parts of the request that are planned registry
     entries, or `other`. The rest of the work is still defined.
   - The plan is saved on the run and on the workflow or agent it
@@ -313,7 +313,7 @@ lists: one job per open pull request, for example, several at once.
   that is not saved cannot queue jobs.
 - **The listing run then ends:** it does not run the for_each step
   itself, and nothing waits for the jobs (`step_after` in
-  `packages/rules/src/step-decide.ts`).
+  `packages/rules/src/decisions/step-decide.ts`).
 - **At once:** `claim_next_run` takes a batch's job only while fewer
   of that batch than its cap are running, on top of the workspace and
   host limits.
@@ -345,9 +345,10 @@ run goes on, skips the next step or stops as done.
   only go on or stop.
 - **Asking:** once the step is done, the workspace's classify@1 is
   asked the question with only the step's name and result
-  (`step_decide_request` in `packages/rules/src/step-decide.ts`; the
-  call is in `packages/runtime/src/run/decide.ts`, 10 s at most). Its
-  tokens and cost are added to the run's usage.
+  (`step_decide_request` in
+  `packages/rules/src/decisions/step-decide.ts`; the call is in
+  `packages/runtime/src/run/decide.ts`, 10 s at most). Its tokens and
+  cost are added to the run's usage.
 - **Deciding** (`step_decision`): 0.7 and above takes the action for
   yes, 0.3 and below the action for no. Any other answer, no
   classifier, or a failed or timed-out call goes on, as the workflow
@@ -565,7 +566,7 @@ What is built:
   models and tools), room settings and `starter_id`, and no team is
   fitted to the brief (`packages/runtime/src/run/factory.ts`).
 - **Resolving at creation:** `resolve_starter_members`
-  (`packages/rules/src/factory-starters.ts`) replaces a model the
+  (`packages/rules/src/starters/content.ts`) replaces a model the
   workspace no longer offers and drops a tool it does not have.
 - **Permissions and audit:** reading needs `view:agent`, changing
   `update:agent`. Audit: `factory.starter_created`,

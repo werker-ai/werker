@@ -3,11 +3,8 @@ import {
 	type FactoryStarterContent,
 	type FactoryStarterMember,
 } from '@werkerai/domain';
-import {
-	starter_problems,
-	starter_teams,
-} from '../factory-starters.ts';
-import { member_text_problems } from '../factory-team.ts';
+import { starter_problems, starter_teams } from './content.ts';
+import { member_text_problems } from '../teams/members.ts';
 import { match_members } from './diff.ts';
 
 /** What a proposal may give a member: decided when the change was asked. */
