@@ -2,7 +2,7 @@ import { daytona } from './daytona.ts';
 import { docker_cloud } from './docker-cloud/adapter.ts';
 import { docker_gvisor } from './docker-gvisor/adapter.ts';
 import type { SandboxAdapter } from './types.ts';
-import { secret_context } from '../secrets.ts';
+import { secret_context } from '../secrets/secrets.ts';
 
 /**
  * What the instance's sandbox provider key is sealed under: it belongs

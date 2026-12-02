@@ -51,7 +51,7 @@ resolves the secret through a caller-supplied function.
 - **classify@1:** label a JSON `state` against `questions` (choice,
   score or bool) and get `{ answers }`. Implemented through pi-ai's
   classifier API for the `typesafe` (Jev) and `openai` adapters
-  (`packages/connections/src/classify.ts`).
+  (`packages/connections/src/capabilities/classify.ts`).
 - **Bindings:** `capability_bindings` (under RLS) records which
   connection and model serve a capability for a workspace.
   `pnpm connect --adapter typesafe --key-env TYPESAFE_API_KEY --bind classify@1 --model jev-latest`

@@ -125,7 +125,7 @@ Most decision models take TypeSafe's request shape (`state` and typed
   million input tokens. Choosing one rebinds `classify@1`.
 
 The providers are `classify_implementations` in
-`packages/connections/src/classify.ts`.
+`packages/connections/src/capabilities/classify.ts`.
 
 ## Sources
 

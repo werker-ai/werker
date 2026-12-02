@@ -1,7 +1,7 @@
 import type { JsonValue } from '@werkerai/domain';
 import * as v from 'valibot';
-import type { CapabilityImplementation } from './capability-bindings.ts';
-import { models_for } from './models.ts';
+import type { CapabilityImplementation } from './bindings.ts';
+import { models_for } from '../models.ts';
 
 const json: v.GenericSchema<JsonValue> = v.lazy(() =>
 	v.union([
