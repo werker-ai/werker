@@ -17,7 +17,7 @@ export const sandboxes_copy = {
 			company: 'Docker',
 			place: 'Your server',
 			summary:
-				'Containers under gVisor on a host you run. The only choice where sandboxes can use saved keys and Git.',
+				'Containers under gVisor on a host you run. The only choice where sandboxes can use saved keys.',
 		},
 		daytona: {
 			name: 'Daytona',
@@ -64,13 +64,13 @@ export const sandboxes_copy = {
 		daytona: [
 			'CPUs and memory round up to whole CPUs and whole GB.',
 			'The process limit is not applied.',
-			'Sandboxes cannot use saved keys or Git.',
+			'Sandboxes cannot use saved keys.',
 			'The first sandbox from a new image takes longer while Daytona pulls it.',
 		],
 		'docker-cloud': [
 			'Docker sells these five sizes only.',
 			'Docker stops a sandbox 24 hours after it starts. Its files stay, and it starts again on the next command.',
-			'Sandboxes cannot use saved keys or Git.',
+			'Sandboxes cannot use saved keys.',
 			'One command returns at most 3 MB each of output and errors.',
 		],
 	},

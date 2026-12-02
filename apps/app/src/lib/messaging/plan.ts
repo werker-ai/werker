@@ -59,7 +59,7 @@ export const plan_copy = {
 		hosts: () =>
 			`The sandbox network does not allow all of these sites. ${sandbox_admin}`,
 		keys: () =>
-			`Hosted sandboxes (Daytona, Docker cloud) cannot use saved keys or Git. That needs your own Docker host. ${sandbox_admin}`,
+			`Hosted sandboxes (Daytona, Docker cloud) cannot use saved keys. That needs your own Docker host. ${sandbox_admin}`,
 		classifier: () =>
 			'No classifier is connected. Connect OpenAI or TypeSafe in Admin, under Connections.',
 		connection: (need: NeedState) =>
