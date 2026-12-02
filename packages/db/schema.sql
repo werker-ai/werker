@@ -19,10 +19,28 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- Name: analytics; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA analytics;
+
+--
 -- Name: auth; Type: SCHEMA; Schema: -; Owner: -
 --
 
 CREATE SCHEMA auth;
+
+--
+-- Name: durable; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA durable;
+
+--
+-- Name: observability; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA observability;
 
 --
 -- Name: run_status; Type: DOMAIN; Schema: public; Owner: -
@@ -172,7 +190,7 @@ $$;
 
 CREATE FUNCTION public.claim_next_run_score(lease interval) RETURNS TABLE(score_run_id uuid, score_definition_id uuid, score_workspace_id uuid)
     LANGUAGE sql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'observability'
     AS $$
 	UPDATE run_scores s
 	SET lease_until = now() + lease
@@ -281,12 +299,64 @@ CREATE FUNCTION public.default_starter_member(member_role text) RETURNS jsonb
 $$;
 
 --
+-- Name: delete_expired_records(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.delete_expired_records() RETURNS TABLE(table_name text, deleted integer)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'observability'
+    AS $$
+DECLARE
+	s instance_settings;
+BEGIN
+	SELECT * INTO s FROM instance_settings;
+
+	IF s.keep_run_detail_days IS NOT NULL THEN
+		RETURN QUERY WITH gone AS (
+			DELETE FROM run_events e USING runs r
+			WHERE e.run_id = r.id
+			  AND r.finished_at < now() - make_interval(days => s.keep_run_detail_days)
+			RETURNING 1
+		) SELECT 'run_events', count(*)::int FROM gone;
+		RETURN QUERY WITH gone AS (
+			DELETE FROM run_spans p USING runs r
+			WHERE p.run_id = r.id
+			  AND r.finished_at < now() - make_interval(days => s.keep_run_detail_days)
+			RETURNING 1
+		) SELECT 'run_spans', count(*)::int FROM gone;
+	END IF;
+
+	IF s.keep_audit_days IS NOT NULL THEN
+		-- Their entities go with them.
+		RETURN QUERY WITH gone AS (
+			DELETE FROM audit_events
+			WHERE at < now() - make_interval(days => s.keep_audit_days)
+			RETURNING 1
+		) SELECT 'audit_events', count(*)::int FROM gone;
+	END IF;
+
+	IF s.keep_ended_items_days IS NOT NULL THEN
+		RETURN QUERY WITH gone AS (
+			DELETE FROM project_previews
+			WHERE ended_at < now() - make_interval(days => s.keep_ended_items_days)
+			RETURNING 1
+		) SELECT 'project_previews', count(*)::int FROM gone;
+		RETURN QUERY WITH gone AS (
+			DELETE FROM starter_changes
+			WHERE discarded_at < now() - make_interval(days => s.keep_ended_items_days)
+			RETURNING 1
+		) SELECT 'starter_changes', count(*)::int FROM gone;
+	END IF;
+END
+$$;
+
+--
 -- Name: delete_old_page_views(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.delete_old_page_views(keep_days integer) RETURNS integer
     LANGUAGE sql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'analytics'
     AS $$
   WITH gone AS (
     DELETE FROM page_views
@@ -294,6 +364,17 @@ CREATE FUNCTION public.delete_old_page_views(keep_days integer) RETURNS integer
     RETURNING 1
   )
   SELECT count(*)::int FROM gone;
+$$;
+
+--
+-- Name: durable_state_runs(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.durable_state_runs() RETURNS TABLE(run_id uuid, run_workspace_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	SELECT run_id, workspace_id FROM durable.runs
 $$;
 
 --
@@ -453,6 +534,20 @@ END
 $$;
 
 --
+-- Name: notify_project_removal(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notify_project_removal() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+	PERFORM pg_notify('project_removals',
+		NEW.workspace_id::text || ':' || NEW.project_id::text);
+	RETURN NULL;
+END
+$$;
+
+--
 -- Name: notify_run_cancelled(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -553,7 +648,7 @@ $$;
 
 CREATE FUNCTION public.page_view_overview(time_zone text) RETURNS jsonb
     LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'analytics'
     AS $$
   WITH first_day AS (
     SELECT (now() AT TIME ZONE time_zone)::date - 29 AS day
@@ -610,7 +705,7 @@ $$;
 
 CREATE FUNCTION public.page_view_salt() RETURNS TABLE(day date, salt text)
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'analytics'
     AS $$
 #variable_conflict use_column
 DECLARE
@@ -624,6 +719,17 @@ BEGIN
 
   RETURN QUERY SELECT s.day, s.salt FROM page_view_salt s;
 END
+$$;
+
+--
+-- Name: pending_project_removals(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.pending_project_removals() RETURNS TABLE(removal_project_id uuid, removal_workspace_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	SELECT project_id, workspace_id FROM project_removals ORDER BY created_at
 $$;
 
 --
@@ -681,7 +787,7 @@ $$;
 
 CREATE FUNCTION public.record_page_view(page jsonb) RETURNS void
     LANGUAGE sql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'analytics'
     AS $$
   INSERT INTO page_views
     (path, referrer_host, signed_in, workspace_id, device, browser, country,
@@ -811,19 +917,36 @@ END
 $$;
 
 --
+-- Name: run_totals_final(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.run_totals_final() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+	IF NEW.final THEN
+		UPDATE runs SET totals_final = true
+		WHERE id = NEW.run_id AND status = NEW.status AND NOT totals_final;
+	END IF;
+	RETURN NULL;
+END
+$$;
+
+--
 -- Name: runs_needing_totals(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.runs_needing_totals(most integer) RETURNS TABLE(run_id uuid, run_workspace_id uuid)
     LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'observability'
     AS $$
 	SELECT r.id, r.workspace_id
 	FROM runs r
 	LEFT JOIN run_totals t ON t.run_id = r.id
-	WHERE t.run_id IS NULL
-	   OR t.status <> r.status
-	   OR (NOT t.final AND r.status IN ('done', 'failed', 'cancelled'))
+	WHERE NOT r.totals_final
+	  AND (t.run_id IS NULL
+	       OR t.status <> r.status
+	       OR (NOT t.final AND r.status IN ('done', 'failed', 'cancelled')))
 	ORDER BY r.queued_at
 	LIMIT most
 $$;
@@ -1043,6 +1166,23 @@ END
 $$;
 
 --
+-- Name: update_retention_settings(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.update_retention_settings(change jsonb) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+	UPDATE instance_settings SET
+		keep_run_detail_days = CASE WHEN change ? 'keep_run_detail_days'
+			THEN (change->>'keep_run_detail_days')::integer ELSE keep_run_detail_days END,
+		keep_audit_days = CASE WHEN change ? 'keep_audit_days'
+			THEN (change->>'keep_audit_days')::integer ELSE keep_audit_days END,
+		keep_ended_items_days = CASE WHEN change ? 'keep_ended_items_days'
+			THEN (change->>'keep_ended_items_days')::integer ELSE keep_ended_items_days END;
+$$;
+
+--
 -- Name: workspace_id_by_name(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1056,6 +1196,53 @@ $$;
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: page_view_salt; Type: TABLE; Schema: analytics; Owner: -
+--
+
+CREATE TABLE analytics.page_view_salt (
+    id boolean DEFAULT true NOT NULL,
+    day date NOT NULL,
+    salt text NOT NULL,
+    CONSTRAINT page_view_salt_id_check CHECK (id)
+);
+
+--
+-- Name: page_views; Type: TABLE; Schema: analytics; Owner: -
+--
+
+CREATE TABLE analytics.page_views (
+    id bigint NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    path text NOT NULL,
+    referrer_host text,
+    signed_in boolean NOT NULL,
+    workspace_id uuid,
+    device text NOT NULL,
+    browser text NOT NULL,
+    country text,
+    visitor_day text NOT NULL,
+    CONSTRAINT page_views_browser_check CHECK (((btrim(browser) <> ''::text) AND (length(browser) <= 32))),
+    CONSTRAINT page_views_country_check CHECK ((country ~ '^[A-Z]{2}$'::text)),
+    CONSTRAINT page_views_device_check CHECK ((device = ANY (ARRAY['desktop'::text, 'mobile'::text, 'tablet'::text, 'other'::text]))),
+    CONSTRAINT page_views_path_check CHECK (((path ~~ '/%'::text) AND (length(path) <= 300))),
+    CONSTRAINT page_views_referrer_host_check CHECK (((btrim(referrer_host) <> ''::text) AND (length(referrer_host) <= 253))),
+    CONSTRAINT page_views_visitor_day_check CHECK ((visitor_day ~ '^[0-9a-f]{64}$'::text))
+);
+
+--
+-- Name: page_views_id_seq; Type: SEQUENCE; Schema: analytics; Owner: -
+--
+
+ALTER TABLE analytics.page_views ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME analytics.page_views_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
 --
 -- Name: account; Type: TABLE; Schema: auth; Owner: -
@@ -1163,6 +1350,314 @@ CREATE TABLE auth.verification (
     "expiresAt" timestamp with time zone NOT NULL,
     "createdAt" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     "updatedAt" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+--
+-- Name: conversations; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.conversations (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    id bigint NOT NULL,
+    owner_conversation_id bigint,
+    owner_task_id bigint,
+    record json NOT NULL
+);
+
+--
+-- Name: document_revisions; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.document_revisions (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    document_id bigint NOT NULL,
+    seq bigint NOT NULL,
+    kind text NOT NULL,
+    version bigint NOT NULL,
+    content json NOT NULL,
+    CONSTRAINT document_revisions_kind_check CHECK ((kind = ANY (ARRAY['base'::text, 'delta'::text])))
+);
+
+--
+-- Name: documents; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.documents (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    id bigint NOT NULL,
+    kind text NOT NULL,
+    family smallint NOT NULL,
+    key_value text NOT NULL,
+    scope_kind text NOT NULL,
+    owner_id bigint NOT NULL,
+    created_at bigint NOT NULL,
+    retired_at bigint,
+    record json NOT NULL,
+    CONSTRAINT documents_family_check CHECK ((family = ANY (ARRAY[0, 1]))),
+    CONSTRAINT documents_scope_kind_check CHECK ((scope_kind = ANY (ARRAY['session'::text, 'conversation'::text, 'task'::text])))
+);
+
+--
+-- Name: entries; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.entries (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    id bigint NOT NULL,
+    conversation_id bigint NOT NULL,
+    head bigint,
+    commit_seq bigint NOT NULL,
+    record json NOT NULL
+);
+
+--
+-- Name: record_ids; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.record_ids (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    id bigint NOT NULL,
+    record_type text NOT NULL,
+    CONSTRAINT record_ids_record_type_check CHECK ((record_type = ANY (ARRAY['conversation'::text, 'entry'::text, 'task'::text, 'submission'::text, 'document'::text])))
+);
+
+--
+-- Name: runs; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.runs (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    next_id bigint DEFAULT 2 NOT NULL,
+    next_seq bigint DEFAULT 1 NOT NULL
+);
+
+--
+-- Name: submissions; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.submissions (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    id bigint NOT NULL,
+    conversation_id bigint NOT NULL,
+    request_id text,
+    status text NOT NULL,
+    record json NOT NULL,
+    CONSTRAINT submissions_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'placed'::text, 'done'::text, 'unanswered'::text])))
+);
+
+--
+-- Name: tasks; Type: TABLE; Schema: durable; Owner: -
+--
+
+CREATE TABLE durable.tasks (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    id bigint NOT NULL,
+    conversation_id bigint NOT NULL,
+    kind text NOT NULL,
+    status text NOT NULL,
+    abort_requested boolean NOT NULL,
+    background boolean NOT NULL,
+    record json NOT NULL,
+    CONSTRAINT tasks_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'running'::text, 'waiting'::text, 'sleeping'::text, 'completing'::text, 'terminal'::text])))
+);
+
+--
+-- Name: run_agent_totals; Type: TABLE; Schema: observability; Owner: -
+--
+
+CREATE TABLE observability.run_agent_totals (
+    run_id uuid NOT NULL,
+    agent_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    turns integer DEFAULT 0 NOT NULL,
+    input_tokens bigint DEFAULT 0 NOT NULL,
+    output_tokens bigint DEFAULT 0 NOT NULL,
+    cache_read_tokens bigint DEFAULT 0 NOT NULL,
+    cache_write_tokens bigint DEFAULT 0 NOT NULL,
+    model_cost numeric(14,6) DEFAULT 0 NOT NULL,
+    CONSTRAINT run_agent_totals_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
+    CONSTRAINT run_agent_totals_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
+    CONSTRAINT run_agent_totals_input_tokens_check CHECK ((input_tokens >= 0)),
+    CONSTRAINT run_agent_totals_model_cost_check CHECK ((model_cost >= (0)::numeric)),
+    CONSTRAINT run_agent_totals_output_tokens_check CHECK ((output_tokens >= 0)),
+    CONSTRAINT run_agent_totals_turns_check CHECK ((turns >= 0))
+);
+
+--
+-- Name: run_scores; Type: TABLE; Schema: observability; Owner: -
+--
+
+CREATE TABLE observability.run_scores (
+    run_id uuid NOT NULL,
+    definition_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    status text DEFAULT 'queued'::text NOT NULL,
+    question text,
+    reason text,
+    judge text,
+    input_tokens bigint,
+    output_tokens bigint,
+    cost_usd numeric(14,6),
+    source text NOT NULL,
+    queued_at timestamp with time zone DEFAULT now() NOT NULL,
+    lease_until timestamp with time zone,
+    scored_at timestamp with time zone,
+    CONSTRAINT run_scores_cost_usd_check CHECK ((cost_usd >= (0)::numeric)),
+    CONSTRAINT run_scores_input_tokens_check CHECK ((input_tokens >= 0)),
+    CONSTRAINT run_scores_output_tokens_check CHECK ((output_tokens >= 0)),
+    CONSTRAINT run_scores_source_check CHECK ((source = ANY (ARRAY['run_end'::text, 'backfill'::text]))),
+    CONSTRAINT run_scores_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'pass'::text, 'fail'::text, 'not_scored'::text])))
+);
+
+--
+-- Name: run_spans; Type: TABLE; Schema: observability; Owner: -
+--
+
+CREATE TABLE observability.run_spans (
+    workspace_id uuid NOT NULL,
+    run_id uuid NOT NULL,
+    conversation_id text NOT NULL,
+    span_key text NOT NULL,
+    conversation_kind text NOT NULL,
+    step_resume integer,
+    step_position integer,
+    seq integer DEFAULT 0 NOT NULL,
+    turn_index integer,
+    kind text NOT NULL,
+    started_at timestamp with time zone NOT NULL,
+    duration_ms integer,
+    model text,
+    response_model text,
+    input_tokens bigint DEFAULT 0 NOT NULL,
+    output_tokens bigint DEFAULT 0 NOT NULL,
+    cache_read_tokens bigint DEFAULT 0 NOT NULL,
+    cache_write_tokens bigint DEFAULT 0 NOT NULL,
+    cost_usd numeric(14,6) DEFAULT 0 NOT NULL,
+    stop_reason text,
+    tool_name text,
+    tool_call_id text,
+    parent_tool_call_id text,
+    turn_key text,
+    is_error boolean DEFAULT false NOT NULL,
+    error_text text,
+    exit_code integer,
+    input_summary text,
+    output_summary text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT run_spans_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
+    CONSTRAINT run_spans_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
+    CONSTRAINT run_spans_conversation_kind_check CHECK ((conversation_kind = ANY (ARRAY['generation'::text, 'step'::text, 'factory_turn'::text, 'run'::text, 'other'::text]))),
+    CONSTRAINT run_spans_cost_usd_check CHECK ((cost_usd >= (0)::numeric)),
+    CONSTRAINT run_spans_duration_ms_check CHECK ((duration_ms >= 0)),
+    CONSTRAINT run_spans_input_tokens_check CHECK ((input_tokens >= 0)),
+    CONSTRAINT run_spans_kind_check CHECK ((kind = ANY (ARRAY['turn'::text, 'tool'::text]))),
+    CONSTRAINT run_spans_output_tokens_check CHECK ((output_tokens >= 0)),
+    CONSTRAINT run_spans_step_position_check CHECK ((step_position >= 0)),
+    CONSTRAINT run_spans_step_resume_check CHECK ((step_resume >= 0))
+);
+
+--
+-- Name: run_totals; Type: TABLE; Schema: observability; Owner: -
+--
+
+CREATE TABLE observability.run_totals (
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    work_id uuid NOT NULL,
+    work_started_at timestamp with time zone NOT NULL,
+    workflow_id uuid,
+    agent_id uuid,
+    factory_id uuid,
+    thread_id uuid,
+    model_id text,
+    workflow_version integer,
+    agent_version integer,
+    factory_version integer,
+    task_key text,
+    task_title text,
+    status public.run_status NOT NULL,
+    final boolean DEFAULT false NOT NULL,
+    finished_at timestamp with time zone,
+    turns integer DEFAULT 0 NOT NULL,
+    input_tokens bigint DEFAULT 0 NOT NULL,
+    output_tokens bigint DEFAULT 0 NOT NULL,
+    cache_read_tokens bigint DEFAULT 0 NOT NULL,
+    cache_write_tokens bigint DEFAULT 0 NOT NULL,
+    work_ms bigint DEFAULT 0 NOT NULL,
+    model_cost numeric(14,6) DEFAULT 0 NOT NULL,
+    sandbox_seconds double precision DEFAULT 0 NOT NULL,
+    sandbox_cost numeric(14,6),
+    service_calls integer DEFAULT 0 NOT NULL,
+    service_cost numeric(14,6),
+    interventions integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT run_totals_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
+    CONSTRAINT run_totals_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
+    CONSTRAINT run_totals_input_tokens_check CHECK ((input_tokens >= 0)),
+    CONSTRAINT run_totals_interventions_check CHECK ((interventions >= 0)),
+    CONSTRAINT run_totals_model_cost_check CHECK ((model_cost >= (0)::numeric)),
+    CONSTRAINT run_totals_output_tokens_check CHECK ((output_tokens >= 0)),
+    CONSTRAINT run_totals_sandbox_cost_check CHECK ((sandbox_cost >= (0)::numeric)),
+    CONSTRAINT run_totals_sandbox_seconds_check CHECK ((sandbox_seconds >= (0)::double precision)),
+    CONSTRAINT run_totals_service_calls_check CHECK ((service_calls >= 0)),
+    CONSTRAINT run_totals_service_cost_check CHECK ((service_cost >= (0)::numeric)),
+    CONSTRAINT run_totals_turns_check CHECK ((turns >= 0)),
+    CONSTRAINT run_totals_work_ms_check CHECK ((work_ms >= 0))
+);
+
+--
+-- Name: run_usage; Type: TABLE; Schema: observability; Owner: -
+--
+
+CREATE TABLE observability.run_usage (
+    run_id uuid NOT NULL,
+    model text NOT NULL,
+    source text DEFAULT 'session'::text NOT NULL,
+    workspace_id uuid NOT NULL,
+    input_tokens bigint DEFAULT 0 NOT NULL,
+    output_tokens bigint DEFAULT 0 NOT NULL,
+    cache_read_tokens bigint DEFAULT 0 NOT NULL,
+    cache_write_tokens bigint DEFAULT 0 NOT NULL,
+    cost numeric(14,6) DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT run_usage_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
+    CONSTRAINT run_usage_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
+    CONSTRAINT run_usage_cost_check CHECK ((cost >= (0)::numeric)),
+    CONSTRAINT run_usage_input_tokens_check CHECK ((input_tokens >= 0)),
+    CONSTRAINT run_usage_output_tokens_check CHECK ((output_tokens >= 0)),
+    CONSTRAINT run_usage_source_check CHECK ((source = ANY (ARRAY['session'::text, 'outside'::text])))
+);
+
+--
+-- Name: score_definitions; Type: TABLE; Schema: observability; Owner: -
+--
+
+CREATE TABLE observability.score_definitions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    name text NOT NULL,
+    question text NOT NULL,
+    scope_kind text DEFAULT 'all'::text NOT NULL,
+    scope_id uuid,
+    sample_percent integer DEFAULT 100 NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    builtin text,
+    include_trace boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT score_definitions_check CHECK (((scope_kind = 'all'::text) = (scope_id IS NULL))),
+    CONSTRAINT score_definitions_name_check CHECK ((btrim(name) <> ''::text)),
+    CONSTRAINT score_definitions_question_check CHECK ((btrim(question) <> ''::text)),
+    CONSTRAINT score_definitions_sample_percent_check CHECK (((sample_percent >= 0) AND (sample_percent <= 100))),
+    CONSTRAINT score_definitions_scope_kind_check CHECK ((scope_kind = ANY (ARRAY['all'::text, 'agent'::text, 'workflow'::text, 'factory'::text])))
 );
 
 --
@@ -1560,6 +2055,9 @@ CREATE TABLE public.instance_settings (
     email_password text,
     email_from_name text,
     email_from_address text,
+    keep_run_detail_days integer DEFAULT 90,
+    keep_audit_days integer DEFAULT 365,
+    keep_ended_items_days integer DEFAULT 30,
     CONSTRAINT instance_settings_check CHECK (((sandbox_network <> 'open'::text) OR ((sandbox_adapter)::text <> 'docker-gvisor'::text))),
     CONSTRAINT instance_settings_check1 CHECK ((num_nulls(email_host, email_port, email_security, email_username, email_password, email_from_name, email_from_address) = ANY (ARRAY[0, 7]))),
     CONSTRAINT instance_settings_default_workspace_run_limit_check CHECK ((default_workspace_run_limit > 0)),
@@ -1570,6 +2068,9 @@ CREATE TABLE public.instance_settings (
     CONSTRAINT instance_settings_email_security_check CHECK ((email_security = ANY (ARRAY['tls'::text, 'starttls'::text]))),
     CONSTRAINT instance_settings_email_username_check CHECK ((btrim(email_username) <> ''::text)),
     CONSTRAINT instance_settings_id_check CHECK (id),
+    CONSTRAINT instance_settings_keep_audit_days_check CHECK ((keep_audit_days > 0)),
+    CONSTRAINT instance_settings_keep_ended_items_days_check CHECK ((keep_ended_items_days > 0)),
+    CONSTRAINT instance_settings_keep_run_detail_days_check CHECK ((keep_run_detail_days > 0)),
     CONSTRAINT instance_settings_sandbox_cpus_check CHECK ((sandbox_cpus > (0)::double precision)),
     CONSTRAINT instance_settings_sandbox_host_check CHECK ((btrim(sandbox_host) <> ''::text)),
     CONSTRAINT instance_settings_sandbox_key_check CHECK ((btrim(sandbox_key) <> ''::text)),
@@ -1595,53 +2096,6 @@ CREATE TABLE public.item_runs (
 );
 
 --
--- Name: page_view_salt; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.page_view_salt (
-    id boolean DEFAULT true NOT NULL,
-    day date NOT NULL,
-    salt text NOT NULL,
-    CONSTRAINT page_view_salt_id_check CHECK (id)
-);
-
---
--- Name: page_views; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.page_views (
-    id bigint NOT NULL,
-    at timestamp with time zone DEFAULT now() NOT NULL,
-    path text NOT NULL,
-    referrer_host text,
-    signed_in boolean NOT NULL,
-    workspace_id uuid,
-    device text NOT NULL,
-    browser text NOT NULL,
-    country text,
-    visitor_day text NOT NULL,
-    CONSTRAINT page_views_browser_check CHECK (((btrim(browser) <> ''::text) AND (length(browser) <= 32))),
-    CONSTRAINT page_views_country_check CHECK ((country ~ '^[A-Z]{2}$'::text)),
-    CONSTRAINT page_views_device_check CHECK ((device = ANY (ARRAY['desktop'::text, 'mobile'::text, 'tablet'::text, 'other'::text]))),
-    CONSTRAINT page_views_path_check CHECK (((path ~~ '/%'::text) AND (length(path) <= 300))),
-    CONSTRAINT page_views_referrer_host_check CHECK (((btrim(referrer_host) <> ''::text) AND (length(referrer_host) <= 253))),
-    CONSTRAINT page_views_visitor_day_check CHECK ((visitor_day ~ '^[0-9a-f]{64}$'::text))
-);
-
---
--- Name: page_views_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-ALTER TABLE public.page_views ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME public.page_views_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
-
---
 -- Name: project_previews; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1662,6 +2116,16 @@ CREATE TABLE public.project_previews (
     expires_at timestamp with time zone NOT NULL,
     ended_at timestamp with time zone,
     CONSTRAINT project_previews_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'sandbox'::text, 'installing'::text, 'starting'::text, 'running'::text, 'stopped'::text, 'expired'::text, 'failed'::text])))
+);
+
+--
+-- Name: project_removals; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.project_removals (
+    project_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 --
@@ -1720,28 +2184,6 @@ CREATE TABLE public.role_permission_overrides (
 );
 
 --
--- Name: run_agent_totals; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.run_agent_totals (
-    run_id uuid NOT NULL,
-    agent_id uuid NOT NULL,
-    workspace_id uuid NOT NULL,
-    turns integer DEFAULT 0 NOT NULL,
-    input_tokens bigint DEFAULT 0 NOT NULL,
-    output_tokens bigint DEFAULT 0 NOT NULL,
-    cache_read_tokens bigint DEFAULT 0 NOT NULL,
-    cache_write_tokens bigint DEFAULT 0 NOT NULL,
-    model_cost numeric(14,6) DEFAULT 0 NOT NULL,
-    CONSTRAINT run_agent_totals_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
-    CONSTRAINT run_agent_totals_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
-    CONSTRAINT run_agent_totals_input_tokens_check CHECK ((input_tokens >= 0)),
-    CONSTRAINT run_agent_totals_model_cost_check CHECK ((model_cost >= (0)::numeric)),
-    CONSTRAINT run_agent_totals_output_tokens_check CHECK ((output_tokens >= 0)),
-    CONSTRAINT run_agent_totals_turns_check CHECK ((turns >= 0))
-);
-
---
 -- Name: run_batches; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1788,79 +2230,6 @@ CREATE SEQUENCE public.run_events_id_seq
 ALTER SEQUENCE public.run_events_id_seq OWNED BY public.run_events.id;
 
 --
--- Name: run_scores; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.run_scores (
-    run_id uuid NOT NULL,
-    definition_id uuid NOT NULL,
-    workspace_id uuid NOT NULL,
-    status text DEFAULT 'queued'::text NOT NULL,
-    question text,
-    reason text,
-    judge text,
-    input_tokens bigint,
-    output_tokens bigint,
-    cost_usd numeric(14,6),
-    source text NOT NULL,
-    queued_at timestamp with time zone DEFAULT now() NOT NULL,
-    lease_until timestamp with time zone,
-    scored_at timestamp with time zone,
-    CONSTRAINT run_scores_cost_usd_check CHECK ((cost_usd >= (0)::numeric)),
-    CONSTRAINT run_scores_input_tokens_check CHECK ((input_tokens >= 0)),
-    CONSTRAINT run_scores_output_tokens_check CHECK ((output_tokens >= 0)),
-    CONSTRAINT run_scores_source_check CHECK ((source = ANY (ARRAY['run_end'::text, 'backfill'::text]))),
-    CONSTRAINT run_scores_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'pass'::text, 'fail'::text, 'not_scored'::text])))
-);
-
---
--- Name: run_spans; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.run_spans (
-    workspace_id uuid NOT NULL,
-    run_id uuid NOT NULL,
-    conversation_id text NOT NULL,
-    span_key text NOT NULL,
-    conversation_kind text NOT NULL,
-    step_resume integer,
-    step_position integer,
-    seq integer DEFAULT 0 NOT NULL,
-    turn_index integer,
-    kind text NOT NULL,
-    started_at timestamp with time zone NOT NULL,
-    duration_ms integer,
-    model text,
-    response_model text,
-    input_tokens bigint DEFAULT 0 NOT NULL,
-    output_tokens bigint DEFAULT 0 NOT NULL,
-    cache_read_tokens bigint DEFAULT 0 NOT NULL,
-    cache_write_tokens bigint DEFAULT 0 NOT NULL,
-    cost_usd numeric(14,6) DEFAULT 0 NOT NULL,
-    stop_reason text,
-    tool_name text,
-    tool_call_id text,
-    parent_tool_call_id text,
-    turn_key text,
-    is_error boolean DEFAULT false NOT NULL,
-    error_text text,
-    exit_code integer,
-    input_summary text,
-    output_summary text,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT run_spans_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
-    CONSTRAINT run_spans_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
-    CONSTRAINT run_spans_conversation_kind_check CHECK ((conversation_kind = ANY (ARRAY['generation'::text, 'step'::text, 'factory_turn'::text, 'run'::text, 'other'::text]))),
-    CONSTRAINT run_spans_cost_usd_check CHECK ((cost_usd >= (0)::numeric)),
-    CONSTRAINT run_spans_duration_ms_check CHECK ((duration_ms >= 0)),
-    CONSTRAINT run_spans_input_tokens_check CHECK ((input_tokens >= 0)),
-    CONSTRAINT run_spans_kind_check CHECK ((kind = ANY (ARRAY['turn'::text, 'tool'::text]))),
-    CONSTRAINT run_spans_output_tokens_check CHECK ((output_tokens >= 0)),
-    CONSTRAINT run_spans_step_position_check CHECK ((step_position >= 0)),
-    CONSTRAINT run_spans_step_resume_check CHECK ((step_resume >= 0))
-);
-
---
 -- Name: run_steps; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1877,78 +2246,6 @@ CREATE TABLE public.run_steps (
     reported_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT run_steps_position_check CHECK (("position" >= 0)),
     CONSTRAINT run_steps_status_check CHECK ((status = ANY (ARRAY['done'::text, 'failed'::text, 'needs_input'::text])))
-);
-
---
--- Name: run_totals; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.run_totals (
-    run_id uuid NOT NULL,
-    workspace_id uuid NOT NULL,
-    work_id uuid NOT NULL,
-    work_started_at timestamp with time zone NOT NULL,
-    workflow_id uuid,
-    agent_id uuid,
-    factory_id uuid,
-    thread_id uuid,
-    model_id text,
-    workflow_version integer,
-    agent_version integer,
-    factory_version integer,
-    task_key text,
-    task_title text,
-    status public.run_status NOT NULL,
-    final boolean DEFAULT false NOT NULL,
-    finished_at timestamp with time zone,
-    turns integer DEFAULT 0 NOT NULL,
-    input_tokens bigint DEFAULT 0 NOT NULL,
-    output_tokens bigint DEFAULT 0 NOT NULL,
-    cache_read_tokens bigint DEFAULT 0 NOT NULL,
-    cache_write_tokens bigint DEFAULT 0 NOT NULL,
-    work_ms bigint DEFAULT 0 NOT NULL,
-    model_cost numeric(14,6) DEFAULT 0 NOT NULL,
-    sandbox_seconds double precision DEFAULT 0 NOT NULL,
-    sandbox_cost numeric(14,6),
-    service_calls integer DEFAULT 0 NOT NULL,
-    service_cost numeric(14,6),
-    interventions integer DEFAULT 0 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT run_totals_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
-    CONSTRAINT run_totals_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
-    CONSTRAINT run_totals_input_tokens_check CHECK ((input_tokens >= 0)),
-    CONSTRAINT run_totals_interventions_check CHECK ((interventions >= 0)),
-    CONSTRAINT run_totals_model_cost_check CHECK ((model_cost >= (0)::numeric)),
-    CONSTRAINT run_totals_output_tokens_check CHECK ((output_tokens >= 0)),
-    CONSTRAINT run_totals_sandbox_cost_check CHECK ((sandbox_cost >= (0)::numeric)),
-    CONSTRAINT run_totals_sandbox_seconds_check CHECK ((sandbox_seconds >= (0)::double precision)),
-    CONSTRAINT run_totals_service_calls_check CHECK ((service_calls >= 0)),
-    CONSTRAINT run_totals_service_cost_check CHECK ((service_cost >= (0)::numeric)),
-    CONSTRAINT run_totals_turns_check CHECK ((turns >= 0)),
-    CONSTRAINT run_totals_work_ms_check CHECK ((work_ms >= 0))
-);
-
---
--- Name: run_usage; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.run_usage (
-    run_id uuid NOT NULL,
-    model text NOT NULL,
-    source text DEFAULT 'session'::text NOT NULL,
-    workspace_id uuid NOT NULL,
-    input_tokens bigint DEFAULT 0 NOT NULL,
-    output_tokens bigint DEFAULT 0 NOT NULL,
-    cache_read_tokens bigint DEFAULT 0 NOT NULL,
-    cache_write_tokens bigint DEFAULT 0 NOT NULL,
-    cost numeric(14,6) DEFAULT 0 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT run_usage_cache_read_tokens_check CHECK ((cache_read_tokens >= 0)),
-    CONSTRAINT run_usage_cache_write_tokens_check CHECK ((cache_write_tokens >= 0)),
-    CONSTRAINT run_usage_cost_check CHECK ((cost >= (0)::numeric)),
-    CONSTRAINT run_usage_input_tokens_check CHECK ((input_tokens >= 0)),
-    CONSTRAINT run_usage_output_tokens_check CHECK ((output_tokens >= 0)),
-    CONSTRAINT run_usage_source_check CHECK ((source = ANY (ARRAY['session'::text, 'outside'::text])))
 );
 
 --
@@ -1982,6 +2279,7 @@ CREATE TABLE public.runs (
     shape boolean DEFAULT false NOT NULL,
     project_id uuid,
     picks jsonb,
+    totals_final boolean DEFAULT false NOT NULL,
     CONSTRAINT runs_outcome_check CHECK ((outcome = ANY (ARRAY['answered'::text, 'delegated'::text, 'quiet'::text, 'blocked'::text, 'failed'::text])))
 );
 
@@ -2039,30 +2337,6 @@ CREATE TABLE public.schedules (
     CONSTRAINT schedules_minute_check CHECK (((minute >= 0) AND (minute <= 59))),
     CONSTRAINT schedules_model_id_check CHECK ((btrim(model_id) <> ''::text)),
     CONSTRAINT schedules_weekday_check CHECK (((weekday >= 0) AND (weekday <= 6)))
-);
-
---
--- Name: score_definitions; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.score_definitions (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    workspace_id uuid NOT NULL,
-    name text NOT NULL,
-    question text NOT NULL,
-    scope_kind text DEFAULT 'all'::text NOT NULL,
-    scope_id uuid,
-    sample_percent integer DEFAULT 100 NOT NULL,
-    enabled boolean DEFAULT true NOT NULL,
-    builtin text,
-    include_trace boolean DEFAULT false NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT score_definitions_check CHECK (((scope_kind = 'all'::text) = (scope_id IS NULL))),
-    CONSTRAINT score_definitions_name_check CHECK ((btrim(name) <> ''::text)),
-    CONSTRAINT score_definitions_question_check CHECK ((btrim(question) <> ''::text)),
-    CONSTRAINT score_definitions_sample_percent_check CHECK (((sample_percent >= 0) AND (sample_percent <= 100))),
-    CONSTRAINT score_definitions_scope_kind_check CHECK ((scope_kind = ANY (ARRAY['all'::text, 'agent'::text, 'workflow'::text, 'factory'::text])))
 );
 
 --
@@ -2203,6 +2477,20 @@ CREATE TABLE public.workspace_settings (
 ALTER TABLE ONLY public.run_events ALTER COLUMN id SET DEFAULT nextval('public.run_events_id_seq'::regclass);
 
 --
+-- Name: page_view_salt page_view_salt_pkey; Type: CONSTRAINT; Schema: analytics; Owner: -
+--
+
+ALTER TABLE ONLY analytics.page_view_salt
+    ADD CONSTRAINT page_view_salt_pkey PRIMARY KEY (id);
+
+--
+-- Name: page_views page_views_pkey; Type: CONSTRAINT; Schema: analytics; Owner: -
+--
+
+ALTER TABLE ONLY analytics.page_views
+    ADD CONSTRAINT page_views_pkey PRIMARY KEY (id);
+
+--
 -- Name: account account_pkey; Type: CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -2271,6 +2559,111 @@ ALTER TABLE ONLY auth."user"
 
 ALTER TABLE ONLY auth.verification
     ADD CONSTRAINT verification_pkey PRIMARY KEY (id);
+
+--
+-- Name: conversations conversations_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.conversations
+    ADD CONSTRAINT conversations_pkey PRIMARY KEY (run_id, id);
+
+--
+-- Name: document_revisions document_revisions_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.document_revisions
+    ADD CONSTRAINT document_revisions_pkey PRIMARY KEY (run_id, document_id, seq);
+
+--
+-- Name: documents documents_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.documents
+    ADD CONSTRAINT documents_pkey PRIMARY KEY (run_id, id);
+
+--
+-- Name: entries entries_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.entries
+    ADD CONSTRAINT entries_pkey PRIMARY KEY (run_id, id);
+
+--
+-- Name: record_ids record_ids_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.record_ids
+    ADD CONSTRAINT record_ids_pkey PRIMARY KEY (run_id, id);
+
+--
+-- Name: runs runs_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.runs
+    ADD CONSTRAINT runs_pkey PRIMARY KEY (run_id);
+
+--
+-- Name: submissions submissions_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.submissions
+    ADD CONSTRAINT submissions_pkey PRIMARY KEY (run_id, id);
+
+--
+-- Name: tasks tasks_pkey; Type: CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.tasks
+    ADD CONSTRAINT tasks_pkey PRIMARY KEY (run_id, id);
+
+--
+-- Name: run_agent_totals run_agent_totals_pkey; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_agent_totals
+    ADD CONSTRAINT run_agent_totals_pkey PRIMARY KEY (run_id, agent_id);
+
+--
+-- Name: run_scores run_scores_pkey; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_scores
+    ADD CONSTRAINT run_scores_pkey PRIMARY KEY (run_id, definition_id);
+
+--
+-- Name: run_spans run_spans_pkey; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_spans
+    ADD CONSTRAINT run_spans_pkey PRIMARY KEY (run_id, conversation_id, span_key);
+
+--
+-- Name: run_totals run_totals_pkey; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_totals
+    ADD CONSTRAINT run_totals_pkey PRIMARY KEY (run_id);
+
+--
+-- Name: run_usage run_usage_pkey; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_usage
+    ADD CONSTRAINT run_usage_pkey PRIMARY KEY (run_id, model, source);
+
+--
+-- Name: score_definitions score_definitions_pkey; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.score_definitions
+    ADD CONSTRAINT score_definitions_pkey PRIMARY KEY (id);
+
+--
+-- Name: score_definitions score_definitions_workspace_id_builtin_key; Type: CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.score_definitions
+    ADD CONSTRAINT score_definitions_workspace_id_builtin_key UNIQUE (workspace_id, builtin);
 
 --
 -- Name: agent_equipment agent_equipment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2427,6 +2820,13 @@ ALTER TABLE ONLY public.factory_messages
     ADD CONSTRAINT factory_messages_thread_id_idempotency_key_key UNIQUE (thread_id, idempotency_key);
 
 --
+-- Name: factory_messages factory_messages_workspace_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_messages
+    ADD CONSTRAINT factory_messages_workspace_id_id_key UNIQUE (workspace_id, id);
+
+--
 -- Name: factory_starters factory_starters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2511,25 +2911,18 @@ ALTER TABLE ONLY public.item_runs
     ADD CONSTRAINT item_runs_workspace_id_workflow_id_item_key_key UNIQUE (workspace_id, workflow_id, item_key);
 
 --
--- Name: page_view_salt page_view_salt_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.page_view_salt
-    ADD CONSTRAINT page_view_salt_pkey PRIMARY KEY (id);
-
---
--- Name: page_views page_views_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.page_views
-    ADD CONSTRAINT page_views_pkey PRIMARY KEY (id);
-
---
 -- Name: project_previews project_previews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.project_previews
     ADD CONSTRAINT project_previews_pkey PRIMARY KEY (id);
+
+--
+-- Name: project_removals project_removals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_removals
+    ADD CONSTRAINT project_removals_pkey PRIMARY KEY (project_id);
 
 --
 -- Name: project_saves project_saves_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2560,13 +2953,6 @@ ALTER TABLE ONLY public.role_permission_overrides
     ADD CONSTRAINT role_permission_overrides_pkey PRIMARY KEY (workspace_id, role, permission);
 
 --
--- Name: run_agent_totals run_agent_totals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_agent_totals
-    ADD CONSTRAINT run_agent_totals_pkey PRIMARY KEY (run_id, agent_id);
-
---
 -- Name: run_batches run_batches_parent_run_id_position_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2588,39 +2974,11 @@ ALTER TABLE ONLY public.run_events
     ADD CONSTRAINT run_events_pkey PRIMARY KEY (id);
 
 --
--- Name: run_scores run_scores_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_scores
-    ADD CONSTRAINT run_scores_pkey PRIMARY KEY (run_id, definition_id);
-
---
--- Name: run_spans run_spans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_spans
-    ADD CONSTRAINT run_spans_pkey PRIMARY KEY (run_id, conversation_id, span_key);
-
---
 -- Name: run_steps run_steps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.run_steps
     ADD CONSTRAINT run_steps_pkey PRIMARY KEY (run_id, resume, "position");
-
---
--- Name: run_totals run_totals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_totals
-    ADD CONSTRAINT run_totals_pkey PRIMARY KEY (run_id);
-
---
--- Name: run_usage run_usage_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_usage
-    ADD CONSTRAINT run_usage_pkey PRIMARY KEY (run_id, model, source);
 
 --
 -- Name: runs runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2656,20 +3014,6 @@ ALTER TABLE ONLY public.sandbox_provider_keys
 
 ALTER TABLE ONLY public.schedules
     ADD CONSTRAINT schedules_pkey PRIMARY KEY (id);
-
---
--- Name: score_definitions score_definitions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.score_definitions
-    ADD CONSTRAINT score_definitions_pkey PRIMARY KEY (id);
-
---
--- Name: score_definitions score_definitions_workspace_id_builtin_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.score_definitions
-    ADD CONSTRAINT score_definitions_workspace_id_builtin_key UNIQUE (workspace_id, builtin);
 
 --
 -- Name: secrets secrets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2728,6 +3072,13 @@ ALTER TABLE ONLY public.workflows
     ADD CONSTRAINT workflows_source_run_id_key UNIQUE (source_run_id);
 
 --
+-- Name: workflows workflows_workspace_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workflows
+    ADD CONSTRAINT workflows_workspace_id_id_key UNIQUE (workspace_id, id);
+
+--
 -- Name: workspace_limits workspace_limits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2747,6 +3098,12 @@ ALTER TABLE ONLY public.workspace_models
 
 ALTER TABLE ONLY public.workspace_settings
     ADD CONSTRAINT workspace_settings_pkey PRIMARY KEY (workspace_id);
+
+--
+-- Name: page_views_at; Type: INDEX; Schema: analytics; Owner: -
+--
+
+CREATE INDEX page_views_at ON analytics.page_views USING btree (at);
 
 --
 -- Name: account_userId_idx; Type: INDEX; Schema: auth; Owner: -
@@ -2789,6 +3146,180 @@ CREATE INDEX "session_userId_idx" ON auth.session USING btree ("userId");
 --
 
 CREATE INDEX verification_identifier_idx ON auth.verification USING btree (identifier);
+
+--
+-- Name: conversations_by_owner_conversation; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX conversations_by_owner_conversation ON durable.conversations USING btree (run_id, owner_conversation_id, id);
+
+--
+-- Name: conversations_by_owner_task; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX conversations_by_owner_task ON durable.conversations USING btree (run_id, owner_task_id, id);
+
+--
+-- Name: document_revisions_by_kind; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX document_revisions_by_kind ON durable.document_revisions USING btree (run_id, document_id, kind, seq DESC);
+
+--
+-- Name: documents_by_address; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX documents_by_address ON durable.documents USING btree (run_id, kind, scope_kind, owner_id, family, key_value, created_at DESC, retired_at);
+
+--
+-- Name: documents_by_scope; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX documents_by_scope ON durable.documents USING btree (run_id, scope_kind, owner_id, id);
+
+--
+-- Name: documents_by_scope_kind; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX documents_by_scope_kind ON durable.documents USING btree (run_id, scope_kind, owner_id, kind, id);
+
+--
+-- Name: durable_runs_workspace_run_idx; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX durable_runs_workspace_run_idx ON durable.runs USING btree (workspace_id, run_id);
+
+--
+-- Name: entries_by_conversation; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX entries_by_conversation ON durable.entries USING btree (run_id, conversation_id, id DESC);
+
+--
+-- Name: entry_heads_by_conversation; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX entry_heads_by_conversation ON durable.entries USING btree (run_id, conversation_id, id DESC) WHERE (head IS NOT NULL);
+
+--
+-- Name: submissions_by_conversation; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX submissions_by_conversation ON durable.submissions USING btree (run_id, conversation_id, id);
+
+--
+-- Name: submissions_by_request; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX submissions_by_request ON durable.submissions USING btree (run_id, conversation_id, request_id);
+
+--
+-- Name: submissions_by_status; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX submissions_by_status ON durable.submissions USING btree (run_id, status, id);
+
+--
+-- Name: tasks_by_abort_requested; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX tasks_by_abort_requested ON durable.tasks USING btree (run_id, abort_requested, id);
+
+--
+-- Name: tasks_by_background; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX tasks_by_background ON durable.tasks USING btree (run_id, background, id);
+
+--
+-- Name: tasks_by_conversation; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX tasks_by_conversation ON durable.tasks USING btree (run_id, conversation_id, id);
+
+--
+-- Name: tasks_by_kind; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX tasks_by_kind ON durable.tasks USING btree (run_id, kind, id);
+
+--
+-- Name: tasks_by_status; Type: INDEX; Schema: durable; Owner: -
+--
+
+CREATE INDEX tasks_by_status ON durable.tasks USING btree (run_id, status, id);
+
+--
+-- Name: run_agent_totals_agent_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_agent_totals_agent_idx ON observability.run_agent_totals USING btree (agent_id);
+
+--
+-- Name: run_scores_definition_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_scores_definition_idx ON observability.run_scores USING btree (definition_id);
+
+--
+-- Name: run_scores_queue_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_scores_queue_idx ON observability.run_scores USING btree (queued_at) WHERE (status = 'queued'::text);
+
+--
+-- Name: run_scores_workspace_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_scores_workspace_idx ON observability.run_scores USING btree (workspace_id, definition_id, scored_at DESC);
+
+--
+-- Name: run_spans_workspace_errors; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_spans_workspace_errors ON observability.run_spans USING btree (workspace_id, started_at DESC) WHERE is_error;
+
+--
+-- Name: run_spans_workspace_time; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_spans_workspace_time ON observability.run_spans USING btree (workspace_id, started_at);
+
+--
+-- Name: run_totals_agent_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_totals_agent_idx ON observability.run_totals USING btree (agent_id, work_started_at) WHERE (agent_id IS NOT NULL);
+
+--
+-- Name: run_totals_factory_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_totals_factory_idx ON observability.run_totals USING btree (factory_id, work_started_at) WHERE (factory_id IS NOT NULL);
+
+--
+-- Name: run_totals_work_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_totals_work_idx ON observability.run_totals USING btree (work_id);
+
+--
+-- Name: run_totals_workflow_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_totals_workflow_idx ON observability.run_totals USING btree (workflow_id, work_started_at) WHERE (workflow_id IS NOT NULL);
+
+--
+-- Name: run_totals_workspace_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_totals_workspace_idx ON observability.run_totals USING btree (workspace_id, work_started_at);
+
+--
+-- Name: run_usage_workspace_idx; Type: INDEX; Schema: observability; Owner: -
+--
+
+CREATE INDEX run_usage_workspace_idx ON observability.run_usage USING btree (workspace_id, updated_at);
 
 --
 -- Name: agent_equipment_active_idx; Type: INDEX; Schema: public; Owner: -
@@ -2959,12 +3490,6 @@ CREATE INDEX item_runs_batch ON public.item_runs USING btree (batch_id);
 CREATE INDEX item_runs_workflow_idx ON public.item_runs USING btree (workflow_id);
 
 --
--- Name: page_views_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX page_views_at ON public.page_views USING btree (at);
-
---
 -- Name: project_previews_live_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3019,82 +3544,10 @@ CREATE UNIQUE INDEX projects_workflow_idx ON public.projects USING btree (workfl
 CREATE INDEX projects_workspace_idx ON public.projects USING btree (workspace_id, updated_at DESC);
 
 --
--- Name: run_agent_totals_agent_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_agent_totals_agent_idx ON public.run_agent_totals USING btree (agent_id);
-
---
 -- Name: run_events_run_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX run_events_run_idx ON public.run_events USING btree (run_id, id);
-
---
--- Name: run_scores_definition_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_scores_definition_idx ON public.run_scores USING btree (definition_id);
-
---
--- Name: run_scores_queue_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_scores_queue_idx ON public.run_scores USING btree (queued_at) WHERE (status = 'queued'::text);
-
---
--- Name: run_scores_workspace_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_scores_workspace_idx ON public.run_scores USING btree (workspace_id, definition_id, scored_at DESC);
-
---
--- Name: run_spans_workspace_errors; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_spans_workspace_errors ON public.run_spans USING btree (workspace_id, started_at DESC) WHERE is_error;
-
---
--- Name: run_spans_workspace_time; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_spans_workspace_time ON public.run_spans USING btree (workspace_id, started_at);
-
---
--- Name: run_totals_agent_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_totals_agent_idx ON public.run_totals USING btree (agent_id, work_started_at) WHERE (agent_id IS NOT NULL);
-
---
--- Name: run_totals_factory_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_totals_factory_idx ON public.run_totals USING btree (factory_id, work_started_at) WHERE (factory_id IS NOT NULL);
-
---
--- Name: run_totals_work_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_totals_work_idx ON public.run_totals USING btree (work_id);
-
---
--- Name: run_totals_workflow_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_totals_workflow_idx ON public.run_totals USING btree (workflow_id, work_started_at) WHERE (workflow_id IS NOT NULL);
-
---
--- Name: run_totals_workspace_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_totals_workspace_idx ON public.run_totals USING btree (workspace_id, work_started_at);
-
---
--- Name: run_usage_workspace_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX run_usage_workspace_idx ON public.run_usage USING btree (workspace_id, updated_at);
 
 --
 -- Name: runs_agent_idx; Type: INDEX; Schema: public; Owner: -
@@ -3121,10 +3574,22 @@ CREATE INDEX runs_project_idx ON public.runs USING btree (project_id) WHERE (pro
 CREATE INDEX runs_running_workspace_idx ON public.runs USING btree (workspace_id) WHERE ((status)::text = 'running'::text);
 
 --
+-- Name: runs_totals_pending_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX runs_totals_pending_idx ON public.runs USING btree (queued_at) WHERE (NOT totals_final);
+
+--
 -- Name: runs_workflow_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX runs_workflow_idx ON public.runs USING btree (workflow_id, queued_at) WHERE (workflow_id IS NOT NULL);
+
+--
+-- Name: runs_workspace_queued_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX runs_workspace_queued_idx ON public.runs USING btree (workspace_id, queued_at DESC);
 
 --
 -- Name: schedules_agent_idx; Type: INDEX; Schema: public; Owner: -
@@ -3179,6 +3644,18 @@ CREATE INDEX workflow_steps_agent_idx ON public.workflow_steps USING btree (agen
 --
 
 CREATE TRIGGER organization_default_starter AFTER INSERT ON auth.organization FOR EACH ROW EXECUTE FUNCTION public.create_default_starter();
+
+--
+-- Name: run_scores run_scores_notify_queued; Type: TRIGGER; Schema: observability; Owner: -
+--
+
+CREATE TRIGGER run_scores_notify_queued AFTER INSERT ON observability.run_scores FOR EACH STATEMENT EXECUTE FUNCTION public.notify_run_scores_queued();
+
+--
+-- Name: run_totals run_totals_final; Type: TRIGGER; Schema: observability; Owner: -
+--
+
+CREATE TRIGGER run_totals_final AFTER INSERT OR UPDATE OF final, status ON observability.run_totals FOR EACH ROW EXECUTE FUNCTION public.run_totals_final();
 
 --
 -- Name: connections connections_notify_models_check; Type: TRIGGER; Schema: public; Owner: -
@@ -3247,16 +3724,16 @@ CREATE TRIGGER factory_turns_wait_for_team_fit BEFORE INSERT ON public.factory_t
 CREATE TRIGGER project_previews_notify AFTER INSERT OR UPDATE ON public.project_previews FOR EACH ROW EXECUTE FUNCTION public.notify_project_preview();
 
 --
+-- Name: project_removals project_removals_notify; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER project_removals_notify AFTER INSERT ON public.project_removals FOR EACH ROW EXECUTE FUNCTION public.notify_project_removal();
+
+--
 -- Name: run_events run_events_notify; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER run_events_notify AFTER INSERT ON public.run_events FOR EACH ROW EXECUTE FUNCTION public.notify_run_event();
-
---
--- Name: run_scores run_scores_notify_queued; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER run_scores_notify_queued AFTER INSERT ON public.run_scores FOR EACH STATEMENT EXECUTE FUNCTION public.notify_run_scores_queued();
 
 --
 -- Name: run_steps run_steps_notify_workspace; Type: TRIGGER; Schema: public; Owner: -
@@ -3325,6 +3802,13 @@ CREATE TRIGGER schedules_set_next_update BEFORE UPDATE OF every, minute, hour, w
 CREATE TRIGGER starter_change_changed AFTER INSERT OR UPDATE ON public.starter_changes FOR EACH ROW EXECUTE FUNCTION public.notify_starters_changed();
 
 --
+-- Name: page_views page_views_workspace_id_fkey; Type: FK CONSTRAINT; Schema: analytics; Owner: -
+--
+
+ALTER TABLE ONLY analytics.page_views
+    ADD CONSTRAINT page_views_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id) ON DELETE SET NULL;
+
+--
 -- Name: account account_userId_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
 --
 
@@ -3367,11 +3851,144 @@ ALTER TABLE ONLY auth.session
     ADD CONSTRAINT "session_userId_fkey" FOREIGN KEY ("userId") REFERENCES auth."user"(id) ON DELETE CASCADE;
 
 --
--- Name: agent_equipment agent_equipment_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: conversations conversations_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
 --
 
-ALTER TABLE ONLY public.agent_equipment
-    ADD CONSTRAINT agent_equipment_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.agents(id) ON DELETE CASCADE;
+ALTER TABLE ONLY durable.conversations
+    ADD CONSTRAINT conversations_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: document_revisions document_revisions_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.document_revisions
+    ADD CONSTRAINT document_revisions_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: documents documents_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.documents
+    ADD CONSTRAINT documents_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: entries entries_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.entries
+    ADD CONSTRAINT entries_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: record_ids record_ids_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.record_ids
+    ADD CONSTRAINT record_ids_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: runs runs_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.runs
+    ADD CONSTRAINT runs_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id) ON DELETE CASCADE;
+
+--
+-- Name: submissions submissions_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.submissions
+    ADD CONSTRAINT submissions_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: tasks tasks_run_id_fkey; Type: FK CONSTRAINT; Schema: durable; Owner: -
+--
+
+ALTER TABLE ONLY durable.tasks
+    ADD CONSTRAINT tasks_run_id_fkey FOREIGN KEY (run_id) REFERENCES durable.runs(run_id) ON DELETE CASCADE;
+
+--
+-- Name: run_agent_totals run_agent_totals_run_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_agent_totals
+    ADD CONSTRAINT run_agent_totals_run_id_fkey FOREIGN KEY (run_id) REFERENCES observability.run_totals(run_id) ON DELETE CASCADE;
+
+--
+-- Name: run_agent_totals run_agent_totals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_agent_totals
+    ADD CONSTRAINT run_agent_totals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: run_scores run_scores_definition_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_scores
+    ADD CONSTRAINT run_scores_definition_id_fkey FOREIGN KEY (definition_id) REFERENCES observability.score_definitions(id) ON DELETE CASCADE;
+
+--
+-- Name: run_scores run_scores_run_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_scores
+    ADD CONSTRAINT run_scores_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
+
+--
+-- Name: run_scores run_scores_workspace_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_scores
+    ADD CONSTRAINT run_scores_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: run_spans run_spans_run_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_spans
+    ADD CONSTRAINT run_spans_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
+
+--
+-- Name: run_spans run_spans_workspace_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_spans
+    ADD CONSTRAINT run_spans_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: run_totals run_totals_run_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_totals
+    ADD CONSTRAINT run_totals_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
+
+--
+-- Name: run_totals run_totals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_totals
+    ADD CONSTRAINT run_totals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: run_usage run_usage_run_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_usage
+    ADD CONSTRAINT run_usage_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
+
+--
+-- Name: run_usage run_usage_workspace_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.run_usage
+    ADD CONSTRAINT run_usage_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: score_definitions score_definitions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: observability; Owner: -
+--
+
+ALTER TABLE ONLY observability.score_definitions
+    ADD CONSTRAINT score_definitions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: agent_equipment agent_equipment_source_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3379,6 +3996,13 @@ ALTER TABLE ONLY public.agent_equipment
 
 ALTER TABLE ONLY public.agent_equipment
     ADD CONSTRAINT agent_equipment_source_run_id_fkey FOREIGN KEY (source_run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
+
+--
+-- Name: agent_equipment agent_equipment_workspace_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.agent_equipment
+    ADD CONSTRAINT agent_equipment_workspace_id_agent_id_fkey FOREIGN KEY (workspace_id, agent_id) REFERENCES public.agents(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: agent_equipment agent_equipment_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3507,13 +4131,6 @@ ALTER TABLE ONLY public.factory_asks
     ADD CONSTRAINT factory_asks_followup_run_id_fkey FOREIGN KEY (followup_run_id) REFERENCES public.factory_turns(run_id) DEFERRABLE;
 
 --
--- Name: factory_asks factory_asks_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_asks
-    ADD CONSTRAINT factory_asks_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.factory_messages(id) DEFERRABLE;
-
---
 -- Name: factory_asks factory_asks_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3526,6 +4143,13 @@ ALTER TABLE ONLY public.factory_asks
 
 ALTER TABLE ONLY public.factory_asks
     ADD CONSTRAINT factory_asks_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: factory_asks factory_asks_workspace_id_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_asks
+    ADD CONSTRAINT factory_asks_workspace_id_message_id_fkey FOREIGN KEY (workspace_id, message_id) REFERENCES public.factory_messages(workspace_id, id) DEFERRABLE;
 
 --
 -- Name: factory_members factory_members_team; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3654,13 +4278,6 @@ ALTER TABLE ONLY public.factory_turns
     ADD CONSTRAINT factory_turns_continues_run_id_fkey FOREIGN KEY (continues_run_id) REFERENCES public.factory_turns(run_id) DEFERRABLE;
 
 --
--- Name: factory_turns factory_turns_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.factory_turns
-    ADD CONSTRAINT factory_turns_message_id_fkey FOREIGN KEY (message_id) REFERENCES public.factory_messages(id) DEFERRABLE;
-
---
 -- Name: factory_turns factory_turns_parent_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3689,6 +4306,13 @@ ALTER TABLE ONLY public.factory_turns
     ADD CONSTRAINT factory_turns_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
+-- Name: factory_turns factory_turns_workspace_id_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_turns
+    ADD CONSTRAINT factory_turns_workspace_id_message_id_fkey FOREIGN KEY (workspace_id, message_id) REFERENCES public.factory_messages(workspace_id, id) DEFERRABLE;
+
+--
 -- Name: factory_turns factory_turns_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3701,13 +4325,6 @@ ALTER TABLE ONLY public.factory_turns
 
 ALTER TABLE ONLY public.item_runs
     ADD CONSTRAINT item_runs_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.run_batches(id) ON DELETE CASCADE;
-
---
--- Name: item_runs item_runs_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.item_runs
-    ADD CONSTRAINT item_runs_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
 
 --
 -- Name: item_runs item_runs_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3724,11 +4341,11 @@ ALTER TABLE ONLY public.item_runs
     ADD CONSTRAINT item_runs_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id) ON DELETE CASCADE;
 
 --
--- Name: page_views page_views_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: item_runs item_runs_workspace_id_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.page_views
-    ADD CONSTRAINT page_views_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.item_runs
+    ADD CONSTRAINT item_runs_workspace_id_workflow_id_fkey FOREIGN KEY (workspace_id, workflow_id) REFERENCES public.workflows(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: project_previews project_previews_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3743,6 +4360,13 @@ ALTER TABLE ONLY public.project_previews
 
 ALTER TABLE ONLY public.project_previews
     ADD CONSTRAINT project_previews_workspace_id_project_id_fkey FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE CASCADE;
+
+--
+-- Name: project_removals project_removals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_removals
+    ADD CONSTRAINT project_removals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: project_saves project_saves_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3766,32 +4390,18 @@ ALTER TABLE ONLY public.project_saves
     ADD CONSTRAINT project_saves_workspace_id_project_id_fkey FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE CASCADE;
 
 --
--- Name: projects projects_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: projects projects_workspace_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.projects
-    ADD CONSTRAINT projects_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.agents(id) ON DELETE SET NULL;
+    ADD CONSTRAINT projects_workspace_id_agent_id_fkey FOREIGN KEY (workspace_id, agent_id) REFERENCES public.agents(workspace_id, id) ON DELETE SET NULL (agent_id);
 
 --
--- Name: projects projects_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.projects
-    ADD CONSTRAINT projects_factory_id_fkey FOREIGN KEY (factory_id) REFERENCES public.factories(id) ON DELETE SET NULL;
-
---
--- Name: projects projects_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: projects projects_workspace_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.projects
-    ADD CONSTRAINT projects_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
-
---
--- Name: projects projects_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.projects
-    ADD CONSTRAINT projects_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE SET NULL;
+    ADD CONSTRAINT projects_workspace_id_factory_id_fkey FOREIGN KEY (workspace_id, factory_id) REFERENCES public.factories(workspace_id, id) ON DELETE SET NULL (factory_id);
 
 --
 -- Name: projects projects_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3801,25 +4411,25 @@ ALTER TABLE ONLY public.projects
     ADD CONSTRAINT projects_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
+-- Name: projects projects_workspace_id_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.projects
+    ADD CONSTRAINT projects_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id) ON DELETE SET NULL (run_id);
+
+--
+-- Name: projects projects_workspace_id_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.projects
+    ADD CONSTRAINT projects_workspace_id_workflow_id_fkey FOREIGN KEY (workspace_id, workflow_id) REFERENCES public.workflows(workspace_id, id) ON DELETE SET NULL (workflow_id);
+
+--
 -- Name: role_permission_overrides role_permission_overrides_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.role_permission_overrides
     ADD CONSTRAINT role_permission_overrides_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
-
---
--- Name: run_agent_totals run_agent_totals_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_agent_totals
-    ADD CONSTRAINT run_agent_totals_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.run_totals(run_id) ON DELETE CASCADE;
-
---
--- Name: run_agent_totals run_agent_totals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_agent_totals
-    ADD CONSTRAINT run_agent_totals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
 -- Name: run_batches run_batches_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3850,41 +4460,6 @@ ALTER TABLE ONLY public.run_events
     ADD CONSTRAINT run_events_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: run_scores run_scores_definition_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_scores
-    ADD CONSTRAINT run_scores_definition_id_fkey FOREIGN KEY (definition_id) REFERENCES public.score_definitions(id) ON DELETE CASCADE;
-
---
--- Name: run_scores run_scores_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_scores
-    ADD CONSTRAINT run_scores_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
-
---
--- Name: run_scores run_scores_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_scores
-    ADD CONSTRAINT run_scores_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
-
---
--- Name: run_spans run_spans_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_spans
-    ADD CONSTRAINT run_spans_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
-
---
--- Name: run_spans run_spans_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_spans
-    ADD CONSTRAINT run_spans_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
-
---
 -- Name: run_steps run_steps_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3897,41 +4472,6 @@ ALTER TABLE ONLY public.run_steps
 
 ALTER TABLE ONLY public.run_steps
     ADD CONSTRAINT run_steps_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
-
---
--- Name: run_totals run_totals_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_totals
-    ADD CONSTRAINT run_totals_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
-
---
--- Name: run_totals run_totals_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_totals
-    ADD CONSTRAINT run_totals_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
-
---
--- Name: run_usage run_usage_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_usage
-    ADD CONSTRAINT run_usage_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
-
---
--- Name: run_usage run_usage_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.run_usage
-    ADD CONSTRAINT run_usage_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
-
---
--- Name: runs runs_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.runs
-    ADD CONSTRAINT runs_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.agents(id) ON DELETE SET NULL;
 
 --
 -- Name: runs runs_connection_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3948,11 +4488,11 @@ ALTER TABLE ONLY public.runs
     ADD CONSTRAINT runs_project FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE SET NULL (project_id);
 
 --
--- Name: runs runs_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: runs runs_workspace_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.runs
-    ADD CONSTRAINT runs_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE SET NULL;
+    ADD CONSTRAINT runs_workspace_id_agent_id_fkey FOREIGN KEY (workspace_id, agent_id) REFERENCES public.agents(workspace_id, id) ON DELETE SET NULL (agent_id);
 
 --
 -- Name: runs runs_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3962,11 +4502,11 @@ ALTER TABLE ONLY public.runs
     ADD CONSTRAINT runs_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: schedules schedules_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: runs runs_workspace_id_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.schedules
-    ADD CONSTRAINT schedules_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.agents(id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.runs
+    ADD CONSTRAINT runs_workspace_id_workflow_id_fkey FOREIGN KEY (workspace_id, workflow_id) REFERENCES public.workflows(workspace_id, id) ON DELETE SET NULL (workflow_id);
 
 --
 -- Name: schedules schedules_last_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3976,11 +4516,11 @@ ALTER TABLE ONLY public.schedules
     ADD CONSTRAINT schedules_last_run_id_fkey FOREIGN KEY (last_run_id) REFERENCES public.runs(id) ON DELETE SET NULL;
 
 --
--- Name: schedules schedules_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: schedules schedules_workspace_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schedules
-    ADD CONSTRAINT schedules_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+    ADD CONSTRAINT schedules_workspace_id_agent_id_fkey FOREIGN KEY (workspace_id, agent_id) REFERENCES public.agents(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: schedules schedules_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3990,11 +4530,11 @@ ALTER TABLE ONLY public.schedules
     ADD CONSTRAINT schedules_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
--- Name: score_definitions score_definitions_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: schedules schedules_workspace_id_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.score_definitions
-    ADD CONSTRAINT score_definitions_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+ALTER TABLE ONLY public.schedules
+    ADD CONSTRAINT schedules_workspace_id_workflow_id_fkey FOREIGN KEY (workspace_id, workflow_id) REFERENCES public.workflows(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: secrets secrets_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4053,18 +4593,11 @@ ALTER TABLE ONLY public.step_files
     ADD CONSTRAINT step_files_workspace_id_project_id_fkey FOREIGN KEY (workspace_id, project_id) REFERENCES public.projects(workspace_id, id) ON DELETE CASCADE;
 
 --
--- Name: workflow_steps workflow_steps_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: workflow_steps workflow_steps_workspace_id_agent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.workflow_steps
-    ADD CONSTRAINT workflow_steps_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES public.agents(id) ON DELETE RESTRICT;
-
---
--- Name: workflow_steps workflow_steps_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.workflow_steps
-    ADD CONSTRAINT workflow_steps_workflow_id_fkey FOREIGN KEY (workflow_id) REFERENCES public.workflows(id) ON DELETE CASCADE;
+    ADD CONSTRAINT workflow_steps_workspace_id_agent_id_fkey FOREIGN KEY (workspace_id, agent_id) REFERENCES public.agents(workspace_id, id) ON DELETE RESTRICT;
 
 --
 -- Name: workflow_steps workflow_steps_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4072,6 +4605,13 @@ ALTER TABLE ONLY public.workflow_steps
 
 ALTER TABLE ONLY public.workflow_steps
     ADD CONSTRAINT workflow_steps_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: workflow_steps workflow_steps_workspace_id_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.workflow_steps
+    ADD CONSTRAINT workflow_steps_workspace_id_workflow_id_fkey FOREIGN KEY (workspace_id, workflow_id) REFERENCES public.workflows(workspace_id, id) ON DELETE CASCADE;
 
 --
 -- Name: workflows workflows_source_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4107,6 +4647,186 @@ ALTER TABLE ONLY public.workspace_models
 
 ALTER TABLE ONLY public.workspace_settings
     ADD CONSTRAINT workspace_settings_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: page_view_salt; Type: ROW SECURITY; Schema: analytics; Owner: -
+--
+
+ALTER TABLE analytics.page_view_salt ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: page_views; Type: ROW SECURITY; Schema: analytics; Owner: -
+--
+
+ALTER TABLE analytics.page_views ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conversations; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.conversations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: document_revisions; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.document_revisions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: documents; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.documents ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entries; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.entries ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: record_ids; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.record_ids ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: runs; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.runs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: submissions; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.submissions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: tasks; Type: ROW SECURITY; Schema: durable; Owner: -
+--
+
+ALTER TABLE durable.tasks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: conversations workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.conversations USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: document_revisions workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.document_revisions USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: documents workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.documents USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: entries workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.entries USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: record_ids workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.record_ids USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: runs workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.runs USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: submissions workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.submissions USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: tasks workspace_isolation; Type: POLICY; Schema: durable; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON durable.tasks USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_agent_totals; Type: ROW SECURITY; Schema: observability; Owner: -
+--
+
+ALTER TABLE observability.run_agent_totals ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: run_scores; Type: ROW SECURITY; Schema: observability; Owner: -
+--
+
+ALTER TABLE observability.run_scores ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: run_spans; Type: ROW SECURITY; Schema: observability; Owner: -
+--
+
+ALTER TABLE observability.run_spans ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: run_totals; Type: ROW SECURITY; Schema: observability; Owner: -
+--
+
+ALTER TABLE observability.run_totals ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: run_usage; Type: ROW SECURITY; Schema: observability; Owner: -
+--
+
+ALTER TABLE observability.run_usage ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: score_definitions; Type: ROW SECURITY; Schema: observability; Owner: -
+--
+
+ALTER TABLE observability.score_definitions ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: run_agent_totals workspace_isolation; Type: POLICY; Schema: observability; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON observability.run_agent_totals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_scores workspace_isolation; Type: POLICY; Schema: observability; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON observability.run_scores USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_spans workspace_isolation; Type: POLICY; Schema: observability; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON observability.run_spans USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_totals workspace_isolation; Type: POLICY; Schema: observability; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON observability.run_totals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_usage workspace_isolation; Type: POLICY; Schema: observability; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON observability.run_usage USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: score_definitions workspace_isolation; Type: POLICY; Schema: observability; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON observability.score_definitions USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
 -- Name: agent_equipment; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4223,22 +4943,16 @@ ALTER TABLE public.factory_turns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.item_runs ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: page_view_salt; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.page_view_salt ENABLE ROW LEVEL SECURITY;
-
---
--- Name: page_views; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.page_views ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: project_previews; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.project_previews ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: project_removals; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.project_removals ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: project_saves; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4259,12 +4973,6 @@ ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.role_permission_overrides ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: run_agent_totals; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.run_agent_totals ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: run_batches; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -4277,34 +4985,10 @@ ALTER TABLE public.run_batches ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.run_events ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: run_scores; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.run_scores ENABLE ROW LEVEL SECURITY;
-
---
--- Name: run_spans; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.run_spans ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: run_steps; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.run_steps ENABLE ROW LEVEL SECURITY;
-
---
--- Name: run_totals; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.run_totals ENABLE ROW LEVEL SECURITY;
-
---
--- Name: run_usage; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.run_usage ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: runs; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4317,12 +5001,6 @@ ALTER TABLE public.runs ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.schedules ENABLE ROW LEVEL SECURITY;
-
---
--- Name: score_definitions; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.score_definitions ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: secrets; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4475,6 +5153,12 @@ CREATE POLICY workspace_isolation ON public.item_runs USING ((workspace_id = (NU
 CREATE POLICY workspace_isolation ON public.project_previews USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
+-- Name: project_removals workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.project_removals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
 -- Name: project_saves workspace_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -4493,12 +5177,6 @@ CREATE POLICY workspace_isolation ON public.projects USING ((workspace_id = (NUL
 CREATE POLICY workspace_isolation ON public.role_permission_overrides USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
--- Name: run_agent_totals workspace_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY workspace_isolation ON public.run_agent_totals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
-
---
 -- Name: run_batches workspace_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -4511,34 +5189,10 @@ CREATE POLICY workspace_isolation ON public.run_batches USING ((workspace_id = (
 CREATE POLICY workspace_isolation ON public.run_events USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
--- Name: run_scores workspace_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY workspace_isolation ON public.run_scores USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_spans workspace_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY workspace_isolation ON public.run_spans USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
-
---
 -- Name: run_steps workspace_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY workspace_isolation ON public.run_steps USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_totals workspace_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY workspace_isolation ON public.run_totals USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
-
---
--- Name: run_usage workspace_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY workspace_isolation ON public.run_usage USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
 -- Name: runs workspace_isolation; Type: POLICY; Schema: public; Owner: -
@@ -4551,12 +5205,6 @@ CREATE POLICY workspace_isolation ON public.runs USING ((workspace_id = (NULLIF(
 --
 
 CREATE POLICY workspace_isolation ON public.schedules USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
-
---
--- Name: score_definitions workspace_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY workspace_isolation ON public.score_definitions USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
 -- Name: secrets workspace_isolation; Type: POLICY; Schema: public; Owner: -
@@ -4613,10 +5261,28 @@ ALTER TABLE public.workspace_models ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.workspace_settings ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: SCHEMA analytics; Type: ACL; Schema: -; Owner: -
+--
+
+GRANT USAGE ON SCHEMA analytics TO werker_app;
+
+--
 -- Name: SCHEMA auth; Type: ACL; Schema: -; Owner: -
 --
 
 GRANT USAGE ON SCHEMA auth TO werker_auth;
+
+--
+-- Name: SCHEMA durable; Type: ACL; Schema: -; Owner: -
+--
+
+GRANT USAGE ON SCHEMA durable TO werker_app;
+
+--
+-- Name: SCHEMA observability; Type: ACL; Schema: -; Owner: -
+--
+
+GRANT USAGE ON SCHEMA observability TO werker_app;
 
 --
 -- Name: FUNCTION add_sandbox_image(reference text); Type: ACL; Schema: public; Owner: -
@@ -4675,11 +5341,25 @@ REVOKE ALL ON FUNCTION public.connection_workspaces() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.connection_workspaces() TO werker_app;
 
 --
+-- Name: FUNCTION delete_expired_records(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.delete_expired_records() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.delete_expired_records() TO werker_app;
+
+--
 -- Name: FUNCTION delete_old_page_views(keep_days integer); Type: ACL; Schema: public; Owner: -
 --
 
 REVOKE ALL ON FUNCTION public.delete_old_page_views(keep_days integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.delete_old_page_views(keep_days integer) TO werker_app;
+
+--
+-- Name: FUNCTION durable_state_runs(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.durable_state_runs() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.durable_state_runs() TO werker_app;
 
 --
 -- Name: FUNCTION email_status(wanted uuid); Type: ACL; Schema: public; Owner: -
@@ -4729,6 +5409,13 @@ GRANT ALL ON FUNCTION public.page_view_overview(time_zone text) TO werker_app;
 
 REVOKE ALL ON FUNCTION public.page_view_salt() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.page_view_salt() TO werker_app;
+
+--
+-- Name: FUNCTION pending_project_removals(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.pending_project_removals() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.pending_project_removals() TO werker_app;
 
 --
 -- Name: FUNCTION queue_email(recipient text, email_subject text, email_body text, most_attempts integer); Type: ACL; Schema: public; Owner: -
@@ -4808,6 +5495,13 @@ REVOKE ALL ON FUNCTION public.update_instance_settings(change jsonb) FROM PUBLIC
 GRANT ALL ON FUNCTION public.update_instance_settings(change jsonb) TO werker_app;
 
 --
+-- Name: FUNCTION update_retention_settings(change jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.update_retention_settings(change jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.update_retention_settings(change jsonb) TO werker_app;
+
+--
 -- Name: FUNCTION workspace_id_by_name(workspace_name text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4855,6 +5549,90 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth."user" TO werker_auth;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.verification TO werker_auth;
+
+--
+-- Name: TABLE conversations; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.conversations TO werker_app;
+
+--
+-- Name: TABLE document_revisions; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.document_revisions TO werker_app;
+
+--
+-- Name: TABLE documents; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.documents TO werker_app;
+
+--
+-- Name: TABLE entries; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.entries TO werker_app;
+
+--
+-- Name: TABLE record_ids; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.record_ids TO werker_app;
+
+--
+-- Name: TABLE runs; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.runs TO werker_app;
+
+--
+-- Name: TABLE submissions; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.submissions TO werker_app;
+
+--
+-- Name: TABLE tasks; Type: ACL; Schema: durable; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE durable.tasks TO werker_app;
+
+--
+-- Name: TABLE run_agent_totals; Type: ACL; Schema: observability; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE observability.run_agent_totals TO werker_app;
+
+--
+-- Name: TABLE run_scores; Type: ACL; Schema: observability; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE observability.run_scores TO werker_app;
+
+--
+-- Name: TABLE run_spans; Type: ACL; Schema: observability; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE observability.run_spans TO werker_app;
+
+--
+-- Name: TABLE run_totals; Type: ACL; Schema: observability; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE observability.run_totals TO werker_app;
+
+--
+-- Name: TABLE run_usage; Type: ACL; Schema: observability; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE observability.run_usage TO werker_app;
+
+--
+-- Name: TABLE score_definitions; Type: ACL; Schema: observability; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE observability.score_definitions TO werker_app;
 
 --
 -- Name: TABLE agent_equipment; Type: ACL; Schema: public; Owner: -
@@ -4995,6 +5773,12 @@ GRANT SELECT,INSERT ON TABLE public.item_runs TO werker_app;
 GRANT SELECT,INSERT,UPDATE ON TABLE public.project_previews TO werker_app;
 
 --
+-- Name: TABLE project_removals; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE public.project_removals TO werker_app;
+
+--
 -- Name: TABLE project_saves; Type: ACL; Schema: public; Owner: -
 --
 
@@ -5011,12 +5795,6 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.projects TO werker_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.role_permission_overrides TO werker_app;
-
---
--- Name: TABLE run_agent_totals; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,DELETE ON TABLE public.run_agent_totals TO werker_app;
 
 --
 -- Name: TABLE run_batches; Type: ACL; Schema: public; Owner: -
@@ -5037,34 +5815,10 @@ GRANT SELECT,INSERT ON TABLE public.run_events TO werker_app;
 GRANT USAGE ON SEQUENCE public.run_events_id_seq TO werker_app;
 
 --
--- Name: TABLE run_scores; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,UPDATE ON TABLE public.run_scores TO werker_app;
-
---
--- Name: TABLE run_spans; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,UPDATE ON TABLE public.run_spans TO werker_app;
-
---
 -- Name: TABLE run_steps; Type: ACL; Schema: public; Owner: -
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.run_steps TO werker_app;
-
---
--- Name: TABLE run_totals; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,UPDATE ON TABLE public.run_totals TO werker_app;
-
---
--- Name: TABLE run_usage; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,UPDATE ON TABLE public.run_usage TO werker_app;
 
 --
 -- Name: TABLE runs; Type: ACL; Schema: public; Owner: -
@@ -5083,12 +5837,6 @@ GRANT SELECT ON TABLE public.sandbox_images TO werker_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.schedules TO werker_app;
-
---
--- Name: TABLE score_definitions; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,INSERT,UPDATE ON TABLE public.score_definitions TO werker_app;
 
 --
 -- Name: TABLE secrets; Type: ACL; Schema: public; Owner: -
