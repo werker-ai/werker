@@ -43,44 +43,23 @@ day at 8:00") also makes a schedule.
 Needs: sandbox, web.
 
 ```text
-Every day at 8:00, report what is new since the last run in these
-projects:
+Every day at 8:00, report what is new since the last run in these projects:
 - Svelte: sveltejs/svelte, tags starting svelte@
 - Vite: vitejs/vite, tags starting v followed by a number
 - Pi: earendil-works/pi, tags starting v followed by a number
 
-Files in /work are this agent's own project and are kept between runs.
-/work/reported.json has one key per project (svelte, vite, pi) holding
-the last version reported, and nothing else. If it is missing, report
-only the latest release of each and create it.
+Files in /work are this agent's own project and are kept between runs. /work/reported.json has one key per project (svelte, vite, pi) holding the last version reported, and nothing else. If it is missing, report only the latest release of each and create it.
 
-With Node.js in the sandbox, get
-https://api.github.com/repos/OWNER/REPO/releases?per_page=50 for each.
-Keep matching tags that are not drafts or pre-releases and are newer
-than the recorded version. Print each one's tag, date, link and full
-notes, and read them. Do not use a search service, and do not write the
-report from a script template. If a request fails, say so, keep that
-project's record and continue.
+With Node.js in the sandbox, get https://api.github.com/repos/OWNER/REPO/releases?per_page=50 for each. Keep matching tags that are not drafts or pre-releases and are newer than the recorded version, comparing version numbers. Print each one's tag, date, link and full notes, and read them. Do not use a search service, and do not write the report from a script template. If a request fails, say so, keep that project's record and continue.
 
 Write the report as markdown:
-- a title with today's date, then one sentence naming the single most
-  important change
-- a table with one row per release: project, previous version, new
-  version, release date
-- a section per project with a heading for every release, newest first.
-  Under each, its changes as Breaking changes, Deprecations, Features
-  and Fixes, and a link. One change per bullet, at most 20 words, at
-  most 5 bullets per group, then "and N more". Breaking changes lists
-  only what the notes call breaking
-- Worth acting on: at most three specific actions, each naming the
-  change behind it
-Leave out empty groups and projects with nothing new. If nothing is new
-and all were checked, write only: No new releases.
+- a title with today's date, then one sentence naming the single most important change
+- a table with one row per release: project, previous version, new version, release date
+- a section per project with a heading for every release, newest first. Under each, its changes as Breaking changes, Deprecations, Features and Fixes, and a link. One change per bullet, at most 20 words, at most 5 bullets per group, then "and N more". Breaking changes lists only what the notes call breaking
+- Worth acting on: at most three specific actions, each naming the change behind it
+Leave out empty groups and projects with nothing new. If nothing is new and all were checked, write only: No new releases.
 
-Before finishing, check that every new release has its own heading and
-every previous version is filled in. Save the report as
-/work/reports/YYYY-MM-DD.md, update /work/reported.json, and show the
-report as the result with both files. Do not ask questions.
+Before finishing, check that every new release has its own heading and every previous version is filled in. Save the report as /work/reports/YYYY-MM-DD.md, update /work/reported.json, and show the report as the result with both files. Do not ask questions.
 ```
 
 ### Site checker
@@ -88,10 +67,7 @@ report as the result with both files. Do not ask questions.
 Needs: sandbox, web.
 
 ```text
-Every day at 7:00, check every page in https://example.com/sitemap.xml.
-Report broken links, pages with a missing title or description, and
-pages that took more than 2 seconds to load. Add one row per page to
-/work/history.csv.
+Every day at 7:00, check every page in https://example.com/sitemap.xml. Report broken links, pages with a missing title or description, and pages that took more than 2 seconds to load. Add one row per page to /work/history.csv.
 ```
 
 ### Model price watcher
@@ -99,10 +75,7 @@ pages that took more than 2 seconds to load. Add one row per page to
 Needs: sandbox, web.
 
 ```text
-Every Monday at 9:00, collect the input and output prices of the models
-on the OpenAI, Anthropic and Google pricing pages. Save them as
-/work/prices.csv, compare them with last week's prices and
-show what changed as a table and a chart.
+Every Monday at 9:00, collect the input and output prices of the models on the OpenAI, Anthropic and Google pricing pages. Save them as /work/prices.csv, compare them with last week's prices and show what changed as a table and a chart.
 ```
 
 ### Docs checker
@@ -110,9 +83,7 @@ show what changed as a table and a chart.
 Needs: sandbox with Git, web.
 
 ```text
-Every Friday at 16:00, clone https://github.com/OWNER/REPO and check its
-README and docs folder. List every file path, command and link they
-mention that no longer exists, with the file and line.
+Every Friday at 16:00, clone https://github.com/OWNER/REPO and check its README and docs folder. List every file path, command and link they mention that no longer exists, with the file and line.
 ```
 
 ## Workflows
@@ -124,10 +95,7 @@ Ordered steps, each done by one agent.
 Needs: sandbox, web, a search service.
 
 ```text
-Every Monday at 8:00, in separate steps: search for last week's news
-about TOPIC, remove anything already covered in earlier briefs in
-/work/briefs, then write a one-page brief with a link for every claim
-and save it in /work/briefs.
+Every Monday at 8:00, in separate steps: search for last week's news about TOPIC, remove anything already covered in earlier briefs in /work/briefs, then write a one-page brief with a link for every claim and save it in /work/briefs.
 ```
 
 ### Weekly changelog
@@ -135,10 +103,7 @@ and save it in /work/briefs.
 Needs: sandbox with Git, web.
 
 ```text
-Every Friday at 15:00, in separate steps: collect the commits to main
-of https://github.com/OWNER/REPO from the last 7 days, group them into
-features, fixes and other, then write a changelog a user would
-understand and save it as markdown in /work.
+Every Friday at 15:00, in separate steps: collect the commits to main of https://github.com/OWNER/REPO from the last 7 days, group them into features, fixes and other, then write a changelog a user would understand and save it as markdown in /work.
 ```
 
 ### Issue triage
@@ -146,10 +111,7 @@ understand and save it as markdown in /work.
 Needs: a GitHub connection, or web for a public repository.
 
 ```text
-Every weekday at 9:00, in separate steps: list the open issues of
-OWNER/REPO that have no label, then for each suggest a label, a
-priority and any likely duplicate, with the reason. Report them as one
-table. Do not change anything on GitHub.
+Every weekday at 9:00, in separate steps: list the open issues of OWNER/REPO that have no label, then for each suggest a label, a priority and any likely duplicate, with the reason. Report them as one table. Do not change anything on GitHub.
 ```
 
 To give each issue its own job, open the saved workflow and switch on
@@ -161,10 +123,7 @@ To give each issue its own job, open the saved workflow and switch on
 Needs: a GitHub connection, or web for a public repository.
 
 ```text
-Every weekday at 10:00, in separate steps: list the open dependency
-update pull requests of OWNER/REPO, read the changelog of each update
-and the state of its checks, then report which look safe to merge,
-which need a person and why. Do not change anything on GitHub.
+Every weekday at 10:00, in separate steps: list the open dependency update pull requests of OWNER/REPO, read the changelog of each update and the state of its checks, then report which look safe to merge, which need a person and why. Do not change anything on GitHub.
 ```
 
 ## Factories
@@ -178,9 +137,7 @@ messaged; it does not run on a schedule.
 Needs: sandbox.
 
 ```text
-Make a factory that builds small web apps. A lead who plans the work, a
-builder, a tester who runs the app before it is called done, and a
-reviewer who checks accessibility and simplicity.
+Make a factory that builds small web apps. A lead who plans the work, a builder, a tester who runs the app before it is called done, and a reviewer who checks accessibility and simplicity.
 ```
 
 ### Blog desk
@@ -188,9 +145,7 @@ reviewer who checks accessibility and simplicity.
 Needs: sandbox, web, a search service.
 
 ```text
-Make a factory that writes blog posts. A lead who agrees the outline, a
-researcher who finds sources, a writer, and a fact checker who links a
-source to every claim before a post is finished.
+Make a factory that writes blog posts. A lead who agrees the outline, a researcher who finds sources, a writer, and a fact checker who links a source to every claim before a post is finished.
 ```
 
 ### Data desk
@@ -198,7 +153,5 @@ source to every claim before a post is finished.
 Needs: sandbox with Python and pandas ([images](sandboxes.md#images)).
 
 ```text
-Make a factory that answers questions about CSV files. A lead, an
-analyst who works with pandas, one who makes the charts, and a sceptic
-who recalculates every number before it is reported.
+Make a factory that answers questions about CSV files. A lead, an analyst who works with pandas, one who makes the charts, and a sceptic who recalculates every number before it is reported.
 ```

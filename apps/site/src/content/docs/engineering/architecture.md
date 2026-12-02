@@ -17,7 +17,7 @@ The processes and the limits that follow from them are in
 
 ## Package structure
 
-```text
+```
 apps/app/              SvelteKit UI and Node server; calls core, and
                        uses rules for pure logic the browser shares
 apps/site/             Public site, docs, blog and waiting list; UI and rules only

@@ -60,9 +60,7 @@ Open **New** and say what you want done. Something small that needs no
 network:
 
 ```text
-Write a Node.js script that makes a CSV of 200 made-up orders over six
-months, then summarise sales by month as a table and a chart. Keep the
-CSV.
+Write a Node.js script that makes a CSV of 200 made-up orders over six months, then summarise sales by month as a table and a chart. Keep the CSV.
 ```
 
 Werker may ask questions, then shows a brief: what it will make, what

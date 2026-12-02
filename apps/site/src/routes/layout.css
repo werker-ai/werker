@@ -118,6 +118,13 @@
 	line-height: 1.6;
 }
 
+/* A text fence is a prompt to paste, written one line per paragraph:
+   it wraps, where code keeps its lines and scrolls. */
+.prose pre.language-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 /* A wide table scrolls inside the column instead of widening the page. */
 .prose table {
 	display: block;
