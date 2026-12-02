@@ -2,6 +2,7 @@
 import { cubicOut } from 'svelte/easing';
 import { prefersReducedMotion } from 'svelte/motion';
 import {
+	fade,
 	fly,
 	scale,
 	slide,
@@ -41,5 +42,17 @@ export function line_enter(node: Element) {
 		y: 6,
 		duration: prefersReducedMotion.current ? 0 : 220,
 		easing: cubicOut,
+	});
+}
+
+/**
+ * Something that says the app is busy shows only once the wait is long
+ * enough to notice, so a quick change does not flash it. The wait stays
+ * under reduced motion; only the fade goes.
+ */
+export function wait_show(node: Element) {
+	return fade(node, {
+		delay: 150,
+		duration: prefersReducedMotion.current ? 0 : 150,
 	});
 }

@@ -9,6 +9,7 @@
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
+	import NavigationProgress from '#lib/components/shell/navigation-progress.svelte';
 	import type { LiveEvents } from '#lib/live-events.js';
 	import {
 		app_copy,
@@ -270,6 +271,8 @@
 		</div>
 	</Sidebar.Inset>
 </Sidebar.Provider>
+
+<NavigationProgress />
 
 <CommandPalette bind:open={palette_open} can_admin={data.can_admin} />
 
