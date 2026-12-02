@@ -184,11 +184,9 @@ docker compose -f deploy/compose.yaml up -d
 
 The archives contain every credential. Restoring is the reverse into
 empty volumes of the same names; it has not been rehearsed, and there
-is no scheduled backup. Since 2026-12-01 schema changes are numbered
-migrations, applied on start. A database made before then **cannot**
-be upgraded by rebuilding against later source, and upgrading an
-install has not been rehearsed. Do not reset a populated installation
-to work around that.
+is no scheduled backup. Schema changes are numbered migrations,
+applied on start; upgrading an install has not been rehearsed. Do not
+reset a populated installation to work around that.
 
 ## On Coolify
 
@@ -328,11 +326,6 @@ merging or pushing a change the old database cannot take, set the old
 application to **Manual deployments only** (Advanced): a push deploys
 every Coolify application that follows the branch.
 
-- A database made before 2026-12-01 cannot be moved
-  ([data and backups](#data-and-backups)). Its page views can: copy
-  `page_views` out, and into the new database once its first account
-  exists, with `tenant_id` becoming `workspace_id`. 354 were moved
-  this way.
 - To reuse an emptied database instead, drop the `public` and `auth`
   schemas, then `CREATE SCHEMA public` and
   `GRANT USAGE ON SCHEMA public TO PUBLIC`. Without the grant the app

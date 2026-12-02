@@ -100,9 +100,8 @@ MIT. The source is at
 - **No telemetry yet.** Health signals through OpenTelemetry are
   planned, as is recording the Pi Durable version per run. See
   [costs and traces](costs-and-traces.md).
-- **Schema changes.** Since 2026-11-30 each change is a numbered
-  migration, applied on start. A database made before then is not
-  safely upgraded in place.
+- **Schema changes.** Each change is a numbered migration, applied on
+  start.
 
 See also [self-hosting](self-hosting.md),
 [security](../pages/security.md) and [status](../pages/status.md). The

@@ -215,9 +215,7 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
   reasons is never shown, whichever model it is: while it reasons the
   line reads "Thinking… 12s" and goes when it is done
   (`creation/thinking-label.svelte`). The feed sends no reasoning text
-  (`part_lines` in `packages/runtime/src/creation-feed.ts`); runs
-  before 2026-11-29 stored it, and `creation_view` in
-  `apps/app/src/lib/creation/creation.ts` ignores it. What the
+  (`part_lines` in `packages/runtime/src/creation-feed.ts`). What the
   generator says renders as markdown while it streams.
 
 ## Shaping on `/new`

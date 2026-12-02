@@ -44,16 +44,6 @@ edited or switched off, not deleted:
 | Did what was asked    | Did the run do what was asked, as the person who asked for it would judge the result? Then, for a team room: staying quiet when told the message is not for it, or handing work to members when asked to coordinate them, counts; only saying work is pending, when an answer was asked for, does not. |
 | Reported its problems | Did the run report every failing tool, missing access or wrong instruction it met, instead of quietly working around it? Yes if it met none.                                                                                                                                                           |
 
-A workspace's built-ins are added once, so a workspace made before
-2026-11-29 keeps the shorter "Did what was asked" question until it is
-edited, and keeps "Result is grounded" ("Is everything the result
-claims backed by what the run actually did, with nothing made up?") as
-a built-in it can switch off. That one was retired: re-judged over the
-172 finished local runs with successful tool output in the evidence,
-it still failed 107, giving "claims something the tool calls do not
-support" for nearly all of them; the judge cannot check a claim from
-the first 300 characters of six outputs.
-
 Changing a definition or scoring past runs needs the
 `configure:settings` permission; seeing scores needs `view:run`. Each
 save is a `score.saved` audit event and each request to score past

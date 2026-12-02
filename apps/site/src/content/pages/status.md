@@ -92,9 +92,8 @@ In order of importance.
 - Credits and billing. See [pricing](/pricing).
 - A hosted service for customers.
 - Automatic upgrades and password recovery in the self-host install,
-  and a scheduled backup. Since 2026-11-30 schema changes are numbered
-  migrations, applied on start; upgrading an install has not been
-  rehearsed.
+  and a scheduled backup. Schema changes are numbered migrations,
+  applied on start; upgrading an install has not been rehearsed.
 
 ## Factories
 
