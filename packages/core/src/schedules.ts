@@ -10,9 +10,9 @@ import {
 } from '@werkerai/db';
 import type { Schedule } from '@werkerai/domain';
 import { schedule_problems } from '@werkerai/rules';
-import { run_model_connection } from './connections.ts';
+import { run_model_connection } from './connections/connections.ts';
 import { is_id } from './ids.ts';
-import { queue_run } from './runs.ts';
+import { queue_run } from './runs/runs.ts';
 
 export type { ScheduleTarget };
 

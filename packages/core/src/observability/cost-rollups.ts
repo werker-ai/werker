@@ -11,7 +11,7 @@ import {
 	type CostRows,
 	type ObservabilityRange,
 } from '@werkerai/domain';
-import { is_id } from './ids.ts';
+import { is_id } from '../ids.ts';
 import { range_start } from './observability.ts';
 
 /**

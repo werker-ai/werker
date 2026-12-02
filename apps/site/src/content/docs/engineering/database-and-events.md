@@ -126,7 +126,7 @@ a query under the workspace's row-level security returned:
   triggers in `packages/db/sql/001_schema.sql` notify `workspace_runs`
   with the workspace ID when a run is queued, changes status, gets its
   agent or workflow, or reports a step; lease renewals do not notify.
-  `follow_runs` in `packages/core/src/run-feeds.ts` re-reads the
+  `follow_runs` in `packages/core/src/feeds/run-feeds.ts` re-reads the
   latest 50 runs and sends the list only when it differs. The
   sidebar's count, the header's list of runs in progress and waiting,
   and the notices for finished, failed and waiting runs all read this
@@ -138,7 +138,7 @@ a query under the workspace's row-level security returned:
   the page has, not the whole list.
 
 - **A factory's status** (`follow_factory_status` in
-  `packages/core/src/factory-status.ts`, sent as `status` on a
+  `packages/core/src/factories/status.ts`, sent as `status` on a
   factory's and a room's activity stream). Woken by `workspace_runs`,
   `factory_messages_changed` and `factory_threads_changed`; re-reads
   the factory's turns queued, running or waiting, open asks, each
@@ -172,8 +172,9 @@ How the runs stream is shared and guarded:
 
 - **One read per workspace and change.** Every stream following the
   same workspace in a web process shares one listener and one query
-  per change (`SharedFeed` in `packages/core/src/shared-feed.ts`); the
-  first stream starts it and the last one to close stops it.
+  per change (`SharedFeed` in
+  `packages/core/src/feeds/shared-feed.ts`); the first stream starts
+  it and the last one to close stops it.
 - **Access is checked again.** A stream outlives the request that
   opened it, so before a value is sent the session is read again, at
   most once a minute (`while_permitted` in

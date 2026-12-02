@@ -36,8 +36,8 @@ import type {
 	RolePermissions,
 } from '@werkerai/domain';
 import { workspace_name_problem } from '@werkerai/rules';
-import type { Database } from './database.ts';
-import { installation_setup } from './installation.ts';
+import type { Database } from '../database.ts';
+import { installation_setup } from '../instance/installation.ts';
 
 export {
 	add_user_to_workspace,

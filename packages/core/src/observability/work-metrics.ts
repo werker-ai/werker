@@ -16,7 +16,7 @@ import {
 	type WorkSummary,
 } from '@werkerai/domain';
 import { work_figures } from '@werkerai/rules';
-import { is_id } from './ids.ts';
+import { is_id } from '../ids.ts';
 import { range_start } from './observability.ts';
 
 /**

@@ -25,8 +25,8 @@ import {
 import {
 	list_workspace_tools,
 	usable_run_model,
-} from './connections.ts';
-import { is_id } from './ids.ts';
+} from '../connections/connections.ts';
+import { is_id } from '../ids.ts';
 
 /** Who made a starter change, with why; Werker's own when nobody is named. */
 export const with_reason = (

@@ -18,15 +18,15 @@ import {
 	list_workspace_models,
 	model_connection,
 	usable_run_model,
-} from './connections.ts';
-import { is_id } from './ids.ts';
-import { refuse_during_team_fit } from './starters/changes.ts';
+} from '../connections/connections.ts';
+import { is_id } from '../ids.ts';
+import { refuse_during_team_fit } from '../starters/changes.ts';
 import {
 	message_listeners,
 	message_recipients,
 	room_team_problem,
-} from './teams/routing.ts';
-import { wakes } from './wakes.ts';
+} from '../teams/routing.ts';
+import { wakes } from '../feeds/wakes.ts';
 
 /**
  * Opens a room in a factory. `team_id` is the team it belongs to:

@@ -19,7 +19,7 @@ export {
 	sign_out,
 	type Auth,
 	type CookieToSet,
-} from './access.ts';
+} from './access/access.ts';
 
 export { call_capability } from './capabilities.ts';
 
@@ -40,22 +40,22 @@ export {
 	read_seal_key,
 	run_model_connection,
 	set_allowed_models,
-} from './connections.ts';
+} from './connections/connections.ts';
 
 export {
 	check_workspace_connection,
 	remove_workspace_connection,
 	save_workspace_connection,
-} from './managed-connections.ts';
+} from './connections/managed.ts';
 
 export {
 	check_github_apps,
 	create_github_app_connection,
 	github_app_paths,
 	start_github_app,
-} from './github-app.ts';
+} from './connections/github-app.ts';
 
-export { dev_user, ensure_dev_user } from './dev-user.ts';
+export { dev_user, ensure_dev_user } from './access/dev-user.ts';
 
 export {
 	create_factory,
@@ -67,7 +67,7 @@ export {
 	set_factory_settings,
 	update_factory_member,
 	type FactoryRequest,
-} from './factories.ts';
+} from './factories/factories.ts';
 
 export {
 	delete_factory_starter,
@@ -76,7 +76,7 @@ export {
 	save_factory_as_starter,
 	starter_offer,
 	update_starter_from_factory,
-} from './factory-starters.ts';
+} from './starters/saved.ts';
 
 export {
 	apply_change,
@@ -136,7 +136,7 @@ export {
 	list_factory_threads,
 	send_factory_message,
 	stop_factory_room,
-} from './factory-threads.ts';
+} from './factories/threads.ts';
 
 export { edit_factory_teams } from './teams/edit.ts';
 
@@ -152,7 +152,7 @@ export {
 	get_factory_project,
 	status_since,
 	type FactoryProject,
-} from './factory-status.ts';
+} from './factories/status.ts';
 
 export { list_mentionable, resolve_picks } from './picks.ts';
 
@@ -169,7 +169,7 @@ export {
 	get_instance_settings,
 	set_sandbox_key,
 	update_instance_settings,
-} from './instance.ts';
+} from './instance/instance.ts';
 
 export {
 	connect_database,
@@ -190,14 +190,14 @@ export {
 	queue_run,
 	rerun_run,
 	restore_run,
-} from './runs.ts';
+} from './runs/runs.ts';
 
 export {
 	follow_decisions,
 	follow_runs,
 	watch_run,
 	watch_run_trace,
-} from './run-feeds.ts';
+} from './feeds/run-feeds.ts';
 
 export {
 	get_run,
@@ -215,7 +215,7 @@ export {
 	list_runs_page,
 	list_step_results,
 	read_run_events,
-} from './run-reads.ts';
+} from './runs/reads.ts';
 
 export {
 	delete_schedule,
@@ -227,7 +227,7 @@ export {
 	type ScheduleTarget,
 } from './schedules.ts';
 
-export { prepare_workflow_request } from './workflow-request.ts';
+export { prepare_workflow_request } from './runs/workflow-request.ts';
 
 export {
 	create_agent,
@@ -273,15 +273,18 @@ export {
 	get_run_interventions,
 	get_run_trace,
 	set_prices,
-} from './observability.ts';
+} from './observability/observability.ts';
 
-export { get_cost_detail, get_cost_rows } from './cost-rollups.ts';
+export {
+	get_cost_detail,
+	get_cost_rows,
+} from './observability/cost-rollups.ts';
 
 export {
 	get_room_metrics,
 	get_work_breakdown,
 	get_work_metrics,
-} from './work-metrics.ts';
+} from './observability/work-metrics.ts';
 
 export { list_history, restore_version } from './versions.ts';
 
@@ -311,14 +314,14 @@ export {
 export {
 	get_planning_model,
 	set_planning_model,
-} from './planning-model.ts';
+} from './connections/planning-model.ts';
 
-export { decline_offers, run_offer } from './saved-offers.ts';
+export { decline_offers, run_offer } from './runs/saved-offers.ts';
 
 export {
 	get_classifier_choice,
 	set_classifier,
-} from './classifier-choice.ts';
+} from './connections/classifier-choice.ts';
 
 export {
 	bearer_key,
@@ -330,7 +333,7 @@ export {
 	revoke_own_api_key,
 	type KeyHolder,
 	type KeyOwner,
-} from './api-keys.ts';
+} from './access/api-keys.ts';
 
 export { operation_catalog } from './operations/catalog.ts';
 

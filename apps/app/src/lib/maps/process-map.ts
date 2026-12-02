@@ -283,7 +283,7 @@ export const process_stages = [
 		route: '/dashboard',
 		tables: ['run_events'],
 		sources: [
-			'packages/core/src/run-feeds.ts',
+			'packages/core/src/feeds/run-feeds.ts',
 			'apps/site/src/content/docs/engineering/database-and-events.md',
 		],
 	},

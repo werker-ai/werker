@@ -23,10 +23,10 @@ import {
 	list_workspace_models,
 	model_connection,
 	run_model_connection,
-} from './connections.ts';
-import { starter_team, with_reason } from './factory-starters.ts';
-import { is_id } from './ids.ts';
-import { wakes } from './wakes.ts';
+} from '../connections/connections.ts';
+import { starter_team, with_reason } from '../starters/saved.ts';
+import { is_id } from '../ids.ts';
+import { wakes } from '../feeds/wakes.ts';
 
 /** What the apps ask for when a factory is created. */
 export type FactoryRequest = {

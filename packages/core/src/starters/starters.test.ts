@@ -7,7 +7,7 @@ import type {
 	WorkspaceModels,
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import * as connections from '../connections.ts';
+import * as connections from '../connections/connections.ts';
 import { apply_change, ask_change, read_change } from './changes.ts';
 import {
 	edit_starter_member,
@@ -34,8 +34,10 @@ vi.mock('@werkerai/db', async (original) => ({
 	update_factory_starter_content: vi.fn(),
 }));
 
-vi.mock('../connections.ts', async (original) => ({
-	...(await original<typeof import('../connections.ts')>()),
+vi.mock('../connections/connections.ts', async (original) => ({
+	...(await original<
+		typeof import('../connections/connections.ts')
+	>()),
 	list_workspace_tools: vi.fn(),
 }));
 

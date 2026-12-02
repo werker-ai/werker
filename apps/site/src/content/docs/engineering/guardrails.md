@@ -168,7 +168,7 @@ Package tests fail when the code has a part the registry lacks:
 - a model or sandbox adapter
   (`packages/connections/src/registry.test.ts`);
 - a bindable capability (a type in
-  `packages/core/src/connections.ts`);
+  `packages/core/src/connections/connections.ts`);
 - `apps/site/src/content/docs/engineering/registry.md` differing from
   the registry (`packages/domain/src/registry-page.test.ts`;
   `pnpm docs:registry` writes it).

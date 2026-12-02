@@ -37,7 +37,7 @@ import {
 	tool_label,
 } from '@werkerai/rules';
 import { randomUUID } from 'node:crypto';
-import type { Database } from './database.ts';
+import type { Database } from '../database.ts';
 
 /** Decodes the install's master key (`WERKER_SECRET_KEY`). */
 export function read_master_key(encoded: string | undefined) {

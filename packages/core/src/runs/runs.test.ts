@@ -1,7 +1,7 @@
 import * as db_api from '@werkerai/db';
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { Database } from './database.ts';
-import { is_finished } from './run-reads.ts';
+import type { Database } from '../database.ts';
+import { is_finished } from './reads.ts';
 import {
 	archive_runs,
 	cancel_run,
@@ -24,7 +24,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	read_picks: vi.fn(),
 }));
 
-vi.mock('./connections.ts', () => ({
+vi.mock('../connections/connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
 

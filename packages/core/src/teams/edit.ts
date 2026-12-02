@@ -4,8 +4,8 @@ import {
 	type Db,
 } from '@werkerai/db';
 import type { ChangeAuthor } from '@werkerai/domain';
-import { run_model_connection } from '../connections.ts';
-import { with_reason } from '../factory-starters.ts';
+import { run_model_connection } from '../connections/connections.ts';
+import { with_reason } from '../starters/saved.ts';
 import { is_id } from '../ids.ts';
 import { refuse_during_team_fit } from '../starters/changes.ts';
 import {

@@ -20,8 +20,8 @@ import {
 	type ListQuery,
 	type RunStatus,
 } from '@werkerai/domain';
-import type { Database } from './database.ts';
-import { is_id } from './ids.ts';
+import type { Database } from '../database.ts';
+import { is_id } from '../ids.ts';
 
 export function list_runs(db: Database, workspace_id: string) {
 	return db_list_runs(db, workspace_id);

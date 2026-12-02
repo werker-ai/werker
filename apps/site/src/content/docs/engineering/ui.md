@@ -300,9 +300,9 @@ stays plain text. The same menu is in a factory's composers
 - **`@` menu:** Connections (search providers, GitHub, MCP servers),
   Agents and workflows (saved ones that run by themselves), Projects.
   Each group only when the member's role may use it (`mention_rights`
-  in `packages/core/src/mention-rights.ts`). Picks also show as chips
-  under the box, with the commands; a chip is the only way to take a
-  pick back (deleting the `@word` does not), so the chips stay.
+  in `packages/core/src/access/mention-rights.ts`). Picks also show as
+  chips under the box, with the commands; a chip is the only way to
+  take a pick back (deleting the `@word` does not), so the chips stay.
 - **Commands:** `/agent`, `/workflow`, `/factory` (what is made; the
   planner must obey), `/now` (start without shaping, as "Just do it
   now"), `/schedule` (a picker of every hour, day or week with the

@@ -226,9 +226,9 @@ in three parts:
   `apps/app/src/lib/components/observability/costs/detail.svelte`,
   read when opened by `get_cost_detail` (`cost_work_limit`).
 - **What a row counts** (`get_cost_rows` in
-  `packages/core/src/cost-rollups.ts`, `read_cost_rows` in
-  `packages/db/src/totals/costs.ts`): a workflow's row is its runs. A
-  factory's row is its requests, so its typical cost is per request,
+  `packages/core/src/observability/cost-rollups.ts`, `read_cost_rows`
+  in `packages/db/src/totals/costs.ts`): a workflow's row is its runs.
+  A factory's row is its requests, so its typical cost is per request,
   not per member turn. An agent's row is its model spend in every run
   it took part in (`run_agent_totals`: the step's agent in
   `runs.workflow`, else the factory member in `factory_turns`, else
@@ -375,9 +375,10 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   `packages/runtime/src/loops/totals.test.ts` (totals, when a row is
   final, reruns, the sweep),
   `packages/rules/src/observability/work-metrics.test.ts` (rates and
-  changes), `packages/core/src/work-metrics.test.ts`, the workspace
-  isolation check (`pnpm db:rls-check`) and browser component tests of
-  the five tiles, the comparison and the Costs table.
+  changes), `packages/core/src/observability/work-metrics.test.ts`,
+  the workspace isolation check (`pnpm db:rls-check`) and browser
+  component tests of the five tiles, the comparison and the Costs
+  table.
 
 ## Interventions
 

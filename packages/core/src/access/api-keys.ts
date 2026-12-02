@@ -28,8 +28,8 @@ import {
 	with_overrides,
 	type Auth,
 } from './access.ts';
-import type { Database } from './database.ts';
-import { is_id } from './ids.ts';
+import type { Database } from '../database.ts';
+import { is_id } from '../ids.ts';
 
 /** A signed-in member acting on API keys. */
 export type KeyOwner = {

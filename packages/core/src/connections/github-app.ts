@@ -8,11 +8,11 @@ import {
 } from '@werkerai/db';
 import type { ConnectionCheck } from '@werkerai/domain';
 import { randomBytes } from 'node:crypto';
-import type { Database } from './database.ts';
+import type { Database } from '../database.ts';
 import {
 	check_workspace_connection,
 	sealed_secret,
-} from './managed-connections.ts';
+} from './managed.ts';
 
 /** Werker's routes GitHub returns the browser to, under its origin. */
 export const github_app_paths = {

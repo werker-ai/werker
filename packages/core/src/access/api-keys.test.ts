@@ -12,7 +12,7 @@ import {
 	revoke_member_api_key,
 	revoke_own_api_key,
 } from './api-keys.ts';
-import type { Database } from './database.ts';
+import type { Database } from '../database.ts';
 
 vi.mock('@werkerai/auth', async (original) => ({
 	...(await original<typeof import('@werkerai/auth')>()),

@@ -100,9 +100,9 @@ dispatch, the join and the follow-up are in
   message it answers.
 - **Live:** the room's stream re-reads on a message in the room and on
   any run of the workspace changing status (`follow_factory_thread` in
-  `packages/core/src/factory-threads.ts`), and also sends the
+  `packages/core/src/factories/threads.ts`), and also sends the
   factory's status for the side panel (`follow_factory_status` in
-  `packages/core/src/factory-status.ts`).
+  `packages/core/src/factories/status.ts`).
 
 ## The room page
 
@@ -238,7 +238,7 @@ Rooms:
   (`room_readers`). A lead of another team asked into a room answers
   but does not read along, so a message in a team room never wakes
   another team (`send_factory_message` in
-  `packages/core/src/factory-threads.ts`, `listener_ids` in the
+  `packages/core/src/factories/threads.ts`, `listener_ids` in the
   runtime).
 - **Mentions** (`room_mentions`, `mentioned_ids`; the web app's
   `mentioned_members` with a scope). The server resolves mentions in

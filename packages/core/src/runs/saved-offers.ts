@@ -4,8 +4,8 @@ import {
 	get_run,
 	save_run_outcome,
 } from '@werkerai/db';
-import type { Database } from './database.ts';
-import { is_id } from './ids.ts';
+import type { Database } from '../database.ts';
+import { is_id } from '../ids.ts';
 import { queue_run } from './runs.ts';
 
 /** What creation is told when the person makes something new. */

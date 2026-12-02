@@ -2,8 +2,8 @@ import * as v from 'valibot';
 import {
 	list_run_models,
 	list_workspace_tools,
-} from '../connections.ts';
-import { mention_rights } from '../mention-rights.ts';
+} from '../connections/connections.ts';
+import { mention_rights } from '../access/mention-rights.ts';
 import { list_mentionable } from '../picks.ts';
 import { define_operation } from './define.ts';
 

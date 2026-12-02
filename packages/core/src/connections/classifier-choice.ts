@@ -7,7 +7,7 @@ import {
 	list_connections,
 } from '@werkerai/db';
 import { bind_capability } from './connections.ts';
-import type { Database } from './database.ts';
+import type { Database } from '../database.ts';
 
 /** Adapters whose connections can serve classify@1. */
 const classifying = new Set(

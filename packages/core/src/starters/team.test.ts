@@ -6,7 +6,7 @@ import type {
 	WorkspaceModels,
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import * as connections from '../connections.ts';
+import * as connections from '../connections/connections.ts';
 import { create_starter, edit_starter_team } from './team.ts';
 
 vi.mock('@werkerai/db', async (original) => ({
@@ -17,8 +17,10 @@ vi.mock('@werkerai/db', async (original) => ({
 	update_factory_starter_content: vi.fn(),
 }));
 
-vi.mock('../connections.ts', async (original) => ({
-	...(await original<typeof import('../connections.ts')>()),
+vi.mock('../connections/connections.ts', async (original) => ({
+	...(await original<
+		typeof import('../connections/connections.ts')
+	>()),
 	list_workspace_tools: vi.fn(),
 }));
 

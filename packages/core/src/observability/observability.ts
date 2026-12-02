@@ -31,7 +31,7 @@ import {
 	trace_metrics,
 	turn_rows,
 } from '@werkerai/rules';
-import { is_id } from './ids.ts';
+import { is_id } from '../ids.ts';
 
 /** When a range starts, from now. */
 export function range_start(range: ObservabilityRange) {

@@ -3,7 +3,7 @@ import type { Db } from '@werkerai/db';
 import * as db_api from '@werkerai/db';
 import type { Factory, FactoryMember } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { send_factory_message } from '../factory-threads.ts';
+import { send_factory_message } from '../factories/threads.ts';
 import { edit_factory_teams } from './edit.ts';
 import {
 	factory_teams_problems,

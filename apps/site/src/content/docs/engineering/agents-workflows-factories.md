@@ -488,7 +488,7 @@ each member (role, team by name, name, instructions, responsibilities,
 model, tools) and the room settings. One row in `factory_starters`,
 members as JSON. With two or more [teams](factory-rooms.md#teams) a
 factory created from it gets the same teams, leads and members
-(`starter_team` in `packages/core/src/factory-starters.ts`; a picked
+(`starter_team` in `packages/core/src/starters/saved.ts`; a picked
 starter on `/new` in `packages/runtime/src/run/setup/picked.ts`). It
 follows the template, factory, back-port loop in the video listed
 under [sources](#sources). The page is `/factories/teams`, titled

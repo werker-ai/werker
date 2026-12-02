@@ -83,7 +83,7 @@ again (`step_files` in `packages/runtime/src/project/files.ts`). A row
 in `step_files` holds the path, name, type and size, with the project
 and version that hold the content. `/runs/<id>/files/<file id>` reads
 the content from the project (`get_run_file` in
-`packages/core/src/run-reads.ts`), up to 50 MB. There is no limit on
+`packages/core/src/runs/reads.ts`), up to 50 MB. There is no limit on
 how many files a step names.
 
 ## Where projects are kept

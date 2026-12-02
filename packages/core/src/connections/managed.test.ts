@@ -25,7 +25,7 @@ import {
 	check_workspace_connection,
 	remove_workspace_connection,
 	save_workspace_connection,
-} from './managed-connections.ts';
+} from './managed.ts';
 
 vi.mock('@werkerai/connections', async (original) => ({
 	...(await original<typeof import('@werkerai/connections')>()),

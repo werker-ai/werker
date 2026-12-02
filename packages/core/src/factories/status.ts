@@ -10,8 +10,8 @@ import {
 	type Db,
 } from '@werkerai/db';
 import type { Project, ProjectSave } from '@werkerai/domain';
-import { is_id } from './ids.ts';
-import { wakes } from './wakes.ts';
+import { is_id } from '../ids.ts';
+import { wakes } from '../feeds/wakes.ts';
 
 const day_ms = 24 * 60 * 60 * 1000;
 

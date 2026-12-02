@@ -5,7 +5,7 @@ import {
 	run_spans_channel,
 	workspace_runs_channel,
 } from '@werkerai/db';
-import type { Database } from './database.ts';
+import type { Database } from '../database.ts';
 import { SharedFeed } from './shared-feed.ts';
 import { wakes } from './wakes.ts';
 
