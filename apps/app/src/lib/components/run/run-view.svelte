@@ -1,26 +1,26 @@
 <script lang="ts">
-	import RunTrace from '#lib/components/observability/run-trace.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunTrace from '#lib/components/observability/trace/run-trace.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import NeedsInput from '#lib/components/run/needs-input.svelte';
 	import PlanCard from '#lib/components/run/plan-card.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import RunAudit from '#lib/components/run/run-audit.svelte';
 	import RunBatch from '#lib/components/run/run-batch.svelte';
-	import RunDetailsCard from '#lib/components/run/run-details-card.svelte';
+	import RunDetailsCard from '#lib/components/run/details/run-details-card.svelte';
 	import RunEventItem from '#lib/components/run/run-event.svelte';
 	import RunInstructions from '#lib/components/run/run-instructions.svelte';
-	import RunResults from '#lib/components/run/run-results.svelte';
+	import RunResults from '#lib/components/run/results/run-results.svelte';
 	import RunSteps from '#lib/components/run/run-steps.svelte';
 	import {
 		RunStream,
 		stopped,
 	} from '#lib/components/run/run-stream.svelte.js';
-	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
+	import RunWorkarounds from '#lib/components/run/results/run-workarounds.svelte';
 	import RunScores from '#lib/components/scores/run-scores.svelte';
-	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
+	import WorkflowCanvas from '#lib/components/workflow/canvas/workflow-canvas.svelte';
 	import {
 		observability_copy,
 		product,

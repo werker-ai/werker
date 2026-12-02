@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
 	import { runs_copy } from '#lib/messaging.js';

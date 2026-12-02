@@ -6,7 +6,7 @@
 		week_stats,
 	} from '#lib/components/dashboard/dashboard-stats.js';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import { dashboard_copy, product } from '#lib/messaging.js';
 	import {
 		get_run_overview,

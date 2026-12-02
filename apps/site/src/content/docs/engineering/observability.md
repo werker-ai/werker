@@ -221,7 +221,7 @@ in three parts:
   Costs and the metrics read `run_totals`, where each run's cost was
   stored when it ended.
 - **The Costs table**, read from `run_totals`:
-  `apps/app/src/lib/components/observability/costs-view.svelte`, on
+  `apps/app/src/lib/components/observability/costs/view.svelte`, on
   the shared [data table](ui.md#lists), and
   `apps/app/src/lib/components/observability/costs/detail.svelte`,
   read when opened by `get_cost_detail` (`cost_work_limit`).

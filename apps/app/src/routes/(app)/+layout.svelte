@@ -1,12 +1,12 @@
 <script lang="ts">
-	import AppSidebar from '#lib/components/app-sidebar.svelte';
-	import CommandPalette from '#lib/components/command-palette.svelte';
+	import AppSidebar from '#lib/components/shell/app-sidebar.svelte';
+	import CommandPalette from '#lib/components/shell/command-palette.svelte';
 	import Hint from '#lib/components/hint.svelte';
 	import {
 		account_nav,
 		help_nav,
 		workspace_nav,
-	} from '#lib/components/nav-items.js';
+	} from '#lib/components/shell/nav-items.js';
 	import RunActivity from '#lib/components/run/run-activity.svelte';
 	import RunWatch from '#lib/components/run/run-watch.svelte';
 	import {

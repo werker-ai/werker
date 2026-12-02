@@ -46,12 +46,12 @@ user do Werker's definition work.
 
 Read the existing screens as well as the primitive catalogue:
 
-- `apps/app/src/lib/components/composer.svelte`: a description first,
-  compact model and tool controls, Enter to submit, Shift+Enter for a
-  newline, focus returned after picking a model.
+- `apps/app/src/lib/components/composer/composer.svelte`: a
+  description first, compact model and tool controls, Enter to submit,
+  Shift+Enter for a newline, focus returned after picking a model.
 - `apps/app/src/lib/components/model-picker.svelte`: searchable,
   provider-grouped options and a selected-state indicator.
-- `apps/app/src/lib/components/page-header.svelte` and the app layout:
+- `apps/app/src/lib/components/page/header.svelte` and the app layout:
   headings, actions, navigation and spacing.
 - `apps/app/src/lib/components/data-table/` and the agents and
   workflows lists: list behaviour, row actions and empty states.
@@ -173,8 +173,8 @@ An agent, a workflow and a factory have the same page
   files.
 - **Setup:** read first, with Edit. A workflow lists its steps' tasks
   under the canvas.
-- **Width:** `page-frame.svelte` caps the page at 90rem, centred;
-  `page-columns.svelte` is the main and side column. The run, team,
+- **Width:** `page/frame.svelte` caps the page at 90rem, centred;
+  `page/columns.svelte` is the main and side column. The run, team,
   conversation and creation pages keep to the same width. Lists,
   dashboards and canvases fill the screen.
 
@@ -338,12 +338,12 @@ beyond `/new` and a factory's composers
 ## Dictation
 
 A microphone button in the `/new` composer
-(`apps/app/src/lib/components/dictation-button.svelte`). Words are
-written into the box as they are heard; the box is read-only until
-dictation ends. It stops itself after five minutes.
+(`apps/app/src/lib/components/composer/dictation-button.svelte`).
+Words are written into the box as they are heard; the box is read-only
+until dictation ends. It stops itself after five minutes.
 
 - **Setting:** Admin → Models → Dictation
-  (`apps/app/src/lib/components/admin/dictation-model.svelte`,
+  (`apps/app/src/lib/components/admin/models/dictation-model.svelte`,
   `workspace_settings.dictation_model_id`). Off by default; while off
   there is no button.
 - **Models:** `openai/gpt-live-transcribe` only
@@ -361,7 +361,7 @@ dictation ends. It stops itself after five minutes.
 ## Planning model
 
 A workspace setting in Admin → Models
-(`apps/app/src/lib/components/admin/planning-model.svelte`,
+(`apps/app/src/lib/components/admin/models/planning-model.svelte`,
 `workspace_settings.planning_model_id`). The planning model reads the
 description, decides between an agent, a workflow and a team, and
 writes it. The model picked on `/new` then only does the work.

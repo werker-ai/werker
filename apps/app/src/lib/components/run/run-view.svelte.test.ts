@@ -45,7 +45,7 @@ vi.mock('#lib/remote/scores.remote.js', () => ({
 
 // The trace itself is not under test here, only when it is read again.
 vi.mock(
-	'#lib/components/observability/run-trace.svelte',
+	'#lib/components/observability/trace/run-trace.svelte',
 	() => import('./run-trace.test-fixture.svelte'),
 );
 

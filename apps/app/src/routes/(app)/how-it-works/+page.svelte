@@ -1,6 +1,6 @@
 <script lang="ts">
 	import MapSection from '#lib/components/maps/section.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import {
 		app_links,
 		app_stages,

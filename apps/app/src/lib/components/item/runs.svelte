@@ -1,6 +1,6 @@
 <!-- A saved item's latest runs, each linking to its page. -->
 <script lang="ts">
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import { item_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability/format.js';
 	import type { RunSummary } from '@werkerai/domain';

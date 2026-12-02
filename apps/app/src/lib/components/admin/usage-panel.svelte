@@ -6,7 +6,7 @@
 		series_colour,
 		short_date,
 	} from '#lib/charts/style.js';
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import { usage_copy } from '#lib/messaging.js';
 	import {
 		axis_cost,

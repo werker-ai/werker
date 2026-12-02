@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { get_connections } from '#lib/remote/admin.remote.js';
-	import ConnectionDialog from '#lib/components/admin/connection-dialog.svelte';
+	import ConnectionDialog from '#lib/components/admin/connections/dialog.svelte';
 	import {
 		service_catalog,
 		service_text,

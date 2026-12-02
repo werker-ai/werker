@@ -4,7 +4,7 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import {
 		product,

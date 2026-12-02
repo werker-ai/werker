@@ -130,12 +130,12 @@ live.
 - **Fold:** messages between members fold into one line, "Team worked
   for X · N messages between members" with the members' marks; opened,
   each is one compact line "TL → SD: text" linking to its run
-  (`room-fold.svelte`). The rule is under
+  (`room/fold.svelte`). The rule is under
   [what the room shows](#what-the-room-shows).
 - **Live rows:** each turn queued or running shows at the end of the
   feed with who, on what, for how long and View run; a question
   waiting for the person shows there as a card with the answer form
-  (`room-live.svelte`).
+  (`room/live.svelte`).
 - **Following:** the feed opens at its bottom and follows new content
   while the person is within 80px of the bottom; scrolled up, it stays
   put and shows "New messages ↓", which scrolls down and goes once
@@ -143,7 +143,7 @@ live.
   fold the person opens does not (`followed-feed.svelte`, rule in
   `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
   motion.
-- **Side panel** (`room-panel.svelte`): Team, Waiting for you, Project
+- **Side panel** (`room/panel.svelte`): Team, Waiting for you, Project
   and This conversation.
 - **No toasts for this room:** while a room is open, the "Run
   finished/failed/waiting" notices for its own turns are not shown;
@@ -159,7 +159,7 @@ live.
 
 - **Header:** the name, one line of purpose (the description's first
   paragraph, clamped to one line; Setup has all of it) and History
-  (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`), and how
+  (`page/header.svelte` `one_line`, `lib/factory/purpose.ts`), and how
   many conversations wait for the person or are worked on.
 - **Brief** (Setup tab): open; "Done means" and "Assumed" as lists
   from `factories.brief`, and the whole description under "What it
@@ -169,7 +169,7 @@ live.
   colour and mark, its state and one line of what it is doing (working
   for how long and on what, waiting for whom or to start, waiting for
   your answer, idle), then "N waiting for you" and "Today $x"
-  (`components/factory/status-strip.svelte`, `member-state.svelte`,
+  (`components/factory/status/strip.svelte`, `member-state.svelte`,
   rules in `lib/factory/status.ts`). Today is from the page's own
   midnight; `*` marks a cost whose sandbox or service part is not
   counted yet.
@@ -181,7 +181,7 @@ live.
   (`lib/factory/conversations.ts`), newest first in each, each with
   its subject, a state pill (working, waiting for you, answered) and
   its latest message to or from the person with its author
-  (`components/factory/conversation-list.svelte`). While a new
+  (`components/factory/conversations/list.svelte`). While a new
   factory's team is being
   [fitted to its brief](agents-workflows-factories.md#a-factorys-team-changed-by-asking),
   the composer keeps what is typed but Start conversation is off
@@ -254,9 +254,9 @@ What the person sees (two or more teams):
   the Team page; with one team it reads "Team" and the member count.
   The status strip has a Factory row and one row per team (name in its
   colour, lead, each member's mark and state dot, what the busy member
-  is doing) and the totals at the right (`status-strip.svelte`,
+  is doing) and the totals at the right (`status/strip.svelte`,
   `strip-rows.svelte`). Each conversation carries its team's badge or
-  "Whole factory (leads)" (`conversation-team.svelte`). Start
+  "Whole factory (leads)" (`conversations/team.svelte`). Start
   conversation picks the room's team or the leads' room and addresses
   that room's lead.
 - **Room page:** the team badge by the title; the placeholder "Message

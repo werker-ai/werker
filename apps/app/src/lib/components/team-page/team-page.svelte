@@ -1,9 +1,9 @@
 <!-- A team's page, the same for a saved team and a factory: change it by asking, the team board, room settings and recent changes. A saved team adds Try it, its name and description edited by clicking them, how its factories have done and the factories that changed since; a factory adds Save as saved team and Update saved team. -->
 <script lang="ts">
 	import EditableTitle from '#lib/components/editable-title.svelte';
-	import StarterActions from '#lib/components/factory/starter-actions.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import StarterActions from '#lib/components/team-page/starter-actions.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import Actions from '#lib/components/starter/actions.svelte';
 	import Ask from '#lib/components/starter/ask.svelte';
 	import Drift from '#lib/components/starter/drift.svelte';

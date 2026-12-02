@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import StarterCandidate from '#lib/components/starter/candidate.svelte';
 	import StarterCard from '#lib/components/starter/card.svelte';
 	import NewTeam from '#lib/components/starter/new-team.svelte';

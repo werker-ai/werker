@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Composer from '#lib/components/composer.svelte';
+	import Composer from '#lib/components/composer/composer.svelte';
 	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
 	import { new_copy, product } from '#lib/messaging.js';
 	import { no_picks } from '#lib/mentions/new-picks.js';

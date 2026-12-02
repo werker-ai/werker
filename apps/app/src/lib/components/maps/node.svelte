@@ -1,5 +1,5 @@
 <script lang="ts">
-	import NodeHandles from '#lib/components/workflow/node-handles.svelte';
+	import NodeHandles from '#lib/components/workflow/canvas/node-handles.svelte';
 	import type { MapKind } from '#lib/maps/types.js';
 	import { maps_copy } from '#lib/messaging.js';
 	import { get_map } from './context.js';

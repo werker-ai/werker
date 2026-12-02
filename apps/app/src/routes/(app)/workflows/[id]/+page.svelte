@@ -11,14 +11,14 @@
 	import When from '#lib/components/item/when.svelte';
 	import WorkBreakdown from '#lib/components/metrics/work-breakdown.svelte';
 	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
 	import LatestSteps from '#lib/components/workflow/latest-steps.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import StepTexts from '#lib/components/workflow/step-texts.svelte';
-	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
+	import WorkflowCanvas from '#lib/components/workflow/canvas/workflow-canvas.svelte';
 	import {
 		item_copy,
 		product,

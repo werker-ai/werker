@@ -5,7 +5,7 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import Hint from '#lib/components/hint.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { date_time } from '#lib/observability/format.js';
 	import { can_stop_run, run_kind_label } from '#lib/run/actions.js';

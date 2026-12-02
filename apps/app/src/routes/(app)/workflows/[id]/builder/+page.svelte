@@ -1,6 +1,6 @@
 <script lang="ts">
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
-	import WorkflowEditor from '#lib/components/workflow/workflow-editor.svelte';
+	import WorkflowEditor from '#lib/components/workflow/editor/workflow-editor.svelte';
 	import { product, workflows_copy } from '#lib/messaging.js';
 	import {
 		get_run_detail,

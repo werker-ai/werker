@@ -9,9 +9,9 @@
 	import { follow_progress } from '#lib/components/creation/follow-progress.js';
 	import ShapingProgress from '#lib/components/creation/shaping-progress.svelte';
 	import Hint from '#lib/components/hint.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
 	import {
 		creation_view,

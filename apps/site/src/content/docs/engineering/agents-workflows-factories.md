@@ -192,7 +192,7 @@ What is done with it:
 - **Shown** on the run page under the result as "The agent's account"
   (Checked, Assumed, Worked around; all steps' lines together), and
   per step under Step results
-  (`apps/app/src/lib/components/run/run-account.svelte`).
+  (`apps/app/src/lib/components/run/results/run-account.svelte`).
 - **Workarounds stand out:** a run whose steps reported any has a "N
   worked around" badge beside its status on the run page and in the
   runs list. The count is read from `run_steps` with each run
@@ -394,7 +394,7 @@ see the [UI rules for factories](ui.md#factories).
 `/factories` is a table like the agents and workflows lists, with a
 New factory button that opens a dialog
 (`apps/app/src/lib/components/factory/new-factory.svelte`). It holds
-the `/new` composer (`components/composer.svelte`, the same
+the `/new` composer (`components/composer/composer.svelte`, the same
 `queue_run` form) with `/factory` already picked, the model picker and
 a "Start from a saved team" control. A saved team's Try it opens
 `/factories?new&starter=<id>`: the dialog open with that team picked.

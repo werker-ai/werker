@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { saved_href } from '#lib/components/dashboard/dashboard-stats.js';
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import { dashboard_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability/format.js';
 	import { rerun_run } from '#lib/remote/runs.remote.js';

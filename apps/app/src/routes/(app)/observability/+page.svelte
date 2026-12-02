@@ -1,10 +1,10 @@
 <script lang="ts">
-	import CostsView from '#lib/components/observability/costs-view.svelte';
+	import CostsView from '#lib/components/observability/costs/view.svelte';
 	import OverviewView from '#lib/components/observability/overview-view.svelte';
 	import RangeSelect from '#lib/components/observability/range-select.svelte';
 	import RunsView from '#lib/components/observability/runs-view.svelte';
 	import ToolsView from '#lib/components/observability/tools-view.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import ScoresView from '#lib/components/scores/view.svelte';
 	import {
 		observability_copy as copy,
