@@ -84,7 +84,7 @@ test('a span is found, with its run, and placed on the run’s axis', () => {
 	});
 });
 
-test('a step left alone is open when it is worth reading first', () => {
+test('a step left alone is open only while it is the latest or holds the selected span', () => {
 	const runs = ['latest', 'second', 'third', 'oldest'].map((id) =>
 		span(id, { kind: 'run' }),
 	);
@@ -107,18 +107,18 @@ test('a step left alone is open when it is worth reading first', () => {
 	expect(
 		is_open(runs[2]!, { ...untouched, selected_run_id: 'third' }),
 	).toBe(true);
-	// A step with a failure anywhere under it.
+	// A finished step with a failure closes like any other.
 	expect(is_open(run, { ...untouched, runs: [...runs, run] })).toBe(
-		true,
+		false,
 	);
-	// Every step, when there are three or fewer.
+	// A few steps close too, once a later one starts.
 	expect(
 		runs
 			.slice(1)
 			.map((item) =>
 				is_open(item, { ...untouched, runs: runs.slice(1) }),
 			),
-	).toEqual([true, true, true]);
+	).toEqual([true, false, false]);
 });
 
 test('expand all or collapse all wins over the default, and the reader’s own choice wins over both', () => {

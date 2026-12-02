@@ -60,18 +60,15 @@ export type OpenRuns = {
 };
 
 /**
- * Whether a step is open. Left alone, the steps worth reading first
- * are: all when there are few, else the latest, those with failures,
- * and the selected span's step.
+ * Whether a step is open. Left alone, only the latest step and the
+ * selected span's step are open, so a step closes once the next one
+ * starts.
  */
 export function is_open(run: TimelineSpan, state: OpenRuns): boolean {
 	return (
 		state.overrides.get(run.id) ??
 		state.all_open ??
-		(state.runs.length <= 3 ||
-			run.id === state.runs[0]?.id ||
-			run.id === state.selected_run_id ||
-			contains_failure(run))
+		(run.id === state.runs[0]?.id || run.id === state.selected_run_id)
 	);
 }
 

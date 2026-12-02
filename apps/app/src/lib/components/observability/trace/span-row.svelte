@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	/** The name and bar columns, shared with the trace's time header.
+	 * On a phone the bars get two fifths of the row. */
+	export const trace_columns =
+		'grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)]';
+</script>
+
 <script lang="ts">
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
@@ -46,7 +53,8 @@
 <button
 	type="button"
 	class={[
-		'grid w-full grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)] items-center text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
+		'grid w-full items-center text-left hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
+		trace_columns,
 		selected && 'bg-muted',
 	]}
 	aria-label={copy.span_label(

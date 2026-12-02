@@ -58,7 +58,7 @@
 	}
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
 	{#if turns.length === 0}
 		<Empty.Root class="border border-dashed">
 			<Empty.Header>

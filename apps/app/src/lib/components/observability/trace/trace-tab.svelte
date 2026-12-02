@@ -1,7 +1,9 @@
 <!-- Ported from my-pi's pi-observability (views/session/trace-tab.svelte). A run there is one prompt; here it is one step's conversation. -->
 <script lang="ts">
 	import SpanSheet from '#lib/components/observability/trace/span-sheet.svelte';
-	import TraceSpanRow from '#lib/components/observability/trace/span-row.svelte';
+	import TraceSpanRow, {
+		trace_columns,
+	} from '#lib/components/observability/trace/span-row.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { slide_open, trace_enter } from '#lib/motion.js';
 	import { clock, duration } from '#lib/observability/format.js';
@@ -14,6 +16,7 @@
 		trace_rows,
 	} from '#lib/observability/trace.js';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+	import ArrowUpNarrowWideIcon from '@lucide/svelte/icons/arrow-up-narrow-wide';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import type { RunTimeline, TimelineSpan } from '@werkerai/domain';
@@ -21,6 +24,8 @@
 	import { Button } from '@werkerai/ui/button';
 	import * as Collapsible from '@werkerai/ui/collapsible';
 	import { Toggle } from '@werkerai/ui/toggle';
+	import * as ToggleGroup from '@werkerai/ui/toggle-group';
+	import ClockIcon from '@lucide/svelte/icons/clock';
 	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -39,6 +44,9 @@
 
 	let failures_only = $state(false);
 
+	// Latest first keeps the step being worked on at the top.
+	let order = $state<'latest' | 'time'>('latest');
+
 	// A bulk choice also applies to steps arriving after the click.
 	let all_open = $state<boolean | null>(null);
 
@@ -49,9 +57,12 @@
 	// scrolls into view once, when it first renders.
 	const arrival_id = untrack(() => selected_id);
 
-	// Steps read top to bottom in the order they ran.
-	const runs = $derived(timeline.runs);
 	const latest_first = $derived(timeline.runs.toReversed());
+
+	const runs = $derived(
+		order === 'latest' ? latest_first : timeline.runs,
+	);
+
 	const failures = $derived(failed_spans(runs));
 
 	// Creating the work is listed with the steps but is not one of them.
@@ -71,8 +82,8 @@
 		failures_only ? runs.filter(contains_failure) : runs,
 	);
 
-	// Open the steps worth reading first: all when there are few, else
-	// the latest, those with failures, and the selected span's step.
+	// Left alone, only the latest step and the selected span's step
+	// are open.
 	const is_open = (run: TimelineSpan) =>
 		run_is_open(run, {
 			overrides: run_overrides,
@@ -138,7 +149,7 @@
 	}
 </script>
 
-<div class="grid gap-3 px-4 pb-4">
+<div class="grid grid-cols-1 gap-3 px-4 pb-4">
 	<div class="flex flex-wrap items-center gap-2">
 		<p class="text-sm text-muted-foreground">
 			{step_count}
@@ -178,7 +189,30 @@
 			>
 				{any_open ? copy.collapse_all : copy.expand_all}
 			</Button>
+			<!-- Single choice: clicking the active item would clear it, so
+				the setter ignores empty values. -->
+			<ToggleGroup.Root
+				type="single"
+				variant="outline"
+				size="sm"
+				aria-label={copy.step_order_label}
+				bind:value={
+					() => order,
+					(value) => {
+						if (value === 'latest' || value === 'time') order = value;
+					}
+				}
+			>
+				<ToggleGroup.Item value="latest"
+					><ArrowUpNarrowWideIcon
+					/>{copy.latest_first}</ToggleGroup.Item
+				>
+				<ToggleGroup.Item value="time"
+					><ClockIcon />{copy.steps_in_order}</ToggleGroup.Item
+				>
+			</ToggleGroup.Root>
 			<Toggle
+				variant="outline"
 				size="sm"
 				bind:pressed={failures_only}
 				disabled={failures.length === 0}
@@ -241,7 +275,10 @@
 						{#if content_open}
 							<div {...props} class="border-t" transition:slide_open>
 								<div
-									class="grid grid-cols-[minmax(10rem,18rem)_minmax(0,1fr)] border-b text-[11px] text-muted-foreground"
+									class={[
+										'grid border-b text-[11px] text-muted-foreground',
+										trace_columns,
+									]}
 									aria-hidden="true"
 								>
 									<span></span>
@@ -249,8 +286,11 @@
 										{#each ticks as tick_value (tick_value)}
 											<span
 												class={[
-													'absolute top-1 tabular-nums',
+													'absolute top-1 whitespace-nowrap tabular-nums',
 													tick_shift(tick_value),
+													// A phone has room for the ends only.
+													tick_value % 100 !== 0 &&
+														'hidden sm:inline',
 												]}
 												style:left="{tick_value}%"
 											>
