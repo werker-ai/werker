@@ -9,10 +9,7 @@ description: Use when adding a limit, status list, check, formatter or helper, o
 This is the reuse part of caring about the project as a whole
 (`.agents/skills/whole-project/SKILL.md`).
 
-A rule written in two places drifts. On 2026-11-28 a sweep found three
-copies of the team rules, eight copies of the active run statuses,
-limits that disagreed (team name 200 in a remote, 40 in rules) and a
-schedule check in web that let hour 99 through.
+A rule written in two places drifts.
 
 ## Before writing it
 
@@ -41,12 +38,9 @@ schedule check in web that let hour 99 through.
 
 ## Names
 
-One name, one meaning. Today's clashes: `tool_label` (`name@version`
-in rules, `server › tool` in web, now `tool_display_name`),
-`most_options` (4 answers in rules, 40 menu rows in web, now
-`menu_option_limit`), `text_limit` (500 and 4000 in runtime). Two
-values that only happen to be equal (several 4000s) are different
-rules: name each for what it limits, do not merge them.
+One name, one meaning. Two values that only happen to be equal
+(several 4000s) are different rules: name each for what it limits, do
+not merge them.
 
 ## Report
 

@@ -171,13 +171,8 @@ every tab, and a stream holds one for as long as it is open.
   an ordinary query and then follows the stream. The factories index
   (`/factories/activity`), a factory (`/factories/[id]/activity`) and
   a room (`/factories/[id]/threads/[thread_id]/activity`) do this.
-- **Why (2026-11-25):** the factories index and each room used
-  `query.live`. Opening a few rooms left enough streams open to use
-  all six connections, and every later request waited: the app stopped
-  responding until one was collected. On 2026-12-02 the layout's two
-  `query.live` streams and a run page's own stream used up the six
-  with three tabs open, so they became the one `/runs/activity`
-  stream.
+- **Why:** a browser keeps at most six connections to a server. One
+  stream per page used them up, and every later request waited.
 
 How the runs stream is shared and guarded:
 

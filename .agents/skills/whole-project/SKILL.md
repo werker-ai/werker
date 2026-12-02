@@ -25,11 +25,6 @@ Chasing the goal looks like:
 If the goal can only be met by making the code worse, stop and say so,
 with what you would do instead.
 
-On 2026-12-01 an agent assessing docs for the site recommended
-bringing in another project's renderer before it had read the skills,
-`apps/site/src/content/docs/engineering/ui.md` or the markdown code
-Werker already has.
-
 ## Before recommending anything
 
 1. Read `AGENTS.md`, list `.agents/skills/`, and read each skill whose

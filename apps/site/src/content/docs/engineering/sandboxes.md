@@ -19,12 +19,9 @@ aliases:
 
 # How sandboxes work
 
-Where agent code runs. Three adapters are built:
-[Docker with gVisor](#whats-built-docker-with-gvisor) on the
-operator's own host, and two that host the sandboxes:
-[Daytona](#whats-built-daytona-hosted) and
-[Docker Cloud Sandboxes](#whats-built-docker-cloud-sandboxes-hosted).
-Other adapters are not built
+Where agent code runs. Three adapters are built: Docker with gVisor on
+the operator's own host, and two that host the sandboxes: Daytona and
+Docker Cloud Sandboxes. Other adapters are not built
 ([#21](https://github.com/werker-ai/werker/issues/21)).
 
 ## A sandbox is a connection

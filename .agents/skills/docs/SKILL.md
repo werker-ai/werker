@@ -7,8 +7,7 @@ description: Use when adding, changing or moving any Werker documentation, or af
 # Werker's docs
 
 There is one set of docs, in `apps/site/src/content/docs/`, published
-at `werker.cloud/docs`. The owner decided this on 2026-12-01, after
-root `docs/` and the site's pages had drifted apart.
+at `werker.cloud/docs`.
 
 | Where                                     | Reader                                    |
 | ----------------------------------------- | ----------------------------------------- |

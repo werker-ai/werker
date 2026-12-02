@@ -410,7 +410,6 @@ run.
 - **Also:** sandbox adapters, gvisor, daytona, microvm, firecracker,
   microsandbox, docker cloud sandboxes, sbx
 - **Sections:**
-  [Why sandbox](../apps/site/src/content/docs/engineering/sandboxes.md#why-sandbox),
   [A sandbox is a connection](../apps/site/src/content/docs/engineering/sandboxes.md#a-sandbox-is-a-connection),
   [Every run gets its own sandbox](../apps/site/src/content/docs/engineering/sandboxes.md#every-run-gets-its-own-sandbox)
 

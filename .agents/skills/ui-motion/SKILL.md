@@ -8,8 +8,7 @@ description: Use when apps/app markup adds or removes something that moves the l
 
 Something appearing or disappearing should not make the page jump.
 When an element enters or leaves and the layout around it changes,
-give it a transition. The owner asked for this on 2026-11-27, about
-the `/new` composer growing when a pick was added.
+give it a transition.
 
 ## Use the shared functions
 
