@@ -17,7 +17,11 @@
 	import ConfirmAction from './confirm-action.svelte';
 	import ContextItems from './context-items.svelte';
 	import { filter_options } from './filter.js';
-	import { open_row } from './open-row.js';
+	import {
+		cancel_preload,
+		open_row,
+		preload_row,
+	} from './open-row.js';
 	import RowMenu from './row-menu.svelte';
 	import SelectionBar from './selection-bar.svelte';
 	import { RowSelection } from './selection.svelte.js';
@@ -312,6 +316,8 @@
 		class={[href && 'cursor-pointer']}
 		data-opens={href?.(row)}
 		onclick={(event) => open(event, row)}
+		onpointerenter={() => href && preload_row(href(row))}
+		onpointerleave={cancel_preload}
 	>
 		{#if bulk_actions}
 			<Table.Cell class="w-8 pr-0" data-select>
