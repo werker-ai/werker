@@ -84,13 +84,13 @@ Component and form guidance is in
 - A factory is created by describing its work in the `/new` composer,
   held in the New factory dialog on `/factories`; the team comes from
   a saved team or is fitted to the brief. See
-  [the New factory dialog](agents-workflows-factories.md#new-factory-dialog).
+  [the New factory dialog](agents-workflows-factories.md#factory).
 - Team and configuration can be inspected and edited but are not
   needed before the first conversation with the lead.
 - Defaults are resolved against the models and tools the workspace
   has. Werker does not invent a provider or grant a tool silently.
-- The factory page and room layout follow the chat conventions in
-  [factory rooms](factory-rooms.md#the-factory-page).
+- A room is laid out like a chat: its header at the top, the composer
+  at the bottom, and only the feed scrolls between them.
 - `/factories/teams` (Teams) leads with the saved teams as cards and
   marks the workspace's default team, which new factories and members
   start from, with a Default badge: a team is built and changed member
@@ -373,3 +373,18 @@ writes it. The model picked on `/new` then only does the work.
 - **When it cannot be used** (no longer offered or allowed, or its
   connection has no key): the run's model plans, and the worker's log
   says why. Nothing tells the person in the web app.
+
+## Results as markdown
+
+Results render from parsed markdown (`@mdsvex/parse`) into components
+(`apps/app/src/lib/markdown/markdown.ts`); no HTML from model output
+is inserted. `**a**` is strong and `*a*` emphasis. Fenced ` ```csv `
+and ` ```tsv ` blocks become tables, ` ```chart ` a chart (JSON
+`{type, data, x, y, title}`), and ` ```file ` or `::file[<path>]` one
+of the run's files
+(`apps/app/src/lib/components/markdown/markdown-directives.ts`).
+Streaming text is parsed as it arrives
+(`apps/app/src/lib/markdown/stream.ts`). Links open only web and mail
+addresses, and images show as links. Run files are served from
+`/runs/<id>/files/<file_id>` as untrusted: HTML as plain text, no type
+sniffing, and a sandboxing content security policy.

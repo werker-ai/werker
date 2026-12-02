@@ -290,8 +290,6 @@ code.
 - **Sections:**
   [How a room works](../apps/site/src/content/docs/engineering/factory-rooms.md#how-a-room-works),
   [What the room shows](../apps/site/src/content/docs/engineering/factory-rooms.md#what-the-room-shows),
-  [The room page](../apps/site/src/content/docs/engineering/factory-rooms.md#the-room-page),
-  [The factory page](../apps/site/src/content/docs/engineering/factory-rooms.md#the-factory-page),
   [Teams](../apps/site/src/content/docs/engineering/factory-rooms.md#teams),
   [Changing the team by asking](../apps/site/src/content/docs/engineering/factory-rooms.md#changing-the-team-by-asking),
   [Settings](../apps/site/src/content/docs/engineering/factory-rooms.md#settings),
@@ -523,7 +521,8 @@ cover work.
   [Shaping on /new](../apps/site/src/content/docs/engineering/ui.md#shaping-on-new),
   [Mentions and commands on /new](../apps/site/src/content/docs/engineering/ui.md#mentions-and-commands-on-new),
   [Dictation](../apps/site/src/content/docs/engineering/ui.md#dictation),
-  [Planning model](../apps/site/src/content/docs/engineering/ui.md#planning-model)
+  [Planning model](../apps/site/src/content/docs/engineering/ui.md#planning-model),
+  [Results as markdown](../apps/site/src/content/docs/engineering/ui.md#results-as-markdown)
 
 ### Logo and colours
 

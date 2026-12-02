@@ -168,51 +168,19 @@ done, with its answer as the summary. Every report is kept in
 
 ### The agent's account
 
-A done step can also give a short account of its own work, for the
-person who has to trust the result without reading the transcript.
-Three optional `finish_step` lists of one-line statements
-(`StepAccount` in `packages/domain/src/runs.ts`):
-
-- `checked`: what it verified and how (the evidence).
-- `assumed`: what it took as true without checking.
-- `worked_around`: what did not work and what it did instead: a failed
-  tool, missing access, a substitution.
-
-What is done with it:
-
-- **Asked for** by the step prompt (`finishing` in
-  `packages/runtime/src/workflow/step/brief.ts`), which says a
-  reported workaround does not make the step less done.
-- **Kept** only with `done`, as `run_steps.account` (jsonb; null when
-  the step gave none). `step_account`
-  (`packages/rules/src/account.ts`) trims lines, drops empty and
-  repeated ones, and keeps at most 8 lines of 400 characters per list.
-  The summary is unchanged, and the next step is not given the
-  account.
-- **Shown** on the run page under the result as "The agent's account"
-  (Checked, Assumed, Worked around; all steps' lines together), and
-  per step under Step results
-  (`apps/app/src/lib/components/run/results/run-account.svelte`).
-- **Workarounds stand out:** a run whose steps reported any has a "N
-  worked around" badge beside its status on the run page and in the
-  runs list. The count is read from `run_steps` with each run
-  (`run_summary_columns` in `packages/db/src/runs/reads.ts`), not
-  stored on the run. The lists of runs on an agent's or workflow's own
-  page do not show it.
-- It is the agent's own report. Nothing checks it against the trace:
-  an agent that hides a workaround is not caught.
-- **Tested:** trimming and limits
-  (`packages/rules/src/account.test.ts`), the tool's definition and
-  report (`packages/runtime/src/workflow/step/tools.test.ts`), storage
-  and the run's count on a throwaway Postgres
-  (`packages/db/src/runs/step-account.postgres.test.ts`), and the run
-  page's section as a browser component test
-  (`run-results.svelte.test.ts`). `pnpm eval:generation` was not run
-  with the new prompt.
+A done step can give three optional `finish_step` lists of one-line
+statements (`StepAccount` in `packages/domain/src/runs.ts`): `checked`
+(what it verified and how), `assumed` (what it took as true) and
+`worked_around` (what failed and what it did instead). They are kept
+with `done` as `run_steps.account`, trimmed by `step_account`
+(`packages/rules/src/account.ts`: at most 8 lines of 400 characters
+per list), and are not given to the next step. The run page shows them
+as "The agent's account", and a run with workarounds has an "N worked
+around" badge. Nothing checks the account against the trace.
 
 Generated and saved agent runs use the same durable step execution as
-workflows: they can keep files and ask for input. Older raw
-instruction runs retain their transcript-only execution path.
+workflows: they can keep files and ask for input. A run of raw
+instructions runs in one conversation, without steps.
 
 **Stop run** sets `cancelled`. Workers abort the durable task and
 remove its sandbox; a waiting run's cancellation wakes the cleanup
@@ -224,36 +192,6 @@ clears it. Nothing is deleted, so its results, files, spans and usage
 stay in the cost and observability totals. Both actions need
 `delete:run` (owners and admins) and are recorded as `run.archived`
 and `run.restored`. Runs cannot be deleted.
-
-Results render as markdown from parsed nodes (`@mdsvex/parse`, the
-parser of mdsvex 1.0) into components; no HTML from model output is
-inserted: raw HTML, Svelte syntax and unknown directives show as their
-source text (`apps/app/src/lib/markdown/markdown.ts`). The parser's
-dialect has `*a*` as strong; Werker reads marks the CommonMark way
-models write them, so `**a**` is strong and `*a*` emphasis. Setext
-headings, indented code blocks and two-space line breaks are not read.
-Fenced blocks become components: ` ```csv ` and ` ```tsv ` a table,
-` ```chart ` a chart (JSON `{type, data, x, y, title}`), ` ```file `
-one of the run's files. A leaf directive on its own line places a
-registered component
-(`apps/app/src/lib/components/markdown/markdown-directives.ts`); the
-only one so far is `::file[report.csv]`, the same as a ` ```file `
-block. The step prompt (`finishing` in
-`packages/runtime/src/workflow/step/brief.ts`) tells agents to show a
-kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
-they wrote ([generation check](generation-check.md)). A line still
-being written (`live` on `markdown.svelte`) is parsed as it streams
-(`apps/app/src/lib/markdown/stream.ts`, with `@mdsvex/parse` 1.1.0's
-`PFMParser` and `TreeBuilder`): each update feeds only the added text,
-and the line being written shows as it arrives. Text that does not
-extend the last is parsed again from the start; finished text is
-parsed whole, which gives the same nodes. So far only the generator's
-progress lines on `/new` and in a team's ask box stream; results and
-factory messages arrive whole. Links only open web and mail addresses,
-and images are shown as links, so model output cannot load URLs by
-itself. Files are served from `/runs/<id>/files/<file_id>` as
-untrusted: HTML as plain text, no type sniffing, and a sandboxing
-content security policy.
 
 ## Harness
 
@@ -368,48 +306,12 @@ built ([#7](https://github.com/werker-ai/werker/issues/7)).
 
 ## Factory
 
-The original design used "factory" for a workflow with triggers,
-verification and an improvement loop (see
-[workflow options](#workflow-options)). The improvement loop is how a
-workflow learns, as equipment is how an agent learns.
-
-A factory is now a saved team with rooms, linked runs and the
-decisions waiting on a person ([factory rooms](factory-rooms.md)). The
-default team and starters create independent saved agents; a lead
-coordinates the specialists it addresses. Factories use the same run
-engine as agents and workflows.
-
-The design starts from an empty factory: a lead and member agents that
-are templates, not specialists the person has had to configure. The
-team is then specialised around the work, with the lead as the main
-interface, and rooms organise work involving the whole team or chosen
-members. The idea carried over is a starting structure that removes
-setup work. It is not a marketplace, a catalogue of personas, a
-particular team size, or a copy of the video's UI. A factory starts
-from a description of its work, then the conversation with its lead;
-see the [UI rules for factories](ui.md#factories).
-
-### New factory dialog
-
-`/factories` is a table like the agents and workflows lists, with a
-New factory button that opens a dialog
-(`apps/app/src/lib/components/factory/new-factory.svelte`). It holds
-the `/new` composer (`components/composer/composer.svelte`, the same
-`queue_run` form) with `/factory` already picked, the model picker and
-a "Start from a saved team" control. A saved team's Try it opens
-`/factories?new&starter=<id>`: the dialog open with that team picked.
-
-The run the composer queues is followed in the dialog itself: the
-dialog cancels the navigation to `/new/<run>` and shows
-`components/creation/creation-view.svelte` (`embedded`) for it, read
-with `get_creation_run` (`apps/app/src/lib/remote/runs.remote.ts`):
-the questions, the brief and Just do it now, as on `/new`. When the
-factory is saved, its page opens. Without a starter its team is then
-fitted to its brief
-([changed by asking](#a-factorys-team-changed-by-asking)); with one,
-the factory gets the starter's team.
-
-The dialog needs `run:workflow`, as `/new` does.
+A saved team with rooms, linked runs and the decisions waiting on a
+person ([factory rooms](factory-rooms.md)). A lead coordinates the
+specialists it addresses. Factories use the same run engine as agents
+and workflows. `/factories` has a New factory dialog holding the
+`/new` composer with `/factory` picked
+(`apps/app/src/lib/components/factory/new-factory.svelte`).
 
 ### The default team
 
@@ -443,11 +345,6 @@ It is edited, changed by asking and versioned as any saved team, and
 shows a Default badge on `/factories/teams`. It cannot be deleted
 (`delete_factory_starter`). Choosing another team as the default is
 not built ([#48](https://github.com/werker-ai/werker/issues/48)).
-
-The migration that added it built each existing workspace's default
-from its `factory_presets` rows, else the built-ins, then dropped
-`factory_presets`, the `presets` change target with its one change,
-and the `factory_preset` versions.
 
 ### A team from `/new`
 
@@ -489,96 +386,50 @@ each member (role, team by name, name, instructions, responsibilities,
 model, tools) and the room settings. One row in `factory_starters`,
 members as JSON. With two or more [teams](factory-rooms.md#teams) a
 factory created from it gets the same teams, leads and members
-(`starter_team` in `packages/core/src/starters/saved.ts`; a picked
-starter on `/new` in `packages/runtime/src/run/setup/picked.ts`). It
-follows the template, factory, back-port loop in the video listed
-under [sources](#sources). The page is `/factories/teams`, titled
-Teams.
+(`starter_team` in `packages/core/src/starters/saved.ts`).
 
-What is built:
-
-- **The page** (`apps/app/src/routes/(app)/factories/teams/`): a card
-  per starter with its members' colours and two-letter marks (as in
-  the factory chat), its purpose, how many factories use it, their
-  requests finished, % succeeded and typical cost over all time
-  (`read_starter_work` in `packages/db/src/starters/outcomes.ts`, "too
-  little to go on" below 3 finished requests), and "N factories have
-  changed since this was saved". With no starters, the workspace's
-  factories that have none are shown as cards with Save as starter.
-- **New team:** a dialog for a name and purpose; the team starts as a
-  copy of the default team's members (`create_starter`,
-  `packages/core/src/starters/team.ts`).
-- **A starter's page** (`/factories/teams/<id>`, labelled Saved team):
-  the shared team page (`apps/app/src/lib/components/team-page/`, the
-  same one a factory's Team page uses); members as cards (mark, name,
-  role, one line of responsibilities, model and tools); Add member (as
-  the default team's first specialist), Remove, Make lead, Move up and
-  down, each saved whole and checked against the starter rules (one
-  lead, at least one specialist, at most `factory_max_specialists`,
-  different names, offered models, the workspace's tools;
-  `edit_starter_team`); Edit opens the member editor
-  (`components/starter/member-editor.svelte`: auto-growing text,
-  searchable model picker, tools as toggles with what each does, "How
-  this member will be told", Save only once something changed); room
-  settings; outcomes; Try it; Rename; Delete; History.
-- **Teams on the board:** the members section is the team board
-  (`apps/app/src/lib/components/teams/`, operations in
-  `apps/app/src/lib/factory/board/ops.ts`): add a team (created with
-  its lead; going from one team to two gives the first team a lead
-  too), rename it or change its purpose, remove it, move members
-  between teams, make a member its team's lead. Each change saves the
-  whole starter with `edit_starter_team` and a reason for the change
-  log ("Added team QA", "Moved X to Backend"). The proposal, drift and
-  change log diffs show teams renamed, added and removed and members
-  moved ("→ X moves Backend → Data"; `team_diff` in
-  `packages/rules/src/starters/team-diff.ts`; teams matched by name,
-  then lead, then place).
-- **Change by asking:** the request box (with `@` for members) queues
-  a run on the workspace's planning model (else the lead's) that calls
-  `propose_starter_change` with the team as it should be
-  (`packages/runtime/src/workflow/starter/`,
-  `packages/runtime/src/run/factory/starter-change.ts`). The page
-  follows it live and shows the proposal as a diff per member before
-  anything is saved; Apply writes it as the next version with the
-  request as the reason and the run linked, Discard drops it. It may
-  add, remove or change members and teams (1 to 4, the same limits as
-  the board); models and tools only from what the workspace offered
-  when asked (`starter_proposal_problems`, `settle_starter_proposal`
-  in `packages/rules/src/starters/proposal.ts`). A proposal made
+- **Pages:** `/factories/teams` lists the starters with their outcomes
+  (`read_starter_work` in `packages/db/src/starters/outcomes.ts`). A
+  starter's page (`/factories/teams/<id>`) is the shared team page
+  (`apps/app/src/lib/components/team-page/`), as a factory's Team page
+  is.
+- **New team:** a copy of the default team's members
+  (`create_starter`, `packages/core/src/starters/team.ts`).
+- **Editing:** each change saves the whole starter with
+  `edit_starter_team`, checked against the starter rules: one lead, at
+  least one specialist, at most `factory_max_specialists`, different
+  names, offered models and the workspace's tools. The team board
+  (`apps/app/src/lib/factory/board/ops.ts`) adds, renames and removes
+  teams and moves members between them. Diffs match teams by name,
+  then lead, then place (`team_diff` in
+  `packages/rules/src/starters/team-diff.ts`).
+- **Change by asking:** a request queues a run on the workspace's
+  planning model, else the lead's, that calls `propose_starter_change`
+  with the team as it should be
+  (`packages/runtime/src/workflow/starter/`). The proposal is shown as
+  a diff; Apply writes it as the next version, Discard drops it.
+  Models and tools come only from what the workspace offered when
+  asked (`packages/rules/src/starters/proposal.ts`). A proposal made
   before the starter changed cannot be applied. Rows:
   `starter_changes`.
 - **Drift and copy back:** a factory with `starter_id` whose members
   or room settings differ from the starter is listed with its diff
   (`starter_drift`, `packages/rules/src/starters/diff.ts`) and "Copy
-  into starter". Update starter on a factory's Team page shows the
-  same diff before saving.
-- **Change log:** every write records a `factory_starter` version
-  ([versions](definition-versions.md)) with a reason (Saved from
-  factory X, the request, Copied from X, Edited X, Added X, Renamed)
-  and `definition_versions.run_id` for the run that made it. The page
-  shows the newest five with a link to the run.
-- **From a factory:** Save as starter on its Team page takes the
-  factory's name and the first paragraph of its description
-  (`starter_purpose`).
-- **New factory dialog:** once the workspace has a starter, a "Start
-  from a saved team" control above the composer
-  (`components/factory/new-factory.svelte`).
-- **In `/new`:** Try it opens the New factory dialog with the starter
-  picked; `/new?starter=<id>` still opens `/new` with it picked; `@`
-  offers a Starters group. A picked starter makes the run a team: the
-  factory gets the starter's members (resolved against the workspace's
-  models and tools), room settings and `starter_id`, and no team is
-  fitted to the brief (`packages/runtime/src/run/factory/factory.ts`).
-- **Resolving at creation:** `resolve_starter_members`
-  (`packages/rules/src/starters/content.ts`) replaces a model the
-  workspace no longer offers and drops a tool it does not have.
-- **Permissions and audit:** reading needs `view:agent`, changing
-  `update:agent`. Audit: `factory.starter_created`,
-  `factory.starter_updated`, `factory.starter_deleted`,
-  `factory.starter_change_queued`, `factory.starter_change_proposed`,
-  `factory.starter_change_failed`, `factory.starter_changed`,
-  `factory.starter_change_discarded`. Run again is refused for a
-  starter-change run.
+  into starter".
+- **Versions:** every write records a `factory_starter` version with a
+  reason and the run that made it
+  ([versions](definition-versions.md)).
+- **From a factory:** Save as starter takes the factory's name and the
+  first paragraph of its description (`starter_purpose`).
+- **Using one:** a picked starter (the New factory dialog,
+  `/new?starter=<id>` or `@`) gives the factory the starter's members,
+  room settings and `starter_id`, and no team is fitted to the brief
+  (`packages/runtime/src/run/factory/factory.ts`).
+  `resolve_starter_members` (`packages/rules/src/starters/content.ts`)
+  replaces a model the workspace no longer offers and drops a tool it
+  does not have.
+- **Permissions:** reading needs `view:agent`, changing
+  `update:agent`.
 
 ### A factory's team changed by asking
 
@@ -633,9 +484,8 @@ How it works:
   (`guard_factory_team_fit`). If it fails, the change's own status is
   `failed` with why in `error`; if it was proposed but could not be
   applied, it stays `proposed` with why in `error`, for a person to
-  apply or discard. `create_factory` in core no longer fits a team;
-  `fit_factory_team` queues the fit for a caller that creates a
-  factory itself (the image eval does).
+  apply or discard. `fit_factory_team` queues the fit for a caller
+  that creates a factory itself.
 - **Removing a member:** `remove_factory_member`
   (`packages/core/src/teams/remove.ts`,
   `packages/db/src/teams/remove.ts`) sets
@@ -652,27 +502,7 @@ How it works:
   own agents (an agent a workflow step uses is kept). Runs,
   `run_usage`, `run_totals`, versions and audit events stay; its
   project stays with `factory_id` null. Refused while any of its turns
-  or a change to its team is queued, running or waiting. Observability
-  → Costs names a factory id with no factory "Deleted factory".
-- **Server functions:** `get_change`, `ask_change`, `apply_change` and
-  `discard_change` take a target
-  (`apps/app/src/lib/remote/team-changes.remote.ts`, the same for a
-  starter and a factory); `remove_factory_member`
-  (`factory-teams.remote.ts`) and `delete_factory`
-  (`factories.remote.ts`, `delete:agent`); the rest need
-  `update:agent`. Audit: the `factory.starter_change_*` and
-  `factory.starter_changed` actions with `target` in their data,
-  `factory.member_removed`, `factory.deleted`.
-
-### Sources
-
-- **Factory design:**
-  [IndyDevDan's small-agent-team demonstration](https://www.youtube.com/watch?v=hYIymEMB9x4),
-  08:08–08:21 for empty templates, 09:25 for the lead, and 09:47–11:51
-  for rooms.
-- **Starters and the owner agent:** the video "The meta software
-  factory", 01:56, 06:06–10:26 and 13:35–14:23 for the template,
-  factory, back-port loop, and 19:16–23:17 for the owner agent.
+  or a change to its team is queued, running or waiting.
 
 ## Known limits
 
@@ -681,6 +511,4 @@ How it works:
   step can say so itself ([the agent's account](#the-agents-account)),
   which depends on the agent saying it.
 - Durable recovery can repeat external actions, such as opening a pull
-  request or sending a notification, after a restart
-  ([#16](https://github.com/werker-ai/werker/issues/16)).
-- Pi Durable is experimental and its API changes between releases.
+  request or sending a notification, after a restart.

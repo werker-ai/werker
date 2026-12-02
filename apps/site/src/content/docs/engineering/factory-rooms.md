@@ -12,9 +12,7 @@ aliases:
 
 Using one is in [factories](../factories.md#rooms). A factory thread
 is a room: several members take part, a message can address several of
-them, and members can ask each other. The design follows the room
-behaviour in the video listed under
-[sources](agents-workflows-factories.md#sources) (09:47–16:44).
+them, and members can ask each other.
 
 ## How a room works
 
@@ -42,7 +40,7 @@ behaviour in the video listed under
   0.3 the turn ends `(quiet)` at once, with no sandbox and no model
   turn, and its activity says "skipped reading along"; otherwise, and
   whenever no classifier is bound or the call fails or takes over 10
-  seconds, it runs as before. The call's cost is on the listening run.
+  seconds, the turn runs. The call's cost is on the listening run.
 - **Turns.** A turn is one run answering one message
   (`factory_turns`). Its final report is posted to the room as the
   member's message. The private transcript is not.
@@ -104,100 +102,6 @@ dispatch, the join and the follow-up are in
   factory's status for the side panel (`follow_factory_status` in
   `packages/core/src/factories/status.ts`).
 
-## The room page
-
-`apps/app/src/routes/(app)/factories/[id]/threads/[thread_id]/+page.svelte`.
-Everything shown is read from the database; the status is followed
-live.
-
-- **Layout like a chat:** the room fills the space under the app's
-  header and the page does not scroll. Its header stays at the top,
-  the composer at the bottom, and only the feed scrolls between them
-  (`followed-feed.svelte`); the side panel scrolls on its own. Below
-  `lg` the panel is behind a "Team and project" button that opens it
-  in a sheet, and the participant badges are hidden.
-- **Member colours and marks:** each member has a chart token
-  (`chart-1` to `chart-5`, by member order, lead first) and a
-  two-letter mark, the same in messages, the status strip, the panel
-  and the recipient control (`lib/factory/marks.ts`,
-  `member-mark.svelte`).
-- **Bubbles:** the person's messages sit in a plain muted bubble on
-  the right; a member's message to the person sits in a plain bubble
-  on the left, with a very faint tint of the member's colour, and its
-  mark, name, "→ you" or recipients, time and View run above it. All
-  four corners have the same radius; there is no tail and no coloured
-  edge (`message-bubble.svelte`).
-- **Fold:** messages between members fold into one line, "Team worked
-  for X · N messages between members" with the members' marks; opened,
-  each is one compact line "TL → SD: text" linking to its run
-  (`room/fold.svelte`). The rule is under
-  [what the room shows](#what-the-room-shows).
-- **Live rows:** each turn queued or running shows at the end of the
-  feed with who, on what, for how long and View run; a question
-  waiting for the person shows there as a card with the answer form
-  (`room/live.svelte`).
-- **Following:** the feed opens at its bottom and follows new content
-  while the person is within 80px of the bottom; scrolled up, it stays
-  put and shows "New messages ↓", which scrolls down and goes once
-  they are at the bottom. Only messages and live rows count as new: a
-  fold the person opens does not (`followed-feed.svelte`, rule in
-  `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
-  motion.
-- **Side panel** (`room/panel.svelte`): Team, Waiting for you, Project
-  and This conversation.
-- **No toasts for this room:** while a room is open, the "Run
-  finished/failed/waiting" notices for its own turns are not shown;
-  runs elsewhere, including the factory's other rooms, still are
-  (`toasts_here` in `lib/run/feed.ts`, used by
-  `components/run/run-watch.svelte`).
-- **Motion:** the brief, the fold, the live rows and the cards use
-  `slide_open`, new feed items `line_enter`.
-
-## The factory page
-
-`apps/app/src/routes/(app)/factories/[id]/+page.svelte`.
-
-- **Header:** the name, one line of purpose (the description's first
-  paragraph, clamped to one line; Setup has all of it) and History
-  (`page/header.svelte` `one_line`, `lib/factory/purpose.ts`), and how
-  many conversations wait for the person or are worked on.
-- **Brief** (Setup tab): open; "Done means" and "Assumed" as lists
-  from `factories.brief`, and the whole description under "What it
-  works on" when one line cannot hold it
-  (`components/factory/factory-brief.svelte`).
-- **Status strip** (Conversations tab, right): each member with its
-  colour and mark, its state and one line of what it is doing (working
-  for how long and on what, waiting for whom or to start, waiting for
-  your answer, idle), then "N waiting for you" and "Today $x"
-  (`components/factory/status/strip.svelte`, `member-state.svelte`,
-  rules in `lib/factory/status.ts`). Today is from the page's own
-  midnight; `*` marks a cost whose sandbox or service part is not
-  counted yet.
-- **Tabs:** Conversations (default), Setup (brief and team), Files and
-  Performance (the `FactoryWork` metrics and the rooms table), as in
-  [one page for saved work](ui.md#one-page-for-saved-work).
-- **Conversations tab, left:** the start-conversation composer and the
-  conversations in three groups, Waiting for you, Working and Earlier
-  (`lib/factory/conversations.ts`), newest first in each, each with
-  its subject, a state pill (working, waiting for you, answered) and
-  its latest message to or from the person with its author
-  (`components/factory/conversations/list.svelte`). While a new
-  factory's team is being
-  [fitted to its brief](agents-workflows-factories.md#a-factorys-team-changed-by-asking),
-  the composer keeps what is typed but Start conversation is off
-  (`team_fitting` in `apps/app/src/lib/factory/fit.ts`). How the fit
-  went is on the page's activity stream (`change`); the page does not
-  show it yet.
-- **Conversations tab, right** (`factory-rail.svelte`): a "Waiting on
-  you" card per open question, answered in place with the same
-  `answer_run` form /decisions leads to (`waiting-card.svelte`), and
-  the project card: name, version number and time, the files the
-  newest version changed (files in hidden folders such as
-  `.svelte-kit/` last, `lib/factory/files.ts`), file count, Browse
-  files (`/projects?project=<id>`) and Run it, which starts the
-  existing preview and shows `project-preview.svelte` under it
-  (`project-card.svelte`). Without a project there is no card.
-
 ## Teams
 
 A factory has one factory lead (`factory_members.role = 'lead'`, in no
@@ -218,12 +122,10 @@ position).
   starter and factory proposals all check them and show the sentence
   where it bites.
 
-Who may ask whom (`ask_refusal` in
-`packages/rules/src/teams/shape.ts`, enforced in `ask_targets`,
-`packages/runtime/src/run/factory/room.ts`, so a refused `ask_members`
-or `open_room` fails with that sentence):
-
-The rule itself is in
+Who may ask whom is `ask_refusal` in
+`packages/rules/src/teams/shape.ts`, enforced in `ask_targets`
+(`packages/runtime/src/run/factory/room.ts`); a refused `ask_members`
+or `open_room` fails with its sentence. The rule is in
 [factories](../factories.md#with-more-than-one-team). With one team
 anyone may ask anyone.
 
@@ -243,89 +145,32 @@ Rooms:
 - **Mentions** (`room_mentions`, `mentioned_ids`; the web app's
   `mentioned_members` with a scope). The server resolves mentions in
   the text too.
-- **Turns per message** count as before, across teams.
+- **Turns per message** are counted across teams.
 - **Fold:** a message between leads of different teams folds like one
   between members; only messages to or from the person stay unfolded
   (`apps/app/src/lib/factory/fold.ts`).
 
-What the person sees (two or more teams):
-
-- **Factory page:** "Team 3 · 7" (teams · agents) in the header opens
-  the Team page; with one team it reads "Team" and the member count.
-  The status strip has a Factory row and one row per team (name in its
-  colour, lead, each member's mark and state dot, what the busy member
-  is doing) and the totals at the right (`status/strip.svelte`,
-  `strip-rows.svelte`). Each conversation carries its team's badge or
-  "Whole factory (leads)" (`conversations/team.svelte`). Start
-  conversation picks the room's team or the leads' room and addresses
-  that room's lead.
-- **Room page:** the team badge by the title; the placeholder "Message
-  Frontend… (@ for a member or a team, / for commands)"; the `@` menu
-  lists the room's members, the teams via their leads, `@lead`, `@all`
-  and `@factory`; the recipient control is grouped by team and reads
-  "To: Frontend (via Team Lead)"; the side panel shows the room's team
-  with states and "Other teams, through their leads".
-- **Colours:** each team one chart colour (`chart-1` to `chart-5` by
-  position), the factory lead the primary colour, members told apart
-  by their two-letter marks (`member_marks`, `lib/factory/marks.ts`).
-- **Team page** (`/factories/<id>/team`,
-  `apps/app/src/routes/(app)/factories/[id]/team/+page.svelte`): the
-  same page as a saved team's
-  (`apps/app/src/lib/components/team-page/team-page.svelte`), with
-  [change by asking](#changing-the-team-by-asking), the
-  [team board](agents-workflows-factories.md#starters), room settings,
-  recent changes and History, Delete, and Save as starter or Update
-  starter. The board is saved with `edit_factory_teams`
-  (`packages/core/src/teams/edit.ts`, `packages/db/src/teams/edit.ts`)
-  as one transaction and one factory version; audit
-  `factory.teams_changed`. A removed team's rooms become leads' rooms.
-  Edit opens the member editor in a sheet (`update_factory_member`).
-  Remove in a member's menu asks first, saying its messages stay, and
-  shows the server's refusal in the confirm. Changes apply to new
-  turns. The board is read-only while the team is being fitted to its
-  brief, which the factory page shows above the conversations, or why
-  it failed (`components/factory/team-fit.svelte`). Breadcrumbs read
-  Factories › the factory › Team.
+The Team page (`/factories/<id>/team`) is the shared team page
+(`apps/app/src/lib/components/team-page/team-page.svelte`). Its board
+is saved with `edit_factory_teams` (`packages/db/src/teams/edit.ts`)
+in one transaction and one factory version; a removed team's rooms
+become leads' rooms. Changes apply to new turns.
 
 ## Changing the team by asking
 
-The factory's team is changed the way a starter's is. The details are
-in
+See
 [a factory's team changed by asking](agents-workflows-factories.md#a-factorys-team-changed-by-asking).
-
-- **Ask, apply, discard:** a request queues a run that proposes the
-  team after it; the proposal is shown against the factory's team as a
-  diff (`read_change`, `packages/core/src/starters/changes.ts`) and
-  applied to the live rows in one transaction, or discarded. Applying
-  is refused once the factory changed after it was asked
-  (`factories.updated_at`), and while any of its turns is queued,
-  running or waiting. Turns that ran before it finished with the team
-  as it was.
-- **A new factory:** `/new` without a starter queues the same change
-  with `factory_fit_request`, applied as soon as it is proposed. No
-  message is taken until it ends.
-- **Removing a member:** `factory_members.removed_at`. The member's
-  messages and turns stay under its name (`Factory.former_members`);
-  it is out of the team, `@` mentions, the board, the status strip,
-  asks, reading along and new turns. A lead is not removed, nor the
-  last member of a one-team factory; refused while the team works.
-- **Deleting a factory:** for good, after a confirm on its Team page,
-  which then opens `/factories`. Refused while a turn or a change is
-  under way. Runs, their usage and totals, versions, audit events and
-  its project stay; Observability → Costs shows "Deleted factory" for
-  its costs.
 
 ## Settings
 
 Each factory sets these under Room settings on its Team page
 (`apps/app/src/lib/components/starter/room.svelte`, the same form a
-saved team uses):
-
-What each does is in [room settings](../factories.md#room-settings).
-The built-in prompt is `factory_conversation_prompt` and the built-in
-turn limit `factory_default_turn_limit`, in
-`packages/domain/src/factories.ts`. An ask that would pass the limit
-is refused and the member is told to reply with what it has.
+saved team uses). What each does is in
+[room settings](../factories.md#room-settings). The built-in prompt is
+`factory_conversation_prompt` and the built-in turn limit
+`factory_default_turn_limit`, in `packages/domain/src/factories.ts`.
+An ask that would pass the limit is refused and the member is told to
+reply with what it has.
 
 A [starter](agents-workflows-factories.md#starters) saves these three
 settings with the team, and a factory created from it starts with
