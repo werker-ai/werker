@@ -128,7 +128,7 @@ export function registry_page() {
 			'Every part the platform has, by whether the generator can use it.',
 			'Generated from `packages/domain/src/registry.ts` by',
 			'`pnpm docs:registry`; do not edit. See',
-			'[Creation schema (proposal)](creation-schema.md).',
+			'[Creation schema](creation-schema.md).',
 		].join('\n'),
 		'',
 		[

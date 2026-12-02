@@ -12,7 +12,7 @@ aliases: [offered, built not offered, planned]
 Every part the platform has, by whether the generator can use it.
 Generated from `packages/domain/src/registry.ts` by
 `pnpm docs:registry`; do not edit. See
-[Creation schema (proposal)](creation-schema.md).
+[Creation schema](creation-schema.md).
 
 ## Offered to the generator
 

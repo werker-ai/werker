@@ -296,15 +296,15 @@ code.
   [Fixed rules](../apps/site/src/content/docs/engineering/factory-rooms.md#fixed-rules),
   [Failure and stopping](../apps/site/src/content/docs/engineering/factory-rooms.md#failure-and-stopping)
 
-### Creation schema (proposal)
+### Creation schema
 
-[Creation schema (proposal)](../apps/site/src/content/docs/engineering/creation-schema.md):
-Why the registry and the plan exist, and the decisions behind them.
+[Creation schema](../apps/site/src/content/docs/engineering/creation-schema.md):
+The registry of what Werker can do, and the plan the generator fills
+in when it defines work.
 
 - **Also:** plan schema, readiness
 - **Sections:**
-  [Why](../apps/site/src/content/docs/engineering/creation-schema.md#why),
-  [Decisions](../apps/site/src/content/docs/engineering/creation-schema.md#decisions),
+  [How it works](../apps/site/src/content/docs/engineering/creation-schema.md#how-it-works),
   [Worked example](../apps/site/src/content/docs/engineering/creation-schema.md#worked-example),
   [Limits](../apps/site/src/content/docs/engineering/creation-schema.md#limits)
 

@@ -1,15 +1,16 @@
 ---
-title: Creation schema (proposal)
+title: Creation schema
 description:
-  'Why the registry and the plan exist, and the decisions behind them.'
-updated: 2026-12-01
+  'The registry of what Werker can do, and the plan the generator
+  fills in when it defines work.'
+updated: 2026-12-02
 aliases: [plan schema, readiness]
 ---
 
-# Creation schema (proposal)
+# Creation schema
 
-Why the registry and the plan exist, and the decisions behind them.
-The registry and the plan are built; this page keeps the reasoning.
+The registry lists every part Werker has; the plan is what the
+generator fills in when it defines work.
 
 - The list of parts, with the status and reason of each:
   [Registry](registry.md), generated from
@@ -21,64 +22,44 @@ The registry and the plan are built; this page keeps the reasoning.
   [Agents, workflows and factories](agents-workflows-factories.md).
 - Shaping before anything is saved: [shaping](ui.md#shaping-on-new).
 
-## Why
+## How it works
 
-Schedules, connections, sandbox settings, equipment and factories were
-each built with their own types and creation path, and the generator
-saw only agents and steps. It could not say that work repeats, needs a
-service that is not connected, or asks for something the platform does
-not have, except in prose.
-
-The same question, "what can a run do", was also answered in several
-places that could disagree. A `classify@1` binding on an adapter with
-no implementation showed as a badge in the UI but gave the run no
-tool. One rule now answers it (`packages/rules/src/tools.ts`,
-`abilities_available`).
-
-## Decisions
-
-- **One registry.** It lists every part the platform has. What
-  describes the platform to a model or a person is derived from it.
-- **Data in `packages/domain`, decisions in `packages/rules`.** The
-  registry is plain `as const` data with no valibot and no logic, so
-  `packages/domain` keeps no dependencies. `plan_problems`,
+- **One registry.** What describes the platform to a model or a person
+  is derived from it. What a run can do is answered by one rule,
+  `abilities_available` in `packages/rules/src/tools.ts`.
+- **Data in `packages/domain`, logic in `packages/rules`.** The
+  registry is plain `as const` data. `plan_problems`,
   `abilities_available` and `plan_readiness` are in `packages/rules`.
 - **No shared input shape.** Each consumer builds its own from the
   registry's id lists. The web workflow form names agents by id, the
   generator by name.
-- **A status on every entry, `planned` included.** `offered` is built
-  and usable by the generator. `built` is built and not offered, with
-  a reason. `planned` is not built; the generator can name it as the
-  reason a request cannot be met. "Unsupported" is therefore checked
-  against the registry and is not free prose.
+- **Every entry has a status.** `offered` is built and usable by the
+  generator, `built` is built and not offered, with a reason, and
+  `planned` is not built. The generator names a `planned` entry as the
+  reason a request cannot be met, so `unsupported` is checked against
+  the registry.
 - **Triggers are their own list.** `schedule` is one kind of trigger.
-  The plan has `schedule`, not `trigger`, and is saved on the run and
-  on the item it created.
+  The plan has `schedule`, saved on the run and on the item it
+  created.
 - **New plan fields are optional**, so a generation already in flight
   can still replay.
 - **Abilities are not permissions.** `shell`, `files` and `web` are
-  one tool, so a factory member's `allowed_tools` stays a list of tool
+  one tool, so a factory member's `allowed_tools` is a list of tool
   names.
-- **Readiness uses the code's real conditions** (sandbox host set,
-  network `gateway`, a saved connection), not a looser one such as
-  "last check ok", which would change which tools a run gets. The
-  browser receives states, never the facts, because the sandbox host
-  and allowed hosts are instance-admin settings.
+- **Readiness uses the same conditions as the run:** a sandbox host
+  set, a network (`open` or `gateway`), a saved connection. The
+  browser receives states, not the instance settings behind them.
 - **`needs` is a forecast.** The generator cannot see what an MCP
   server or an HTTP API offers.
-- **A schedule and its needs belong to the workflow.** When a plan
-  with a schedule reuses a saved agent, it is saved as a one-step
-  workflow. Otherwise the schedule would run the agent's old task and
-  replace a schedule the user already set.
-- **Factory member agents are not offered for reuse.** A schedule on
-  one would fail every time it fired.
-- **The registry check lives in package tests and two import rules**,
-  not in `tools/checks`, which may not import `@werkerai/domain`
+- **A schedule and its needs belong to the workflow.** A plan with a
+  schedule that reuses a saved agent is saved as a one-step workflow.
+- **Factory member agents are not offered for reuse.**
+- **The registry check is in package tests and two import rules**, as
+  `tools/checks` may not import `@werkerai/domain`
   (`tools/checks/policy.ts`).
-- **Standing input is a gap, not a detail.** Without a value kept for
-  later runs, a scheduled run would ask the same question every
-  morning: an answer is kept only in that run's `pause`.
-  `standing_input` is `planned` in the registry for this reason.
+- **No standing input.** An answer is kept only in that run's `pause`,
+  so a scheduled run asks again. `standing_input` is `planned` in the
+  registry.
 
 ## Worked example
 
@@ -96,12 +77,9 @@ rates and email me what changed."
 
 ## Limits
 
-- The registry checks show that a feature is listed. They do not show
-  that the generator is offered it; [Registry](registry.md) is where
-  "built, not offered" is read.
+- The registry checks show that a feature is listed, not that the
+  generator is offered it; [Registry](registry.md) shows "built, not
+  offered".
 - Not caught: a new global from a library upgrade, an environment
   flag, or a change in behaviour that adds no table, column, tool,
   adapter or capability.
-- A new column reaches an existing database only through
-  `pnpm db:reset`; see [self-hosting](../self-hosting.md) before
-  resetting a populated installation.
