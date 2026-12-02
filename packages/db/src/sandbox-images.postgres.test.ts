@@ -1,9 +1,9 @@
 import { expect } from 'vitest';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 import {
 	read_instance_settings,
 	update_instance_settings,
-} from './instance-settings.ts';
+} from './workspace/instance-settings.ts';
 import {
 	add_sandbox_image,
 	claim_sandbox_image_probe,

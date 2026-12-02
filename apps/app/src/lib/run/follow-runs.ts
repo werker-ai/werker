@@ -1,4 +1,4 @@
-import { watch_runs } from '#lib/runs.remote.js';
+import { watch_runs } from '#lib/remote/runs.remote.js';
 
 /**
  * Calls `changed` when the workspace's runs change, through the stream

@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { expect } from 'vitest';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 import {
 	get_factory,
 	insert_factory,
 	insert_factory_thread,
 	list_factory_threads,
-} from '../factories.ts';
+} from '../factories/factories.ts';
 import { pg_test, test_database } from '../testing.ts';
 import { update_factory_teams, type TeamsEdit } from './edit.ts';
 

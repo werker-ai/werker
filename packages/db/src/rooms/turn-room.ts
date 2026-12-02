@@ -1,5 +1,5 @@
 import type { FactoryRole } from '@werkerai/domain';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 
 export type RoomMember = {
 	agent_id: string;

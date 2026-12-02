@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { scores_copy as copy } from '#lib/messaging.js';
-	import { relative_time } from '#lib/observability-format.js';
+	import { relative_time } from '#lib/observability/format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import type { ScoreFailure } from '@werkerai/domain';
 

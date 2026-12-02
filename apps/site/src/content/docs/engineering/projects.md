@@ -51,9 +51,9 @@ A sandbox needs `tar`, not Git. Git is used only on the worker.
 - **In:** before a sandbox's first command, the project's newest
   version is packed (`git archive`), written into the sandbox and
   unpacked into `/work` (`project_sandbox` in
-  `packages/runtime/src/project.ts`). The version is recorded in
-  `/work/.werker/version`, so a sandbox picked up again after a worker
-  restart is not loaded twice.
+  `packages/runtime/src/project/project.ts`). The version is recorded
+  in `/work/.werker/version`, so a sandbox picked up again after a
+  worker restart is not loaded twice.
 - **Out:** when a step finishes done, `/work` is packed with `tar`,
   read out, unpacked on the worker and committed
   (`save_project_version` in
@@ -79,11 +79,11 @@ A sandbox needs `tar`, not Git. Git is used only on the worker.
 the step finishes, `/work` is saved first; each named path must then
 be a file of that version, or the step is told which is not (missing,
 outside `/work`, or in a folder that is not saved) and can report
-again (`step_files` in `packages/runtime/src/files.ts`). A row in
-`step_files` holds the path, name, type and size, with the project and
-version that hold the content. `/runs/<id>/files/<file id>` reads the
-content from the project (`get_run_file` in
-`packages/core/src/run-reads.ts`), up to 50 MB. There is no limit on
+again (`step_files` in `packages/runtime/src/project/files.ts`). A row
+in `step_files` holds the path, name, type and size, with the project
+and version that hold the content. `/runs/<id>/files/<file id>` reads
+the content from the project (`get_run_file` in
+`packages/core/src/runs/reads.ts`), up to 50 MB. There is no limit on
 how many files a step names.
 
 ## Where projects are kept
@@ -152,7 +152,7 @@ saved with the project.
 - `install` (optional): run once in `/work` before `start`.
 - `HOST=0.0.0.0` and `PORT=<port>` are set for `start`.
 - Every step is told to keep the file right: `preview_note` in
-  `packages/runtime/src/project.ts`, part of `project_note`.
+  `packages/runtime/src/project/project.ts`, part of `project_note`.
 - A file that cannot be read fails the preview with the reason;
   nothing is guessed then.
 
@@ -174,8 +174,9 @@ and says what it looked for.
 The web app starts nothing. It inserts a row in `project_previews`
 (`start_project_preview` in `packages/core/src/project-previews.ts`)
 and follows it (`watch_project_preview` in
-`apps/app/src/lib/projects.remote.ts`). Every change to a row notifies
-the `project_previews` channel, which wakes workers and the drawer.
+`apps/app/src/lib/remote/projects.remote.ts`). Every change to a row
+notifies the `project_previews` channel, which wakes workers and the
+drawer.
 
 A worker (`packages/runtime/src/preview/`):
 
@@ -277,7 +278,7 @@ The previewed site is code an agent wrote.
   run's event has the run (`packages/runtime/src/preview/audit.ts`).
   `read_sandbox_time` counts it.
 - It is in no run's cost: per-run sandbox time (`sandbox_usage` in
-  `packages/db/src/spend.ts`) reads events that name a run. No page
-  shows preview time yet.
+  `packages/db/src/observability/spend.ts`) reads events that name a
+  run. No page shows preview time yet.
 - Run it and Stop are audit events of the person:
   `project.preview_started` and `project.preview_stopped`.

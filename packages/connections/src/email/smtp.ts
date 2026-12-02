@@ -2,7 +2,7 @@ import type { ClaimedEmail, EmailSettings } from '@werkerai/domain';
 import { email_html } from '@werkerai/rules';
 import nodemailer from 'nodemailer';
 import * as v from 'valibot';
-import { secret_context } from '../secrets.ts';
+import { secret_context } from '../secrets/secrets.ts';
 
 /**
  * What the instance's email password is sealed under: it belongs to

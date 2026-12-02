@@ -9,11 +9,14 @@
 	import { follow_progress } from '#lib/components/creation/follow-progress.js';
 	import ShapingProgress from '#lib/components/creation/shaping-progress.svelte';
 	import Hint from '#lib/components/hint.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import RunActions from '#lib/components/run/run-actions.svelte';
-	import { creation_view, saved_page } from '#lib/creation.js';
+	import {
+		creation_view,
+		saved_page,
+	} from '#lib/creation/creation.js';
 	import {
 		creation_copy,
 		product,
@@ -23,8 +26,8 @@
 	import {
 		answer_creation,
 		start_creation,
-	} from '#lib/runs.remote.js';
-	import { shaping_stage } from '#lib/shaping.js';
+	} from '#lib/remote/runs.remote.js';
+	import { shaping_stage } from '#lib/creation/shaping.js';
 	import { goto, invalidate } from '$app/navigation';
 	import ZapIcon from '@lucide/svelte/icons/zap';
 	import type {

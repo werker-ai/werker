@@ -1,7 +1,7 @@
 <!-- When a saved agent or workflow works by itself, in words. -->
 <script lang="ts">
 	import { item_copy, schedule_copy } from '#lib/messaging.js';
-	import { get_schedule } from '#lib/workflows.remote.js';
+	import { get_schedule } from '#lib/remote/workflows.remote.js';
 
 	let {
 		target,

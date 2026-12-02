@@ -6,7 +6,7 @@ const stream = vi.hoisted(() => ({
 	stopped: false,
 }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	watch_runs: async function* () {
 		try {
 			yield* stream.values;

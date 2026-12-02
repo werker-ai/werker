@@ -7,7 +7,7 @@
 		probe_sandbox_image,
 		remove_sandbox_image,
 		set_default_sandbox_image,
-	} from '#lib/sandbox-images.remote.js';
+	} from '#lib/remote/sandbox-images.remote.js';
 	import LoaderIcon from '@lucide/svelte/icons/loader-circle';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Badge } from '@werkerai/ui/badge';

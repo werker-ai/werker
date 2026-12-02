@@ -21,7 +21,7 @@ vi.mock('$app/navigation', () => ({
 	invalidate: mocks.refresh_run,
 }));
 
-vi.mock('#lib/runs.remote.js', async () => {
+vi.mock('#lib/remote/runs.remote.js', async () => {
 	const { fake_form } =
 		await import('./creation-forms.test-fixture.ts');
 
@@ -35,7 +35,7 @@ vi.mock('#lib/runs.remote.js', async () => {
 	};
 });
 
-vi.mock('#lib/admin.remote.js', () => ({
+vi.mock('#lib/remote/admin.remote.js', () => ({
 	get_connections: vi.fn(async () => [
 		{
 			id: 'c-tavily',
@@ -51,7 +51,7 @@ vi.mock('#lib/admin.remote.js', () => ({
 	]),
 }));
 
-vi.mock('#lib/connections.remote.js', () => ({
+vi.mock('#lib/remote/connections.remote.js', () => ({
 	get_connection_adapters: vi.fn(async () => ({
 		adapters: ['openai'],
 		can_create: true,

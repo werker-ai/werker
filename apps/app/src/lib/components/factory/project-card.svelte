@@ -13,7 +13,7 @@
 	import {
 		get_factory_project,
 		start_project_preview,
-	} from '#lib/projects.remote.js';
+	} from '#lib/remote/projects.remote.js';
 	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { FactoryStatus } from '@werkerai/domain';

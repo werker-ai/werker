@@ -18,7 +18,7 @@ import {
 	type VersionedType,
 } from '@werkerai/domain';
 import { diff_versions } from '@werkerai/rules';
-import { run_model_connection } from './connections.ts';
+import { run_model_connection } from './connections/connections.ts';
 import { is_id } from './ids.ts';
 
 /** Versions shown in a history; older ones stay stored. */

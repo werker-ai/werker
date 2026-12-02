@@ -6,7 +6,7 @@
 	import {
 		get_run_steps,
 		get_run_workflow,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import type {
 		RunSummary,
 		SavedWorkflowStep,

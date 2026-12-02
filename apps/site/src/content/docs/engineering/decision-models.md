@@ -66,16 +66,16 @@ From TypeSafe's guidance (`.agents/skills/typesafe-ai/SKILL.md`).
   ([factory rooms](factory-rooms.md)).
 - **Outcome of a turn.** A finished run is labelled answered,
   delegated, quiet, blocked or failed (`runs.outcome`, `label_outcome`
-  in `packages/runtime/src/run/outcome.ts`, the rules in
-  `packages/rules/src/run-outcome.ts`). Code labels failed runs, runs
-  waiting on the person and quiet reports; the rest get two yes/no
-  questions on the request and the result: did it give what was asked,
-  and was it stopped by something missing, broken or not allowed. A
-  run that sent an ask is delegated only when it clearly did not
-  answer. Unsettled answers leave no label.
+  in `packages/runtime/src/run/decisions/outcome.ts`, the rules in
+  `packages/rules/src/decisions/run-outcome.ts`). Code labels failed
+  runs, runs waiting on the person and quiet reports; the rest get two
+  yes/no questions on the request and the result: did it give what was
+  asked, and was it stopped by something missing, broken or not
+  allowed. A run that sent an ask is delegated only when it clearly
+  did not answer. Unsettled answers leave no label.
   `pnpm --filter @werkerai/worker label-outcomes` labels earlier runs.
 - **Rows.** `tools.classify_rows`
-  (`packages/runtime/src/classify-rows.ts`,
+  (`packages/runtime/src/tools/classify-rows.ts`,
   `packages/rules/src/classify-rows.ts`) asks one yes/no question per
   row: 8 calls at once, 1,000 rows per call, 2M input tokens per run,
   no question asked twice about the same row in a run. The rows'
@@ -90,17 +90,19 @@ From TypeSafe's guidance (`.agents/skills/typesafe-ai/SKILL.md`).
   request asks for. Code offers at most three at 0.7 and above. "Run
   this" runs the saved item on the creation's model and stops the
   creation as handed on; "Make something new" goes on and is not asked
-  again (`packages/rules/src/saved-offers.ts`,
-  `packages/runtime/src/run/saved-offers.ts`).
+  again (`packages/rules/src/decisions/saved-offers.ts`,
+  `packages/runtime/src/run/decisions/saved-offers.ts`).
 - **The generator sees only agents that may fit.** Before it plans,
   each saved agent it would be shown (up to 40) is asked whether it
   could do the work or one stage of it. Only a clear no (0.3 and
-  below) is left out (`packages/rules/src/agent-fit.ts`).
+  below) is left out (`packages/rules/src/decisions/agent-fit.ts`).
 - **In a run,** agents can call `tools.classify`. `step_abilities`
-  (`packages/runtime/src/run/planning.ts`) tells them how to ask.
+  (`packages/runtime/src/run/setup/planning.ts`) tells them how to
+  ask.
 
 Each call's tokens and cost are stored on the run under the
-classifier's model (`usage_rows` in `packages/runtime/src/usage.ts`).
+classifier's model (`usage_rows` in
+`packages/runtime/src/tools/usage.ts`).
 
 ## Providers and bindings
 
@@ -123,7 +125,7 @@ Most decision models take TypeSafe's request shape (`state` and typed
   million input tokens. Choosing one rebinds `classify@1`.
 
 The providers are `classify_implementations` in
-`packages/connections/src/classify.ts`.
+`packages/connections/src/capabilities/classify.ts`.
 
 ## Sources
 

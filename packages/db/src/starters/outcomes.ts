@@ -1,6 +1,6 @@
 import type { Factory } from '@werkerai/domain';
-import type { Db } from '../client.ts';
-import { factory_select } from '../factories.ts';
+import type { Db } from '../client/client.ts';
+import { factory_select } from '../factories/factories.ts';
 import { work_units } from '../totals/metrics.ts';
 
 /** What the factories linked to one starter came to, over all their requests. */

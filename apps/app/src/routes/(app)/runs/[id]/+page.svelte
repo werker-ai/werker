@@ -1,6 +1,6 @@
 <script lang="ts">
 	import RunView from '#lib/components/run/run-view.svelte';
-	import { get_run_workflow } from '#lib/runs.remote.js';
+	import { get_run_workflow } from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';

@@ -4,7 +4,7 @@ import type {
 	StarterSnapshot,
 } from '@werkerai/domain';
 import { expect, test } from 'vitest';
-import { diff_versions } from '../version-diff.ts';
+import { diff_versions } from '../versions/diff.ts';
 import {
 	diff_starter_content,
 	match_members,

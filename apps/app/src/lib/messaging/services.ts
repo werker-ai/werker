@@ -7,7 +7,7 @@ export type ServiceText = {
 
 /**
  * Names and descriptions for the service catalogue, by entry ID
- * (`lib/connection-catalog.ts`). `key` names the credential as the
+ * (`lib/connections/catalog.ts`). `key` names the credential as the
  * service does; `key_hint` says which one to use.
  */
 export const service_copy = {

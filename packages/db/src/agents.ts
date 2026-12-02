@@ -6,8 +6,8 @@ import type {
 	ListQuery,
 	RunSummary,
 } from '@werkerai/domain';
-import { guard_factory_member_work } from './agent-work-guard.ts';
-import type { Db, Queryable } from './client.ts';
+import { guard_factory_member_work } from './factories/work-guard.ts';
+import type { Db, Queryable } from './client/client.ts';
 import { read_list_page } from './list-page.ts';
 import {
 	record_agent_versions,

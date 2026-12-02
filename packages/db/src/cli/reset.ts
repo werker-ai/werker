@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { local_owner_url } from '../client.ts';
+import { local_owner_url } from '../client/client.ts';
 
 // Dev only: drops the database and creates it empty, so `pnpm db:reset`
 // can rebuild it from sql/ (the schema is one file while it keeps

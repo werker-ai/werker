@@ -7,7 +7,7 @@ import WorkBreakdown from './work-breakdown.svelte';
 
 const mocks = vi.hoisted(() => ({ breakdown: vi.fn() }));
 
-vi.mock('#lib/observability.remote.js', () => ({
+vi.mock('#lib/remote/observability.remote.js', () => ({
 	get_work_breakdown: mocks.breakdown,
 }));
 

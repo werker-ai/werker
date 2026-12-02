@@ -10,7 +10,7 @@
 		duration,
 		money,
 		percent,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import type { RoomMetrics } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 

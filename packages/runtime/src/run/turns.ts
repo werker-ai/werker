@@ -8,7 +8,7 @@ import { activity_of } from './events.ts';
 import type { RunEnding } from './finish.ts';
 import type { RunScope } from './scope.ts';
 import { settle_plain, settle_workflow } from './settle.ts';
-import type { RunSetup } from './setup.ts';
+import type { RunSetup } from './setup/setup.ts';
 
 /**
  * Records the root conversation's entries as run events, each once:

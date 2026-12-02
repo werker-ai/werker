@@ -3,7 +3,7 @@ import type {
 	WorkGroup,
 	WorkScope,
 } from '@werkerai/domain';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 import { measures, scoped, unit_of, work_units } from './metrics.ts';
 
 /** The saved version a scope's work is told apart by. */

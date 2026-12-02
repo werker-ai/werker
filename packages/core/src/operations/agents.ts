@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { run_action } from '../audit.ts';
-import { queue_run } from '../runs.ts';
+import { queue_run } from '../runs/runs.ts';
 import {
 	create_agent,
 	get_agent,

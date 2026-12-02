@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 	},
 }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	get_run_overview: mocks.get_run_overview,
 	watch_runs: mocks.watch_runs,
 	rerun_run: mocks.rerun_run,

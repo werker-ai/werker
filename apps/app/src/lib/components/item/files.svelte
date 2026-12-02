@@ -3,7 +3,7 @@
 	import ProjectBrowser from '#lib/components/project/project-browser.svelte';
 	import { item_copy } from '#lib/messaging.js';
 	import { project_of } from '#lib/project/owned.js';
-	import { get_projects } from '#lib/projects.remote.js';
+	import { get_projects } from '#lib/remote/projects.remote.js';
 	import type { ProjectOwner } from '@werkerai/domain';
 	import * as Empty from '@werkerai/ui/empty';
 

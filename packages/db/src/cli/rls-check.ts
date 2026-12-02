@@ -4,7 +4,7 @@ import {
 	create_db,
 	local_app_url,
 	local_owner_url,
-} from '../client.ts';
+} from '../client/client.ts';
 import {
 	fixture_db,
 	rollback,

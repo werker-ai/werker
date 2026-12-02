@@ -6,9 +6,9 @@ import NewFactory from './new-factory.svelte';
 
 const mocks = vi.hoisted(() => ({ submitted: vi.fn() }));
 
-vi.mock('#lib/runs.remote.js', async () => {
+vi.mock('#lib/remote/runs.remote.js', async () => {
 	const { fake_queue_run } =
-		await import('../composer-form.test-fixture.svelte.ts');
+		await import('../composer/form.test-fixture.svelte.ts');
 
 	return {
 		queue_run: fake_queue_run(mocks.submitted),

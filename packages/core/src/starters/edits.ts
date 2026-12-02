@@ -15,7 +15,7 @@ import {
 	starter_proposal_problems,
 	starter_settings_problems,
 } from '@werkerai/rules';
-import { starter_offer, with_reason } from '../factory-starters.ts';
+import { starter_offer, with_reason } from './saved.ts';
 import { is_id } from '../ids.ts';
 
 async function read_starter(

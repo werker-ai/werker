@@ -7,7 +7,7 @@
 	} from '#lib/components/admin/sandbox/draft.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';
-	import { relative_time } from '#lib/observability-format.js';
+	import { relative_time } from '#lib/observability/format.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import CloudIcon from '@lucide/svelte/icons/cloud';
 	import ContainerIcon from '@lucide/svelte/icons/container';

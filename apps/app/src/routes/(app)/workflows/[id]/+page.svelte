@@ -11,27 +11,27 @@
 	import When from '#lib/components/item/when.svelte';
 	import WorkBreakdown from '#lib/components/metrics/work-breakdown.svelte';
 	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import ScheduleCard from '#lib/components/schedule/schedule-card.svelte';
 	import LatestSteps from '#lib/components/workflow/latest-steps.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import StepTexts from '#lib/components/workflow/step-texts.svelte';
-	import WorkflowCanvas from '#lib/components/workflow/workflow-canvas.svelte';
+	import WorkflowCanvas from '#lib/components/workflow/canvas/workflow-canvas.svelte';
 	import {
 		item_copy,
 		product,
 		workflows_copy,
 	} from '#lib/messaging.js';
-	import { get_projects } from '#lib/projects.remote.js';
+	import { get_projects } from '#lib/remote/projects.remote.js';
 	import { follow_runs } from '#lib/run/follow-runs.js';
 	import {
 		get_run_detail,
 		get_run_models,
 		get_run_steps,
-	} from '#lib/runs.remote.js';
-	import { get_workflow } from '#lib/workflows.remote.js';
+	} from '#lib/remote/runs.remote.js';
+	import { get_workflow } from '#lib/remote/workflows.remote.js';
 	import { page } from '$app/state';
 	import PencilRulerIcon from '@lucide/svelte/icons/pencil-ruler';
 	import { Button } from '@werkerai/ui/button';

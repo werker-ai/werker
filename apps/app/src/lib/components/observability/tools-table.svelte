@@ -7,7 +7,7 @@
 		number_crunch,
 		percent,
 		tool_display_name,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import type { ToolStats } from '@werkerai/domain';
 	import * as Table from '@werkerai/ui/table';
 

@@ -8,7 +8,7 @@ export {
 	type Db,
 	type NotificationHandler,
 	type Queryable,
-} from './client.ts';
+} from './client/client.ts';
 
 export {
 	delete_api_key,
@@ -23,7 +23,7 @@ export {
 export {
 	installation_has_users,
 	with_installation_lock,
-} from './installation.ts';
+} from './workspace/installation.ts';
 
 export {
 	connection_check_channel,
@@ -43,7 +43,7 @@ export {
 	type ConnectionCheckStatus,
 	type ManagedConnection,
 	type ServiceConnection,
-} from './connections.ts';
+} from './connections/connections.ts';
 
 export {
 	connection_workspaces,
@@ -56,7 +56,7 @@ export {
 	save_connection_models,
 	type ConnectionModels,
 	type ModelCheckConnection,
-} from './models.ts';
+} from './connections/models.ts';
 
 export {
 	archive_factory_thread,
@@ -72,7 +72,7 @@ export {
 	rename_factory,
 	update_factory_member,
 	update_factory_settings,
-} from './factories.ts';
+} from './factories/factories.ts';
 
 export {
 	update_factory_teams,
@@ -84,12 +84,12 @@ export {
 export {
 	read_factory_status,
 	read_room_cost,
-} from './team-status.ts';
+} from './factories/status.ts';
 
 export {
 	get_run_factory,
 	run_factory_id,
-} from './created-factory.ts';
+} from './factories/created-factory.ts';
 
 export {
 	answer_dictation,
@@ -104,7 +104,7 @@ export {
 	get_model_connection,
 	get_planning_model,
 	set_planning_model,
-} from './planning-model.ts';
+} from './connections/planning-model.ts';
 
 export {
 	delete_factory_starter,
@@ -114,7 +114,7 @@ export {
 	list_factory_starters,
 	rename_factory_starter,
 	update_factory_starter_content,
-} from './factory-starters.ts';
+} from './starters/saved.ts';
 
 export {
 	ensure_run_project,
@@ -142,7 +142,7 @@ export {
 	type LivePreviewRow,
 } from './project-previews.ts';
 
-export { delete_factory } from './factory-delete.ts';
+export { delete_factory } from './factories/delete.ts';
 
 export { apply_factory_change } from './teams/change.ts';
 
@@ -156,9 +156,9 @@ export {
 	type AskTarget,
 	type RoomMember,
 	type TurnRoom,
-} from './factory-rooms.ts';
+} from './rooms/factory-rooms.ts';
 
-export { read_run_overview } from './run-overview.ts';
+export { read_run_overview } from './runs/overview.ts';
 
 export {
 	get_run_file,
@@ -166,7 +166,7 @@ export {
 	load_step_report,
 	save_step_report,
 	type StepFileInput,
-} from './run-results.ts';
+} from './runs/results.ts';
 
 export {
 	answer_run,
@@ -186,7 +186,7 @@ export {
 	workspace_runs_channel,
 	type ClaimedRun,
 	type RunForExecution,
-} from './runs.ts';
+} from './runs/runs.ts';
 
 export {
 	get_run,
@@ -197,13 +197,13 @@ export {
 	load_run_workflow,
 	read_run_events,
 	run_is_live,
-} from './run-reads.ts';
+} from './runs/reads.ts';
 
 export {
 	list_batch,
 	queue_batch,
 	type QueuedJob,
-} from './batches.ts';
+} from './runs/batches.ts';
 
 export {
 	add_sandbox_image,
@@ -233,7 +233,7 @@ export {
 	record_sandbox_host_check,
 	update_instance_settings,
 	type InstanceSettings,
-} from './instance-settings.ts';
+} from './workspace/instance-settings.ts';
 
 export {
 	claim_due_schedule,
@@ -249,18 +249,18 @@ export {
 	list_role_overrides,
 	set_role_override,
 	type RoleOverrideRow,
-} from './role-permissions.ts';
+} from './workspace/role-permissions.ts';
 
 export { list_saved_items, type SavedItem } from './saved-items.ts';
 
-export { workspace_id_by_name } from './workspaces.ts';
+export { workspace_id_by_name } from './workspace/workspaces.ts';
 
 export {
 	add_run_usage,
 	list_run_usage,
 	read_usage_overview,
 	save_run_usage,
-} from './usage.ts';
+} from './observability/usage.ts';
 
 export {
 	discard_agent_equipment,
@@ -308,7 +308,7 @@ export {
 	list_run_spans,
 	run_spans_channel,
 	save_run_spans,
-} from './spans.ts';
+} from './observability/spans.ts';
 
 export {
 	read_daily_stats,
@@ -316,12 +316,12 @@ export {
 	read_run_stats,
 	read_stats_totals,
 	read_tool_stats,
-} from './span-stats.ts';
+} from './observability/span-stats.ts';
 
 export {
 	read_run_interventions,
 	type RunInterventionRow,
-} from './interventions.ts';
+} from './runs/interventions.ts';
 
 export {
 	no_work,
@@ -349,7 +349,7 @@ export {
 	read_run_meters,
 	read_run_usage_total,
 	write_prices,
-} from './spend.ts';
+} from './observability/spend.ts';
 
 export {
 	get_definition_version,
@@ -416,7 +416,7 @@ export {
 	read_outcome_source,
 	save_run_outcome,
 	type OutcomeSource,
-} from './outcomes.ts';
+} from './runs/outcomes.ts';
 
 export {
 	list_pickable,
@@ -425,4 +425,4 @@ export {
 	type PickIds,
 } from './picks.ts';
 
-export { stop_room, type StoppedTurn } from './room-stop.ts';
+export { stop_room, type StoppedTurn } from './rooms/stop.ts';

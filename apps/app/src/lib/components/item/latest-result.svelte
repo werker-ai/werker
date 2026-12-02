@@ -2,8 +2,11 @@
 <script lang="ts">
 	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import { item_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
-	import { get_run_detail, get_run_steps } from '#lib/runs.remote.js';
+	import { date_and_time } from '#lib/observability/format.js';
+	import {
+		get_run_detail,
+		get_run_steps,
+	} from '#lib/remote/runs.remote.js';
 	import type { RunSummary } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
 	import * as Card from '@werkerai/ui/card';

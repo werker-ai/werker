@@ -5,7 +5,7 @@
 		run_title,
 		toasts_here,
 	} from '#lib/run/feed.js';
-	import { watch_runs } from '#lib/runs.remote.js';
+	import { watch_runs } from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { RunSummary } from '@werkerai/domain';

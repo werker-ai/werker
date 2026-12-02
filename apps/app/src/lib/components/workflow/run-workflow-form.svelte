@@ -2,7 +2,10 @@
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { workflows_copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';
-	import { run_agent, run_workflow } from '#lib/workflows.remote.js';
+	import {
+		run_agent,
+		run_workflow,
+	} from '#lib/remote/workflows.remote.js';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { RunModel } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';

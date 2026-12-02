@@ -2,7 +2,7 @@ import type {
 	PageViewInput,
 	VisitorAnalytics,
 } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /**
  * Today's salt for visitor hashes (UTC), and its day as `YYYY-MM-DD`.

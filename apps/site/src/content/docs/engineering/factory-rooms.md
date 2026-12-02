@@ -37,12 +37,12 @@ behaviour in the video listed under
   listening turn first asks it whether the message is about the
   member's responsibilities, given the message, its author, who it
   addresses and the member (`listen_gate` in
-  `packages/runtime/src/run/listen-gate.ts`, the question and rule in
-  `packages/rules/src/listen-gate.ts`). Below 0.3 the turn ends
-  `(quiet)` at once, with no sandbox and no model turn, and its
-  activity says "skipped reading along"; otherwise, and whenever no
-  classifier is bound or the call fails or takes over 10 seconds, it
-  runs as before. The call's cost is on the listening run.
+  `packages/runtime/src/run/decisions/listen-gate.ts`, the question
+  and rule in `packages/rules/src/decisions/listen-gate.ts`). Below
+  0.3 the turn ends `(quiet)` at once, with no sandbox and no model
+  turn, and its activity says "skipped reading along"; otherwise, and
+  whenever no classifier is bound or the call fails or takes over 10
+  seconds, it runs as before. The call's cost is on the listening run.
 - **Turns.** A turn is one run answering one message
   (`factory_turns`). Its final report is posted to the room as the
   member's message. The private transcript is not.
@@ -57,19 +57,19 @@ behaviour in the video listed under
 - **The user.** The room page's composer addresses one member,
   several, or everyone, from the recipient control or by typing
   `@name` (the member's name with hyphens for spaces), `@lead` or
-  `@all` (`apps/app/src/lib/mentions.ts`). Typing `@` opens a menu of
-  the members, `@lead` and `@all`; a picked one is typed in and
-  addresses the member, and recognised mentions show as badges in the
-  text ([menu and badges](ui.md#mentions-and-commands-on-new)).
+  `@all` (`apps/app/src/lib/mentions/mentions.ts`). Typing `@` opens a
+  menu of the members, `@lead` and `@all`; a picked one is typed in
+  and addresses the member, and recognised mentions show as badges in
+  the text ([menu and badges](ui.md#mentions-and-commands-on-new)).
   `/status` sends the lead a fixed request for a report
-  (`apps/app/src/lib/room-menu.ts`). Starting a conversation from a
-  factory page works the same way; the lead is the default.
+  (`apps/app/src/lib/mentions/room-menu.ts`). Starting a conversation
+  from a factory page works the same way; the lead is the default.
 - **Room links.** A message links to the room its turn opened, and
   that room links back. A factory's list of rooms updates live.
 
-The tools are in `packages/runtime/src/workflow/step-tools.ts`;
+The tools are in `packages/runtime/src/workflow/step/tools.ts`;
 dispatch, the join and the follow-up are in
-`packages/db/src/factory-rooms.ts`.
+`packages/db/src/rooms/factory-rooms.ts`.
 
 ## What the room shows
 
@@ -77,7 +77,7 @@ dispatch, the join and the follow-up are in
   they wrote it, or when a member wrote it to them. A member's message
   is to the person when it addresses nobody (a reply to a member who
   asked addresses that member, `settle_factory_turn` in
-  `packages/db/src/factory-rooms.ts`) and the first turn of its
+  `packages/db/src/rooms/factory-rooms.ts`) and the first turn of its
   member's chain answered the person's message. A follow-up turn
   continues an earlier turn of the same member
   (`factory_turns.continues_run_id`), so a member's final report back
@@ -92,7 +92,7 @@ dispatch, the join and the follow-up are in
   `apps/app/src/lib/factory/fold.ts` (unit tests in `fold.test.ts`).
   The factory page's conversation list picks each room's latest
   message to or from the person with the same rule in SQL
-  (`room_states` in `packages/db/src/team-status.ts`).
+  (`room_states` in `packages/db/src/factories/status.ts`).
 - **Work in progress:** turns queued or running are live rows at the
   end of the feed; a turn waiting for the person's answer is a card
   with the answer form there. A turn that ended with nothing posted
@@ -100,9 +100,9 @@ dispatch, the join and the follow-up are in
   message it answers.
 - **Live:** the room's stream re-reads on a message in the room and on
   any run of the workspace changing status (`follow_factory_thread` in
-  `packages/core/src/factory-threads.ts`), and also sends the
+  `packages/core/src/factories/threads.ts`), and also sends the
   factory's status for the side panel (`follow_factory_status` in
-  `packages/core/src/factory-status.ts`).
+  `packages/core/src/factories/status.ts`).
 
 ## The room page
 
@@ -130,12 +130,12 @@ live.
 - **Fold:** messages between members fold into one line, "Team worked
   for X · N messages between members" with the members' marks; opened,
   each is one compact line "TL → SD: text" linking to its run
-  (`room-fold.svelte`). The rule is under
+  (`room/fold.svelte`). The rule is under
   [what the room shows](#what-the-room-shows).
 - **Live rows:** each turn queued or running shows at the end of the
   feed with who, on what, for how long and View run; a question
   waiting for the person shows there as a card with the answer form
-  (`room-live.svelte`).
+  (`room/live.svelte`).
 - **Following:** the feed opens at its bottom and follows new content
   while the person is within 80px of the bottom; scrolled up, it stays
   put and shows "New messages ↓", which scrolls down and goes once
@@ -143,7 +143,7 @@ live.
   fold the person opens does not (`followed-feed.svelte`, rule in
   `lib/factory/follow.ts`). Smooth scrolling, instant under reduced
   motion.
-- **Side panel** (`room-panel.svelte`): Team, Waiting for you, Project
+- **Side panel** (`room/panel.svelte`): Team, Waiting for you, Project
   and This conversation.
 - **No toasts for this room:** while a room is open, the "Run
   finished/failed/waiting" notices for its own turns are not shown;
@@ -159,7 +159,7 @@ live.
 
 - **Header:** the name, one line of purpose (the description's first
   paragraph, clamped to one line; Setup has all of it) and History
-  (`page-header.svelte` `one_line`, `lib/factory/purpose.ts`), and how
+  (`page/header.svelte` `one_line`, `lib/factory/purpose.ts`), and how
   many conversations wait for the person or are worked on.
 - **Brief** (Setup tab): open; "Done means" and "Assumed" as lists
   from `factories.brief`, and the whole description under "What it
@@ -169,7 +169,7 @@ live.
   colour and mark, its state and one line of what it is doing (working
   for how long and on what, waiting for whom or to start, waiting for
   your answer, idle), then "N waiting for you" and "Today $x"
-  (`components/factory/status-strip.svelte`, `member-state.svelte`,
+  (`components/factory/status/strip.svelte`, `member-state.svelte`,
   rules in `lib/factory/status.ts`). Today is from the page's own
   midnight; `*` marks a cost whose sandbox or service part is not
   counted yet.
@@ -181,7 +181,7 @@ live.
   (`lib/factory/conversations.ts`), newest first in each, each with
   its subject, a state pill (working, waiting for you, answered) and
   its latest message to or from the person with its author
-  (`components/factory/conversation-list.svelte`). While a new
+  (`components/factory/conversations/list.svelte`). While a new
   factory's team is being
   [fitted to its brief](agents-workflows-factories.md#a-factorys-team-changed-by-asking),
   the composer keeps what is typed but Start conversation is off
@@ -220,8 +220,8 @@ position).
 
 Who may ask whom (`ask_refusal` in
 `packages/rules/src/teams/shape.ts`, enforced in `ask_targets`,
-`packages/runtime/src/run/room.ts`, so a refused `ask_members` or
-`open_room` fails with that sentence):
+`packages/runtime/src/run/factory/room.ts`, so a refused `ask_members`
+or `open_room` fails with that sentence):
 
 The rule itself is in
 [factories](../factories.md#with-more-than-one-team). With one team
@@ -238,7 +238,7 @@ Rooms:
   (`room_readers`). A lead of another team asked into a room answers
   but does not read along, so a message in a team room never wakes
   another team (`send_factory_message` in
-  `packages/core/src/factory-threads.ts`, `listener_ids` in the
+  `packages/core/src/factories/threads.ts`, `listener_ids` in the
   runtime).
 - **Mentions** (`room_mentions`, `mentioned_ids`; the web app's
   `mentioned_members` with a scope). The server resolves mentions in
@@ -254,9 +254,9 @@ What the person sees (two or more teams):
   the Team page; with one team it reads "Team" and the member count.
   The status strip has a Factory row and one row per team (name in its
   colour, lead, each member's mark and state dot, what the busy member
-  is doing) and the totals at the right (`status-strip.svelte`,
+  is doing) and the totals at the right (`status/strip.svelte`,
   `strip-rows.svelte`). Each conversation carries its team's badge or
-  "Whole factory (leads)" (`conversation-team.svelte`). Start
+  "Whole factory (leads)" (`conversations/team.svelte`). Start
   conversation picks the room's team or the leads' room and addresses
   that room's lead.
 - **Room page:** the team badge by the title; the placeholder "Message
@@ -357,5 +357,5 @@ them.
   were waiting on are marked `factory_asks.stopped_at`. A member of
   another room who asked for a stopped turn still gets its follow-up.
   The composer says how many turns it stopped, here and elsewhere
-  (`stop_room` in `packages/db/src/room-stop.ts`). The room panel has
+  (`stop_room` in `packages/db/src/rooms/stop.ts`). The room panel has
   a `/stop` button for a role that may stop runs.

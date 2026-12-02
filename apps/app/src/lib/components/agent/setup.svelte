@@ -8,7 +8,7 @@
 	import {
 		update_agent,
 		type get_agent,
-	} from '#lib/workflows.remote.js';
+	} from '#lib/remote/workflows.remote.js';
 	import type { RunModel } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';

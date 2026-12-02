@@ -18,7 +18,7 @@ import {
 	factory_image_problems,
 	starter_proposal_problems,
 } from '@werkerai/rules';
-import { define_tool } from '../../tool.ts';
+import { define_tool } from '../../tools/define.ts';
 import type { StarterChangeRun } from '../types.ts';
 
 const member = obj({

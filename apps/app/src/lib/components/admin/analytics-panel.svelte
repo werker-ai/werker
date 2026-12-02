@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { get_analytics } from '#lib/admin.remote.js';
+	import { get_analytics } from '#lib/remote/admin.remote.js';
 	import {
 		chart_padding,
 		chart_tooltip,
 		series_colour,
 		short_date,
-	} from '#lib/chart-style.js';
+	} from '#lib/charts/style.js';
 	import {
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
 	import { analytics_copy } from '#lib/messaging.js';
-	import { number_crunch } from '#lib/observability-format.js';
+	import { number_crunch } from '#lib/observability/format.js';
 	import type { PageViewCount } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 	import * as Chart from '@werkerai/ui/chart';

@@ -2,12 +2,12 @@ import { obj } from '@earendil-works/pi-schema';
 import { adapters, service_adapters, tools } from '@werkerai/domain';
 import { configured_tools } from '@werkerai/rules';
 import { expect, test } from 'vitest';
-import { capability_extension } from './capabilities.ts';
+import { capability_extension } from './tools/capabilities.ts';
 import {
 	service_tools,
 	type RuntimeConnection,
-} from './service-tools.ts';
-import { define_tool } from './tool.ts';
+} from './tools/service-tools.ts';
+import { define_tool } from './tools/define.ts';
 
 const connection = (adapter: string): RuntimeConnection => ({
 	id: adapter,

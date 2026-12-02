@@ -12,7 +12,7 @@
 		get_email_settings,
 		remove_email_settings,
 		save_email_settings,
-	} from '#lib/email.remote.js';
+	} from '#lib/remote/email.remote.js';
 	import { failure_message } from '#lib/failure-message.js';
 	import { email_copy as copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';

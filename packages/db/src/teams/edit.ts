@@ -3,9 +3,9 @@ import type {
 	FactoryRole,
 	FactoryRoomSettings,
 } from '@werkerai/domain';
-import { guard_factory_work } from '../agent-work-guard.ts';
-import type { Db, Queryable } from '../client.ts';
-import { insert_member_agent } from '../factories.ts';
+import { guard_factory_work } from '../factories/work-guard.ts';
+import type { Db, Queryable } from '../client/client.ts';
+import { insert_member_agent } from '../factories/factories.ts';
 import {
 	record_baseline,
 	record_factory_versions,

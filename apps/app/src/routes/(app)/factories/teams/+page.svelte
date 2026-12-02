@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import StarterCandidate from '#lib/components/starter/candidate.svelte';
 	import StarterCard from '#lib/components/starter/card.svelte';
 	import NewTeam from '#lib/components/starter/new-team.svelte';
@@ -7,7 +7,7 @@
 		get_starter_candidates,
 		get_starter_overviews,
 		save_factory_as_starter,
-	} from '#lib/factory-starters.remote.js';
+	} from '#lib/remote/factory-starters.remote.js';
 	import { starters_copy as copy, product } from '#lib/messaging.js';
 	import { trace_enter } from '#lib/motion.js';
 	import { page } from '$app/state';

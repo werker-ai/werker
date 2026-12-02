@@ -1,4 +1,4 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { db } from '#lib/server/db.js';
 import { redirect } from '@sveltejs/kit';
 import { check_github_apps } from '@werkerai/core';

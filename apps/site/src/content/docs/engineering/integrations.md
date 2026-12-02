@@ -25,10 +25,10 @@ One SMTP connection for the whole instance, kept in
   stored password is never sent to a server it was not entered for
   (`packages/db/sql/001_schema.sql`).
 - Email is queued in Postgres (`emails`) and sent by a worker, which
-  claims each one (`packages/runtime/src/email.ts`). An email queued
-  with more than one attempt is tried again after 1 minute, then
-  after 10. Addresses are kept 30 days after it is sent or given up
-  on; the words are removed at once.
+  claims each one (`packages/runtime/src/loops/email.ts`). An email
+  queued with more than one attempt is tried again after 1 minute,
+  then after 10. Addresses are kept 30 days after it is sent or given
+  up on; the words are removed at once.
 - The connection is always encrypted (TLS or STARTTLS) and the
   server's certificate is checked.
 
@@ -46,7 +46,7 @@ Adding a connection, step by step, is in the
 [site's docs](../connections.md#adding-one).
 
 The catalogue is a fixed list in
-`apps/app/src/lib/connection-catalog.ts`, not a hosted app directory.
+`apps/app/src/lib/connections/catalog.ts`, not a hosted app directory.
 Each entry is saved through an implemented adapter: a model provider,
 `github`, `http` or `mcp`. Listed services are presets for those
 adapters (for example Slack and GitLab as HTTP APIs; Linear, Stripe

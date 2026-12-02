@@ -22,14 +22,14 @@ export {
 	type CapabilityImplementation,
 	type MeteredHandler,
 	type ResolveSecret,
-} from './capability-bindings.ts';
+} from './capabilities/bindings.ts';
 
 export {
 	classify_implementations,
 	json_object,
 	metered_classifier,
 	type ClassifyUsage,
-} from './classify.ts';
+} from './capabilities/classify.ts';
 
 export {
 	dictation_adapter,
@@ -107,17 +107,17 @@ export {
 	parse_seal_public_key,
 	seal_public_key,
 	seal_secret_for_master_key,
-} from './sealed-box.ts';
+} from './secrets/sealed-box.ts';
 
 export {
 	parse_master_key,
 	seal_secret,
 	secret_context,
-} from './secrets.ts';
+} from './secrets/secrets.ts';
 
 export {
 	create_tool_registry,
 	type Tool,
 	type ToolHandler,
 	type ToolRegistry,
-} from './tool-registry.ts';
+} from './capabilities/tool-registry.ts';

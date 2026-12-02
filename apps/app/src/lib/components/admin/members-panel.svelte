@@ -3,7 +3,7 @@
 		add_member,
 		remove_member,
 		set_member_role,
-	} from '#lib/admin.remote.js';
+	} from '#lib/remote/admin.remote.js';
 	import {
 		DataTable,
 		type Column,

@@ -1,6 +1,6 @@
 <!-- Admin → Members: every member's API keys, to see and revoke. -->
 <script lang="ts">
-	import { revoke_member_api_key } from '#lib/api-keys.remote.js';
+	import { revoke_member_api_key } from '#lib/remote/api-keys.remote.js';
 	import { api_keys_copy } from '#lib/messaging.js';
 	import type {
 		MemberApiKey,

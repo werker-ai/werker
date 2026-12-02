@@ -6,7 +6,7 @@ import type {
 	RequestClient,
 } from '@werkerai/domain';
 import * as v from 'valibot';
-import { has_permission } from '../access.ts';
+import { has_permission } from '../access/access.ts';
 import { record_action, type UserAction } from '../audit.ts';
 import type { Database } from '../database.ts';
 

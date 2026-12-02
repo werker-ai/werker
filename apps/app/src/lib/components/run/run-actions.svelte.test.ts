@@ -3,7 +3,7 @@ import {
 	cancel_run,
 	rerun_run,
 	restore_run,
-} from '#lib/runs.remote.js';
+} from '#lib/remote/runs.remote.js';
 import { goto } from '$app/navigation';
 import type { RunSummary } from '@werkerai/domain';
 import * as Tooltip from '@werkerai/ui/tooltip';
@@ -12,7 +12,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import RunActions from './run-actions.svelte';
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	archive_runs: vi.fn(),
 	cancel_run: vi.fn(),
 	rerun_run: vi.fn(),

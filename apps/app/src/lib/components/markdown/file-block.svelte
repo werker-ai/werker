@@ -1,5 +1,5 @@
 <script lang="ts">
-	import FileView from '#lib/components/run/file-view.svelte';
+	import FileView from '#lib/components/run/results/file-view.svelte';
 	import { markdown_copy } from '#lib/messaging.js';
 	import { get_markdown_files } from './markdown-context.js';
 

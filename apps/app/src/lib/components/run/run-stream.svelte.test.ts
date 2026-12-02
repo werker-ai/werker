@@ -15,7 +15,7 @@ vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	get_run_workflow: vi.fn(() => ({
 		refresh: mocks.refresh_workflow,
 	})),

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Markdown from '#lib/components/markdown/markdown.svelte';
-	import type { CreationView } from '#lib/creation.js';
+	import type { CreationView } from '#lib/creation/creation.js';
 	import { creation_copy, shaping_copy } from '#lib/messaging.js';
 	import { line_enter } from '#lib/motion.js';
 	import CheckIcon from '@lucide/svelte/icons/check';

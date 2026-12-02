@@ -5,7 +5,7 @@ import {
 	type ListPage,
 	type ListQuery,
 } from '@werkerai/domain';
-import type { Queryable } from './client.ts';
+import type { Queryable } from './client/client.ts';
 
 /**
  * A list as SQL. Every expression is written here in the package, never

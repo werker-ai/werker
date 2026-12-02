@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { parse_csv } from '#lib/csv.js';
+	import { parse_csv } from '#lib/markdown/csv.js';
 	import { markdown_copy } from '#lib/messaging.js';
 	import * as Table from '@werkerai/ui/table';
 

@@ -5,11 +5,14 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import Hint from '#lib/components/hint.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import { runs_copy } from '#lib/messaging.js';
-	import { date_time } from '#lib/observability-format.js';
+	import { date_time } from '#lib/observability/format.js';
 	import { can_stop_run, run_kind_label } from '#lib/run/actions.js';
-	import { cancel_run, watch_decisions } from '#lib/runs.remote.js';
+	import {
+		cancel_run,
+		watch_decisions,
+	} from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';

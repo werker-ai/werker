@@ -1,6 +1,6 @@
 <!-- The dialog that makes an API key, then shows it the only time it is shown. -->
 <script lang="ts">
-	import { create_api_key } from '#lib/api-keys.remote.js';
+	import { create_api_key } from '#lib/remote/api-keys.remote.js';
 	import CopyButton from '#lib/components/copy-button.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { api_keys_copy } from '#lib/messaging.js';

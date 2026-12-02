@@ -1,4 +1,4 @@
-import type { Queryable } from '../client.ts';
+import type { Queryable } from '../client/client.ts';
 
 export const same_members = (
 	a: readonly string[],

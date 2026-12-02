@@ -7,8 +7,8 @@
 		money,
 		number_crunch,
 		relative_time,
-	} from '#lib/observability-format.js';
-	import { get_cost_detail } from '#lib/observability.remote.js';
+	} from '#lib/observability/format.js';
+	import { get_cost_detail } from '#lib/remote/observability.remote.js';
 	import type {
 		CostRow,
 		CostWork,

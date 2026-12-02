@@ -16,7 +16,7 @@ vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 }));
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	get_run_workflow: vi.fn(() => ({
 		refresh: mocks.refresh_workflow,
 	})),
@@ -26,7 +26,7 @@ vi.mock('#lib/runs.remote.js', () => ({
 	answer_run: vi.fn(),
 }));
 
-vi.mock('#lib/run-record.remote.js', () => ({
+vi.mock('#lib/remote/run-record.remote.js', () => ({
 	get_run_usage: vi.fn(async () => []),
 	get_run_interventions: vi.fn(async () => ({
 		answers: 0,
@@ -35,17 +35,17 @@ vi.mock('#lib/run-record.remote.js', () => ({
 	})),
 }));
 
-vi.mock('#lib/observability.remote.js', () => ({
+vi.mock('#lib/remote/observability.remote.js', () => ({
 	get_run_trace: vi.fn(() => ({ refresh: mocks.refresh_trace })),
 }));
 
-vi.mock('#lib/scores.remote.js', () => ({
+vi.mock('#lib/remote/scores.remote.js', () => ({
 	get_run_scores: vi.fn(async () => []),
 }));
 
 // The trace itself is not under test here, only when it is read again.
 vi.mock(
-	'#lib/components/observability/run-trace.svelte',
+	'#lib/components/observability/trace/run-trace.svelte',
 	() => import('./run-trace.test-fixture.svelte'),
 );
 

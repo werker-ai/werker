@@ -5,7 +5,7 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import { agent_line } from '#lib/components/item/purpose-line.js';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import {
 		agents_copy,
@@ -13,8 +13,8 @@
 		product,
 		table_copy,
 	} from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
-	import { get_agents_page } from '#lib/workflows.remote.js';
+	import { date_and_time } from '#lib/observability/format.js';
+	import { get_agents_page } from '#lib/remote/workflows.remote.js';
 	import { goto } from '$app/navigation';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import {

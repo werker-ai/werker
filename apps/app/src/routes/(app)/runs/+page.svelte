@@ -5,15 +5,15 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
-	import RunStatusBadge from '#lib/components/run-status-badge.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunOutcomeBadge from '#lib/components/run/run-outcome-badge.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
-	import RunWorkarounds from '#lib/components/run/run-workarounds.svelte';
+	import RunWorkarounds from '#lib/components/run/results/run-workarounds.svelte';
 	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import {
 		can_archive_run,
 		can_rerun_run,
@@ -27,7 +27,7 @@
 		get_runs_page,
 		rerun_run,
 		watch_runs,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';

@@ -2,7 +2,7 @@
 <script lang="ts">
 	import ThinkingLabel from '#lib/components/creation/thinking-label.svelte';
 	import Markdown from '#lib/components/markdown/markdown.svelte';
-	import { creation_view } from '#lib/creation.js';
+	import { creation_view } from '#lib/creation/creation.js';
 	import type { MemberMark } from '#lib/factory/marks.js';
 	import { starters_copy } from '#lib/messaging.js';
 	import { line_enter, slide_open } from '#lib/motion.js';
@@ -10,7 +10,7 @@
 		apply_change,
 		ask_change,
 		discard_change,
-	} from '#lib/team-changes.remote.js';
+	} from '#lib/remote/team-changes.remote.js';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import type {

@@ -38,7 +38,7 @@ case it calls. `operate` has each by name for the app's remotes;
   `invalid`), or a use case's `TypeError`, which is the caller's
   mistake.
 - **In the app:** remotes call `run` or `run_form`
-  (`apps/app/src/lib/server/operations.ts`) and keep form parsing,
+  (`apps/app/src/lib/server/api/operations.ts`) and keep form parsing,
   redirects and refreshes. Remotes for what is not an operation, such
   as connections, members and factory teams, check and record for
   themselves.
@@ -46,7 +46,7 @@ case it calls. `operate` has each by name for the app's remotes;
 ## HTTP API
 
 Routes are in `apps/app/src/routes/api/v1/`; `with_api_key`
-(`apps/app/src/lib/server/api.ts`) answers each.
+(`apps/app/src/lib/server/api/api.ts`) answers each.
 
 | Request                              | Answers                               |
 | ------------------------------------ | ------------------------------------- |

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { get_agent, save_generated_workflow } from '../../index.ts';
-import { get_run, list_decisions } from '../../run-reads.ts';
+import { get_run, list_decisions } from '../../runs/reads.ts';
 import {
 	answer_run,
 	cancel_run,
@@ -8,7 +8,7 @@ import {
 	insert_run,
 	pause_run,
 	renew_run_lease,
-} from '../../runs.ts';
+} from '../../runs/runs.ts';
 import type { Fixture } from './context.ts';
 
 async function make_running_run(fx: Fixture, instructions: string) {

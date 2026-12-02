@@ -9,17 +9,17 @@
 		rename_factory,
 		set_factory_settings,
 		update_factory_member,
-	} from '#lib/factories.remote.js';
+	} from '#lib/remote/factories.remote.js';
 	import {
 		get_factory_starters,
 		get_starter_copy_preview,
 		save_factory_as_starter,
 		update_factory_starter,
-	} from '#lib/factory-starters.remote.js';
+	} from '#lib/remote/factory-starters.remote.js';
 	import {
 		edit_factory_teams,
 		remove_factory_member,
-	} from '#lib/factory-teams.remote.js';
+	} from '#lib/remote/factory-teams.remote.js';
 	import {
 		board_presets,
 		factory_board,
@@ -30,7 +30,7 @@
 		as_member_tools,
 		member_tools,
 	} from '#lib/factory/team.js';
-	import { get_history } from '#lib/history.remote.js';
+	import { get_history } from '#lib/remote/history.remote.js';
 	import {
 		starters_copy as copy,
 		factory_detail_copy,
@@ -41,8 +41,8 @@
 	import {
 		get_capabilities,
 		get_run_models,
-	} from '#lib/runs.remote.js';
-	import { get_change } from '#lib/team-changes.remote.js';
+	} from '#lib/remote/runs.remote.js';
+	import { get_change } from '#lib/remote/team-changes.remote.js';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';

@@ -15,7 +15,7 @@ import {
 	factory_text_limits,
 	starter_proposal_problems,
 } from '@werkerai/rules';
-import { starter_offer, with_reason } from '../factory-starters.ts';
+import { starter_offer, with_reason } from './saved.ts';
 import { is_id } from '../ids.ts';
 
 /**

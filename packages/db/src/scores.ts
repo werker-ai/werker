@@ -7,7 +7,7 @@ import {
 	type ScoreFailure,
 	type ScoreVerdict,
 } from '@werkerai/domain';
-import type { Db, Queryable } from './client.ts';
+import type { Db, Queryable } from './client/client.ts';
 import { is_starter_change_run } from './starters/changes.ts';
 
 /** Channel notified when runs are put up for scoring. */

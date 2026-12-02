@@ -15,7 +15,7 @@ import {
 	type ProjectPreviewView,
 } from '@werkerai/domain';
 import { project_version } from './projects.ts';
-import { wakes } from './wakes.ts';
+import { wakes } from './feeds/wakes.ts';
 
 /**
  * Whether a project can be started on this instance: it needs

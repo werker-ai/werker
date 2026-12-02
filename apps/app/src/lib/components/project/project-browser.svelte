@@ -2,7 +2,7 @@
 	import Hint from '#lib/components/hint.svelte';
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import { projects_copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import {
 		file_language,
 		image_type,
@@ -11,7 +11,7 @@
 	import {
 		get_project,
 		get_project_file,
-	} from '#lib/projects.remote.js';
+	} from '#lib/remote/projects.remote.js';
 	import { format_bytes } from '#lib/run/files.js';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
 	import DownloadIcon from '@lucide/svelte/icons/download';

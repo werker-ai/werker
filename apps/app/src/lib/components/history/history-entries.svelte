@@ -2,7 +2,7 @@
 	import {
 		get_history,
 		restore_version,
-	} from '#lib/history.remote.js';
+	} from '#lib/remote/history.remote.js';
 	import { history_copy as copy } from '#lib/messaging.js';
 	import type { VersionedType } from '@werkerai/domain';
 	import { toast } from 'svelte-sonner';

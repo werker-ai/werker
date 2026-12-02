@@ -1,5 +1,5 @@
 import type { SandboxImage } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /**
  * Where the instance's sandboxes run, as a probe is recorded against

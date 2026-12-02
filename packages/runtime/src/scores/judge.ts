@@ -12,7 +12,7 @@ import {
 	score_verdict,
 } from '@werkerai/rules';
 import * as v from 'valibot';
-import { workspace_classifier } from '../classifier.ts';
+import { workspace_classifier } from '../classifier/classifier.ts';
 import { redact_value } from '../redact.ts';
 
 /** Answers a score's question about a run from its evidence. */

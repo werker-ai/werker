@@ -1,12 +1,15 @@
 <script lang="ts">
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
-	import WorkflowEditor from '#lib/components/workflow/workflow-editor.svelte';
+	import WorkflowEditor from '#lib/components/workflow/editor/workflow-editor.svelte';
 	import { product, workflows_copy } from '#lib/messaging.js';
 	import {
 		get_run_detail,
 		get_run_models,
-	} from '#lib/runs.remote.js';
-	import { get_agents, get_workflow } from '#lib/workflows.remote.js';
+	} from '#lib/remote/runs.remote.js';
+	import {
+		get_agents,
+		get_workflow,
+	} from '#lib/remote/workflows.remote.js';
 	import { page } from '$app/state';
 
 	// Loaded here, not in the run form: an await inside the editor's

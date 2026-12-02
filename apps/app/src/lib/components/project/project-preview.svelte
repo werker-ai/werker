@@ -4,7 +4,7 @@
 		start_project_preview,
 		stop_project_preview,
 		watch_project_preview,
-	} from '#lib/projects.remote.js';
+	} from '#lib/remote/projects.remote.js';
 	import { page } from '$app/state';
 	import PreviewPanel from './preview-panel.svelte';
 

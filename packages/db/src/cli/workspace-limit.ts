@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { local_owner_url } from '../client.ts';
+import { local_owner_url } from '../client/client.ts';
 
 // Operator action: caps how many runs a workspace may have running at
 // once, across all workers. --clear removes the cap, so the instance's

@@ -2,13 +2,13 @@ import {
 	get_email_settings,
 	save_email_settings,
 	send_test_email,
-} from '#lib/email.remote.js';
+} from '#lib/remote/email.remote.js';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import EmailSettings from './settings.svelte';
 
-vi.mock('#lib/email.remote.js', () => ({
+vi.mock('#lib/remote/email.remote.js', () => ({
 	get_email_settings: vi.fn(),
 	save_email_settings: vi.fn(),
 	remove_email_settings: vi.fn(),

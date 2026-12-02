@@ -15,7 +15,7 @@
 		source_parts,
 		task_checked,
 		type MarkdownDoc,
-	} from '#lib/markdown.js';
+	} from '#lib/markdown/markdown.js';
 	import * as Table from '@werkerai/ui/table';
 	import ChartBlock from './chart-block.svelte';
 	import CsvTable from './csv-table.svelte';

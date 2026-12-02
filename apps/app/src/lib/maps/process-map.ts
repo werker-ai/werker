@@ -84,8 +84,8 @@ export const process_stages = [
 		column: 1,
 		tools: ['define_workflow', 'define_factory'],
 		sources: [
-			'packages/runtime/src/workflow/generate-brief.ts',
-			'packages/runtime/src/workflow/define-workflow.ts',
+			'packages/runtime/src/workflow/generate/brief.ts',
+			'packages/runtime/src/workflow/define/workflow.ts',
 		],
 	},
 	{
@@ -95,7 +95,7 @@ export const process_stages = [
 		column: 2,
 		abilities: ['standing_input', 'memory', 'file_input', 'delivery'],
 		sources: [
-			'packages/rules/src/plan.ts',
+			'packages/rules/src/creation/plan.ts',
 			'apps/site/src/content/docs/engineering/registry.md',
 		],
 	},
@@ -205,7 +205,7 @@ export const process_stages = [
 			'web_search',
 		],
 		sources: [
-			'packages/runtime/src/workflow/step-brief.ts',
+			'packages/runtime/src/workflow/step/brief.ts',
 			'apps/site/src/content/docs/engineering/capabilities.md',
 		],
 	},
@@ -218,9 +218,9 @@ export const process_stages = [
 		statuses: ['done', 'failed', 'needs_input'],
 		things: ['project'],
 		sources: [
-			'packages/runtime/src/workflow/step-tools.ts',
-			'packages/runtime/src/files.ts',
-			'packages/runtime/src/project.ts',
+			'packages/runtime/src/workflow/step/tools.ts',
+			'packages/runtime/src/project/files.ts',
+			'packages/runtime/src/project/project.ts',
 			'apps/site/src/content/docs/engineering/projects.md',
 		],
 	},
@@ -283,7 +283,7 @@ export const process_stages = [
 		route: '/dashboard',
 		tables: ['run_events'],
 		sources: [
-			'packages/core/src/run-feeds.ts',
+			'packages/core/src/feeds/run-feeds.ts',
 			'apps/site/src/content/docs/engineering/database-and-events.md',
 		],
 	},
@@ -332,7 +332,7 @@ export const process_stages = [
 		tables: ['starter_changes'],
 		sources: [
 			'packages/core/src/starters/changes.ts',
-			'packages/runtime/src/run/team-fit.ts',
+			'packages/runtime/src/run/factory/team-fit.ts',
 			'packages/runtime/src/workflow/starter/phase.ts',
 		],
 	},

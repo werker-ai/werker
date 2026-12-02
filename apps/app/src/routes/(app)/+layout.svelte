@@ -1,19 +1,19 @@
 <script lang="ts">
-	import AppSidebar from '#lib/components/app-sidebar.svelte';
-	import CommandPalette from '#lib/components/command-palette.svelte';
+	import AppSidebar from '#lib/components/shell/app-sidebar.svelte';
+	import CommandPalette from '#lib/components/shell/command-palette.svelte';
 	import Hint from '#lib/components/hint.svelte';
 	import {
 		account_nav,
 		help_nav,
 		workspace_nav,
-	} from '#lib/components/nav-items.js';
+	} from '#lib/components/shell/nav-items.js';
 	import RunActivity from '#lib/components/run/run-activity.svelte';
 	import RunWatch from '#lib/components/run/run-watch.svelte';
 	import {
 		get_factory,
 		get_factory_thread,
-	} from '#lib/factories.remote.js';
-	import { get_starter_overview } from '#lib/factory-starters.remote.js';
+	} from '#lib/remote/factories.remote.js';
+	import { get_starter_overview } from '#lib/remote/factory-starters.remote.js';
 	import {
 		app_copy,
 		creation_copy,
@@ -24,8 +24,14 @@
 	} from '#lib/messaging.js';
 	import { page_motion } from '#lib/page-motion.js';
 	import { run_attention } from '#lib/run/feed.js';
-	import { watch_decisions, watch_runs } from '#lib/runs.remote.js';
-	import { get_agent, get_workflow } from '#lib/workflows.remote.js';
+	import {
+		watch_decisions,
+		watch_runs,
+	} from '#lib/remote/runs.remote.js';
+	import {
+		get_agent,
+		get_workflow,
+	} from '#lib/remote/workflows.remote.js';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';

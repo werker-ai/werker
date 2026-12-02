@@ -13,22 +13,22 @@
 	import When from '#lib/components/item/when.svelte';
 	import WorkBreakdown from '#lib/components/metrics/work-breakdown.svelte';
 	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import RunWorkflowForm from '#lib/components/workflow/run-workflow-form.svelte';
 	import { agents_copy, item_copy, product } from '#lib/messaging.js';
-	import { get_projects } from '#lib/projects.remote.js';
+	import { get_projects } from '#lib/remote/projects.remote.js';
 	import { follow_runs } from '#lib/run/follow-runs.js';
 	import {
 		get_run_detail,
 		get_run_models,
-	} from '#lib/runs.remote.js';
+	} from '#lib/remote/runs.remote.js';
 	import {
 		get_agent,
 		rename_agent,
 		update_agent,
-	} from '#lib/workflows.remote.js';
+	} from '#lib/remote/workflows.remote.js';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';

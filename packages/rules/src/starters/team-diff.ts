@@ -7,7 +7,7 @@ import {
 	text_change,
 	value_change,
 	whole,
-} from '../version-fields.ts';
+} from '../versions/fields.ts';
 
 type Team = Readonly<FactoryStarterTeam>;
 

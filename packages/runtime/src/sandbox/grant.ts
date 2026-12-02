@@ -3,7 +3,7 @@ import {
 	type SandboxGrant,
 } from '@werkerai/connections';
 import { createHmac } from 'node:crypto';
-import type { RuntimeConnection } from '../service-tools.ts';
+import type { RuntimeConnection } from '../tools/service-tools.ts';
 
 /**
  * The keys a run's sandbox may use through the gateway, by connection

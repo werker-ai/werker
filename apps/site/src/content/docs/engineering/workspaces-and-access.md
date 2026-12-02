@@ -117,9 +117,9 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   with that user as its owner.
 - **Dev sign-in:** under `vite dev` only, a request with no session is
   signed in as `auto-dev@werker.local`
-  (`packages/core/src/dev-user.ts`), which is created if missing, so a
-  database reset needs no new sign-up. `/sign-in` still shows the
-  form.
+  (`packages/core/src/access/dev-user.ts`), which is created if
+  missing, so a database reset needs no new sign-up. `/sign-in` still
+  shows the form.
 - **One workspace per user:** a unique index on
   `auth.member ("userId")` (`001_schema.sql`). `current_user` in
   `packages/auth/src/session.ts` gives the one membership, or null.
@@ -128,11 +128,11 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   workspace. Better Auth's `session."activeOrganizationId"` is not
   read, and its `set-active` and `accept-invitation` endpoints are
   off.
-- **Name:** `rename_workspace` in `packages/core/src/access.ts`,
-  needing `configure:settings`, changes the organization's name, not
-  the slug operator scripts use. Better Auth's `organization/update`
-  is off. A new workspace's name is its slug. Two workspaces may have
-  the same name.
+- **Name:** `rename_workspace` in
+  `packages/core/src/access/access.ts`, needing `configure:settings`,
+  changes the organization's name, not the slug operator scripts use.
+  Better Auth's `organization/update` is off. A new workspace's name
+  is its slug. Two workspaces may have the same name.
 - **What an instance shares today:** sandboxes only. Admin → Sandboxes
   (instance admins) sets where every workspace's sandboxes run,
   including the hosted providers' keys. Model and service keys belong
@@ -144,20 +144,21 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
 - **Role permissions per workspace:** Admin → Roles switches a
   permission on or off for admin, member or viewer. Only differences
   from the built-in lists are stored (`role_permission_overrides`,
-  `packages/db/src/role-permissions.ts`); `current_user` in
-  `packages/core/src/access.ts` loads them with the membership, so
-  `has_permission` applies them on every check. Changing one needs
+  `packages/db/src/workspace/role-permissions.ts`); `current_user` in
+  `packages/core/src/access/access.ts` loads them with the membership,
+  so `has_permission` applies them on every check. Changing one needs
   `configure:settings`. The owner role cannot be changed, nobody
   changes their own role's permissions, and nobody switches a
   permission they do not hold (`can_edit_permission`).
 - **API keys:** a key belongs to a membership (`api_keys`) and is
   deleted with it. Only its SHA-256 hash is kept
-  (`packages/core/src/api-keys.ts`). `find_api_key` finds none that
-  has expired, whose owner is banned, or whose member is in another
-  workspace, and the owner's role is read again on each request. What
-  accepts a key is in [API, CLI and MCP](api-and-cli.md).
+  (`packages/core/src/access/api-keys.ts`). `find_api_key` finds none
+  that has expired, whose owner is banned, or whose member is in
+  another workspace, and the owner's role is read again on each
+  request. What accepts a key is in
+  [API, CLI and MCP](api-and-cli.md).
 - **Members:** `add_member`, `change_member_role` and `remove_member`
-  in `packages/core/src/access.ts`, needing `create:member`,
+  in `packages/core/src/access/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`
   (`packages/auth/src/access.ts`) limits both the role given and the
   member changed to roles at or below the actor's own. Nobody changes

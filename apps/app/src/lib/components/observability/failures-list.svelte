@@ -5,7 +5,7 @@
 		duration,
 		relative_time,
 		tool_display_name,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import { run_title } from '#lib/run/feed.js';
 	import type { FailureRow } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';

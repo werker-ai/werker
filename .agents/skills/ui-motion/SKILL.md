@@ -23,7 +23,7 @@ a component never checks it itself. Import from there; do not call
 | `slide_open`  | A block that appears or goes, so the space around it resizes. | `composer.svelte` (picks row), `trace-tab.svelte`, `context-tab.svelte` |
 | `chip_change` | A small item added to or removed from a row.                  | `composer/picked-chips.svelte`                                          |
 | `line_enter`  | A line of progress arriving under the last one.               | `creation/creation-lines.svelte`                                        |
-| `trace_enter` | A card arriving at the top of a list.                         | `observability/trace-tab.svelte`                                        |
+| `trace_enter` | A card arriving at the top of a list.                         | `observability/trace/trace-tab.svelte`                                  |
 
 A list whose items reorder uses `animate:flip` with
 `duration: prefersReducedMotion.current ? 0 : 220`, as

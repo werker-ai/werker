@@ -131,9 +131,9 @@ the [generation check](generation-check.md) already measures.
 ## What the judge sees
 
 Built only from what is stored, by `score_evidence`
-(`packages/rules/src/score-evidence.ts`). By default the judge sees
-the request (the task, or a room turn's `turn`), the status, the
-result and the error. With "Include what the run did" on
+(`packages/rules/src/decisions/score-evidence.ts`). By default the
+judge sees the request (the task, or a room turn's `turn`), the
+status, the result and the error. With "Include what the run did" on
 (`score_definitions.include_trace`) it also sees the steps and the
 trace rows below: at most about 33,000 characters as JSON.
 

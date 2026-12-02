@@ -30,10 +30,10 @@ import {
 	plan_factory_change,
 	starter_problems,
 } from '@werkerai/rules';
-import { model_connection } from '../connections.ts';
-import { starter_offer } from '../factory-starters.ts';
+import { model_connection } from '../connections/connections.ts';
+import { starter_offer } from './saved.ts';
 import { is_id } from '../ids.ts';
-import { wakes } from '../wakes.ts';
+import { wakes } from '../feeds/wakes.ts';
 
 /**
  * Changing a team by asking: a queued run proposes a starter's team or

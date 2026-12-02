@@ -181,11 +181,11 @@ it has spent per model to `run_usage`: input, output and cached
 tokens, and cost at the provider catalog's prices (an estimate; 0 when
 the catalog has no price). The figures are the run's total from Pi
 Durable's `pi.usage` (`usage_rows` in
-`packages/runtime/src/usage.ts`), so writing them again replaces the
-row instead of adding to it.
+`packages/runtime/src/tools/usage.ts`), so writing them again replaces
+the row instead of adding to it.
 
-`read_usage_overview` in `packages/db/src/usage.ts` reads the last 30
-days for Admin → Usage.
+`read_usage_overview` in `packages/db/src/observability/usage.ts`
+reads the last 30 days for Admin → Usage.
 
 ## The cost of a unit of work
 
@@ -211,7 +211,7 @@ in three parts:
   a Docker host, whose sandboxes without limits may use the whole
   host, so that time has no price.
 - **No price, no figure:** `cost_parts` in
-  `packages/rules/src/costs.ts`.
+  `packages/rules/src/observability/costs.ts`.
 - **Where it shows:** the run page's Trace tab ("Cost of this run":
   the three parts, calls per service, per step, per model),
   Observability → Costs, and the typical cost in the
@@ -221,14 +221,14 @@ in three parts:
   Costs and the metrics read `run_totals`, where each run's cost was
   stored when it ended.
 - **The Costs table**, read from `run_totals`:
-  `apps/app/src/lib/components/observability/costs-view.svelte`, on
+  `apps/app/src/lib/components/observability/costs/view.svelte`, on
   the shared [data table](ui.md#lists), and
   `apps/app/src/lib/components/observability/costs/detail.svelte`,
   read when opened by `get_cost_detail` (`cost_work_limit`).
 - **What a row counts** (`get_cost_rows` in
-  `packages/core/src/cost-rollups.ts`, `read_cost_rows` in
-  `packages/db/src/totals/costs.ts`): a workflow's row is its runs. A
-  factory's row is its requests, so its typical cost is per request,
+  `packages/core/src/observability/cost-rollups.ts`, `read_cost_rows`
+  in `packages/db/src/totals/costs.ts`): a workflow's row is its runs.
+  A factory's row is its requests, so its typical cost is per request,
   not per member turn. An agent's row is its model spend in every run
   it took part in (`run_agent_totals`: the step's agent in
   `runs.workflow`, else the factory member in `factory_turns`, else
@@ -282,8 +282,9 @@ What each figure means to a reader is in
 [costs and traces](../costs-and-traces.md#metrics-per-piece-of-work).
 
 - **Change from the period before** (`work_figures` in
-  `packages/rules/src/work-metrics.ts`): coloured good or bad by
-  direction, except Finished. Not shown below `metric_change_minimum`.
+  `packages/rules/src/observability/work-metrics.ts`): coloured good
+  or bad by direction, except Finished. Not shown below
+  `metric_change_minimum`.
 - **Where they show**
   (`apps/app/src/lib/components/metrics/work-metrics.svelte`):
   Observability → Overview for the workspace, over the chosen range;
@@ -344,9 +345,9 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   tokens, time working, the three cost parts with the sandbox seconds
   and service calls behind them, and interventions. `run_agent_totals`
   holds the model spend per agent within a run.
-- **Who writes it** (`packages/runtime/src/totals.ts`): the worker,
-  when a run pauses for input and when it ends, from the same sources
-  as the run page (`read_run_totals_source` in
+- **Who writes it** (`packages/runtime/src/loops/totals.ts`): the
+  worker, when a run pauses for input and when it ends, from the same
+  sources as the run page (`read_run_totals_source` in
   `packages/db/src/totals/write.ts`). A worker also sweeps once a
   minute for runs with no row, a changed status, or a row that is not
   final (`runs_needing_totals`), which covers runs stopped from the
@@ -367,22 +368,24 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
 - **Read with plain aggregates:** `percentile_cont`, `FILTER` and
   `GROUP BY` over indexed rows (`packages/db/src/totals/metrics.ts`,
   `costs.ts`). No extension is used.
-- **Tested:** `packages/db/src/spans.postgres.test.ts` (the sources,
-  writing, the sweep's list, the metrics per scope and workspace, the
-  comparison by version, model and task, the cost rows and a row's
-  detail, against a real Postgres),
-  `packages/runtime/src/totals.test.ts` (totals, when a row is final,
-  reruns, the sweep), `packages/rules/src/work-metrics.test.ts` (rates
-  and changes), `packages/core/src/work-metrics.test.ts`, the
-  workspace isolation check (`pnpm db:rls-check`) and browser
+- **Tested:** `packages/db/src/observability/spans.postgres.test.ts`
+  (the sources, writing, the sweep's list, the metrics per scope and
+  workspace, the comparison by version, model and task, the cost rows
+  and a row's detail, against a real Postgres),
+  `packages/runtime/src/loops/totals.test.ts` (totals, when a row is
+  final, reruns, the sweep),
+  `packages/rules/src/observability/work-metrics.test.ts` (rates and
+  changes), `packages/core/src/observability/work-metrics.test.ts`,
+  the workspace isolation check (`pnpm db:rls-check`) and browser
   component tests of the five tiles, the comparison and the Costs
   table.
 
 ## Interventions
 
 How many times a person had to step in on a run, counted from the
-audit log (`interventions` in `packages/db/src/interventions.ts`).
-Only events a signed-in person caused (`source = 'user'`) count:
+audit log (`interventions` in
+`packages/db/src/runs/interventions.ts`). Only events a signed-in
+person caused (`source = 'user'`) count:
 
 | Part      | Events counted                                                                                                                     |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -410,9 +413,9 @@ A run's interventions are the three added up.
 - **Stored per run** in `run_totals.interventions` when the run's
   totals are written, and updated afterwards when a failed run is run
   again.
-- **Tested:** `packages/db/src/interventions.postgres.test.ts` (people
-  only, per workspace, reruns only after a failure), and with the
-  metrics.
+- **Tested:** `packages/db/src/runs/interventions.postgres.test.ts`
+  (people only, per workspace, reruns only after a failure), and with
+  the metrics.
 
 ## Run traces
 
@@ -425,13 +428,13 @@ each model turn and tool call, how long each took and what failed.
 with row-level security. The worker reads them from the run's durable
 conversations (`read_spans`, `spans_of` in
 `packages/runtime/src/spans.ts`) and writes them (`save_run_spans` in
-`packages/db/src/spans.ts`).
+`packages/db/src/observability/spans.ts`).
 
 - **When:** a conversation taking turns (generation, a step, or a run
   without a workflow) every 2 seconds while it runs, when its spans
   changed (`run_trace` in `packages/runtime/src/run/trace.ts`); a
   step's conversation once its turns end (the `spans` hook in
-  `packages/runtime/src/workflow/step-phase.ts`); and all the run's
+  `packages/runtime/src/workflow/step/phase.ts`); and all the run's
   conversations whenever usage is saved: when it finishes, fails, is
   stopped or waits for input. A turn or tool call is written once it
   has ended, not while it is in progress.
@@ -471,7 +474,7 @@ conversations (`read_spans`, `spans_of` in
 The trace design comes from the pi-observability package in
 [my-pi](https://github.com/spences10/my-pi). Components are in
 `apps/app/src/lib/components/observability/`; the trace shapes are
-built from stored rows by `packages/rules/src/trace.ts`.
+built from stored rows by `packages/rules/src/observability/trace.ts`.
 
 - **Run page → Trace** (`run-trace.svelte`, needs `view:run`): tiles
   (cost, tokens, turns, tool calls, model time, tool time), where each
@@ -491,7 +494,7 @@ built from stored rows by `packages/rules/src/trace.ts`.
 - Admin → Usage is unchanged.
 
 Data comes from `run_spans` for the signed-in workspace through remote
-functions (`apps/app/src/lib/observability.remote.ts` →
+functions (`apps/app/src/lib/remote/observability.remote.ts` →
 `packages/core` → `packages/db`). Werker stores spans, not lifecycle
 events, so there is no Events tab; a run's events are on the Activity
 tab. A turn's tool time adds up top-level calls only; tool counts
@@ -520,16 +523,17 @@ so it records nothing itself. Each page it shows posts its path and
 referrer to the app's `POST /api/visit` (`apps/site/src/lib/visit.ts`,
 `apps/app/src/routes/api/visit/+server.ts`), which records a
 signed-out page view in the same table, under the same rules as below
-(`apps/app/src/lib/server/site-visits.ts`). The endpoint exists only
-when `WERKER_SITE_ORIGIN` is set, and answers only that origin. The
-`Origin` header is all that is checked, so a script can post made-up
-views; the path must be a plain pathname of at most 300 characters.
+(`apps/app/src/lib/server/visits/site-visits.ts`). The endpoint exists
+only when `WERKER_SITE_ORIGIN` is set, and answers only that origin.
+The `Origin` header is all that is checked, so a script can post
+made-up views; the path must be a plain pathname of at most 300
+characters.
 
 ### What is recorded
 
 The server hook (`apps/app/src/hooks.server.ts`) calls `record_visit`
-in `apps/app/src/lib/server/page-views.ts` after the response is made,
-without awaiting it; a failure is only logged
+in `apps/app/src/lib/server/visits/page-views.ts` after the response
+is made, without awaiting it; a failure is only logged
 (`page view was not recorded: …`). A request is recorded only when all
 of these hold (`should_record`, `classify_user_agent`):
 
@@ -590,7 +594,7 @@ and reads only through `record_page_view`, `page_view_salt`,
 `page_view_overview` and `delete_old_page_views` (SECURITY DEFINER).
 `page_view_overview` returns totals only, and the web app calls it
 only for instance admins (`get_analytics` in
-`apps/app/src/lib/admin.remote.ts`, `require_instance_admin`).
+`apps/app/src/lib/remote/admin.remote.ts`, `require_instance_admin`).
 
 **Retention.** Every worker deletes page views older than 400 days
 every 6 hours (`prune_page_views` in

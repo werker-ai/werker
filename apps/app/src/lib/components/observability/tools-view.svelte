@@ -9,11 +9,11 @@
 		duration,
 		number_crunch,
 		percent,
-	} from '#lib/observability-format.js';
+	} from '#lib/observability/format.js';
 	import {
 		get_failures,
 		get_overview,
-	} from '#lib/observability.remote.js';
+	} from '#lib/remote/observability.remote.js';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 

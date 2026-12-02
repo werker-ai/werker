@@ -3,7 +3,7 @@ import type {
 	EmailSettings,
 	EmailStatus,
 } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /** Channel notified when an email is queued. */
 export const email_queued_channel = 'email_queued';

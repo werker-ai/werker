@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { test } from 'vitest';
-import { create_db } from './client.ts';
+import { create_db } from './client/client.ts';
 
 /**
  * Helpers for the `*.postgres.test.ts` files. `pnpm test:postgres`

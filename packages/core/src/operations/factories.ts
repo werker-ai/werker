@@ -1,13 +1,16 @@
 import * as v from 'valibot';
 import { run_action, short } from '../audit.ts';
-import { get_factory, list_factories } from '../factories.ts';
+import {
+	get_factory,
+	list_factories,
+} from '../factories/factories.ts';
 import {
 	create_factory_thread,
 	get_factory_thread,
 	list_factory_threads,
 	send_factory_message,
 	stop_factory_room,
-} from '../factory-threads.ts';
+} from '../factories/threads.ts';
 import { define_operation, found } from './define.ts';
 import { text_schema } from './schemas.ts';
 

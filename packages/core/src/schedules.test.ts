@@ -2,7 +2,7 @@ import * as db_api from '@werkerai/db';
 import { schedule_problems } from '@werkerai/rules';
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { Database } from './database.ts';
-import * as runs from './runs.ts';
+import * as runs from './runs/runs.ts';
 import {
 	run_due_schedules,
 	save_schedule,
@@ -17,12 +17,12 @@ vi.mock('@werkerai/db', async (original) => ({
 	save_schedule: vi.fn(),
 }));
 
-vi.mock('./runs.ts', async (original) => ({
-	...(await original<typeof import('./runs.ts')>()),
+vi.mock('./runs/runs.ts', async (original) => ({
+	...(await original<typeof import('./runs/runs.ts')>()),
 	queue_run: vi.fn(),
 }));
 
-vi.mock('./connections.ts', () => ({
+vi.mock('./connections/connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
 

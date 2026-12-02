@@ -80,7 +80,7 @@ so the web app, the generator and any later caller are covered:
   current version's changes are open; earlier ones open on request. A
   short value shows before and after; a text of several lines shows a
   line-by-line change. The comparison is `diff_versions` in
-  `packages/rules/src/version-diff.ts`, made on the server by
+  `packages/rules/src/versions/diff.ts`, made on the server by
   `list_history` (`packages/core/src/versions.ts`). The newest 100
   versions are shown.
 - **Workflow steps** are matched by name, then by place, so a step

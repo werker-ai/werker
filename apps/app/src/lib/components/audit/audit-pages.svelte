@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { get_audit_page } from '#lib/admin.remote.js';
+	import { get_audit_page } from '#lib/remote/admin.remote.js';
 	import AuditTable from '#lib/components/audit/audit-table.svelte';
 	import {
 		first_page,

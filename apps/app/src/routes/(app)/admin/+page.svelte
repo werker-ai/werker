@@ -5,21 +5,21 @@
 		get_members,
 		get_models,
 		get_permission_matrix,
-	} from '#lib/admin.remote.js';
-	import { get_member_api_keys } from '#lib/api-keys.remote.js';
+	} from '#lib/remote/admin.remote.js';
+	import { get_member_api_keys } from '#lib/remote/api-keys.remote.js';
 	import AnalyticsPanel from '#lib/components/admin/analytics-panel.svelte';
 	import AuditPanel from '#lib/components/admin/audit-panel.svelte';
-	import ClassifierModel from '#lib/components/admin/classifier-model.svelte';
-	import ConnectionsPanel from '#lib/components/admin/connections-panel.svelte';
-	import DictationModel from '#lib/components/admin/dictation-model.svelte';
+	import ClassifierModel from '#lib/components/admin/models/classifier-model.svelte';
+	import ConnectionsPanel from '#lib/components/admin/connections/panel.svelte';
+	import DictationModel from '#lib/components/admin/models/dictation-model.svelte';
 	import EmailSettings from '#lib/components/admin/email/settings.svelte';
 	import MembersPanel from '#lib/components/admin/members-panel.svelte';
 	import {
 		available,
 		usable,
-	} from '#lib/components/admin/model-allowance.js';
-	import ModelsPanel from '#lib/components/admin/models-panel.svelte';
-	import PlanningModel from '#lib/components/admin/planning-model.svelte';
+	} from '#lib/components/admin/models/allowance.js';
+	import ModelsPanel from '#lib/components/admin/models/panel.svelte';
+	import PlanningModel from '#lib/components/admin/models/planning-model.svelte';
 	import PriceSettings from '#lib/components/admin/price-settings.svelte';
 	import RolesPanel from '#lib/components/admin/roles-panel.svelte';
 	import SandboxImagesCard from '#lib/components/admin/sandbox/images-card.svelte';
@@ -27,7 +27,7 @@
 	import UsagePanel from '#lib/components/admin/usage-panel.svelte';
 	import WorkspaceName from '#lib/components/admin/workspace-name.svelte';
 	import MemberKeys from '#lib/components/api-keys/member-keys.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import {
 		admin_copy,
 		analytics_copy,
@@ -37,7 +37,7 @@
 		sandboxes_copy,
 		usage_copy,
 	} from '#lib/messaging.js';
-	import { get_capabilities } from '#lib/runs.remote.js';
+	import { get_capabilities } from '#lib/remote/runs.remote.js';
 	import { page } from '$app/state';
 	import BoxIcon from '@lucide/svelte/icons/box';
 	import PlugIcon from '@lucide/svelte/icons/plug';

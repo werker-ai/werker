@@ -1,5 +1,5 @@
 import type { ChangeAuthor, VersionedEntity } from '@werkerai/domain';
-import type { Queryable } from '../client.ts';
+import type { Queryable } from '../client/client.ts';
 import { read_snapshot } from './snapshots.ts';
 
 /** A change nobody is named for is Werker's own. */

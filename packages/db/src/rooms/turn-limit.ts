@@ -1,5 +1,5 @@
 import { factory_default_turn_limit } from '@werkerai/domain';
-import type { Queryable } from '../client.ts';
+import type { Queryable } from '../client/client.ts';
 
 /**
  * Turns a user message's wave has taken: those queued, plus those its

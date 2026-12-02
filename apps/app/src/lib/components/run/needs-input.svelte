@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { plan_copy, runs_copy } from '#lib/messaging.js';
-	import { answer_run } from '#lib/runs.remote.js';
+	import { answer_run } from '#lib/remote/runs.remote.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
 	import type { NeedState } from '@werkerai/domain';

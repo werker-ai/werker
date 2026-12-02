@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { shaping_copy } from '#lib/messaging.js';
-	import { shaping_stages, type ShapingStage } from '#lib/shaping.js';
+	import {
+		shaping_stages,
+		type ShapingStage,
+	} from '#lib/creation/shaping.js';
 	import type { CreationOutcome } from '@werkerai/domain';
 	import type { Snippet } from 'svelte';
 

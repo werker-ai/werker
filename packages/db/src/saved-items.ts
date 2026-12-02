@@ -1,4 +1,4 @@
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /** A saved workflow or agent that can be run as it is. */
 export type SavedItem = {

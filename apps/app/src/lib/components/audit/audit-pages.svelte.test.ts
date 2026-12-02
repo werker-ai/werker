@@ -1,4 +1,4 @@
-import { get_audit_page } from '#lib/admin.remote.js';
+import { get_audit_page } from '#lib/remote/admin.remote.js';
 import { first_page, type AuditEvent } from '@werkerai/domain';
 import * as Tooltip from '@werkerai/ui/tooltip';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import AuditPages from './audit-pages.svelte';
 
-vi.mock('#lib/admin.remote.js', () => ({
+vi.mock('#lib/remote/admin.remote.js', () => ({
 	get_audit_page: vi.fn(),
 }));
 

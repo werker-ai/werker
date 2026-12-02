@@ -4,7 +4,7 @@
 		type SandboxDraft,
 	} from '#lib/components/admin/sandbox/draft.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
-	import { sandboxes_that_fit } from '#lib/sandbox-sizing.js';
+	import { sandboxes_that_fit } from '#lib/components/admin/sandbox/sizing.js';
 	import {
 		sandbox_api_urls,
 		type InstanceSettingsView,

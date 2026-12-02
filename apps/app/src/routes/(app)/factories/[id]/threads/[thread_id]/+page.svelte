@@ -1,11 +1,11 @@
 <script lang="ts">
-	import RoomBadge from '#lib/components/factory/conversation-team.svelte';
-	import FollowedFeed from '#lib/components/factory/followed-feed.svelte';
+	import RoomBadge from '#lib/components/factory/conversations/team.svelte';
+	import FollowedFeed from '#lib/components/factory/room/followed-feed.svelte';
 	import MemberMark from '#lib/components/factory/member-mark.svelte';
-	import MessageComposer from '#lib/components/factory/message-composer.svelte';
-	import RoomLive from '#lib/components/factory/room-live.svelte';
-	import RoomPanel from '#lib/components/factory/room-panel.svelte';
-	import ThreadMessages from '#lib/components/factory/thread-messages.svelte';
+	import MessageComposer from '#lib/components/factory/room/message-composer.svelte';
+	import RoomLive from '#lib/components/factory/room/live.svelte';
+	import RoomPanel from '#lib/components/factory/room/panel.svelte';
+	import ThreadMessages from '#lib/components/factory/room/thread-messages.svelte';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import {
 		archive_factory_thread,
@@ -13,7 +13,7 @@
 		get_factory_thread,
 		send_factory_message,
 		stop_factory_room,
-	} from '#lib/factories.remote.js';
+	} from '#lib/remote/factories.remote.js';
 	import { room_feed } from '#lib/factory/fold.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { room_messages } from '#lib/factory/room-view.js';

@@ -1,6 +1,6 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { db } from '#lib/server/db.js';
-import { download_zip } from '#lib/server/download.js';
+import { download_zip } from '#lib/server/api/download.js';
 import { projects_dir } from '#lib/server/projects.js';
 import { error } from '@sveltejs/kit';
 import { get_project_zip } from '@werkerai/core';

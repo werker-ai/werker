@@ -4,7 +4,10 @@
 	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
 	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
 	import { starters_copy } from '#lib/messaging.js';
-	import type { MenuGroup, MenuOption } from '#lib/trigger-menu.js';
+	import type {
+		MenuGroup,
+		MenuOption,
+	} from '#lib/mentions/trigger-menu.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import { mention_handle } from '@werkerai/rules';

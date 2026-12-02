@@ -1,4 +1,4 @@
-import { parse_chart_spec } from '#lib/chart-spec.js';
+import { parse_chart_spec } from '#lib/charts/spec.js';
 import {
 	all_nodes,
 	code_fence,
@@ -6,7 +6,7 @@ import {
 	node_kind,
 	parse_markdown,
 	shown_file_path,
-} from '#lib/markdown.js';
+} from '#lib/markdown/markdown.js';
 import { markdown_copy } from '#lib/messaging.js';
 import * as v from 'valibot';
 import { expect, test } from 'vitest';

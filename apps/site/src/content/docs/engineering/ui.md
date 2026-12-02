@@ -46,12 +46,12 @@ user do Werker's definition work.
 
 Read the existing screens as well as the primitive catalogue:
 
-- `apps/app/src/lib/components/composer.svelte`: a description first,
-  compact model and tool controls, Enter to submit, Shift+Enter for a
-  newline, focus returned after picking a model.
+- `apps/app/src/lib/components/composer/composer.svelte`: a
+  description first, compact model and tool controls, Enter to submit,
+  Shift+Enter for a newline, focus returned after picking a model.
 - `apps/app/src/lib/components/model-picker.svelte`: searchable,
   provider-grouped options and a selected-state indicator.
-- `apps/app/src/lib/components/page-header.svelte` and the app layout:
+- `apps/app/src/lib/components/page/header.svelte` and the app layout:
   headings, actions, navigation and spacing.
 - `apps/app/src/lib/components/data-table/` and the agents and
   workflows lists: list behaviour, row actions and empty states.
@@ -173,8 +173,8 @@ An agent, a workflow and a factory have the same page
   files.
 - **Setup:** read first, with Edit. A workflow lists its steps' tasks
   under the canvas.
-- **Width:** `page-frame.svelte` caps the page at 90rem, centred;
-  `page-columns.svelte` is the main and side column. The run, team,
+- **Width:** `page/frame.svelte` caps the page at 90rem, centred;
+  `page/columns.svelte` is the main and side column. The run, team,
   conversation and creation pages keep to the same width. Lists,
   dashboards and canvases fill the screen.
 
@@ -217,8 +217,8 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
   (`creation/thinking-label.svelte`). The feed sends no reasoning text
   (`part_lines` in `packages/runtime/src/creation-feed.ts`); runs
   before 2026-11-29 stored it, and `creation_view` in
-  `apps/app/src/lib/creation.ts` ignores it. What the generator says
-  renders as markdown while it streams.
+  `apps/app/src/lib/creation/creation.ts` ignores it. What the
+  generator says renders as markdown while it streams.
 
 ## Shaping on `/new`
 
@@ -232,17 +232,17 @@ generator-side flow (`request_details`, `propose_brief`,
   "a workflow", "a factory"; "Shaping your work" until the planner has
   said) and "Step n of 4": Understand, Questions, Brief, Start
   (`apps/app/src/lib/components/creation/shaping-progress.svelte`,
-  `shaping_stage` in `apps/app/src/lib/shaping.ts`). Stages count
-  stages, not questions.
+  `shaping_stage` in `apps/app/src/lib/creation/shaping.ts`). Stages
+  count stages, not questions.
 - **Questions:** one card per round, written by the planner with
   `request_details`: at most four questions (`most_questions` in
-  `packages/rules/src/creation.ts`), each with a recommended answer
-  already picked, other answers where it gave any, and "Something
-  else" for free text
+  `packages/rules/src/creation/creation.ts`), each with a recommended
+  answer already picked, other answers where it gave any, and
+  "Something else" for free text
   (`apps/app/src/lib/components/creation/creation-questions.svelte`).
   A question that recommends nothing is free text. At most two rounds
-  (`most_rounds` in `packages/rules/src/shaping.ts`): after the
-  second, the planner is not given the tool.
+  (`most_rounds` in `packages/rules/src/creation/shaping.ts`): after
+  the second, the planner is not given the tool.
 - **Brief:** the planner's `propose_brief` stops creation with what
   will be made (kind, name, summary, its steps or members), what done
   means and what was assumed
@@ -260,13 +260,14 @@ generator-side flow (`request_details`, `propose_brief`,
   what done means and what was assumed itself.
 - **Looking up:** when a search, page-reading or MCP connection is
   connected, the planner has `look_up`
-  (`packages/runtime/src/workflow/look-up.ts`) and is told not to use
-  it by default. The page shows "Looking up …" with the planner's own
-  words. An HTTP connection only takes the search and page requests
-  the registry lists for its service (`lookup_request_problem` in
-  `packages/rules/src/lookups.ts`); an MCP connection only tools its
-  server marks `readOnlyHint`. Each call is in the audit log as
-  `service.called`. At most four per planning conversation.
+  (`packages/runtime/src/workflow/generate/look-up.ts`) and is told
+  not to use it by default. The page shows "Looking up …" with the
+  planner's own words. An HTTP connection only takes the search and
+  page requests the registry lists for its service
+  (`lookup_request_problem` in
+  `packages/rules/src/creation/lookups.ts`); an MCP connection only
+  tools its server marks `readOnlyHint`. Each call is in the audit log
+  as `service.called`. At most four per planning conversation.
 - **Where it is kept:** where shaping stands is `runs.pause.shaping`
   (`Shaping` in `packages/domain/src/shaping.ts`). `runs.shape` says
   the run is shaped at all: `/new` sets it; the command line
@@ -284,8 +285,8 @@ spaces); a picked command is taken out of the text. An unknown `/word`
 stays plain text. The same menu is in a factory's composers
 ([factory rooms](factory-rooms.md#how-a-room-works)).
 
-- **Menu:** `apps/app/src/lib/trigger-menu.ts` (where a trigger is,
-  filtering, replacing the word),
+- **Menu:** `apps/app/src/lib/mentions/trigger-menu.ts` (where a
+  trigger is, filtering, replacing the word),
   `apps/app/src/lib/components/trigger-menu/` (keyboard state and the
   list, a combobox with `aria-activedescendant`).
 - **Badges in the text:** each recognised mention has a badge
@@ -294,33 +295,35 @@ stays plain text. The same menu is in a factory's composers
   `bg-accent` span round each mention, follows its scroll and reserves
   the same scrollbar space
   (`apps/app/src/lib/components/composer/mention-mirror.svelte`,
-  ranges from `apps/app/src/lib/mention-ranges.ts`). On `/new` only
+  ranges from `apps/app/src/lib/mentions/ranges.ts`). On `/new` only
   mentions picked from the menu get one.
 - **`@` menu:** Connections (search providers, GitHub, MCP servers),
   Agents and workflows (saved ones that run by themselves), Projects.
   Each group only when the member's role may use it (`mention_rights`
-  in `packages/core/src/mention-rights.ts`). Picks also show as chips
-  under the box, with the commands; a chip is the only way to take a
-  pick back (deleting the `@word` does not), so the chips stay.
+  in `packages/core/src/access/mention-rights.ts`). Picks also show as
+  chips under the box, with the commands; a chip is the only way to
+  take a pick back (deleting the `@word` does not), so the chips stay.
 - **Commands:** `/agent`, `/workflow`, `/factory` (what is made; the
   planner must obey), `/now` (start without shaping, as "Just do it
   now"), `/schedule` (a picker of every hour, day or week with the
   minute, hour and weekday;
   `apps/app/src/lib/components/composer/schedule-pick.svelte`).
 - **Sent as data:** the picks are form fields beside the description
-  (`queue_run` in `apps/app/src/lib/runs.remote.ts`), never parsed out
-  of the text. The server checks each ID against the workspace and the
-  role (`resolve_picks` in `packages/core/src/picks.ts`), refuses a
-  team given a project, saved work or a schedule, and keeps them on
-  the run: `runs.picks`, and `runs.project_id` for the project.
+  (`queue_run` in `apps/app/src/lib/remote/runs.remote.ts`), never
+  parsed out of the text. The server checks each ID against the
+  workspace and the role (`resolve_picks` in
+  `packages/core/src/picks.ts`), refuses a team given a project, saved
+  work or a schedule, and keeps them on the run: `runs.picks`, and
+  `runs.project_id` for the project.
 - **The planner:** every pick is read again by ID when the run starts
-  (`packages/runtime/src/run/picked.ts`) and becomes explicit lines in
-  its instructions (`picks_instructions` in
-  `packages/rules/src/picks.ts`), logged on the run as a `picked`
-  event. A mentioned search provider is preferred, not required: the
-  planner may use a better connected one and say so under Assumed.
-  Every other pick is firm, and a plan that leaves one out is sent
-  back (`picks_problems`). A picked schedule replaces the plan's.
+  (`packages/runtime/src/run/setup/picked.ts`) and becomes explicit
+  lines in its instructions (`picks_instructions` in
+  `packages/rules/src/creation/picks.ts`), logged on the run as a
+  `picked` event. A mentioned search provider is preferred, not
+  required: the planner may use a better connected one and say so
+  under Assumed. Every other pick is firm, and a plan that leaves one
+  out is sent back (`picks_problems`). A picked schedule replaces the
+  plan's.
 - **Project:** a mentioned project wins over the run's usual owner
   (`run_owner` in `packages/db/src/projects.ts`): the run loads it
   into `/work` and saves back to it, and so do later runs of the agent
@@ -335,12 +338,12 @@ beyond `/new` and a factory's composers
 ## Dictation
 
 A microphone button in the `/new` composer
-(`apps/app/src/lib/components/dictation-button.svelte`). Words are
-written into the box as they are heard; the box is read-only until
-dictation ends. It stops itself after five minutes.
+(`apps/app/src/lib/components/composer/dictation-button.svelte`).
+Words are written into the box as they are heard; the box is read-only
+until dictation ends. It stops itself after five minutes.
 
 - **Setting:** Admin → Models → Dictation
-  (`apps/app/src/lib/components/admin/dictation-model.svelte`,
+  (`apps/app/src/lib/components/admin/models/dictation-model.svelte`,
   `workspace_settings.dictation_model_id`). Off by default; while off
   there is no button.
 - **Models:** `openai/gpt-live-transcribe` only
@@ -352,21 +355,21 @@ dictation ends. It stops itself after five minutes.
 - **The key:** the web app cannot open a connection's key, so it asks
   a worker over `dictation_requested`; the worker mints a credential
   that starts transcription sessions for 60 seconds and answers over
-  `dictation_answered` (`packages/runtime/src/dictation.ts`,
+  `dictation_answered` (`packages/runtime/src/loops/dictation.ts`,
   `packages/core/src/dictation.ts`). The credential is not stored.
 
 ## Planning model
 
 A workspace setting in Admin → Models
-(`apps/app/src/lib/components/admin/planning-model.svelte`,
+(`apps/app/src/lib/components/admin/models/planning-model.svelte`,
 `workspace_settings.planning_model_id`). The planning model reads the
 description, decides between an agent, a workflow and a team, and
 writes it. The model picked on `/new` then only does the work.
 
 - **Unset (the default):** the model picked on `/new` plans too.
 - **In a run:** the worker gives the generator's conversation the
-  planning model (`packages/runtime/src/run/planner.ts`,
-  `packages/runtime/src/workflow/generate-phase.ts`); steps keep the
+  planning model (`packages/runtime/src/run/factory/planner.ts`,
+  `packages/runtime/src/workflow/generate/phase.ts`); steps keep the
   run's model. A team made from `/new` is written by the planning
   model; its members run on the picked model.
 - **When it cannot be used** (no longer offered or allowed, or its

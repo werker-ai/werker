@@ -1,4 +1,4 @@
-import { require_permission } from '#lib/server/access.js';
+import { require_permission } from '#lib/server/auth/access.js';
 import { has_permission } from '@werkerai/core';
 import type { PageServerLoad } from './$types';
 

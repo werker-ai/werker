@@ -1,25 +1,25 @@
 <script lang="ts">
 	import EditableTitle from '#lib/components/editable-title.svelte';
-	import ConversationCounts from '#lib/components/factory/conversation-counts.svelte';
-	import ConversationList from '#lib/components/factory/conversation-list.svelte';
+	import ConversationCounts from '#lib/components/factory/conversations/counts.svelte';
+	import ConversationList from '#lib/components/factory/conversations/list.svelte';
 	import FactoryRail from '#lib/components/factory/factory-rail.svelte';
 	import FactorySetup from '#lib/components/factory/setup.svelte';
-	import StartConversation from '#lib/components/factory/start-conversation.svelte';
-	import StatusStrip from '#lib/components/factory/status-strip.svelte';
+	import StartConversation from '#lib/components/factory/conversations/start.svelte';
+	import StatusStrip from '#lib/components/factory/status/strip.svelte';
 	import TeamFit from '#lib/components/factory/team-fit.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import ItemFiles from '#lib/components/item/files.svelte';
 	import ItemTabs from '#lib/components/item/tabs.svelte';
 	import FactoryWork from '#lib/components/metrics/factory-work.svelte';
-	import PageColumns from '#lib/components/page-columns.svelte';
-	import PageFrame from '#lib/components/page-frame.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
+	import PageColumns from '#lib/components/page/columns.svelte';
+	import PageFrame from '#lib/components/page/frame.svelte';
+	import PageHeader from '#lib/components/page/header.svelte';
 	import {
 		create_factory_thread,
 		get_factory,
 		rename_factory,
 		send_factory_message,
-	} from '#lib/factories.remote.js';
+	} from '#lib/remote/factories.remote.js';
 	import { team_fitting } from '#lib/factory/fit.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose, with_line } from '#lib/factory/purpose.js';

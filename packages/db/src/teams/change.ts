@@ -3,7 +3,7 @@ import type {
 	FactoryTeamPlan,
 	FactoryTeamPlanMember,
 } from '@werkerai/domain';
-import type { Db, Queryable } from '../client.ts';
+import type { Db, Queryable } from '../client/client.ts';
 import {
 	save_team,
 	type TeamsEdit,

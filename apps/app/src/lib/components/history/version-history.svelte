@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { history_copy as copy } from '#lib/messaging.js';
-	import { date_and_time } from '#lib/observability-format.js';
+	import { date_and_time } from '#lib/observability/format.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import type { HistoryEntry } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';

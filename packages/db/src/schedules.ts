@@ -1,5 +1,5 @@
 import type { Schedule } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /** The saved workflow or agent a schedule runs. */
 export type ScheduleTarget =

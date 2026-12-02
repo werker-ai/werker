@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { creation_copy } from '#lib/messaging.js';
 	import type { RunPermissions } from '#lib/run/actions.js';
-	import { decline_offers, run_offer } from '#lib/runs.remote.js';
+	import {
+		decline_offers,
+		run_offer,
+	} from '#lib/remote/runs.remote.js';
 	import { goto } from '$app/navigation';
 	import type { RunOutcome } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';

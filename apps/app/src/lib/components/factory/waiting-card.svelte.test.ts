@@ -7,7 +7,7 @@ import WaitingCard from './waiting-card.svelte';
 const submitted = vi.hoisted(() => vi.fn());
 
 // The same form /decisions leads to: a run's answer, keyed by its pause.
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	answer_run: {
 		for: (key: string) => ({
 			fields: {

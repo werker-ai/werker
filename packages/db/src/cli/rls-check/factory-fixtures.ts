@@ -3,8 +3,8 @@ import {
 	archive_factory_thread,
 	insert_factory_thread,
 	list_factory_messages,
-} from '../../factories.ts';
-import { enqueue_factory_message } from '../../factory-rooms.ts';
+} from '../../factories/factories.ts';
+import { enqueue_factory_message } from '../../rooms/factory-rooms.ts';
 import { refused, use_workspace, type Fixture } from './context.ts';
 
 /** The rows the factory checks create, for the checks after them. */

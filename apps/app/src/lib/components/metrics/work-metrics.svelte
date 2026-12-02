@@ -8,8 +8,8 @@
 		duration,
 		money,
 		percent,
-	} from '#lib/observability-format.js';
-	import { get_work_metrics } from '#lib/observability.remote.js';
+	} from '#lib/observability/format.js';
+	import { get_work_metrics } from '#lib/remote/observability.remote.js';
 	import {
 		metric_change_minimum,
 		type ObservabilityRange,

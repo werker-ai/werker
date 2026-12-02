@@ -4,7 +4,7 @@ import type {
 	AuditEventInput,
 	ListQuery,
 } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 import { read_list_page } from './list-page.ts';
 
 /** An event's columns with its entities gathered beside it. */

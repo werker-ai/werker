@@ -1,14 +1,17 @@
 <!-- The New factory dialog on /factories: the `/new` composer preset to make a factory, with a saved team to start from; the run it queues is followed in the dialog (questions, brief, Just do it now) until the factory's page opens. -->
 <script lang="ts">
-	import Composer from '#lib/components/composer.svelte';
+	import Composer from '#lib/components/composer/composer.svelte';
 	import CreationView from '#lib/components/creation/creation-view.svelte';
 	import { team_page_copy as copy } from '#lib/messaging.js';
 	import {
 		no_picks,
 		type Mentionable,
 		type Picks,
-	} from '#lib/new-picks.js';
-	import { get_run_detail, queue_run } from '#lib/runs.remote.js';
+	} from '#lib/mentions/new-picks.js';
+	import {
+		get_run_detail,
+		queue_run,
+	} from '#lib/remote/runs.remote.js';
 	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { RunModel } from '@werkerai/domain';

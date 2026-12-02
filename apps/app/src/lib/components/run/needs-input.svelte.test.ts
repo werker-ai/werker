@@ -5,7 +5,7 @@ import Fixture from './needs-input.test-fixture.svelte';
 
 const submitted = vi.hoisted(() => vi.fn());
 
-vi.mock('#lib/runs.remote.js', () => ({
+vi.mock('#lib/remote/runs.remote.js', () => ({
 	answer_run: {
 		for: (key: string) => ({
 			fields: {

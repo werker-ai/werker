@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mention_segments } from '#lib/mention-ranges.js';
+	import { mention_segments } from '#lib/mentions/ranges.js';
 	import { cn } from '@werkerai/ui/utils';
 
 	let {

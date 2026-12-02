@@ -6,9 +6,9 @@ import {
 	type MemberSettings,
 	type StarterSnapshot,
 } from '@werkerai/domain';
-import { guard_factory_team_fit } from '../agent-work-guard.ts';
+import { guard_factory_team_fit } from '../factories/work-guard.ts';
 import { lock_agent, write_agent } from '../agents.ts';
-import type { Db, Queryable } from '../client.ts';
+import type { Db, Queryable } from '../client/client.ts';
 import {
 	save_team,
 	type TeamsEdit,

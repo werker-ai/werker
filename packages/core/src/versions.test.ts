@@ -6,7 +6,7 @@ import type {
 	VersionedType,
 } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { run_model_connection } from './connections.ts';
+import { run_model_connection } from './connections/connections.ts';
 import type { Database } from './database.ts';
 import { list_history, restore_version } from './versions.ts';
 
@@ -20,7 +20,7 @@ vi.mock('@werkerai/db', async (original) => ({
 	restore_factory: vi.fn(),
 }));
 
-vi.mock('./connections.ts', () => ({
+vi.mock('./connections/connections.ts', () => ({
 	run_model_connection: vi.fn(async () => 'connection'),
 }));
 

@@ -7,7 +7,7 @@ import WorkMetricsStrip from './work-metrics.svelte';
 
 const mocks = vi.hoisted(() => ({ metrics: vi.fn() }));
 
-vi.mock('#lib/observability.remote.js', () => ({
+vi.mock('#lib/remote/observability.remote.js', () => ({
 	get_work_metrics: mocks.metrics,
 }));
 

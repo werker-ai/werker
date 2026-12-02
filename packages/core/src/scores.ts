@@ -17,7 +17,7 @@ import {
 } from '@werkerai/domain';
 import { score_text_limits } from '@werkerai/rules';
 import { is_id } from './ids.ts';
-import { range_start } from './observability.ts';
+import { range_start } from './observability/observability.ts';
 
 /** What is wrong with a definition as entered; empty when nothing is. */
 export function score_problems(input: ScoreDefinitionInput) {

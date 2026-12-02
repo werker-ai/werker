@@ -5,7 +5,7 @@ import type {
 	CostSums,
 	CostWork,
 } from '@werkerai/domain';
-import type { Db, Queryable } from '../client.ts';
+import type { Db, Queryable } from '../client/client.ts';
 import { finished_statuses } from '../statuses.ts';
 import { work_units } from './metrics.ts';
 

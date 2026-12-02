@@ -1,8 +1,8 @@
 import * as db_api from '@werkerai/db';
 import type { Membership, Role } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { send_factory_message } from '../factory-threads.ts';
-import { cancel_run, queue_run } from '../runs.ts';
+import { send_factory_message } from '../factories/threads.ts';
+import { cancel_run, queue_run } from '../runs/runs.ts';
 import * as schedule_cases from '../schedules.ts';
 import { delete_schedule, get_schedule } from '../schedules.ts';
 import * as saved from '../workflows.ts';
@@ -19,9 +19,9 @@ vi.mock('@werkerai/db', async (original) => ({
 	record_audit_event: vi.fn(),
 }));
 
-vi.mock('../factory-threads.ts', { spy: true });
+vi.mock('../factories/threads.ts', { spy: true });
 
-vi.mock('../runs.ts', { spy: true });
+vi.mock('../runs/runs.ts', { spy: true });
 
 vi.mock('../schedules.ts', { spy: true });
 

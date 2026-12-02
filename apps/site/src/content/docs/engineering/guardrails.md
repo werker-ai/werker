@@ -56,9 +56,9 @@ The policy is `tools/checks/policy.ts`.
   Svelte template expressions. Use if/return, `$derived.by`, `{#if}`
   blocks or a lookup object (`tools/checks/ternaries.ts`).
 - Tools are defined with `define_tool`
-  (`packages/runtime/src/tool.ts`), which limits a tool's name to
-  those in the registry; nothing else in `packages/runtime/src/` may
-  name pi-durable's `defineTool` (`tools/checks/registry.ts`).
+  (`packages/runtime/src/tools/define.ts`), which limits a tool's name
+  to those in the registry; nothing else in `packages/runtime/src/`
+  may name pi-durable's `defineTool` (`tools/checks/registry.ts`).
 
 These checks establish package responsibility and import direction.
 They do not impose workflow semantics, runtime limits, or provider
@@ -168,7 +168,7 @@ Package tests fail when the code has a part the registry lacks:
 - a model or sandbox adapter
   (`packages/connections/src/registry.test.ts`);
 - a bindable capability (a type in
-  `packages/core/src/connections.ts`);
+  `packages/core/src/connections/connections.ts`);
 - `apps/site/src/content/docs/engineering/registry.md` differing from
   the registry (`packages/domain/src/registry-page.test.ts`;
   `pnpm docs:registry` writes it).

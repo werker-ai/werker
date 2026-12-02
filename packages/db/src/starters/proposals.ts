@@ -4,8 +4,8 @@ import type {
 	FactoryStarterContent,
 	StarterProposal,
 } from '@werkerai/domain';
-import type { Db } from '../client.ts';
-import { factory_select } from '../factories.ts';
+import type { Db } from '../client/client.ts';
+import { factory_select } from '../factories/factories.ts';
 import {
 	record_baseline,
 	record_version,

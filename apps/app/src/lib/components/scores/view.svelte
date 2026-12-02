@@ -3,13 +3,13 @@
 	import DefinitionCard from '#lib/components/scores/definition-card.svelte';
 	import DefinitionForm from '#lib/components/scores/definition-form.svelte';
 	import { scores_copy as copy } from '#lib/messaging.js';
-	import { money, percent } from '#lib/observability-format.js';
+	import { money, percent } from '#lib/observability/format.js';
 	import {
 		get_score_targets,
 		get_scores,
 		save_score,
 		score_past_runs,
-	} from '#lib/scores.remote.js';
+	} from '#lib/remote/scores.remote.js';
 	import type {
 		ObservabilityRange,
 		ScoreDefinition,

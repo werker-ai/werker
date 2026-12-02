@@ -7,13 +7,13 @@ import {
 	save_run_usage,
 } from '@werkerai/db';
 import { queue_scores_after_run } from '../scores/queue.ts';
-import { record_totals_after_run } from '../totals.ts';
-import { usage_rows } from '../usage.ts';
+import { record_totals_after_run } from '../loops/totals.ts';
+import { usage_rows } from '../tools/usage.ts';
 import type { RunClaim } from './claim.ts';
 import { log } from './events.ts';
-import { label_outcome } from './outcome.ts';
+import { label_outcome } from './decisions/outcome.ts';
 import type { RunScope } from './scope.ts';
-import type { RunTools } from './tools.ts';
+import type { RunTools } from './setup/tools.ts';
 
 /**
  * What a run holds that its end has to deal with. Each is set when it

@@ -5,9 +5,12 @@ import type {
 	ServiceCalls,
 	TokenTotals,
 } from '@werkerai/domain';
-import type { Db } from '../client.ts';
-import { interventions } from '../interventions.ts';
-import { sandbox_usage, service_calls } from '../spend.ts';
+import type { Db } from '../client/client.ts';
+import { interventions } from '../runs/interventions.ts';
+import {
+	sandbox_usage,
+	service_calls,
+} from '../observability/spend.ts';
 
 /** Turns, tokens and model spend of one agent in one run. */
 export type AgentSpend = TokenTotals & {

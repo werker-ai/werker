@@ -12,7 +12,7 @@ const calls = vi.hoisted(() => ({
 	discard: vi.fn(),
 }));
 
-vi.mock('#lib/team-changes.remote.js', () => ({
+vi.mock('#lib/remote/team-changes.remote.js', () => ({
 	ask_change: calls.ask,
 	apply_change: calls.apply,
 	discard_change: calls.discard,

@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { markdown_stream } from '#lib/markdown-stream.js';
-	import { node_children, parse_markdown } from '#lib/markdown.js';
+	import { markdown_stream } from '#lib/markdown/stream.js';
+	import {
+		node_children,
+		parse_markdown,
+	} from '#lib/markdown/markdown.js';
 	import type { RunFile } from '@werkerai/domain';
 	import { set_markdown_files } from './markdown-context.js';
 	import MarkdownNodes from './markdown-nodes.svelte';

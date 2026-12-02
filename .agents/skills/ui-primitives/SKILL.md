@@ -102,11 +102,11 @@ plain input in that form.
   `const data = $derived(await get_x())`. Keep load only for guards,
   such as the sign-in redirect in `routes/(app)/+layout.server.ts`.
 - Each query or form checks access itself with `require_permission`
-  (`lib/server/access.ts`) and `redirect_to_sign_in: false`, because a
-  remote function can be called by URL without the page.
+  (`lib/server/auth/access.ts`) and `redirect_to_sign_in: false`,
+  because a remote function can be called by URL without the page.
 - Form rules live in a valibot schema in a shared module (see
-  `lib/auth-schemas.ts`) with the messages from `messaging.ts`. The
-  server form uses it, and the page runs it first with
+  `lib/remote/auth-schemas.ts`) with the messages from `messaging.ts`.
+  The server form uses it, and the page runs it first with
   `form.preflight(schema)`.
 - Forms use `novalidate`, not HTML validation. Show the first issue
   per field with

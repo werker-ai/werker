@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { RuntimeConnection } from '../service-tools.ts';
+import type { RuntimeConnection } from '../tools/service-tools.ts';
 import { provider_git_connections } from './open.ts';
 
 const connection = (
