@@ -25,10 +25,10 @@ One SMTP connection for the whole instance, kept in
   stored password is never sent to a server it was not entered for
   (`packages/db/sql/001_schema.sql`).
 - Email is queued in Postgres (`emails`) and sent by a worker, which
-  claims each one (`packages/runtime/src/email.ts`). An email queued
-  with more than one attempt is tried again after 1 minute, then
-  after 10. Addresses are kept 30 days after it is sent or given up
-  on; the words are removed at once.
+  claims each one (`packages/runtime/src/loops/email.ts`). An email
+  queued with more than one attempt is tried again after 1 minute,
+  then after 10. Addresses are kept 30 days after it is sent or given
+  up on; the words are removed at once.
 - The connection is always encrypted (TLS or STARTTLS) and the
   server's certificate is checked.
 

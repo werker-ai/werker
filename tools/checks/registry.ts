@@ -5,10 +5,10 @@ import { line_of, script_regions } from './source.ts';
 export const tool_scope = 'packages/runtime/src/';
 
 /** The one file that may call defineTool: it limits the tool's name. */
-export const tool_definer = 'packages/runtime/src/tool.ts';
+export const tool_definer = 'packages/runtime/src/tools/define.ts';
 
 export const define_tool_message =
-	'Define tools with define_tool from packages/runtime/src/tool.ts, not defineTool: it limits the name to the tools listed in the registry (packages/domain/src/registry.ts).';
+	'Define tools with define_tool from packages/runtime/src/tools/define.ts, not defineTool: it limits the name to the tools listed in the registry (packages/domain/src/registry.ts).';
 
 /**
  * Every tool a conversation can be given is listed in the registry.

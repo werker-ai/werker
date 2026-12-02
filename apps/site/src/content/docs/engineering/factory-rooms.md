@@ -37,12 +37,12 @@ behaviour in the video listed under
   listening turn first asks it whether the message is about the
   member's responsibilities, given the message, its author, who it
   addresses and the member (`listen_gate` in
-  `packages/runtime/src/run/listen-gate.ts`, the question and rule in
-  `packages/rules/src/decisions/listen-gate.ts`). Below 0.3 the turn
-  ends `(quiet)` at once, with no sandbox and no model turn, and its
-  activity says "skipped reading along"; otherwise, and whenever no
-  classifier is bound or the call fails or takes over 10 seconds, it
-  runs as before. The call's cost is on the listening run.
+  `packages/runtime/src/run/decisions/listen-gate.ts`, the question
+  and rule in `packages/rules/src/decisions/listen-gate.ts`). Below
+  0.3 the turn ends `(quiet)` at once, with no sandbox and no model
+  turn, and its activity says "skipped reading along"; otherwise, and
+  whenever no classifier is bound or the call fails or takes over 10
+  seconds, it runs as before. The call's cost is on the listening run.
 - **Turns.** A turn is one run answering one message
   (`factory_turns`). Its final report is posted to the room as the
   member's message. The private transcript is not.
@@ -67,7 +67,7 @@ behaviour in the video listed under
 - **Room links.** A message links to the room its turn opened, and
   that room links back. A factory's list of rooms updates live.
 
-The tools are in `packages/runtime/src/workflow/step-tools.ts`;
+The tools are in `packages/runtime/src/workflow/step/tools.ts`;
 dispatch, the join and the follow-up are in
 `packages/db/src/factory-rooms.ts`.
 
@@ -220,8 +220,8 @@ position).
 
 Who may ask whom (`ask_refusal` in
 `packages/rules/src/teams/shape.ts`, enforced in `ask_targets`,
-`packages/runtime/src/run/room.ts`, so a refused `ask_members` or
-`open_room` fails with that sentence):
+`packages/runtime/src/run/factory/room.ts`, so a refused `ask_members`
+or `open_room` fails with that sentence):
 
 The rule itself is in
 [factories](../factories.md#with-more-than-one-team). With one team

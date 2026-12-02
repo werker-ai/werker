@@ -9,13 +9,13 @@ import {
 	type InstanceSettingsView,
 } from '@werkerai/domain';
 import { audit, sandbox_changed } from '../run/audit.ts';
-import type { RunConnections } from '../run/connections.ts';
-import type { RunModel } from '../run/load.ts';
+import type { RunConnections } from '../run/setup/connections.ts';
+import type { RunModel } from '../run/setup/load.ts';
 import type { RunScope } from '../run/scope.ts';
 import type {
 	GitRoute,
 	RuntimeConnection,
-} from '../service-tools.ts';
+} from '../tools/service-tools.ts';
 import { deferred_sandbox } from './deferred.ts';
 import { sandbox_grant } from './grant.ts';
 import type { SandboxTarget } from './host.ts';

@@ -181,8 +181,8 @@ it has spent per model to `run_usage`: input, output and cached
 tokens, and cost at the provider catalog's prices (an estimate; 0 when
 the catalog has no price). The figures are the run's total from Pi
 Durable's `pi.usage` (`usage_rows` in
-`packages/runtime/src/usage.ts`), so writing them again replaces the
-row instead of adding to it.
+`packages/runtime/src/tools/usage.ts`), so writing them again replaces
+the row instead of adding to it.
 
 `read_usage_overview` in `packages/db/src/usage.ts` reads the last 30
 days for Admin → Usage.
@@ -345,9 +345,9 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   tokens, time working, the three cost parts with the sandbox seconds
   and service calls behind them, and interventions. `run_agent_totals`
   holds the model spend per agent within a run.
-- **Who writes it** (`packages/runtime/src/totals.ts`): the worker,
-  when a run pauses for input and when it ends, from the same sources
-  as the run page (`read_run_totals_source` in
+- **Who writes it** (`packages/runtime/src/loops/totals.ts`): the
+  worker, when a run pauses for input and when it ends, from the same
+  sources as the run page (`read_run_totals_source` in
   `packages/db/src/totals/write.ts`). A worker also sweeps once a
   minute for runs with no row, a changed status, or a row that is not
   final (`runs_needing_totals`), which covers runs stopped from the
@@ -372,8 +372,8 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
   writing, the sweep's list, the metrics per scope and workspace, the
   comparison by version, model and task, the cost rows and a row's
   detail, against a real Postgres),
-  `packages/runtime/src/totals.test.ts` (totals, when a row is final,
-  reruns, the sweep),
+  `packages/runtime/src/loops/totals.test.ts` (totals, when a row is
+  final, reruns, the sweep),
   `packages/rules/src/observability/work-metrics.test.ts` (rates and
   changes), `packages/core/src/work-metrics.test.ts`, the workspace
   isolation check (`pnpm db:rls-check`) and browser component tests of
@@ -432,7 +432,7 @@ conversations (`read_spans`, `spans_of` in
   without a workflow) every 2 seconds while it runs, when its spans
   changed (`run_trace` in `packages/runtime/src/run/trace.ts`); a
   step's conversation once its turns end (the `spans` hook in
-  `packages/runtime/src/workflow/step-phase.ts`); and all the run's
+  `packages/runtime/src/workflow/step/phase.ts`); and all the run's
   conversations whenever usage is saved: when it finishes, fails, is
   stopped or waits for input. A turn or tool call is written once it
   has ended, not while it is in progress.

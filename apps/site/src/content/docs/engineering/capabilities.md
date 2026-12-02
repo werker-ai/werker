@@ -67,9 +67,9 @@ resolves the secret through a caller-supplied function.
   call's tokens and cost are added to the run's `run_usage` row for
   the bound model (`typesafe/jev-latest`), so a run's cost and Admin →
   Usage include them (`usage_rows` in
-  `packages/runtime/src/usage.ts`). Where the provider's catalog gives
-  the model no price, as for `jev-latest`, the tokens are stored and
-  the cost is shown as "Unknown" (`model_cost_unknown` in
+  `packages/runtime/src/tools/usage.ts`). Where the provider's catalog
+  gives the model no price, as for `jev-latest`, the tokens are stored
+  and the cost is shown as "Unknown" (`model_cost_unknown` in
   `packages/rules/src/observability/costs.ts`).
 - **tools.classify_rows:** given with `classify@1`, the same binding
   asked one yes/no question about each of many rows (a script's rows,
@@ -86,11 +86,11 @@ resolves the secret through a caller-supplied function.
 - **Model check:** workers ask each `openai` and `fireworks`
   connection's `GET /models` which models its key can use, on
   start-up, hourly, when a connection is added, and from Admin →
-  Models → Check now (`packages/runtime/src/model-check.ts`). Results
-  are in `connection_models`. A catalogue model the provider does not
-  list is not offered; before the first check, every catalogue model
-  is. Fireworks does not list its `*-latest` router models, so they
-  are not offered.
+  Models → Check now (`packages/runtime/src/loops/model-check.ts`).
+  Results are in `connection_models`. A catalogue model the provider
+  does not list is not offered; before the first check, every
+  catalogue model is. Fireworks does not list its `*-latest` router
+  models, so they are not offered.
 - **Allowed models:** an admin can limit a workspace to chosen models
   in Admin → Models (`workspace_models`; no rows allows every
   available model). The model menu and `queue_run` only accept models

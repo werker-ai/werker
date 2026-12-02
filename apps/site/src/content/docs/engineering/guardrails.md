@@ -56,9 +56,9 @@ The policy is `tools/checks/policy.ts`.
   Svelte template expressions. Use if/return, `$derived.by`, `{#if}`
   blocks or a lookup object (`tools/checks/ternaries.ts`).
 - Tools are defined with `define_tool`
-  (`packages/runtime/src/tool.ts`), which limits a tool's name to
-  those in the registry; nothing else in `packages/runtime/src/` may
-  name pi-durable's `defineTool` (`tools/checks/registry.ts`).
+  (`packages/runtime/src/tools/define.ts`), which limits a tool's name
+  to those in the registry; nothing else in `packages/runtime/src/`
+  may name pi-durable's `defineTool` (`tools/checks/registry.ts`).
 
 These checks establish package responsibility and import direction.
 They do not impose workflow semantics, runtime limits, or provider

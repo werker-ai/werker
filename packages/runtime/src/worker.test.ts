@@ -11,7 +11,7 @@ import type { Db, RunForExecution } from '@werkerai/db';
 import * as db_api from '@werkerai/db';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { factory_model_connection } from './factory-model.ts';
-import { start_model_checks } from './model-check.ts';
+import { start_model_checks } from './loops/model-check.ts';
 import { start_worker } from './worker.ts';
 
 const adapter = vi.hoisted(() => ({
@@ -66,7 +66,7 @@ vi.mock('./factory-model.ts', () => ({
 	usable_model_ids: vi.fn(async () => ['model']),
 }));
 
-vi.mock('./model-check.ts', () => ({
+vi.mock('./loops/model-check.ts', () => ({
 	start_model_checks: vi.fn(async () => () => {}),
 }));
 

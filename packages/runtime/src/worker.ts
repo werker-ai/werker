@@ -7,10 +7,10 @@ import {
 	type Db,
 } from '@werkerai/db';
 import { mkdirSync } from 'node:fs';
-import { start_connection_checks } from './connection-check.ts';
-import { start_dictation_grants } from './dictation.ts';
-import { start_emails } from './email.ts';
-import { start_model_checks } from './model-check.ts';
+import { start_connection_checks } from './loops/connection-check.ts';
+import { start_dictation_grants } from './loops/dictation.ts';
+import { start_emails } from './loops/email.ts';
+import { start_model_checks } from './loops/model-check.ts';
 import { start_previews } from './preview/loop.ts';
 import { lease } from './run/claim.ts';
 import { log } from './run/events.ts';
@@ -21,7 +21,7 @@ import {
 } from './sandbox/host.ts';
 import { probe_sandbox_images } from './sandbox/probe.ts';
 import { start_scoring } from './scores/loop.ts';
-import { start_totals } from './totals.ts';
+import { start_totals } from './loops/totals.ts';
 
 const fallback_poll_ms = 30_000;
 

@@ -11,7 +11,7 @@ import type { Factory, RunEventData } from '@werkerai/domain';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { answer_of } from '../../run/events.ts';
 import type { RunScope } from '../../run/scope.ts';
-import { starter_change_store } from '../../run/starter-change.ts';
+import { starter_change_store } from '../../run/factory/starter-change.ts';
 import {
 	workflow_extension,
 	type WorkflowResult,

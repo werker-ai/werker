@@ -1,7 +1,7 @@
 import type { RunForExecution } from '@werkerai/db';
 import { expect, test } from 'vitest';
-import { creation_prompt } from '../workflow/generate-brief.ts';
-import { prompt_for } from '../workflow/step-brief.ts';
+import { creation_prompt } from '../workflow/generate/brief.ts';
+import { prompt_for } from '../workflow/step/brief.ts';
 import { next_pause, task_input } from './resume.ts';
 
 const run: RunForExecution = {

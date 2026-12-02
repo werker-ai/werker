@@ -24,7 +24,7 @@ import {
 	type PreviewPlan,
 } from '@werkerai/domain';
 import { run_image } from '@werkerai/rules';
-import { unpack_version } from '../project.ts';
+import { unpack_version } from '../project/project.ts';
 import {
 	sandbox_target,
 	type SandboxTarget,

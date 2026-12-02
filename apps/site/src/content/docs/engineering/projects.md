@@ -51,9 +51,9 @@ A sandbox needs `tar`, not Git. Git is used only on the worker.
 - **In:** before a sandbox's first command, the project's newest
   version is packed (`git archive`), written into the sandbox and
   unpacked into `/work` (`project_sandbox` in
-  `packages/runtime/src/project.ts`). The version is recorded in
-  `/work/.werker/version`, so a sandbox picked up again after a worker
-  restart is not loaded twice.
+  `packages/runtime/src/project/project.ts`). The version is recorded
+  in `/work/.werker/version`, so a sandbox picked up again after a
+  worker restart is not loaded twice.
 - **Out:** when a step finishes done, `/work` is packed with `tar`,
   read out, unpacked on the worker and committed
   (`save_project_version` in
@@ -79,10 +79,10 @@ A sandbox needs `tar`, not Git. Git is used only on the worker.
 the step finishes, `/work` is saved first; each named path must then
 be a file of that version, or the step is told which is not (missing,
 outside `/work`, or in a folder that is not saved) and can report
-again (`step_files` in `packages/runtime/src/files.ts`). A row in
-`step_files` holds the path, name, type and size, with the project and
-version that hold the content. `/runs/<id>/files/<file id>` reads the
-content from the project (`get_run_file` in
+again (`step_files` in `packages/runtime/src/project/files.ts`). A row
+in `step_files` holds the path, name, type and size, with the project
+and version that hold the content. `/runs/<id>/files/<file id>` reads
+the content from the project (`get_run_file` in
 `packages/core/src/run-reads.ts`), up to 50 MB. There is no limit on
 how many files a step names.
 
@@ -152,7 +152,7 @@ saved with the project.
 - `install` (optional): run once in `/work` before `start`.
 - `HOST=0.0.0.0` and `PORT=<port>` are set for `start`.
 - Every step is told to keep the file right: `preview_note` in
-  `packages/runtime/src/project.ts`, part of `project_note`.
+  `packages/runtime/src/project/project.ts`, part of `project_note`.
 - A file that cannot be read fails the preview with the reason;
   nothing is guessed then.
 

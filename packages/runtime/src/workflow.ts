@@ -2,16 +2,16 @@ import {
 	defineExtension,
 	defineTask,
 } from '@earendil-works/pi-durable';
-import { define_factory_tool } from './workflow/define-factory.ts';
-import { define_workflow_tool } from './workflow/define-workflow.ts';
-import { generate_phase } from './workflow/generate-phase.ts';
-import { look_up_tool } from './workflow/look-up.ts';
-import { propose_brief_tool } from './workflow/propose-brief.ts';
-import { request_details } from './workflow/request-details.ts';
+import { define_factory_tool } from './workflow/define/factory.ts';
+import { define_workflow_tool } from './workflow/define/workflow.ts';
+import { generate_phase } from './workflow/generate/phase.ts';
+import { look_up_tool } from './workflow/generate/look-up.ts';
+import { propose_brief_tool } from './workflow/generate/propose-brief.ts';
+import { request_details } from './workflow/generate/request-details.ts';
 import { starter_phase } from './workflow/starter/phase.ts';
 import { propose_starter_change_tool } from './workflow/starter/propose.ts';
-import { step_phase } from './workflow/step-phase.ts';
-import { step_tools } from './workflow/step-tools.ts';
+import { step_phase } from './workflow/step/phase.ts';
+import { step_tools } from './workflow/step/tools.ts';
 import {
 	end_task,
 	initial_checkpoint,

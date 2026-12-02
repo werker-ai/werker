@@ -8,9 +8,9 @@ import { factory_quiet_reply } from '@werkerai/domain';
 import { lease_renew_ms, run_claim } from './claim.ts';
 import { recorder } from './events.ts';
 import { end_after_error, run_ending } from './finish.ts';
-import { listen_gate } from './listen-gate.ts';
+import { listen_gate } from './decisions/listen-gate.ts';
 import type { RunScope } from './scope.ts';
-import { set_up_run } from './setup.ts';
+import { set_up_run } from './setup/setup.ts';
 import { take_turns } from './turns.ts';
 
 /** Where a worker keeps runs' files, and the key that opens their secrets. */

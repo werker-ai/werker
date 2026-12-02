@@ -1,8 +1,8 @@
 import type { SandboxChange } from '@werkerai/connections';
 import { record_audit_event } from '@werkerai/db';
 import type { AuditEventInput } from '@werkerai/domain';
-import type { ShellRan } from '../capabilities.ts';
-import type { ServiceCall } from '../service-tools.ts';
+import type { ShellRan } from '../tools/capabilities.ts';
+import type { ServiceCall } from '../tools/service-tools.ts';
 import type { RunScope } from './scope.ts';
 
 // What a run did that costs money or touches the outside world goes

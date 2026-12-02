@@ -1,7 +1,7 @@
 export {
 	label_outcome,
 	label_unlabelled_runs,
-} from './run/outcome.ts';
+} from './run/decisions/outcome.ts';
 
 export { start_worker, type WorkerOptions } from './worker.ts';
 
@@ -10,4 +10,4 @@ export type {
 	WorkflowTaskInput,
 } from './workflow.ts';
 
-export { score_saved_work } from './run/saved-offers.ts';
+export { score_saved_work } from './run/decisions/saved-offers.ts';

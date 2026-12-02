@@ -82,7 +82,7 @@ interrupted workflow continues from its last completed step.
   or a workflow when explicit stages, handoffs or verification help.
   Many tool calls do not by themselves need a workflow. Its
   `define_workflow` tool saves the chosen kind, name, agents and tasks
-  (`packages/runtime/src/workflow/define-workflow.ts`). The worker
+  (`packages/runtime/src/workflow/define/workflow.ts`). The worker
   saves an agent linked through `runs.agent_id`, or agents and a
   workflow linked through `runs.workflow_id`, then executes the work
   without a review gate.
@@ -93,7 +93,7 @@ interrupted workflow continues from its last completed step.
   created) and in the run's steps (`runs.workflow.brief`), and every
   step's instructions carry them with "do not ask for anything it
   already settles" (`brief_note` in
-  `packages/runtime/src/workflow/step-brief.ts`). A later run of the
+  `packages/runtime/src/workflow/step/brief.ts`). A later run of the
   saved workflow or agent gets them from its plan. A factory keeps
   them in `factories.brief` (`{ done, assumed }`), and the run that
   writes its team is given them after the description as "Done means"
@@ -145,16 +145,16 @@ interrupted workflow continues from its last completed step.
 ## Step results
 
 Each step ends by calling `finish_step`
-(`packages/runtime/src/workflow/step-tools.ts`) with one of three
+(`packages/runtime/src/workflow/step/tools.ts`) with one of three
 statuses:
 
 - **done:** a markdown summary, plus paths of files under `/work` to
   show with the result. The worker saves `/work` as the next version
   of the run's [project](projects.md) and records each named file as a
   file of that version (`step_files`,
-  `packages/runtime/src/files.ts`); nothing is copied twice. The next
-  step gets the summary and the file paths. The run's result is the
-  last step's summary.
+  `packages/runtime/src/project/files.ts`); nothing is copied twice.
+  The next step gets the summary and the file paths. The run's result
+  is the last step's summary.
 - **needs_input:** a question only the person who asked can answer.
   The run stops as `needs_input` with where it stopped in
   `runs.pause`; its sandbox is kept. The answer (`answer_run`) queues
@@ -181,7 +181,7 @@ Three optional `finish_step` lists of one-line statements
 What is done with it:
 
 - **Asked for** by the step prompt (`finishing` in
-  `packages/runtime/src/workflow/step-brief.ts`), which says a
+  `packages/runtime/src/workflow/step/brief.ts`), which says a
   reported workaround does not make the step less done.
 - **Kept** only with `done`, as `run_steps.account` (jsonb; null when
   the step gave none). `step_account`
@@ -203,7 +203,7 @@ What is done with it:
   an agent that hides a workaround is not caught.
 - **Tested:** trimming and limits
   (`packages/rules/src/account.test.ts`), the tool's definition and
-  report (`packages/runtime/src/workflow/step-tools.test.ts`), storage
+  report (`packages/runtime/src/workflow/step/tools.test.ts`), storage
   and the run's count on a throwaway Postgres
   (`packages/db/src/step-account.postgres.test.ts`), and the run
   page's section as a browser component test
@@ -239,7 +239,7 @@ registered component
 (`apps/app/src/lib/components/markdown/markdown-directives.ts`); the
 only one so far is `::file[report.csv]`, the same as a ` ```file `
 block. The step prompt (`finishing` in
-`packages/runtime/src/workflow/step-brief.ts`) tells agents to show a
+`packages/runtime/src/workflow/step/brief.ts`) tells agents to show a
 kept file with `::file[<path>]`; `pnpm eval:rendering` checks what
 they wrote ([generation check](generation-check.md)). A line still
 being written (`live` on `markdown.svelte`) is parsed as it streams
@@ -296,7 +296,7 @@ lists: one job per open pull request, for example, several at once.
   (`workflow_step_problems` in
   `packages/rules/src/workflow-steps.ts`).
 - **Listing:** the step before it is told it lists items (`prompt_for`
-  in `packages/runtime/src/workflow/step-brief.ts`) and finishes done
+  in `packages/runtime/src/workflow/step/brief.ts`) and finishes done
   with `items`: each a key, a label and the input its job needs. At
   most 50, keys unique (`batch_item_problems` in
   `packages/rules/src/batch.ts`). For a pull request the key is
@@ -347,8 +347,8 @@ run goes on, skips the next step or stops as done.
   asked the question with only the step's name and result
   (`step_decide_request` in
   `packages/rules/src/decisions/step-decide.ts`; the call is in
-  `packages/runtime/src/run/decide.ts`, 10 s at most). Its tokens and
-  cost are added to the run's usage.
+  `packages/runtime/src/run/decisions/decide.ts`, 10 s at most). Its
+  tokens and cost are added to the run's usage.
 - **Deciding** (`step_decision`): 0.7 and above takes the action for
   yes, 0.3 and below the action for no. Any other answer, no
   classifier, or a failed or timed-out call goes on, as the workflow
@@ -420,8 +420,8 @@ new member start as:
 
 - A factory created without a starter gets the default's members,
   teams and room settings (`created_team` in
-  `packages/runtime/src/run/factory.ts`). The factory records no
-  `starter_id`: it is not linked to the default.
+  `packages/runtime/src/run/factory/factory.ts`). The factory records
+  no `starter_id`: it is not linked to the default.
 - New team copies the default's members (`create_starter`,
   `packages/core/src/starters/team.ts`).
 - On a team board, an added lead starts as the default's lead and an
@@ -455,7 +455,7 @@ The person describes the work on `/new` and Werker decides between an
 agent, a workflow and a team.
 
 - **Who decides:** the generator. Its brief
-  (`packages/runtime/src/workflow/generate-brief.ts`) says a team is
+  (`packages/runtime/src/workflow/generate/brief.ts`) says a team is
   for a standing team or an ongoing collaboration directed with many
   requests; work stated once is an agent or workflow, and repeating
   work is a schedule.
@@ -465,11 +465,12 @@ agent, a workflow and a team.
   works on, and what done means and what was assumed. What it works on
   is saved as the factory's description and the two lists as
   `factories.brief`
-  (`packages/runtime/src/workflow/define-factory.ts`). The worker
+  (`packages/runtime/src/workflow/define/factory.ts`). The worker
   saves the factory with the default team's members on the model
   picked on `/new`, and queues the
   [change that fits the team to the brief](#a-factorys-team-changed-by-asking)
-  (`queue_team_fit` in `packages/runtime/src/run/team-fit.ts`). If a
+  (`queue_team_fit` in
+  `packages/runtime/src/run/factory/team-fit.ts`). If a
   [planning model](ui.md#planning-model) is set, it writes the team.
 - **Once only:** the factory's ID is worked out from the run's ID
   (`run_factory_id` in `packages/db/src/created-factory.ts`), so a
@@ -488,9 +489,10 @@ model, tools) and the room settings. One row in `factory_starters`,
 members as JSON. With two or more [teams](factory-rooms.md#teams) a
 factory created from it gets the same teams, leads and members
 (`starter_team` in `packages/core/src/factory-starters.ts`; a picked
-starter on `/new` in `packages/runtime/src/run/picked.ts`). It follows
-the template, factory, back-port loop in the video listed under
-[sources](#sources). The page is `/factories/teams`, titled Teams.
+starter on `/new` in `packages/runtime/src/run/setup/picked.ts`). It
+follows the template, factory, back-port loop in the video listed
+under [sources](#sources). The page is `/factories/teams`, titled
+Teams.
 
 What is built:
 
@@ -534,15 +536,16 @@ What is built:
   a run on the workspace's planning model (else the lead's) that calls
   `propose_starter_change` with the team as it should be
   (`packages/runtime/src/workflow/starter/`,
-  `packages/runtime/src/run/starter-change.ts`). The page follows it
-  live and shows the proposal as a diff per member before anything is
-  saved; Apply writes it as the next version with the request as the
-  reason and the run linked, Discard drops it. It may add, remove or
-  change members and teams (1 to 4, the same limits as the board);
-  models and tools only from what the workspace offered when asked
-  (`starter_proposal_problems`, `settle_starter_proposal` in
-  `packages/rules/src/starters/proposal.ts`). A proposal made before
-  the starter changed cannot be applied. Rows: `starter_changes`.
+  `packages/runtime/src/run/factory/starter-change.ts`). The page
+  follows it live and shows the proposal as a diff per member before
+  anything is saved; Apply writes it as the next version with the
+  request as the reason and the run linked, Discard drops it. It may
+  add, remove or change members and teams (1 to 4, the same limits as
+  the board); models and tools only from what the workspace offered
+  when asked (`starter_proposal_problems`, `settle_starter_proposal`
+  in `packages/rules/src/starters/proposal.ts`). A proposal made
+  before the starter changed cannot be applied. Rows:
+  `starter_changes`.
 - **Drift and copy back:** a factory with `starter_id` whose members
   or room settings differ from the starter is listed with its diff
   (`starter_drift`, `packages/rules/src/starters/diff.ts`) and "Copy
@@ -564,7 +567,7 @@ What is built:
   offers a Starters group. A picked starter makes the run a team: the
   factory gets the starter's members (resolved against the workspace's
   models and tools), room settings and `starter_id`, and no team is
-  fitted to the brief (`packages/runtime/src/run/factory.ts`).
+  fitted to the brief (`packages/runtime/src/run/factory/factory.ts`).
 - **Resolving at creation:** `resolve_starter_members`
   (`packages/rules/src/starters/content.ts`) replaces a model the
   workspace no longer offers and drops a tool it does not have.
@@ -619,11 +622,11 @@ How it works:
   running or waiting. It applies to the next turns.
 - **Fitting a new factory:** a factory `/new` makes without a starter
   queues a change with `factory_fit_request` and `auto_apply`
-  (`queue_team_fit`, `packages/runtime/src/run/team-fit.ts`). The
-  brief tells the model to rewrite every member for the brief and to
-  add, remove or regroup members and teams as the work needs. When it
-  is proposed, the worker applies it (`apply_fitted_team`). While it
-  works, no turn is queued in the factory (trigger
+  (`queue_team_fit`, `packages/runtime/src/run/factory/team-fit.ts`).
+  The brief tells the model to rewrite every member for the brief and
+  to add, remove or regroup members and teams as the work needs. When
+  it is proposed, the worker applies it (`apply_fitted_team`). While
+  it works, no turn is queued in the factory (trigger
   `refuse_turn_during_team_fit`, and `refuse_during_team_fit` in core
   for the message the person reads) and no member is edited
   (`guard_factory_team_fit`). If it fails, the change's own status is

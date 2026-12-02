@@ -260,10 +260,11 @@ generator-side flow (`request_details`, `propose_brief`,
   what done means and what was assumed itself.
 - **Looking up:** when a search, page-reading or MCP connection is
   connected, the planner has `look_up`
-  (`packages/runtime/src/workflow/look-up.ts`) and is told not to use
-  it by default. The page shows "Looking up …" with the planner's own
-  words. An HTTP connection only takes the search and page requests
-  the registry lists for its service (`lookup_request_problem` in
+  (`packages/runtime/src/workflow/generate/look-up.ts`) and is told
+  not to use it by default. The page shows "Looking up …" with the
+  planner's own words. An HTTP connection only takes the search and
+  page requests the registry lists for its service
+  (`lookup_request_problem` in
   `packages/rules/src/creation/lookups.ts`); an MCP connection only
   tools its server marks `readOnlyHint`. Each call is in the audit log
   as `service.called`. At most four per planning conversation.
@@ -314,8 +315,8 @@ stays plain text. The same menu is in a factory's composers
   team given a project, saved work or a schedule, and keeps them on
   the run: `runs.picks`, and `runs.project_id` for the project.
 - **The planner:** every pick is read again by ID when the run starts
-  (`packages/runtime/src/run/picked.ts`) and becomes explicit lines in
-  its instructions (`picks_instructions` in
+  (`packages/runtime/src/run/setup/picked.ts`) and becomes explicit
+  lines in its instructions (`picks_instructions` in
   `packages/rules/src/creation/picks.ts`), logged on the run as a
   `picked` event. A mentioned search provider is preferred, not
   required: the planner may use a better connected one and say so
@@ -353,7 +354,7 @@ dictation ends. It stops itself after five minutes.
 - **The key:** the web app cannot open a connection's key, so it asks
   a worker over `dictation_requested`; the worker mints a credential
   that starts transcription sessions for 60 seconds and answers over
-  `dictation_answered` (`packages/runtime/src/dictation.ts`,
+  `dictation_answered` (`packages/runtime/src/loops/dictation.ts`,
   `packages/core/src/dictation.ts`). The credential is not stored.
 
 ## Planning model
@@ -366,8 +367,8 @@ writes it. The model picked on `/new` then only does the work.
 
 - **Unset (the default):** the model picked on `/new` plans too.
 - **In a run:** the worker gives the generator's conversation the
-  planning model (`packages/runtime/src/run/planner.ts`,
-  `packages/runtime/src/workflow/generate-phase.ts`); steps keep the
+  planning model (`packages/runtime/src/run/factory/planner.ts`,
+  `packages/runtime/src/workflow/generate/phase.ts`); steps keep the
   run's model. A team made from `/new` is written by the planning
   model; its members run on the picked model.
 - **When it cannot be used** (no longer offered or allowed, or its

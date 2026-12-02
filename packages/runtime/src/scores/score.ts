@@ -16,7 +16,7 @@ import type {
 } from '@werkerai/domain';
 import { score_by_code, score_evidence } from '@werkerai/rules';
 import { redact_text } from '../redact.ts';
-import { within } from '../within.ts';
+import { within } from '../classifier/within.ts';
 import type { JudgeSource } from './judge.ts';
 
 /** How long one judge call may take before the score is given up. */

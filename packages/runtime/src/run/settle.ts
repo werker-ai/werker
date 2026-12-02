@@ -5,7 +5,7 @@ import type {
 import { pause_run } from '@werkerai/db';
 import { next_shaping } from '@werkerai/rules';
 import * as v from 'valibot';
-import { record_totals_after_run } from '../totals.ts';
+import { record_totals_after_run } from '../loops/totals.ts';
 import {
 	workflow_task_kind,
 	type WorkflowResult,
@@ -15,7 +15,7 @@ import { answer_of, log } from './events.ts';
 import type { RunEnding } from './finish.ts';
 import { next_pause, task_input, with_segment } from './resume.ts';
 import type { RunScope } from './scope.ts';
-import type { RunSetup } from './setup.ts';
+import type { RunSetup } from './setup/setup.ts';
 
 /**
  * The run's workflow task for this segment. One task per segment: the
