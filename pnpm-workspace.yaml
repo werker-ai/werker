@@ -2,6 +2,8 @@ packages:
   - apps/*
   - packages/*
 
+minimumReleaseAge: 2880
+
 catalog:
   '@types/node': 24.19.2
   typescript: 6.0.3
