@@ -116,16 +116,13 @@ test('Docker cloud saves the Docker ID and token as one key', async () => {
 	expect(save_sandbox_key).toHaveBeenCalledWith('someone:dckr_pat_1');
 });
 
-test('allowed sites on Docker cloud say what the Docker account needs first', async () => {
+test('allowed sites on Docker cloud ask for the sites', async () => {
 	await render(SandboxSettings, { settings: docker_cloud });
 
 	await page
 		.getByRole('radio', { name: 'Only the allowed sites' })
 		.click();
 
-	await expect
-		.element(page.getByText('sbx --cloud policy init deny-all'))
-		.toBeVisible();
 	await expect
 		.element(page.getByLabelText('Allowed sites'))
 		.toBeVisible();

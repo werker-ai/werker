@@ -88,11 +88,6 @@ export const sandboxes_copy = {
 		'docker-cloud':
 			'Docker enforces the allowed sites itself, on top of the Docker account’s own network policy.',
 	},
-	docker_allowlist_title:
-		'The Docker account must deny every other site',
-	docker_allowlist:
-		'A new Docker account allows sandboxes to reach every site, and an account rule beats a sandbox’s. Run this once for the account; until then, runs fail instead of reaching every site.',
-	docker_allowlist_command: 'sbx --cloud policy init deny-all',
 	host_size: (cpus: number, memory_gb: string) =>
 		`${cpus} CPUs · ${memory_gb} GB memory`,
 	checked: (when: string) => `checked ${when}`,

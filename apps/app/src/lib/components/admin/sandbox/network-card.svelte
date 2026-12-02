@@ -5,7 +5,6 @@
 		sandbox_api_urls,
 		sandbox_networks,
 	} from '@werkerai/domain';
-	import * as Alert from '@werkerai/ui/alert';
 	import * as Card from '@werkerai/ui/card';
 	import * as Field from '@werkerai/ui/field';
 	import { Textarea } from '@werkerai/ui/textarea';
@@ -62,19 +61,6 @@
 				{/if}
 			</Field.Field>
 			{#if draft.sandbox_network === 'gateway'}
-				{#if adapter === 'docker-cloud'}
-					<Alert.Root>
-						<Alert.Title>
-							{sandboxes_copy.docker_allowlist_title}
-						</Alert.Title>
-						<Alert.Description>
-							<p>{sandboxes_copy.docker_allowlist}</p>
-							<code class="rounded bg-muted px-1.5 py-0.5 text-xs">
-								{sandboxes_copy.docker_allowlist_command}
-							</code>
-						</Alert.Description>
-					</Alert.Root>
-				{/if}
 				<Field.Field>
 					<Field.Label for="allowed-hosts">
 						{sandboxes_copy.allowed}
