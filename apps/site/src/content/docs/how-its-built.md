@@ -97,11 +97,6 @@ MIT. The source is at
   is not fixed yet.
 - **Backend testing is partial.** CI runs database tests on a
   throwaway Postgres. The worker and sandboxes were tested by hand.
-- **No telemetry yet.** Health signals through OpenTelemetry are
-  planned, as is recording the Pi Durable version per run. See
-  [costs and traces](costs-and-traces.md).
-- **Schema changes.** Each change is a numbered migration, applied on
-  start.
 
 See also [self-hosting](self-hosting.md),
 [security](../pages/security.md) and [status](../pages/status.md). The

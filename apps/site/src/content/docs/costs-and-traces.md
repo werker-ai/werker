@@ -174,8 +174,6 @@ skipped. Instance admins see totals in Admin → Analytics.
 
 ## What is not recorded or built yet
 
-- **Telemetry:** OpenTelemetry health signals and the Pi Durable
-  version per run are planned.
 - **Trace retention:** not decided, so traces are kept.
 - **Idempotency keys for external actions,** so a step re-run after a
   restart does not repeat them, are planned.

@@ -23,14 +23,13 @@ What Werker records about what happened, and how. What a person sees,
 and how far each has been tested, is in
 [costs and traces](../costs-and-traces.md).
 
-| Record            | Question it answers                          | Store                  | State     |
-| ----------------- | -------------------------------------------- | ---------------------- | --------- |
-| Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built     |
-| Usage             | What did this run spend on models?           | Postgres               | Built     |
-| Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built     |
-| Scores            | Did this run do what it should have?         | Postgres               | Built     |
-| Visitor analytics | Who visits the site, and from where?         | Postgres               | Built     |
-| Telemetry         | Is the system healthy?                       | OpenTelemetry          | Not built |
+| Record            | Question it answers                          | Store                  | State |
+| ----------------- | -------------------------------------------- | ---------------------- | ----- |
+| Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built |
+| Usage             | What did this run spend on models?           | Postgres               | Built |
+| Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built |
+| Scores            | Did this run do what it should have?         | Postgres               | Built |
+| Visitor analytics | Who visits the site, and from where?         | Postgres               | Built |
 
 ## Audit log
 
@@ -609,9 +608,3 @@ views, average visitors a day, signed-in share and share from other
 sites; page views and visitors per day; and tables of top pages,
 referrers, devices, browsers, signed in or not, and countries (top 100
 of each).
-
-## Telemetry
-
-Not built. Pi Durable's OpenTelemetry output, its version on every run
-and watching for parked tasks are in
-[#16](https://github.com/werker-ai/werker/issues/16).

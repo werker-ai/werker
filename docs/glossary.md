@@ -489,8 +489,7 @@ are recorded.
   [Interventions](../apps/site/src/content/docs/engineering/observability.md#interventions),
   [Run traces](../apps/site/src/content/docs/engineering/observability.md#run-traces),
   [Scores](../apps/site/src/content/docs/engineering/observability.md#scores),
-  [Visitor analytics](../apps/site/src/content/docs/engineering/observability.md#visitor-analytics),
-  [Telemetry](../apps/site/src/content/docs/engineering/observability.md#telemetry)
+  [Visitor analytics](../apps/site/src/content/docs/engineering/observability.md#visitor-analytics)
 
 ### Scores
 
