@@ -5,6 +5,7 @@
 		sandbox_api_urls,
 		sandbox_networks,
 	} from '@werkerai/domain';
+	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import * as Card from '@werkerai/ui/card';
 	import * as Field from '@werkerai/ui/field';
 	import { Textarea } from '@werkerai/ui/textarea';
@@ -17,6 +18,9 @@
 
 	/** A hosted provider's one address; null for the operator's host. */
 	const api_url = $derived(sandbox_api_urls[adapter]);
+
+	const daytona_limits_url =
+		'https://www.daytona.io/docs/en/network-limits/';
 </script>
 
 <Card.Root>
@@ -24,6 +28,17 @@
 		<Card.Title>{sandboxes_copy.network}</Card.Title>
 		<Card.Description>
 			{sandboxes_copy.network_descriptions[adapter]}
+			{#if adapter === 'daytona'}
+				<a
+					href={daytona_limits_url}
+					target="_blank"
+					rel="noreferrer"
+					class="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
+				>
+					{sandboxes_copy.daytona_network_limits}
+					<ExternalLinkIcon class="size-3" aria-hidden="true" />
+				</a>
+			{/if}
 		</Card.Description>
 	</Card.Header>
 	<Card.Content>

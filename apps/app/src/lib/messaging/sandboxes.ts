@@ -84,7 +84,7 @@ export const sandboxes_copy = {
 		'docker-gvisor':
 			'Sandboxes never get keys: the gateway adds them on the way out.',
 		daytona:
-			'Daytona enforces the allowed sites itself. On Daytona’s lower account tiers its own network limits apply instead.',
+			'Daytona enforces the allowed sites itself. Its lower account tiers have their own limits.',
 		'docker-cloud':
 			'Docker enforces the allowed sites itself, on top of the Docker account’s own network policy.',
 	},
@@ -132,10 +132,10 @@ export const sandboxes_copy = {
 		'Frees their CPU and memory. Files stay, and the sandbox starts again when the run continues. Off: waiting sandboxes keep running and count towards the limit.',
 	network: 'Network',
 	network_open: 'Open',
+	daytona_network_limits: 'Daytona’s network limits',
 	network_open_hints: {
 		'docker-gvisor': '',
-		daytona:
-			'Sandboxes reach every site. On Daytona’s lower account tiers its own network limits still apply.',
+		daytona: 'Sandboxes reach every site.',
 		'docker-cloud':
 			'Sandboxes reach every site the Docker account’s network policy allows: all of them, unless you changed it.',
 	},
