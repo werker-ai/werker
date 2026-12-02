@@ -55,7 +55,7 @@ function write_usage(
 	return db.with_workspace(workspace_id, async (client) => {
 		for (const row of usage) {
 			await client.query(
-				`INSERT INTO run_usage
+				`INSERT INTO observability.run_usage
 				   (run_id, model, source, workspace_id, input_tokens,
 				    output_tokens, cache_read_tokens, cache_write_tokens, cost)
 				 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -90,7 +90,7 @@ export function list_run_usage(
 			        sum(cache_read_tokens)::float AS cache_read_tokens,
 			        sum(cache_write_tokens)::float AS cache_write_tokens,
 			        sum(cost)::float AS cost
-			 FROM run_usage WHERE run_id = $1
+			 FROM observability.run_usage WHERE run_id = $1
 			 GROUP BY model ORDER BY model`,
 			[run_id],
 		);
@@ -120,7 +120,7 @@ export function read_usage_overview(
 			 ), spent AS (
 			   SELECT (r.queued_at AT TIME ZONE $1)::date AS day,
 			          u.input_tokens, u.output_tokens, u.cost, r.id
-			   FROM run_usage u JOIN runs r ON r.id = u.run_id
+			   FROM observability.run_usage u JOIN runs r ON r.id = u.run_id
 			 )
 			 SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
 			        coalesce(sum(s.input_tokens), 0)::float AS input_tokens,
@@ -140,7 +140,7 @@ export function read_usage_overview(
 			        sum(u.output_tokens)::float AS output_tokens,
 			        sum(u.cache_read_tokens)::float AS cache_read_tokens,
 			        sum(u.cost)::float AS cost
-			 FROM run_usage u JOIN runs r ON r.id = u.run_id
+			 FROM observability.run_usage u JOIN runs r ON r.id = u.run_id
 			 WHERE r.queued_at >= now() - interval '30 days'
 			 GROUP BY u.model ORDER BY sum(u.cost) DESC, sum(u.input_tokens) DESC`,
 		);
@@ -151,7 +151,7 @@ export function read_usage_overview(
 			        sum(u.input_tokens)::float AS input_tokens,
 			        sum(u.output_tokens)::float AS output_tokens,
 			        sum(u.cost)::float AS cost
-			 FROM run_usage u JOIN runs r ON r.id = u.run_id
+			 FROM observability.run_usage u JOIN runs r ON r.id = u.run_id
 			 LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
 			 WHERE r.queued_at >= now() - interval '30 days'

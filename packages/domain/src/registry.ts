@@ -584,7 +584,7 @@ export const things = {
 			'A question a judge answers about a sample of finished runs, pass or fail.',
 		created_by: ['user', 'system'],
 		tables: {
-			score_definitions: [
+			'observability.score_definitions': [
 				'id',
 				'workspace_id',
 				'name',
@@ -681,7 +681,7 @@ export const record_tables = {
 			'finished_at',
 		],
 	},
-	page_views: {
+	'analytics.page_views': {
 		reason:
 			'Visitor analytics: one row per page view, written by the web app; no IP address or cookie.',
 		columns: [
@@ -697,7 +697,7 @@ export const record_tables = {
 			'visitor_day',
 		],
 	},
-	page_view_salt: {
+	'analytics.page_view_salt': {
 		reason:
 			"Today's random salt for visitor hashes, replaced each UTC day.",
 		columns: ['id', 'day', 'salt'],
@@ -743,7 +743,7 @@ export const record_tables = {
 			'data',
 		],
 	},
-	run_usage: {
+	'observability.run_usage': {
 		reason: 'Tokens and cost of a run, written by the worker.',
 		columns: [
 			'run_id',
@@ -758,7 +758,7 @@ export const record_tables = {
 			'updated_at',
 		],
 	},
-	run_spans: {
+	'observability.run_spans': {
 		reason:
 			'Each model turn and tool call of a run, written by the worker.',
 		columns: [
@@ -794,7 +794,7 @@ export const record_tables = {
 			'updated_at',
 		],
 	},
-	run_scores: {
+	'observability.run_scores': {
 		reason:
 			"A judge's verdict on a run for one score, written by the worker.",
 		columns: [
@@ -814,7 +814,7 @@ export const record_tables = {
 			'scored_at',
 		],
 	},
-	run_totals: {
+	'observability.run_totals': {
 		reason:
 			'What each run came to, written by the worker when it pauses or ends: the metrics per piece of work and the costs read these.',
 		columns: [
@@ -850,7 +850,7 @@ export const record_tables = {
 			'updated_at',
 		],
 	},
-	run_agent_totals: {
+	'observability.run_agent_totals': {
 		reason:
 			'Model spend per agent within a run, written with the run’s totals.',
 		columns: [

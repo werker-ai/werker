@@ -292,7 +292,7 @@ pg_test(
 
 			// The judge's spend is not the run's.
 			const usage = await owner.query(
-				'SELECT 1 FROM run_usage UNION ALL SELECT 1 FROM run_spans',
+				'SELECT 1 FROM observability.run_usage UNION ALL SELECT 1 FROM observability.run_spans',
 			);
 
 			expect(usage.rowCount).toBe(0);
@@ -300,7 +300,7 @@ pg_test(
 			// The app role cannot delete a verdict.
 			await expect(
 				db.with_workspace(workspace, (client) =>
-					client.query('DELETE FROM run_scores'),
+					client.query('DELETE FROM observability.run_scores'),
 				),
 			).rejects.toThrow(/permission denied/);
 		} finally {

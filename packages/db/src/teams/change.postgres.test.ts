@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { expect } from 'vitest';
 import type { Db } from '../client/client.ts';
+import { delete_factory } from '../factories/delete.ts';
 import {
 	get_factory,
 	insert_factory,
 	insert_factory_thread,
 	list_factory_messages,
 } from '../factories/factories.ts';
-import { delete_factory } from '../factories/delete.ts';
 import { enqueue_factory_message } from '../rooms/factory-rooms.ts';
 import {
 	get_latest_change,
@@ -497,12 +497,12 @@ pg_test(
 			await ask_across_rooms(place, factory_id, thread, run_id);
 
 			await owner.query(
-				`INSERT INTO run_totals (run_id, workspace_id, work_id, work_started_at, factory_id, status, final)
+				`INSERT INTO observability.run_totals (run_id, workspace_id, work_id, work_started_at, factory_id, status, final)
 				 VALUES ($1, $2, $1, now(), $3, 'done', true)`,
 				[run_id, workspace, factory_id],
 			);
 			await owner.query(
-				`INSERT INTO run_usage (run_id, model, workspace_id, cost) VALUES ($1, 'test/small', $2, 0.5)`,
+				`INSERT INTO observability.run_usage (run_id, model, workspace_id, cost) VALUES ($1, 'test/small', $2, 0.5)`,
 				[run_id, workspace],
 			);
 
@@ -544,8 +544,8 @@ pg_test(
 			const left = await owner.query<Record<string, number>>(
 				`SELECT
 				   (SELECT count(*)::int FROM runs WHERE id = $1) AS runs,
-				   (SELECT count(*)::int FROM run_totals WHERE run_id = $1 AND factory_id = $2) AS totals,
-				   (SELECT count(*)::int FROM run_usage WHERE run_id = $1) AS usage,
+				   (SELECT count(*)::int FROM observability.run_totals WHERE run_id = $1 AND factory_id = $2) AS totals,
+				   (SELECT count(*)::int FROM observability.run_usage WHERE run_id = $1) AS usage,
 				   (SELECT count(*)::int FROM projects WHERE id = $3 AND factory_id IS NULL) AS projects,
 				   (SELECT count(*)::int FROM definition_versions WHERE entity_type = 'factory' AND entity_id = $2::text) > 0 AS versions,
 				   (SELECT count(*)::int FROM factory_members WHERE factory_id = $2) AS members,

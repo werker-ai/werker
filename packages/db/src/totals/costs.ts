@@ -84,8 +84,8 @@ const agent_part = `SELECT a.agent_id, t.run_id, t.work_started_at,
 	a.output_tokens::float AS output_tokens,
 	a.cache_read_tokens::float AS cache_read_tokens,
 	a.cache_write_tokens::float AS cache_write_tokens
- FROM run_agent_totals a
- JOIN run_totals t ON t.run_id = a.run_id
+ FROM observability.run_agent_totals a
+ JOIN observability.run_totals t ON t.run_id = a.run_id
  CROSS JOIN LATERAL (
    SELECT coalesce(t.agent_id = a.agent_id, false) AS own) o
  WHERE t.work_started_at >= $1`;
@@ -142,7 +142,7 @@ export function read_cost_rows(
 			          AS sandbox_complete,
 			        coalesce(bool_and(service_cost IS NOT NULL), true)
 			          AS service_complete
-			 FROM run_totals WHERE work_started_at >= $1`,
+			 FROM observability.run_totals WHERE work_started_at >= $1`,
 			[since],
 		);
 
@@ -236,8 +236,8 @@ async function owner_agents(
 		        sum(a.output_tokens)::float AS output_tokens,
 		        sum(a.cache_read_tokens)::float AS cache_read_tokens,
 		        sum(a.cache_write_tokens)::float AS cache_write_tokens
-		 FROM run_agent_totals a
-		 JOIN run_totals t ON t.run_id = a.run_id
+		 FROM observability.run_agent_totals a
+		 JOIN observability.run_totals t ON t.run_id = a.run_id
 		 LEFT JOIN agents n ON n.id = a.agent_id
 		 WHERE t.work_started_at >= $1 AND t.${owners[kind].column} = $2
 		 GROUP BY a.agent_id, n.name

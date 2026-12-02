@@ -24,7 +24,7 @@ export function save_run_spans(
 	return db.with_workspace(workspace_id, async (client) => {
 		for (let start = 0; start < spans.length; start += batch) {
 			await client.query(
-				`INSERT INTO run_spans (
+				`INSERT INTO observability.run_spans (
 				   workspace_id, run_id, conversation_id, span_key,
 				   conversation_kind, step_resume, step_position, seq,
 				   turn_index, kind, started_at, duration_ms, model,
@@ -115,7 +115,7 @@ export function list_run_spans(
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunSpan>(
-			`SELECT ${span_columns} FROM run_spans
+			`SELECT ${span_columns} FROM observability.run_spans
 			 WHERE run_id = $1
 			 ORDER BY started_at, conversation_id, seq, span_key
 			 LIMIT $2`,
@@ -135,7 +135,7 @@ export async function read_run_span(
 ): Promise<RunSpan | null> {
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunSpan>(
-			`SELECT ${span_columns} FROM run_spans
+			`SELECT ${span_columns} FROM observability.run_spans
 			 WHERE run_id = $1 AND conversation_id = $2 AND span_key = $3`,
 			[run_id, key.conversation_id, key.span_key],
 		);

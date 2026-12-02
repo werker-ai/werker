@@ -42,7 +42,7 @@ export const work_units = (
 	        sum(output_tokens)::float AS output_tokens,
 	        sum(cache_read_tokens)::float AS cache_read_tokens,
 	        sum(cache_write_tokens)::float AS cache_write_tokens
-	 FROM run_totals
+	 FROM observability.run_totals
 	 WHERE ${where}
 	 GROUP BY ${key && `${key},`} ${unit}`;
 
@@ -143,8 +143,8 @@ export function read_work_metrics(
 			`SELECT (t.work_started_at >= $2) AS current,
 			        count(*)::int AS scored,
 			        count(*) FILTER (WHERE s.status = 'pass')::int AS passed
-			 FROM run_scores s
-			 JOIN run_totals t ON t.run_id = s.run_id
+			 FROM observability.run_scores s
+			 JOIN observability.run_totals t ON t.run_id = s.run_id
 			 WHERE s.status IN ('pass', 'fail')
 			   AND ${scoped(scope.kind, 't.')}
 			 GROUP BY 1`,
