@@ -51,23 +51,23 @@ workers re-read it without a restart.
 Pi Durable runs each run as a durable task and resumes it after a
 crash without redoing finished work. Workflows run as one durable
 task, with each step in its own child conversation. Resuming after a
-crash is built and has been tested by hand on one machine only.
-Durable state for a run is a SQLite file on the worker's disk, not in
-Postgres. Run events, step results, usage, traces and totals are
-written to Postgres.
+crash has been tested by hand on one machine only. Durable state for a
+run is a SQLite file on the worker's disk, not in Postgres. Run
+events, step results, usage, traces and totals are written to
+Postgres.
 
 ## Live updates in the browser
 
-- **Lists of runs** (the runs page, dashboard and sidebar) follow the
-  database through one SvelteKit live query per browser tab. The
-  server re-reads on a `NOTIFY`, sends only a changed result, and
-  re-checks the session about once a minute.
+- **Lists of runs** (the runs, dashboard and decisions pages, the
+  sidebar and the header) follow the database through one
+  server-sent-events stream per browser tab. The server re-reads on a
+  `NOTIFY`, sends only a changed result, and re-checks the session at
+  most once a minute before it sends.
 - **A run in progress** streams its events to its page over
   server-sent events.
 - **Limit:** over HTTP/1.1 a browser allows six connections per site,
   so many open tabs can wait. Serving the app over HTTP/2, for example
-  through a reverse proxy, lifts this. Werker does not handle it
-  itself.
+  through a reverse proxy, lifts this.
 
 ## The code
 

@@ -59,14 +59,11 @@ or remove yourself, so a workspace always keeps an owner.
 viewer. You cannot change your own role's permissions, or switch one
 you do not hold.
 
-A page or action you may not use answers "not found", so it does not
-give away that something exists.
-
 ## A new workspace
 
 There is no screen for making one. `pnpm add-user`, run from Werker's
 source with access to its database, makes a workspace with its first
-user. Running it inside the Docker install is not documented yet.
+user. Running it inside the Docker install is not documented.
 
 ## API keys
 

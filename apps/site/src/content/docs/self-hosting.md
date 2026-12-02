@@ -191,16 +191,14 @@ reset a populated installation to work around that.
 ## On Coolify
 
 How Werker's own instance was set up, on Coolify 4.7.10, on 2026-11-30
-and again on another server on 2026-12-01. There is no Dockerfile:
-Coolify builds the repository with Railpack. These steps replace the
-install script, and you need no SSH once Coolify is running.
+and again on another server on 2026-12-01. Coolify builds the
+repository with Railpack. These steps replace the install script.
 
 ### Before you start
 
-- **Docker 29 or so on the server.** With 27.0.3, builds failed with
-  `netip.ParsePrefix("invalid Prefix")`; they worked on 29.10.1.
+- **Docker 29.10.1 on the server**, as tested.
 - **A domain** for the app, such as `app.example.com`, with a DNS
-  record pointing at the server. Coolify says whether it matches.
+  record pointing at the server.
 - **A GitHub source in Coolify** (Sources), a GitHub App with access
   to the repository or your fork of it. A push to the branch then
   redeploys. For a repository in an organisation, install the App on
@@ -211,16 +209,14 @@ install script, and you need no SSH once Coolify is running.
 
 ### 1. Add the database
 
-Add a PostgreSQL 17 database to a project (Coolify offers 18 first;
-Werker is tested on 17), and **press Start**. The app cannot start
-without it. From its General page, copy the **internal** Postgres URL,
-not the public one.
+Add a PostgreSQL 17 database to a project, and **press Start**. The
+app cannot start without it. From its General page, copy the
+**internal** Postgres URL, not the public one.
 
 ### 2. Add the app
 
-Add the repository from your GitHub source. Coolify picks Docker
-Compose by itself, because it finds the development `compose.yaml`, so
-change the build pack.
+Add the repository from your GitHub source and change the build pack
+from Docker Compose.
 
 | Setting           | Value                               |
 | ----------------- | ----------------------------------- |
@@ -305,14 +301,11 @@ server set up on 2026-12-01.
 
 - **Health check** (the app's Healthcheck page): HTTP GET, port 3000,
   path `/api/health`, start period 30 seconds, then **Enable** and
-  confirm. Without one Coolify sends traffic to a new container before
-  it knows the container works.
-- **Memory limit** (Resource Limits): Werker's own is 4 GB, on a
-  server it shares.
+  confirm.
+- **Memory limit** (Resource Limits): Werker's own is 4 GB.
 - **Backups** (the database's Backups page): add a schedule such as
   `0 3 * * *`, and under Retention set how many to keep; 0 keeps them
-  all. Change the number with its + and - buttons: typed, it was not
-  saved. Run **Back up now** once and see that it succeeds.
+  all. Run **Back up now** once and see that it succeeds.
 - A backup on the same server is lost with it, so add S3 storage. It
   does not hold `/app/data`, and provider keys in it cannot be read
   without `WERKER_SECRET_KEY`.
@@ -321,17 +314,14 @@ The limit and health check apply from the next deploy.
 
 ### Moving to another server
 
-Set up the new one beside the old, then point the domain at it. Before
-merging or pushing a change the old database cannot take, set the old
-application to **Manual deployments only** (Advanced): a push deploys
-every Coolify application that follows the branch.
+Set up the new one beside the old, then point the domain at it. To
+stop the old application deploying on a push, set it to **Manual
+deployments only** (Advanced).
 
 - To reuse an emptied database instead, drop the `public` and `auth`
   schemas, then `CREATE SCHEMA public` and
   `GRANT USAGE ON SCHEMA public TO PUBLIC`. Without the grant the app
   cannot see its tables. This was rehearsed on a throwaway database.
-- Coolify's **Stop** has Docker cleanup ticked, which removes unused
-  images across the whole server.
 
 ### How it differs from the Docker install
 
@@ -339,8 +329,6 @@ every Coolify application that follows the branch.
   including the master key and the database owner's URL.
 - `pnpm start` does not pass the stop signal on, so a redeploy cuts
   off running work.
-- Volume names start with Coolify's resource ID, so deleting the
-  application and adding it again starts with an empty volume.
 
 ## What is not ready
 

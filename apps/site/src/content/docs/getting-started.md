@@ -13,8 +13,8 @@ You describe some work. Werker makes the agents that do it, runs them
 in a sandbox and gives you the result. This page goes from a Linux
 server to a first result.
 
-Werker is early. You can only use it by running it yourself today, and
-each page says what has not been tested. The
+Werker is early. You can only use it by running it yourself, and each
+page says what has not been tested. The
 [status page](../pages/status.md) lists everything built and not
 built.
 
@@ -42,10 +42,10 @@ public sign-up stays off.
 
 ## 3. Connect a model provider
 
-Open **Admin → Connections**, choose **Connect** on a provider and
-paste its API key. Only OpenAI and Fireworks have been used with a
-real key. The models you can now use are in **Admin → Models**.
-[Connections](connections.md) has the rest.
+Open **Admin → Connections**, choose **Add connection**, pick a
+provider and paste its API key. Only OpenAI and Fireworks have been
+used with a real key. The models you can now use are in **Admin →
+Models**. [Connections](connections.md) has the rest.
 
 ## 4. Check where code will run
 

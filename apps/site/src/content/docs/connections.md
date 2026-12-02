@@ -35,9 +35,7 @@ live accounts.
 Enter keys in that form, never in a conversation. Leaving the key
 blank when editing keeps the stored one.
 
-A check proves only what it tested. It does not prove a model has
-credit, or that a token can push to every repository. Checking
-TypeSafe makes a small request that can cost money.
+Checking TypeSafe makes a small request that can cost money.
 
 ## Model providers
 
@@ -55,19 +53,19 @@ others every catalogue model is assumed available.
 
 ### The classifier
 
-The first OpenAI or TypeSafe connection also becomes the workspace's
-classifier, which answers yes or no, choice and score questions for
+The first connection that offers a classifier model also becomes the
+workspace's classifier, which answers yes or no, choice and score
+questions for
 [workflow decisions](agents-and-workflows.md#workflow-steps) and
-[scores](costs-and-traces.md#scores). Changing which connection it
-uses needs the command line; there is no screen for it.
+[scores](costs-and-traces.md#scores). Change it in **Admin → Models**,
+under **Decision model**.
 
 ## GitHub
 
 - **GitHub App:** **Admin → Connections → GitHub App** makes a private
   App on your GitHub account, then GitHub asks which repositories it
   may use. It can read metadata, checks and statuses, and write
-  contents and pull requests. A local Werker needs no public address
-  for this.
+  contents and pull requests.
 - **Token:** paste a GitHub token. You can limit it to named
   repositories; the token's own permissions are still the most it can
   do.
@@ -83,9 +81,6 @@ installed on an organisation's repositories
 on GitHub leaves Werker's connection behind, so delete that in **Admin
 → Connections** too.
 
-An App that can write contents can force-push or delete a branch. Use
-GitHub's branch protection.
-
 ## Other services
 
 | Kind                 | What it gives a run                            | Checked                                                                                                                                                                         |
@@ -96,19 +91,16 @@ GitHub's branch protection.
 
 Any other address can be added as an HTTP API or an MCP server.
 Requests stay on the saved address, so an agent cannot send a key
-somewhere else. An address is not secret: do not put a token in it.
+somewhere else.
 
 ## Email
 
 One SMTP server for the whole instance, in **Admin → Email**. Nothing
 but a test email is sent with it yet.
 
-1. **Verify a domain** with your provider. A subdomain such as
-   `mail.example.com` keeps this mail apart from your own. Add the DNS
-   records the provider shows; in Cloudflare set a CNAME to DNS only.
-   Wait until the provider says the domain is verified.
-2. **Make a key.** In Resend, choose Sending access, limited to that
-   domain.
+1. **Verify a domain** with your provider, such as
+   [Resend](https://resend.com/docs/dashboard/domains/introduction).
+2. **Make a key** for sending from that domain.
 3. **Fill in Admin → Email.** Resend, Brevo and Mailgun fill in their
    own server. With Resend the username is filled in too, and the key
    is the password. The sender is an address at the verified domain,

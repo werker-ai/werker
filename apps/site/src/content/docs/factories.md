@@ -14,7 +14,7 @@ website: a lead, and specialists the lead hands work to. Use one when
 you will direct the work with many requests. For work you can state
 once, use an [agent or workflow](agents-and-workflows.md).
 
-Factories are at spike quality. Expect them to change.
+Factories are at spike quality.
 
 ## Making one
 
@@ -88,8 +88,7 @@ a team's room never wakes another team.
   the room, before its own instructions.
 - **Turns per message:** how many turns one of your messages may set
   off, counting every ask, follow-up and read. It is 24 to start with.
-  Without a limit, two members could keep asking each other, and
-  spending.
+
 - **Everyone reads every message:** reading along, on to start with.
 
 ## Saved teams

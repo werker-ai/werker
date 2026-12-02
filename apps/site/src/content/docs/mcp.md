@@ -52,7 +52,8 @@ time.
 | `read`  | Runs a script that only reads                      |
 | `write` | Runs a script that can start, change and stop work |
 
-- `write` can spend money. Let your assistant ask before using it.
+- `write` can spend money.
+
 - A key that only reads is not offered `write`. Answering a run needs
   a key that may answer for you.
 - What a script did before it failed stays done.

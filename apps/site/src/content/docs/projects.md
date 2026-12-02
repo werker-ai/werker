@@ -31,7 +31,7 @@ packed project can be 200 MB.
 When two runs save at once, changes to different lines are joined. If
 both changed the same lines, the project is left as it was and the
 second run's activity says so. Its files are kept, but nothing in the
-app shows them yet.
+app shows them.
 
 ## Browsing
 
@@ -60,9 +60,9 @@ then plain web pages, and says what it assumed.
 
 The running site is code an agent wrote:
 
-- it is served from the provider's address, so it never receives
-  Werker's cookies, and it gets none of your keys;
-- **the address is not private:** anyone who has it can open the site
+- it is served from the provider's address, not Werker's, and gets
+  none of your keys;
+- the address is not private: anyone who has it can open the site
   until it stops.
 
 ## Backups

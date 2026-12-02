@@ -12,8 +12,7 @@ aliases: [spend, usage, trace, audit, metrics, what a run cost]
 Werker records usage and estimated cost per run, a trace of each model
 turn and tool call, an append-only audit log, and metrics per piece of
 work. Several of these have been seen only against test data or the
-local database, and some are not built: telemetry, trace retention and
-idempotency keys for external actions. All of it is spike quality.
+local database. All of it is spike quality.
 
 ## Summary of what exists
 
@@ -50,8 +49,7 @@ over 24 hours, 7, 30 or 90 days.
 
 Secrets such as API keys, tokens and passwords are redacted before
 storage, long values are cut, and the model's thinking is never
-stored. Whether Werker's own tools report durations is not confirmed,
-so a missing duration is estimated from the surrounding turn.
+stored. A missing duration is estimated from the surrounding turn.
 
 ## The cost of a unit of work
 
@@ -96,8 +94,6 @@ last 30 days. They count work that began in that time.
 
 - Each shows the change from the equal period before, but only when
   both ended at least 5 pieces of work.
-- Read them against your own past figures, not a target. A typical
-  cost that jumps usually means something broke.
 
 **Compare by** splits them, for up to 20 rows:
 
@@ -109,10 +105,8 @@ last 30 days. They count work that began in that time.
   row.
 
 One line gives what 100 and 1,000 more pieces of work would cost at
-the average cost so far. It is not a forecast: it knows nothing of a
-price change or an edit since. A factory also lists its rooms, with
-what a typical request in each cost. A high one is where to look, not
-proof of waste.
+the average cost so far. A factory also lists its rooms, with what a
+typical request in each cost.
 
 Not built: replaying work under another model
 ([#26](https://github.com/werker-ai/werker/issues/26)), and trend
@@ -149,8 +143,7 @@ Audit and on each run's page, for people with the audit permission.
 An intervention is a person answering a question, stopping a run, or
 running again after a failure. Only actions by a signed-in person
 count; schedules, scripts and edits made afterwards do not. The count
-shows on the run page and feeds the metric above. Runs from before 23
-November 2026 show none.
+shows on the run page and feeds the metric above.
 
 ## Scores
 
@@ -161,9 +154,7 @@ grounded) are on at 25 percent, and you can edit them or add more.
 Pass rates and failing runs are in Observability → Scores. Judging
 cost is kept on the verdict, not in the run's cost.
 
-Not tested with real data: no judge call has been made, so whether the
-verdicts are sensible is unknown. Verdicts are not checked against
-known answers.
+Not tested: no real judge call has been made.
 
 ## Visitor analytics
 
@@ -174,9 +165,10 @@ skipped. Instance admins see totals in Admin → Analytics.
 
 ## What is not recorded or built yet
 
-- **Trace retention:** not decided, so traces are kept.
+- **Trace retention:** not built; traces are kept.
 - **Idempotency keys for external actions,** so a step re-run after a
-  restart does not repeat them, are planned.
+  restart does not repeat them
+  ([#16](https://github.com/werker-ai/werker/issues/16)).
 - **Factory conversations,** and the role used on each audit event,
   are not recorded.
 - **Before and after content** of an edit is in versions, not the
