@@ -125,3 +125,21 @@ export function list_run_spans(
 		return rows;
 	});
 }
+
+/** One of a run's spans, by its key; null when the run has no such span. */
+export async function read_run_span(
+	db: Db,
+	workspace_id: string,
+	run_id: string,
+	key: Pick<RunSpan, 'conversation_id' | 'span_key'>,
+): Promise<RunSpan | null> {
+	return db.with_workspace(workspace_id, async (client) => {
+		const { rows } = await client.query<RunSpan>(
+			`SELECT ${span_columns} FROM run_spans
+			 WHERE run_id = $1 AND conversation_id = $2 AND span_key = $3`,
+			[run_id, key.conversation_id, key.span_key],
+		);
+
+		return rows[0] ?? null;
+	});
+}

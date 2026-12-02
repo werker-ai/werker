@@ -298,6 +298,7 @@ export type {
 	ServiceCalls,
 	ServicePrice,
 	SpanKind,
+	SpanText,
 	SpanTotals,
 	StatsTotals,
 	StepTotals,

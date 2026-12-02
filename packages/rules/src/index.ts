@@ -204,9 +204,11 @@ export {
 
 export {
 	build_timeline,
+	span_text,
 	tool_rows,
 	trace_metrics,
 	trace_span_id,
+	trace_span_key,
 	turn_rows,
 } from './observability/trace.ts';
 

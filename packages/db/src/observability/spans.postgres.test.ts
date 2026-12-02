@@ -2,19 +2,6 @@ import type { RunSpan } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { insert_audit_event } from '../audit.ts';
-import {
-	read_daily_stats,
-	read_failures,
-	read_run_stats,
-	read_stats_totals,
-	read_tool_stats,
-} from './span-stats.ts';
-import { list_run_spans, save_run_spans } from './spans.ts';
-import {
-	read_prices,
-	read_run_meters,
-	write_prices,
-} from './spend.ts';
 import { pg_test, test_database } from '../testing.ts';
 import { read_work_breakdown } from '../totals/breakdown.ts';
 import { read_cost_detail, read_cost_rows } from '../totals/costs.ts';
@@ -25,6 +12,23 @@ import {
 	write_run_interventions,
 	write_run_totals,
 } from '../totals/write.ts';
+import {
+	read_daily_stats,
+	read_failures,
+	read_run_stats,
+	read_stats_totals,
+	read_tool_stats,
+} from './span-stats.ts';
+import {
+	list_run_spans,
+	read_run_span,
+	save_run_spans,
+} from './spans.ts';
+import {
+	read_prices,
+	read_run_meters,
+	write_prices,
+} from './spend.ts';
 
 const span = (change: Partial<RunSpan>): RunSpan => ({
 	span_key: 'turn:1:0',
@@ -177,6 +181,20 @@ pg_test(
 				cost_usd: 0,
 			});
 			expect(await list_run_spans(db, other, run)).toEqual([]);
+
+			// One span is read by its key, also only in its workspace.
+			const key = { conversation_id: '7', span_key: 'tool:a' };
+
+			expect(await read_run_span(db, workspace, run, key)).toEqual(
+				stored[1],
+			);
+			expect(await read_run_span(db, other, run, key)).toBeNull();
+			expect(
+				await read_run_span(db, workspace, run, {
+					...key,
+					span_key: 'tool:missing',
+				}),
+			).toBeNull();
 
 			const since = new Date(Date.now() - 86_400_000);
 

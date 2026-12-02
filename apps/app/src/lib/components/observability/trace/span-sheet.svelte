@@ -1,7 +1,8 @@
-<!-- Ported from my-pi's pi-observability (views/session/span-sheet.svelte). Werker keeps no per-event payloads, so the Events section is left out; a tool's input and output come from its span. -->
+<!-- Ported from my-pi's pi-observability (views/session/span-sheet.svelte). Werker keeps no per-event payloads, so the Events section is left out; a tool's input and output come from its span, read when it opens (span-text.svelte). -->
 <script lang="ts">
 	import CopyButton from '#lib/components/copy-button.svelte';
-	import CodeView from '#lib/components/observability/trace/code-view.svelte';
+	import SpanText from '#lib/components/observability/trace/span-text.svelte';
+	import Pending from '#lib/components/page/pending.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		clock,
@@ -10,33 +11,40 @@
 		number_crunch,
 		tool_display_name,
 	} from '#lib/observability/format.js';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import type { TimelineSpan } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
+	import { Button } from '@werkerai/ui/button';
 	import * as Sheet from '@werkerai/ui/sheet';
 
 	let {
+		run_id,
 		span,
+		sequence = [],
+		on_step,
 		open = $bindable(false),
 	}: {
+		run_id: string;
 		span: TimelineSpan | null;
+		/** Span IDs in the order the list behind the sheet shows them. */
+		sequence?: readonly string[];
+		/** Opens another span from `sequence` in place of this one. */
+		on_step?: (span_id: string) => void;
 		open?: boolean;
 	} = $props();
 
 	// Calls a tool made are recorded with their duration only.
 	const nested = $derived(span?.id.includes('/nested:') ?? false);
 
-	// A tool's input is its script or command, else its arguments as JSON
-	// (packages/runtime/src/spans.ts input_summary).
-	const input_language = $derived.by(() => {
-		if (span?.name === 'codemode') return 'javascript';
+	const position = $derived(span ? sequence.indexOf(span.id) : -1);
 
-		if (span?.name === 'shell') return 'bash';
+	const previous = $derived(
+		position > 0 ? sequence[position - 1] : undefined,
+	);
 
-		return /^\s*[{[]/.test(span?.input_text ?? '') ? 'json' : 'text';
-	});
-
-	const output_language = $derived(
-		/^\s*[{[]/.test(span?.output_text ?? '') ? 'json' : 'text',
+	const next = $derived(
+		position >= 0 ? sequence[position + 1] : undefined,
 	);
 
 	const facts = $derived.by(() => {
@@ -109,47 +117,43 @@
 						{copy.stop_reason(span.detail)}
 					</p>
 				{/if}
+				{#if position >= 0 && sequence.length > 1}
+					<div class="flex items-center gap-1">
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={!previous}
+							onclick={() => previous && on_step?.(previous)}
+						>
+							<ChevronLeftIcon />{copy.previous_span}
+						</Button>
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={!next}
+							onclick={() => next && on_step?.(next)}
+						>
+							{copy.next_span}<ChevronRightIcon />
+						</Button>
+						<span
+							class="ml-1 text-xs text-muted-foreground tabular-nums"
+						>
+							{copy.span_position(position + 1, sequence.length)}
+						</span>
+					</div>
+				{/if}
 			</Sheet.Header>
 			<div class="min-h-0 min-w-0 flex-1 overflow-y-auto">
 				<div class="grid grid-cols-[minmax(0,1fr)] gap-5 p-4">
-					{#if span.input_text && span.kind === 'tool'}
-						<CodeView
-							code={span.input_text}
-							language={input_language}
-							label={copy.input}
-						/>
-					{/if}
-
-					{#if span.output_text && span.kind === 'tool'}
-						<CodeView
-							code={span.output_text}
-							language={output_language}
-							label={copy.output}
-						/>
-					{/if}
-
-					{#if span.kind === 'model'}
-						<section class="grid min-w-0 gap-2">
-							<h3 class="text-sm font-medium">{copy.response}</h3>
-							{#if span.response_text}
-								<CodeView
-									code={span.response_text}
-									language="markdown"
-									label={copy.assistant_response}
-								/>
-								{#if span.response_text_truncated}
-									<p class="text-xs text-muted-foreground">
-										{copy.response_truncated}
-									</p>
-								{/if}
-							{:else}
-								<p class="text-sm text-muted-foreground">
-									{span.interrupted
-										? copy.no_response_interrupted
-										: copy.no_visible_text}
-								</p>
-							{/if}
-						</section>
+					{#if !nested}
+						{#key span.id}
+							<svelte:boundary>
+								<SpanText {run_id} {span} />
+								{#snippet pending()}
+									<Pending class="h-40" />
+								{/snippet}
+							</svelte:boundary>
+						{/key}
 					{/if}
 
 					<dl

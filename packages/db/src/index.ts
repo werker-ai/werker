@@ -306,6 +306,7 @@ export {
 
 export {
 	list_run_spans,
+	read_run_span,
 	run_spans_channel,
 	save_run_spans,
 } from './observability/spans.ts';

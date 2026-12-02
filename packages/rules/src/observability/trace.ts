@@ -1,6 +1,7 @@
 import type {
 	RunSpan,
 	RunTimeline,
+	SpanText,
 	TimelineSpan,
 	ToolSpanRow,
 	TraceMetrics,
@@ -19,6 +20,27 @@ export function trace_span_id(
 	span: Pick<RunSpan, 'conversation_id' | 'span_key' | 'kind'>,
 ) {
 	return `${span.conversation_id}/${span.kind === 'turn' ? 'model:' : ''}${span.span_key}`;
+}
+
+/**
+ * The stored span a trace span ID names, as `trace_span_id` built it.
+ * Null for a call a tool made (`nested:`), which keeps no text, and
+ * for an ID it did not build.
+ */
+export function trace_span_key(
+	id: string,
+): Pick<RunSpan, 'conversation_id' | 'span_key' | 'kind'> | null {
+	const match = /^(.+?)\/(model:)?((?:turn|tool):.+)$/.exec(id);
+
+	if (!match) return null;
+
+	const [, conversation_id, model, span_key] = match;
+
+	return {
+		conversation_id: conversation_id!,
+		span_key: span_key!,
+		kind: model ? 'turn' : 'tool',
+	};
 }
 
 /** As my-pi's trace detail: one line, at most 160 characters. */
@@ -100,15 +122,26 @@ function leaf(span: RunSpan, origin: number): Mutable {
 	if (model) {
 		base.requested_model = span.model ?? undefined;
 		base.response_model = span.response_model ?? undefined;
-		base.response_text = span.output_summary ?? '';
-		base.response_text_truncated =
-			(span.output_summary?.length ?? 0) > response_chars;
-	} else {
-		base.input_text = span.input_summary;
-		base.output_text = span.output_summary;
 	}
 
 	return base;
+}
+
+/** What a span said: a model call's response, a tool call's input and output. */
+export function span_text(
+	span: Pick<RunSpan, 'kind' | 'input_summary' | 'output_summary'>,
+): SpanText {
+	if (span.kind === 'turn')
+		return {
+			response_text: span.output_summary ?? '',
+			response_text_truncated:
+				(span.output_summary?.length ?? 0) > response_chars,
+		};
+
+	return {
+		input_text: span.input_summary,
+		output_text: span.output_summary,
+	};
 }
 
 /**

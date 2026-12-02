@@ -6,6 +6,7 @@ import {
 	read_prices,
 	read_run_interventions,
 	read_run_meters,
+	read_run_span,
 	read_run_stats,
 	read_run_usage_total,
 	read_stats_totals,
@@ -20,15 +21,18 @@ import {
 	type PriceList,
 	type RunSpan,
 	type RunTrace,
+	type SpanText,
 } from '@werkerai/domain';
 import {
 	build_timeline,
 	cost_parts,
 	model_totals,
 	service_cost,
+	span_text,
 	step_totals,
 	tool_rows,
 	trace_metrics,
+	trace_span_key,
 	turn_rows,
 } from '@werkerai/rules';
 import { is_id } from '../ids.ts';
@@ -121,6 +125,26 @@ export async function get_run_trace(
 			cost: service_cost(calls, prices),
 		})),
 	};
+}
+
+/**
+ * What one span of a run's trace said, by its trace span ID: read when
+ * its details open, not with the trace. Null for a span with no text
+ * of its own or that is not the run's.
+ */
+export async function get_span_text(
+	db: Db,
+	workspace_id: string,
+	run_id: string,
+	span_id: string,
+): Promise<SpanText | null> {
+	const key = trace_span_key(span_id);
+
+	if (!is_id(run_id) || !key) return null;
+
+	const span = await read_run_span(db, workspace_id, run_id, key);
+
+	return span && span.kind === key.kind ? span_text(span) : null;
 }
 
 /**

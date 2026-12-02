@@ -1,11 +1,11 @@
 import { audit, instance_entity } from '#lib/server/audit.js';
-import { db } from '#lib/server/db.js';
 import {
 	checked,
 	found,
 	instance_admin,
 	membership_for,
 } from '#lib/server/auth/guards.js';
+import { db } from '#lib/server/db.js';
 import { command, query } from '$app/server';
 import {
 	get_cost_detail as core_get_cost_detail,
@@ -14,6 +14,7 @@ import {
 	get_prices as core_get_prices,
 	get_room_metrics as core_get_room_metrics,
 	get_run_trace as core_get_run_trace,
+	get_span_text as core_get_span_text,
 	get_work_breakdown as core_get_work_breakdown,
 	get_work_metrics as core_get_work_metrics,
 	get_observability_overview,
@@ -39,6 +40,24 @@ export const get_run_trace = query(v.string(), async (id) => {
 		await core_get_run_trace(db, membership.workspace_id, id),
 	);
 });
+
+/**
+ * What one span of a run's trace said, read when its details open; null
+ * for a span with no text of its own. Only the workspace's own runs.
+ */
+export const get_span_text = query(
+	v.object({ run_id: v.string(), span_id: v.string() }),
+	({ run_id, span_id }) => {
+		const membership = membership_for('view:run');
+
+		return core_get_span_text(
+			db,
+			membership.workspace_id,
+			run_id,
+			span_id,
+		);
+	},
+);
 
 /** The workspace's runs over a range: totals, per day, per tool, per run. */
 export const get_overview = query(

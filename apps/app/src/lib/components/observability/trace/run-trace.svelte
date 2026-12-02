@@ -1,9 +1,13 @@
 <!-- Ported from my-pi's pi-observability (views/session-view.svelte); a session there is a run here. The breadcrumb, header and live badge are the run page's own; the context meter and Events tab are left out (see apps/site/src/content/docs/engineering/observability.md). -->
 <script lang="ts">
+	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import ContextTab from '#lib/components/observability/trace/context-tab.svelte';
 	import RunCost from '#lib/components/observability/trace/run-cost.svelte';
-	import StatTile from '#lib/components/observability/stat-tile.svelte';
-	import ToolsTab from '#lib/components/observability/trace/tools-tab.svelte';
+	import SpanSheet from '#lib/components/observability/trace/span-sheet.svelte';
+	import ToolsTab, {
+		ordered_tools,
+		type ToolOrder,
+	} from '#lib/components/observability/trace/tools-tab.svelte';
 	import TraceTab from '#lib/components/observability/trace/trace-tab.svelte';
 	import TurnTimeChart from '#lib/components/observability/trace/turn-time-chart.svelte';
 	import TurnsTab from '#lib/components/observability/trace/turns-tab.svelte';
@@ -14,6 +18,7 @@
 		number_crunch,
 		percent,
 	} from '#lib/observability/format.js';
+	import { find_span, trace_rows } from '#lib/observability/trace.js';
 	import { get_run_trace } from '#lib/remote/observability.remote.js';
 	import type { RunDetail } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
@@ -34,6 +39,7 @@
 	} = $props();
 
 	let tab = $state('trace');
+	let tool_order = $state<ToolOrder>('time');
 
 	const trace = $derived(await get_run_trace(run.id));
 	const metrics = $derived(trace.metrics);
@@ -52,10 +58,22 @@
 		turns.reduce((sum, turn) => sum + turn.duration_ms, 0),
 	);
 
-	function open_span(span_id: string): void {
-		tab = 'trace';
-		on_select(span_id);
-	}
+	const selected = $derived(
+		span ? find_span(trace.timeline.runs, span) : null,
+	);
+
+	// Previous and next in the sheet follow the list behind it: the
+	// tool calls as the Tools tab orders them, else every model and tool
+	// call in the order it ran.
+	const sequence = $derived(
+		tab === 'tools'
+			? ordered_tools(tools, tool_order).map((tool) => tool.span_id)
+			: trace.timeline.runs.flatMap((step) =>
+					trace_rows(step)
+						.filter(({ span: row }) => row.kind !== 'turn')
+						.map(({ span: row }) => row.id),
+				),
+	);
 </script>
 
 <div class="grid grid-cols-1 gap-4">
@@ -147,7 +165,12 @@
 					<TurnsTab {turns} />
 				</Tabs.Content>
 				<Tabs.Content value="tools" class="pt-2">
-					<ToolsTab {tools} on_open={open_span} />
+					<ToolsTab
+						{tools}
+						selected_id={span}
+						bind:order={tool_order}
+						on_open={on_select}
+					/>
 				</Tabs.Content>
 				<Tabs.Content value="context" class="pt-2">
 					<ContextTab {run} prompt={trace.prompt} />
@@ -158,3 +181,13 @@
 
 	<RunCost {trace} {step_names} />
 </div>
+
+<SpanSheet
+	run_id={run.id}
+	span={selected}
+	{sequence}
+	on_step={on_select}
+	bind:open={
+		() => selected !== null, (value) => !value && on_select(null)
+	}
+/>

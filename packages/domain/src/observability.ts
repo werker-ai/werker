@@ -109,6 +109,20 @@ export type ModelTotals = SpanTotals & { readonly model: string };
 export type TimelineSpanKind = 'run' | 'turn' | 'model' | 'tool';
 
 /**
+ * What one span said, read when its details open rather than with the
+ * whole trace: a model call's text runs to 16,000 characters.
+ */
+export type SpanText = {
+	/** Model: redacted visible assistant text. */
+	readonly response_text?: string;
+	readonly response_text_truncated?: boolean;
+	/** Tool: its redacted input. */
+	readonly input_text?: string | null;
+	/** Tool: its redacted output. */
+	readonly output_text?: string | null;
+};
+
+/**
  * One bar in a run's trace. A `run` is one conversation (a step, or
  * generation); under it, turns; under each, the model call and tool
  * calls, with nested calls under the call that made them. Times are ms
@@ -123,13 +137,6 @@ export type TimelineSpan = {
 	readonly detail: string | null;
 	readonly requested_model?: string;
 	readonly response_model?: string;
-	/** Redacted visible assistant text. */
-	readonly response_text?: string;
-	readonly response_text_truncated?: boolean;
-	/** Tool: its redacted input. */
-	readonly input_text?: string | null;
-	/** Tool: its redacted output. */
-	readonly output_text?: string | null;
 	readonly start_ts: string;
 	readonly start_ms: number;
 	readonly end_ms: number;

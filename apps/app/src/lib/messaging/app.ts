@@ -24,6 +24,7 @@ export const app_copy = {
 	account: 'Account',
 	sign_out: 'Sign out',
 	toggle_sidebar: 'Toggle sidebar',
+	loading: 'Loading…',
 } as const;
 
 export const dashboard_copy = {

@@ -1,6 +1,5 @@
 <!-- Ported from my-pi's pi-observability (views/session/trace-tab.svelte). A run there is one prompt; here it is one step's conversation. -->
 <script lang="ts">
-	import SpanSheet from '#lib/components/observability/trace/span-sheet.svelte';
 	import TraceSpanRow, {
 		trace_columns,
 	} from '#lib/components/observability/trace/span-row.svelte';
@@ -10,7 +9,6 @@
 	import {
 		contains_failure,
 		failed_spans,
-		find_span,
 		is_open as run_is_open,
 		run_of,
 		trace_rows,
@@ -19,13 +17,13 @@
 	import ArrowUpNarrowWideIcon from '@lucide/svelte/icons/arrow-up-narrow-wide';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import ClockIcon from '@lucide/svelte/icons/clock';
 	import type { RunTimeline, TimelineSpan } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as Collapsible from '@werkerai/ui/collapsible';
 	import { Toggle } from '@werkerai/ui/toggle';
 	import * as ToggleGroup from '@werkerai/ui/toggle-group';
-	import ClockIcon from '@lucide/svelte/icons/clock';
 	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -68,10 +66,6 @@
 	// Creating the work is listed with the steps but is not one of them.
 	const step_count = $derived(
 		runs.filter((run) => !run.generation).length,
-	);
-
-	const selected = $derived(
-		selected_id ? find_span(runs, selected_id) : null,
 	);
 
 	const selected_run_id = $derived(
@@ -334,10 +328,3 @@
 		</p>
 	{/each}
 </div>
-
-<SpanSheet
-	span={selected}
-	bind:open={
-		() => selected !== null, (value) => !value && on_select(null)
-	}
-/>

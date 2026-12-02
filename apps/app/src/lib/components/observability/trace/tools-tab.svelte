@@ -1,4 +1,22 @@
 <!-- Ported from my-pi's pi-observability (views/session/tools-tab.svelte). Werker records no progress updates, so the Updates column is left out; a row opens its span in the trace. -->
+<script lang="ts" module>
+	import type { ToolSpanRow } from '@werkerai/domain';
+
+	export type ToolOrder = 'time' | 'slowest';
+
+	/** Tool calls as the table lists them. */
+	export function ordered_tools(
+		tools: readonly ToolSpanRow[],
+		order: ToolOrder,
+	): readonly ToolSpanRow[] {
+		return order === 'time'
+			? tools
+			: tools.toSorted(
+					(a, b) => (b.duration_ms ?? 0) - (a.duration_ms ?? 0),
+				);
+	}
+</script>
+
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
@@ -10,28 +28,24 @@
 	import ArrowDownWideNarrowIcon from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import CornerDownRightIcon from '@lucide/svelte/icons/corner-down-right';
-	import type { ToolSpanRow } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import * as Table from '@werkerai/ui/table';
 	import * as ToggleGroup from '@werkerai/ui/toggle-group';
 
 	let {
 		tools,
+		selected_id = null,
+		order = $bindable('time'),
 		on_open,
 	}: {
 		tools: readonly ToolSpanRow[];
+		/** The span open in the sheet, if any. */
+		selected_id?: string | null;
+		order?: ToolOrder;
 		on_open: (span_id: string) => void;
 	} = $props();
 
-	let order = $state<'time' | 'slowest'>('time');
-
-	const rows = $derived(
-		order === 'time'
-			? tools
-			: tools.toSorted(
-					(a, b) => (b.duration_ms ?? 0) - (a.duration_ms ?? 0),
-				),
-	);
+	const rows = $derived(ordered_tools(tools, order));
 </script>
 
 <div class="flex justify-end px-4 pb-2">
@@ -39,6 +53,7 @@
 		setter ignores empty values. -->
 	<ToggleGroup.Root
 		type="single"
+		variant="outline"
 		size="sm"
 		aria-label={copy.order_label}
 		bind:value={
@@ -68,7 +83,12 @@
 	</Table.Header>
 	<Table.Body>
 		{#each rows as tool (tool.span_id)}
-			<Table.Row class="relative">
+			<Table.Row
+				class="relative"
+				data-state={tool.span_id === selected_id
+					? 'selected'
+					: undefined}
+			>
 				<Table.Cell class="tabular-nums"
 					>{clock(tool.start_ts)}</Table.Cell
 				>

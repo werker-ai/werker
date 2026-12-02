@@ -272,6 +272,7 @@ export {
 	get_prices,
 	get_run_interventions,
 	get_run_trace,
+	get_span_text,
 	set_prices,
 } from './observability/observability.ts';
 

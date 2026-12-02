@@ -2,9 +2,11 @@ import type { RunSpan } from '@werkerai/domain';
 import { expect, test } from 'vitest';
 import {
 	build_timeline,
+	span_text,
 	tool_rows,
 	trace_metrics,
 	trace_span_id,
+	trace_span_key,
 	turn_rows,
 } from './trace.ts';
 
@@ -233,8 +235,6 @@ test('a turn and its model call carry every field', () => {
 		children: [],
 		requested_model: 'openai/gpt',
 		response_model: undefined,
-		response_text: 'Looking.',
-		response_text_truncated: false,
 	};
 
 	expect(timeline).toEqual({
@@ -321,8 +321,6 @@ test('a tool call carries its input and output, and a nameless one is a tool', (
 		cache_read_tokens: null,
 		cost_usd: null,
 		children: [],
-		input_text: `  ls\n\t-la ${'x'.repeat(200)}`,
-		output_text: null,
 	});
 });
 
@@ -345,7 +343,6 @@ test('a model call names the model that answered, fails on an error stop and say
 		response_model: 'gpt-2026',
 		error: true,
 		error_text: 'overloaded',
-		response_text_truncated: true,
 	});
 	// The failure is the model call's, not the turn's.
 	expect(answered).toMatchObject({ error: false, error_text: null });
@@ -361,8 +358,6 @@ test('a model call names the model that answered, fails on an error stop and say
 		name: 'Model call',
 		requested_model: undefined,
 		error: false,
-		response_text: '',
-		response_text_truncated: false,
 		open: true,
 		duration_ms: 0,
 	});
@@ -463,4 +458,42 @@ test('runs are in the order they started, each timed from the first span of the 
 		],
 	]);
 	expect(timeline.end_ms).toBe(11_000);
+});
+
+test('a span ID leads back to the stored span it was built from, except a call a tool made', () => {
+	const stored = [
+		span({ conversation_id: 'step/7', span_key: 'turn:1:0' }),
+		tool({ conversation_id: '7', span_key: 'tool:call_1' }),
+	];
+
+	for (const item of stored)
+		expect(trace_span_key(trace_span_id(item))).toEqual({
+			conversation_id: item.conversation_id,
+			span_key: item.span_key,
+			kind: item.kind,
+		});
+
+	expect(trace_span_key('7/nested:call_1:0')).toBeNull();
+	expect(trace_span_key('run:7')).toBeNull();
+});
+
+test('a model call says its response and whether it was cut; a tool call its input and output', () => {
+	expect(span_text(span({ output_summary: 'Looking.' }))).toEqual({
+		response_text: 'Looking.',
+		response_text_truncated: false,
+	});
+	expect(
+		span_text(span({ output_summary: 'x'.repeat(16_001) })),
+	).toEqual(
+		expect.objectContaining({ response_text_truncated: true }),
+	);
+	expect(span_text(span({ output_summary: null }))).toEqual({
+		response_text: '',
+		response_text_truncated: false,
+	});
+	expect(
+		span_text(
+			tool({ input_summary: 'ls -la', output_summary: null }),
+		),
+	).toEqual({ input_text: 'ls -la', output_text: null });
 });
