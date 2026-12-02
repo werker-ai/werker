@@ -1,5 +1,5 @@
 import type { ListeningTurn } from '@werkerai/domain';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 
 /**
  * What a listening turn's member reads: the message, who wrote it and

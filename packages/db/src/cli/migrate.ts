@@ -1,4 +1,4 @@
-import { local_owner_url } from '../client.ts';
+import { local_owner_url } from '../client/client.ts';
 import { apply_migrations } from '../migrations.ts';
 
 const applied = await apply_migrations(

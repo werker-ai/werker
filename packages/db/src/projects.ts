@@ -1,5 +1,5 @@
 import type { Project, ProjectSave } from '@werkerai/domain';
-import type { Db, Queryable } from './client.ts';
+import type { Db, Queryable } from './client/client.ts';
 
 type ProjectRow = Omit<Project, 'owner'> & {
 	owner_kind: 'workflow' | 'agent' | 'factory' | 'run' | null;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { Db, Queryable } from '../../client.ts';
+import type { Db, Queryable } from '../../client/client.ts';
 
 export type Workspace = {
 	id: string;

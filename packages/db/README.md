@@ -10,8 +10,8 @@ Postgres access for Werker: the only package that uses `pg`.
   transaction; the database never receives a plaintext key.
 - Run queries: claiming, leases, finishing, pausing for input and
   answering, run events, listing.
-- Step results (`run-results.ts`): each step's report and the files it
-  kept.
+- Step results (`runs/results.ts`): each step's report and the files
+  it kept.
 - Agent queries (`agents.ts`): listing, reading, editing an agent, and
   its equipment.
 - Workflow queries (`workflows.ts`): listing, reading, replacing a

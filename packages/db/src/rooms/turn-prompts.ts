@@ -1,5 +1,5 @@
 import type { ScoreTurn } from '@werkerai/domain';
-import type { Db, Queryable } from '../client.ts';
+import type { Db, Queryable } from '../client/client.ts';
 import { listening_prompt } from './quiet.ts';
 
 /** What a member addressed by the user is told. */

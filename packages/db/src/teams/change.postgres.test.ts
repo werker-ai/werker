@@ -2,15 +2,15 @@ import type { FactoryTeamPlan } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { expect } from 'vitest';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 import {
 	get_factory,
 	insert_factory,
 	insert_factory_thread,
 	list_factory_messages,
-} from '../factories.ts';
-import { delete_factory } from '../factory-delete.ts';
-import { enqueue_factory_message } from '../factory-rooms.ts';
+} from '../factories/factories.ts';
+import { delete_factory } from '../factories/delete.ts';
+import { enqueue_factory_message } from '../rooms/factory-rooms.ts';
 import {
 	get_latest_change,
 	queue_change,

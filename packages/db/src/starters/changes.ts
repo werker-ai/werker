@@ -3,7 +3,7 @@ import type {
 	ChangeTarget,
 	StarterChange,
 } from '@werkerai/domain';
-import type { Db, Queryable } from '../client.ts';
+import type { Db, Queryable } from '../client/client.ts';
 import { active_statuses } from '../statuses.ts';
 
 /**

@@ -143,9 +143,9 @@ a query under the workspace's row-level security returned:
   `factory_messages_changed` and `factory_threads_changed`; re-reads
   the factory's turns queued, running or waiting, open asks, each
   room's state, today's cost and its project (`read_factory_status` in
-  `packages/db/src/team-status.ts`). A room's own stream also wakes on
-  `workspace_runs`, so its turns' states change as their runs start
-  and end.
+  `packages/db/src/factories/status.ts`). A room's own stream also
+  wakes on `workspace_runs`, so its turns' states change as their runs
+  start and end.
 
 ### Which kind of stream a page uses
 
@@ -183,7 +183,7 @@ How the runs stream is shared and guarded:
   checked only when it opens; it closes when its run stops.
 - **The dashboard opens no stream of its own.** Its numbers are a
   plain query (`get_run_overview`, counted in the database by
-  `read_run_overview` in `packages/db/src/run-overview.ts`) that the
+  `read_run_overview` in `packages/db/src/runs/overview.ts`) that the
   page reads again whenever the runs stream reports a change.
 
 Workflow events carry what they are about in `run_events.data`

@@ -8,13 +8,13 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { expect } from 'vitest';
 import { insert_agent, update_agent } from '../agents.ts';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 import {
 	insert_factory,
 	rename_factory,
 	update_factory_member,
 	update_factory_settings,
-} from '../factories.ts';
+} from '../factories/factories.ts';
 import { save_generated_workflow } from '../generated-workflow.ts';
 import { update_factory_teams } from '../teams/edit.ts';
 import { pg_test, test_database } from '../testing.ts';

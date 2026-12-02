@@ -144,7 +144,7 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
 - **Role permissions per workspace:** Admin → Roles switches a
   permission on or off for admin, member or viewer. Only differences
   from the built-in lists are stored (`role_permission_overrides`,
-  `packages/db/src/role-permissions.ts`); `current_user` in
+  `packages/db/src/workspace/role-permissions.ts`); `current_user` in
   `packages/core/src/access/access.ts` loads them with the membership,
   so `has_permission` applies them on every check. Changing one needs
   `configure:settings`. The owner role cannot be changed, nobody

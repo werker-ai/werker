@@ -3,7 +3,7 @@ import type {
 	PreviewStatus,
 	ProjectPreview,
 } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /**
  * Channel notified with `workspace_id:project_id` when a preview is

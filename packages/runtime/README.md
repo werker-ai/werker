@@ -16,9 +16,9 @@ The run engine. The only package that uses Pi Durable and the other
   agents and a workflow. Steps end with `finish_step`: done, failed,
   or stopped for the user's input
   ([step results](../../apps/site/src/content/docs/engineering/agents-workflows-factories.md#step-results)).
-- `files.ts`: reads the files a step keeps out of its sandbox.
-- `totals.ts`: writes what each run came to (`run_totals`) when it
-  pauses or ends, and sweeps once a minute for runs it missed
+- `project/files.ts`: reads the files a step keeps out of its sandbox.
+- `loops/totals.ts`: writes what each run came to (`run_totals`) when
+  it pauses or ends, and sweeps once a minute for runs it missed
   ([metrics per piece of work](../../apps/site/src/content/docs/engineering/observability.md#metrics-per-piece-of-work)).
 
 Durable resume and what was tested:

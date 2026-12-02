@@ -2,7 +2,7 @@ import {
 	factory_default_team_name,
 	type FactoryInput,
 } from '@werkerai/domain';
-import type { Queryable } from '../client.ts';
+import type { Queryable } from '../client/client.ts';
 
 /**
  * Saves a new factory's teams in order and returns their IDs: those

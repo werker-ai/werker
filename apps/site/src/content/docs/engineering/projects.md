@@ -277,7 +277,7 @@ The previewed site is code an agent wrote.
   run's event has the run (`packages/runtime/src/preview/audit.ts`).
   `read_sandbox_time` counts it.
 - It is in no run's cost: per-run sandbox time (`sandbox_usage` in
-  `packages/db/src/spend.ts`) reads events that name a run. No page
-  shows preview time yet.
+  `packages/db/src/observability/spend.ts`) reads events that name a
+  run. No page shows preview time yet.
 - Run it and Stop are audit events of the person:
   `project.preview_started` and `project.preview_stopped`.

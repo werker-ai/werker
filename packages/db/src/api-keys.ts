@@ -1,5 +1,5 @@
 import type { ApiKey, ApiKeyAccess } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 // Never key_hash: a listed key cannot be matched to a stored one.
 const key_columns = `id, member_id, name, key_start, can_write, can_answer,

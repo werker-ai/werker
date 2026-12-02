@@ -3,7 +3,7 @@ import type {
 	WorkMetrics,
 	WorkScope,
 } from '@werkerai/domain';
-import type { Db } from '../client.ts';
+import type { Db } from '../client/client.ts';
 import { finished_statuses } from '../statuses.ts';
 
 /**

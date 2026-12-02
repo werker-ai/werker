@@ -184,8 +184,8 @@ Durable's `pi.usage` (`usage_rows` in
 `packages/runtime/src/tools/usage.ts`), so writing them again replaces
 the row instead of adding to it.
 
-`read_usage_overview` in `packages/db/src/usage.ts` reads the last 30
-days for Admin → Usage.
+`read_usage_overview` in `packages/db/src/observability/usage.ts`
+reads the last 30 days for Admin → Usage.
 
 ## The cost of a unit of work
 
@@ -368,10 +368,10 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
 - **Read with plain aggregates:** `percentile_cont`, `FILTER` and
   `GROUP BY` over indexed rows (`packages/db/src/totals/metrics.ts`,
   `costs.ts`). No extension is used.
-- **Tested:** `packages/db/src/spans.postgres.test.ts` (the sources,
-  writing, the sweep's list, the metrics per scope and workspace, the
-  comparison by version, model and task, the cost rows and a row's
-  detail, against a real Postgres),
+- **Tested:** `packages/db/src/observability/spans.postgres.test.ts`
+  (the sources, writing, the sweep's list, the metrics per scope and
+  workspace, the comparison by version, model and task, the cost rows
+  and a row's detail, against a real Postgres),
   `packages/runtime/src/loops/totals.test.ts` (totals, when a row is
   final, reruns, the sweep),
   `packages/rules/src/observability/work-metrics.test.ts` (rates and
@@ -383,8 +383,9 @@ audit events to show these (`packages/db/sql/001_schema.sql`):
 ## Interventions
 
 How many times a person had to step in on a run, counted from the
-audit log (`interventions` in `packages/db/src/interventions.ts`).
-Only events a signed-in person caused (`source = 'user'`) count:
+audit log (`interventions` in
+`packages/db/src/runs/interventions.ts`). Only events a signed-in
+person caused (`source = 'user'`) count:
 
 | Part      | Events counted                                                                                                                     |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -412,9 +413,9 @@ A run's interventions are the three added up.
 - **Stored per run** in `run_totals.interventions` when the run's
   totals are written, and updated afterwards when a failed run is run
   again.
-- **Tested:** `packages/db/src/interventions.postgres.test.ts` (people
-  only, per workspace, reruns only after a failure), and with the
-  metrics.
+- **Tested:** `packages/db/src/runs/interventions.postgres.test.ts`
+  (people only, per workspace, reruns only after a failure), and with
+  the metrics.
 
 ## Run traces
 
@@ -427,7 +428,7 @@ each model turn and tool call, how long each took and what failed.
 with row-level security. The worker reads them from the run's durable
 conversations (`read_spans`, `spans_of` in
 `packages/runtime/src/spans.ts`) and writes them (`save_run_spans` in
-`packages/db/src/spans.ts`).
+`packages/db/src/observability/spans.ts`).
 
 - **When:** a conversation taking turns (generation, a step, or a run
   without a workflow) every 2 seconds while it runs, when its spans

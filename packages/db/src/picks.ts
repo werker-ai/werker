@@ -1,5 +1,5 @@
 import { service_adapters } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /** The IDs a description mentioned, by what they are. */
 export type PickIds = {

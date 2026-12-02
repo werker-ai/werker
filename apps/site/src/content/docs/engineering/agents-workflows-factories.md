@@ -196,7 +196,7 @@ What is done with it:
 - **Workarounds stand out:** a run whose steps reported any has a "N
   worked around" badge beside its status on the run page and in the
   runs list. The count is read from `run_steps` with each run
-  (`run_summary_columns` in `packages/db/src/run-reads.ts`), not
+  (`run_summary_columns` in `packages/db/src/runs/reads.ts`), not
   stored on the run. The lists of runs on an agent's or workflow's own
   page do not show it.
 - It is the agent's own report. Nothing checks it against the trace:
@@ -205,7 +205,7 @@ What is done with it:
   (`packages/rules/src/account.test.ts`), the tool's definition and
   report (`packages/runtime/src/workflow/step/tools.test.ts`), storage
   and the run's count on a throwaway Postgres
-  (`packages/db/src/step-account.postgres.test.ts`), and the run
+  (`packages/db/src/runs/step-account.postgres.test.ts`), and the run
   page's section as a browser component test
   (`run-results.svelte.test.ts`). `pnpm eval:generation` was not run
   with the new prompt.
@@ -303,14 +303,14 @@ lists: one job per open pull request, for example, several at once.
   `owner/repo#number@head-sha`, so a PR pushed to again gets a new
   job.
 - **Queueing:** `finish_step` queues the jobs before it reports
-  (`queue_batch` in `packages/db/src/batches.ts`): a `run_batches` row
-  for the step, and per item a run of the same saved workflow, model
-  and project, holding only the for_each step with its item added as
-  untrusted data (`job_instructions`). `item_runs` keeps each key once
-  per workflow, ever: an item listed again, by a replayed step or by
-  tomorrow's scheduled run, gets no job. The step's summary says how
-  many were queued and how many were run before. A run of a workflow
-  that is not saved cannot queue jobs.
+  (`queue_batch` in `packages/db/src/runs/batches.ts`): a
+  `run_batches` row for the step, and per item a run of the same saved
+  workflow, model and project, holding only the for_each step with its
+  item added as untrusted data (`job_instructions`). `item_runs` keeps
+  each key once per workflow, ever: an item listed again, by a
+  replayed step or by tomorrow's scheduled run, gets no job. The
+  step's summary says how many were queued and how many were run
+  before. A run of a workflow that is not saved cannot queue jobs.
 - **The listing run then ends:** it does not run the for_each step
   itself, and nothing waits for the jobs (`step_after` in
   `packages/rules/src/decisions/step-decide.ts`).
@@ -436,7 +436,7 @@ members" and holds a built-in "Factory lead" with no tools and an
 "Unassigned specialist" with `shell` and `classify`, both with no
 model, so the run's model or the workspace's first is used. There is
 no fallback at read time: `get_default_starter`
-(`packages/db/src/factory-starters.ts`) throws when a workspace has
+(`packages/db/src/starters/saved.ts`) throws when a workspace has
 none.
 
 It is edited, changed by asking and versioned as any saved team, and
@@ -473,8 +473,9 @@ agent, a workflow and a team.
   `packages/runtime/src/run/factory/team-fit.ts`). If a
   [planning model](ui.md#planning-model) is set, it writes the team.
 - **Once only:** the factory's ID is worked out from the run's ID
-  (`run_factory_id` in `packages/db/src/created-factory.ts`), so a
-  replayed run makes one factory, and no column links the two.
+  (`run_factory_id` in
+  `packages/db/src/factories/created-factory.ts`), so a replayed run
+  makes one factory, and no column links the two.
 - **Where the person lands:** the creation page opens the factory's
   page, which follows the fit on its activity stream (`change`).
   `/new/<run>` and `/runs/<run>` of that run redirect there
@@ -646,7 +647,7 @@ How it works:
   (`removal_refusal`, `packages/rules/src/teams/removal.ts`), and
   while the team has turns queued, running or waiting.
 - **Deleting a factory:** `delete_factory`
-  (`packages/db/src/factory-delete.ts`) deletes it with its teams,
+  (`packages/db/src/factories/delete.ts`) deletes it with its teams,
   members, rooms, messages, turns, asks and changes, then the members'
   own agents (an agent a workflow step uses is kept). Runs,
   `run_usage`, `run_totals`, versions and audit events stay; its

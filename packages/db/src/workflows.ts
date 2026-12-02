@@ -8,7 +8,7 @@ import type {
 	WorkflowInput,
 	WorkflowSummary,
 } from '@werkerai/domain';
-import type { Db, Queryable } from './client.ts';
+import type { Db, Queryable } from './client/client.ts';
 import { read_list_page } from './list-page.ts';
 import {
 	record_baseline,

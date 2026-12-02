@@ -69,7 +69,7 @@ behaviour in the video listed under
 
 The tools are in `packages/runtime/src/workflow/step/tools.ts`;
 dispatch, the join and the follow-up are in
-`packages/db/src/factory-rooms.ts`.
+`packages/db/src/rooms/factory-rooms.ts`.
 
 ## What the room shows
 
@@ -77,7 +77,7 @@ dispatch, the join and the follow-up are in
   they wrote it, or when a member wrote it to them. A member's message
   is to the person when it addresses nobody (a reply to a member who
   asked addresses that member, `settle_factory_turn` in
-  `packages/db/src/factory-rooms.ts`) and the first turn of its
+  `packages/db/src/rooms/factory-rooms.ts`) and the first turn of its
   member's chain answered the person's message. A follow-up turn
   continues an earlier turn of the same member
   (`factory_turns.continues_run_id`), so a member's final report back
@@ -92,7 +92,7 @@ dispatch, the join and the follow-up are in
   `apps/app/src/lib/factory/fold.ts` (unit tests in `fold.test.ts`).
   The factory page's conversation list picks each room's latest
   message to or from the person with the same rule in SQL
-  (`room_states` in `packages/db/src/team-status.ts`).
+  (`room_states` in `packages/db/src/factories/status.ts`).
 - **Work in progress:** turns queued or running are live rows at the
   end of the feed; a turn waiting for the person's answer is a card
   with the answer form there. A turn that ended with nothing posted
@@ -357,5 +357,5 @@ them.
   were waiting on are marked `factory_asks.stopped_at`. A member of
   another room who asked for a stopped turn still gets its follow-up.
   The composer says how many turns it stopped, here and elsewhere
-  (`stop_room` in `packages/db/src/room-stop.ts`). The room panel has
+  (`stop_room` in `packages/db/src/rooms/stop.ts`). The room panel has
   a `/stop` button for a role that may stop runs.

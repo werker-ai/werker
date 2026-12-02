@@ -4,7 +4,7 @@ import type {
 	PlanReport,
 	WorkflowInput,
 } from '@werkerai/domain';
-import type { Db, Queryable } from './client.ts';
+import type { Db, Queryable } from './client/client.ts';
 import { record_version } from './versions/record.ts';
 
 type SavedAgent = { id: string; name: string; instructions: string };

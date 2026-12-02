@@ -1,5 +1,5 @@
 import type { DictationAnswer } from '@werkerai/domain';
-import type { Db } from './client.ts';
+import type { Db } from './client/client.ts';
 
 /** Channel notified with `workspace_id:request_id` to ask for a grant. */
 export const dictation_requested_channel = 'dictation_requested';

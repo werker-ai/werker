@@ -1,6 +1,6 @@
 import { first_page, type ListQuery } from '@werkerai/domain';
 import { expect, test, vi } from 'vitest';
-import type { Queryable } from './client.ts';
+import type { Queryable } from './client/client.ts';
 import { read_list_page, type ListSource } from './list-page.ts';
 
 const source: ListSource = {

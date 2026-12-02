@@ -4,7 +4,7 @@ import {
 	type VersionedEntity,
 	type VersionedType,
 } from '@werkerai/domain';
-import type { Queryable } from '../client.ts';
+import type { Queryable } from '../client/client.ts';
 
 const member_settings = `'role', m.role,
 	'responsibilities', m.responsibilities,
