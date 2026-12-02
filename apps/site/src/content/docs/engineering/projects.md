@@ -102,6 +102,30 @@ which projects exist (`projects`) and which run saved which version
 - **Backups:** a database backup does not include projects. The
   projects folder has to be backed up too.
 
+## Deleting a project
+
+`delete_project` (`packages/db/src/project-removals.ts`) locks the
+`projects` row and, in one transaction, deletes it and inserts a row
+in `project_removals`. Previews, saves and `step_files` go with the
+project (`ON DELETE CASCADE`); `runs.project_id` is set null, and the
+run stays.
+
+It is refused, with a message, while a run that `run_owner` resolves
+to the project has an active status, or a preview of it has a live
+status. The `projects.delete` operation (`delete:run`) turns the
+refusal into a conflict and records `project.deleted`.
+
+The web app mounts the projects folder read-only, so a worker removes
+the files. The insert notifies the `project_removals` channel. The
+loop in `packages/runtime/src/loops/project-removals.ts` listens on
+it, polls every 30 seconds, reads the rows through
+`pending_project_removals()` (every workspace's, oldest first),
+removes each repository (`remove_project` in
+`packages/connections/src/projects/store.ts`) and then deletes the
+row. A folder that cannot be removed keeps its row and is tried again.
+The next run of the workflow, agent or factory that worked in the
+project makes a new, empty one.
+
 ## Two runs at once
 
 A save records the version it was built on. When another run saved
@@ -120,7 +144,9 @@ Nothing in the web app shows or recovers such a kept version yet.
 `/projects` lists projects. A row opens a drawer
 (`/projects?project=<id>`) with the project's folders, a file shown as
 text, a version picker, Download zip and Run it
-(`apps/app/src/lib/components/project/`). Reading needs `view:run`.
+(`apps/app/src/lib/components/project/`). Reading needs `view:run`. A
+row's menu also has Delete project, with a confirm step, for roles
+with `delete:run`.
 
 ## Seeing a project running
 

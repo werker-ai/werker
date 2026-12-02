@@ -97,6 +97,10 @@ export const projects_copy = {
 	saved: 'Last saved',
 	open: 'Browse files',
 	download: 'Download zip',
+	delete: 'Delete project',
+	delete_description: (name: string) =>
+		`This deletes ${name} and its files, and cannot be undone. Runs that used it stay. The next run of the workflow, agent or factory that worked in it starts a new, empty project.`,
+	deleted: (name: string) => `Deleted ${name}.`,
 	download_file: 'Download this file',
 	versions: 'Version',
 	newest: 'newest',

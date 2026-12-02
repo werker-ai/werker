@@ -121,6 +121,14 @@ const project_tables = (): Table[] => [
 		can_update: true,
 		can_delete: false,
 	},
+	{
+		name: 'project_removals',
+		insert:
+			'INSERT INTO project_removals (workspace_id, project_id) VALUES ($1, gen_random_uuid())',
+		params: [],
+		can_update: false,
+		can_delete: true,
+	},
 ];
 
 /** API keys, which belong to a member of the workspace. */

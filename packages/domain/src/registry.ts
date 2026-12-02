@@ -335,6 +335,7 @@ export const things = {
 				'expires_at',
 				'ended_at',
 			],
+			project_removals: ['project_id', 'workspace_id', 'created_at'],
 		},
 	},
 	factory_starter: {

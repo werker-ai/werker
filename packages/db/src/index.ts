@@ -127,6 +127,14 @@ export {
 } from './projects.ts';
 
 export {
+	delete_project,
+	finish_project_removal,
+	list_project_removals,
+	project_removals_channel,
+	type ProjectRemoval,
+} from './project-removals.ts';
+
+export {
 	claim_project_preview,
 	end_project_preview,
 	latest_project_preview,

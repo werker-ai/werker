@@ -91,7 +91,7 @@ export function list_project_saves(
  * the run itself, named after what it was asked. `column` is `id`
  * when the project is a picked one, which already exists.
  */
-async function run_owner(client: Queryable, run_id: string) {
+export async function run_owner(client: Queryable, run_id: string) {
 	const { rows } = await client.query<{
 		column:
 			| 'id'

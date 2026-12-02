@@ -12,6 +12,7 @@ import { start_connection_checks } from './loops/connection-check.ts';
 import { start_dictation_grants } from './loops/dictation.ts';
 import { start_emails } from './loops/email.ts';
 import { start_model_checks } from './loops/model-check.ts';
+import { start_project_removals } from './loops/project-removals.ts';
 import { start_totals } from './loops/totals.ts';
 import { start_previews } from './preview/loop.ts';
 import { lease } from './run/claim.ts';
@@ -251,6 +252,11 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		projects_dir: options.projects_dir,
 	});
 
+	const stop_project_removals = await start_project_removals(
+		db,
+		options.projects_dir,
+	);
+
 	const stop_scoring = await start_scoring(db, options.master_key);
 	const stop_totals = start_totals(db);
 
@@ -267,6 +273,7 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 			stop_dictation_grants();
 			stop_emails();
 			stop_previews();
+			stop_project_removals();
 			stop_scoring();
 			stop_totals();
 		},

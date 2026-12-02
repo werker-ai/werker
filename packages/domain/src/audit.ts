@@ -58,6 +58,7 @@ export const audit_actions = [
 	'models.planning_changed',
 	'project.preview_started',
 	'project.preview_stopped',
+	'project.deleted',
 	'score.saved',
 	'score.backfill_queued',
 	'session.signed_in',
