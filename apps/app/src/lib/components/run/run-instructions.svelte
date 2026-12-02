@@ -2,7 +2,10 @@
 	import RunCode from '#lib/components/run/run-code.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { slide_open } from '#lib/motion.js';
-	import { instruction_parts } from '#lib/run/output.js';
+	import {
+		instruction_parts,
+		long_request,
+	} from '#lib/run/output.js';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import * as Collapsible from '@werkerai/ui/collapsible';
 
@@ -16,7 +19,7 @@
 	const parts = $derived(instruction_parts(text));
 
 	const long = $derived(
-		text.length > 280 || parts.some((part) => part.kind === 'json'),
+		long_request(text) || parts.some((part) => part.kind === 'json'),
 	);
 
 	const first_line = $derived(text.trim().split('\n', 1)[0]);

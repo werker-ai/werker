@@ -63,6 +63,8 @@ export const creation_copy = {
 		stopped: 'Stopped',
 	},
 	request: 'You asked for',
+	request_more: 'Show all',
+	request_less: 'Show less',
 	progress: 'Progress',
 	waiting: 'Waiting for a worker',
 	read: 'Read your request',

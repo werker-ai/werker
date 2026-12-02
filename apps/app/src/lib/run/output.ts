@@ -2,6 +2,44 @@ import * as v from 'valibot';
 
 const codemode_args = v.object({ code: v.string() });
 
+/** A request or instructions longer than this are folded. */
+const folded_chars = 280;
+
+/** Whether a request or a run's instructions are long enough to fold. */
+export function long_request(text: string): boolean {
+	return text.length > folded_chars;
+}
+
+/** A request split into what shows folded and what opens below it. */
+export type FoldedRequest = {
+	readonly head: string;
+	readonly rest: string;
+};
+
+/**
+ * Splits a long request into what shows folded and the rest. It cuts
+ * at the last line break in the first `folded_chars` characters, or
+ * at a space if there is no break past halfway, so `head` and `rest`
+ * read as written when shown one under the other.
+ */
+export function fold_request(text: string): FoldedRequest {
+	if (!long_request(text)) return { head: text, rest: '' };
+
+	const start = text.slice(0, folded_chars);
+	let line = start.lastIndexOf('\n');
+
+	// At the first break of a blank line, so `rest` keeps the gap.
+	while (line > 0 && text[line - 1] === '\n') line -= 1;
+
+	const cut =
+		line >= folded_chars / 2 ? line : start.lastIndexOf(' ');
+
+	if (cut <= 0)
+		return { head: start, rest: text.slice(folded_chars) };
+
+	return { head: text.slice(0, cut), rest: text.slice(cut + 1) };
+}
+
 /** How to show a piece of run output: optional plain lead-in, then code. */
 export type OutputParts = {
 	readonly lead: string;

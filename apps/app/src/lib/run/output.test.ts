@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	codemode_parts,
+	fold_request,
 	instruction_parts,
+	long_request,
 	output_parts,
 } from './output.js';
 
@@ -65,5 +67,54 @@ describe('instruction_parts', () => {
 		expect(instruction_parts('[not json]')).toEqual([
 			{ kind: 'text', text: '[not json]' },
 		]);
+	});
+});
+
+describe('fold_request', () => {
+	it('leaves a short request whole', () => {
+		expect(long_request('Every day at 8:00')).toBe(false);
+		expect(fold_request('Every day at 8:00')).toEqual({
+			head: 'Every day at 8:00',
+			rest: '',
+		});
+	});
+
+	it('cuts a long request at a line break past halfway', () => {
+		const first = 'a'.repeat(200);
+		const text = `${first}\n${'b'.repeat(200)}`;
+
+		expect(long_request(text)).toBe(true);
+		expect(fold_request(text)).toEqual({
+			head: first,
+			rest: 'b'.repeat(200),
+		});
+	});
+
+	it('keeps a blank line at the cut in what opens below', () => {
+		const first = 'a'.repeat(200);
+		const text = `${first}\n\n${'b'.repeat(200)}`;
+
+		expect(fold_request(text)).toEqual({
+			head: first,
+			rest: `\n${'b'.repeat(200)}`,
+		});
+	});
+
+	it('cuts at a space when the only line break is early', () => {
+		const text = `Title\n${'word '.repeat(80)}`;
+		const { head, rest } = fold_request(text);
+
+		expect(head.length).toBeLessThanOrEqual(280);
+		expect(head.endsWith('word')).toBe(true);
+		expect(`${head} ${rest}`).toBe(text);
+	});
+
+	it('cuts at the limit when there is nowhere better', () => {
+		const text = 'x'.repeat(400);
+
+		expect(fold_request(text)).toEqual({
+			head: 'x'.repeat(280),
+			rest: 'x'.repeat(120),
+		});
 	});
 });
