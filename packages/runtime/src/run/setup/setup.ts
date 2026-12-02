@@ -14,38 +14,42 @@ import {
 import type { InstanceSettingsView } from '@werkerai/domain';
 import { offered_images, shaping_mode } from '@werkerai/rules';
 import { join } from 'node:path';
-import { sandbox_note, with_project } from '../../project/project.ts';
+import {
+	run_project_files,
+	sandbox_note,
+	with_project,
+} from '../../project/project.ts';
 import { sandbox_target } from '../../sandbox/host.ts';
 import { run_image_reader } from '../../sandbox/images.ts';
 import { no_sandbox, open_sandbox } from '../../sandbox/open.ts';
 import { workflow_extension } from '../../workflow.ts';
-import { agent_fitter } from '../decisions/agent-fit.ts';
-import { run_batch } from './batch.ts';
 import type { RunClaim } from '../claim.ts';
+import { agent_fitter } from '../decisions/agent-fit.ts';
+import { step_decider } from '../decisions/decide.ts';
+import { saved_offerer } from '../decisions/saved-offers.ts';
+import { answer_of, log } from '../events.ts';
+import { creation_parts } from '../factory/factory.ts';
+import { load_planner, type Planner } from '../factory/planner.ts';
+import { run_room } from '../factory/room.ts';
+import { run_starter_change } from '../factory/starter-change.ts';
+import { usage_saver, type RunHeld } from '../finish.ts';
+import type { RunScope } from '../scope.ts';
+import { run_trace } from '../trace.ts';
+import { run_batch } from './batch.ts';
 import {
 	load_connections,
 	type RunConnections,
 } from './connections.ts';
-import { step_decider } from '../decisions/decide.ts';
-import { answer_of, log } from '../events.ts';
-import { creation_parts } from '../factory/factory.ts';
-import { usage_saver, type RunHeld } from '../finish.ts';
 import { load_run, type RunModel } from './load.ts';
 import { run_lookups } from './lookups.ts';
 import { run_picked, started_now } from './picked.ts';
-import { load_planner, type Planner } from '../factory/planner.ts';
 import { run_planning, step_abilities } from './planning.ts';
-import { run_room } from '../factory/room.ts';
-import { saved_offerer } from '../decisions/saved-offers.ts';
-import type { RunScope } from '../scope.ts';
-import { run_starter_change } from '../factory/starter-change.ts';
 import {
 	equipment_store,
 	step_reports,
 	workflow_store,
 } from './stores.ts';
 import { bind_tools, type RunTools } from './tools.ts';
-import { run_trace } from '../trace.ts';
 
 /** How the run's harness is opened: its model, registry and extensions. */
 function harness_options(
@@ -82,8 +86,9 @@ const has_shell = (
 /**
  * The run's sandbox and what the run is told about images: the
  * instance's settings when it has a sandbox (else null), the sandbox
- * itself, the images a plan may pick from, and how to read the one
- * this run starts from.
+ * itself, the images a plan may pick from, how to read the one this
+ * run starts from, and the files its project holds for a run that
+ * plans.
  */
 async function run_sandbox(
 	scope: RunScope,
@@ -124,8 +129,25 @@ async function run_sandbox(
 			)
 		: no_sandbox;
 
-	return { sandbox_settings, opened, images, image };
+	const project =
+		sandbox_settings && unplanned
+			? await run_project_files(scope)
+			: [];
+
+	return { sandbox_settings, opened, images, image, project };
 }
+
+/** What step agents can do, as the run's generator is told. */
+const made_abilities = (
+	given: readonly string[],
+	made: Awaited<ReturnType<typeof run_sandbox>>,
+) =>
+	step_abilities(
+		given,
+		made.sandbox_settings,
+		made.images,
+		made.project,
+	);
 
 /**
  * How a described run's creation plans, and what it may look up: with
@@ -238,7 +260,7 @@ export async function set_up_run(
 		...step_calls(scope),
 		equipment: equipment_store(scope),
 		reports: step_reports(scope, opened.save_project, run.resumes),
-		abilities: step_abilities(tools.given, sandbox_settings, images),
+		abilities: made_abilities(tools.given, made),
 		inspection: {
 			extensions: [tools.codemode, tools.capabilities],
 			tools: tools.inspection,

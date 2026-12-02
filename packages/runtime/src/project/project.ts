@@ -20,8 +20,8 @@ import {
 	preview_file,
 	project_excluded_folders,
 } from '@werkerai/domain';
-import type { SavedProject } from './files.ts';
 import type { RunScope } from '../run/scope.ts';
+import type { SavedProject } from './files.ts';
 
 /**
  * What a step is told about the file a preview starts the project
@@ -31,6 +31,40 @@ export const preview_note = `When the project is something a person can open in 
 
 /** What a step is told about its working folder. */
 const project_note = `Your working folder /work is this work’s project. It starts with the files earlier runs saved, and everything in /work when you finish a step is saved for the next run. Folders that can be made again, such as node_modules, are not saved.\n\n${preview_note}`;
+
+/**
+ * What the generator is told about /work, so each plan says what the
+ * project holds after a run and nothing else is left in it.
+ */
+export const project_plan_note = `Files under /work are this work’s project: a run starts with the files earlier runs saved, and everything left in /work when a step finishes is saved for the next run. Decide what the project should hold after a run (for example a report per run and a file recording what was already done) and name those paths in the steps’ instructions. Have steps put downloads and other files nothing later needs in /tmp, not /work.`;
+
+/**
+ * The files in a run's project now, for the generator: none when what
+ * the run works for has saved nothing yet.
+ */
+export async function run_project_files(scope: RunScope) {
+	const project = await find_run_project(
+		scope.db,
+		scope.workspace_id,
+		scope.run_id,
+	);
+
+	if (!project?.head) return [];
+
+	return list_project_files(
+		project_location(scope)(project.id),
+		project.head,
+	);
+}
+
+/** Where a workspace's projects are kept, by project. */
+const project_location =
+	(scope: RunScope) =>
+	(project_id: string): ProjectLocation => ({
+		dir: scope.projects_dir,
+		workspace_id: scope.workspace_id,
+		project_id,
+	});
 
 /** What a step is told about its sandbox: its image, then its project. */
 export const sandbox_note = (image_note: string | null) =>
@@ -285,11 +319,7 @@ export function project_sandbox(
 		scope,
 		sandbox,
 		say: (text) => scope.events.record('project', text),
-		location: (project_id) => ({
-			dir: scope.projects_dir,
-			workspace_id: scope.workspace_id,
-			project_id,
-		}),
+		location: project_location(scope),
 	};
 
 	let loading: Promise<void> | undefined;

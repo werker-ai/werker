@@ -1,6 +1,7 @@
 import type { InstanceSettings } from '@werkerai/db';
 import {
 	tools as registry_tools,
+	type ProjectFile,
 	service_adapters,
 	type PlanNeed,
 	type ToolName,
@@ -12,6 +13,7 @@ import {
 	run_tools,
 	type OfferedImage,
 } from '@werkerai/rules';
+import { project_plan_note } from '../../project/project.ts';
 import {
 	sandbox_keys,
 	sandbox_provider_git,
@@ -31,12 +33,13 @@ const service_tool_names = new Set<string>(
 /**
  * What step agents can do, from the run's tools, for the generator.
  * `images` is the images its sandbox can start from, each with what
- * a probe found installed.
+ * a probe found installed; `project` the files its project holds now.
  */
 export function step_abilities(
 	tools: readonly string[],
 	sandbox: InstanceSettings | null,
 	images: readonly OfferedImage[] = [],
+	project: readonly ProjectFile[] = [],
 ) {
 	const lines = [
 		'- Reason, and run JavaScript with the codemode tool (QuickJS: no files, no network on its own).',
@@ -70,7 +73,9 @@ export function step_abilities(
 		}
 
 		lines.push(
-			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (${network}). Files under /work persist for the whole run and are shared by all steps.`,
+			`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (${network}).`,
+			`  ${project_plan_note}`,
+			project_listing(project),
 		);
 
 		// Without a list the image is still named, as it always was.
@@ -85,6 +90,27 @@ export function step_abilities(
 	}
 
 	return lines.join('\n');
+}
+
+/** Most project files the generator is shown by path. */
+const listed_files = 100;
+
+/** The project's files as the generator is shown them. */
+export function project_listing(files: readonly ProjectFile[]) {
+	if (!files.length)
+		return '  The project is empty: this is the first run that saves to it.';
+
+	const shown = files
+		.slice(0, listed_files)
+		.map((file) => `  - ${file.path} (${file.size} bytes)`);
+
+	const more = files.length - shown.length;
+
+	return [
+		'  The project holds now:',
+		...shown,
+		...(more > 0 ? [`  and ${more} more`] : []),
+	].join('\n');
 }
 
 /**

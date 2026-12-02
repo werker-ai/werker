@@ -1,6 +1,7 @@
 import type { InstanceSettings } from '@werkerai/db';
 import { expect, test } from 'vitest';
-import { step_abilities } from './planning.ts';
+import { project_plan_note } from '../../project/project.ts';
+import { project_listing, step_abilities } from './planning.ts';
 
 const settings: InstanceSettings = {
 	worker_concurrency: 1,
@@ -24,7 +25,7 @@ const no_shell =
 	'- No shell or local files. External access is only through the service tools listed above, if any.';
 
 const shell = (network: string) =>
-	`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (${network}). Files under /work persist for the whole run and are shared by all steps.\n  The sandbox starts from the image node:24.`;
+	`- Run shell commands with tools.shell from a codemode script, in the run's own Linux sandbox (${network}).\n  ${project_plan_note}\n  The project is empty: this is the first run that saves to it.\n  The sandbox starts from the image node:24.`;
 
 test('a run with no tools and no sandbox can only reason and run JavaScript', () => {
 	expect(step_abilities([], null)).toBe(`${codemode}\n${no_shell}`);
@@ -104,4 +105,34 @@ test('a run without a sandbox is told of no images', () => {
 			{ image: 'node:24', is_default: true, contents: 'node' },
 		]),
 	).toBe(`${codemode}\n${no_shell}`);
+});
+
+test('the planner is shown the files the project holds', () => {
+	const said = step_abilities(
+		[],
+		settings,
+		[],
+		[
+			{ path: 'reported.json', size: 42 },
+			{ path: 'reports/2026-12-01.md', size: 900 },
+		],
+	);
+
+	expect(said).toContain(
+		'  The project holds now:\n  - reported.json (42 bytes)\n  - reports/2026-12-01.md (900 bytes)',
+	);
+	expect(said).not.toContain('The project is empty');
+});
+
+test('a long project is listed up to 100 files, then counted', () => {
+	const files = Array.from({ length: 103 }, (_, index) => ({
+		path: `file-${index}.txt`,
+		size: 1,
+	}));
+
+	const lines = project_listing(files).split('\n');
+
+	expect(lines).toHaveLength(102);
+	expect(lines.at(-2)).toBe('  - file-99.txt (1 bytes)');
+	expect(lines.at(-1)).toBe('  and 3 more');
 });
