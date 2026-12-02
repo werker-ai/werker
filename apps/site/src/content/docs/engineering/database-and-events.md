@@ -123,19 +123,20 @@ a query under the workspace's row-level security returned:
 
 - **A workspace's runs and decisions** (`/runs/activity`, server-sent
   events with a `runs` and a `decisions` feed, read through
-  `workspace_activity` in `apps/app/src/lib/run/workspace-activity.ts`).
-  The triggers in `packages/db/sql/001_schema.sql` notify
-  `workspace_runs` with the workspace ID when a run is queued, changes
-  status, gets its agent or workflow, or reports a step; lease
-  renewals do not notify. `follow_runs` in
-  `packages/core/src/feeds/run-feeds.ts` re-reads the latest 50 runs
-  and sends the list only when it differs. The sidebar's count, the
-  header's list of runs in progress and waiting, and the notices for
-  finished, failed and waiting runs, the dashboard and the decisions
-  page all read this one stream, so a browser tab holds one connection
-  for it. The runs page shows one page of every run (`get_runs_page`)
-  and reads that page again when the stream reports a change
-  (`follow_runs` in `apps/app/src/lib/run/follow-runs.ts`).
+  `workspace_activity` in
+  `apps/app/src/lib/run/workspace-activity.ts`). The triggers in
+  `packages/db/sql/001_schema.sql` notify `workspace_runs` with the
+  workspace ID when a run is queued, changes status, gets its agent or
+  workflow, or reports a step; lease renewals do not notify.
+  `follow_runs` in `packages/core/src/feeds/run-feeds.ts` re-reads the
+  latest 50 runs and sends the list only when it differs. The
+  sidebar's count, the header's list of runs in progress and waiting,
+  and the notices for finished, failed and waiting runs, the dashboard
+  and the decisions page all read this one stream, so a browser tab
+  holds one connection for it. The runs page shows one page of every
+  run (`get_runs_page`) and reads that page again when the stream
+  reports a change (`follow_runs` in
+  `apps/app/src/lib/run/follow-runs.ts`).
 - **One run's events** (`/runs/[id]/events`, server-sent events), open
   only while that run is under way. It sends events after the last one
   the page has, not the whole list.
@@ -157,8 +158,8 @@ every tab, and a stream holds one for as long as it is open.
 
 - **Always open, in the layout:** `/runs/activity`, one event stream
   for the workspace's runs and decisions. The layout subscribes for as
-  long as the tab is open; pages that follow runs subscribe to the same
-  store, so they open nothing more.
+  long as the tab is open; pages that follow runs subscribe to the
+  same store, so they open nothing more.
 - **Not used for anything always open:** `query.live`. SvelteKit
   closes a `query.live` stream only when the browser garbage-collects
   the query, so one stays open for an unpredictable time after it is
