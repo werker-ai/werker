@@ -348,12 +348,10 @@ used.
 - **Also:** classifier, jev, clef, system one, classify, decision
   model
 - **Sections:**
-  [Why](../apps/site/src/content/docs/engineering/decision-models.md#why),
   [The rule](../apps/site/src/content/docs/engineering/decision-models.md#the-rule),
-  [How a decision model is used](../apps/site/src/content/docs/engineering/decision-models.md#how-a-decision-model-is-used),
+  [How answers are read](../apps/site/src/content/docs/engineering/decision-models.md#how-answers-are-read),
   [Where it is used](../apps/site/src/content/docs/engineering/decision-models.md#where-it-is-used),
-  [Providers and bindings](../apps/site/src/content/docs/engineering/decision-models.md#providers-and-bindings),
-  [Sources](../apps/site/src/content/docs/engineering/decision-models.md#sources)
+  [Providers and bindings](../apps/site/src/content/docs/engineering/decision-models.md#providers-and-bindings)
 
 ### Generation quality check
 
@@ -368,8 +366,7 @@ good enough to run.
   [Saved work check](../apps/site/src/content/docs/engineering/generation-check.md#saved-work-check),
   [Rendering check](../apps/site/src/content/docs/engineering/generation-check.md#rendering-check),
   [Factory coverage](../apps/site/src/content/docs/engineering/generation-check.md#factory-coverage),
-  [Sandbox image check](../apps/site/src/content/docs/engineering/generation-check.md#sandbox-image-check),
-  [Checking the run page by hand](../apps/site/src/content/docs/engineering/generation-check.md#checking-the-run-page-by-hand)
+  [Sandbox image check](../apps/site/src/content/docs/engineering/generation-check.md#sandbox-image-check)
 
 ### Connections, capabilities and tools
 
@@ -380,7 +377,6 @@ outside services.
 - **Also:** providers, adapters, tool registry
 - **Sections:**
   [Layers](../apps/site/src/content/docs/engineering/capabilities.md#layers),
-  [Why](../apps/site/src/content/docs/engineering/capabilities.md#why),
   [What's built](../apps/site/src/content/docs/engineering/capabilities.md#whats-built),
   [Factory member tools](../apps/site/src/content/docs/engineering/capabilities.md#factory-member-tools),
   [Service connections](../apps/site/src/content/docs/engineering/capabilities.md#service-connections)
@@ -439,8 +435,7 @@ How runs are queued, claimed, resumed and followed live, on Postgres.
   [Running several runs at once](../apps/site/src/content/docs/engineering/database-and-events.md#running-several-runs-at-once),
   [Live updates (pub/sub)](../apps/site/src/content/docs/engineering/database-and-events.md#live-updates-pubsub),
   [How LISTEN/NOTIFY behaves](../apps/site/src/content/docs/engineering/database-and-events.md#how-listennotify-behaves),
-  [Limits](../apps/site/src/content/docs/engineering/database-and-events.md#limits),
-  [Compared with SQLite and polling](../apps/site/src/content/docs/engineering/database-and-events.md#compared-with-sqlite-and-polling)
+  [Limits](../apps/site/src/content/docs/engineering/database-and-events.md#limits)
 
 ### Workspaces and access
 
@@ -537,7 +532,6 @@ app and the site use.
   [Logo colours](../apps/site/src/content/docs/engineering/brand.md#logo-colours),
   [Where the logo appears](../apps/site/src/content/docs/engineering/brand.md#where-the-logo-appears),
   [Placement variants](../apps/site/src/content/docs/engineering/brand.md#placement-variants),
-  [Mark variations explored](../apps/site/src/content/docs/engineering/brand.md#mark-variations-explored),
   [Theme colours](../apps/site/src/content/docs/engineering/brand.md#theme-colours)
 
 ### How it works maps
@@ -556,8 +550,7 @@ what fails when it is stale.
 ### Public site
 
 [Public site](../apps/site/src/content/docs/engineering/site-plan.md):
-How the public site and its docs are built, and why it is a separate
-app.
+How the public site and its docs are built.
 
 - **Also:** site, landing page, blog, marketing site, apps/site,
   llms.txt, SEO

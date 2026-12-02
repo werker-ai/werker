@@ -16,12 +16,7 @@ that.
 ## How it works
 
 - **Cases** (`apps/worker/src/eval/cases.ts`): descriptions someone
-  might type into `/new`: arithmetic, files and commands in the
-  sandbox, an npm lookup through the gateway, labelling, tests, CSV
-  analysis and charts, writing, multi-file programs, workflows with
-  separate stages, two impossible tasks (`private-sales-data` and
-  support tickets the agent cannot reach) and two that lack an input
-  (`broken-links-ask`, `meeting-notes-ask`).
+  might type into `/new`.
 - **Running:** each case is queued as a workflow generated from its
   description, for the workspace and model given (`--workspace`,
   `--model`, default `workspace-a` and `gpt-5.6-luna`; `--only`
@@ -33,8 +28,6 @@ that.
   the generator saved: the schedule's fields, and the
   [registry](registry.md) ids it must list under needs and
   unsupported. The check then stops the run and removes the schedule.
-  Four cases: weekly work, one-off work, the pricing monitor (daily,
-  web, no delivery) and an event trigger (not built).
 - **Setup cases:** a case with `setup` (`setup-slack`) is decided by
   creation stopping before it saves anything, with each listed ability
   not ready (`runs.pause.setup`). The check then stops the run. Needs
@@ -60,9 +53,7 @@ that.
     guessing. The check then answers it with `answer`, the run must
     finish, and the judge sees the task with the answer.
   - **Judge controls:** before scoring, the judge is given fixed
-    results it must get right (wrong answers, a refusal, made-up
-    tickets, and one right answer). The report shows how many it got
-    right, so a judge that drifts is visible.
+    results it must get right. The report shows how many it got right.
 - **Output:** a PASS/FAIL table, and the full results (each run's
   result, error, steps and timing) in `data/evals/` (not in Git).
   Files the runs kept, such as a chart or a CSV, are saved beside the
@@ -145,15 +136,14 @@ pnpm eval:generation --only factory --model gpt-4o-mini
 pnpm eval:generation --only factory-delegated-qa --timeout-min 5
 ```
 
-Use a model available to the workspace. A worker and the current
-database schema must be running. These cases need no sandbox or
-classifier; a factory-only selection skips judge controls.
+A worker and the current database schema must be running. These cases
+need no sandbox or classifier; a factory-only selection skips judge
+controls.
 
 Each case creates a fresh factory with a written-out lead and
-specialists. Exact result checks also require evidence of the actual
-delegated run and follow-up: a lead printing the right answer cannot
-pass. The Q&A answers and codename are unique to each invocation and
-recorded in the report.
+specialists. Exact result checks also require evidence of the
+delegated run and follow-up. The Q&A answers and codename are unique
+to each invocation and recorded in the report.
 
 `--timeout-min` is a per-factory-case deadline across its phases.
 Unexpected questions, missing inbox entries, rejected answers, failed
@@ -178,9 +168,7 @@ with a sandbox provider and the listed images probed. Options as for
 `--timeout-min`). It calls no judge.
 
 - **Cases** (`apps/worker/src/eval/images/cases.ts`): six
-  descriptions. Four name what they use (`pandas`, `matplotlib`,
-  `numpy`), one is Node work for the default image, and two ask for
-  separate stages.
+  descriptions.
 - **A case passes** when its run finishes; its plan's image is one a
   probe found to have what the case uses (a word listed after "Not
   installed" does not count); the audit log's `sandbox.created` event
@@ -198,16 +186,3 @@ with a sandbox provider and the listed images probed. Options as for
   have pandas, its turn's sandbox must start from that image, and the
   lead must report the number the analyst worked out (`RESULT=42925`).
   The factory is kept for inspection.
-
-## Checking the run page by hand
-
-What the check cannot see, on `/runs/<id>` of these cases' runs:
-
-- `broken-links-ask`, while it waits: the "Waiting for you" card shows
-  the question; the step's card on the canvas and the status badge are
-  amber. Answering continues the run from that step.
-- `prime-squares-chart`: the result renders as markdown with a chart;
-  the CSV shows as a table with a Download button; "Step results"
-  lists each step's report.
-- A result with HTML, a `javascript:` link or an image shows them as
-  text or plain links; nothing runs or loads.

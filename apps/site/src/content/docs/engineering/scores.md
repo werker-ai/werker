@@ -15,11 +15,6 @@ done while its setup is broken
 ([known limits](agents-workflows-factories.md#known-limits)); a score
 is a signal about how a run went beyond its final status.
 
-The design follows Warp's "scores": a judge with a prompt, a scope and
-a sampling rate grades stored agent runs after the fact, and the
-failures are what an improvement loop starts from. Only the scoring
-and the display are built.
-
 ## Definitions
 
 A score definition (`score_definitions`, per workspace under row-level
@@ -83,35 +78,25 @@ on or off; not the question).
 
 `classify@1`, the workspace's bound classifier, called with the bound
 connection's own key (`workspace_judge` in
-`packages/runtime/src/scores/judge.ts`). It is used rather than the
-workspace's chat model because it is already bound for the first
-OpenAI or TypeSafe connection, is the cheaper call, and is the judge
-the [generation check](generation-check.md) already measures.
+`packages/runtime/src/scores/judge.ts`). The
+[generation check](generation-check.md) measures it.
 
 - It is asked, in one call, whether the answer to the definition's
   question is yes (a probability; 0.5 or more is a pass), which one of
   eight fixed statements best explains a yes, and which a no
   (`score_reasons` in `packages/domain/src/scores.ts`). The verdict
   keeps the statement for its own answer (`score_verdict` in
-  `packages/rules/src/scores.ts`). classify@1 answers each question
-  without seeing the others, so a single reason question picked a
-  statement that disagreed with the verdict about one time in ten.
+  `packages/rules/src/scores.ts`).
 - For a room turn, the yes-or-no question also says what one is: a
   member may be told a message is not for it and to stay quiet, or
   asked to coordinate by handing work to others (`score_questions`).
   That is context for any question; only "Did what was asked" says it
   counts as doing what was asked.
-- **One cut at 0.5, no "unsure".** TypeSafe suggests treating a yes or
-  no question's probability between 0.3 and 0.7 as undecided. In a
-  re-judge of 181 runs, 33 to 49% of each score's verdicts fell in
-  that band, and in a hand check of 10 room turns it held 3 wrong
-  verdicts and 3 right ones. Storing it as `not_scored` would drop
-  right verdicts as often as wrong ones, so a verdict is a pass or a
-  fail at 0.5, with its probability shown in the reason.
-- **The reason is therefore one of eight sentences** with the
-  probability, such as "The result does not do what the task asked, or
-  part of it is missing. (12% yes)". classify@1 returns labels, not
-  prose.
+- **One cut at 0.5, no "unsure".** A verdict is a pass or a fail at
+  0.5, with its probability shown in the reason.
+- **The reason is one of eight sentences** with the probability, such
+  as "The result does not do what the task asked, or part of it is
+  missing. (12% yes)".
 - **No judge:** a workspace without `classify@1` bound, or whose bound
   connection cannot serve it, gets `not_scored` with "Not scored: no
   judge available (…)". A judge that fails, answers nothing usable or
@@ -128,9 +113,8 @@ status, the result and the error. With "Include what the run did" on
 trace rows below: at most about 33,000 characters as JSON.
 
 - "Reported its problems" has it on and "Did what was asked" off; a
-  workspace's own score has it off unless the form's switch is on.
-  Fields a question does not need make the classifier less accurate:
-  on "Did what was asked", 30 random runs and 6 known-bad ones, the
+  workspace's own score has it off unless the form's switch is on. On
+  "Did what was asked", 30 random runs and 6 known-bad ones, the
   request and result alone got 32 of 36 right and caught all 8 that
   should fail ([decision models](decision-models.md)).
 - Code answers what the run's status already says: "Did what was
@@ -156,16 +140,13 @@ trace rows below: at most about 33,000 characters as JSON.
   (for a follow-up, the one the first turn of its chain answered), the
   directive it was given (the same texts its prompt was built from)
   and, for a follow-up, the members' replies from the same query that
-  built its prompt. Its instructions are the room's messages with the
-  request last, so the head of them alone missed the request in 100 of
-  140 room turns measured.
+  built its prompt.
 - A step's "worked around" lines are its own account
   (`run_steps.account`), when it gave one.
 - Every text is passed through the trace's redaction before it is sent
   (`redact_value` in `packages/runtime/src/redact.ts`): JWT-shaped
   strings, provider keys and a credential after its label become
-  `[REDACTED]`. Spans were already redacted when stored; the task,
-  result and step reports are redacted here for the first time.
+  `[REDACTED]`.
 - The judge does not see files, whole transcripts, tool output beyond
   the first 300 characters of the latest 6 successful calls and of 8
   failures, thinking, the audit log or other runs.
@@ -183,14 +164,12 @@ Scores and per verdict on the run's page.
 
 - **Observability → Scores** (`/observability?tab=scores`,
   `apps/app/src/lib/components/scores/view.svelte`): pass rate, runs
-  scored and judging cost over the selected range; then each
-  definition with its pass rate, the count scored, how many wait or
-  could not be scored, and its newest 20 failing runs with the judge's
-  reason, each linking to the run. "Add a score", "Edit" (a sheet) and
-  "Score the last N runs" show for people with `configure:settings`.
-- **A run's page:** a Scores card under Details, once the run is done
-  or failed and has been queued for at least one score: each verdict,
-  its reason, the judge and its cost.
+  scored and judging cost, then each definition with its newest 20
+  failing runs. Adding, editing and scoring past runs need
+  `configure:settings`.
+- **A run's page:** a Scores card
+  (`apps/app/src/lib/components/scores/run-scores.svelte`) once the
+  run is done or failed and has been queued for at least one score.
 
 ## Limits
 

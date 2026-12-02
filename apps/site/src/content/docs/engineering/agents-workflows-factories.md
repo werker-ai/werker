@@ -511,4 +511,5 @@ How it works:
   step can say so itself ([the agent's account](#the-agents-account)),
   which depends on the agent saying it.
 - Durable recovery can repeat external actions, such as opening a pull
-  request or sending a notification, after a restart.
+  request or sending a notification, after a restart
+  ([#16](https://github.com/werker-ai/werker/issues/16)).

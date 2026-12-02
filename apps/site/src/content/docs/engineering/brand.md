@@ -3,7 +3,7 @@ title: Logo and colours
 description:
   'The Werker logo, its variations, and the colours and theme tokens
   the app and the site use.'
-updated: 2026-12-01
+updated: 2026-12-02
 aliases: [brand, logo, mark, wordmark, favicon, colours, theme tokens]
 ---
 
@@ -20,8 +20,7 @@ result and is the only one that takes the accent colour.
 - Wordmark: "werker", lowercase, weight 600, -5% tracking. The logo
   sheet specifies Space Grotesk. Only the public site (`apps/site`)
   loads it, as the `font-display` token, for its wordmark and
-  headings; everywhere else the wordmark is set in the app's own sans
-  font.
+  headings; the app's wordmark is set in its sans font (Inter).
 - On a light ground the mark is one ink with no accent node (the logo
   sheet's rule), unless it sits on a graphite tile.
 
@@ -40,13 +39,10 @@ so buttons, links and badges keep the theme tokens below.
 
 ## Where the logo appears
 
-- Sidebar header (`app-sidebar.svelte`): the tile, then the wordmark
-  and the workspace's name. Collapsed, the tile alone.
-- Sign-in page: tile and wordmark above the card.
-- Public page at `/`: tile and wordmark in the header. The example run
-  in its hero repeats the mark's rule: nodes joined by handoffs, and
-  only the result node takes the accent.
-- Favicon: `apps/app/static/favicon.svg`, the graphite tile.
+`apps/app/src/lib/components/shell/app-sidebar.svelte`,
+`apps/app/src/routes/sign-in/+page.svelte`,
+`apps/site/src/lib/components/site-header.svelte`. The favicon is
+`apps/app/static/favicon.svg`.
 
 ## Placement variants
 
@@ -60,36 +56,10 @@ what the app uses. In use: `graphite`.
 | `ink`      | No tile, one ink; the result node turns lime in the dark theme |
 | `ring`     | No tile, one ink; the result node is a ring                    |
 
-In the dark theme the graphite tile is close to the sidebar's own
-colour, so `graphite` reads there as a bare mark.
-
-## Mark variations explored
-
-Twelve drawings of the W were compared on 2026-11-17
-([sheet](assets/werker-mark-variations.html)). The app keeps the
-first; none of the others is adopted.
-
-1. Node W: the mark in use.
-2. Fine graph: thin lines, big nodes.
-3. Heavy letter: one thick stroke, only the result node.
-4. Full-height W: the middle peak as tall as the arms.
-5. Rising result: the last arm climbs higher and its node is larger.
-6. Hollow nodes: open rings, only the result filled.
-7. Stations: square nodes and mitred lines.
-8. Constellation: dots with faint links.
-9. Wave: one smooth line ending in the result.
-10. Two-weight: quiet lines, solid nodes.
-11. Tapered: nodes grow along the path.
-12. Result ring: the mark in use, with a halo on the result node.
-
-At 20px, 3, 5 and 9 stay legible; 2, 6, 8 and 10 do not.
-
 ## Theme colours
 
 Tokens are in `packages/ui/src/theme.css` (`:root` for light, `.dark`
 for dark). Light mode pairs paper (#f4f5ee) with forest ink (#19231f);
 dark mode uses graphite (#101614) with the logo's citron for primary
 actions. The sidebar follows the theme: sage (#e6eadd) in light mode,
-near-black green (#101814) in dark. The page content sits in a rounded
-panel framed by the sidebar colour. Status and chart colours keep
-their existing meanings.
+near-black green (#101814) in dark.

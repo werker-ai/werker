@@ -2,7 +2,7 @@
 title: How projects work
 description:
   'How files are kept between runs, merged and previewed, in the code.'
-updated: 2026-11-30
+updated: 2026-12-02
 aliases: [project, filesystem, files between runs, project store]
 ---
 
@@ -130,8 +130,7 @@ of its own and shows a link to the running site. The site runs in the
 sandbox and is served from the sandbox provider's address, not from
 Werker.
 
-What a person sees is in
-[running what was built](../projects.md#running-what-was-built).
+See [running what was built](../projects.md#running-what-was-built).
 
 ### How a project says how to start
 
@@ -193,9 +192,8 @@ A worker (`packages/runtime/src/preview/`):
    `packages/runtime/src/preview/proxy.ts`), when node is there, else
    the project's own port;
 6. starts the project, with `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`
-   set to the address's host name (read by Vite 6 and later, not by
-   Vite 5), and waits up to 180 seconds for something to listen on the
-   project's port;
+   set to the address's host name, and waits up to 180 seconds for
+   something to listen on the project's port;
 7. with node, starts the proxy and waits up to 20 seconds for it to
    listen (`packages/runtime/src/preview/launch-proxy.ts`);
 8. requests the address once, with no cookie or key, to see that it
@@ -206,12 +204,11 @@ to `/work/.werker/preview-proxy.cjs`, which is never saved to the
 project. It listens on `0.0.0.0:47381` and forwards every request,
 WebSocket upgrades included, to `127.0.0.1:<port>` in the same
 sandbox, with `Host` set to `localhost:<port>` and `Origin`, when
-sent, to `http://localhost:<port>`. Dev servers that refuse unknown
-host names (Vite since 5.4.12) then answer the provider's address.
-Bodies are streamed. A redirect to `http://localhost:<port>` is made
-relative. Without node, the project's port is published as it is and
-the drawer's "assumed" note says a host check may refuse the address
-(`without_proxy`).
+sent, to `http://localhost:<port>`, so dev servers that refuse unknown
+host names answer the provider's address. Bodies are streamed. A
+redirect to `http://localhost:<port>` is made relative. Without node,
+the project's port is published as it is and the drawer's "assumed"
+note says a host check may refuse the address (`without_proxy`).
 
 Two previews are started at once by one worker (`starting_at_once`). A
 preview does not count towards "Sandboxes at once" in Admin →
@@ -219,9 +216,9 @@ Sandboxes.
 
 ### Which providers
 
-Docker Cloud Sandboxes and Daytona can give a port an address; Docker
-with gVisor cannot, so there Run it is disabled and the drawer says
-why. Which adapter does what is in [sandboxes](sandboxes.md).
+Adapters with `previews: true` (Docker Cloud Sandboxes, Daytona) can
+give a port an address. Docker with gVisor cannot, so there Run it is
+disabled and the drawer says why. See [sandboxes](sandboxes.md).
 
 ### When it stops
 
@@ -241,8 +238,7 @@ why. Which adapter does what is in [sandboxes](sandboxes.md).
   preview is marked failed and its sandbox deleted.
 - **The sweep** keeps the sandbox of a preview that has not ended and
   removes the sandbox of one that has ([sandboxes](sandboxes.md)).
-- **If every worker stays down** nothing ends a preview. Docker stops
-  its sandbox after 24 hours; Daytona does not.
+- **If every worker stays down** nothing ends a preview.
 
 ### Safety
 
@@ -264,8 +260,7 @@ The previewed site is code an agent wrote.
   install that downloads packages fails; a site of plain files still
   starts.
 - **The address is not private:** whoever has it can open the site
-  until the preview stops. Docker's address has no token; Daytona's is
-  signed and stops working after the preview's time.
+  until the preview stops.
 - **Not checked:** whether the provider's address is reachable when
   the sandbox's own network is `none` or an allowlist.
 

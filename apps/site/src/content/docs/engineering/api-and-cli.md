@@ -3,7 +3,7 @@ title: 'API, CLI and MCP'
 description:
   How operations are shared by the app, the HTTP API, the CLI and MCP,
   how API keys are checked, and how scripts are run.
-updated: 2026-12-01
+updated: 2026-12-02
 aliases:
   [
     operations,
@@ -85,12 +85,10 @@ from changesets; every other package is private.
   call every kind. `write` is left out of the list for a key that
   cannot use it, and refuses one that calls it anyway. Each operation
   still checks the key and the role.
-- **Nothing is all or nothing:** each call a script makes is done when
-  it is made, so what it did before failing stays done.
-- **Sessions:** MCP 2026-07-28 has none. Clients from before it think
-  they have one, but `sessions.ts` keeps nothing in it, so a restart
-  loses nothing. Closing one sends a `DELETE`, which SvelteKit refuses
-  with a 403 before the route; there is nothing to close.
+- Each call a script makes is done when it is made, so what it did
+  before failing stays done.
+- **Sessions:** `apps/app/src/lib/server/mcp/sessions.ts` keeps
+  nothing in a session; every request carries its key.
 - **Browsers:** a request from another origin is refused.
 - **OAuth** is not built, so a client that only signs in with OAuth
   cannot connect.
@@ -106,9 +104,7 @@ model writes code that never runs in the web app or the worker.
   `--permission`: it reads the repository's `node_modules`,
   `packages/scripts` and `packages/domain`, and cannot write a file or
   start a process or thread.
-- **Its network is not limited on Node 24**, which production runs.
-  Node 25 and later refuse it, with no change here. A script would
-  have to break out of QuickJS and WebAssembly to reach it.
+- **The process's network is not limited by `--permission`.**
 - **Calls** go to the web app as messages, which are checked as
   untrusted. The app does them with the key's own rights.
 - **Limits** (`packages/scripts/src/limits.ts`): 30 seconds, 50 calls,

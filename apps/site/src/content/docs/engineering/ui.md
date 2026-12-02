@@ -3,7 +3,7 @@ title: UI design
 description:
   'The design rules for the app, and how the parts of the interface
   they cover work.'
-updated: 2026-11-30
+updated: 2026-12-02
 aliases: [UI, look and feel, design, factory templates]
 ---
 
@@ -38,43 +38,18 @@ description asks for one, with no route or mode of its own. The
 questions and brief on `/new` ([shaping](#shaping-on-new)) are the one
 review step.
 
-Manual editing stays available. The line is between an optional
-control for changing a decision and a mandatory form that makes the
-user do Werker's definition work.
-
 ### Use the app's visual and interaction vocabulary
-
-Read the existing screens as well as the primitive catalogue:
-
-- `apps/app/src/lib/components/composer/composer.svelte`: a
-  description first, compact model and tool controls, Enter to submit,
-  Shift+Enter for a newline, focus returned after picking a model.
-- `apps/app/src/lib/components/model-picker.svelte`: searchable,
-  provider-grouped options and a selected-state indicator.
-- `apps/app/src/lib/components/page/header.svelte` and the app layout:
-  headings, actions, navigation and spacing.
-- `apps/app/src/lib/components/data-table/` and the agents and
-  workflows lists: list behaviour, row actions and empty states.
-- `apps/app/src/lib/components/run/run-activity.svelte`: compact
-  activity and attention information, with details on demand.
-- Run results, status badges and file components: the language for
-  progress, waiting, errors and delivered work.
 
 Rules:
 
 - Use the theme's CSS variables and semantic tokens, never hard-coded
   colours.
-- A card around every object does not make a page consistent. Match
-  the existing hierarchy, density and interaction before choosing
-  containers.
 - Use the established responsive patterns, labelled controls and
   keyboard behaviour. Check narrow layouts, not only desktop.
 - Use `Hint` on the existing control or truncated text for optional
   explanations on hover and keyboard focus. Keep an icon button's
   accessible name, and show reasons for disabled actions without
   requiring a tooltip. Chart data uses the chart's own tooltips.
-- Product copy lives in `apps/app/src/lib/messaging/`, one file per
-  area, re-exported by `apps/app/src/lib/messaging.ts`.
 
 Component and form guidance is in
 [the UI primitives skill](../../../../../../.agents/skills/ui-primitives/SKILL.md).
@@ -89,31 +64,13 @@ Component and form guidance is in
   needed before the first conversation with the lead.
 - Defaults are resolved against the models and tools the workspace
   has. Werker does not invent a provider or grant a tool silently.
-- A room is laid out like a chat: its header at the top, the composer
-  at the bottom, and only the feed scrolls between them.
-- `/factories/teams` (Teams) leads with the saved teams as cards and
-  marks the workspace's default team, which new factories and members
-  start from, with a Default badge: a team is built and changed member
-  by member, or by asking with a diff shown before anything is saved.
-  See [starters](agents-workflows-factories.md#starters).
-- A saved team's page and a factory's Team page are one page
+- `/factories/teams` lists the saved teams and marks the workspace's
+  default team. See
+  [starters](agents-workflows-factories.md#starters).
+- A saved team's page and a factory's Team page are one component
   (`apps/app/src/lib/components/team-page/team-page.svelte`), given a
-  source of kind `starter` or `factory`: change it by asking, the
-  board, room settings, recent changes, History and Delete for both; a
-  saved team adds a Saved team label, Try it, Rename, how its
-  factories have done and the factories that changed since; a factory
-  adds Save as starter and Update starter, and removes a member on its
-  own after a confirm.
-- Teams share one board on that page
-  (`apps/app/src/lib/components/teams/`): the factory lead above, a
-  column per team with its lead first, "+ Add team" last, the board
-  scrolling sideways in its own container. A member moves by dragging
-  its handle, by keyboard (focus the handle, Space, arrows, Space;
-  Escape cancels; each step is announced) or by "Move to team" in its
-  menu. A limit is shown where it bites: a full team's Add member and
-  a fifth team are refused with the reason. One team keeps the plain
-  member list. Each team has one chart colour, the factory lead the
-  primary; marks tell members apart. See
+  source of kind `starter` or `factory`. Teams share one board
+  (`apps/app/src/lib/components/teams/`). See
   [teams](factory-rooms.md#teams).
 
 ## Lists
@@ -134,13 +91,11 @@ one of two ways:
   searches, filters, sorts and pages the rows itself.
 
 A table given a `detail` snippet (used by Costs) puts a button at the
-start of each row that opens what the row holds in a row under it. A
-table given `filters` starts with those filter values chosen (Costs
-starts on workflows and factories).
+start of each row that opens what the row holds under it.
 
 Both show the same controls once a list has more than 25 rows: rows
 per page (25, 50, 100 or 200; 50 to start) and first, previous, next
-and last page. The choice is not remembered between visits.
+and last page.
 
 Limits:
 
@@ -158,40 +113,20 @@ An agent, a workflow and a factory have the same page
 
 - **Header:** name, one line of purpose, when it works, its latest
   run's state, and its main action. A factory's action is the message
-  box on its first tab. An agent's line is the first sentence of its
-  role; a generated workflow's is its steps' names
-  (`purpose-line.ts`). The model beside Run is the one it last ran on.
+  box on its first tab.
 - **Waiting first:** a question the latest run asked, or its failure,
   is above the tabs (`current-run.svelte`).
 - **Tabs:** Overview, Setup, Runs, Files, Performance, in `?tab=`. A
-  factory's first tab is Conversations, and it has no Runs. A tab is
-  read when it is opened; an agent's Setup stays mounted, so an
-  unsaved edit is kept.
-- **Overview:** an agent's latest result; a workflow's steps with how
-  far its latest run got (`step-plan.ts`), then its latest result.
-  Beside it: what done means, else what it does, then recent runs and
-  files.
-- **Setup:** read first, with Edit. A workflow lists its steps' tasks
-  under the canvas.
+  factory's first tab is Conversations, and it has no Runs.
 - **Width:** `page/frame.svelte` caps the page at 90rem, centred;
-  `page/columns.svelte` is the main and side column. The run, team,
-  conversation and creation pages keep to the same width. Lists,
-  dashboards and canvases fill the screen.
+  `page/columns.svelte` is the main and side column.
 
 ## Moving between pages
 
 A navigation is shown as one view transition (`lib/page-motion.ts`,
 styles in `routes/layout.css`), where the browser has them and reduced
-motion is off.
-
-- **Another page:** the content fades and slides in; the sidebar and
-  the top bar stay. A list row's name becomes the page's title, and
-  back.
-- **Another tab:** what is under the tabs fades in, on every page with
-  tabs (one rule, by the Tabs primitive's `data-slot`).
-- **`/new`, its creation and the run or factory made:** the heading
-  and the request move into place.
-- The old page is held for at most 400 ms while the new one loads.
+motion is off. The old page is held for at most 400 ms while the new
+one loads.
 
 ## The `/new` page
 
@@ -201,11 +136,7 @@ a workflow and a team ([how](agents-workflows-factories.md#workflow)).
 
 - The composer becomes the "You asked for" box and the heading moves
   to the top as one view transition between `/new` and `/new/<run>`
-  (`apps/app/src/routes/(app)/new/+layout.svelte`, the CSS at the end
-  of `apps/app/src/routes/layout.css`). Browsers without view
-  transitions, or with reduced motion, change page plainly.
-- Ideas are a menu in the composer beside the tools, not cards under
-  it. Both pages are `max-w-3xl`.
+  (the CSS at the end of `apps/app/src/routes/layout.css`).
 - The composer has a [dictation](#dictation) button when dictation is
   set up, and the [`@` and `/` menus](#mentions-and-commands-on-new).
 - **Progress:** `/new/<run>` and a team's ask box list what the
@@ -249,13 +180,11 @@ generator-side flow (`request_details`, `propose_brief`,
   reopens the question card with the earlier answers picked; a brief
   written without questions offers "Edit the request" instead. A
   complete description goes straight to the brief.
-- **Just do it now:** a button beside the stages while the work is
-  being shaped. At the questions it sends the answers as picked (the
-  recommended ones unless changed) and starts; at the brief it
-  approves. Pressed while the planner is working, it is held in the
-  page and sent when the planner stops (lost if the page is closed).
-  Afterwards the planner saves without a brief to approve and writes
-  what done means and what was assumed itself.
+- **Just do it now:** a button beside the stages. At the questions it
+  sends the answers as picked and starts; at the brief it approves.
+  Pressed while the planner is working, it is held in the page and
+  sent when the planner stops (lost if the page is closed). The
+  planner then saves without a brief to approve.
 - **Looking up:** when a search, page-reading or MCP connection is
   connected, the planner has `look_up`
   (`packages/runtime/src/workflow/generate/look-up.ts`) and is told
@@ -287,11 +216,8 @@ stays plain text. The same menu is in a factory's composers
   trigger is, filtering, replacing the word),
   `apps/app/src/lib/components/trigger-menu/` (keyboard state and the
   list, a combobox with `aria-activedescendant`).
-- **Badges in the text:** each recognised mention has a badge
-  background where it sits in the sentence. The text box stays a plain
-  textarea; a layer behind it draws the same text invisibly with a
-  `bg-accent` span round each mention, follows its scroll and reserves
-  the same scrollbar space
+- **Badges in the text:** a layer behind the textarea draws a
+  `bg-accent` span round each recognised mention
   (`apps/app/src/lib/components/composer/mention-mirror.svelte`,
   ranges from `apps/app/src/lib/mentions/ranges.ts`). On `/new` only
   mentions picked from the menu get one.
@@ -299,8 +225,8 @@ stays plain text. The same menu is in a factory's composers
   Agents and workflows (saved ones that run by themselves), Projects.
   Each group only when the member's role may use it (`mention_rights`
   in `packages/core/src/access/mention-rights.ts`). Picks also show as
-  chips under the box, with the commands; a chip is the only way to
-  take a pick back (deleting the `@word` does not), so the chips stay.
+  chips under the box; a chip is the only way to take a pick back
+  (deleting the `@word` does not).
 - **Commands:** `/agent`, `/workflow`, `/factory` (what is made; the
   planner must obey), `/now` (start without shaping, as "Just do it
   now"), `/schedule` (a picker of every hour, day or week with the
@@ -345,8 +271,7 @@ until dictation ends. It stops itself after five minutes.
   `workspace_settings.dictation_model_id`). Off by default; while off
   there is no button.
 - **Models:** `openai/gpt-live-transcribe` only
-  (`packages/connections/src/dictation.ts`). Fireworks is not offered:
-  its streaming transcription endpoints answered 503 on 2026-11-24.
+  (`packages/connections/src/dictation.ts`).
 - **How audio travels:** the browser sends the microphone straight to
   OpenAI over WebRTC (`apps/app/src/lib/dictation/openai-live.ts`).
   Werker's servers never receive it.
@@ -370,9 +295,9 @@ writes it. The model picked on `/new` then only does the work.
   `packages/runtime/src/workflow/generate/phase.ts`); steps keep the
   run's model. A team made from `/new` is written by the planning
   model; its members run on the picked model.
-- **When it cannot be used** (no longer offered or allowed, or its
+- **When it cannot be used** (not offered or allowed, or its
   connection has no key): the run's model plans, and the worker's log
-  says why. Nothing tells the person in the web app.
+  says why.
 
 ## Results as markdown
 

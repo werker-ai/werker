@@ -3,7 +3,7 @@ title: Connections, capabilities and tools
 description:
   'Connections, capabilities, adapters and tools, and how a run
   reaches outside services.'
-updated: 2026-11-30
+updated: 2026-12-02
 aliases: [providers, adapters, tool registry]
 ---
 
@@ -31,17 +31,6 @@ How Werker reaches external services without hard-coding providers.
 connection, picks the implementation for that adapter and version, and
 resolves the secret through a caller-supplied function.
 
-## Why
-
-- Self-hosters add connections instead of setting one environment
-  variable per provider.
-- A classifier, model or other service can be swapped without changing
-  programs that call it.
-- Code Mode programs and saved equipment depend only on tool names and
-  versions. `ToolRegistry.unmet` (backed by `unmet_capabilities` in
-  `@werkerai/rules`) reports what a saved program needs that the
-  current configuration does not provide.
-
 ## What's built
 
 - **Provider setup:** Admin → Connections → Connect. The supported
@@ -60,9 +49,8 @@ resolves the secret through a caller-supplied function.
 - **In runs:** the worker turns the workspace's bindings into tools
   that Code Mode scripts call as `tools.classify(...)`, each with its
   own connection's key. They are not offered to the model directly,
-  and Code Mode's own `models.*` is off, so scripts never name a
-  provider. These calls run in the worker, scoped to the run's
-  workspace (see
+  and Code Mode's own `models.*` is off. These calls run in the
+  worker, scoped to the run's workspace (see
   [sandboxes](sandboxes.md#every-run-gets-its-own-sandbox)). Each
   call's tokens and cost are added to the run's `run_usage` row for
   the bound model (`typesafe/jev-latest`), so a run's cost and Admin →
@@ -88,8 +76,7 @@ resolves the secret through a caller-supplied function.
   Models → Check now (`packages/runtime/src/loops/model-check.ts`).
   Results are in `connection_models`. A catalogue model the provider
   does not list is not offered; before the first check, every
-  catalogue model is. Fireworks does not list its `*-latest` router
-  models, so they are not offered.
+  catalogue model is.
 - **Allowed models:** an admin can limit a workspace to chosen models
   in Admin → Models (`workspace_models`; no rows allows every
   available model). The model menu and `queue_run` only accept models
@@ -111,10 +98,7 @@ their existing availability. Workflow control tools such as
 `finish_step`, `ask_members` and `open_room` are not capability tools
 and are not governed by this list. Factory members are launched
 through factory threads, not as standalone agents or workflow steps,
-so those preferences cannot be bypassed. A member's configuration
-cannot be changed while its team has a turn queued, running or
-waiting. The preference is read when a turn starts; a later policy
-change does not revoke tools from a turn already running.
+so those preferences cannot be bypassed.
 
 ## Service connections
 

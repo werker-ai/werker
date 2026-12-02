@@ -8,10 +8,6 @@ aliases: [integrations, provider keys, GitHub, MCP, notifications]
 
 # Connections and integration onboarding
 
-What a newly installed Werker needs before a factory can do useful
-work: connect accounts, store credentials, expose usable tools, and
-recover when access expires.
-
 What each connection gives a run, how far it is verified and what is
 not built are in [connections](../connections.md).
 
@@ -54,12 +50,9 @@ and GitHub's MCP server as remote MCP). **HTTP API** and **Remote MCP
 server** take any other endpoint. Context7, DeepWiki, Svelte and
 Cloudflare Docs need no credential.
 
-A successful connection check only establishes the access it tested.
-It does not prove a model has credit, a GitHub token can push every
-repository, or an app permits every action. Missing scopes and expired
-credentials still need actionable errors during a run. TypeSafe has no
-model-listing check; checking that connection makes a small
-classification request and can incur provider usage.
+A connection check establishes only the access it tested. Checking a
+TypeSafe connection makes a small classification request and can incur
+provider usage.
 
 ### Models
 
@@ -72,7 +65,7 @@ workspace model restrictions are in
 
 ### GitHub
 
-Two kinds of GitHub connection; both stay available.
+Two kinds of GitHub connection.
 
 - **Token:** kept as any other sealed credential.
 - **GitHub App:** Admin → Connections → GitHub App → Continue to
@@ -87,31 +80,24 @@ Two kinds of GitHub connection; both stay available.
   `/admin/github-app/installed`, and a worker checks the App. Both
   returns are browser redirects, so a local Werker needs no public
   address. The `installation_id` GitHub adds is not used: the worker
-  finds the App's one installation itself (a private App installs only
-  on its owner's account).
+  finds the App's one installation itself.
 - In the worker, an App's private key is swapped for an installation
   token (a JWT, then `POST /app/installations/<id>/access_tokens`),
-  which GitHub expires after an hour and Werker renews five minutes
-  before. A connection's repository names limit the token itself.
-  `connection_request`, the gateway and hosted sandboxes' Git use it
-  unchanged.
-
-API access covers repository metadata, Renovate PRs, commits and CI
-checks. Reading a PR does not imply permission to push a branch.
+  which Werker renews five minutes before it expires. A connection's
+  repository names limit the token itself. `connection_request`, the
+  gateway and hosted sandboxes' Git use it unchanged.
 
 ### HTTP APIs and MCP
 
 A generic HTTP connection names its endpoint, authentication method
 and optional test path. The HTTP check verifies the response status,
-and fails when a JSON response body has `ok: false`, which is how
-Slack reports a rejected token with HTTP 200. It does not read other
-success fields or prove all action permissions.
+and fails when a JSON response body has `ok: false`. It does not read
+other success fields or prove all action permissions.
 
-Requests are relative to the saved endpoint: an agent must not be able
-to move a saved credential to a different origin. A remote MCP
-connection adds protocol negotiation, tool discovery and tool calls.
-Service credentials are resolved in the worker, not returned in tool
-schemas or ordinary connection metadata.
+Requests are relative to the saved endpoint. A remote MCP connection
+adds protocol negotiation, tool discovery and tool calls. Service
+credentials are resolved in the worker, not returned in tool schemas
+or ordinary connection metadata.
 
 ## Credentials and sandbox access
 
@@ -125,16 +111,13 @@ key on edit keeps the existing credential, including when an
 administrator changes its endpoint. Such an edit is saved first and
 then checked by the worker, because the web app cannot open the
 credential to check it beforehand; a failed check is reported and
-recorded on the connection. The form warns that the saved credential
-will be sent to the newly chosen endpoint. Which service holds which
-key is in
+recorded on the connection. Which service holds which key is in
 [self-hosting](../self-hosting.md#which-service-holds-which-secret).
 Instance-level sandbox keys are sealed the same way
 ([sandboxes](sandboxes.md)).
 
-Endpoint URLs are visible metadata, not secret storage. Do not paste
-passwords, tokens or secret webhook URLs into that field. The current
-HTTP connector supports credentials in headers, not secret URL paths.
+Endpoint URLs are visible metadata. The HTTP connector supports
+credentials in headers, not in URL paths.
 
 Sandbox Git operations go through a Git-aware gateway:
 
@@ -149,20 +132,12 @@ Sandbox Git operations go through a Git-aware gateway:
    effect within that window even if a worker loses its connection. An
    already dispatched upstream operation may still finish.
 
-An ordinary HTTPS forward proxy cannot inject authentication into an
-encrypted Git connection, so Git smart HTTP has its own endpoint.
-Redirects do not forward a credential to another destination. A
-credential helper handing the sandbox a short-lived token was not
-chosen, because sandbox code could obtain the token. The gateway is
-only on Docker with gVisor ([sandboxes](sandboxes.md)). On Daytona and
-Docker Cloud Sandboxes, the provider's own proxy adds a GitHub App
-connection's installation token instead, and the sandbox holds a
-placeholder ([sandboxes](sandboxes.md)).
-
-Keeping tokens outside a sandbox prevents direct token disclosure; it
-does not stop code in an authorized sandbox from using its granted
-access. Token permissions and any chosen repository restrictions still
-matter.
+Git smart HTTP has its own gateway endpoint. Redirects do not forward
+a credential to another destination. The gateway is only on Docker
+with gVisor ([sandboxes](sandboxes.md)). On Daytona and Docker Cloud
+Sandboxes, the provider's own proxy adds a GitHub App connection's
+installation token instead, and the sandbox holds a placeholder
+([sandboxes](sandboxes.md)).
 
 ## Connection availability
 
@@ -181,8 +156,7 @@ The Code Mode tools are:
   App connection. Requires shell access; it does not install Git in
   the sandbox.
 
-Mutating requests are not marked replay-safe. Interrupted external
-actions still require reconciliation rather than an automatic retry.
+Mutating requests are not marked replay-safe.
 
 Per-factory connection assignment is not built
 ([#15](https://github.com/werker-ai/werker/issues/15)).

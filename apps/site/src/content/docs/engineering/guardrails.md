@@ -3,14 +3,14 @@ title: Executable boundary checks
 description:
   'What the boundary checker enforces: imports, sizes, names and
   layout.'
-updated: 2026-12-01
+updated: 2026-12-02
 aliases: [boundary checker, size limits, lint rules, policy.ts]
 ---
 
 # Executable boundary checks
 
-`pnpm check:boundaries` runs the checker in `tools/checks/run.ts`. It
-is also the first stage of `pnpm check`, so CI runs it.
+`pnpm check:boundaries` runs the checker in `tools/checks/run.ts`.
+`pnpm check` runs it too.
 
 ## Enforced boundaries
 
@@ -22,13 +22,14 @@ The policy is `tools/checks/policy.ts`.
 - Third-party packages with an owner may only be declared or imported
   by that owner: `pg` by `@werkerai/db`, `better-auth` by
   `@werkerai/auth`, `@earendil-works/pi-ai` and `@daytona/sdk` by
-  `@werkerai/connections`, `@earendil-works/pi-codemode` by
+  `@werkerai/connections`, `nodemailer` by `@werkerai/connections`,
+  `citty` by `@werkerai/cli`, `@earendil-works/pi-codemode` by
   `@werkerai/runtime` and `@werkerai/scripts`, other
   `@earendil-works/*` packages by `@werkerai/runtime`, and `tmcp` and
   `@tmcp/*` by `@werkerai/app`.
 - `.sql` files may only live under `packages/db/`.
 - Production domain and rules modules cannot import Node built-ins.
-  Test files can use Node's test and assertion tools.
+  Test files are exempt.
 - Package imports must be declared by the importing package.
 - Imports must match the target package's public exports.
 - Relative imports cannot reach outside their package.
@@ -45,8 +46,8 @@ The policy is `tools/checks/policy.ts`.
   (`tools/checks/naming.ts`). Code copied from upstream projects,
   listed in `vendored_paths` (`tools/checks/policy.ts`), keeps its
   upstream names: the shadcn-svelte primitives in
-  `packages/ui/src/components/ui/`, `packages/ui/src/hooks/` and
-  `packages/ui/src/highlighter.ts`.
+  `packages/ui/src/components/ui/`, `packages/ui/src/hooks/`,
+  `packages/ui/src/highlighter.ts` and `tools/oxlint/anti-slop/`.
 - `$effect` is not used in `apps/app/src/`, `apps/site/src/`,
   `apps/reels/src/` or `packages/ui/src/`: derive state with
   `$derived`, update it in event handlers, and set up DOM or library
@@ -59,10 +60,6 @@ The policy is `tools/checks/policy.ts`.
   (`packages/runtime/src/tools/define.ts`), which limits a tool's name
   to those in the registry; nothing else in `packages/runtime/src/`
   may name pi-durable's `defineTool` (`tools/checks/registry.ts`).
-
-These checks establish package responsibility and import direction.
-They do not impose workflow semantics, runtime limits, or provider
-policies.
 
 ## Size limits
 
@@ -99,9 +96,6 @@ for a function. The check fails when:
 So a recorded size only goes down. Two functions with the same name in
 one file share one entry, the longer of the two.
 
-The check counts lines. It does not establish that a file has one
-responsibility: several short files can still be one tangle.
-
 ## Folders
 
 `tools/checks/layout.ts`: when five or more files in one folder share
@@ -133,9 +127,7 @@ compiler locates component script blocks before TypeScript parses
 them. Comments and strings resembling imports are not treated as
 imports.
 
-Import checks are static. Computed module names and application
-behaviour are not proven by these checks. They do not replace
-TypeScript, Svelte checks, linting, or tests.
+Import checks are static: computed module names are not checked.
 
 ## Tests and commands
 
@@ -147,11 +139,7 @@ pnpm check
 pnpm test:unit
 ```
 
-Checker tests build temporary fixture repositories and verify both
-allowed and rejected dependencies, private package imports,
-cross-workspace relative imports, and Svelte import handling.
-
-The root `tsconfig.json` also type-checks the checker itself.
+Checker tests build temporary fixture repositories.
 
 ## The registry
 
@@ -173,9 +161,6 @@ Package tests fail when the code has a part the registry lacks:
   the registry (`packages/domain/src/registry-page.test.ts`;
   `pnpm docs:registry` writes it).
 
-These tests establish that a part is listed, with a reason when the
-generator is not offered it. They do not establish that the generator
-can use it; `apps/site/src/content/docs/engineering/registry.md` is
-where that difference is read. They cannot see a new global from a
-library upgrade, an environment variable, or a change in behaviour
-that adds no table, column, tool, adapter or capability.
+They cannot see a new global from a library upgrade, an environment
+variable, or a change in behaviour that adds no table, column, tool,
+adapter or capability.
