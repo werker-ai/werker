@@ -5,6 +5,7 @@
 	import RunsView from '#lib/components/observability/runs-view.svelte';
 	import ToolsView from '#lib/components/observability/tools-view.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
+	import Pending from '#lib/components/page/pending.svelte';
 	import ScoresView from '#lib/components/scores/view.svelte';
 	import {
 		observability_copy as copy,
@@ -91,31 +92,56 @@
 		</Tabs.List>
 		<Tabs.Content value="overview" class="pt-2">
 			{#if tab === 'overview'}
-				<OverviewView
-					{range}
-					{time_zone}
-					onshow={(next) => show({ tab: next })}
-				/>
+				<svelte:boundary>
+					<OverviewView
+						{range}
+						{time_zone}
+						onshow={(next) => show({ tab: next })}
+					/>
+					{#snippet pending()}
+						<Pending class="h-96" />
+					{/snippet}
+				</svelte:boundary>
 			{/if}
 		</Tabs.Content>
 		<Tabs.Content value="runs" class="pt-2">
 			{#if tab === 'runs'}
-				<RunsView {range} {time_zone} />
+				<svelte:boundary>
+					<RunsView {range} {time_zone} />
+					{#snippet pending()}
+						<Pending class="h-96" />
+					{/snippet}
+				</svelte:boundary>
 			{/if}
 		</Tabs.Content>
 		<Tabs.Content value="tools" class="pt-2">
 			{#if tab === 'tools'}
-				<ToolsView {range} {time_zone} />
+				<svelte:boundary>
+					<ToolsView {range} {time_zone} />
+					{#snippet pending()}
+						<Pending class="h-96" />
+					{/snippet}
+				</svelte:boundary>
 			{/if}
 		</Tabs.Content>
 		<Tabs.Content value="costs" class="pt-2">
 			{#if tab === 'costs'}
-				<CostsView {range} />
+				<svelte:boundary>
+					<CostsView {range} />
+					{#snippet pending()}
+						<Pending class="h-96" />
+					{/snippet}
+				</svelte:boundary>
 			{/if}
 		</Tabs.Content>
 		<Tabs.Content value="scores" class="pt-2">
 			{#if tab === 'scores'}
-				<ScoresView {range} can_edit={page.data.can_edit_scores} />
+				<svelte:boundary>
+					<ScoresView {range} can_edit={page.data.can_edit_scores} />
+					{#snippet pending()}
+						<Pending class="h-96" />
+					{/snippet}
+				</svelte:boundary>
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>
