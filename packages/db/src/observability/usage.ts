@@ -121,6 +121,10 @@ export function read_usage_overview(
 			   SELECT (r.queued_at AT TIME ZONE $1)::date AS day,
 			          u.input_tokens, u.output_tokens, u.cost, r.id
 			   FROM observability.run_usage u JOIN runs r ON r.id = u.run_id
+			   -- The first day's start in the time zone, so only these
+			   -- 30 days' runs are read.
+			   WHERE r.queued_at >= ((now() AT TIME ZONE $1)::date - 29)
+			                        AT TIME ZONE $1
 			 )
 			 SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
 			        coalesce(sum(s.input_tokens), 0)::float AS input_tokens,

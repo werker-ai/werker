@@ -164,6 +164,7 @@ export const things = {
 				'shape',
 				'project_id',
 				'picks',
+				'totals_final',
 			],
 			run_steps: [
 				'run_id',

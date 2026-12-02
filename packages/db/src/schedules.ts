@@ -6,6 +6,16 @@ export type ScheduleTarget =
 	| { workflow_id: string; agent_id?: undefined }
 	| { agent_id: string; workflow_id?: undefined };
 
+/**
+ * The SQL that finds a target's schedule, with the workflow's ID in $1
+ * or the agent's in $2: an equality, so the unique index on that column
+ * is used.
+ */
+const target_match = (target: ScheduleTarget) =>
+	target.workflow_id === undefined
+		? 'agent_id = $2 AND workflow_id IS NOT DISTINCT FROM $1'
+		: 'workflow_id = $1 AND agent_id IS NOT DISTINCT FROM $2';
+
 const schedule_columns = `id, model_id, every, minute, hour, weekday,
 	time_zone, enabled, next_run_at::text, last_run_at::text,
 	last_run_id, last_error`;
@@ -19,8 +29,7 @@ export function get_schedule(
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Schedule>(
 			`SELECT ${schedule_columns} FROM schedules
-			 WHERE workflow_id IS NOT DISTINCT FROM $1
-			   AND agent_id IS NOT DISTINCT FROM $2`,
+			 WHERE ${target_match(target)}`,
 			[target.workflow_id ?? null, target.agent_id ?? null],
 		);
 
@@ -74,8 +83,7 @@ export function save_schedule(
 			 SET model_id = $3, every = $4, minute = $5, hour = $6,
 			     weekday = $7, time_zone = $8, enabled = $9,
 			     last_error = NULL, updated_at = now()
-			 WHERE workflow_id IS NOT DISTINCT FROM $1
-			   AND agent_id IS NOT DISTINCT FROM $2
+			 WHERE ${target_match(target)}
 			 RETURNING ${schedule_columns}`,
 			[
 				target.workflow_id ?? null,
@@ -113,8 +121,7 @@ export function delete_schedule(
 	return db.with_workspace(workspace_id, async (client) => {
 		const result = await client.query(
 			`DELETE FROM schedules
-			 WHERE workflow_id IS NOT DISTINCT FROM $1
-			   AND agent_id IS NOT DISTINCT FROM $2`,
+			 WHERE ${target_match(target)}`,
 			[target.workflow_id ?? null, target.agent_id ?? null],
 		);
 
