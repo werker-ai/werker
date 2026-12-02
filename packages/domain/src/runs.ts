@@ -237,6 +237,14 @@ export type RunDetail = RunSummary & {
 	readonly picks?: RunPicks | null;
 };
 
+/** A run waiting for the person, as the decisions list shows it. */
+export type DecisionRun = RunDetail & {
+	readonly factory_id: string | null;
+	readonly thread_id: string | null;
+	/** The room message a factory turn answers, not its prompt. */
+	readonly request: string | null;
+};
+
 export type RunOutcome = {
 	/** Pause generation, incremented whenever an answer is accepted. */
 	readonly resumes?: number;

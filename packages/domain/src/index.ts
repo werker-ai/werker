@@ -173,6 +173,7 @@ export {
 } from './shaping.ts';
 
 export type {
+	DecisionRun,
 	ModelCheckStatus,
 	RunDetail,
 	RunEvent,

@@ -6,14 +6,20 @@
 	} from '#lib/components/data-table/index.js';
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
-	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
+	import RunWorkarounds from '#lib/components/run/results/run-workarounds.svelte';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import RunOutcomeBadge from '#lib/components/run/run-outcome-badge.svelte';
 	import RunProgress from '#lib/components/run/run-progress.svelte';
-	import RunWorkarounds from '#lib/components/run/results/run-workarounds.svelte';
+	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import { run_elapsed } from '#lib/duration.js';
 	import { app_copy, product, runs_copy } from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability/format.js';
+	import {
+		archive_runs,
+		cancel_run,
+		get_runs_page,
+		rerun_run,
+	} from '#lib/remote/runs.remote.js';
 	import {
 		can_archive_run,
 		can_rerun_run,
@@ -21,13 +27,8 @@
 		run_edit_href,
 		run_kind_label,
 	} from '#lib/run/actions.js';
-	import {
-		archive_runs,
-		cancel_run,
-		get_runs_page,
-		rerun_run,
-		watch_runs,
-	} from '#lib/remote/runs.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
+	import { workspace_activity } from '#lib/run/workspace-activity.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArchiveIcon from '@lucide/svelte/icons/archive';
@@ -54,33 +55,11 @@
 	let list = $state<ListQuery>(first_page);
 	const runs = $derived(await get_runs_page(list));
 
-	// Follows the database through the stream every page already holds:
-	// when the workspace's runs change, the page shown is read again.
-	const feed = watch_runs();
-	const data = $derived(await feed);
-
-	onMount(() => {
-		const changes = feed[Symbol.asyncIterator]();
-		void (async () => {
-			try {
-				// The first value is the list as it is now, not a change.
-				let first = true;
-
-				for (;;) {
-					const next = await changes.next();
-
-					if (next.done) return;
-
-					if (!first) void get_runs_page(list).refresh();
-					first = false;
-				}
-			} catch {
-				// The stream failed for good; the page keeps what it has.
-			}
-		})();
-
-		return () => void changes.return?.(undefined);
-	});
+	// Stays current through the tab's one activity stream: when the
+	// workspace's runs change, what the page shows is read again.
+	onMount(() =>
+		follow_runs(() => void get_runs_page(list).refresh()),
+	);
 
 	// The kinds as the database names them (list_runs_page).
 	const kind_text = (kind: string) => {
@@ -275,10 +254,10 @@
 <div class="flex flex-col gap-6 p-4 md:p-6">
 	<PageHeader
 		title={runs_copy.title}
-		description={data.workspace_name}
+		description={page.data.membership?.workspace_name}
 	>
 		{#snippet actions()}
-			<LiveIndicator connected={feed.connected} />
+			<LiveIndicator connected={$workspace_activity.connected} />
 		{/snippet}
 	</PageHeader>
 

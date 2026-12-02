@@ -8,10 +8,9 @@
 	import LiveIndicator from '#lib/components/live-indicator.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
 	import { dashboard_copy, product } from '#lib/messaging.js';
-	import {
-		get_run_overview,
-		watch_runs,
-	} from '#lib/remote/runs.remote.js';
+	import { get_run_overview } from '#lib/remote/runs.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
+	import { workspace_activity } from '#lib/run/workspace-activity.js';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
@@ -27,33 +26,11 @@
 	const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const data = $derived(await get_run_overview(time_zone));
 
-	// Stays current through the stream every page already holds: when
-	// the workspace's runs change, the numbers are read again. No second
-	// connection is opened for the dashboard.
-	const feed = watch_runs();
-
-	onMount(() => {
-		const changes = feed[Symbol.asyncIterator]();
-		void (async () => {
-			try {
-				// The first value is the list as it is now, not a change.
-				let first = true;
-
-				for (;;) {
-					const next = await changes.next();
-
-					if (next.done) return;
-
-					if (!first) void get_run_overview(time_zone).refresh();
-					first = false;
-				}
-			} catch {
-				// The stream failed for good; the page keeps what it has.
-			}
-		})();
-
-		return () => void changes.return?.(undefined);
-	});
+	// Stays current through the tab's one activity stream: when the
+	// workspace's runs change, what the page shows is read again.
+	onMount(() =>
+		follow_runs(() => void get_run_overview(time_zone).refresh()),
+	);
 
 	const stat_icons = {
 		runs: ActivityIcon,
@@ -82,7 +59,7 @@
 		description={dashboard_copy.description}
 	>
 		{#snippet actions()}
-			<LiveIndicator connected={feed.connected} />
+			<LiveIndicator connected={$workspace_activity.connected} />
 		{/snippet}
 	</PageHeader>
 

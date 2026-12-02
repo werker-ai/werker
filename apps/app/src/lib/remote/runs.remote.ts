@@ -1,19 +1,18 @@
-import { runs_copy } from '#lib/messaging.js';
 import {
 	field_schedule,
 	schedule_field_pattern,
 } from '#lib/mentions/new-picks.js';
+import { runs_copy } from '#lib/messaging.js';
 import { resumes_field } from '#lib/remote/remote-schemas.js';
 import { get_run_interventions } from '#lib/remote/run-record.remote.js';
+import { run, run_form } from '#lib/server/api/operations.js';
 import { audit_run } from '#lib/server/audit.js';
-import { db } from '#lib/server/db.js';
 import {
 	checked,
 	found,
 	membership_for,
 } from '#lib/server/auth/guards.js';
-import { permitted_feed } from '#lib/server/live/live.js';
-import { run, run_form } from '#lib/server/api/operations.js';
+import { db } from '#lib/server/db.js';
 import { command, form, query } from '$app/server';
 import { error, redirect } from '@sveltejs/kit';
 import {
@@ -24,39 +23,11 @@ import {
 	get_run_workflow as core_get_run_workflow,
 	restore_run as core_restore_run,
 	run_offer as core_run_offer,
-	follow_decisions,
-	follow_runs,
 	list_query_schema,
 	operate,
 	time_zone_schema,
 } from '@werkerai/core';
 import * as v from 'valibot';
-
-/**
- * The active workspace's latest runs (up to 50), sent again whenever one
- * of them changes. One stream per browser tab serves the runs page,
- * the dashboard, the sidebar and the header.
- */
-export const watch_runs = query.live(async function* () {
-	const { membership, values } = permitted_feed(
-		'view:run',
-		(workspace_id, options) => follow_runs(db, workspace_id, options),
-	);
-
-	for await (const runs of values) {
-		yield { workspace_name: membership.workspace_name, runs };
-	}
-});
-
-export const watch_decisions = query.live(async function* () {
-	const { values } = permitted_feed(
-		'view:run',
-		(workspace_id, options) =>
-			follow_decisions(db, workspace_id, options),
-	);
-
-	for await (const decisions of values) yield decisions;
-});
 
 /**
  * The active workspace's runs in numbers for the dashboard, counted in

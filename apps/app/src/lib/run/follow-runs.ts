@@ -1,30 +1,24 @@
-import { watch_runs } from '#lib/remote/runs.remote.js';
+import { workspace_activity } from '#lib/run/workspace-activity.js';
+import type { RunSummary } from '@werkerai/domain';
 
 /**
- * Calls `changed` when the workspace's runs change, through the stream
- * every page already holds. Returns what stops it; give both to
- * `onMount`.
+ * Calls `changed` with the workspace's runs, and the list before, each
+ * time they change after the first list, through the tab's one activity
+ * stream. Returns what stops it; give both to `onMount`.
  */
-export function follow_runs(changed: () => void) {
-	const changes = watch_runs()[Symbol.asyncIterator]();
+export function follow_runs(
+	changed: (
+		runs: readonly RunSummary[],
+		before: readonly RunSummary[],
+	) => void,
+) {
+	let seen: readonly RunSummary[] | undefined;
 
-	void (async () => {
-		try {
-			// The first value is the runs as they are now, not a change.
-			let first = true;
+	return workspace_activity.subscribe(({ runs }) => {
+		if (!runs || runs === seen) return;
 
-			for (;;) {
-				const next = await changes.next();
-
-				if (next.done) return;
-
-				if (!first) changed();
-				first = false;
-			}
-		} catch {
-			// The stream failed for good; the page keeps what it has.
-		}
-	})();
-
-	return () => void changes.return?.(undefined);
+		// The first list is the runs as they are now, not a change.
+		if (seen) changed(runs, seen);
+		seen = runs;
+	});
 }

@@ -5,7 +5,7 @@
 		run_title,
 		toasts_here,
 	} from '#lib/run/feed.js';
-	import { watch_runs } from '#lib/remote/runs.remote.js';
+	import { follow_runs } from '#lib/run/follow-runs.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { RunSummary } from '@werkerai/domain';
@@ -50,29 +50,7 @@
 		}
 	}
 
-	onMount(() => {
-		const lists = watch_runs()[Symbol.asyncIterator]();
-		let mounted = true;
-		void (async () => {
-			let seen: readonly RunSummary[] | undefined;
-
-			try {
-				for (;;) {
-					const next = await lists.next();
-
-					if (next.done || !mounted) return;
-					announce(seen, next.value.runs);
-					seen = next.value.runs;
-				}
-			} catch {
-				// The stream failed for good (signed out, or no access).
-				// The pages that show runs report that; nothing to announce.
-			}
-		})();
-
-		return () => {
-			mounted = false;
-			void lists.return?.(undefined);
-		};
-	});
+	onMount(() =>
+		follow_runs((runs, before) => announce(before, runs)),
+	);
 </script>

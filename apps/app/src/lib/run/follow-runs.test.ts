@@ -1,26 +1,44 @@
+import type { RunSummary } from '@werkerai/domain';
+import type { Writable } from 'svelte/store';
 import { expect, test, vi } from 'vitest';
 import { follow_runs } from './follow-runs.ts';
 
-const stream = vi.hoisted(() => ({
-	values: [1, 2, 3],
-	stopped: false,
-}));
+type Activity = {
+	connected: boolean;
+	runs?: readonly RunSummary[];
+	decisions?: readonly unknown[];
+};
 
-vi.mock('#lib/remote/runs.remote.js', () => ({
-	watch_runs: async function* () {
-		try {
-			yield* stream.values;
-			await new Promise(() => {});
-		} finally {
-			stream.stopped = true;
-		}
-	},
-}));
+/** The store the module under test is given in place of the stream. */
+type Fake = { store?: Writable<Activity> };
 
-test('each change after the first value is told', async () => {
+const activity = vi.hoisted(() => {
+	const holder: Fake = {};
+
+	return holder;
+});
+
+vi.mock('#lib/run/workspace-activity.js', async () => {
+	const { writable } = await import('svelte/store');
+	activity.store = writable<Activity>({ connected: false });
+
+	return { workspace_activity: activity.store };
+});
+
+test('each change after the first list is told, and a decision alone is not a change', () => {
 	const changed = vi.fn();
+	const stop = follow_runs(changed);
+	const first: RunSummary[] = [];
+	const second: RunSummary[] = [];
 
-	follow_runs(changed);
+	activity.store!.set({ connected: true, runs: first });
+	activity.store!.update((state) => ({ ...state, decisions: [] }));
+	expect(changed).not.toHaveBeenCalled();
 
-	await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(2));
+	activity.store!.update((state) => ({ ...state, runs: second }));
+	expect(changed).toHaveBeenCalledExactlyOnceWith(second, first);
+
+	stop();
+	activity.store!.update((state) => ({ ...state, runs: [] }));
+	expect(changed).toHaveBeenCalledTimes(1);
 });

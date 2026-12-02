@@ -5,10 +5,18 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import DashboardPage from './+page.svelte';
 
+// What the page gave follow_runs, to report a change with.
+type Follow = { changed?: () => void };
+
+const follow = vi.hoisted(() => {
+	const holder: Follow = {};
+
+	return holder;
+});
+
 const mocks = vi.hoisted(() => ({
 	get_run_overview: vi.fn(),
 	refresh: vi.fn(),
-	watch_runs: vi.fn(),
 	rerun_run: vi.fn(),
 	goto: vi.fn(),
 	toast_error: vi.fn(),
@@ -21,11 +29,24 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('#lib/remote/runs.remote.js', () => ({
 	get_run_overview: mocks.get_run_overview,
-	watch_runs: mocks.watch_runs,
 	rerun_run: mocks.rerun_run,
 }));
 
 vi.mock('$app/state', () => ({ page: mocks.page }));
+
+vi.mock('#lib/run/workspace-activity.js', async () => {
+	const { readable } = await import('svelte/store');
+
+	return { workspace_activity: readable({ connected: true }) };
+});
+
+vi.mock('#lib/run/follow-runs.js', () => ({
+	follow_runs: (changed: () => void) => {
+		follow.changed = changed;
+
+		return () => (follow.changed = undefined);
+	},
+}));
 
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
 
@@ -96,27 +117,9 @@ type Starting = { finish?: (run_id: string) => void };
 /** The workspace's runs changing, as the page's feed reports it. */
 type Feed = { change: () => void };
 
-/** A feed that gives the list as it is now, then a value per change. */
+/** The workspace's runs changing after the page has its first list. */
 function set_feed(): Feed {
-	const waiting: ((next: IteratorResult<number>) => void)[] = [];
-	let sent = 0;
-
-	mocks.watch_runs.mockReturnValue({
-		connected: true,
-		[Symbol.asyncIterator]: () => ({
-			next: () =>
-				sent++ === 0
-					? Promise.resolve({ done: false, value: 0 })
-					: new Promise<IteratorResult<number>>((resolve) => {
-							waiting.push(resolve);
-						}),
-			return: async () => ({ done: true, value: undefined }),
-		}),
-	});
-
-	return {
-		change: () => waiting.shift()?.({ done: false, value: sent }),
-	};
+	return { change: () => follow.changed?.() };
 }
 
 const show = (data: RunOverview) =>

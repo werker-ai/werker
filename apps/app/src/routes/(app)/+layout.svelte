@@ -9,6 +9,7 @@
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
+	import type { LiveEvents } from '#lib/live-events.js';
 	import {
 		app_copy,
 		creation_copy,
@@ -24,14 +25,14 @@
 	} from '#lib/remote/factories.remote.js';
 	import { get_starter_overview } from '#lib/remote/factory-starters.remote.js';
 	import {
-		watch_decisions,
-		watch_runs,
-	} from '#lib/remote/runs.remote.js';
-	import {
 		get_agent,
 		get_workflow,
 	} from '#lib/remote/workflows.remote.js';
 	import { run_attention } from '#lib/run/feed.js';
+	import {
+		workspace_activity,
+		type WorkspaceActivity,
+	} from '#lib/run/workspace-activity.js';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -42,6 +43,7 @@
 	import { shortcut_label } from '@werkerai/ui/shortcut';
 	import * as Sidebar from '@werkerai/ui/sidebar';
 	import { Toaster } from '@werkerai/ui/sonner';
+	import { onMount } from 'svelte';
 
 	let { data, children } = $props();
 
@@ -64,19 +66,22 @@
 
 	onNavigate((navigation) => page_motion(navigation));
 
-	// The workspace's runs, followed on every page: the sidebar counts
-	// them and RunWatch announces changes. Read without awaiting, so no
-	// page waits for it. Without a workspace there is nothing to follow.
-	const feed = $derived(data.membership ? watch_runs() : undefined);
-	const runs = $derived(feed?.current?.runs);
+	// The workspace's runs and decisions, followed on every page: the
+	// sidebar counts them and RunWatch announces changes. Read without
+	// awaiting, so no page waits for it. Without a workspace there is
+	// nothing to follow.
+	let activity = $state<LiveEvents<WorkspaceActivity>>({
+		connected: false,
+	});
 
-	const decision_feed = $derived(
-		data.membership ? watch_decisions() : undefined,
+	onMount(() =>
+		data.membership
+			? workspace_activity.subscribe((value) => (activity = value))
+			: undefined,
 	);
 
-	const decision_count = $derived(
-		decision_feed?.current?.length ?? 0,
-	);
+	const runs = $derived(activity.runs);
+	const decision_count = $derived(activity.decisions?.length ?? 0);
 
 	const attention = $derived(run_attention(runs ?? []));
 

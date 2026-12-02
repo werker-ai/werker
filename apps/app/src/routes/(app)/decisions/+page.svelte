@@ -8,11 +8,9 @@
 	import PageHeader from '#lib/components/page/header.svelte';
 	import { runs_copy } from '#lib/messaging.js';
 	import { date_time } from '#lib/observability/format.js';
+	import { cancel_run } from '#lib/remote/runs.remote.js';
 	import { can_stop_run, run_kind_label } from '#lib/run/actions.js';
-	import {
-		cancel_run,
-		watch_decisions,
-	} from '#lib/remote/runs.remote.js';
+	import { workspace_activity } from '#lib/run/workspace-activity.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
@@ -22,10 +20,9 @@
 	import * as Alert from '@werkerai/ui/alert';
 	import * as Empty from '@werkerai/ui/empty';
 
-	const feed = watch_decisions();
-
+	// Every waiting run, from the tab's one activity stream.
 	const rows = $derived(
-		(feed.current ?? []).map((run) => ({
+		($workspace_activity.decisions ?? []).map((run) => ({
 			id: run.id,
 			status: run.status,
 			question:
@@ -151,7 +148,7 @@
 <div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<PageHeader title={runs_copy.decisions} />
 	<p class="text-sm text-muted-foreground" aria-live="polite">
-		{feed.current
+		{$workspace_activity.decisions
 			? runs_copy.waiting_count(rows.length)
 			: runs_copy.decisions_loading}
 	</p>
@@ -205,7 +202,7 @@
 				{/snippet}
 			</DataTable>
 		</div>
-	{:else if feed.current}
+	{:else if $workspace_activity.decisions}
 		<Empty.Root class="border border-dashed">
 			<Empty.Header>
 				<Empty.Media variant="icon"><InboxIcon /></Empty.Media>

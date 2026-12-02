@@ -1,4 +1,5 @@
 import type {
+	DecisionRun,
 	ListQuery,
 	PlanReport,
 	RunDetail,
@@ -95,14 +96,7 @@ export function list_runs_page(
 /** All waiting runs, including those older than the recent-runs limit. */
 export function list_decisions(db: Db, workspace_id: string) {
 	return db.with_workspace(workspace_id, async (client) => {
-		const { rows } = await client.query<
-			RunDetail & {
-				factory_id: string | null;
-				thread_id: string | null;
-				/** The room message a factory turn answers, not its prompt. */
-				request: string | null;
-			}
-		>(
+		const { rows } = await client.query<DecisionRun>(
 			`SELECT ${run_summary_columns}, r.model_id, r.result, r.error,
 			        r.pause->>'needs' AS needs, r.archived_at::text,
 			        r.pause->'questions' AS questions,
