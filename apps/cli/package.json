@@ -1,6 +1,6 @@
 {
 	"name": "@werkerai/cli",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Start and manage Werker agents, workflows and factories from a terminal",
 	"keywords": [
 		"agents",
