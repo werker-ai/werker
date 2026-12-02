@@ -133,6 +133,26 @@ const key_table = (member_id: string): Table => ({
 	can_delete: true,
 });
 
+/** A run's durable state, and one of its records. */
+const durable_tables = (factory: FactoryFixture): Table[] => [
+	{
+		name: 'durable.runs',
+		insert:
+			'INSERT INTO durable.runs (workspace_id, run_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+		params: [factory.turn_run_id],
+		can_update: true,
+		can_delete: true,
+	},
+	{
+		name: 'durable.conversations',
+		insert:
+			'INSERT INTO durable.conversations (workspace_id, run_id, id, record) VALUES ($1, $2, 2, \'{"id":2}\')',
+		params: [factory.turn_run_id],
+		can_update: true,
+		can_delete: true,
+	},
+];
+
 /** Each table checked, inserting rows that point at the fixtures. */
 function new_tables(
 	factory: FactoryFixture,
@@ -231,6 +251,7 @@ function new_tables(
 			can_update: false,
 			can_delete: true,
 		},
+		...durable_tables(factory),
 	];
 }
 

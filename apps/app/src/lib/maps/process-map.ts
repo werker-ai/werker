@@ -164,6 +164,17 @@ export const process_stages = [
 		row: row('start'),
 		column: 3,
 		things: ['workspace_limit'],
+		// The claimed run's durable state, until it finishes.
+		tables: [
+			'durable.runs',
+			'durable.record_ids',
+			'durable.conversations',
+			'durable.entries',
+			'durable.tasks',
+			'durable.submissions',
+			'durable.documents',
+			'durable.document_revisions',
+		],
 		statuses: ['running'],
 		sources: [
 			'apps/site/src/content/docs/engineering/database-and-events.md',

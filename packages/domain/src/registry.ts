@@ -879,6 +879,43 @@ export const record_tables = {
 		reason: 'Invitations are switched off.',
 		columns: 'external',
 	},
+	// A run's Pi Durable state, deleted once the run has finished. The
+	// tables and columns are Pi's SQLite layout, keyed by run.
+	'durable.runs': {
+		reason:
+			'The next id and commit sequence of a run’s durable state.',
+		columns: 'external',
+	},
+	'durable.record_ids': {
+		reason:
+			'Which record type owns each id of a run’s durable state.',
+		columns: 'external',
+	},
+	'durable.conversations': {
+		reason: 'A run’s Pi conversations.',
+		columns: 'external',
+	},
+	'durable.entries': {
+		reason: 'The entries of a run’s Pi conversations.',
+		columns: 'external',
+	},
+	'durable.tasks': {
+		reason: 'A run’s Pi tasks.',
+		columns: 'external',
+	},
+	'durable.submissions': {
+		reason: 'What was submitted to a run’s Pi conversations.',
+		columns: 'external',
+	},
+	'durable.documents': {
+		reason: 'A run’s Pi documents.',
+		columns: 'external',
+	},
+	'durable.document_revisions': {
+		reason:
+			'The content of a run’s Pi documents, as a base and deltas.',
+		columns: 'external',
+	},
 } as const satisfies Record<
 	string,
 	{ readonly reason: string; readonly columns: TableColumns }

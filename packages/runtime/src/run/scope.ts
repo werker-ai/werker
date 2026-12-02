@@ -7,8 +7,6 @@ export type RunScope = {
 	db: Db;
 	/** The install's master key, to open connection secrets. */
 	master_key: Buffer;
-	/** Directory for each run's durable storage file. */
-	runs_dir: string;
 	/** Directory every project's files and history are kept under. */
 	projects_dir: string;
 	workspace_id: string;

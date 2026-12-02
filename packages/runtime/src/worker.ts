@@ -4,6 +4,7 @@ import {
 	read_instance_settings,
 	runs_cancelled_channel,
 	runs_queued_channel,
+	sweep_finished_durable_state,
 	type Db,
 } from '@werkerai/db';
 import { mkdirSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { start_connection_checks } from './loops/connection-check.ts';
 import { start_dictation_grants } from './loops/dictation.ts';
 import { start_emails } from './loops/email.ts';
 import { start_model_checks } from './loops/model-check.ts';
+import { start_totals } from './loops/totals.ts';
 import { start_previews } from './preview/loop.ts';
 import { lease } from './run/claim.ts';
 import { log } from './run/events.ts';
@@ -21,11 +23,10 @@ import {
 } from './sandbox/host.ts';
 import { probe_sandbox_images } from './sandbox/probe.ts';
 import { start_scoring } from './scores/loop.ts';
-import { start_totals } from './loops/totals.ts';
 
 const fallback_poll_ms = 30_000;
 
-/** How often a worker looks for sandboxes left behind. */
+/** How often a worker looks for sandboxes and durable state left behind. */
 const sweep_ms = 10 * 60_000;
 
 /** How often a worker checks the sandbox host's size. */
@@ -50,9 +51,19 @@ function prune_page_views(db: Db) {
 	);
 }
 
+/**
+ * Deletes the durable state of finished runs whose worker stopped
+ * before deleting it; a failure is logged and tried next time.
+ */
+function sweep_durable_state(db: Db) {
+	void sweep_finished_durable_state(db).catch((cause: unknown) =>
+		console.error(
+			`durable state sweep failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+		),
+	);
+}
+
 export type WorkerOptions = {
-	/** Directory for each run's durable storage file. */
-	runs_dir: string;
 	/** Directory every project's files and history are kept under. */
 	projects_dir: string;
 	/** The install's master key, to open connection secrets. */
@@ -124,17 +135,18 @@ function claim_loop(db: Db, options: WorkerOptions) {
 
 /**
  * What a worker does on a timer beside running runs, each once now
- * and then at its interval: sweeping leftover sandboxes, checking the
+ * and then at its interval: sweeping leftover sandboxes and durable state, checking the
  * sandbox host, probing sandbox images that are due, and deleting old
  * page views. Returns how to stop.
  */
 function start_upkeep(db: Db, master_key: Buffer) {
-	const sweep = setInterval(
-		() => void sweep_sandboxes(db, master_key),
-		sweep_ms,
-	);
+	const sweep = setInterval(() => {
+		void sweep_sandboxes(db, master_key);
+		sweep_durable_state(db);
+	}, sweep_ms);
 
 	void sweep_sandboxes(db, master_key);
+	sweep_durable_state(db);
 
 	const host_check = () =>
 		void check_sandbox_host(db, master_key).catch((cause: unknown) =>
@@ -199,7 +211,6 @@ export async function start_worker(db: Db, options: WorkerOptions) {
 		);
 	}
 
-	mkdirSync(options.runs_dir, { recursive: true });
 	mkdirSync(options.projects_dir, { recursive: true });
 	const drain = claim_loop(db, options);
 	await db.listen(runs_queued_channel, () => void drain());

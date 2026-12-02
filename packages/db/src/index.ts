@@ -427,3 +427,27 @@ export {
 } from './picks.ts';
 
 export { stop_room, type StoppedTurn } from './rooms/stop.ts';
+
+export {
+	delete_finished_durable_state,
+	durable_state,
+	DurableClaimLost,
+	DurableOutcomeUnknown,
+	is_transient_db_error,
+	sweep_finished_durable_state,
+	type DurableState,
+} from './durable/state.ts';
+
+export {
+	DurableReads,
+	type DocumentAddressColumns,
+	type DurablePoint,
+	type DurableRevision,
+	type DurableScanFilters,
+	type DurableScanOrder,
+} from './durable/reads.ts';
+
+export {
+	DurableWrites,
+	type DurableRecordType,
+} from './durable/writes.ts';

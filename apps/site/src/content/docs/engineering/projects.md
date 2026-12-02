@@ -93,8 +93,7 @@ One bare Git repository for each project, at
 which projects exist (`projects`) and which run saved which version
 (`project_saves`); the files are not in the database.
 
-- **Development:** `data/projects/` in the repository, beside
-  `data/runs/`.
+- **Development:** `data/projects/` in the repository.
 - **Self-host install:** the `projects` volume in
   `deploy/compose.yaml`, mounted read-write in the worker and
   read-only in the web app. The image has Git.
