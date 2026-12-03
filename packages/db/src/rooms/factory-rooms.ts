@@ -1,6 +1,7 @@
 import type { Db, Queryable } from '../client/client.ts';
 import { lock_active_factory as lock_factory } from '../factories/work-guard.ts';
 import { active_statuses } from '../statuses.ts';
+import { ask_listeners } from './ask-recipients.ts';
 import { is_quiet, listening_prompt } from './quiet.ts';
 import { same_members, sent_before } from './sent-before.ts';
 import { check_turn_limit } from './turn-limit.ts';
@@ -457,27 +458,13 @@ export function request_factory_ask(
 
 		await lock_factory(client, turn.factory_id);
 
-		const members = await client.query<{
-			agent_id: string;
-			model_id: string;
-		}>(
-			'SELECT agent_id, model_id FROM factory_members WHERE factory_id = $1 AND agent_id::text = ANY($2::text[]) AND removed_at IS NULL',
-			[turn.factory_id, targets],
-		);
-
-		if (
-			input.targets.some(
-				(item) =>
-					members.rows.find((row) => row.agent_id === item.agent_id)
-						?.model_id !== item.model_id,
-			)
-		)
-			throw new Error('No such member in this team.');
-
-		const listeners = (input.listeners ?? []).filter(
-			(item) =>
-				!targets.includes(item.agent_id) &&
-				item.agent_id !== turn.agent_id,
+		const listeners = await ask_listeners(
+			client,
+			run_id,
+			turn.factory_id,
+			turn.agent_id,
+			input.targets,
+			input.listeners ?? [],
 		);
 
 		await check_turn_limit(client, {

@@ -278,6 +278,17 @@ pg_test(
 			const in_side = bo_turns.find((row) => row.thread_id === side)!;
 			const in_main = first === in_side.run_id ? second : first;
 
+			// Bo owes Ada a reply in the side room, and Ada owes the lead.
+			// Neither confirmation needs a new turn, even across rooms.
+			for (const recipient of [ada, lead]) {
+				await expect(
+					request_factory_ask(db, workspace, in_side.run_id, 1, {
+						content: 'I agree. Please confirm.',
+						targets: [to(recipient)],
+					}),
+				).rejects.toThrow('already waiting for your reply');
+			}
+
 			await done(in_main, 'Bo: cache the thumbnails.');
 
 			const lead_runs = () =>

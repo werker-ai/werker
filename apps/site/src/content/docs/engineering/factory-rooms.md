@@ -48,7 +48,9 @@ them, and members can ask each other.
   members' IDs and one message. The message is posted when the turn
   finishes, and each member asked takes a turn. When all of them have
   finished, the asker gets a follow-up turn with their replies. A
-  member asked this way can ask others in turn.
+  member asked this way can ask others in turn. Members already
+  waiting for its reply in that chain are not asked again or queued to
+  listen, including when the question crosses rooms.
 - **New rooms.** `open_room` does the same in a new room with only the
   members named, and the follow-up comes back to the room it was
   called from.

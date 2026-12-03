@@ -8,7 +8,7 @@ export const user_addressed_prompt =
 
 /** What a member addressed by another member is told. */
 export const member_addressed_prompt =
-	'The latest message from a team member addresses you. Reply to it.';
+	'The latest message from a team member addresses you. Return your answer with finish_step; it goes back to the asker. If you agree with a proposal, state the agreement in that answer. Use ask_members only for missing input, not to send back your answer or request confirmation.';
 
 /** What a member whose asks have all been answered is told to do. */
 const followup_directive = (to_member: boolean) =>
