@@ -115,7 +115,9 @@ head and base commits. On the review step, switch on **Run once per
 item the step before lists**. Each PR then gets its own job. Open the
 jobs to see the verdicts: a passing Renovate age check is not a
 passing build. This example reads existing CI; it does not start a
-build or merge a PR.
+build or merge a PR. If a job finishes with **CI pending**, open its
+GitHub Actions link for the final result. The finished job does not
+resume when CI completes.
 
 ### Topic brief
 
