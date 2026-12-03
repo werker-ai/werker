@@ -321,8 +321,8 @@ catalogs:
       specifier: 3.2.1
       version: 3.2.1
     layerchart:
-      specifier: 2.14.0
-      version: 2.14.0
+      specifier: 2.15.0
+      version: 2.15.0
     mdsvex:
       specifier: 1.1.0
       version: 1.1.0
@@ -506,7 +506,7 @@ importers:
         version: 3.2.1
       layerchart:
         specifier: 'catalog:'
-        version: 2.14.0(svelte@5.59.1)
+        version: 2.15.0(svelte@5.59.1)
       mode-watcher:
         specifier: 'catalog:'
         version: 1.1.0(svelte@5.59.1)
@@ -659,7 +659,7 @@ importers:
         version: 3.0.1
       layerchart:
         specifier: 'catalog:'
-        version: 2.14.0(svelte@5.59.1)
+        version: 2.15.0(svelte@5.59.1)
       mdsvex:
         specifier: 'catalog:'
         version: 1.1.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.2)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.59.1)
@@ -967,7 +967,7 @@ importers:
         version: 2.1.1
       layerchart:
         specifier: 'catalog:'
-        version: 2.14.0(svelte@5.59.1)
+        version: 2.15.0(svelte@5.59.1)
       mode-watcher:
         specifier: 'catalog:'
         version: 1.1.0(svelte@5.59.1)
@@ -3546,8 +3546,8 @@ packages:
   launch-editor@2.14.2:
     resolution: {integrity: sha512-NHJEb30MGBCkmZXLZwz25t37QR4aY03ZzPYUJXOJaOa92uWwExI9SBQUuIznBYc1xkD7cJNGX7oc3Nl3sq2kQQ==}
 
-  layerchart@2.14.0:
-    resolution: {integrity: sha512-cnB5d7SVv7LWu8KS3fWJk3jkZPPy64PrsaGMyXFrgmrE5OCsWFRktIpctfBIqvVMxulVciScLJnvGhJqsIHnIw==}
+  layerchart@2.15.0:
+    resolution: {integrity: sha512-aTqtBu8DuNiz0zIVdfNvud8Wzf2zNllFeyOMlkVukPGBzlGiC3sX8A5WdX6RXB8MIWPipuRNN34QSJrZcfMU0A==}
     peerDependencies:
       svelte: ^5.57.0
 
@@ -7110,7 +7110,7 @@ snapshots:
       picocolors: 1.1.1
       shell-quote: 1.12.0
 
-  layerchart@2.14.0(svelte@5.59.1):
+  layerchart@2.15.0(svelte@5.59.1):
     dependencies:
       '@dagrejs/dagre': 2.0.4
       '@layerstack/svelte-actions': 1.0.1-next.20
