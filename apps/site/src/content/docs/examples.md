@@ -63,6 +63,10 @@ Needs: sandbox, web.
 Every morning, tell me what’s new in Svelte, Vite and Pi. Link me to the releases worth reading and don’t repeat ones you’ve already told me about.
 ```
 
+To check the next digest without waiting until morning, open the finished
+run and choose **Run again**. Compare the two digests: a release from the
+first one shouldn’t appear as new in the second.
+
 ### Site checker
 
 Needs: sandbox, web.
