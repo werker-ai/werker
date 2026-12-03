@@ -5,11 +5,12 @@ import {
 } from '@earendil-works/pi-durable';
 import type { RunEventData, WorkflowStep } from '@werkerai/domain';
 import { failure_reason } from '../failure.ts';
-import { prompt_for, step_instructions } from './brief.ts';
-import { position_after_step } from './decide.ts';
-import type { CurrentStep, StepTools } from './tools.ts';
 import { end_task, type Phase, type TaskRun } from '../task.ts';
 import type { StepReport, WorkflowDependencies } from '../types.ts';
+import { prompt_for, step_instructions } from './brief.ts';
+import { position_after_step } from './decide.ts';
+import { required_files } from './handoff.ts';
+import type { CurrentStep, StepTools } from './tools.ts';
 
 /** One run of the phase: the step it is at, and its name in the log. */
 type Turn = {
@@ -44,6 +45,7 @@ function current_step(
 	return {
 		position,
 		name: step.name,
+		required_files: required_files(step.instructions),
 		...(step.agent?.id && { agent_id: step.agent.id }),
 		// It lists the items its jobs run for.
 		...(next?.for_each && { lists_for: next }),
@@ -141,7 +143,7 @@ async function prose_report(
 	const report: StepReport = {
 		status: 'done',
 		summary: page.items[0] ? answer_of(page.items[0]) : '',
-		files: [],
+		files: required_files(step.instructions),
 		reason: null,
 		procedure: null,
 		account: null,

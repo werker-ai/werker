@@ -37,7 +37,12 @@ const work = {
 	name: ' Daily check ',
 	agents: [{ name: ' Checker ', instructions: ' Check the site. ' }],
 	steps: [
-		{ name: ' Check ', agent: ' Checker ', instructions: ' Go. ' },
+		{
+			name: ' Check ',
+			agent: ' Checker ',
+			method: ' Read the status endpoint. ',
+			complete_when: ' Its status is in the summary. ',
+		},
 	],
 	done: [' The site was checked. '],
 };
@@ -67,7 +72,12 @@ test('what was defined is trimmed, given its defaults and saved', async () => {
 			name: 'Daily check',
 			agents: [{ name: 'Checker', instructions: 'Check the site.' }],
 			steps: [
-				{ name: 'Check', agent: 'Checker', instructions: 'Go.' },
+				{
+					name: 'Check',
+					agent: 'Checker',
+					instructions:
+						'Read the status endpoint.\n\nDone when: Its status is in the summary.',
+				},
 			],
 			schedule: null,
 			needs: [],
@@ -160,7 +170,14 @@ test('a schedule with no time zone known is in UTC, and a named one wins', async
 test('a plan with problems is refused with them and not saved', async () => {
 	const { store, result } = define(planning(true), {
 		...work,
-		steps: [{ name: 'Check', agent: 'Nobody', instructions: 'Go.' }],
+		steps: [
+			{
+				name: 'Check',
+				agent: 'Nobody',
+				method: 'Inspect.',
+				complete_when: 'Reported.',
+			},
+		],
 	});
 
 	await expect(result).rejects.toThrow('"Nobody"');

@@ -7,16 +7,16 @@ import {
 	service_offers,
 	unsupported_parts,
 } from '@werkerai/rules';
-import {
-	lookup_instructions,
-	shaping_instructions,
-	type ShapingFacts,
-} from './shaping-brief.ts';
 import type {
 	Inspection,
 	Planning,
 	WorkflowTaskInput,
 } from '../types.ts';
+import {
+	lookup_instructions,
+	shaping_instructions,
+	type ShapingFacts,
+} from './shaping-brief.ts';
 
 const host_of = (url: string | null | undefined) => {
 	try {
@@ -148,6 +148,8 @@ Reuse a saved agent when its role fits the work: list it in agents under exactly
 Choose the simplest useful approach. Set kind "agent" for one coherent job: one agent can reason, make many tool calls, write files, and check its own work. Several actions do not by themselves need a workflow. Set kind "workflow" when explicit stages, handoffs, distinct responsibilities or independent verification make the work better. The same agent may serve several workflow steps. Do not invent stages just to make a workflow.${team}
 
 Represent an agent as exactly one agent and one step containing its task. A workflow is a short name, the agents it needs, and an ordered list of steps. An agent is one job: a short name and standing instructions describing its role and how it works. Each step is a task done by one of the agents, in its own conversation; it receives the step's instructions and the outputs of every earlier step. Several steps can use the same agent.
+
+Write each step for a worker starting with no planning conversation. In method, give the shortest usable route from its inputs to its result. Pass on what you already found: the source, tool or request and how to use its result. Group independent operations where the tool supports it. Leave decisions that depend on fresh data to the worker, with the criterion to use. Say when an unavailable input or failed operation should end the attempt instead of being retried. In complete_when, give the observable result that ends this step. List exact /work paths in required_files only for files that must exist for it to be done; a summary needs none.
 
 What step agents can do:
 ${abilities}${reuse}

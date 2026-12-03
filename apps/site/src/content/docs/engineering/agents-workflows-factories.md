@@ -144,6 +144,14 @@ interrupted workflow continues from its last completed step.
 
 ## Step results
 
+`define_workflow` takes a method and a completion condition for each
+step. Both become its editable task, separate from the agent’s
+standing role. When the plan declares file deliverables, the task
+starts with a `Required files:` paragraph, one absolute `/work` path
+per line. The step checks these paths against the saved project on
+completion, including when its report omits them. This checks
+existence, not freshness or contents.
+
 Each step ends by calling `finish_step`
 (`packages/runtime/src/workflow/step/tools.ts`) with one of three
 statuses:

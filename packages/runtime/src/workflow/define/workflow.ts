@@ -24,8 +24,9 @@ import {
 } from '@werkerai/rules';
 import * as v from 'valibot';
 import { define_tool } from '../../tools/define.ts';
-import { saved_brief } from './saved-brief.ts';
+import { planned_task } from '../step/handoff.ts';
 import type { Planning, WorkflowDependencies } from '../types.ts';
+import { saved_brief } from './saved-brief.ts';
 
 /** The hour a schedule gets when the description names none. */
 const default_hour = 9;
@@ -35,7 +36,15 @@ const parameters = obj({
 	kind: opt(oneOf(['agent', 'workflow'])),
 	name: str(),
 	agents: arr(obj({ name: str(), instructions: str() })),
-	steps: arr(obj({ name: str(), agent: str(), instructions: str() })),
+	steps: arr(
+		obj({
+			name: str(),
+			agent: str(),
+			method: str(),
+			complete_when: str(),
+			required_files: opt(arr(str())),
+		}),
+	),
 	// Optional, like kind: a generation in flight replays without them.
 	schedule: opt(
 		obj({
@@ -95,6 +104,14 @@ function defined_workflow(
 	time_zone: string | null,
 	sandbox_image: string | null,
 ): GeneratedWorkflow {
+	if (
+		args.steps.some((step) => step.required_files?.length) &&
+		!needs.some((need) => need.ability === 'files')
+	)
+		throw new Error(
+			'A step declares required files: include files in needs, or return its result in the summary without required files.',
+		);
+
 	return {
 		kind: args.kind ?? 'workflow',
 		name: args.name.trim(),
@@ -105,7 +122,7 @@ function defined_workflow(
 		steps: args.steps.map((step) => ({
 			name: step.name.trim(),
 			agent: step.agent.trim(),
-			instructions: step.instructions.trim(),
+			instructions: planned_task(step),
 		})),
 		schedule: args.schedule
 			? {

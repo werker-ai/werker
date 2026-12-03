@@ -4,9 +4,11 @@ import type { StepStatus, WorkflowStep } from '@werkerai/domain';
 import { batch_item_problems, step_account } from '@werkerai/rules';
 import { define_tool } from '../../tools/define.ts';
 import type { StepReport, WorkflowDependencies } from '../types.ts';
+import { completion_files } from './handoff.ts';
 
 /** The step a conversation is running, as its tools need to know it. */
 export type CurrentStep = {
+	required_files?: readonly string[];
 	position: number;
 	name: string;
 	agent_id?: string;
@@ -149,6 +151,12 @@ export function step_tools({
 			if (!current) throw new Error('No step is running.');
 
 			const report = step_report(args);
+
+			if (report.status === 'done')
+				report.files = completion_files(
+					current.required_files ?? [],
+					report.files,
+				);
 
 			if (current.lists_for && report.status === 'done')
 				report.summary += await queue_jobs(
