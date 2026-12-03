@@ -16,7 +16,11 @@ import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
 import { typesafeProvider } from '@earendil-works/pi-ai/providers/typesafe';
 import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
 import * as v from 'valibot';
-import { endpoint, guarded_fetch } from './transport.ts';
+import {
+	endpoint,
+	guarded_fetch,
+	streaming_fetch,
+} from './transport.ts';
 
 // One page of a provider's models endpoint. Entries without a text id
 // are skipped, and a missing or odd page token ends the listing.
@@ -150,18 +154,22 @@ export function models_for(...connections: ModelConnection[]) {
 			? new URL(base_url).origin
 			: adapter_origin(connection.adapter);
 
-		const request: typeof fetch = (input, init) => {
-			const url = new URL(
-				input instanceof Request ? input.url : input,
-			);
-
-			if (url.origin !== origin || url.username || url.password)
-				throw new Error(
-					'Model request is outside the saved connection origin.',
+		const at_origin =
+			(send: typeof fetch): typeof fetch =>
+			(input, init) => {
+				const url = new URL(
+					input instanceof Request ? input.url : input,
 				);
 
-			return guarded_fetch(input, init);
-		};
+				if (url.origin !== origin || url.username || url.password)
+					throw new Error(
+						'Model request is outside the saved connection origin.',
+					);
+
+				return send(input, init);
+			};
+
+		const request = at_origin(streaming_fetch);
 
 		const bound: Provider = {
 			...provider,
@@ -189,7 +197,7 @@ export function models_for(...connections: ModelConnection[]) {
 					context,
 					{
 						...options,
-						fetch: request,
+						fetch: at_origin(guarded_fetch),
 					},
 				);
 		models.setProvider(bound);

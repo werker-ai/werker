@@ -141,10 +141,80 @@ export function auth_headers(connection: ServiceTransport) {
 	return new Headers({ authorization: `Bearer ${connection.key}` });
 }
 
-/** No redirect is followed, including same-origin redirects to another route. */
-export async function guarded_fetch(
-	url: string | URL | Request,
+const connection_timeout_ms = 60_000;
+
+/** Service requests have a deadline over the entire response. */
+export function guarded_fetch(
+	url: RequestInfo | URL,
 	init: RequestInit = {},
+) {
+	return checked_fetch(
+		url,
+		init,
+		AbortSignal.timeout(connection_timeout_ms),
+	);
+}
+
+/** Model streams may take longer than the deadline while bytes keep arriving. */
+export async function streaming_fetch(
+	url: RequestInfo | URL,
+	init: RequestInit = {},
+) {
+	const idle = new AbortController();
+
+	const timer = setTimeout(
+		() =>
+			idle.abort(
+				new DOMException(
+					'Model stream timed out waiting for data.',
+					'TimeoutError',
+				),
+			),
+		connection_timeout_ms,
+	);
+
+	timer.unref();
+
+	try {
+		const response = await checked_fetch(url, init, idle.signal);
+
+		if (!response.body) {
+			clearTimeout(timer);
+
+			return response;
+		}
+
+		timer.refresh();
+
+		const stream = new TransformStream<Uint8Array, Uint8Array>({
+			transform(chunk, controller) {
+				if (chunk.byteLength) timer.refresh();
+				controller.enqueue(chunk);
+			},
+		});
+
+		// pipeTo propagates errors to the reader and reader cancellation to fetch.
+		// Observe its completion only to release the timer.
+		void response.body
+			.pipeTo(stream.writable, { signal: idle.signal })
+			.then(
+				() => clearTimeout(timer),
+				() => clearTimeout(timer),
+			);
+
+		return new Response(stream.readable, response);
+	} catch (error) {
+		clearTimeout(timer);
+		idle.signal.throwIfAborted();
+		throw error;
+	}
+}
+
+/** No redirect is followed, including same-origin redirects to another route. */
+async function checked_fetch(
+	url: RequestInfo | URL,
+	init: RequestInit,
+	deadline: AbortSignal,
 ): Promise<Response> {
 	try {
 		const signal =
@@ -154,9 +224,7 @@ export async function guarded_fetch(
 		const response = await fetch(url, {
 			...init,
 			redirect: 'error',
-			signal: signal
-				? AbortSignal.any([signal, AbortSignal.timeout(60_000)])
-				: AbortSignal.timeout(60_000),
+			signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
 		});
 
 		if (!response.ok) {
