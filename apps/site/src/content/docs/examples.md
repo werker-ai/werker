@@ -3,7 +3,7 @@ title: Examples
 description:
   Prompts to paste into Werker and change, for single agents,
   workflows of several steps and factories.
-updated: 2026-12-02
+updated: 2026-12-03
 aliases: [prompts, example prompts, what to make, recipes]
 ---
 
@@ -38,28 +38,23 @@ with no brief to approve.
 One agent doing one job. A prompt that says when it repeats ("every
 day at 8:00") also makes a schedule.
 
+### Check the till
+
+Needs: a sandbox to save the note.
+
+```text
+The till started with £40. We took £23.50 and £16.25 in cash and gave a £4.75 cash refund. I counted £74 at close. Does that add up? Save me a note for the morning.
+```
+
+Check the morning note: £40 + £23.50 + £16.25 − £4.75 comes to £75.
+With £74 in the drawer, the till is £1 short.
+
 ### Release watcher
 
 Needs: sandbox, web.
 
 ```text
-Every day at 8:00, report what is new since the last run in these projects:
-- Svelte: sveltejs/svelte, tags starting svelte@
-- Vite: vitejs/vite, tags starting v followed by a number
-- Pi: earendil-works/pi, tags starting v followed by a number
-
-Files in /work are this agent's own project and are kept between runs. /work/reported.json has one key per project (svelte, vite, pi) holding the last version reported, and nothing else. If it is missing, report only the latest release of each and create it.
-
-With Node.js in the sandbox, get https://api.github.com/repos/OWNER/REPO/releases?per_page=50 for each. Keep matching tags that are not drafts or pre-releases and are newer than the recorded version, comparing version numbers. Print each one's tag, date, link and full notes, and read them. Do not use a search service, and do not write the report from a script template. If a request fails, say so, keep that project's record and continue.
-
-Write the report as markdown:
-- a title with today's date, then one sentence naming the single most important change
-- a table with one row per release: project, previous version, new version, release date
-- a section per project with a heading for every release, newest first. Under each, its changes as Breaking changes, Deprecations, Features and Fixes, and a link. One change per bullet, at most 20 words, at most 5 bullets per group, then "and N more". Breaking changes lists only what the notes call breaking
-- Worth acting on: at most three specific actions, each naming the change behind it
-Leave out empty groups and projects with nothing new. If nothing is new and all were checked, write only: No new releases.
-
-Before finishing, check that every new release has its own heading and every previous version is filled in. Save the report as /work/reports/YYYY-MM-DD.md, update /work/reported.json, and show the report as the result with both files. Do not ask questions.
+Every morning, tell me what’s new in Svelte, Vite and Pi. Link me to the releases worth reading and don’t repeat ones you’ve already told me about.
 ```
 
 ### Site checker
