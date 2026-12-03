@@ -83,6 +83,7 @@ work, and running what was built.
   [Which project a run uses](../apps/site/src/content/docs/projects.md#which-project-a-run-uses),
   [What is kept](../apps/site/src/content/docs/projects.md#what-is-kept),
   [Browsing](../apps/site/src/content/docs/projects.md#browsing),
+  [Deleting](../apps/site/src/content/docs/projects.md#deleting),
   [Running what was built](../apps/site/src/content/docs/projects.md#running-what-was-built),
   [Backups](../apps/site/src/content/docs/projects.md#backups)
 
@@ -199,6 +200,7 @@ what a role may do, and what is missing.
   [A new workspace](../apps/site/src/content/docs/users-and-access.md#a-new-workspace),
   [API keys](../apps/site/src/content/docs/users-and-access.md#api-keys),
   [What is recorded](../apps/site/src/content/docs/users-and-access.md#what-is-recorded),
+  [How long data is kept](../apps/site/src/content/docs/users-and-access.md#how-long-data-is-kept),
   [Not built](../apps/site/src/content/docs/users-and-access.md#not-built)
 
 ### How it's built
@@ -418,6 +420,7 @@ How files are kept between runs, merged and previewed, in the code.
   [How files move](../apps/site/src/content/docs/engineering/projects.md#how-files-move),
   [Files a step names](../apps/site/src/content/docs/engineering/projects.md#files-a-step-names),
   [Where projects are kept](../apps/site/src/content/docs/engineering/projects.md#where-projects-are-kept),
+  [Deleting a project](../apps/site/src/content/docs/engineering/projects.md#deleting-a-project),
   [Two runs at once](../apps/site/src/content/docs/engineering/projects.md#two-runs-at-once),
   [In the web app](../apps/site/src/content/docs/engineering/projects.md#in-the-web-app),
   [Seeing a project running](../apps/site/src/content/docs/engineering/projects.md#seeing-a-project-running)
@@ -434,6 +437,7 @@ How runs are queued, claimed, resumed and followed live, on Postgres.
   [Durable runs](../apps/site/src/content/docs/engineering/database-and-events.md#durable-runs),
   [Running several runs at once](../apps/site/src/content/docs/engineering/database-and-events.md#running-several-runs-at-once),
   [Live updates (pub/sub)](../apps/site/src/content/docs/engineering/database-and-events.md#live-updates-pubsub),
+  [Retention](../apps/site/src/content/docs/engineering/database-and-events.md#retention),
   [How LISTEN/NOTIFY behaves](../apps/site/src/content/docs/engineering/database-and-events.md#how-listennotify-behaves),
   [Limits](../apps/site/src/content/docs/engineering/database-and-events.md#limits)
 

@@ -34,7 +34,7 @@ export function read_stats_totals(
 			          FILTER (WHERE s.kind = 'turn')::float AS provider_p50_ms,
 			        percentile_disc(0.95) WITHIN GROUP (ORDER BY s.duration_ms)
 			          FILTER (WHERE s.kind = 'turn')::float AS provider_p95_ms
-			 FROM run_spans s WHERE s.started_at >= $1`,
+			 FROM observability.run_spans s WHERE s.started_at >= $1`,
 			[since],
 		);
 
@@ -53,7 +53,7 @@ export function read_daily_stats(
 		const { rows } = await client.query<DailyStats>(
 			`SELECT to_char((s.started_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
 			        count(DISTINCT s.run_id)::int AS runs, ${aggregate_columns}
-			 FROM run_spans s WHERE s.started_at >= $1
+			 FROM observability.run_spans s WHERE s.started_at >= $1
 			 GROUP BY 1 ORDER BY 1`,
 			[since, time_zone],
 		);
@@ -77,7 +77,7 @@ export function read_tool_stats(
 			        coalesce(percentile_disc(0.5) WITHIN GROUP (ORDER BY s.duration_ms), 0)::float AS p50_ms,
 			        coalesce(percentile_disc(0.95) WITHIN GROUP (ORDER BY s.duration_ms), 0)::float AS p95_ms,
 			        coalesce(max(s.duration_ms), 0)::float AS max_ms
-			 FROM run_spans s
+			 FROM observability.run_spans s
 			 WHERE s.kind = 'tool' AND s.started_at >= $1
 			 GROUP BY 1
 			 ORDER BY total_ms DESC, name`,
@@ -110,7 +110,7 @@ export function read_run_stats(
 			        coalesce(sum(s.output_tokens), 0)::float AS output_tokens,
 			        coalesce(sum(s.cache_read_tokens), 0)::float AS cache_read_tokens,
 			        coalesce(sum(s.cost_usd), 0)::float AS cost_usd
-			 FROM run_spans s
+			 FROM observability.run_spans s
 			 JOIN runs r ON r.id = s.run_id
 			 LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id
@@ -146,7 +146,7 @@ export function read_failures(
 			          CASE WHEN s.kind = 'turn' THEN 'model:' ELSE '' END ||
 			          s.span_key AS span_id,
 			        s.error_text, s.exit_code, s.duration_ms
-			 FROM run_spans s
+			 FROM observability.run_spans s
 			 JOIN runs r ON r.id = s.run_id
 			 LEFT JOIN workflows w ON w.id = r.workflow_id
 			 LEFT JOIN agents a ON a.id = r.agent_id

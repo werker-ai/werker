@@ -76,6 +76,7 @@ export {
 	merge_project_versions,
 	pack_project,
 	read_project_file,
+	remove_project,
 	save_project_version,
 	type ChangedFile,
 	type ProjectLocation,

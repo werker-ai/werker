@@ -73,3 +73,43 @@ export async function test_database() {
 
 	return { name, owner, owner_url, app_url, db, drop };
 }
+
+/**
+ * A new workspace with a connection and one run, made as the table
+ * owner; `attempts` is the run's claim.
+ */
+export async function test_run(
+	owner: pg.Pool,
+	run: { status?: string; attempts?: number } = {},
+) {
+	const workspace_id = randomUUID();
+
+	await owner.query(
+		`INSERT INTO auth.organization (id, name, slug, "createdAt")
+		 VALUES ($1::uuid, 'Fixture', $1::text, now())`,
+		[workspace_id],
+	);
+
+	const id = async (sql: string, values: unknown[]) =>
+		(await owner.query<{ id: string }>(sql, values)).rows[0]!.id;
+
+	const connection_id = await id(
+		"INSERT INTO connections (workspace_id, adapter) VALUES ($1, 'openai') RETURNING id",
+		[workspace_id],
+	);
+
+	const run_id = await id(
+		`INSERT INTO runs (workspace_id, connection_id, model_id, instructions,
+		   status, attempts, lease_until)
+		 VALUES ($1, $2, 'fixture', 'Fixture', $3, $4, now() + interval '1 hour')
+		 RETURNING id`,
+		[
+			workspace_id,
+			connection_id,
+			run.status ?? 'running',
+			run.attempts ?? 1,
+		],
+	);
+
+	return { workspace_id, run_id };
+}

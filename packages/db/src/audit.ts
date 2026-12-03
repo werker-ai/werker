@@ -50,23 +50,26 @@ export function insert_audit_event(
 
 		if (!id) throw new Error('The audit event was not saved.');
 
-		for (const entity of event.entities) {
-			await client.query(
-				`INSERT INTO audit_event_entities
-				   (event_id, workspace_id, entity_type, entity_id, label,
-				    entity_role)
-				 VALUES ($1, $2, $3, $4, $5, $6)
-				 ON CONFLICT DO NOTHING`,
-				[
-					id,
-					workspace_id,
-					entity.type,
-					entity.id,
-					entity.label,
-					entity.role ?? 'related',
-				],
-			);
-		}
+		await client.query(
+			`INSERT INTO audit_event_entities
+			   (event_id, workspace_id, entity_type, entity_id, label,
+			    entity_role)
+			 SELECT $1, $2, e->>'type', e->>'id', e->>'label', e->>'role'
+			 FROM jsonb_array_elements($3::jsonb) AS e
+			 ON CONFLICT DO NOTHING`,
+			[
+				id,
+				workspace_id,
+				JSON.stringify(
+					event.entities.map((entity) => ({
+						type: entity.type,
+						id: entity.id,
+						label: entity.label,
+						role: entity.role ?? 'related',
+					})),
+				),
+			],
+		);
 
 		return id;
 	});

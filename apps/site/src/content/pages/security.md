@@ -140,8 +140,6 @@ instance administrators see it.
   certificate. Werker's own instance is live over HTTPS on Coolify.
 - No external audit or penetration test has been done. Nothing in the
   project records one.
-- The durable run state, one SQLite file per run on the worker's disk,
-  is not held to its workspace the way Postgres rows are.
 - Everything listed above as not run: Daytona's allowed-sites network,
   limits and stop and restart; Docker Cloud Sandboxes through a
   worker, its allowed-sites network, and a command crossing 24 hours;

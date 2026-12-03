@@ -4,6 +4,7 @@ import {
 	read_project_file,
 } from '@werkerai/connections';
 import {
+	delete_project as db_delete_project,
 	get_project as db_get_project,
 	list_projects as db_list_projects,
 	list_project_saves,
@@ -181,4 +182,18 @@ export async function get_project_zip(
 			'zip',
 		),
 	};
+}
+
+/**
+ * Deletes a project and queues its files for a worker to remove. Its
+ * name, or undefined when the workspace has no such project. Refused
+ * (a TypeError saying why) while a run works in it or a preview of it
+ * is running.
+ */
+export function delete_project(
+	db: Db,
+	workspace_id: string,
+	project_id: string,
+): Promise<string | undefined> {
+	return db_delete_project(db, workspace_id, project_id);
 }

@@ -1,6 +1,5 @@
 import type { Context } from '@earendil-works/chord';
 import { Harness } from '@earendil-works/pi-durable';
-import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import {
 	bind_capabilities,
 	models_for,
@@ -12,6 +11,7 @@ import * as db_api from '@werkerai/db';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { factory_model_connection } from './factory-model.ts';
 import { start_model_checks } from './loops/model-check.ts';
+import { run_storage } from './run/durable/storage.ts';
 import { start_worker } from './worker.ts';
 
 const adapter = vi.hoisted(() => ({
@@ -47,6 +47,8 @@ vi.mock('@werkerai/db', async (original) => ({
 	run_is_live: vi.fn(),
 	finish_run: vi.fn(),
 	pause_run: vi.fn(),
+	delete_finished_durable_state: vi.fn(async () => true),
+	sweep_finished_durable_state: vi.fn(async () => 0),
 }));
 
 vi.mock('@werkerai/connections', async (original) => ({
@@ -57,8 +59,8 @@ vi.mock('@werkerai/connections', async (original) => ({
 	sandbox_adapters: { 'docker-gvisor': adapter },
 }));
 
-vi.mock('@earendil-works/pi-durable/storage/sqlite/node', () => ({
-	openNodeSqliteStorage: vi.fn(async () => ({})),
+vi.mock('./run/durable/storage.ts', () => ({
+	run_storage: vi.fn(async () => ({})),
 }));
 
 vi.mock('./factory-model.ts', () => ({
@@ -239,7 +241,6 @@ afterEach(async () => {
 
 async function start() {
 	worker = await start_worker(db, {
-		runs_dir: '/tmp/werker-lifecycle-unit',
 		projects_dir: '/tmp/werker-lifecycle-unit-projects',
 		master_key: Buffer.alloc(32),
 		concurrency: 1,
@@ -283,7 +284,8 @@ test('a run reaches every mocked function through the mocks', async () => {
 		models_for,
 		adapter.open,
 		adapter.list,
-		openNodeSqliteStorage,
+		run_storage,
+		db_api.delete_finished_durable_state,
 		start_model_checks,
 	])
 		expect(mocked).toHaveBeenCalled();
@@ -324,7 +326,6 @@ test('a revoked factory model fails visibly before execution', async () => {
 		),
 	);
 	worker = await start_worker(db, {
-		runs_dir: '/tmp/werker-lifecycle-unit',
 		projects_dir: '/tmp/werker-lifecycle-unit-projects',
 		master_key: Buffer.alloc(32),
 		concurrency: 1,

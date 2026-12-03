@@ -55,7 +55,7 @@ async function ensure_builtin_scores(
 	workspace_id: string,
 ) {
 	await client.query(
-		`INSERT INTO score_definitions
+		`INSERT INTO observability.score_definitions
 		   (workspace_id, name, question, sample_percent, builtin, include_trace)
 		 SELECT $1, b.name, b.question, $3, b.key, b.include_trace
 		 FROM jsonb_to_recordset($2::jsonb)
@@ -88,7 +88,7 @@ export function list_score_definitions(db: Db, workspace_id: string) {
 
 		const { rows } = await client.query<ScoreDefinition>(
 			`SELECT ${definition_columns}
-			 FROM score_definitions d
+			 FROM observability.score_definitions d
 			 ORDER BY d.builtin IS NULL, d.created_at, d.name`,
 		);
 
@@ -132,7 +132,7 @@ export function save_score_definition(
 
 		const saved = id
 			? await client.query<{ id: string }>(
-					`UPDATE score_definitions
+					`UPDATE observability.score_definitions
 					 SET name = $1, question = $2, scope_kind = $3,
 					     scope_id = $4, sample_percent = $5, enabled = $6,
 					     include_trace = $7, updated_at = now()
@@ -140,7 +140,7 @@ export function save_score_definition(
 					[...values, id],
 				)
 			: await client.query<{ id: string }>(
-					`INSERT INTO score_definitions
+					`INSERT INTO observability.score_definitions
 					   (name, question, scope_kind, scope_id, sample_percent,
 					    enabled, include_trace, workspace_id)
 					 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
@@ -170,7 +170,7 @@ export function list_applicable_scores(
 			sample_percent: number;
 		}>(
 			`SELECT d.id, d.sample_percent
-			 FROM score_definitions d
+			 FROM observability.score_definitions d
 			 JOIN runs r ON r.id = $1
 			 WHERE d.enabled AND ${scorable} AND ${in_scope}`,
 			[run_id],
@@ -195,9 +195,9 @@ export function insert_run_scores(
 
 	return db.with_workspace(workspace_id, async (client) => {
 		const inserted = await client.query(
-			`INSERT INTO run_scores (run_id, definition_id, workspace_id, source)
+			`INSERT INTO observability.run_scores (run_id, definition_id, workspace_id, source)
 			 SELECT $1, d.id, $3, 'run_end'
-			 FROM score_definitions d WHERE d.id = ANY($2::uuid[])
+			 FROM observability.score_definitions d WHERE d.id = ANY($2::uuid[])
 			 ON CONFLICT (run_id, definition_id) DO NOTHING`,
 			[run_id, definition_ids, workspace_id],
 		);
@@ -220,16 +220,16 @@ export function queue_score_backfill(
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
 		const known = await client.query(
-			'SELECT 1 FROM score_definitions WHERE id = $1',
+			'SELECT 1 FROM observability.score_definitions WHERE id = $1',
 			[definition_id],
 		);
 
 		if (!known.rowCount) return null;
 
 		const queued = await client.query(
-			`INSERT INTO run_scores (run_id, definition_id, workspace_id, source)
+			`INSERT INTO observability.run_scores (run_id, definition_id, workspace_id, source)
 			 SELECT r.id, d.id, d.workspace_id, 'backfill'
-			 FROM score_definitions d
+			 FROM observability.score_definitions d
 			 JOIN runs r ON r.workspace_id = d.workspace_id
 			 WHERE d.id = $1 AND r.archived_at IS NULL
 			   AND ${scorable} AND ${in_scope}
@@ -297,8 +297,8 @@ export function read_score_job(
 			`SELECT d.question, d.builtin, d.include_trace, r.instructions, r.status, r.result, r.error,
 			        CASE WHEN jsonb_typeof(r.workflow->'steps') = 'array'
 			        THEN r.workflow->'steps' ELSE '[]'::jsonb END AS steps
-			 FROM run_scores s
-			 JOIN score_definitions d ON d.id = s.definition_id
+			 FROM observability.run_scores s
+			 JOIN observability.score_definitions d ON d.id = s.definition_id
 			 JOIN runs r ON r.id = s.run_id
 			 WHERE s.run_id = $1 AND s.definition_id = $2
 			   AND s.status = 'queued'`,
@@ -322,7 +322,7 @@ export function save_run_score(
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
 		const saved = await client.query(
-			`UPDATE run_scores
+			`UPDATE observability.run_scores
 			 SET status = $3, question = $4, reason = $5, judge = $6,
 			     input_tokens = $7, output_tokens = $8, cost_usd = $9,
 			     scored_at = now(), lease_until = NULL
@@ -358,8 +358,8 @@ export function list_run_scores(
 			        s.input_tokens::float, s.output_tokens::float,
 			        s.cost_usd::float, s.source, s.queued_at::text,
 			        s.scored_at::text
-			 FROM run_scores s
-			 JOIN score_definitions d ON d.id = s.definition_id
+			 FROM observability.run_scores s
+			 JOIN observability.score_definitions d ON d.id = s.definition_id
 			 WHERE s.run_id = $1
 			 ORDER BY s.queued_at, d.name`,
 			[run_id],
@@ -395,7 +395,7 @@ export function read_score_overview(
 
 		const definitions = await client.query<ScoreDefinition>(
 			`SELECT ${definition_columns}
-			 FROM score_definitions d
+			 FROM observability.score_definitions d
 			 ORDER BY d.builtin IS NULL, d.created_at, d.name`,
 		);
 
@@ -406,7 +406,7 @@ export function read_score_overview(
 			        count(*) FILTER (WHERE s.status = 'not_scored')::int AS not_scored,
 			        count(*) FILTER (WHERE s.status = 'queued')::int AS queued,
 			        coalesce(sum(s.cost_usd), 0)::float AS cost_usd
-			 FROM run_scores s
+			 FROM observability.run_scores s
 			 WHERE coalesce(s.scored_at, s.queued_at) >= $1
 			 GROUP BY s.definition_id`,
 			[since],
@@ -423,7 +423,7 @@ export function read_score_overview(
 			            PARTITION BY s.definition_id
 			            ORDER BY s.scored_at DESC) AS place,
 			          s.scored_at AS at
-			   FROM run_scores s
+			   FROM observability.run_scores s
 			   JOIN runs r ON r.id = s.run_id
 			   LEFT JOIN workflows w ON w.id = r.workflow_id
 			   LEFT JOIN agents a ON a.id = r.agent_id

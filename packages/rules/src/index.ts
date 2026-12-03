@@ -168,6 +168,13 @@ export {
 	type RunImagePick,
 } from './sandbox-images.ts';
 
+export {
+	parse_retention_days,
+	retention_days_limit,
+	valid_retention_days,
+	type RetentionDays,
+} from './retention.ts';
+
 export { has_workflow_instructions } from './creation/workflow-request.ts';
 
 export {

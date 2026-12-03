@@ -12,11 +12,11 @@ import type { Db } from './client/client.ts';
  */
 export const project_previews_channel = 'project_previews';
 
-const live = `('queued', 'sandbox', 'installing', 'starting', 'running')`;
+export const live_previews = `('queued', 'sandbox', 'installing', 'starting', 'running')`;
 const starting = `('sandbox', 'installing', 'starting')`;
 
 const columns = `id, project_id, commit_id, status, plan, url, error, output,
-	(stop_requested_at IS NOT NULL AND status IN ${live}) AS stopping,
+	(stop_requested_at IS NOT NULL AND status IN ${live_previews}) AS stopping,
 	created_at::text, expires_at::text`;
 
 /**
@@ -39,7 +39,7 @@ export function request_project_preview(
 			`INSERT INTO project_previews
 			   (workspace_id, project_id, commit_id, expires_at)
 			 VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond')
-			 ON CONFLICT (project_id, commit_id) WHERE status IN ${live}
+			 ON CONFLICT (project_id, commit_id) WHERE status IN ${live_previews}
 			 DO NOTHING
 			 RETURNING ${columns}`,
 			[
@@ -54,7 +54,7 @@ export function request_project_preview(
 
 		const found = await client.query<ProjectPreview>(
 			`SELECT ${columns} FROM project_previews
-			 WHERE project_id = $1 AND commit_id = $2 AND status IN ${live}`,
+			 WHERE project_id = $1 AND commit_id = $2 AND status IN ${live_previews}`,
 			[input.project_id, input.commit_id],
 		);
 
@@ -104,7 +104,7 @@ export function request_project_preview_stop(
 		}>(
 			`UPDATE project_previews
 			 SET stop_requested_at = coalesce(stop_requested_at, now())
-			 WHERE id = $1 AND status IN ${live}
+			 WHERE id = $1 AND status IN ${live_previews}
 			 RETURNING project_id, commit_id`,
 			[preview_id],
 		);
@@ -226,7 +226,7 @@ export function end_project_preview(
 		const changed = await client.query(
 			`UPDATE project_previews
 			 SET status = $2, error = $3, output = $4, ended_at = now()
-			 WHERE id = $1 AND status IN ${live}`,
+			 WHERE id = $1 AND status IN ${live_previews}`,
 			[
 				preview_id,
 				end.status,
@@ -283,7 +283,7 @@ export function project_preview_state(
 			live: boolean;
 			project_id: string;
 		}>(
-			`SELECT status IN ${live} AS live, project_id
+			`SELECT status IN ${live_previews} AS live, project_id
 			 FROM project_previews WHERE id = $1`,
 			[id],
 		);

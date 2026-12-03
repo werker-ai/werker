@@ -146,8 +146,12 @@ export function read_run_events(
 	after: number,
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
-		const events = await client.query<RunEvent>(
-			`SELECT id::int, at::text, kind, text, data FROM run_events
+		// The id is a bigint, which pg reads as text: a number past 2^31
+		// does not fit an int.
+		const events = await client.query<
+			Omit<RunEvent, 'id'> & { id: string }
+		>(
+			`SELECT id, at::text, kind, text, data FROM run_events
 			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
 			[run_id, after],
 		);
@@ -162,7 +166,13 @@ export function read_run_events(
 			[run_id],
 		);
 
-		return { events: events.rows, run: run.rows[0] };
+		return {
+			events: events.rows.map((event): RunEvent => ({
+				...event,
+				id: Number(event.id),
+			})),
+			run: run.rows[0],
+		};
 	});
 }
 

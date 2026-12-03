@@ -17,6 +17,7 @@ import {
 	merge_project_versions,
 	pack_project,
 	read_project_file,
+	remove_project,
 	save_project_version,
 	type ProjectLocation,
 } from './store.ts';
@@ -260,4 +261,17 @@ test('a version lists the files it added, changed and removed', async () => {
 		{ path: 'b.txt', change: 'deleted' },
 		{ path: 'c.txt', change: 'added' },
 	]);
+});
+
+test('a removed project has no repository left, and removing twice is fine', async () => {
+	const saved = await save(packed({ 'a.txt': 'a' }));
+
+	await remove_project(location);
+	await expect(
+		list_project_files(location, saved.commit_id),
+	).rejects.toThrow();
+	await remove_project(location);
+	await expect(
+		remove_project({ ...location, project_id: '../x' }),
+	).rejects.toThrow('Not a project');
 });

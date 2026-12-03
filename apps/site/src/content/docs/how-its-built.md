@@ -52,9 +52,9 @@ Pi Durable runs each run as a durable task and resumes it after a
 crash without redoing finished work. Workflows run as one durable
 task, with each step in its own child conversation. Resuming after a
 crash has been tested by hand on one machine only. Durable state for a
-run is a SQLite file on the worker's disk, not in Postgres. Run
-events, step results, usage, traces and totals are written to
-Postgres.
+run is kept in Postgres while the run is running or waiting for input,
+and deleted when it ends. Run events, step results, usage, traces and
+totals are written to Postgres too.
 
 ## Live updates in the browser
 
@@ -87,11 +87,10 @@ MIT. The source is at
 
 ## Known architectural limits
 
-- **Runs cannot move between worker machines.** If a run's lease
-  expires and a worker on another machine claims it, that worker lacks
-  the run's history. The SQLite file is also not tied to its workspace
-  the way Postgres rows are. Run one worker machine until this
-  changes.
+- **Runs cannot move between worker machines.** A run's durable state
+  is in Postgres, but projects are folders on the worker's disk
+  ([projects](projects.md)), so a worker on another machine does not
+  have them. Run one worker machine until this changes.
 - **The web app and worker stop when the database restarts.** A
   dropped connection ends both processes instead of reconnecting. This
   is not fixed yet.

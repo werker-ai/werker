@@ -3,7 +3,6 @@ import {
 	type Extension,
 	type HarnessOptions,
 } from '@earendil-works/pi-durable';
-import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { models_for } from '@werkerai/connections';
 import {
 	factory_turn_room,
@@ -13,7 +12,6 @@ import {
 } from '@werkerai/db';
 import type { InstanceSettingsView } from '@werkerai/domain';
 import { offered_images, shaping_mode } from '@werkerai/rules';
-import { join } from 'node:path';
 import {
 	run_project_files,
 	sandbox_note,
@@ -27,6 +25,7 @@ import type { RunClaim } from '../claim.ts';
 import { agent_fitter } from '../decisions/agent-fit.ts';
 import { step_decider } from '../decisions/decide.ts';
 import { saved_offerer } from '../decisions/saved-offers.ts';
+import { run_storage } from '../durable/storage.ts';
 import { answer_of, log } from '../events.ts';
 import { creation_parts } from '../factory/factory.ts';
 import { load_planner, type Planner } from '../factory/planner.ts';
@@ -281,9 +280,7 @@ export async function set_up_run(
 	tools.registry.install(workflow.generate_extension);
 	tools.registry.install(workflow.step_extension);
 
-	const storage = await openNodeSqliteStorage(
-		join(scope.runs_dir, `${run_id}.sqlite`),
-	);
+	const storage = await run_storage(scope);
 
 	const harness = await Harness.open(
 		storage,

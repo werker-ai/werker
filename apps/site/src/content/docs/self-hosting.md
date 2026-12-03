@@ -157,7 +157,6 @@ Persistent Docker volumes:
 
 - `werker-selfhost_postgres`: accounts, connections, workflows and
   runs.
-- `werker-selfhost_runs`: durable per-run SQLite files.
 - `werker-selfhost_secrets`: generated database passwords,
   authentication secret, master key and setup code. Treat this volume
   as credentials.

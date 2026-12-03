@@ -3,7 +3,7 @@ title: Projects
 description:
   The folder of files an agent, workflow or factory keeps between
   runs, how versions work, and running what was built.
-updated: 2026-12-01
+updated: 2026-12-02
 aliases: [keep files, download files, run it, preview a project]
 ---
 
@@ -37,6 +37,14 @@ app shows them.
 
 **Projects** in the sidebar lists them. Open one to see its folders,
 read a file, pick an older version or download a zip.
+
+## Deleting
+
+**Delete project** in a row's menu deletes the project and its files
+after you confirm. Runs that used it stay. It is refused while a run
+is working in the project or a preview of it is running. The next run
+of the workflow, agent or factory that worked in it starts a new,
+empty project. It needs the permission to delete runs.
 
 ## Running what was built
 

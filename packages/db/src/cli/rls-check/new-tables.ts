@@ -88,7 +88,7 @@ async function check_grants(fx: Fixture, table: Table) {
 
 async function insert_definition(fx: Fixture) {
 	const { rows } = await fx.client.query<{ id: string }>(
-		"INSERT INTO score_definitions (workspace_id, name, question) VALUES ($1, 'Fixture', 'Is it right?') RETURNING id",
+		"INSERT INTO observability.score_definitions (workspace_id, name, question) VALUES ($1, 'Fixture', 'Is it right?') RETURNING id",
 		[fx.a.id],
 	);
 
@@ -121,6 +121,14 @@ const project_tables = (): Table[] => [
 		can_update: true,
 		can_delete: false,
 	},
+	{
+		name: 'project_removals',
+		insert:
+			'INSERT INTO project_removals (workspace_id, project_id) VALUES ($1, gen_random_uuid())',
+		params: [],
+		can_update: false,
+		can_delete: true,
+	},
 ];
 
 /** API keys, which belong to a member of the workspace. */
@@ -132,6 +140,26 @@ const key_table = (member_id: string): Table => ({
 	can_update: false,
 	can_delete: true,
 });
+
+/** A run's durable state, and one of its records. */
+const durable_tables = (factory: FactoryFixture): Table[] => [
+	{
+		name: 'durable.runs',
+		insert:
+			'INSERT INTO durable.runs (workspace_id, run_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+		params: [factory.turn_run_id],
+		can_update: true,
+		can_delete: true,
+	},
+	{
+		name: 'durable.conversations',
+		insert:
+			'INSERT INTO durable.conversations (workspace_id, run_id, id, record) VALUES ($1, $2, 2, \'{"id":2}\')',
+		params: [factory.turn_run_id],
+		can_update: true,
+		can_delete: true,
+	},
+];
 
 /** Each table checked, inserting rows that point at the fixtures. */
 function new_tables(
@@ -182,25 +210,25 @@ function new_tables(
 			can_delete: false,
 		},
 		{
-			name: 'score_definitions',
+			name: 'observability.score_definitions',
 			insert:
-				"INSERT INTO score_definitions (workspace_id, name, question) VALUES ($1, 'Second', 'Is it done?')",
+				"INSERT INTO observability.score_definitions (workspace_id, name, question) VALUES ($1, 'Second', 'Is it done?')",
 			params: [],
 			can_update: true,
 			can_delete: false,
 		},
 		{
-			name: 'run_scores',
+			name: 'observability.run_scores',
 			insert:
-				"INSERT INTO run_scores (workspace_id, run_id, definition_id, source) VALUES ($1, $2, $3, 'run_end')",
+				"INSERT INTO observability.run_scores (workspace_id, run_id, definition_id, source) VALUES ($1, $2, $3, 'run_end')",
 			params: [factory.turn_run_id, definition_id],
 			can_update: true,
 			can_delete: false,
 		},
 		{
-			name: 'run_totals',
+			name: 'observability.run_totals',
 			insert:
-				"INSERT INTO run_totals (workspace_id, run_id, work_id, work_started_at, status) VALUES ($1, $2, $2, now(), 'done')",
+				"INSERT INTO observability.run_totals (workspace_id, run_id, work_id, work_started_at, status) VALUES ($1, $2, $2, now(), 'done')",
 			params: [factory.turn_run_id],
 			can_update: true,
 			can_delete: false,
@@ -224,13 +252,14 @@ function new_tables(
 		},
 		// After run_totals: its rows belong to a run's totals.
 		{
-			name: 'run_agent_totals',
+			name: 'observability.run_agent_totals',
 			insert:
-				'INSERT INTO run_agent_totals (workspace_id, run_id, agent_id) VALUES ($1, $2, $3)',
+				'INSERT INTO observability.run_agent_totals (workspace_id, run_id, agent_id) VALUES ($1, $2, $3)',
 			params: [factory.turn_run_id, factory.agent_id],
 			can_update: false,
 			can_delete: true,
 		},
+		...durable_tables(factory),
 	];
 }
 

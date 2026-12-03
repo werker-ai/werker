@@ -164,6 +164,17 @@ export const process_stages = [
 		row: row('start'),
 		column: 3,
 		things: ['workspace_limit'],
+		// The claimed run's durable state, until it finishes.
+		tables: [
+			'durable.runs',
+			'durable.record_ids',
+			'durable.conversations',
+			'durable.entries',
+			'durable.tasks',
+			'durable.submissions',
+			'durable.documents',
+			'durable.document_revisions',
+		],
 		statuses: ['running'],
 		sources: [
 			'apps/site/src/content/docs/engineering/database-and-events.md',
@@ -184,7 +195,11 @@ export const process_stages = [
 		row: row('work'),
 		column: 0,
 		things: ['equipment'],
-		tables: ['run_events', 'run_usage', 'run_spans'],
+		tables: [
+			'run_events',
+			'observability.run_usage',
+			'observability.run_spans',
+		],
 		tools: [
 			'codemode',
 			'classify',
@@ -256,8 +271,8 @@ export const process_stages = [
 		tables: [
 			'audit_events',
 			'audit_event_entities',
-			'page_views',
-			'page_view_salt',
+			'analytics.page_views',
+			'analytics.page_view_salt',
 			'emails',
 		],
 		sources: [
@@ -295,11 +310,11 @@ export const process_stages = [
 		route: '/observability',
 		things: ['score', 'instance_prices'],
 		tables: [
-			'run_usage',
-			'run_spans',
-			'run_scores',
-			'run_totals',
-			'run_agent_totals',
+			'observability.run_usage',
+			'observability.run_spans',
+			'observability.run_scores',
+			'observability.run_totals',
+			'observability.run_agent_totals',
 		],
 		sources: [
 			'apps/site/src/content/docs/engineering/observability.md',

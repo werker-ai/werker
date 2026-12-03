@@ -127,6 +127,14 @@ export {
 } from './projects.ts';
 
 export {
+	delete_project,
+	finish_project_removal,
+	list_project_removals,
+	project_removals_channel,
+	type ProjectRemoval,
+} from './project-removals.ts';
+
+export {
 	claim_project_preview,
 	end_project_preview,
 	latest_project_preview,
@@ -226,6 +234,12 @@ export {
 	remove_email_settings,
 	save_email_settings,
 } from './email.ts';
+
+export {
+	delete_expired_records,
+	read_retention_settings,
+	update_retention_settings,
+} from './retention.ts';
 
 export {
 	read_instance_settings,
@@ -427,3 +441,27 @@ export {
 } from './picks.ts';
 
 export { stop_room, type StoppedTurn } from './rooms/stop.ts';
+
+export {
+	delete_finished_durable_state,
+	durable_state,
+	DurableClaimLost,
+	DurableOutcomeUnknown,
+	is_transient_db_error,
+	sweep_finished_durable_state,
+	type DurableState,
+} from './durable/state.ts';
+
+export {
+	DurableReads,
+	type DocumentAddressColumns,
+	type DurablePoint,
+	type DurableRevision,
+	type DurableScanFilters,
+	type DurableScanOrder,
+} from './durable/reads.ts';
+
+export {
+	DurableWrites,
+	type DurableRecordType,
+} from './durable/writes.ts';

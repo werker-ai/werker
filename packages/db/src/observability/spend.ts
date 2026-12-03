@@ -95,7 +95,7 @@ export function read_run_usage_total(
 		}>(
 			`SELECT coalesce(sum(cost), 0)::float AS cost,
 			        coalesce(sum(input_tokens + output_tokens), 0)::float AS tokens
-			 FROM run_usage WHERE run_id = $1`,
+			 FROM observability.run_usage WHERE run_id = $1`,
 			[run_id],
 		);
 

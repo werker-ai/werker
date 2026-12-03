@@ -31,7 +31,8 @@ with what you would do instead.
    description fits the work. This applies to an assessment too, not
    only to building.
 2. Read the doc for the area (`docs/glossary.md`) and the issue for
-   it.
+   it, as a description to check against the code
+   (`.agents/skills/docs-not-rules/SKILL.md`).
 3. Find what Werker already has that does part of the job, in every
    app and package (`.agents/skills/one-source/SKILL.md`). Compare it
    with what you would bring in, and say why if you bring it in

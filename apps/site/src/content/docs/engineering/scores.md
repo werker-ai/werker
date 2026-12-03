@@ -17,8 +17,8 @@ is a signal about how a run went beyond its final status.
 
 ## Definitions
 
-A score definition (`score_definitions`, per workspace under row-level
-security) has:
+A score definition (`observability.score_definitions`, per workspace
+under row-level security) has:
 
 - **Name** and **question:** a yes-or-no question about one run, in
   plain language. Yes is a pass.

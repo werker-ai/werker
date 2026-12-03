@@ -400,3 +400,8 @@ export async function changed_project_files(
 
 	return files;
 }
+
+/** Removes the project's repository, with every version in it; nothing to do when it is not there. */
+export async function remove_project(location: ProjectLocation) {
+	await rm(repository(location), { recursive: true, force: true });
+}

@@ -23,13 +23,13 @@ What Werker records about what happened, and how. What a person sees,
 and how far each has been tested, is in
 [costs and traces](../costs-and-traces.md).
 
-| Record            | Question it answers                          | Store                  | State |
-| ----------------- | -------------------------------------------- | ---------------------- | ----- |
-| Audit log         | Who or what did something, to what, when?    | Postgres, append-only  | Built |
-| Usage             | What did this run spend on models?           | Postgres               | Built |
-| Run trace         | What did this run actually do, turn by turn? | Postgres (`run_spans`) | Built |
-| Scores            | Did this run do what it should have?         | Postgres               | Built |
-| Visitor analytics | Who visits the site, and from where?         | Postgres               | Built |
+| Record            | Question it answers                          | Store                                | State |
+| ----------------- | -------------------------------------------- | ------------------------------------ | ----- |
+| Audit log         | Who or what did something, to what, when?    | Postgres, append-only                | Built |
+| Usage             | What did this run spend on models?           | Postgres                             | Built |
+| Run trace         | What did this run actually do, turn by turn? | Postgres (`observability.run_spans`) | Built |
+| Scores            | Did this run do what it should have?         | Postgres                             | Built |
+| Visitor analytics | Who visits the site, and from where?         | Postgres                             | Built |
 
 ## Audit log
 

@@ -84,8 +84,9 @@ says why.
 - thing `role_override`: A workspace’s change to what a role may do.
   Why: Access, not work.
 - thing `instance_settings`: Worker concurrency, the email connection
-  and the sandbox: host, network, limits, and the images a sandbox can
-  start from with what a probe found installed in each. Why: An
+  and the sandbox: host, network, limits, the images a sandbox can
+  start from with what a probe found installed in each, and how many
+  days to keep run detail, audit events and ended items. Why: An
   operator setting.
 - thing `workspace_limit`: How many runs a workspace may have running
   at once. Why: An operator setting.
@@ -183,28 +184,41 @@ what the connection can do.
   it happens.
 - `emails`: Emails to send and how each went: queued by the web app,
   sent by a worker.
-- `page_views`: Visitor analytics: one row per page view, written by
-  the web app; no IP address or cookie.
-- `page_view_salt`: Today's random salt for visitor hashes, replaced
-  each UTC day.
+- `analytics.page_views`: Visitor analytics: one row per page view,
+  written by the web app; no IP address or cookie.
+- `analytics.page_view_salt`: Today's random salt for visitor hashes,
+  replaced each UTC day.
 - `audit_event_entities`: The things each audit event touched.
 - `definition_versions`: A snapshot of an agent, workflow, factory or
   starter each time it changes, written with the change, and the run
   that made it when there was one.
 - `run_events`: What a run did, written by the worker.
-- `run_usage`: Tokens and cost of a run, written by the worker.
-- `run_spans`: Each model turn and tool call of a run, written by the
+- `observability.run_usage`: Tokens and cost of a run, written by the
   worker.
-- `run_scores`: A judge's verdict on a run for one score, written by
-  the worker.
-- `run_totals`: What each run came to, written by the worker when it
-  pauses or ends: the metrics per piece of work and the costs read
-  these.
-- `run_agent_totals`: Model spend per agent within a run, written with
-  the run’s totals.
+- `observability.run_spans`: Each model turn and tool call of a run,
+  written by the worker.
+- `observability.run_scores`: A judge's verdict on a run for one
+  score, written by the worker.
+- `observability.run_totals`: What each run came to, written by the
+  worker when it pauses or ends: the metrics per piece of work and the
+  costs read these.
+- `observability.run_agent_totals`: Model spend per agent within a
+  run, written with the run’s totals.
 - `connection_models`: Models a connection was found to offer, by a
   check.
 - `auth.session`: Sign-in state.
 - `auth.account`: Sign-in state.
 - `auth.verification`: Sign-in state.
 - `auth.invitation`: Invitations are switched off.
+- `durable.runs`: The next id and commit sequence of a run’s durable
+  state.
+- `durable.record_ids`: Which record type owns each id of a run’s
+  durable state.
+- `durable.conversations`: A run’s Pi conversations.
+- `durable.entries`: The entries of a run’s Pi conversations.
+- `durable.tasks`: A run’s Pi tasks.
+- `durable.submissions`: What was submitted to a run’s Pi
+  conversations.
+- `durable.documents`: A run’s Pi documents.
+- `durable.document_revisions`: The content of a run’s Pi documents,
+  as a base and deltas.

@@ -87,7 +87,6 @@ services:
         condition: service_completed_successfully
     volumes:
       - secrets-worker:/var/lib/werker/worker:ro
-      - runs:/app/data/runs
       - projects:/app/data/projects
       # Only the trusted worker controls Docker, never agent containers.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -117,6 +116,5 @@ volumes:
   secrets-web:
   secrets-worker:
   postgres:
-  runs:
   projects:
   caddy:

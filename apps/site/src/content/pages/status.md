@@ -59,10 +59,9 @@ In order of importance.
    claim, and one pass per case gives no pass rate. Repeated runs per
    case and harder cases are the next measurement.
 2. **Runs cannot move between worker machines.** Durable run state is
-   a SQLite file on the worker's disk. If a run's lease expires and a
-   worker on another machine claims it, that worker does not have the
-   run's history, and the file is not held to its workspace the way
-   database rows are. Run one worker machine for now.
+   in Postgres, but projects are folders on the worker's disk, so a
+   worker on another machine does not have them. Run one worker
+   machine for now.
 3. **The audit trail is incomplete.** Not yet recorded: factory
    conversations, idempotency keys for external actions, the Pi
    version used for each run, and retention for run traces.

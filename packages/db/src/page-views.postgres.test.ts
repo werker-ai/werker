@@ -45,7 +45,7 @@ pg_test(
 
 			// A new day replaces it; the old one is gone.
 			await owner.query(
-				"UPDATE page_view_salt SET day = day - 1, salt = 'yesterday'",
+				"UPDATE analytics.page_view_salt SET day = day - 1, salt = 'yesterday'",
 			);
 			const next = await read_page_view_salt(db);
 
@@ -54,7 +54,7 @@ pg_test(
 			expect(
 				(
 					await owner.query(
-						'SELECT count(*)::int AS n FROM page_view_salt',
+						'SELECT count(*)::int AS n FROM analytics.page_view_salt',
 					)
 				).rows[0],
 			).toEqual({ n: 1 });
@@ -90,13 +90,13 @@ pg_test(
 
 			// The app role cannot read, change or delete rows directly.
 			await expect(
-				db.query('SELECT * FROM page_views'),
+				db.query('SELECT * FROM analytics.page_views'),
 			).rejects.toThrow(/permission denied/);
 			await expect(
-				db.query('SELECT * FROM page_view_salt'),
+				db.query('SELECT * FROM analytics.page_view_salt'),
 			).rejects.toThrow(/permission denied/);
 			await expect(
-				db.query('DELETE FROM page_views'),
+				db.query('DELETE FROM analytics.page_views'),
 			).rejects.toThrow(/permission denied/);
 
 			const analytics = await read_visitor_analytics(db, 'UTC');
@@ -133,11 +133,11 @@ pg_test(
 			// Older than 30 days: kept, but not shown; older than the
 			// retention: deleted.
 			await owner.query(
-				`UPDATE page_views SET at = now() - interval '40 days'
+				`UPDATE analytics.page_views SET at = now() - interval '40 days'
 				 WHERE path = '/runs/[id]'`,
 			);
 			await owner.query(
-				`UPDATE page_views SET at = now() - interval '500 days'
+				`UPDATE analytics.page_views SET at = now() - interval '500 days'
 				 WHERE device = 'mobile'`,
 			);
 
@@ -152,7 +152,7 @@ pg_test(
 			expect(
 				(
 					await owner.query(
-						'SELECT count(*)::int AS n FROM page_views',
+						'SELECT count(*)::int AS n FROM analytics.page_views',
 					)
 				).rows[0],
 			).toEqual({ n: 2 });
