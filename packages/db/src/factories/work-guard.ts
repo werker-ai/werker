@@ -2,6 +2,20 @@ import type { Queryable } from '../client/client.ts';
 import { team_fit_under_way } from '../starters/changes.ts';
 import { active_statuses as active } from '../statuses.ts';
 
+/** Dispatch and member configuration serialise on the factory row. */
+export async function lock_active_factory(
+	client: Queryable,
+	factory_id: string,
+) {
+	const { rows } = await client.query<{ archived_at: Date | null }>(
+		'SELECT archived_at FROM factories WHERE id = $1 FOR UPDATE',
+		[factory_id],
+	);
+
+	if (rows[0]?.archived_at)
+		throw new TypeError('Restore this factory before starting work.');
+}
+
 function refuse(): never {
 	throw new TypeError(
 		'This team has work in progress. Try again when it has finished.',

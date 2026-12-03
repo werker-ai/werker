@@ -86,6 +86,14 @@ What Werker makes is saved, in **Agents** or **Workflows**.
   it, and **Restore** puts it back. Its schedules carry on. Runs
   cannot be deleted.
 
+On a saved agent, workflow or factory, **Archive** hides the saved
+item, not its runs. The planner no longer offers an archived agent.
+Open **Archived** on its list to restore it. Archiving turns off an
+agent or workflow’s schedule; restoring does not turn it back on.
+**Delete** permanently removes the saved item but keeps its runs,
+recorded costs and project. Remove an agent from saved workflows that
+use it before deleting it.
+
 ## Schedules
 
 A saved agent or workflow can run every hour, day or week at a set

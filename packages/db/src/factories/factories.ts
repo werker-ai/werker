@@ -7,7 +7,6 @@ import type {
 	FactoryThread,
 	FactoryTurn,
 } from '@werkerai/domain';
-import { guard_factory_member_work } from './work-guard.ts';
 import type { Db, Queryable } from '../client/client.ts';
 import { insert_teams } from '../teams/insert.ts';
 import {
@@ -16,6 +15,7 @@ import {
 	record_factory_versions,
 	record_version,
 } from '../versions/record.ts';
+import { guard_factory_member_work } from './work-guard.ts';
 
 /** Update only an existing member of this workspace's factory. */
 export function update_factory_member(
@@ -240,7 +240,7 @@ export function list_factories(
 ): Promise<Factory[]> {
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Factory>(
-			`${factory_select} ORDER BY f.created_at, f.id`,
+			`${factory_select} WHERE f.archived_at IS NULL ORDER BY f.created_at, f.id`,
 		);
 
 		return rows;
@@ -254,7 +254,7 @@ export function get_factory(
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<Factory>(
-			`${factory_select} WHERE f.id = $1`,
+			`${factory_select} WHERE f.archived_at IS NULL AND f.id = $1`,
 			[factory_id],
 		);
 
@@ -278,7 +278,7 @@ export function insert_factory_thread(
 			`INSERT INTO factory_threads (workspace_id, factory_id, subject, team_id)
 			 SELECT $1, f.id, $3, CASE WHEN $4::boolean THEN $5::uuid ELSE (
 			   SELECT t.id FROM factory_teams t WHERE t.factory_id = f.id ORDER BY t.position, t.id LIMIT 1) END
-			 FROM factories f WHERE f.id = $2 RETURNING id`,
+			 FROM factories f WHERE f.archived_at IS NULL AND f.id = $2 RETURNING id`,
 			[
 				workspace_id,
 				factory_id,

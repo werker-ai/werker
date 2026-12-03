@@ -3,7 +3,7 @@
 	"apps/worker/src/eval/factory/evals.ts#run_factory_evals": 229,
 	"apps/worker/src/eval/generation.ts": 633,
 	"apps/worker/src/eval/generation.ts#top-level try": 409,
-	"packages/db/src/rooms/factory-rooms.ts": 783,
+	"packages/db/src/rooms/factory-rooms.ts": 776,
 	"packages/db/src/rooms/factory-rooms.ts#enqueue_factory_message": 107,
 	"packages/db/src/rooms/factory-rooms.ts#request_factory_ask": 131,
 	"packages/db/src/rooms/factory-rooms.ts#request_factory_ask.with_workspace callback": 114,

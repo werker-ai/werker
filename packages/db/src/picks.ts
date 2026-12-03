@@ -57,7 +57,7 @@ export function read_picks(
 		const agents = await client.query<PickedThings['agents'][number]>(
 			`SELECT a.id, a.name, left(a.instructions, 240) AS instructions
 			 FROM agents a
-			 WHERE a.id = ANY($1::uuid[]) AND NOT EXISTS (
+			 WHERE a.archived_at IS NULL AND a.id = ANY($1::uuid[]) AND NOT EXISTS (
 			   SELECT 1 FROM factory_members m WHERE m.agent_id = a.id
 			 )
 			 ORDER BY array_position($1::uuid[], a.id)`,
@@ -73,7 +73,7 @@ export function read_picks(
 			     'instructions', s.instructions) ORDER BY s.position)
 			   FROM workflow_steps s JOIN agents a ON a.id = s.agent_id
 			   WHERE s.workflow_id = w.id), '[]') AS steps
-			 FROM workflows w WHERE w.id = ANY($1::uuid[])
+			 FROM workflows w WHERE w.archived_at IS NULL AND w.id = ANY($1::uuid[])
 			 ORDER BY array_position($1::uuid[], w.id)`,
 			[ids.workflow_ids],
 		);
@@ -118,7 +118,7 @@ export function list_pickable(db: Db, workspace_id: string) {
 
 		const agents = await client.query<{ id: string; name: string }>(
 			`SELECT a.id, a.name FROM agents a
-			 WHERE NOT EXISTS (
+			 WHERE a.archived_at IS NULL AND NOT EXISTS (
 			   SELECT 1 FROM factory_members m WHERE m.agent_id = a.id
 			 )
 			 ORDER BY a.created_at DESC LIMIT 200`,
@@ -128,7 +128,7 @@ export function list_pickable(db: Db, workspace_id: string) {
 			id: string;
 			name: string;
 		}>(
-			`SELECT w.id, w.name FROM workflows w
+			`SELECT w.id, w.name FROM workflows w WHERE w.archived_at IS NULL
 			 ORDER BY w.created_at DESC LIMIT 200`,
 		);
 

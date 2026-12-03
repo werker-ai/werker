@@ -123,6 +123,11 @@ export {
 } from './projects.ts';
 
 export {
+	archived_definitions,
+	change_definition,
+} from '@werkerai/db';
+
+export {
 	delete_factory,
 	remove_factory_member,
 } from './teams/remove.ts';

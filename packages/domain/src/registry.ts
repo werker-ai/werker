@@ -45,6 +45,7 @@ export const things = {
 		created_by: ['user', 'generator', 'system'],
 		tables: {
 			agents: [
+				'archived_at',
 				'id',
 				'workspace_id',
 				'name',
@@ -63,6 +64,7 @@ export const things = {
 		created_by: ['user', 'generator'],
 		tables: {
 			workflows: [
+				'archived_at',
 				'id',
 				'workspace_id',
 				'name',
@@ -230,6 +232,7 @@ export const things = {
 		created_by: ['user', 'generator'],
 		tables: {
 			factories: [
+				'archived_at',
 				'id',
 				'workspace_id',
 				'name',

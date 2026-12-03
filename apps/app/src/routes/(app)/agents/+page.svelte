@@ -4,6 +4,8 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
+	import Archive from '#lib/components/item/archive.svelte';
+	import { lifecycle_actions } from '#lib/components/item/lifecycle-actions.js';
 	import { agent_line } from '#lib/components/item/purpose-line.js';
 	import PageHeader from '#lib/components/page/header.svelte';
 	import { parse_time } from '#lib/duration.js';
@@ -70,6 +72,9 @@
 			icon: ArrowUpRightIcon,
 			run: () => goto(`/agents/${agent.id}`),
 		},
+		...lifecycle_actions('agent', agent, () =>
+			get_agents_page(list).refresh(),
+		),
 	];
 </script>
 
@@ -81,7 +86,9 @@
 	<PageHeader
 		title={agents_copy.title}
 		description={agents_copy.description}
-	/>
+	>
+		{#snippet actions()}<Archive kind="agent" />{/snippet}
+	</PageHeader>
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable

@@ -61,7 +61,7 @@ export function read_run_overview(
 			     SELECT r.id, r.status, r.queued_at FROM runs r
 			     WHERE r.workflow_id = w.id
 			     ORDER BY r.queued_at DESC LIMIT 1
-			   ) l ON true
+			   ) l ON true WHERE w.archived_at IS NULL
 			   UNION ALL
 			   SELECT 'agent' AS kind, a.id, a.name, a.updated_at,
 			          (SELECT count(*)::int FROM runs r
@@ -73,7 +73,7 @@ export function read_run_overview(
 			     SELECT r.id, r.status, r.queued_at FROM runs r
 			     WHERE r.agent_id = a.id
 			     ORDER BY r.queued_at DESC LIMIT 1
-			   ) l ON true
+			   ) l ON true WHERE a.archived_at IS NULL
 			 ) s
 			 ORDER BY s.last_run_at DESC NULLS LAST, s.updated_at DESC
 			 LIMIT 6`,

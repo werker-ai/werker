@@ -1,5 +1,32 @@
-import type { Db } from '../client/client.ts';
+import type { Db, Queryable } from '../client/client.ts';
 import { active_statuses as active } from '../statuses.ts';
+
+/** The caller holds the factory row lock, as dispatch and team changes do. */
+export async function guard_factory_retirement(
+	client: Queryable,
+	factory_id: string,
+) {
+	const working = await client.query<{
+		turns: boolean;
+		changes: boolean;
+	}>(
+		`SELECT EXISTS (SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
+		                WHERE t.factory_id = $1 AND r.status IN ${active}) AS turns,
+		        EXISTS (SELECT 1 FROM starter_changes c JOIN runs r ON r.id = c.run_id
+		                WHERE c.factory_id = $1 AND r.status IN ${active}) AS changes`,
+		[factory_id],
+	);
+
+	if (working.rows[0]?.turns)
+		throw new TypeError(
+			'This factory has work in progress. Stop it or let it finish, then try again.',
+		);
+
+	if (working.rows[0]?.changes)
+		throw new TypeError(
+			'A change to this team is being worked on. Let it finish, then try again.',
+		);
+}
 
 /**
  * Deletes a factory for good, in one transaction, once the person has
@@ -37,26 +64,7 @@ export function delete_factory(
 
 		if (name === undefined) return undefined;
 
-		const working = await client.query<{
-			turns: boolean;
-			changes: boolean;
-		}>(
-			`SELECT EXISTS (SELECT 1 FROM factory_turns t JOIN runs r ON r.id = t.run_id
-			                WHERE t.factory_id = $1 AND r.status IN ${active}) AS turns,
-			        EXISTS (SELECT 1 FROM starter_changes c JOIN runs r ON r.id = c.run_id
-			                WHERE c.factory_id = $1 AND r.status IN ${active}) AS changes`,
-			[factory_id],
-		);
-
-		if (working.rows[0]?.turns)
-			throw new TypeError(
-				'This factory has work in progress. Stop it or let it finish, then delete the factory.',
-			);
-
-		if (working.rows[0]?.changes)
-			throw new TypeError(
-				'A change to this team is being worked on. Let it finish, then delete the factory.',
-			);
+		await guard_factory_retirement(client, factory_id);
 
 		const members = await client.query<{ agent_id: string }>(
 			'SELECT agent_id FROM factory_members WHERE factory_id = $1',

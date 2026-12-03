@@ -126,11 +126,11 @@ async function delete_earlier_definition(
 	run_id: string,
 ) {
 	await client.query(
-		'DELETE FROM workflows WHERE source_run_id = $1',
+		'DELETE FROM workflows WHERE archived_at IS NULL AND source_run_id = $1',
 		[run_id],
 	);
 	await client.query(
-		`DELETE FROM agents a WHERE a.source_run_id = $1
+		`DELETE FROM agents a WHERE a.archived_at IS NULL AND a.source_run_id = $1
 			 AND NOT EXISTS (
 			   SELECT 1 FROM workflow_steps s WHERE s.agent_id = a.id
 			 )`,
@@ -149,7 +149,7 @@ async function read_reusable_agents(
 	// saved as new agents.
 	const { rows: existing } = await client.query<SavedAgent>(
 		`SELECT DISTINCT ON (lower(a.name)) a.id, a.name, a.instructions
-			 FROM agents a WHERE lower(a.name) = ANY($1::text[])
+			 FROM agents a WHERE a.archived_at IS NULL AND lower(a.name) = ANY($1::text[])
 			 AND NOT EXISTS (
 			   SELECT 1 FROM factory_members m WHERE m.agent_id = a.id
 			 )

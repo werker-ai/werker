@@ -27,12 +27,12 @@ export function list_saved_items(
 			   SELECT 'workflow' AS kind, w.id, w.name,
 			          w.description AS does, w.updated_at, w.created_at
 			   FROM workflows w
-			   WHERE EXISTS (SELECT 1 FROM workflow_steps s WHERE s.workflow_id = w.id)
+			   WHERE w.archived_at IS NULL AND EXISTS (SELECT 1 FROM workflow_steps s WHERE s.workflow_id = w.id)
 			     AND btrim(w.description) <> ''
 			   UNION ALL
 			   SELECT 'agent', a.id, a.name, a.task, a.updated_at, a.created_at
 			   FROM agents a
-			   WHERE btrim(coalesce(a.task, '')) <> ''
+			   WHERE a.archived_at IS NULL AND btrim(coalesce(a.task, '')) <> ''
 			     AND NOT EXISTS (
 			       SELECT 1 FROM factory_members m WHERE m.agent_id = a.id)
 			 ) saved

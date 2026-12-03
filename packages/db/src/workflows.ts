@@ -42,6 +42,7 @@ export function list_workflows_page(
 				         ${workflow_run_count} AS run_count,
 				         ${workflow_last_run}::text AS last_run_at`,
 				from: 'workflows w',
+				where: 'w.archived_at IS NULL',
 				search: ['w.name', 'w.description'],
 				sorts: {
 					name: 'lower(w.name)',
@@ -67,7 +68,7 @@ export function list_workflows(db: Db, workspace_id: string) {
 			         WHERE r.workflow_id = w.id) AS run_count,
 			        (SELECT max(r.queued_at)::text FROM runs r
 			         WHERE r.workflow_id = w.id) AS last_run_at
-			 FROM workflows w ORDER BY w.created_at DESC LIMIT 200`,
+			 FROM workflows w WHERE w.archived_at IS NULL ORDER BY w.created_at DESC LIMIT 200`,
 		);
 
 		return rows;
@@ -78,7 +79,7 @@ async function read_workflow(client: Queryable, workflow_id: string) {
 	const { rows } = await client.query<Omit<Workflow, 'steps'>>(
 		`SELECT id, name, description, source_run_id, created_at::text,
 		        updated_at::text, plan->'brief' AS brief
-		 FROM workflows WHERE id = $1`,
+		 FROM workflows WHERE id = $1 AND archived_at IS NULL`,
 		[workflow_id],
 	);
 
@@ -256,7 +257,7 @@ export function replace_workflow(
 				];
 
 				const { rows } = await client.query<{ id: string }>(
-					'SELECT id FROM agents WHERE id = ANY($1::uuid[])',
+					'SELECT id FROM agents WHERE archived_at IS NULL AND id = ANY($1::uuid[])',
 					[agent_ids],
 				);
 

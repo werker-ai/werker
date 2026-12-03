@@ -106,7 +106,7 @@ async function lock_target(
 		name: string;
 		updated_at: string;
 	}>(
-		`SELECT name, updated_at::text FROM ${table} WHERE id = $1 FOR UPDATE`,
+		`SELECT name, updated_at::text FROM ${table} WHERE id = $1 ${target.kind === 'factory' ? 'AND archived_at IS NULL' : ''} FOR UPDATE`,
 		[target.id],
 	);
 

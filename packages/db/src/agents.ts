@@ -35,6 +35,7 @@ export function list_agents_page(
 				         a.created_at::text, a.updated_at::text,
 				         ${agent_workflow_count} AS workflow_count`,
 				from: 'agents a',
+				where: 'a.archived_at IS NULL',
 				search: ['a.name', 'a.instructions', 'a.task'],
 				sorts: {
 					name: 'lower(a.name)',
@@ -56,7 +57,7 @@ export function list_agents(db: Db, workspace_id: string) {
 			        (SELECT count(DISTINCT s.workflow_id)::int
 			         FROM workflow_steps s WHERE s.agent_id = a.id)
 			          AS workflow_count
-			 FROM agents a ORDER BY a.created_at DESC LIMIT 200`,
+			 FROM agents a WHERE a.archived_at IS NULL ORDER BY a.created_at DESC LIMIT 200`,
 		);
 
 		return rows;
@@ -73,7 +74,7 @@ export function get_agent(
 		const { rows } = await client.query<Agent>(
 			`SELECT id, name, instructions, task, created_at::text, updated_at::text,
 			        plan->'brief' AS brief
-			 FROM agents WHERE id = $1`,
+			 FROM agents WHERE id = $1 AND archived_at IS NULL`,
 			[agent_id],
 		);
 
@@ -87,7 +88,7 @@ export function get_agent(
 		}>(
 			`SELECT DISTINCT w.id, w.name, w.created_at FROM workflows w
 			 JOIN workflow_steps s ON s.workflow_id = w.id
-			 WHERE s.agent_id = $1 ORDER BY w.created_at DESC`,
+			 WHERE s.agent_id = $1 AND w.archived_at IS NULL ORDER BY w.created_at DESC`,
 			[agent_id],
 		);
 
@@ -299,7 +300,7 @@ export function list_agent_roles(db: Db, workspace_id: string) {
 			`SELECT DISTINCT ON (lower(a.name)) a.name,
 			        left(a.instructions, 240) AS instructions
 			 FROM agents a
-			 WHERE NOT EXISTS (
+			 WHERE a.archived_at IS NULL AND NOT EXISTS (
 			   SELECT 1 FROM factory_members m WHERE m.agent_id = a.id
 			 )
 			 ORDER BY lower(a.name), a.created_at LIMIT 40`,

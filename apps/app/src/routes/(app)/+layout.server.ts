@@ -48,6 +48,7 @@ export const load: LayoutServerLoad = ({
 		// Deleting a factory and its agents.
 		delete_permissions: {
 			agent: has_permission(membership, 'delete:agent'),
+			workflow: has_permission(membership, 'delete:workflow'),
 		},
 		// For shortcut labels: ⌘ on Apple devices, Ctrl elsewhere.
 		apple: is_apple(request.headers.get('user-agent')),

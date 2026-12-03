@@ -265,6 +265,11 @@ export {
 	type RoleOverrideRow,
 } from './workspace/role-permissions.ts';
 
+export {
+	archived_definitions,
+	change_definition,
+} from './saved-lifecycle.ts';
+
 export { list_saved_items, type SavedItem } from './saved-items.ts';
 
 export { workspace_id_by_name } from './workspace/workspaces.ts';

@@ -434,6 +434,26 @@ END
 $$;
 
 --
+-- Name: guard_archived_run_target(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.guard_archived_run_target() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.agent_id IS NOT NULL THEN
+    PERFORM 1 FROM agents WHERE id = NEW.agent_id AND archived_at IS NULL FOR SHARE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Agent is not available'; END IF;
+  END IF;
+  IF NEW.workflow_id IS NOT NULL THEN
+    PERFORM 1 FROM workflows WHERE id = NEW.workflow_id AND archived_at IS NULL FOR SHARE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Workflow is not available'; END IF;
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+--
 -- Name: list_instance_audit_events(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1691,6 +1711,7 @@ CREATE TABLE public.agents (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     plan jsonb,
+    archived_at timestamp with time zone,
     CONSTRAINT agents_instructions_check CHECK ((btrim(instructions) <> ''::text)),
     CONSTRAINT agents_name_check CHECK ((btrim(name) <> ''::text))
 );
@@ -1853,6 +1874,7 @@ CREATE TABLE public.factories (
     starter_id uuid,
     brief jsonb,
     updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    archived_at timestamp with time zone,
     CONSTRAINT factories_brief_check CHECK (((brief IS NULL) OR ((jsonb_typeof((brief -> 'done'::text)) = 'array'::text) AND (jsonb_typeof((brief -> 'assumed'::text)) = 'array'::text)))),
     CONSTRAINT factories_name_check CHECK ((btrim(name) <> ''::text)),
     CONSTRAINT factories_turn_limit_check CHECK ((turn_limit > 0))
@@ -2434,6 +2456,7 @@ CREATE TABLE public.workflows (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     plan jsonb,
+    archived_at timestamp with time zone,
     CONSTRAINT workflows_name_check CHECK ((btrim(name) <> ''::text))
 );
 
@@ -3740,6 +3763,12 @@ CREATE TRIGGER run_events_notify AFTER INSERT ON public.run_events FOR EACH ROW 
 --
 
 CREATE TRIGGER run_steps_notify_workspace AFTER INSERT OR UPDATE ON public.run_steps FOR EACH ROW EXECUTE FUNCTION public.notify_workspace_runs();
+
+--
+-- Name: runs runs_guard_archived_target; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER runs_guard_archived_target BEFORE INSERT ON public.runs FOR EACH ROW WHEN (((new.agent_id IS NOT NULL) OR (new.workflow_id IS NOT NULL))) EXECUTE FUNCTION public.guard_archived_run_target();
 
 --
 -- Name: runs runs_notify_cancelled; Type: TRIGGER; Schema: public; Owner: -

@@ -4,6 +4,8 @@
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
+	import Archive from '#lib/components/item/archive.svelte';
+	import { lifecycle_actions } from '#lib/components/item/lifecycle-actions.js';
 	import PageHeader from '#lib/components/page/header.svelte';
 	import { parse_time } from '#lib/duration.js';
 	import {
@@ -86,6 +88,9 @@
 			icon: ArrowUpRightIcon,
 			run: () => goto(`/workflows/${workflow.id}`),
 		},
+		...lifecycle_actions('workflow', workflow, () =>
+			get_workflows_page(list).refresh(),
+		),
 	];
 </script>
 
@@ -97,7 +102,9 @@
 	<PageHeader
 		title={workflows_copy.title}
 		description={workflows_copy.description}
-	/>
+	>
+		{#snippet actions()}<Archive kind="workflow" />{/snippet}
+	</PageHeader>
 
 	<div class="overflow-hidden rounded-xl border bg-card">
 		<DataTable

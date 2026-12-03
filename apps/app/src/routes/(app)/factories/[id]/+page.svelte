@@ -2,24 +2,19 @@
 	import EditableTitle from '#lib/components/editable-title.svelte';
 	import ConversationCounts from '#lib/components/factory/conversations/counts.svelte';
 	import ConversationList from '#lib/components/factory/conversations/list.svelte';
+	import StartConversation from '#lib/components/factory/conversations/start.svelte';
 	import FactoryRail from '#lib/components/factory/factory-rail.svelte';
 	import FactorySetup from '#lib/components/factory/setup.svelte';
-	import StartConversation from '#lib/components/factory/conversations/start.svelte';
 	import StatusStrip from '#lib/components/factory/status/strip.svelte';
 	import TeamFit from '#lib/components/factory/team-fit.svelte';
 	import HistorySheet from '#lib/components/history/history-sheet.svelte';
 	import ItemFiles from '#lib/components/item/files.svelte';
+	import Lifecycle from '#lib/components/item/lifecycle.svelte';
 	import ItemTabs from '#lib/components/item/tabs.svelte';
 	import FactoryWork from '#lib/components/metrics/factory-work.svelte';
 	import PageColumns from '#lib/components/page/columns.svelte';
 	import PageFrame from '#lib/components/page/frame.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
-	import {
-		create_factory_thread,
-		get_factory,
-		rename_factory,
-		send_factory_message,
-	} from '#lib/remote/factories.remote.js';
 	import { team_fitting } from '#lib/factory/fit.js';
 	import { member_marks } from '#lib/factory/marks.js';
 	import { purpose, with_line } from '#lib/factory/purpose.js';
@@ -29,6 +24,12 @@
 		item_copy,
 		product,
 	} from '#lib/messaging.js';
+	import {
+		create_factory_thread,
+		get_factory,
+		rename_factory,
+		send_factory_message,
+	} from '#lib/remote/factories.remote.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -154,6 +155,11 @@
 		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
+				<Lifecycle
+					kind="factory"
+					id={factory.id}
+					name={factory.name}
+				/>
 				<HistorySheet
 					type="factory"
 					id={factory_id}

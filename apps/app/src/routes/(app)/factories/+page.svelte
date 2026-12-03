@@ -5,10 +5,10 @@
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import NewFactory from '#lib/components/factory/new-factory.svelte';
+	import Archive from '#lib/components/item/archive.svelte';
+	import { lifecycle_actions } from '#lib/components/item/lifecycle-actions.js';
 	import PageHeader from '#lib/components/page/header.svelte';
-	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
 	import { parse_time } from '#lib/duration.js';
-	import { get_factories } from '#lib/remote/factories.remote.js';
 	import { live_events } from '#lib/live-events.js';
 	import {
 		factories_copy,
@@ -16,6 +16,8 @@
 		table_copy,
 	} from '#lib/messaging.js';
 	import { date_and_time } from '#lib/observability/format.js';
+	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
+	import { get_factories } from '#lib/remote/factories.remote.js';
 	import {
 		get_capabilities,
 		get_mentionable,
@@ -116,6 +118,9 @@
 			icon: ArrowUpRightIcon,
 			run: () => goto(`/factories/${factory.id}`),
 		},
+		...lifecycle_actions('factory', factory, () =>
+			get_factories().refresh(),
+		),
 	];
 </script>
 
@@ -137,6 +142,7 @@
 	>
 		{#snippet actions()}
 			<div class="flex items-center gap-2">
+				<Archive kind="factory" />
 				<Button variant="outline" size="sm" href="/factories/teams">
 					<SlidersHorizontalIcon />
 					{factories_copy.presets}

@@ -1,4 +1,6 @@
 import type { Db, Queryable } from '../client/client.ts';
+import { lock_active_factory as lock_factory } from '../factories/work-guard.ts';
+import { active_statuses } from '../statuses.ts';
 import { is_quiet, listening_prompt } from './quiet.ts';
 import { same_members, sent_before } from './sent-before.ts';
 import { check_turn_limit } from './turn-limit.ts';
@@ -9,7 +11,6 @@ import {
 	user_addressed_prompt,
 } from './turn-prompts.ts';
 import type { AskTarget } from './turn-room.ts';
-import { active_statuses } from '../statuses.ts';
 
 export {
 	factory_run_allowed_tools,
@@ -19,14 +20,6 @@ export {
 	type RoomTeam,
 	type TurnRoom,
 } from './turn-room.ts';
-
-/** Dispatch and member configuration serialise on the factory row. */
-async function lock_factory(client: Queryable, factory_id: string) {
-	await client.query(
-		'SELECT id FROM factories WHERE id = $1 FOR UPDATE',
-		[factory_id],
-	);
-}
 
 export function notify_thread(client: Queryable, thread_id: string) {
 	return client.query(

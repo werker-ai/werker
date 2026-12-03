@@ -4,6 +4,7 @@
 	import ItemFiles from '#lib/components/item/files.svelte';
 	import LastRun from '#lib/components/item/last-run.svelte';
 	import LatestResult from '#lib/components/item/latest-result.svelte';
+	import Lifecycle from '#lib/components/item/lifecycle.svelte';
 	import { workflow_line } from '#lib/components/item/purpose-line.js';
 	import ItemRuns from '#lib/components/item/runs.svelte';
 	import ItemSide from '#lib/components/item/side.svelte';
@@ -103,6 +104,11 @@
 		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-wrap items-center gap-2">
+				<Lifecycle
+					kind="workflow"
+					id={workflow.id}
+					name={workflow.name}
+				/>
 				<HistorySheet
 					type="workflow"
 					id={workflow.id}
