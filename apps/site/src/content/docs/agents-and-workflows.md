@@ -120,6 +120,9 @@ every run; replaying a procedure with no model is not built
 
 ## Limits
 
+- An agent or workflow step stops after 24 model rounds that call
+  tools without finishing. Several tool calls in one round count once.
+  Completed earlier steps keep their results.
 - After a crash, an external action such as opening a pull request can
   be repeated ([#16](https://github.com/werker-ai/werker/issues/16)).
 - How well generation works has been measured only a few times

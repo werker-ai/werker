@@ -12,6 +12,8 @@ import { position_after_step } from './decide.ts';
 import { required_files } from './handoff.ts';
 import type { CurrentStep, StepTools } from './tools.ts';
 
+const step_turn_limit = 24;
+
 /** One run of the phase: the step it is at, and its name in the log. */
 type Turn = {
 	run: TaskRun<'step'>;
@@ -97,6 +99,7 @@ async function step_conversation(
 		// has, plus finish_step to report how it went.
 		await configure(tx, created.id, {
 			extensions: { add: [step_extension] },
+			...(!room && { maxTurns: step_turn_limit }),
 			instructions:
 				(room ? `${room.instructions}\n\n` : '') +
 				step_instructions(
@@ -331,7 +334,13 @@ export function step_phase(
 		await spans?.ended(conversation_id);
 
 		if (settled.status !== 'done' || settled.type !== 'input')
-			return step_failed(dependencies, turn, failure_reason(settled));
+			return step_failed(
+				dependencies,
+				turn,
+				'reason' in settled && settled.reason === 'turn_limit'
+					? `No completion report after ${step_turn_limit} tool rounds. See the step trace for its last action.`
+					: failure_reason(settled),
+			);
 
 		// The step's report; a step that answered in prose without
 		// reporting is taken as done with that answer.
