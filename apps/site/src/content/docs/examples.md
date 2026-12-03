@@ -44,6 +44,15 @@ with no brief to approve.
 One agent doing one job. A prompt that says when it repeats ("every
 day at 8:00") also makes a schedule.
 
+### Triage the issue inbox
+
+```text
+Triage the three newest open issues in werker-ai/werker. Which would you pick up first, and why? Link each issue and suggest its next action. Leave GitHub unchanged.
+```
+
+Open the linked issues to check the ranking. Substitute your
+repository for `werker-ai/werker`.
+
 ### Check the till
 
 Needs: a sandbox to save the note.
@@ -63,9 +72,9 @@ Needs: sandbox, web.
 Every morning, tell me what’s new in Svelte, Vite and Pi. Link me to the releases worth reading and don’t repeat ones you’ve already told me about.
 ```
 
-To check the next digest without waiting until morning, open the finished
-run and choose **Run again**. Compare the two digests: a release from the
-first one shouldn’t appear as new in the second.
+To check the next digest without waiting until morning, open the
+finished run and choose **Run again**. Compare the two digests: a
+release from the first one shouldn’t appear as new in the second.
 
 ### Site checker
 
@@ -95,6 +104,19 @@ Every Friday at 16:00, clone https://github.com/OWNER/REPO and check its README 
 
 Ordered steps, each done by one agent.
 
+### Review the Renovate queue
+
+```text
+List the two newest open Renovate PRs in werker-ai/werker. Review each separately: did the build and tests pass for this version? Tell me which to merge and which to hold, with links. Don’t merge anything.
+```
+
+In the workflow builder, keep the first step to listing PRs and their
+head and base commits. On the review step, switch on **Run once per
+item the step before lists**. Each PR then gets its own job. Open the
+jobs to see the verdicts: a passing Renovate age check is not a
+passing build. This example reads existing CI; it does not start a
+build or merge a PR.
+
 ### Topic brief
 
 Needs: sandbox, web, a search service.
@@ -123,19 +145,26 @@ To give each issue its own job, open the saved workflow and switch on
 "Run once per item the step before lists"
 ([workflow steps](agents-and-workflows.md#workflow-steps)).
 
-### Dependency update review
-
-Needs: a GitHub connection, or web for a public repository.
-
-```text
-Every weekday at 10:00, in separate steps: list the open dependency update pull requests of OWNER/REPO, read the changelog of each update and the state of its checks, then report which look safe to merge, which need a person and why. Do not change anything on GitHub.
-```
-
 ## Factories
 
 A saved team with a lead. Message the lead in a room and it hands work
 to the members ([factories](factories.md)). A factory works when it is
 messaged; it does not run on a schedule.
+
+### Release desk
+
+```text
+Make me a release team for werker-ai/werker. I want to bring a proposed change to the lead and get a QA testing recommendation and a draft release note. Don’t publish anything.
+```
+
+Give the lead a real PR in the team room:
+
+```text
+For https://github.com/werker-ai/werker/pull/96, what would QA test before release, and does this need a user-facing note? Give me the recommendation here.
+```
+
+Bring the next PR to the same team. Ask which checks were actually run
+and which are recommendations.
 
 ### Small web app team
 
