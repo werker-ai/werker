@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PaletteShortcut from '#lib/components/docs/palette-shortcut.svelte';
 	import DocPalette from '#lib/components/docs/palette.svelte';
 	import DocSidebar from '#lib/components/docs/sidebar.svelte';
 	import { first_doc_path } from '#lib/docs/links.ts';
@@ -10,8 +11,6 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import * as Breadcrumb from '@werkerai/ui/breadcrumb';
 	import { Button } from '@werkerai/ui/button';
-	import { Kbd } from '@werkerai/ui/kbd';
-	import { is_apple, shortcut_label } from '@werkerai/ui/shortcut';
 	import * as Sidebar from '@werkerai/ui/sidebar';
 	import { SidebarWidth } from '@werkerai/ui/sidebar-resize';
 	import { toggleMode } from 'mode-watcher';
@@ -24,12 +23,7 @@
 
 	let searching = $state(false);
 
-	// Pages are built ahead, so only the browser knows its platform.
-	// Until it has said, the label is hidden but keeps its space.
-	let apple = $state<boolean | null>(null);
-
 	onMount(() => {
-		apple = is_apple(navigator.userAgent);
 		width.restore();
 	});
 
@@ -89,9 +83,7 @@
 			>
 				<SearchIcon />
 				<span class="truncate">{docs_copy.search.open}</span>
-				<Kbd class={['ms-auto', apple === null && 'invisible']}>
-					{shortcut_label(apple ?? false)('K')}
-				</Kbd>
+				<PaletteShortcut class="ms-auto" />
 			</Button>
 			<Button
 				variant="ghost"

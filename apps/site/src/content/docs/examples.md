@@ -7,11 +7,17 @@ updated: 2026-12-03
 aliases: [prompts, example prompts, what to make, recipes]
 ---
 
+<script>
+  import PaletteShortcut from '#lib/components/docs/palette-shortcut.svelte';
+</script>
+
 # Examples
 
-Prompts to paste into **New** (`/new`). Werker works out the agents,
-steps and schedule from the text. It may ask a round of questions and
-shows a brief to approve before it starts
+Open **Search…** (<PaletteShortcut />), choose **New**, and describe
+the work in your own words. Try one of these examples as written or
+change it to fit. Werker works out the agents, steps and schedule from
+the text. It may ask a round of questions and shows a brief to approve
+before it starts
 ([how](agents-and-workflows.md#questions-and-the-brief)). Change the
 names, times and links to your own.
 
