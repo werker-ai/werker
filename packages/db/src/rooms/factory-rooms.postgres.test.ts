@@ -8,6 +8,15 @@ import {
 	update_factory_member,
 	update_factory_settings,
 } from '../factories/factories.ts';
+import { list_decisions } from '../runs/reads.ts';
+import {
+	cancel_run,
+	claim_next_run,
+	finish_run,
+	insert_run,
+	pause_run,
+} from '../runs/runs.ts';
+import { pg_test, test_database } from '../testing.ts';
 import {
 	enqueue_factory_message,
 	factory_run_allowed_tools,
@@ -19,15 +28,6 @@ import {
 	read_turn_request,
 	user_addressed_prompt,
 } from './turn-prompts.ts';
-import { list_decisions } from '../runs/reads.ts';
-import {
-	cancel_run,
-	claim_next_run,
-	finish_run,
-	insert_run,
-	pause_run,
-} from '../runs/runs.ts';
-import { pg_test, test_database } from '../testing.ts';
 
 pg_test(
 	'a room: members asked together, a side room, a failed member, and follow-ups',
@@ -333,6 +333,10 @@ pg_test(
 				'Checking with Bo first.',
 			);
 			await done(lead_followup, 'We will use a queue and a cache.');
+
+			// The final answer must leave no turn to run, even in a side room.
+			expect(held).toHaveLength(0);
+			expect(await claim_next_run(db, '1 minute')).toBeNull();
 
 			// What each turn was asked, as the scores judge is shown it.
 			expect(
