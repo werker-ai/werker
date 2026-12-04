@@ -6,6 +6,7 @@
 	import CommandPalette from '#lib/components/shell/command-palette.svelte';
 	import {
 		account_nav,
+		admin_sections,
 		help_nav,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
@@ -89,6 +90,9 @@
 	const titles = new Map([
 		...[...workspace_nav, ...account_nav(true), ...help_nav].map(
 			(item) => [item.href.slice(1), item.title] as const,
+		),
+		...admin_sections.map(
+			(section) => [section.slug, section.title] as const,
 		),
 		['presets', factories_copy.presets] as const,
 		['builder', workflows_copy.builder] as const,
@@ -192,6 +196,7 @@
 		email={data.email}
 		membership={data.membership}
 		can_admin={data.can_admin}
+		instance_admin={data.instance_admin}
 		{attention}
 		{decision_count}
 	/>
@@ -274,7 +279,11 @@
 
 <NavigationProgress />
 
-<CommandPalette bind:open={palette_open} can_admin={data.can_admin} />
+<CommandPalette
+	bind:open={palette_open}
+	can_admin={data.can_admin}
+	instance_admin={data.instance_admin}
+/>
 
 {#if data.membership}
 	<RunWatch />

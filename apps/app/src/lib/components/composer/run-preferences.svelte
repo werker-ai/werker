@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SettingRow from '#lib/components/page/setting-row.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { membership_key } from '#lib/load-keys.js';
 	import { settings_copy as copy } from '#lib/messaging.js';
@@ -66,75 +67,78 @@
 </script>
 
 {#snippet picker(
+	id: string,
 	label: string,
 	value: string,
 	items: { id: string; label: string }[],
 	choose: (id: string) => void,
 )}
-	<div class="grid gap-2">
-		<span class="text-sm font-medium">{label}</span>
-		<Select.Root
-			type="single"
-			{value}
-			onValueChange={(next) => {
-				if (next) {
-					choose(next);
-					message = '';
-				}
-			}}
-			disabled={pending}
-		>
-			<Select.Trigger aria-label={label} class="w-full"
-				><span class="truncate"
-					>{items.find((o) => o.id === value)?.label}</span
-				></Select.Trigger
+	<SettingRow {id} title={label}>
+		{#snippet control()}
+			<Select.Root
+				type="single"
+				{value}
+				onValueChange={(next) => {
+					if (next) {
+						choose(next);
+						message = '';
+					}
+				}}
+				disabled={pending}
 			>
-			<Select.Content
-				>{#each items as item (item.id)}<Select.Item
-						value={item.id}
-						label={item.label}
-					/>{/each}</Select.Content
-			>
-		</Select.Root>
-	</div>
+				<Select.Trigger aria-labelledby={id} class="w-full sm:w-64">
+					<span class="truncate">
+						{items.find((o) => o.id === value)?.label}
+					</span>
+				</Select.Trigger>
+				<Select.Content>
+					{#each items as item (item.id)}
+						<Select.Item value={item.id} label={item.label} />
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		{/snippet}
+	</SettingRow>
 {/snippet}
 
 <Card.Root>
-	<Card.Header
-		><Card.Title>{copy.run_preferences}</Card.Title><Card.Description
-			>{copy.new_description}</Card.Description
-		></Card.Header
-	>
-	<Card.Content class="grid max-w-xl gap-4">
+	<Card.Header>
+		<Card.Title>{copy.run_preferences}</Card.Title>
+		<Card.Description>{copy.new_description}</Card.Description>
+	</Card.Header>
+	<Card.Content class="grid divide-y px-0">
 		{@render picker(
+			'run-model',
 			copy.run_model,
 			run,
 			run_options,
 			(id) => (run = id),
 		)}
 		{@render picker(
+			'planning-model',
 			copy.planner,
 			planner,
 			plan_options,
 			(id) => (planner = id),
 		)}
-		<label
-			for="show-dictation"
-			class="flex items-center gap-2 text-sm"
-			><Switch
-				id="show-dictation"
-				checked={voice}
-				disabled={pending}
-				onCheckedChange={(next) => {
-					voice = next;
-					message = '';
-				}}
-			/>{copy.dictation}</label
-		>
-		<div class="flex flex-wrap items-center gap-3">
-			<Button size="sm" onclick={save} disabled={pending}
-				>{copy.save_defaults}</Button
-			><span class="text-sm" role="status">{message}</span>
-		</div>
+		<SettingRow id="show-dictation" title={copy.dictation}>
+			{#snippet control()}
+				<Switch
+					aria-labelledby="show-dictation"
+					checked={voice}
+					disabled={pending}
+					onCheckedChange={(next) => {
+						voice = next;
+						message = '';
+					}}
+				/>
+			{/snippet}
+		</SettingRow>
 	</Card.Content>
+	<Card.Footer class="flex-wrap gap-3 border-t">
+		<Button size="sm" onclick={save} disabled={pending}>
+			{copy.save_defaults}
+		</Button>
+		<span class="text-sm" role="status">{message}</span>
+	</Card.Footer>
 </Card.Root>

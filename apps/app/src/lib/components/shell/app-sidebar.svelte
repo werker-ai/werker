@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Hint from '#lib/components/hint.svelte';
+	import AdminNav from '#lib/components/shell/admin-nav.svelte';
 	import {
 		account_nav,
+		admin_nav,
 		docs_link,
 		help_nav,
 		workspace_nav,
@@ -23,12 +25,14 @@
 		email,
 		membership,
 		can_admin,
+		instance_admin,
 		attention,
 		decision_count,
 	}: {
 		email: string;
 		membership: Membership | null;
 		can_admin: boolean;
+		instance_admin: boolean;
 		/** Runs working now, and runs waiting for the user. */
 		attention: { active: number; waiting: number };
 		decision_count: number;
@@ -153,6 +157,10 @@
 											<span class="sr-only">{status_label}</span>
 										</Sidebar.MenuBadge>
 									{/if}
+								{/if}
+								<!-- Admin's sections, while one of them is open. -->
+								{#if item.href === admin_nav.href && is_active(item.href)}
+									<AdminNav {instance_admin} />
 								{/if}
 							</Sidebar.MenuItem>
 						{/each}

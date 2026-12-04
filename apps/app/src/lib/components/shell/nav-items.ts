@@ -1,23 +1,40 @@
 import { docs_start } from '#lib/docs-site.js';
 import {
+	admin_copy,
+	analytics_copy,
 	app_copy,
+	audit_copy,
+	email_copy,
 	factories_copy,
 	maps_copy,
 	observability_copy,
+	retention_copy,
 	runs_copy,
+	sandboxes_copy,
+	usage_copy,
 } from '#lib/messaging.js';
 import ActivityIcon from '@lucide/svelte/icons/activity';
+import ArchiveIcon from '@lucide/svelte/icons/archive';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import BotIcon from '@lucide/svelte/icons/bot';
+import BoxIcon from '@lucide/svelte/icons/box';
+import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
+import ChartLineIcon from '@lucide/svelte/icons/chart-line';
+import ContainerIcon from '@lucide/svelte/icons/container';
 import FactoryIcon from '@lucide/svelte/icons/factory';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import HistoryIcon from '@lucide/svelte/icons/history';
+import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
+import MailIcon from '@lucide/svelte/icons/mail';
 import MapIcon from '@lucide/svelte/icons/map';
 import MessageCircleQuestionMarkIcon from '@lucide/svelte/icons/message-circle-question-mark';
+import PlugIcon from '@lucide/svelte/icons/plug';
 import PlusIcon from '@lucide/svelte/icons/plus';
+import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 import SettingsIcon from '@lucide/svelte/icons/settings';
 import ShieldIcon from '@lucide/svelte/icons/shield';
+import UsersIcon from '@lucide/svelte/icons/users';
 import WorkflowIcon from '@lucide/svelte/icons/workflow';
 
 /** Pages in the signed-in app, shared by the sidebar and palette. */
@@ -64,6 +81,75 @@ export const admin_nav = {
 	href: '/admin',
 	icon: ShieldIcon,
 };
+
+/**
+ * Admin's sections, each its own page under /admin, in the order the
+ * sidebar lists them. `instance`: only instance admins may open it.
+ * `wide`: dense data that uses the whole width of the screen.
+ */
+export const admin_sections = (
+	[
+		{ slug: 'members', title: admin_copy.members, icon: UsersIcon },
+		{
+			slug: 'connections',
+			title: admin_copy.connections,
+			icon: PlugIcon,
+		},
+		{ slug: 'models', title: admin_copy.models, icon: BoxIcon },
+		{ slug: 'roles', title: admin_copy.roles, icon: KeyRoundIcon },
+		{
+			slug: 'usage',
+			title: usage_copy.tab,
+			icon: ChartColumnIcon,
+			wide: true,
+		},
+		{
+			slug: 'audit',
+			title: audit_copy.tab,
+			icon: ScrollTextIcon,
+			wide: true,
+		},
+		{
+			slug: 'sandboxes',
+			title: sandboxes_copy.tab,
+			icon: ContainerIcon,
+			instance: true,
+		},
+		{
+			slug: 'email',
+			title: email_copy.tab,
+			icon: MailIcon,
+			instance: true,
+		},
+		{
+			slug: 'analytics',
+			title: analytics_copy.tab,
+			icon: ChartLineIcon,
+			instance: true,
+			wide: true,
+		},
+		{
+			slug: 'retention',
+			title: retention_copy.tab,
+			icon: ArchiveIcon,
+			instance: true,
+		},
+	] as const
+).map((section) => ({
+	instance: false,
+	wide: false,
+	...section,
+	href: `/admin/${section.slug}`,
+}));
+
+export type AdminSlug = (typeof admin_sections)[number]['slug'];
+
+/** The Admin sections someone may open. */
+export function admin_nav_sections(instance_admin: boolean) {
+	return admin_sections.filter(
+		(section) => instance_admin || !section.instance,
+	);
+}
 
 /** Werker's docs, on its public site: they open in a new tab. */
 export const docs_link = {

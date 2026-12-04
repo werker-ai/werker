@@ -398,7 +398,7 @@ test('what is not set up is named, with the services that would meet it', async 
 				name: 'Or set up the sandbox in Admin',
 			}),
 		)
-		.toHaveAttribute('href', '/admin?tab=sandboxes');
+		.toHaveAttribute('href', '/admin/sandboxes');
 
 	await page
 		.getByRole('button', { name: 'Check again and continue' })

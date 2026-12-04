@@ -3,6 +3,7 @@
 	import PaletteServices from '#lib/components/admin/connections/palette-services.svelte';
 	import {
 		account_nav,
+		admin_nav_sections,
 		docs_link,
 		help_nav,
 		workspace_nav,
@@ -47,7 +48,12 @@
 	let {
 		open = $bindable(false),
 		can_admin,
-	}: { open?: boolean; can_admin: boolean } = $props();
+		instance_admin,
+	}: {
+		open?: boolean;
+		can_admin: boolean;
+		instance_admin: boolean;
+	} = $props();
 
 	const pages = $derived([
 		...workspace_nav,
@@ -185,6 +191,20 @@
 			{docs_link.title}
 		</Command.LinkItem>
 	</Command.Group>
+	{#if can_admin}
+		<Command.Group heading={app_copy.admin}>
+			{#each admin_nav_sections(instance_admin) as section (section.href)}
+				<Command.LinkItem
+					href={section.href}
+					value={`${app_copy.admin} ${section.title}`}
+					onSelect={() => (open = false)}
+				>
+					<section.icon />
+					{section.title}
+				</Command.LinkItem>
+			{/each}
+		</Command.Group>
+	{/if}
 	{#if can_admin && !wants_services}
 		<Command.Separator />
 		{@render connect()}

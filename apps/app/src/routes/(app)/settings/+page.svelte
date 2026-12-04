@@ -18,7 +18,7 @@
 	<title>{settings_copy.title} | {product.name}</title>
 </svelte:head>
 
-<PageFrame>
+<PageFrame width="narrow">
 	<PageHeader
 		title={settings_copy.title}
 		description={settings_copy.description}
@@ -70,7 +70,7 @@
 				{settings_copy.appearance_description}
 			</Card.Description>
 		</Card.Header>
-		<Card.Content class="max-w-3xl">
+		<Card.Content>
 			<ThemePicker />
 		</Card.Content>
 	</Card.Root>

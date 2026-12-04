@@ -1,6 +1,5 @@
 export const admin_copy = {
 	title: 'Admin',
-	description: 'Access and connections.',
 	workspace_name: 'Workspace name',
 	rename_workspace: 'Rename workspace',
 	workspace_renamed: (name: string) =>
@@ -53,19 +52,8 @@ export const admin_copy = {
 	],
 	member_locked_self: 'Locked: this is you',
 	member_locked_above: 'Locked: above your role',
-	stat_members: (roles: readonly string[]) => {
-		const counts = new Map<string, number>();
-
-		for (const role of roles)
-			counts.set(role, (counts.get(role) ?? 0) + 1);
-
-		return [...counts]
-			.map(([role, count]) => `${count} ${role}`)
-			.join(', ');
-	},
-	stat_models: (available: number) =>
-		`allowed, of ${available} available`,
-	stat_none: 'None yet',
+	needs_attention: (count: number) =>
+		count === 1 ? '1 needs attention' : `${count} need attention`,
 	permission_label: (
 		action: string,
 		resource: string,
@@ -103,6 +91,9 @@ export const admin_copy = {
 	copy_id: 'Copy connection ID',
 	no_tools: 'No tools bound yet.',
 	models: 'Models',
+	model_jobs: 'Models for Werker’s own jobs',
+	model_jobs_description:
+		'Planning, dictation and decisions each use the model chosen here.',
 	classifier_model: 'Decision model',
 	classifier_model_description:
 		'Answers the yes/no questions Werker asks before it spends a model turn: whether to read along, which saved work fits, what a step decided. Without one, those steps are skipped.',

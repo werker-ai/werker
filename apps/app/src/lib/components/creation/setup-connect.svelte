@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { get_connections } from '#lib/remote/admin.remote.js';
 	import ConnectionDialog from '#lib/components/admin/connections/dialog.svelte';
 	import {
 		service_catalog,
 		service_text,
 		type ServiceEntry,
 	} from '#lib/connections/catalog.js';
-	import { get_connection_adapters } from '#lib/remote/connections.remote.js';
 	import { creation_copy } from '#lib/messaging.js';
+	import { get_connections } from '#lib/remote/admin.remote.js';
+	import { get_connection_adapters } from '#lib/remote/connections.remote.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { services, type NeedState } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
@@ -82,7 +82,7 @@
 		</div>
 	{:else if need.missing === 'connection'}
 		<a
-			href="/admin?tab=connections"
+			href="/admin/connections"
 			class="text-sm font-medium underline-offset-4 hover:underline"
 		>
 			{creation_copy.open_connections}

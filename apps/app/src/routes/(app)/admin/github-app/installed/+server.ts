@@ -14,5 +14,5 @@ export const GET: RequestHandler = async (event) => {
 
 	await check_github_apps(db, membership.workspace_id);
 
-	redirect(303, '/admin?tab=connections');
+	redirect(303, '/admin/connections');
 };

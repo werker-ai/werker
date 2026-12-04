@@ -91,7 +91,7 @@
 						{/if}
 						{#if needs_sandbox(need) && instance_admin}
 							<a
-								href="/admin?tab=sandboxes"
+								href="/admin/sandboxes"
 								class="text-sm font-medium underline-offset-4 hover:underline"
 							>
 								{need.ability === 'web'
