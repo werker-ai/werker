@@ -64,7 +64,7 @@ export const service_copy = {
 			'Read repositories, pull requests and checks, and work with Git from a sandbox.',
 		key: 'Personal access token',
 		key_hint:
-			'Give the token the repository access this work needs. Werker grants nothing beyond it.',
+			'Workspace runs can use this connection. Give the token access only to repositories intended for this workspace.',
 	},
 	'github-app': {
 		name: 'GitHub App',
