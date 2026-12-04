@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({
 }) => {
 	set_headers({
 		'cache-control': 'no-store',
-		'referrer-policy': 'no-referrer',
+		'referrer-policy': 'strict-origin',
 	});
 	const token = url.searchParams.get('token');
 
