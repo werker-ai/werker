@@ -230,6 +230,7 @@ export {
 	get_usage_overview,
 	instance_settings,
 	is_finished,
+	known_time_zone,
 	list_decisions,
 	list_runs,
 	list_runs_page,

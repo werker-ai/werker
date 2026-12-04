@@ -1,13 +1,18 @@
 import { membership_key } from '#lib/load-keys.js';
 import { redirect } from '@sveltejs/kit';
-import { has_permission } from '@werkerai/core';
+import { has_permission, known_time_zone } from '@werkerai/core';
 import { is_apple } from '@werkerai/ui/shortcut';
+import { time_zone_cookie } from '#lib/time-zone.js';
 import type { LayoutServerLoad } from './$types';
+
+const known_zone = (zone: string | undefined) =>
+	zone && known_time_zone(zone) === zone ? zone : null;
 
 export const load: LayoutServerLoad = ({
 	locals,
 	url,
 	request,
+	cookies,
 	depends,
 }) => {
 	depends(membership_key);
@@ -50,6 +55,9 @@ export const load: LayoutServerLoad = ({
 			agent: has_permission(membership, 'delete:agent'),
 			workflow: has_permission(membership, 'delete:workflow'),
 		},
+		// The viewer's time zone, as their browser last set it, so a page
+		// rendered here shows days as theirs (lib/time-zone.ts).
+		time_zone: known_zone(cookies.get(time_zone_cookie)),
 		// For shortcut labels: ⌘ on Apple devices, Ctrl elsewhere.
 		apple: is_apple(request.headers.get('user-agent')),
 	};

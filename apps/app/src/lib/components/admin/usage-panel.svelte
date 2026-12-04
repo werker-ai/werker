@@ -13,15 +13,14 @@
 	} from '#lib/observability/format.js';
 	import { get_usage } from '#lib/remote/admin.remote.js';
 	import { run_title } from '#lib/run/feed.js';
+	import { viewer_time_zone } from '#lib/time-zone.js';
 	import { model_cost_unknown } from '@werkerai/rules';
 	import * as Card from '@werkerai/ui/card';
 	import * as Empty from '@werkerai/ui/empty';
 	import * as Table from '@werkerai/ui/table';
 
-	// Days are the viewer's own.
-	const usage = $derived(
-		await get_usage(Intl.DateTimeFormat().resolvedOptions().timeZone),
-	);
+	// Days are the viewer's own (lib/time-zone.ts).
+	const usage = $derived(await get_usage(viewer_time_zone()));
 
 	const total = $derived({
 		cost: usage.models.reduce((sum, model) => sum + model.cost, 0),

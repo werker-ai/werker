@@ -31,6 +31,7 @@
 		get_workflow,
 	} from '#lib/remote/workflows.remote.js';
 	import { run_attention } from '#lib/run/feed.js';
+	import { remember_time_zone } from '#lib/time-zone.js';
 	import {
 		workspace_activity,
 		type WorkspaceActivity,
@@ -75,6 +76,8 @@
 	let activity = $state<LiveEvents<WorkspaceActivity>>({
 		connected: false,
 	});
+
+	onMount(remember_time_zone);
 
 	onMount(() =>
 		data.membership

@@ -12,16 +12,13 @@
 		number_crunch,
 	} from '#lib/observability/format.js';
 	import { get_analytics } from '#lib/remote/admin.remote.js';
+	import { viewer_time_zone } from '#lib/time-zone.js';
 	import type { PageViewCount } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 	import * as Empty from '@werkerai/ui/empty';
 
-	// Days are the viewer's own.
-	const analytics = $derived(
-		await get_analytics(
-			Intl.DateTimeFormat().resolvedOptions().timeZone,
-		),
-	);
+	// Days are the viewer's own (lib/time-zone.ts).
+	const analytics = $derived(await get_analytics(viewer_time_zone()));
 
 	const total_views = $derived(
 		analytics.days.reduce((sum, day) => sum + day.views, 0),
