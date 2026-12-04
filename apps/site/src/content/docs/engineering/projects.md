@@ -108,13 +108,13 @@ to `runs.start` as base64 with a name and type.
   marks it). They are saved with the project when a step finishes. A
   run that fails before any step saves loses them from the project.
 - **Request size:** adapter-node takes its body limit only from
-  `BODY_SIZE_LIMIT`. `apps/app/start.ts` sets it to
-  `request_body_limit` (`@werkerai/domain`), the highest limits an
-  admin can set, as base64, and starts the build; `pnpm start` and
+  `BODY_SIZE_LIMIT`. Unless already set, `apps/app/start.ts` defaults
+  it to `request_body_limit` (`@werkerai/domain`), the highest limits
+  an admin can set, as base64, and starts the build; `pnpm start` and
   `deploy/start.ts` both start the app through it. `handle_body_size`
-  (`apps/app/src/lib/server/attachments.ts`) refuses a larger
-  `Content-Length` than the instance's own limits allow, with 413,
-  before the body is read.
+  (`apps/app/src/lib/server/attachments.ts`) refuses a larger declared
+  body before reading it, and counts incoming bytes when the length is
+  unknown. Both return 413 at the instance limit.
 
 ## Files a step names
 

@@ -22,28 +22,69 @@ export function attachment_inputs(
 	);
 }
 
-/**
- * Refuses a request body larger than the instance's attachment limits
- * allow, from its Content-Length, before it is read. adapter-node's
- * BODY_SIZE_LIMIT (apps/app/start.ts) is the ceiling for a body
- * without one. Bodies up to 1 MB pass without reading the settings.
- */
-export const handle_body_size: Handle = async ({
-	event,
-	resolve,
-}) => {
-	const length = Number(event.request.headers.get('content-length'));
+/** Small bodies need no settings lookup. Unknown lengths are counted as read. */
+export async function limit_body(
+	request: Request,
+	limit: () => Promise<number>,
+	resolve: (request: Request) => Promise<Response>,
+) {
+	const refused = () =>
+		new Response('The files are larger than this instance allows.', {
+			status: 413,
+		});
 
-	if (
-		length > attachment_mb &&
-		length > attachment_request_bytes(await get_attachment_limits(db))
-	)
-		return new Response(
-			'The files are larger than this instance allows.',
-			{
-				status: 413,
+	if (!request.body) return resolve(request);
+	const length = request.headers.get('content-length');
+
+	if (length !== null) {
+		return Number(length) > attachment_mb &&
+			Number(length) > (await limit())
+			? refused()
+			: resolve(request);
+	}
+
+	let bytes = 0;
+	let maximum: number | undefined;
+	let exceeded = false;
+
+	const counted = request.body.pipeThrough(
+		new TransformStream<Uint8Array, Uint8Array>({
+			async transform(chunk, controller) {
+				bytes += chunk.byteLength;
+
+				if (
+					bytes > attachment_mb &&
+					bytes > (maximum ??= await limit())
+				) {
+					exceeded = true;
+					throw new Error('Request body too large');
+				}
+
+				controller.enqueue(chunk);
 			},
-		);
+		}),
+		{ preventCancel: true },
+	);
 
-	return resolve(event);
-};
+	const init = { body: counted, duplex: 'half' } as const;
+
+	try {
+		const response = await resolve(new Request(request, init));
+
+		return exceeded ? refused() : response;
+	} catch (error) {
+		if (exceeded) return refused();
+		throw error;
+	}
+}
+
+export const handle_body_size: Handle = ({ event, resolve }) =>
+	limit_body(
+		event.request,
+		async () =>
+			attachment_request_bytes(await get_attachment_limits(db)),
+		(request) =>
+			resolve(
+				request === event.request ? event : { ...event, request },
+			),
+	);
