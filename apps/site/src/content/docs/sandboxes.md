@@ -3,7 +3,7 @@ title: Sandboxes
 description:
   Choose where agent code runs, what network it can reach, which image
   it starts from and how much of the server it may use.
-updated: 2026-12-02
+updated: 2026-12-04
 aliases: [choose a sandbox, sandbox image, sandbox network]
 ---
 
@@ -60,6 +60,10 @@ how many fit once memory per sandbox is set.
 waiting run's sandbox is stopped and kept, because its files are the
 work so far. Workers remove sandboxes left over from finished runs
 every 10 minutes.
+
+**Attached files** sets how many files one request may carry (at
+most 10) and the largest, in MB (at most 25). See
+[attaching files](agents-and-workflows.md#attaching-files).
 
 ## What has not been tested
 

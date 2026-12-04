@@ -44,7 +44,7 @@ How described work becomes a saved agent or workflow, and how to
 answer it, run it again, edit it, schedule it and read its result.
 
 - **Also:** new, describe work, brief, run again, scheduling, result,
-  stop a run
+  stop a run, attach files, upload
 - **Sections:**
   [Describing work](../apps/site/src/content/docs/agents-and-workflows.md#describing-work),
   [Questions and the brief](../apps/site/src/content/docs/agents-and-workflows.md#questions-and-the-brief),
@@ -414,10 +414,12 @@ run.
 [How projects work](../apps/site/src/content/docs/engineering/projects.md):
 How files are kept between runs, merged and previewed, in the code.
 
-- **Also:** project, filesystem, files between runs, project store
+- **Also:** project, filesystem, files between runs, project store,
+  attachments
 - **Sections:**
   [Which project a run uses](../apps/site/src/content/docs/engineering/projects.md#which-project-a-run-uses),
   [How files move](../apps/site/src/content/docs/engineering/projects.md#how-files-move),
+  [Attachments](../apps/site/src/content/docs/engineering/projects.md#attachments),
   [Files a step names](../apps/site/src/content/docs/engineering/projects.md#files-a-step-names),
   [Where projects are kept](../apps/site/src/content/docs/engineering/projects.md#where-projects-are-kept),
   [Deleting a project](../apps/site/src/content/docs/engineering/projects.md#deleting-a-project),
@@ -519,6 +521,7 @@ cover work.
   [The /new page](../apps/site/src/content/docs/engineering/ui.md#the-new-page),
   [Shaping on /new](../apps/site/src/content/docs/engineering/ui.md#shaping-on-new),
   [Mentions and commands on /new](../apps/site/src/content/docs/engineering/ui.md#mentions-and-commands-on-new),
+  [Attachments on /new](../apps/site/src/content/docs/engineering/ui.md#attachments-on-new),
   [Dictation](../apps/site/src/content/docs/engineering/ui.md#dictation),
   [Planning model](../apps/site/src/content/docs/engineering/ui.md#planning-model),
   [Results as markdown](../apps/site/src/content/docs/engineering/ui.md#results-as-markdown)

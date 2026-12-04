@@ -39,6 +39,7 @@ the address it was saved for, over HTTPS or to your own machine.
 | `werker guide`                        | Tells an agent how to use it                    |
 | `werker context`                      | Lists models, connections and saved work        |
 | `werker run --file request.md`        | Starts work, prints the run's ID and returns    |
+| `werker run --attach a.csv,b.png …`   | Starts work with files, comma-separated         |
 | `werker run --agent <id>`             | Runs a saved agent (or `--workflow`)            |
 | `werker runs list`, `get`, `follow`   | Reads runs                                      |
 | `werker runs cancel`, `rerun`         | Stops a run, or runs its saved work again       |

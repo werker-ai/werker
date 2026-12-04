@@ -3,7 +3,7 @@ title: UI design
 description:
   'The design rules for the app, and how the parts of the interface
   they cover work.'
-updated: 2026-12-02
+updated: 2026-12-04
 aliases: [UI, look and feel, design, factory templates]
 ---
 
@@ -258,6 +258,20 @@ agents, workflows and projects are capped at 200 each, and the menu
 shows at most 40 options. No other text box has mentions or commands
 beyond `/new` and a factory's composers
 ([#52](https://github.com/werker-ai/werker/issues/52)).
+
+## Attachments on `/new`
+
+The composer takes files when its page passes `attachment_limits`;
+only `/new` does
+(`apps/app/src/lib/components/composer/attachments.svelte.ts`). The
+paperclip (`attach-button.svelte`), a paste and a drop add to one
+list, shown as chips (`attachment-chips.svelte`). The list is copied
+into the form's own file input, which is what is sent. Images are
+shrunk to `attachment_image_edge` as WebP before they are added; a
+paste over `long_paste_chars` becomes `pasted.txt`. Start is off while
+`attachment_problem` (`@werkerai/rules`) finds too many files or one
+too large. How they reach a run is in
+[projects](projects.md#attachments).
 
 ## Dictation
 

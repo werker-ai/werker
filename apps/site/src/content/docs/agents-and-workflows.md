@@ -3,7 +3,7 @@ title: Agents and workflows
 description:
   How described work becomes a saved agent or workflow, and how to
   answer it, run it again, edit it, schedule it and read its result.
-updated: 2026-12-01
+updated: 2026-12-04
 aliases:
   [
     new,
@@ -13,6 +13,8 @@ aliases:
     scheduling,
     result,
     stop a run,
+    attach files,
+    upload,
   ]
 ---
 
@@ -35,6 +37,24 @@ In the text box:
 - `/agent`, `/workflow` and `/factory` decide what is made.
 - `/schedule` picks when it repeats.
 - `/now` starts without questions or a brief.
+
+### Attaching files
+
+The paperclip in **New** attaches files; pasting or dropping files on
+the box does too. A paste longer than 4,000 characters becomes a file,
+`pasted.txt`, instead of filling the box. PNG, JPEG and WebP images
+wider or taller than 1,568 pixels are shrunk in the browser first.
+
+- While Werker plans, it sees the text of text files (20,000
+  characters in all) and, when the model can take images, the images.
+- The work's steps find the files in `attachments/` in its
+  [project](projects.md), and later runs keep them.
+- Without a sandbox, steps cannot open them; only planning sees them.
+- An admin sets how many files and how large, in **Admin →
+  Sandboxes**: 5 files of 10 MB at most by default.
+
+Attaching has been checked with automated tests, not yet against a
+real model.
 
 ## Questions and the brief
 

@@ -2,8 +2,15 @@
 title: How projects work
 description:
   'How files are kept between runs, merged and previewed, in the code.'
-updated: 2026-12-02
-aliases: [project, filesystem, files between runs, project store]
+updated: 2026-12-04
+aliases:
+  [
+    project,
+    filesystem,
+    files between runs,
+    project store,
+    attachments,
+  ]
 ---
 
 # How projects work
@@ -72,6 +79,42 @@ A sandbox needs `tar`, not Git. Git is used only on the worker.
   about its sandbox. It includes `preview_note`: keep
   `werker.preview.json` right
   ([Seeing a project running](#seeing-a-project-running)).
+
+## Attachments
+
+Files sent with a request, from `/new` (`queue_run` in
+`apps/app/src/lib/remote/runs.remote.ts`) or `werker run --attach`, go
+to `runs.start` as base64 with a name and type.
+
+- **Checked:** `prepare_attachments`
+  (`packages/core/src/runs/attachments.ts`) makes names safe and
+  unique (`attachment_names`), names a missing type from the extension
+  (`media_type_for`) and refuses too many or too large a file against
+  `instance_settings.attachment_count` and `attachment_file_mb`. Only
+  described work takes them.
+- **Kept:** in `run_attachments`, in the transaction that inserts the
+  run. The web app mounts the projects folder read-only, so the bytes
+  wait in Postgres. `finish_run` and `cancel_run` set `content` to
+  null; the rows stay.
+- **Planning:** the generator's first message is the description, a
+  list of the files and their text (`attachments_note` in
+  `packages/runtime/src/project/attachments.ts`), followed by the
+  images when the planning model's catalogue entry takes images
+  (`model_takes_images`). That message is part of the run's durable
+  conversation, so the images are kept in Postgres with it.
+- **Into the sandbox:** after the project is loaded, before the first
+  command, each file is written to `/work/attachments/<name>`
+  (`write_attachments`), once per sandbox (`/work/.werker/attachments`
+  marks it). They are saved with the project when a step finishes. A
+  run that fails before any step saves loses them from the project.
+- **Request size:** adapter-node takes its body limit only from
+  `BODY_SIZE_LIMIT`. `apps/app/start.ts` sets it to
+  `request_body_limit` (`@werkerai/domain`), the highest limits an
+  admin can set, as base64, and starts the build; `pnpm start` and
+  `deploy/start.ts` both start the app through it. `handle_body_size`
+  (`apps/app/src/lib/server/attachments.ts`) refuses a larger
+  `Content-Length` than the instance's own limits allow, with 413,
+  before the body is read.
 
 ## Files a step names
 
