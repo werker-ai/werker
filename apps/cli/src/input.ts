@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { usage } from './failure.ts';
 
@@ -41,6 +42,25 @@ export async function given_text(
 		);
 
 	return given.trim();
+}
+
+/**
+ * Files to send with work, from a comma-separated list of paths: the
+ * name, and the bytes as base64. Werker names the type from the
+ * extension and checks the limits.
+ */
+export function attached_files(paths: string | undefined) {
+	return ids(paths).map((path) => {
+		try {
+			return {
+				name: basename(path),
+				media_type: '',
+				content: readFileSync(path).toString('base64'),
+			};
+		} catch {
+			throw usage(`${path} could not be read.`);
+		}
+	});
 }
 
 /** A comma-separated list of IDs. */

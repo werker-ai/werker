@@ -2,7 +2,12 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { given_text, ids, whole_number } from '../input.ts';
+import {
+	attached_files,
+	given_text,
+	ids,
+	whole_number,
+} from '../input.ts';
 import { one_line, plain } from '../output.ts';
 import { answer_operation } from './answer.ts';
 import { recipients } from './factory.ts';
@@ -37,6 +42,24 @@ test('flags that are lists or numbers are read', () => {
 
 	for (const text of ['', '-1', '1.5', 'x'])
 		expect(() => whole_number(text, 'page')).toThrow('--page');
+});
+
+test('attached files are read by path, named by their base name', () => {
+	const folder = mkdtempSync(join(tmpdir(), 'cli-'));
+	const file = join(folder, 'sales.csv');
+
+	writeFileSync(file, '1,2');
+	expect(attached_files(undefined)).toEqual([]);
+	expect(attached_files(file)).toEqual([
+		{
+			name: 'sales.csv',
+			media_type: '',
+			content: Buffer.from('1,2').toString('base64'),
+		},
+	]);
+	expect(() => attached_files(join(folder, 'none.png'))).toThrow(
+		'could not be read',
+	);
 });
 
 test('what an agent wrote cannot move the cursor', () => {

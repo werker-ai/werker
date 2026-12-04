@@ -3,7 +3,12 @@ import { defineCommand } from 'citty';
 import { connect, type Client } from '../client.ts';
 import { usage } from '../failure.ts';
 import { follow_run, run_lines } from '../follow.ts';
-import { given_text, ids, whole_number } from '../input.ts';
+import {
+	attached_files,
+	given_text,
+	ids,
+	whole_number,
+} from '../input.ts';
 import { guarded, print } from '../output.ts';
 import { file_flag, follow_flags, json_flag } from './shared.ts';
 
@@ -43,6 +48,7 @@ async function asked(
 		connections?: string | undefined;
 		agents?: string | undefined;
 		workflows?: string | undefined;
+		attach?: string | undefined;
 	},
 ) {
 	const saved = [args.agent, args.workflow].filter(Boolean);
@@ -50,9 +56,9 @@ async function asked(
 	if (saved.length > 1)
 		throw usage('Give --agent or --workflow, not both.');
 
-	if (saved.length && (args._.length || args.file))
+	if (saved.length && (args._.length || args.file || args.attach))
 		throw usage(
-			'Saved work runs as it was saved. Leave out the description.',
+			'Saved work runs as it was saved. Leave out the description and files.',
 		);
 
 	if (args.kind && !kinds.includes(args.kind))
@@ -94,6 +100,7 @@ async function asked(
 			...(args.project && { project_id: args.project }),
 			...(args.starter && { starter_id: args.starter }),
 			...(args.kind && { kind: args.kind }),
+			attachments: attached_files(args.attach),
 		},
 	};
 }
@@ -140,6 +147,11 @@ export const run = defineCommand({
 		starter: {
 			type: 'string',
 			description: 'The starter to make its team from, by ID',
+		},
+		attach: {
+			type: 'string',
+			description:
+				'Files to work from, by path, with commas; they are put in /work/attachments',
 		},
 		follow: {
 			type: 'boolean',
