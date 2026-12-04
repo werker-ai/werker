@@ -34,6 +34,22 @@ import type {
 	PickedFacts,
 } from '@werkerai/rules';
 
+/** An image as a model is shown it (pi-ai's `ImageContent`). */
+export type ImagePart = {
+	type: 'image';
+	data: string;
+	mimeType: string;
+};
+
+/**
+ * What creation is told about the files sent with the request: a note
+ * to add to its prompt, and the images its model can see.
+ */
+export type CreationAttachments = {
+	note: string;
+	images: readonly ImagePart[];
+};
+
 /**
  * Either the steps to run, or a description to generate them from.
  * `resume` continues a run that stopped for input, from the step that
@@ -375,6 +391,11 @@ export type WorkflowDependencies = {
 	 * than the run's own. Steps always run on the run's model.
 	 */
 	planner?: ModelRef | undefined;
+	/**
+	 * What creation is told about the files sent with the request;
+	 * absent for a run that creates nothing.
+	 */
+	attachments?: (() => Promise<CreationAttachments>) | undefined;
 	/** How creation plans: shaped with the person, or at once. */
 	shaped?: Shaped | undefined;
 	/** What creation may look up while it shapes; absent when nothing can. */

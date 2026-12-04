@@ -1,12 +1,12 @@
 export type {
 	Action,
 	Membership,
-	RunPreferences,
 	Permission,
 	PermissionOverride,
 	Resource,
 	Role,
 	RolePermissions,
+	RunPreferences,
 	WorkspaceMember,
 } from './access.ts';
 
@@ -28,6 +28,18 @@ export type {
 } from './agents.ts';
 
 export { media_type_for } from './media-types.ts';
+
+export {
+	attachment_count_limit,
+	attachment_file_mb_limit,
+	attachment_mb,
+	attachment_request_bytes,
+	attachments_folder,
+	request_body_limit,
+	type Attachment,
+	type AttachmentInput,
+	type AttachmentLimits,
+} from './attachments.ts';
 
 export {
 	api_client_header,

@@ -9,6 +9,7 @@ import {
 	default_classifier_model,
 	fetch_available_models,
 	model_adapters,
+	model_takes_images,
 	models_for,
 } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
@@ -22,6 +23,15 @@ test('rejects a model the adapter does not list', () => {
 	expect(adapter_offers_model('fireworks', 'gpt-5.6-luna')).toBe(
 		false,
 	);
+});
+
+test('says from the catalogue whether a model takes images', () => {
+	expect(model_takes_images('openai', 'gpt-5.6-luna')).toBe(true);
+	expect(model_takes_images('groq', 'llama-3.1-8b-instant')).toBe(
+		false,
+	);
+	expect(model_takes_images('openai', 'not-listed')).toBe(false);
+	expect(model_takes_images('nope', 'gpt-5.6-luna')).toBe(false);
 });
 
 test('rejects an unknown adapter', () => {

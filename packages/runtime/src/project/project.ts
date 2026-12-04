@@ -21,6 +21,7 @@ import {
 	project_excluded_folders,
 } from '@werkerai/domain';
 import type { RunScope } from '../run/scope.ts';
+import { write_attachments } from './attachments.ts';
 import type { SavedProject } from './files.ts';
 
 /**
@@ -328,12 +329,15 @@ export function project_sandbox(
 	/** Loaded once; a failed load is tried again on the next command. */
 	const loaded = () => {
 		used = true;
-		loading ??= load_project(run).catch((cause: unknown) => {
-			loading = undefined;
-			throw new Error(
-				`The project could not be loaded into the sandbox: ${reason(cause)}`,
-			);
-		});
+		// The project first, then what was attached on top of it.
+		loading ??= load_project(run)
+			.then(() => write_attachments(scope, sandbox))
+			.catch((cause: unknown) => {
+				loading = undefined;
+				throw new Error(
+					`The project could not be loaded into the sandbox: ${reason(cause)}`,
+				);
+			});
 
 		return loading;
 	};

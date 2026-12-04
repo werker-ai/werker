@@ -12,6 +12,7 @@ import {
 } from '@werkerai/db';
 import type { InstanceSettingsView } from '@werkerai/domain';
 import { offered_images, shaping_mode } from '@werkerai/rules';
+import { creation_attachments } from '../../project/attachments.ts';
 import {
 	run_project_files,
 	sandbox_note,
@@ -149,14 +150,25 @@ const made_abilities = (
 	);
 
 /**
- * How a described run's creation plans, and what it may look up: with
- * the person while `runs.shape` is set and they have not said to
- * start, else at once. Nothing for a run that creates no work.
+ * How a described run's creation plans, what it may look up and the
+ * files sent with it: with the person while `runs.shape` is set and
+ * they have not said to start, else at once. Nothing for a run that
+ * creates no work. The planning model, where one is set, is the one
+ * shown attached images.
  */
 function shaping_parts(
 	scope: RunScope,
-	run: RunModel['run'],
+	{
+		run,
+		planner,
+	}: { run: RunModel['run']; planner: Planner | undefined },
 	connections: RunConnections,
+	{
+		sandbox_settings,
+	}: Pick<
+		Awaited<ReturnType<typeof run_sandbox>>,
+		'sandbox_settings'
+	>,
 ) {
 	if (!run.generate) return {};
 
@@ -170,6 +182,11 @@ function shaping_parts(
 		shaped: { mode: shaping_mode(run.shape, shaping), shaping },
 		lookups: run_lookups(scope, connections),
 		saved_offers: saved_offerer(scope),
+		attachments: creation_attachments(
+			scope,
+			planner ?? run,
+			!!sandbox_settings,
+		),
 	};
 }
 
@@ -251,7 +268,7 @@ export async function set_up_run(
 			settings,
 			saved_as,
 		}),
-		...shaping_parts(scope, run, connections),
+		...shaping_parts(scope, { run, planner }, connections, made),
 		harness: () => harness_ref!,
 		answer_of,
 		log: (kind, text, data) => scope.events.record(kind, text, data),

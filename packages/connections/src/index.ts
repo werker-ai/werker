@@ -57,6 +57,7 @@ export {
 	default_classifier_model,
 	fetch_available_models,
 	model_adapters,
+	model_takes_images,
 	models_for,
 	type ModelConnection,
 	type ModelType,

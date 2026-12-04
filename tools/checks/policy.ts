@@ -247,4 +247,6 @@ export const external_property_names: ReadonlySet<string> = new Set([
 	'denyNetworks',
 	// Nodemailer's errors (packages/connections/src/email/smtp.ts)
 	'responseCode',
+	// pi-ai's image content (packages/runtime/src/workflow/types.ts)
+	'mimeType',
 ]);

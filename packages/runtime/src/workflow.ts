@@ -4,8 +4,8 @@ import {
 } from '@earendil-works/pi-durable';
 import { define_factory_tool } from './workflow/define/factory.ts';
 import { define_workflow_tool } from './workflow/define/workflow.ts';
-import { generate_phase } from './workflow/generate/phase.ts';
 import { look_up_tool } from './workflow/generate/look-up.ts';
+import { generate_phase } from './workflow/generate/phase.ts';
 import { propose_brief_tool } from './workflow/generate/propose-brief.ts';
 import { request_details } from './workflow/generate/request-details.ts';
 import { starter_phase } from './workflow/starter/phase.ts';
@@ -24,6 +24,7 @@ import type {
 } from './workflow/types.ts';
 
 export type {
+	CreationAttachments,
 	EquipmentStore,
 	FactoryCreation,
 	GeneratedWorkflowStore,

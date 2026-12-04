@@ -138,10 +138,30 @@ export const runs_start = define_operation({
 				weekday: v.number(),
 			}),
 		),
+		/**
+		 * Files to work from, each with its bytes as base64. They are put
+		 * in /work/attachments; the planner sees images and text.
+		 */
+		attachments: v.optional(
+			v.array(
+				v.object({
+					name: text_schema,
+					media_type: v.string(),
+					content: v.string(),
+				}),
+			),
+			[],
+		),
 	}),
 	run: async (context, input) => {
-		const { description, model_id, time_zone, shape, ...picks } =
-			input;
+		const {
+			description,
+			model_id,
+			time_zone,
+			shape,
+			attachments,
+			...picks
+		} = input;
 
 		const [refused] = refused_picks(context.membership, picks);
 
@@ -160,6 +180,7 @@ export const runs_start = define_operation({
 			shape,
 			time_zone,
 			picks,
+			attachments,
 		});
 
 		await context.audit(
@@ -167,6 +188,9 @@ export const runs_start = define_operation({
 				model_id,
 				from: 'description',
 				...picks_data(picks),
+				...(attachments.length > 0 && {
+					attachments: attachments.length,
+				}),
 			}),
 		);
 

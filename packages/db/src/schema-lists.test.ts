@@ -1,5 +1,7 @@
 import {
 	active_run_statuses,
+	attachment_count_limit,
+	attachment_file_mb_limit,
 	finished_run_statuses,
 	run_outcome_labels,
 	run_statuses,
@@ -86,4 +88,23 @@ test("the schema's run outcome check lists domain's labels", () => {
 			[...list.matchAll(/'([a-z]+)'/g)].map((word) => word[1] ?? ''),
 		),
 	).toBe(sorted(run_outcome_labels));
+});
+
+test("the attachment settings' defaults and ranges are domain's", () => {
+	const sql = readFileSync(
+		new URL('../sql/006_run_attachments.sql', import.meta.url),
+		'utf8',
+	);
+
+	for (const [column, limit] of [
+		['attachment_count', attachment_count_limit],
+		['attachment_file_mb', attachment_file_mb_limit],
+	] as const) {
+		expect(sql).toContain(
+			`${column} integer NOT NULL DEFAULT ${limit.default}`,
+		);
+		expect(sql).toContain(
+			`CHECK (${column} BETWEEN 1 AND ${limit.max})`,
+		);
+	}
 });

@@ -25,6 +25,8 @@ const docker_host: InstanceSettingsView = {
 	sandbox_stop_waiting: true,
 	sandbox_network: 'gateway',
 	sandbox_allowed_hosts: ['example.com', 'registry.npmjs.org'],
+	attachment_count: 5,
+	attachment_file_mb: 10,
 	sandbox_key_set: false,
 	host_check: {
 		host: 'ssh://deploy@sandbox-host',

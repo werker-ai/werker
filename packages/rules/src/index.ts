@@ -303,3 +303,16 @@ export {
 	workspace_name_length,
 	workspace_name_problem,
 } from './workspace-name.ts';
+
+export {
+	attachment_image_edge,
+	attachment_name,
+	attachment_names,
+	attachment_problem,
+	attachment_text_shown,
+	is_model_image,
+	is_text_attachment,
+	long_paste_chars,
+	model_image_types,
+	pasted_file_name,
+} from './attachments.ts';

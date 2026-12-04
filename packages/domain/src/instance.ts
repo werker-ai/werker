@@ -103,6 +103,10 @@ export type InstanceSettings = {
 	sandbox_stop_waiting: boolean;
 	sandbox_network: SandboxNetwork;
 	sandbox_allowed_hosts: string[];
+	/** Most files one request may carry (`attachment_count_limit`). */
+	attachment_count: number;
+	/** Largest attached file, in MB (`attachment_file_mb_limit`). */
+	attachment_file_mb: number;
 };
 
 /** The saved settings as read back: never the sandbox key itself. */

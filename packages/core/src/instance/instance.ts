@@ -8,6 +8,8 @@ import {
 	type Db,
 } from '@werkerai/db';
 import {
+	attachment_count_limit,
+	attachment_file_mb_limit,
 	sandbox_adapter_names,
 	sandbox_api_urls,
 	type InstanceSettings,
@@ -18,6 +20,29 @@ const host_pattern = /^(ssh|tcp|unix):\/\/\S+$/;
 
 /** A site the gateway can allow: a host name, `.example.com` for subdomains. */
 const allowed_host_pattern = /^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+
+/**
+ * The change, after checking its attachment limits: throws a
+ * TypeError for one out of its range.
+ */
+function with_attachment_limits(change: Partial<InstanceSettings>) {
+	for (const [key, limit] of [
+		['attachment_count', attachment_count_limit],
+		['attachment_file_mb', attachment_file_mb_limit],
+	] as const) {
+		const value = change[key];
+
+		if (
+			value !== undefined &&
+			!(Number.isInteger(value) && value >= 1 && value <= limit.max)
+		)
+			throw new TypeError(
+				`${key} must be a whole number from 1 to ${limit.max}.`,
+			);
+	}
+
+	return change;
+}
 
 /**
  * Checks a change to the instance settings and returns it cleaned,
@@ -121,7 +146,7 @@ export function check_instance_settings(
 		clean.sandbox_allowed_hosts = hosts;
 	}
 
-	return clean;
+	return with_attachment_limits(clean);
 }
 
 /** The instance's settings and its sandbox host's last check. */

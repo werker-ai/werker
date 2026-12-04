@@ -14,6 +14,7 @@ export async function read_instance_settings(db: Db) {
 		        sandbox_image, sandbox_memory_mb, sandbox_cpus,
 		        sandbox_pids_limit, sandbox_max_running, sandbox_stop_waiting,
 		        sandbox_network, sandbox_allowed_hosts,
+		        attachment_count, attachment_file_mb,
 		        json_build_object(
 		          'host', sandbox_host_checked,
 		          'cpus', sandbox_host_cpus,
@@ -21,6 +22,18 @@ export async function read_instance_settings(db: Db) {
 		          'checked_at', sandbox_host_checked_at,
 		          'error', sandbox_host_error
 		        ) AS host_check
+		 FROM instance_settings`,
+	);
+
+	if (!rows[0]) throw new Error('instance_settings has no row');
+
+	return rows[0];
+}
+
+/** How many files a request may carry, and the largest in MB. */
+export async function read_attachment_limits(db: Db) {
+	const { rows } = await db.query<{ count: number; file_mb: number }>(
+		`SELECT attachment_count AS count, attachment_file_mb AS file_mb
 		 FROM instance_settings`,
 	);
 

@@ -13,6 +13,11 @@ import {
 } from '../rooms/factory-rooms.ts';
 import { is_starter_change_run } from '../starters/changes.ts';
 import { active_statuses, finished_statuses } from '../statuses.ts';
+import {
+	clear_run_attachments,
+	insert_run_attachments,
+	type AttachmentFile,
+} from './attachments.ts';
 
 /** Channel a trigger notifies when a run is queued. */
 export const runs_queued_channel = 'runs_queued';
@@ -167,6 +172,8 @@ export function finish_run(
 		if (updated.rowCount === 1) {
 			const done = outcome.status === 'done';
 
+			await clear_run_attachments(client, run_id);
+
 			// Only an explicit report becomes a room message, never the transcript.
 			await settle_factory_turn(client, workspace_id, run_id, {
 				done,
@@ -225,6 +232,7 @@ export function cancel_run(
 		);
 
 		if (updated.rowCount === 1) {
+			await clear_run_attachments(client, run_id);
 			await settle_factory_turn(client, workspace_id, run_id, {
 				done: false,
 				report: null,
@@ -349,6 +357,8 @@ export function insert_run(
 		picks?: RunPicks | null;
 		/** The project they said to work in; it must be the workspace's. */
 		project_id?: string | null;
+		/** Files sent with the request, named and checked. */
+		attachments?: readonly AttachmentFile[];
 	},
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
@@ -408,6 +418,15 @@ export function insert_run(
 			],
 		);
 
-		return rows[0]!.id;
+		const run_id = rows[0]!.id;
+
+		await insert_run_attachments(
+			client,
+			workspace_id,
+			run_id,
+			run.attachments ?? [],
+		);
+
+		return run_id;
 	});
 }

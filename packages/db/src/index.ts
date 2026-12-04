@@ -187,6 +187,12 @@ export {
 } from './runs/results.ts';
 
 export {
+	list_run_attachments,
+	read_run_attachments,
+	type AttachmentFile,
+} from './runs/attachments.ts';
+
+export {
 	answer_run,
 	archive_runs,
 	cancel_run,
@@ -252,6 +258,7 @@ export {
 } from './retention.ts';
 
 export {
+	read_attachment_limits,
 	read_instance_settings,
 	read_sandbox_key,
 	record_sandbox_host_check,

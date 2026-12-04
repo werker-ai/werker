@@ -204,6 +204,11 @@ export {
 } from './shaping.ts';
 
 export {
+	get_attachment_limits,
+	get_run_attachments,
+} from './runs/attachments.ts';
+
+export {
 	answer_run,
 	archive_runs,
 	cancel_run,

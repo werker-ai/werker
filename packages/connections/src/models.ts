@@ -117,6 +117,24 @@ export function adapter_offers_model(
 }
 
 /**
+ * Whether the adapter's catalogue says this chat model can be shown
+ * images. False for a model it does not list.
+ */
+export function model_takes_images(
+	adapter: string,
+	model_id: string,
+) {
+	const create = provider_for.get(adapter);
+
+	return (
+		create?.()
+			.getModels()
+			.find((model) => model.id === model_id)
+			?.input.includes('image') ?? false
+	);
+}
+
+/**
  * A pi-ai model collection serving the given connections, one per
  * adapter. Keys come only from the connections.
  */

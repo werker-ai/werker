@@ -10,11 +10,16 @@ import {
 	load_run_workflow,
 	workflow_snapshot,
 } from '@werkerai/db';
-import type { RunPicksInput, WorkflowStep } from '@werkerai/domain';
+import type {
+	AttachmentInput,
+	RunPicksInput,
+	WorkflowStep,
+} from '@werkerai/domain';
 import { run_model_connection } from '../connections/connections.ts';
 import type { Database } from '../database.ts';
 import { is_id } from '../ids.ts';
 import { resolve_picks } from '../picks.ts';
+import { prepare_attachments } from './attachments.ts';
 import { known_time_zone } from './reads.ts';
 import { prepare_workflow_request } from './workflow-request.ts';
 
@@ -56,6 +61,8 @@ export async function queue_run(
 		 * Checked against the workspace here; only described work takes it.
 		 */
 		picks?: RunPicksInput;
+		/** Files sent with described work; checked here. */
+		attachments?: readonly AttachmentInput[];
 	},
 ) {
 	if (input.workflow_id && input.agent_id)
@@ -96,6 +103,14 @@ export async function queue_run(
 		? await resolve_picks(db, workspace_id, input.picks, time_zone)
 		: null;
 
+	if (input.attachments?.length && !run.generate)
+		throw new TypeError('Only described work takes attachments.');
+
+	const attachments = await prepare_attachments(
+		db,
+		input.attachments ?? [],
+	);
+
 	return insert_run(db, workspace_id, {
 		...run,
 		...(run.generate &&
@@ -108,6 +123,7 @@ export async function queue_run(
 		time_zone,
 		picks,
 		project_id: picks?.project?.id ?? null,
+		attachments,
 	});
 }
 

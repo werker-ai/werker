@@ -8,6 +8,7 @@ import {
 	unsupported_parts,
 } from '@werkerai/rules';
 import type {
+	CreationAttachments,
 	Inspection,
 	Planning,
 	WorkflowTaskInput,
@@ -181,4 +182,20 @@ export function creation_prompt(
 		return `${description}\n\n${earlier}Creation stopped earlier because the work needed something that was not set up:\n${asked.needs}\n\nThe person has continued. Plan again from what is connected and set up now, as listed in your instructions. When something is still not set up, do not stop for it a second time if the work can be done as well another way (for example the result as the step's summary instead of a file).`;
 
 	return `${description}\n\n${earlier}Creation stopped earlier and showed the person this:\n${asked.needs}\n\nThey answered:\n${asked.answer}\n\nUse what they gave, as your instructions say.`;
+}
+
+/**
+ * The generator's prompt with what it is told about attachments: the
+ * text alone, or text then images when its model can see them.
+ */
+export function with_attachments(
+	prompt: string,
+	attached: CreationAttachments,
+) {
+	if (!attached.note) return prompt;
+	const text = `${prompt}\n\n${attached.note}`;
+
+	return attached.images.length
+		? [{ type: 'text' as const, text }, ...attached.images]
+		: text;
 }

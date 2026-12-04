@@ -181,6 +181,17 @@ export const things = {
 				'account',
 				'reported_at',
 			],
+			run_attachments: [
+				'id',
+				'run_id',
+				'workspace_id',
+				'position',
+				'name',
+				'media_type',
+				'size',
+				'content',
+				'created_at',
+			],
 			step_files: [
 				'id',
 				'run_id',
@@ -538,6 +549,8 @@ export const things = {
 				'sandbox_key',
 				'sandbox_max_running',
 				'sandbox_stop_waiting',
+				'attachment_count',
+				'attachment_file_mb',
 				'sandbox_host_checked',
 				'sandbox_host_cpus',
 				'sandbox_host_memory_mb',
@@ -1007,7 +1020,8 @@ export const abilities = {
 	},
 	file_input: {
 		status: 'planned',
-		reason: 'There is no upload.',
+		reason:
+			'A file can be sent only with the request that creates the work (it goes in /work/attachments); saved work cannot ask for one each time it runs.',
 		summary: 'A file the person supplies.',
 	},
 	delivery: {

@@ -23,14 +23,18 @@ import {
 	type define_factory_tool,
 } from '../define/factory.ts';
 import type { define_workflow_tool } from '../define/workflow.ts';
-import { creation_prompt, generate_instructions } from './brief.ts';
-import { generation_failed, nothing_defined } from './stops.ts';
+import type { Phase, TaskRun } from '../task.ts';
+import type { Shaped, WorkflowDependencies } from '../types.ts';
+import {
+	creation_prompt,
+	generate_instructions,
+	with_attachments,
+} from './brief.ts';
 import type { look_up_tool } from './look-up.ts';
 import type { propose_brief_tool } from './propose-brief.ts';
 import { request_details } from './request-details.ts';
 import { paused_for_offers } from './saved-offers.ts';
-import type { Phase, TaskRun } from '../task.ts';
-import type { Shaped, WorkflowDependencies } from '../types.ts';
+import { generation_failed, nothing_defined } from './stops.ts';
 
 type Run = TaskRun<'generate'>;
 
@@ -249,18 +253,26 @@ export async function follow(
 	return watch;
 }
 
-/** Gives the generator the description and waits for its run to end. */
+/**
+ * Gives the generator the description, with what was attached, and
+ * waits for its run to end.
+ */
 async function generator_run(
 	handle: ConversationHandle,
+	{ attachments }: Pick<WorkflowDependencies, 'attachments'>,
 	{ task, context }: Run,
 ) {
+	const prompt = creation_prompt(
+		task.input.description ?? '',
+		task.input.asked,
+	);
+
 	const submission = await handle.submit(
 		{
 			type: 'input',
-			content: creation_prompt(
-				task.input.description ?? '',
-				task.input.asked,
-			),
+			content: attachments
+				? with_attachments(prompt, await attachments())
+				: prompt,
 			requestId: `${task.id}:generate`,
 		},
 		context,
@@ -350,7 +362,7 @@ export function generate_phase(
 		const lines = creation_lines_of(dependencies, task);
 		const watch = await follow(generator, lines.feed, context);
 
-		const settled = await generator_run(handle, run);
+		const settled = await generator_run(handle, dependencies, run);
 		await watch.stop();
 		await spans?.ended(conversation_id);
 

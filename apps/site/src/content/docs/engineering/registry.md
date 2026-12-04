@@ -106,8 +106,9 @@ be met.
 - trigger `event`: Incoming work, such as a new issue. Why: Not built.
 - ability `standing_input`: A value the person gives once, kept for
   later runs. Why: An answer is kept only for the run that asked.
-- ability `file_input`: A file the person supplies. Why: There is no
-  upload.
+- ability `file_input`: A file the person supplies. Why: A file can be
+  sent only with the request that creates the work (it goes in
+  /work/attachments); saved work cannot ask for one each time it runs.
 - ability `delivery`: Send the result somewhere, or notify someone.
   Why: Notifications are not built.
 

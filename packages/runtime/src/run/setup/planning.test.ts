@@ -16,6 +16,8 @@ const settings: InstanceSettings = {
 	sandbox_stop_waiting: true,
 	sandbox_network: 'none',
 	sandbox_allowed_hosts: [],
+	attachment_count: 5,
+	attachment_file_mb: 10,
 };
 
 const codemode =

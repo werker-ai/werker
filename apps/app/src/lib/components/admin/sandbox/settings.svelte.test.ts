@@ -28,6 +28,8 @@ const docker_host: InstanceSettingsView = {
 	sandbox_stop_waiting: true,
 	sandbox_network: 'none',
 	sandbox_allowed_hosts: [],
+	attachment_count: 5,
+	attachment_file_mb: 10,
 	sandbox_key_set: false,
 	host_check: {
 		host: 'ssh://deploy@sandbox-host',

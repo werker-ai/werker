@@ -1177,6 +1177,10 @@ BEGIN
 			THEN (change->>'sandbox_max_running')::integer ELSE sandbox_max_running END,
 		sandbox_stop_waiting = CASE WHEN change ? 'sandbox_stop_waiting'
 			THEN (change->>'sandbox_stop_waiting')::boolean ELSE sandbox_stop_waiting END,
+		attachment_count = CASE WHEN change ? 'attachment_count'
+			THEN (change->>'attachment_count')::integer ELSE attachment_count END,
+		attachment_file_mb = CASE WHEN change ? 'attachment_file_mb'
+			THEN (change->>'attachment_file_mb')::integer ELSE attachment_file_mb END,
 		sandbox_host_checked = CASE
 			WHEN change ? 'sandbox_key'
 				OR (change ? 'sandbox_adapter'
@@ -2084,6 +2088,10 @@ CREATE TABLE public.instance_settings (
     keep_run_detail_days integer DEFAULT 90,
     keep_audit_days integer DEFAULT 365,
     keep_ended_items_days integer DEFAULT 30,
+    attachment_count integer DEFAULT 5 NOT NULL,
+    attachment_file_mb integer DEFAULT 10 NOT NULL,
+    CONSTRAINT instance_settings_attachment_count_check CHECK (((attachment_count >= 1) AND (attachment_count <= 10))),
+    CONSTRAINT instance_settings_attachment_file_mb_check CHECK (((attachment_file_mb >= 1) AND (attachment_file_mb <= 25))),
     CONSTRAINT instance_settings_check CHECK (((sandbox_network <> 'open'::text) OR ((sandbox_adapter)::text <> 'docker-gvisor'::text))),
     CONSTRAINT instance_settings_check1 CHECK ((num_nulls(email_host, email_port, email_security, email_username, email_password, email_from_name, email_from_address) = ANY (ARRAY[0, 7]))),
     CONSTRAINT instance_settings_default_workspace_run_limit_check CHECK ((default_workspace_run_limit > 0)),
@@ -2207,6 +2215,25 @@ CREATE TABLE public.role_permission_overrides (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT role_permission_overrides_permission_check CHECK ((btrim(permission) <> ''::text)),
     CONSTRAINT role_permission_overrides_role_check CHECK ((role = ANY (ARRAY['admin'::text, 'member'::text, 'viewer'::text])))
+);
+
+--
+-- Name: run_attachments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.run_attachments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    run_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    "position" integer NOT NULL,
+    name text NOT NULL,
+    media_type text NOT NULL,
+    size bigint NOT NULL,
+    content bytea,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT run_attachments_name_check CHECK (((btrim(name) <> ''::text) AND (name !~ '[/\\]'::text))),
+    CONSTRAINT run_attachments_position_check CHECK (("position" >= 0)),
+    CONSTRAINT run_attachments_size_check CHECK ((size > 0))
 );
 
 --
@@ -2979,6 +3006,27 @@ ALTER TABLE ONLY public.projects
 
 ALTER TABLE ONLY public.role_permission_overrides
     ADD CONSTRAINT role_permission_overrides_pkey PRIMARY KEY (workspace_id, role, permission);
+
+--
+-- Name: run_attachments run_attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.run_attachments
+    ADD CONSTRAINT run_attachments_pkey PRIMARY KEY (id);
+
+--
+-- Name: run_attachments run_attachments_run_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.run_attachments
+    ADD CONSTRAINT run_attachments_run_id_name_key UNIQUE (run_id, name);
+
+--
+-- Name: run_attachments run_attachments_run_id_position_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.run_attachments
+    ADD CONSTRAINT run_attachments_run_id_position_key UNIQUE (run_id, "position");
 
 --
 -- Name: run_batches run_batches_parent_run_id_position_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4485,6 +4533,20 @@ ALTER TABLE ONLY public.role_permission_overrides
     ADD CONSTRAINT role_permission_overrides_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
 
 --
+-- Name: run_attachments run_attachments_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.run_attachments
+    ADD CONSTRAINT run_attachments_run_id_fkey FOREIGN KEY (run_id) REFERENCES public.runs(id) ON DELETE CASCADE;
+
+--
+-- Name: run_attachments run_attachments_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.run_attachments
+    ADD CONSTRAINT run_attachments_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
 -- Name: run_batches run_batches_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5026,6 +5088,12 @@ ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.role_permission_overrides ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: run_attachments; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.run_attachments ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: run_batches; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -5228,6 +5296,12 @@ CREATE POLICY workspace_isolation ON public.projects USING ((workspace_id = (NUL
 --
 
 CREATE POLICY workspace_isolation ON public.role_permission_overrides USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: run_attachments workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.run_attachments USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
 -- Name: run_batches workspace_isolation; Type: POLICY; Schema: public; Owner: -
@@ -5850,6 +5924,12 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.projects TO werker_app;
 --
 
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.role_permission_overrides TO werker_app;
+
+--
+-- Name: TABLE run_attachments; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.run_attachments TO werker_app;
 
 --
 -- Name: TABLE run_batches; Type: ACL; Schema: public; Owner: -
