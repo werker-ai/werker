@@ -45,6 +45,8 @@ export type Sandbox = {
 	readonly name: string;
 	/** Atomically replaces the gateway grant without creating an unused sandbox. */
 	refresh_grant(grant: SandboxGrant): Promise<void>;
+	/** Write bytes to a prepared temporary file. The transfer helper verifies and renames it. */
+	upload?(path: string, content: Buffer): Promise<void>;
 	shell(command: string, signal?: AbortSignal): Promise<ShellResult>;
 	/**
 	 * Reads a file under /work (a relative path is taken from /work),

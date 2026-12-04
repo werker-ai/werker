@@ -28,12 +28,11 @@ async function run(sandbox: Pick<Sandbox, 'shell'>, command: string) {
  * is written beside its final path and moved there when every byte
  * has arrived, so a reader never sees half a file.
  *
- * Only `shell` is used, so it works the same on every adapter. That
- * costs one command for every 48 KB: an adapter with its own upload
- * should replace this for large files.
+ * Use the adapter's bulk upload when available; shell-only sandboxes
+ * fall back to one command per chunk.
  */
 export async function write_sandbox_file(
-	sandbox: Pick<Sandbox, 'shell'>,
+	sandbox: Pick<Sandbox, 'shell' | 'upload'>,
 	path: string,
 	content: Buffer,
 ) {
@@ -44,20 +43,23 @@ export async function write_sandbox_file(
 		`mkdir -p "$(dirname ${quote(path)})" && : > ${part}`,
 	);
 
-	for (
-		let offset = 0;
-		offset < content.length;
-		offset += write_chunk_bytes
-	) {
-		const chunk = content
-			.subarray(offset, offset + write_chunk_bytes)
-			.toString('base64');
+	if (sandbox.upload && content.length > write_chunk_bytes)
+		await sandbox.upload(`${path}.part`, content);
+	else
+		for (
+			let offset = 0;
+			offset < content.length;
+			offset += write_chunk_bytes
+		) {
+			const chunk = content
+				.subarray(offset, offset + write_chunk_bytes)
+				.toString('base64');
 
-		await run(
-			sandbox,
-			`printf '%s' '${chunk}' | base64 -d >> ${part}`,
-		);
-	}
+			await run(
+				sandbox,
+				`printf '%s' '${chunk}' | base64 -d >> ${part}`,
+			);
+		}
 
 	await run(
 		sandbox,

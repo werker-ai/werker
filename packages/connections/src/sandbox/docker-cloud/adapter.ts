@@ -7,6 +7,7 @@ import {
 	exec,
 	run,
 	sandbox_endpoint,
+	upload,
 	type Endpoint,
 } from './exec.ts';
 import { docker_git_store } from './git-store.ts';
@@ -148,9 +149,10 @@ function open_sandbox(
 
 	return {
 		name,
-		// Only the run's GitHub token: Docker's proxy adds it to the
-		// sandbox's requests to GitHub.
+		// Docker's proxy adds the run's token only to GitHub requests.
 		refresh_grant: (grant) => git.refresh(grant),
+		upload: async (path, content) =>
+			upload(endpoint.send, await running(), path, content),
 		async shell(command, signal) {
 			const remote = await until_aborted(running(), signal);
 

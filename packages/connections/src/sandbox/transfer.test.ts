@@ -1,6 +1,12 @@
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import {
+	mkdtemp,
+	readFile,
+	rm,
+	stat,
+	writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -57,6 +63,19 @@ test('a file larger than one chunk arrives byte for byte', async () => {
 	// One command to start, three chunks, one to check and move.
 	expect(sandbox.commands).toHaveLength(5);
 	await expect(stat(`${path}.part`)).rejects.toThrow();
+});
+
+test('bulk upload uses the temporary file and preserves its contents', async () => {
+	const sandbox = local();
+	const content = randomBytes(write_chunk_bytes * 3);
+	const path = join(dir, 'bulk');
+	await write_sandbox_file(
+		{ ...sandbox, upload: writeFile },
+		path,
+		content,
+	);
+	expect(await readFile(path)).toEqual(content);
+	expect(sandbox.commands).toHaveLength(2);
 });
 
 test('an empty file is written', async () => {

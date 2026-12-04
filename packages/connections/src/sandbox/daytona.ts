@@ -1,4 +1,5 @@
 import { Daytona } from '@daytona/sdk';
+import type { FileSystem } from '@daytona/sdk/v0';
 import { until_aborted } from './abort.ts';
 import {
 	daytona_git_store,
@@ -33,7 +34,7 @@ type RemoteSandbox = {
 	start(timeout?: number): Promise<void>;
 	stop(timeout?: number): Promise<void>;
 	delete(timeout?: number): Promise<void>;
-	/** An address for a port with its access token in it. */
+	fs: Pick<FileSystem, 'uploadFile'>;
 	getSignedPreviewUrl(
 		port: number,
 		expires_in_seconds?: number,
@@ -368,6 +369,8 @@ function open_sandbox(
 		// The run's GitHub token, which Daytona's proxy adds to requests.
 		refresh_grant: (grant) => git.refresh(grant),
 		shell: run,
+		upload: async (path, content) =>
+			(await running()).fs.uploadFile(content, path),
 		async read_file(path, max_bytes) {
 			return read_file_result(
 				path,
@@ -437,16 +440,12 @@ async function check_key(client: DaytonaClient) {
 }
 
 /**
- * Daytona (hosted): each run gets its own Daytona sandbox, named after
- * the run so a restarted worker finds it again. It never stops on its
- * own (a long command must not be cut off); the worker stops and
- * deletes it, and the sweep removes any left behind.
+ * Daytona sandboxes are named by run ID for recovery. They never stop
+ * automatically; the worker stops and deletes them.
  *
  * Daytona cannot reach the gateway, so there are no key references:
  * `gateway` is Daytona's allowlist of the same sites. Git works through
  * Daytona's proxy, which adds the run's GitHub token (`git-access.ts`).
- *
- * `connect` builds the client for an API key; tests pass their own.
  */
 export function daytona_adapter(
 	connect: (key: string) => DaytonaClient = (key) =>

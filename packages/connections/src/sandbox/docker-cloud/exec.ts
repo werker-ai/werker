@@ -1,5 +1,7 @@
 import type { JsonValue } from '@werkerai/domain';
 import { until_aborted } from '../abort.ts';
+import { write_chunk_bytes } from '../transfer.ts';
+import type { ShellResult } from '../types.ts';
 import type { Request } from './api.ts';
 import {
 	credential_schema,
@@ -16,7 +18,6 @@ import {
 	type Remote,
 	type RequestInit,
 } from './wire.ts';
-import type { ShellResult } from '../types.ts';
 
 /** A command's output is read this soon, then half as often each time. */
 const first_poll_ms = 100;
@@ -116,6 +117,39 @@ export function sandbox_endpoint(
 			access = undefined;
 		},
 	};
+}
+
+/** Batch chunks in one exec, keeping each argument below Linux's argument limit. */
+export async function upload(
+	send: Endpoint,
+	remote: Remote,
+	path: string,
+	content: Buffer,
+) {
+	for (let offset = 0; offset < content.length;) {
+		const chunks: string[] = [];
+
+		while (chunks.length < 12 && offset < content.length) {
+			chunks.push(
+				content
+					.subarray(offset, offset + write_chunk_bytes)
+					.toString('base64'),
+			);
+			offset += write_chunk_bytes;
+		}
+
+		const result = await exec(send, remote, [
+			'sh',
+			'-c',
+			'p=$1; shift; printf %s "$@" | base64 -d >> "$p"',
+			'sh',
+			path,
+			...chunks,
+		]);
+
+		if (result.exit_code !== 0)
+			throw new Error('Sandbox upload failed.');
+	}
 }
 
 /** Runs a short command in one request. */

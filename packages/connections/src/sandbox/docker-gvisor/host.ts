@@ -34,7 +34,10 @@ const gateway_url = `http://${gateway_name}:8080`;
 export function docker(
 	host: string | null,
 	args: readonly string[],
-	options: { input?: string; signal?: AbortSignal | undefined } = {},
+	options: {
+		input?: string | Buffer;
+		signal?: AbortSignal | undefined;
+	} = {},
 ) {
 	const env: Record<string, string> = {};
 
@@ -76,6 +79,7 @@ export function docker(
 
 			resolve({ stdout, stderr, exit_code: code ?? 1 });
 		});
+		child.stdin.on('error', reject);
 		child.stdin.end(options.input ?? '');
 	});
 }
@@ -84,7 +88,7 @@ export async function must(
 	host: string | null,
 	args: readonly string[],
 	what: string,
-	input?: string,
+	input?: string | Buffer,
 ) {
 	const result = await docker(
 		host,

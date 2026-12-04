@@ -96,6 +96,22 @@ async function start_existing(
 	return true;
 }
 
+function uploader(
+	host: string | null,
+	name: string,
+	started: () => Promise<void>,
+) {
+	return async (path: string, content: Buffer) => {
+		await started();
+		await must(
+			host,
+			['exec', '-i', name, 'sh', '-c', 'cat > "$1"', 'sh', path],
+			'sandbox upload',
+			content,
+		);
+	};
+}
+
 /** `Sandbox.preview` here: there is no address to give (`previews`). */
 async function no_preview(): Promise<string> {
 	throw new Error(
@@ -177,6 +193,7 @@ export const docker_gvisor: SandboxAdapter = {
 				await ready;
 				await save_grant();
 			},
+			upload: uploader(base_url, name, started),
 			async shell(command, signal) {
 				await started();
 

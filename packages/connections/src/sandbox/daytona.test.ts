@@ -57,6 +57,7 @@ function fake_daytona() {
 						url: `https://${port}-token.preview.example/?for=${seconds}`,
 					};
 				},
+				fs: { uploadFile: vi.fn(async () => {}) },
 				process: {
 					async executeCommand(command, cwd) {
 						commands.push(command);

@@ -1,4 +1,8 @@
-import type { Sandbox, SandboxGrant } from '@werkerai/connections';
+import {
+	write_sandbox_file,
+	type Sandbox,
+	type SandboxGrant,
+} from '@werkerai/connections';
 
 /**
  * A run's sandbox whose image is read only when the sandbox is first
@@ -61,6 +65,13 @@ export function deferred_sandbox(
 
 			if (inner) return inner.refresh_grant(grant);
 			waiting_grant = grant;
+		},
+		async upload(path, content) {
+			const sandbox = await used();
+
+			return sandbox.upload
+				? sandbox.upload(path, content)
+				: write_sandbox_file(sandbox, path, content);
 		},
 		async shell(command, signal) {
 			return (await used()).shell(command, signal);

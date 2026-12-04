@@ -26,7 +26,7 @@ const marker = '/work/.werker/attachments';
  */
 export async function write_attachments(
 	scope: RunScope,
-	sandbox: Pick<Sandbox, 'shell'>,
+	sandbox: Pick<Sandbox, 'shell' | 'upload'>,
 ) {
 	const files = await read_run_attachments(
 		scope.db,
@@ -49,7 +49,12 @@ export async function write_attachments(
 			file.content,
 		);
 
-	await sandbox.shell(`printf '%s' ${files.length} > ${marker}`);
+	const marked = await sandbox.shell(
+		`mkdir -p /work/.werker && printf '%s' ${files.length} > ${marker}`,
+	);
+
+	if (marked.exit_code !== 0)
+		throw new Error('Could not mark attachments as copied.');
 	scope.events.record(
 		'project',
 		`Put ${files.length} attached file${files.length === 1 ? '' : 's'} in ${attachments_folder}.`,
