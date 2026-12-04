@@ -36,6 +36,7 @@ import {
 	turn_rows,
 } from '@werkerai/rules';
 import { is_id } from '../ids.ts';
+import { known_time_zone } from '../runs/reads.ts';
 
 /** When a range starts, from now. */
 export function range_start(range: ObservabilityRange) {
@@ -44,16 +45,6 @@ export function range_start(range: ObservabilityRange) {
 			?.days ?? 7;
 
 	return new Date(Date.now() - days * 86_400_000);
-}
-
-function known_time_zone(time_zone: string) {
-	try {
-		return new Intl.DateTimeFormat('en', {
-			timeZone: time_zone,
-		}).resolvedOptions().timeZone;
-	} catch {
-		return 'UTC';
-	}
 }
 
 /**
@@ -149,14 +140,15 @@ export async function get_span_text(
 
 /**
  * The workspace's work over a range, as my-pi's overview: totals with
- * model latency, per day in `time_zone`, per tool and per run.
+ * model latency, per day in `time_zone`, per tool, and the runs most
+ * recently active.
  */
 export async function get_observability_overview(
 	db: Db,
 	workspace_id: string,
 	range: ObservabilityRange,
 	time_zone: string,
-	run_limit = 100,
+	run_limit = 8,
 ): Promise<ObservabilityOverview> {
 	const since = range_start(range);
 
@@ -173,6 +165,25 @@ export async function get_observability_overview(
 	]);
 
 	return { since: since.toISOString(), totals, daily, tools, runs };
+}
+
+/** Runs active over a range, most recently active first. */
+export function get_run_stats(
+	db: Db,
+	workspace_id: string,
+	range: ObservabilityRange,
+	limit = 100,
+) {
+	return read_run_stats(db, workspace_id, range_start(range), limit);
+}
+
+/** Per tool over a range, most total time first. */
+export function get_tool_stats(
+	db: Db,
+	workspace_id: string,
+	range: ObservabilityRange,
+) {
+	return read_tool_stats(db, workspace_id, range_start(range));
 }
 
 /** Failed tool and model calls over a range, newest first. */

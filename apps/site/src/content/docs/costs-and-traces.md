@@ -44,8 +44,9 @@ duration, failure, exit code, token counts and cost. The worker writes
 spans while a run is going and again when it ends. The run page's
 Trace tab shows cost, tokens, turns and tool calls, where each turn's
 time went, a failures-only filter and a drawer for each span.
-Observability (`/observability`) adds overview, runs, tools and costs,
-over 24 hours, 7, 30 or 90 days.
+Observability has a page each for overview, runs, tools, costs and
+scores (`/observability/overview` and so on), over 24 hours, 7, 30 or
+90 days.
 
 Secrets such as API keys, tokens and passwords are redacted before
 storage, long values are cut, and the model's thinking is never

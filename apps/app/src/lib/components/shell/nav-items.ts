@@ -11,6 +11,7 @@ import {
 	retention_copy,
 	runs_copy,
 	sandboxes_copy,
+	scores_copy,
 	usage_copy,
 } from '#lib/messaging.js';
 import ActivityIcon from '@lucide/svelte/icons/activity';
@@ -20,9 +21,11 @@ import BotIcon from '@lucide/svelte/icons/bot';
 import BoxIcon from '@lucide/svelte/icons/box';
 import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
 import ChartLineIcon from '@lucide/svelte/icons/chart-line';
+import CircleDollarSignIcon from '@lucide/svelte/icons/circle-dollar-sign';
 import ContainerIcon from '@lucide/svelte/icons/container';
 import FactoryIcon from '@lucide/svelte/icons/factory';
 import FolderIcon from '@lucide/svelte/icons/folder';
+import GaugeIcon from '@lucide/svelte/icons/gauge';
 import HistoryIcon from '@lucide/svelte/icons/history';
 import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 import LayoutDashboardIcon from '@lucide/svelte/icons/layout-dashboard';
@@ -36,6 +39,7 @@ import SettingsIcon from '@lucide/svelte/icons/settings';
 import ShieldIcon from '@lucide/svelte/icons/shield';
 import UsersIcon from '@lucide/svelte/icons/users';
 import WorkflowIcon from '@lucide/svelte/icons/workflow';
+import WrenchIcon from '@lucide/svelte/icons/wrench';
 
 /** Pages in the signed-in app, shared by the sidebar and palette. */
 export const workspace_nav = [
@@ -150,6 +154,38 @@ export function admin_nav_sections(instance_admin: boolean) {
 		(section) => instance_admin || !section.instance,
 	);
 }
+
+/**
+ * Observability's sections, each its own page under /observability.
+ */
+export const observability_sections = (
+	[
+		{
+			slug: 'overview',
+			title: observability_copy.tab_overview,
+			icon: LayoutDashboardIcon,
+		},
+		{
+			slug: 'runs',
+			title: observability_copy.tab_runs,
+			icon: HistoryIcon,
+		},
+		{
+			slug: 'tools',
+			title: observability_copy.tab_tools,
+			icon: WrenchIcon,
+		},
+		{
+			slug: 'costs',
+			title: observability_copy.tab_costs,
+			icon: CircleDollarSignIcon,
+		},
+		{ slug: 'scores', title: scores_copy.tab, icon: GaugeIcon },
+	] as const
+).map((section) => ({
+	...section,
+	href: `/observability/${section.slug}`,
+}));
 
 /** Werker's docs, on its public site: they open in a new tab. */
 export const docs_link = {

@@ -162,7 +162,7 @@ Scores and per verdict on the run's page.
 
 ## Where it shows
 
-- **Observability → Scores** (`/observability?tab=scores`,
+- **Observability → Scores** (`/observability/scores`,
   `apps/app/src/lib/components/scores/view.svelte`): pass rate, runs
   scored and judging cost, then each definition with its newest 20
   failing runs. Adding, editing and scoring past runs need

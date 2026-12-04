@@ -3,7 +3,7 @@
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability/format.js';
-	import { get_overview } from '#lib/remote/observability.remote.js';
+	import { get_runs } from '#lib/remote/observability.remote.js';
 	import type {
 		ObservabilityRange,
 		RunStats,
@@ -11,18 +11,13 @@
 	import * as Card from '@werkerai/ui/card';
 	import * as Select from '@werkerai/ui/select';
 
-	let {
-		range,
-		time_zone,
-	}: { range: ObservabilityRange; time_zone: string } = $props();
+	let { range }: { range: ObservabilityRange } = $props();
 
 	const all = '__all__';
 
 	let group = $state(all);
 
-	const runs = $derived(
-		(await get_overview({ range, time_zone })).runs,
-	);
+	const runs = $derived(await get_runs(range));
 
 	const group_of = (run: RunStats) =>
 		run.workflow_name ?? run.agent_name ?? '';

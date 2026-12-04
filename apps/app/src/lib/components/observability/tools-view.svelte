@@ -12,24 +12,16 @@
 	} from '#lib/observability/format.js';
 	import {
 		get_failures,
-		get_overview,
+		get_tools,
 	} from '#lib/remote/observability.remote.js';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 
-	let {
-		range,
-		time_zone,
-	}: { range: ObservabilityRange; time_zone: string } = $props();
+	let { range }: { range: ObservabilityRange } = $props();
 
-	const [overview, failures] = $derived(
-		await Promise.all([
-			get_overview({ range, time_zone }),
-			get_failures(range),
-		]),
+	const [rows, failures] = $derived(
+		await Promise.all([get_tools(range), get_failures(range)]),
 	);
-
-	const rows = $derived(overview.tools);
 
 	const calls = $derived(
 		rows.reduce((sum, tool) => sum + tool.calls, 0),

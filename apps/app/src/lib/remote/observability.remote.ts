@@ -18,6 +18,8 @@ import {
 	get_work_breakdown as core_get_work_breakdown,
 	get_work_metrics as core_get_work_metrics,
 	get_observability_overview,
+	get_run_stats,
+	get_tool_stats,
 	set_prices,
 	time_zone_schema,
 } from '@werkerai/core';
@@ -76,6 +78,20 @@ export const get_overview = query(
 		);
 	},
 );
+
+/** Runs active over a range, most recently active first. */
+export const get_runs = query(range, (chosen) => {
+	const membership = membership_for('view:run');
+
+	return get_run_stats(db, membership.workspace_id, chosen);
+});
+
+/** Per tool over a range, most total time first. */
+export const get_tools = query(range, (chosen) => {
+	const membership = membership_for('view:run');
+
+	return get_tool_stats(db, membership.workspace_id, chosen);
+});
 
 /** Failed tool and model calls over a range, newest first. */
 export const get_failures = query(range, (chosen) => {

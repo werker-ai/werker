@@ -235,7 +235,20 @@ pg_test(
 
 			expect(daily.reduce((sum, day) => sum + day.turns, 0)).toBe(2);
 
+			// Long instructions, put back after: later checks read them.
+			const instructions = await owner.query<{
+				instructions: string;
+			}>(
+				`UPDATE runs SET instructions = repeat('x', 300)
+				 FROM (SELECT instructions FROM runs WHERE id = $1) AS old
+				 WHERE runs.id = $1 RETURNING old.instructions`,
+				[run],
+			);
+
 			const [stats] = await read_run_stats(db, workspace, since, 10);
+
+			// Only the start of the instructions, for the run's title.
+			expect(stats?.instructions).toHaveLength(200);
 
 			expect(stats).toMatchObject({
 				run_id: run,
@@ -245,6 +258,12 @@ pg_test(
 			});
 
 			const failures = await read_failures(db, workspace, since, 10);
+
+			expect(failures[0]?.instructions).toHaveLength(200);
+			await owner.query(
+				'UPDATE runs SET instructions = $2 WHERE id = $1',
+				[run, instructions.rows[0]?.instructions],
+			);
 
 			expect(
 				failures.map((failure) => [failure.kind, failure.span_id]),

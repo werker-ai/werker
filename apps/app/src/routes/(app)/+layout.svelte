@@ -8,6 +8,7 @@
 		account_nav,
 		admin_sections,
 		help_nav,
+		observability_sections,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
 	import NavigationProgress from '#lib/components/shell/navigation-progress.svelte';
@@ -94,7 +95,7 @@
 		...[...workspace_nav, ...account_nav(true), ...help_nav].map(
 			(item) => [item.href.slice(1), item.title] as const,
 		),
-		...admin_sections.map(
+		...[...admin_sections, ...observability_sections].map(
 			(section) => [section.slug, section.title] as const,
 		),
 		['presets', factories_copy.presets] as const,

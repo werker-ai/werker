@@ -6,9 +6,11 @@
 		admin_nav,
 		docs_link,
 		help_nav,
+		observability_sections,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
 	import NavUser from '#lib/components/shell/nav-user.svelte';
+	import SectionNav from '#lib/components/shell/section-nav.svelte';
 	import {
 		app_copy,
 		maps_copy,
@@ -158,9 +160,15 @@
 										</Sidebar.MenuBadge>
 									{/if}
 								{/if}
-								<!-- Admin's sections, while one of them is open. -->
+								<!-- A page's sections, while one of them is open. -->
 								{#if item.href === admin_nav.href && is_active(item.href)}
 									<AdminNav {instance_admin} />
+								{:else if item.href === '/observability' && is_active(item.href)}
+									<!-- Each section keeps the range being looked at. -->
+									<SectionNav
+										sections={observability_sections}
+										search={page.url.search}
+									/>
 								{/if}
 							</Sidebar.MenuItem>
 						{/each}

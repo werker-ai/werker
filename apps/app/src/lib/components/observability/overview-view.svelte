@@ -18,6 +18,7 @@
 		ratio,
 	} from '#lib/observability/format.js';
 	import { get_overview } from '#lib/remote/observability.remote.js';
+	import { page } from '$app/state';
 	import ActivityIcon from '@lucide/svelte/icons/activity';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
@@ -27,12 +28,9 @@
 	let {
 		range,
 		time_zone,
-		onshow,
 	}: {
 		range: ObservabilityRange;
 		time_zone: string;
-		/** Opens another tab of the area. */
-		onshow: (tab: 'runs' | 'tools') => void;
 	} = $props();
 
 	const overview = $derived(await get_overview({ range, time_zone }));
@@ -184,7 +182,8 @@
 						<Button
 							variant="ghost"
 							size="sm"
-							onclick={() => onshow('tools')}>{copy.all_tools}</Button
+							href={`/observability/tools${page.url.search}`}
+							>{copy.all_tools}</Button
 						>
 					</Card.Action>
 				</Card.Header>
@@ -202,15 +201,13 @@
 						<Button
 							variant="ghost"
 							size="sm"
-							onclick={() => onshow('runs')}>{copy.all_runs}</Button
+							href={`/observability/runs${page.url.search}`}
+							>{copy.all_runs}</Button
 						>
 					</Card.Action>
 				</Card.Header>
 				<Card.Content class="px-0">
-					<RunsTable
-						runs={overview.runs.slice(0, 8)}
-						show_model={false}
-					/>
+					<RunsTable runs={overview.runs} show_model={false} />
 				</Card.Content>
 			</Card.Root>
 		</section>

@@ -307,7 +307,7 @@ export const process_stages = [
 		kind: 'app',
 		row: row('follow'),
 		column: 3,
-		route: '/observability',
+		route: '/observability/overview',
 		things: ['score', 'instance_prices'],
 		tables: [
 			'observability.run_usage',

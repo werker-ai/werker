@@ -6,13 +6,18 @@
 		admin_nav_sections,
 		docs_link,
 		help_nav,
+		observability_sections,
 		workspace_nav,
 	} from '#lib/components/shell/nav-items.js';
 	import {
 		words_filter,
 		type ServiceEntry,
 	} from '#lib/connections/catalog.js';
-	import { app_copy, connection_copy } from '#lib/messaging.js';
+	import {
+		app_copy,
+		connection_copy,
+		observability_copy,
+	} from '#lib/messaging.js';
 	import { goto } from '$app/navigation';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
@@ -190,6 +195,18 @@
 			<docs_link.icon />
 			{docs_link.title}
 		</Command.LinkItem>
+	</Command.Group>
+	<Command.Group heading={observability_copy.nav}>
+		{#each observability_sections as section (section.href)}
+			<Command.LinkItem
+				href={section.href}
+				value={`${observability_copy.nav} ${section.title}`}
+				onSelect={() => (open = false)}
+			>
+				<section.icon />
+				{section.title}
+			</Command.LinkItem>
+		{/each}
 	</Command.Group>
 	{#if can_admin}
 		<Command.Group heading={app_copy.admin}>

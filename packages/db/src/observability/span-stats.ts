@@ -88,7 +88,10 @@ export function read_tool_stats(
 	});
 }
 
-/** Runs with spans since a time, most recently active first. */
+/**
+ * Runs with spans since a time, most recently active first, with the
+ * first 200 characters of their instructions.
+ */
 export function read_run_stats(
 	db: Db,
 	workspace_id: string,
@@ -97,7 +100,10 @@ export function read_run_stats(
 ) {
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunStats>(
-			`SELECT r.id AS run_id, r.instructions, w.name AS workflow_name,
+			`SELECT r.id AS run_id,
+			        -- Enough for a run's title in a table, not the whole text.
+			        left(r.instructions, 200) AS instructions,
+			        w.name AS workflow_name,
 			        a.name AS agent_name, r.model_id AS model, r.status,
 			        to_char(max(s.started_at + make_interval(secs => coalesce(s.duration_ms, 0) / 1000.0))
 			          AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last_ts,
@@ -138,14 +144,17 @@ export function read_failures(
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<FailureRow>(
 			`SELECT CASE WHEN s.kind = 'turn' THEN 'model' ELSE 'tool' END AS kind,
-			        s.run_id, r.instructions, w.name AS workflow_name,
-			        a.name AS agent_name,
+			        s.run_id,
+			        -- Enough for the run's title and the start of the
+			        -- error; the run's trace has the whole of both.
+			        left(r.instructions, 200) AS instructions,
+			        w.name AS workflow_name, a.name AS agent_name,
 			        to_char(s.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS ts,
 			        coalesce(s.tool_name, s.model, 'unknown') AS name,
 			        s.conversation_id || '/' ||
 			          CASE WHEN s.kind = 'turn' THEN 'model:' ELSE '' END ||
 			          s.span_key AS span_id,
-			        s.error_text, s.exit_code, s.duration_ms
+			        left(s.error_text, 1000) AS error_text, s.exit_code, s.duration_ms
 			 FROM observability.run_spans s
 			 JOIN runs r ON r.id = s.run_id
 			 LEFT JOIN workflows w ON w.id = r.workflow_id
