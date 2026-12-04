@@ -1,4 +1,9 @@
 <script lang="ts">
+	import AttachButton from '#lib/components/composer/attach-button.svelte';
+	import AttachmentChips from '#lib/components/composer/attachment-chips.svelte';
+	import { Attachments } from '#lib/components/composer/attachments.svelte.js';
+	import DictationButton from '#lib/components/composer/dictation-button.svelte';
+	import DropOverlay from '#lib/components/composer/drop-overlay.svelte';
 	import {
 		keep_model,
 		last_model,
@@ -6,12 +11,9 @@
 	import MentionMirror from '#lib/components/composer/mention-mirror.svelte';
 	import PickedChips from '#lib/components/composer/picked-chips.svelte';
 	import SchedulePick from '#lib/components/composer/schedule-pick.svelte';
-	import DictationButton from '#lib/components/composer/dictation-button.svelte';
 	import ModelPicker from '#lib/components/model-picker.svelte';
 	import { TriggerMenu } from '#lib/components/trigger-menu/menu-state.svelte.js';
 	import TriggerMenuList from '#lib/components/trigger-menu/trigger-menu.svelte';
-	import { new_copy, picks_copy } from '#lib/messaging.js';
-	import { slide_open } from '#lib/motion.js';
 	import {
 		command_groups,
 		mention_groups,
@@ -26,11 +28,13 @@
 		type PickOption,
 		type Picks,
 	} from '#lib/mentions/new-picks.js';
+	import { new_copy, picks_copy } from '#lib/messaging.js';
+	import { slide_open } from '#lib/motion.js';
 	import type { queue_run } from '#lib/remote/runs.remote.js';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import WrenchIcon from '@lucide/svelte/icons/wrench';
-	import type { RunModel } from '@werkerai/domain';
+	import type { AttachmentLimits, RunModel } from '@werkerai/domain';
 	import { Badge } from '@werkerai/ui/badge';
 	import { Button } from '@werkerai/ui/button';
 	import * as DropdownMenu from '@werkerai/ui/dropdown-menu';
@@ -52,6 +56,7 @@
 			starters: [],
 		},
 		picked = no_picks,
+		attachment_limits = null,
 	}: {
 		/** The remote form; it holds the description and model. */
 		form: typeof queue_run;
@@ -67,9 +72,17 @@
 		mentionable?: Mentionable;
 		/** What is picked when the page opens, such as `/new?starter=`. */
 		picked?: Picks;
+		/** What may be attached; null: no attaching. */
+		attachment_limits?: AttachmentLimits | null;
 	} = $props();
 
 	let textarea = $state<HTMLTextAreaElement | null>(null);
+	let file_input = $state<HTMLInputElement | null>(null);
+
+	const attachments = new Attachments(
+		() => attachment_limits,
+		() => file_input,
+	);
 
 	// The viewer's time zone, so work that repeats is scheduled in their
 	// own time. The server does not know it; it is read once mounted.
@@ -102,13 +115,19 @@
 	);
 
 	const model = $derived(models.find((m) => m.id === model_id));
-	const issues = $derived(fields.allIssues() ?? []);
+
+	// What stops sending: the files attached, then the form's issues.
+	const problems = $derived([
+		...(attachments.problem ? [attachments.problem] : []),
+		...(fields.allIssues() ?? []).map((issue) => issue.message),
+	]);
 
 	const can_submit = $derived(
 		description.trim().length > 0 &&
 			!!model &&
 			form.pending === 0 &&
-			!listening,
+			!listening &&
+			attachments.ready,
 	);
 
 	// What was picked from the @ and / menus. It is sent as fields of
@@ -166,6 +185,7 @@
 
 <form
 	{...form}
+	enctype="multipart/form-data"
 	class="rounded-xl border bg-card shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
 >
 	<label class="sr-only" for="description">{new_copy.heading}</label>
@@ -187,6 +207,7 @@
 			readonly={listening}
 			class="relative block field-sizing-content max-h-80 min-h-20 w-full resize-none scrollbar-gutter-stable bg-transparent px-4 pt-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
 			onkeydown={on_keydown}
+			onpaste={(event) => attachments.paste(event)}
 			onscroll={(event) =>
 				(scroll_top = event.currentTarget.scrollTop)}
 			oninput={() => menu.sync()}
@@ -201,12 +222,20 @@
 		/>
 	</div>
 	<p id="description-hint" class="sr-only">{picks_copy.hint}</p>
-	{#each issues as issue, index (index)}
+	<DropOverlay {attachments} />
+	{#each problems as problem, index (index)}
 		<p class="px-4 pt-1 text-sm text-destructive" role="alert">
-			{issue.message}
+			{problem}
 		</p>
 	{/each}
 	<input {...fields.model_id.as('hidden', model_id)} />
+	{#if attachments.enabled}
+		<input
+			bind:this={file_input}
+			{...fields.attachments.as('file multiple')}
+			hidden
+		/>
+	{/if}
 	<input {...fields.time_zone.as('hidden', time_zone)} />
 	{#each picks.connections as item, index (item.id)}
 		<input {...fields.connection_ids[index]!.as('hidden', item.id)} />
@@ -237,7 +266,7 @@
 			)}
 		/>
 	{/if}
-	{#if scheduling || chips.length > 0}
+	{#if scheduling || chips.length > 0 || attachments.list.length > 0}
 		<!-- Slides open and shut, so the box changes height smoothly. -->
 		<div class="grid gap-2 px-3 pt-1 pb-2" transition:slide_open>
 			{#if scheduling}
@@ -257,6 +286,10 @@
 					picks = without_chip(picks, key);
 					textarea?.focus();
 				}}
+			/>
+			<AttachmentChips
+				{attachments}
+				onremove={() => textarea?.focus()}
 			/>
 		</div>
 	{/if}
@@ -342,6 +375,7 @@
 		{/if}
 
 		<div class="ms-auto flex items-center gap-1">
+			<AttachButton {attachments} />
 			{#if dictation}
 				<DictationButton
 					text={description}

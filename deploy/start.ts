@@ -81,7 +81,7 @@ if (action === 'configure') {
 	const config = read('web');
 
 	// No master key: the web app seals credentials it cannot open.
-	run('apps/app/build/index.js', {
+	run('apps/app/start.ts', {
 		WERKER_DATABASE_URL: database_url(
 			'werker_app',
 			config.app_password,

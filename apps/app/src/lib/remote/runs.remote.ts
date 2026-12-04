@@ -6,6 +6,7 @@ import { runs_copy } from '#lib/messaging.js';
 import { resumes_field } from '#lib/remote/remote-schemas.js';
 import { get_run_interventions } from '#lib/remote/run-record.remote.js';
 import { run, run_form } from '#lib/server/api/operations.js';
+import { attachment_inputs } from '#lib/server/attachments.js';
 import { audit_run } from '#lib/server/audit.js';
 import {
 	checked,
@@ -18,6 +19,7 @@ import { error, redirect } from '@sveltejs/kit';
 import {
 	archive_runs as core_archive_runs,
 	decline_offers as core_decline_offers,
+	get_attachment_limits as core_get_attachment_limits,
 	get_run as core_get_run,
 	get_run_overview as core_get_run_overview,
 	get_run_workflow as core_get_run_workflow,
@@ -96,6 +98,13 @@ export const get_mentionable = query(() =>
 	run(operate.workspace_mentionable, {}),
 );
 
+/** How many files a request may carry and how large, for /new. */
+export const get_attachment_limits = query(() => {
+	membership_for('run:workflow');
+
+	return core_get_attachment_limits(db);
+});
+
 const picked_ids = v.optional(
 	v.pipe(
 		v.array(v.pipe(v.string(), v.minLength(1))),
@@ -129,10 +138,20 @@ export const queue_run = form(
 		schedule: v.optional(
 			v.pipe(v.string(), v.regex(schedule_field_pattern)),
 		),
+		// Files to work from; their limits are checked by runs.start.
+		attachments: v.optional(v.array(v.file()), []),
 	}),
-	async ({ now, schedule, project_id, starter_id, ...described }) => {
+	async ({
+		now,
+		schedule,
+		project_id,
+		starter_id,
+		attachments,
+		...described
+	}) => {
 		const { run_id } = await run_form(operate.runs_start, {
 			...described,
+			attachments: await attachment_inputs(attachments),
 			// The person follows creation here, so it is shaped with
 			// them, unless they picked /now.
 			shape: true,

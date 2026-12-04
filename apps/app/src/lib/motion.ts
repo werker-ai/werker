@@ -45,6 +45,14 @@ export function line_enter(node: Element) {
 	});
 }
 
+/** A layer over the whole page, such as where files can be dropped. */
+export function overlay_show(node: Element) {
+	return fade(node, {
+		duration: prefersReducedMotion.current ? 0 : 150,
+		easing: cubicOut,
+	});
+}
+
 /**
  * Something that says the app is busy shows only once the wait is long
  * enough to notice, so a quick change does not flash it. The wait stays

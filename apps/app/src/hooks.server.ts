@@ -1,3 +1,4 @@
+import { handle_body_size } from '#lib/server/attachments.js';
 import { dev_sign_in } from '#lib/server/auth/dev-sign-in.js';
 import { auth, db } from '#lib/server/db.js';
 import { record_visit } from '#lib/server/visits/page-views.js';
@@ -60,6 +61,11 @@ const handle_page_views: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-// In order: the user first, since a page view records whether the
-// visitor was signed in.
-export const handle = sequence(handle_user, handle_page_views);
+// In order: a body too large is refused before anything reads it;
+// then the user, since a page view records whether the visitor was
+// signed in.
+export const handle = sequence(
+	handle_body_size,
+	handle_user,
+	handle_page_views,
+);

@@ -380,3 +380,132 @@ test('a starter picked before the page opens is already a chip', async () => {
 		.element(page.getByText('Team from starter Briefing team'))
 		.toBeVisible();
 });
+
+/** Fires `type` on `target` with files, as a paste or a drop does. */
+function with_files(
+	target: Element,
+	type: 'paste' | 'drop',
+	files: File[],
+	text = '',
+) {
+	const data = new DataTransfer();
+
+	for (const file of files) data.items.add(file);
+
+	if (text) data.setData('text/plain', text);
+
+	const event =
+		type === 'paste'
+			? new ClipboardEvent('paste', {
+					clipboardData: data,
+					bubbles: true,
+					cancelable: true,
+				})
+			: new DragEvent('drop', {
+					dataTransfer: data,
+					bubbles: true,
+					cancelable: true,
+				});
+
+	target.dispatchEvent(event);
+}
+
+const attached = () =>
+	page.getByRole('list', { name: 'Attached files' });
+
+const start = () => page.getByRole('button', { name: 'Start' });
+
+async function attaching(count = 2) {
+	await render(
+		Fixture,
+		{ mentionable, attachment_limits: { count, file_mb: 1 } },
+		{ wrapper: Tooltip.Provider },
+	);
+	await box().fill('Sum these');
+}
+
+test('without limits there is nothing to attach with', async () => {
+	await composer();
+
+	await expect
+		.element(page.getByRole('button', { name: 'Attach files' }))
+		.not.toBeInTheDocument();
+});
+
+test('a long paste becomes a file, and is sent with the form', async () => {
+	await attaching();
+	with_files(box().element(), 'paste', [], 'x'.repeat(4001));
+
+	await expect
+		.element(attached().getByText('pasted.txt'))
+		.toBeVisible();
+	await expect.element(box()).toHaveValue('Sum these');
+
+	await start().click();
+
+	const sent = mocks.submitted.mock.lastCall?.[0];
+
+	const file = sent?.attachments;
+
+	expect(file instanceof File && file.name).toBe('pasted.txt');
+});
+
+test('too many files stop sending until one is removed', async () => {
+	await attaching(1);
+
+	const form = box().element().closest('form')!;
+
+	with_files(form, 'drop', [
+		new File(['1,2'], 'a.csv', { type: 'text/csv' }),
+		new File(['hi'], 'b.txt', { type: 'text/plain' }),
+	]);
+
+	await expect
+		.element(page.getByText('Attach at most 1 files.'))
+		.toBeVisible();
+	await expect.element(start()).toBeDisabled();
+
+	await page.getByRole('button', { name: 'Remove b.txt' }).click();
+
+	await expect
+		.element(attached().getByText('b.txt'))
+		.not.toBeInTheDocument();
+	await expect.element(start()).toBeEnabled();
+});
+
+test('dragging files over the page shows where they go', async () => {
+	await attaching(5);
+
+	const drag = (type: string) => {
+		const data = new DataTransfer();
+
+		data.items.add(
+			new File(['%PDF'], 'report.pdf', { type: 'application/pdf' }),
+		);
+		document.body.dispatchEvent(
+			new DragEvent(type, {
+				dataTransfer: data,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+	};
+
+	drag('dragenter');
+
+	const overlay = page.getByText('Drop files to attach them');
+
+	await expect.element(overlay).toBeVisible();
+	await expect
+		.element(
+			page.getByText('Up to 5 files, 1 MB each.', { exact: false }),
+		)
+		.toBeVisible();
+
+	drag('drop');
+
+	await expect.element(overlay).not.toBeInTheDocument();
+	await expect
+		.element(attached().getByText('report.pdf'))
+		.toBeVisible();
+});

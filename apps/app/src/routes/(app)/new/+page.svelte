@@ -4,6 +4,7 @@
 	import { new_copy, product } from '#lib/messaging.js';
 	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
 	import {
+		get_attachment_limits,
 		get_capabilities,
 		get_mentionable,
 		get_run_models,
@@ -15,14 +16,16 @@
 	const preferences = $derived(data.membership?.run_preferences);
 
 	// One await for all, so none waits for another.
-	const [models, capabilities, dictation, mentionable] = $derived(
-		await Promise.all([
-			get_run_models(),
-			get_capabilities(),
-			get_dictation_ready(),
-			get_mentionable(),
-		]),
-	);
+	const [models, capabilities, dictation, mentionable, limits] =
+		$derived(
+			await Promise.all([
+				get_run_models(),
+				get_capabilities(),
+				get_dictation_ready(),
+				get_mentionable(),
+				get_attachment_limits(),
+			]),
+		);
 
 	// The palette opens /new?q=… with the text already typed.
 	const typed = page.url.searchParams.get('q');
@@ -66,6 +69,7 @@
 					dictation={dictation && !preferences?.hide_dictation}
 					{mentionable}
 					{picked}
+					attachment_limits={limits}
 					ideas={new_copy.idea_list}
 				/>
 			{/key}

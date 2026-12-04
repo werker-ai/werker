@@ -41,6 +41,12 @@ export const new_copy = {
 	dictate_lost:
 		'Dictation lost its connection. What was heard is kept.',
 	dictate_limit: 'Dictation stopped after five minutes.',
+	attach: 'Attach files',
+	attached: 'Attached files',
+	attach_remove: (name: string) => `Remove ${name}`,
+	drop_title: 'Drop files to attach them',
+	drop_hint: (count: number, file_mb: number) =>
+		`Images, PDFs, spreadsheets or any other file. Up to ${count} files, ${file_mb} MB each.`,
 	idea_list: [
 		'Summarise yesterday’s support tickets and flag the urgent ones.',
 		'Check a website for broken links and report each one with its page.',

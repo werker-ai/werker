@@ -48,6 +48,13 @@ export function fake_queue_run(submitted: (data: Submitted) => void) {
 		kind: hidden('kind'),
 		now: hidden('now'),
 		schedule: hidden('schedule'),
+		attachments: {
+			as: () => ({
+				type: 'file',
+				multiple: true,
+				name: 'attachments',
+			}),
+		},
 		allIssues: () => [],
 	};
 
