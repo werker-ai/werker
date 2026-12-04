@@ -1,7 +1,7 @@
 import type { RunPicksInput } from '@werkerai/domain';
 import * as v from 'valibot';
-import { rerun_action, run_action } from '../audit.ts';
 import { refused_picks } from '../access/mention-rights.ts';
+import { rerun_action, run_action } from '../audit.ts';
 import {
 	get_run,
 	list_runs_page,
@@ -148,7 +148,13 @@ export const runs_start = define_operation({
 		if (refused)
 			throw new OperationError('refused', refusals[refused]);
 
+		const planner =
+			shape && context.membership.run_preferences?.new_planning_model;
+
 		const run_id = await queue_run(context.db, context.workspace_id, {
+			...(planner && {
+				planning_model_id: planner === 'run' ? model_id : planner,
+			}),
 			model_id,
 			describe: description,
 			shape,

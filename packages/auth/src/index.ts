@@ -21,7 +21,6 @@ export {
 	add_user_to_workspace,
 	add_workspace_member,
 	current_user,
-	find_membership,
 	hash_new_password,
 	list_member_ids,
 	list_workspace_members,
@@ -33,3 +32,8 @@ export {
 	sign_out,
 	type CookieToSet,
 } from './session.ts';
+
+export {
+	find_membership,
+	save_member_run_preferences,
+} from './membership.ts';

@@ -1,8 +1,4 @@
-import type {
-	Membership,
-	Role,
-	WorkspaceMember,
-} from '@werkerai/domain';
+import type { Role, WorkspaceMember } from '@werkerai/domain';
 import { APIError } from 'better-auth/api';
 import {
 	parseSetCookieHeader,
@@ -10,6 +6,12 @@ import {
 } from 'better-auth/cookies';
 import { is_role } from './access.ts';
 import type { Auth } from './auth.ts';
+import {
+	find_member,
+	find_membership,
+	type MemberRow,
+	type OrganizationRow,
+} from './membership.ts';
 
 /** A cookie Better Auth wants set, for the web app's cookie API. */
 export type CookieToSet = {
@@ -71,48 +73,6 @@ export async function sign_out(auth: Auth, request_headers: Headers) {
 		if (failure instanceof APIError) return [];
 		throw failure;
 	}
-}
-
-type MemberRow = {
-	id: string;
-	organizationId: string;
-	userId: string;
-	role: string;
-	createdAt: Date;
-};
-
-type OrganizationRow = { id: string; name: string };
-
-/** A user's membership row: they have one at most (001_schema.sql). */
-async function find_member(auth: Auth, user_id: string) {
-	const { adapter } = await auth.$context;
-
-	return adapter.findOne<MemberRow>({
-		model: 'member',
-		where: [{ field: 'userId', value: user_id }],
-	});
-}
-
-/** A user's workspace and role as they are now, or null. */
-export async function find_membership(
-	auth: Auth,
-	user_id: string,
-): Promise<Membership | null> {
-	const { adapter } = await auth.$context;
-	const member = await find_member(auth, user_id);
-
-	if (!member || !is_role(member.role)) return null;
-
-	const organization = await adapter.findOne<OrganizationRow>({
-		model: 'organization',
-		where: [{ field: 'id', value: member.organizationId }],
-	});
-
-	return {
-		workspace_id: member.organizationId,
-		workspace_name: organization?.name ?? '',
-		role: member.role,
-	};
 }
 
 /** The signed-in user and their membership, or null. */

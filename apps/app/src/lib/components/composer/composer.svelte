@@ -42,6 +42,7 @@
 		models,
 		capabilities = [],
 		ideas = [],
+		preferred_model,
 		dictation = false,
 		mentionable = {
 			connections: [],
@@ -61,6 +62,7 @@
 		ideas?: readonly string[];
 		/** Whether the workspace has a dictation model: shows the microphone. */
 		dictation?: boolean;
+		preferred_model?: string | null | undefined;
 		/** What `@` offers: what the workspace has that the person may use. */
 		mentionable?: Mentionable;
 		/** What is picked when the page opens, such as `/new?starter=`. */
@@ -93,7 +95,10 @@
 
 	// The picked model, else the one last picked here, else the first.
 	const model_id = $derived(
-		fields.model_id.value() || kept_model || (models[0]?.id ?? ''),
+		fields.model_id.value() ||
+			models.find((m) => m.id === preferred_model)?.id ||
+			kept_model ||
+			(models[0]?.id ?? ''),
 	);
 
 	const model = $derived(models.find((m) => m.id === model_id));

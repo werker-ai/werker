@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Composer from '#lib/components/composer/composer.svelte';
-	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
-	import { new_copy, product } from '#lib/messaging.js';
 	import { no_picks } from '#lib/mentions/new-picks.js';
+	import { new_copy, product } from '#lib/messaging.js';
+	import { get_dictation_ready } from '#lib/remote/dictation.remote.js';
 	import {
 		get_capabilities,
 		get_mentionable,
@@ -10,6 +10,9 @@
 		queue_run,
 	} from '#lib/remote/runs.remote.js';
 	import { page } from '$app/state';
+
+	let { data } = $props();
+	const preferences = $derived(data.membership?.run_preferences);
 
 	// One await for all, so none waits for another.
 	const [models, capabilities, dictation, mentionable] = $derived(
@@ -59,7 +62,8 @@
 					form={queue_run}
 					{models}
 					{capabilities}
-					{dictation}
+					preferred_model={preferences?.new_run_model}
+					dictation={dictation && !preferences?.hide_dictation}
 					{mentionable}
 					{picked}
 					ideas={new_copy.idea_list}

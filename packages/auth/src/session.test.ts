@@ -4,8 +4,12 @@ import { memoryAdapter } from 'better-auth/adapters/memory';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { create_auth, type Auth } from './auth.ts';
 import {
-	add_workspace_member,
+	find_membership,
+	save_member_run_preferences,
+} from './membership.ts';
+import {
 	add_user_to_workspace,
+	add_workspace_member,
 	remove_workspace_member,
 	set_workspace_name,
 	sign_in_workspace,
@@ -74,6 +78,37 @@ async function workspace(slug: string, owner: string) {
 
 	return workspace_id;
 }
+
+test('personal preferences follow the membership, not other members or a later workspace', async () => {
+	const first = await workspace('first', 'owner@example.test');
+	const second = await workspace('second', 'other@example.test');
+	const alice = await add('alice@example.test', first);
+	const bob = await add('bob@example.test', first);
+
+	const preferences = {
+		new_run_model: 'a/one',
+		new_planning_model: 'run',
+		hide_dictation: true,
+	};
+
+	await save_member_run_preferences(
+		auth,
+		alice.user_id,
+		first,
+		preferences,
+	);
+	expect(
+		(await find_membership(auth, alice.user_id))?.run_preferences,
+	).toEqual(preferences);
+	expect(
+		(await find_membership(auth, bob.user_id))?.run_preferences,
+	).toBeUndefined();
+	await remove_workspace_member(auth, first, alice.user_id);
+	await add('alice@example.test', second);
+	expect(
+		(await find_membership(auth, alice.user_id))?.run_preferences,
+	).toBeUndefined();
+});
 
 test('someone in another workspace is refused, without naming it', async () => {
 	await workspace('first', 'ada@example.test');

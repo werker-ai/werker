@@ -40,6 +40,7 @@ export async function queue_run(
 		 * work is planned from the description at once.
 		 */
 		shape?: boolean;
+		planning_model_id?: string;
 		/** Run this saved workflow, with its agents as they are now. */
 		workflow_id?: string;
 		/** Run this saved agent with its current task and instructions. */
@@ -97,6 +98,10 @@ export async function queue_run(
 
 	return insert_run(db, workspace_id, {
 		...run,
+		...(run.generate &&
+			input.planning_model_id && {
+				planning_model_id: input.planning_model_id,
+			}),
 		// `/now` starts with the planner's defaults, without shaping.
 		shape: run.generate && !!input.shape && !picks?.now,
 		connection_id,

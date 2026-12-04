@@ -30,13 +30,18 @@ export type Planner = {
  */
 export async function load_planner(
 	scope: RunScope,
-	run: Pick<RunForExecution, 'generate' | 'model_id'>,
+	run: Pick<
+		RunForExecution,
+		'generate' | 'model_id' | 'planning_model_id'
+	>,
 ): Promise<Planner | undefined> {
 	const { db, workspace_id, run_id } = scope;
 
 	if (!run.generate) return undefined;
 
-	const model_id = await get_planning_model(db, workspace_id);
+	const model_id =
+		run.planning_model_id ??
+		(await get_planning_model(db, workspace_id));
 
 	if (!model_id || model_id === run.model_id) return undefined;
 

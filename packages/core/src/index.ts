@@ -63,6 +63,8 @@ export {
 	start_github_app,
 } from './connections/github-app.ts';
 
+export { set_run_preferences } from './access/run-preferences.ts';
+
 export { dev_user, ensure_dev_user } from './access/dev-user.ts';
 
 export {

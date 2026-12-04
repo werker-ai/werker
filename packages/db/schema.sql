@@ -1309,7 +1309,10 @@ CREATE TABLE auth.member (
     "organizationId" uuid NOT NULL,
     "userId" uuid NOT NULL,
     role text NOT NULL,
-    "createdAt" timestamp with time zone NOT NULL
+    "createdAt" timestamp with time zone NOT NULL,
+    new_run_model text,
+    new_planning_model text,
+    hide_dictation boolean DEFAULT false NOT NULL
 );
 
 --
@@ -2303,6 +2306,7 @@ CREATE TABLE public.runs (
     project_id uuid,
     picks jsonb,
     totals_final boolean DEFAULT false NOT NULL,
+    planning_model_id text,
     CONSTRAINT runs_outcome_check CHECK ((outcome = ANY (ARRAY['answered'::text, 'delegated'::text, 'quiet'::text, 'blocked'::text, 'failed'::text])))
 );
 

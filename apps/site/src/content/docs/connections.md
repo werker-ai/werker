@@ -48,6 +48,10 @@ others every catalogue model is assumed available.
 - A run whose model its connection does not offer is refused when it
   is queued.
 - Limit a workspace to chosen models in **Admin → Models**.
+- In **Settings → Defaults for New**, choose your own run and planning
+  models from the allowed models, or keep the workspace planning
+  default. You can hide voice input there without changing dictation
+  for anyone else.
 - A custom endpoint changes where a provider is reached. It does not
   add a new provider.
 

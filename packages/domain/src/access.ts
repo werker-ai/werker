@@ -36,7 +36,15 @@ export type PermissionOverride = {
 };
 
 /** A user's role in one workspace. */
+export type RunPreferences = {
+	readonly new_run_model: string | null;
+	/** Null inherits the workspace; 'run' uses the model selected on New. */
+	readonly new_planning_model: string | null;
+	readonly hide_dictation: boolean;
+};
+
 export type Membership = {
+	readonly run_preferences?: RunPreferences;
 	readonly workspace_id: string;
 	readonly workspace_name: string;
 	readonly role: Role;

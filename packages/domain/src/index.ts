@@ -1,6 +1,7 @@
 export type {
 	Action,
 	Membership,
+	RunPreferences,
 	Permission,
 	PermissionOverride,
 	Resource,

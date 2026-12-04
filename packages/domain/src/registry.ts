@@ -140,6 +140,7 @@ export const things = {
 		created_by: ['user', 'scheduler', 'operator', 'system'],
 		tables: {
 			runs: [
+				'planning_model_id',
 				'id',
 				'workspace_id',
 				'connection_id',

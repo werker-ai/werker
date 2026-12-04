@@ -44,6 +44,7 @@ export type RunForExecution = {
 	workflow: WorkflowInput | null;
 	generate: boolean;
 	/** Shape the work with the person before it is saved. */
+	planning_model_id?: string | null;
 	shape: boolean;
 	factory_run: boolean;
 	/**
@@ -93,7 +94,7 @@ export function get_run_for_execution(
 	return db.with_workspace(workspace_id, async (client) => {
 		const { rows } = await client.query<RunForExecution>(
 			`SELECT r.id, r.agent_id, r.connection_id, r.model_id, r.instructions, r.workflow, r.generate,
-			        r.shape, r.pause, r.resumes, r.time_zone, r.picks, r.project_id,
+			        r.planning_model_id, r.shape, r.pause, r.resumes, r.time_zone, r.picks, r.project_id,
 			        EXISTS (SELECT 1 FROM factory_turns t WHERE t.run_id = r.id) AS factory_run,
 			        ${is_starter_change_run('r')} AS starter_change,
 			        c.adapter, c.base_url, c.secret_id, s.sealed
@@ -337,6 +338,7 @@ export function insert_run(
 		/** Generate the workflow from the instructions before running. */
 		generate?: boolean;
 		/** Shape the generated work with the person before it is saved. */
+		planning_model_id?: string;
 		shape?: boolean;
 		/** The saved workflow `workflow` is a snapshot of. */
 		workflow_id?: string | null;
@@ -386,8 +388,8 @@ export function insert_run(
 		const { rows } = await client.query<{ id: string }>(
 			`INSERT INTO runs (workspace_id, connection_id, model_id,
 			                   instructions, workflow, generate, workflow_id, agent_id,
-			                   time_zone, shape, picks, project_id)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+			                   time_zone, shape, picks, project_id, planning_model_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 			 RETURNING id`,
 			[
 				workspace_id,
@@ -402,6 +404,7 @@ export function insert_run(
 				(run.generate && run.shape) ?? false,
 				run.picks ?? null,
 				run.project_id ?? null,
+				run.planning_model_id ?? null,
 			],
 		);
 

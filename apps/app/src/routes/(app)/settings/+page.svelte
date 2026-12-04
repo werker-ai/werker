@@ -1,5 +1,6 @@
 <script lang="ts">
 	import OwnKeys from '#lib/components/api-keys/own-keys.svelte';
+	import RunPreferencesCard from '#lib/components/composer/run-preferences.svelte';
 	import PageFrame from '#lib/components/page/frame.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
 	import ThemePicker from '#lib/components/theme-picker.svelte';
@@ -73,6 +74,12 @@
 			<ThemePicker />
 		</Card.Content>
 	</Card.Root>
+
+	{#if data.membership && data.run_permissions.run_workflow}
+		<RunPreferencesCard
+			preferences={data.membership.run_preferences}
+		/>
+	{/if}
 
 	{#if data.membership}
 		<OwnKeys />

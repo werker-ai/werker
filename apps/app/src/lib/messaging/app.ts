@@ -65,7 +65,18 @@ export const dashboard_copy = {
 
 export const settings_copy = {
 	title: 'Settings',
-	description: 'Your account and how Werker looks.',
+	description: 'Your account, appearance and preferences.',
+	run_preferences: 'Defaults for New',
+	new_description:
+		'Your starting choices when you describe work in this workspace. Saved work and other members are unaffected.',
+	run_model: 'Run model',
+	last_model: 'Last used in this browser',
+	planner: 'Planning model',
+	inherit: 'Workspace default',
+	same: 'Use the run model',
+	dictation: 'Show voice input when available',
+	save_defaults: 'Save defaults',
+	saved_defaults: 'Defaults saved.',
 	profile: 'Profile',
 	profile_description: 'The account you are signed in with.',
 	email: 'Email',

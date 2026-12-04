@@ -53,6 +53,30 @@ export function auth_options(settings: AuthSettings) {
 				ac: access_control,
 				roles,
 				allowUserToCreateOrganization: false,
+				schema: {
+					member: {
+						additionalFields: {
+							new_run_model: {
+								type: 'string',
+								required: false,
+								input: false,
+								returned: false,
+							},
+							new_planning_model: {
+								type: 'string',
+								required: false,
+								input: false,
+								returned: false,
+							},
+							hide_dictation: {
+								type: 'boolean',
+								required: false,
+								input: false,
+								returned: false,
+							},
+						},
+					},
+				},
 			}),
 		],
 	} satisfies BetterAuthOptions;
