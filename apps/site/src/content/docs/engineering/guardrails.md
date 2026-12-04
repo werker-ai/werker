@@ -52,6 +52,9 @@ The policy is `tools/checks/policy.ts`.
   `apps/reels/src/` or `packages/ui/src/`: derive state with
   `$derived`, update it in event handlers, and set up DOM or library
   work with `{@attach}` or `onMount` (`tools/checks/runes.ts`).
+- In the same UI source directories, the navigation check flags
+  `invalidateAll` in scripts and template expressions. SvelteKit uses
+  `refreshAll` for both the function and the navigation option.
 - Nested ternaries: outside `vendored_paths`, a ternary cannot sit
   directly in another ternary's condition or branch, in scripts or
   Svelte template expressions. Use if/return, `$derived.by`, `{#if}`

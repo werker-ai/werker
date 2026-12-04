@@ -37,7 +37,6 @@ const navigation_names = {
 	after_navigate: 'afterNavigate',
 	before_navigate: 'beforeNavigate',
 	on_navigate: 'onNavigate',
-	invalidate_all: 'invalidateAll',
 	preload_data: 'preloadData',
 	preload_code: 'preloadCode',
 	push_state: 'pushState',

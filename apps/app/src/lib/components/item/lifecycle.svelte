@@ -2,7 +2,7 @@
 	import ConfirmAction from '#lib/components/data-table/confirm-action.svelte';
 	import type { RowAction } from '#lib/components/data-table/types.js';
 	import { get_archived } from '#lib/remote/saved-lifecycle.remote.js';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import type { CreationOutcome } from '@werkerai/domain';
 	import { Button } from '@werkerai/ui/button';
 	import { lifecycle_actions } from './lifecycle-actions.js';
@@ -20,6 +20,7 @@
 	} = $props();
 
 	let confirming = $state<RowAction>();
+
 	const actions = $derived(
 		lifecycle_actions(kind, { id, name }, refresh, archived),
 	);
@@ -27,7 +28,7 @@
 	async function refresh() {
 		if (archived) {
 			await get_archived(kind).refresh();
-			await invalidateAll();
+			await refreshAll();
 		} else {
 			await goto(
 				{
@@ -35,7 +36,7 @@
 					agent: '/agents',
 					workflow: '/workflows',
 				}[kind],
-				{ invalidateAll: true },
+				{ refreshAll: true },
 			);
 		}
 	}

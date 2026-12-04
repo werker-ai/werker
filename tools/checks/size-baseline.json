@@ -6,7 +6,7 @@
 	"packages/db/src/rooms/factory-rooms.ts": 763,
 	"packages/db/src/rooms/factory-rooms.ts#enqueue_factory_message": 107,
 	"packages/db/src/rooms/factory-rooms.ts#request_factory_ask": 117,
-	"tools/checks/boundaries.ts#inspect_boundaries": 197,
+	"tools/checks/boundaries.ts#inspect_boundaries": 196,
 	"tools/checks/naming.ts#naming_issues": 179,
 	"tools/checks/naming.ts#naming_issues.visit": 143
 }

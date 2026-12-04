@@ -79,7 +79,6 @@ export const invalidate = async () => {
 	page.data = { ...page.data };
 };
 
-export const invalidate_all = invalidate;
 export const preload_data = async () => {};
 export const preload_code = async () => {};
 export const push_state = () => {};

@@ -12,6 +12,10 @@ import * as v from 'valibot';
 import { prefix_group_issues } from './layout.ts';
 import { naming_issues } from './naming.ts';
 import {
+	navigation_lines,
+	navigation_message,
+} from './navigation.ts';
+import {
 	external_owners,
 	package_policy,
 	sql_owner,
@@ -260,6 +264,11 @@ function dependency_issues(
 	return issues;
 }
 
+const ui_checks = [
+	[effect_lines, no_effect_message],
+	[navigation_lines, navigation_message],
+] as const;
+
 export function inspect_boundaries(
 	root: string,
 	size_baseline: SizeBaseline = {},
@@ -350,9 +359,8 @@ export function inspect_boundaries(
 			}
 
 			if (in_runes_scope(relative(root, file))) {
-				for (const line of effect_lines(file, text)) {
-					report(line, no_effect_message);
-				}
+				for (const [check, message] of ui_checks)
+					for (const line of check(file, text)) report(line, message);
 			}
 
 			if (
