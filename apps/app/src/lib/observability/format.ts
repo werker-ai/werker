@@ -147,10 +147,15 @@ export function relative_time(
 }
 
 /** Short day label for a YYYY-MM-DD local day. */
-export function day_label(day: string): string {
+/** A `YYYY-MM-DD` day as a local date, so it is labelled as that day. */
+export function day_date(day: string): Date {
 	const [year, month, date] = day.split('-').map(Number);
 
-	return new Date(year!, month! - 1, date!).toLocaleDateString([], {
+	return new Date(year!, month! - 1, date!);
+}
+
+export function day_label(day: string): string {
+	return day_date(day).toLocaleDateString([], {
 		month: 'short',
 		day: 'numeric',
 	});

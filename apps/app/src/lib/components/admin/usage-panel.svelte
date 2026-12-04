@@ -1,25 +1,21 @@
 <script lang="ts">
-	import { get_usage } from '#lib/remote/admin.remote.js';
-	import {
-		chart_padding,
-		chart_tooltip,
-		series_colour,
-		short_date,
-	} from '#lib/charts/style.js';
+	import { series_colour } from '#lib/charts/style.js';
+	import ChartKindToggle from '#lib/components/charts/chart-kind-toggle.svelte';
+	import DayChart from '#lib/components/charts/day-chart.svelte';
 	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
 	import { usage_copy } from '#lib/messaging.js';
 	import {
 		axis_cost,
+		day_date,
 		money,
 		number_crunch,
 	} from '#lib/observability/format.js';
+	import { get_usage } from '#lib/remote/admin.remote.js';
 	import { run_title } from '#lib/run/feed.js';
 	import { model_cost_unknown } from '@werkerai/rules';
 	import * as Card from '@werkerai/ui/card';
-	import * as Chart from '@werkerai/ui/chart';
 	import * as Empty from '@werkerai/ui/empty';
 	import * as Table from '@werkerai/ui/table';
-	import { BarChart } from 'layerchart';
 
 	// Days are the viewer's own.
 	const usage = $derived(
@@ -48,59 +44,34 @@
 
 	// The day as a local date, so the axis labels it in the viewer's zone.
 	const days = $derived(
-		usage.days.map((day) => {
-			const [year, month, date] = day.date.split('-').map(Number);
-
-			return { ...day, date: new Date(year, month - 1, date) };
-		}),
+		usage.days.map((day) => ({ ...day, date: day_date(day.date) })),
 	);
 
 	type Day = (typeof days)[number];
 
-	const token_config = {
-		input_tokens: {
+	const token_series = [
+		{
+			key: 'input_tokens',
 			label: usage_copy.input,
+			value: (day: Day) => day.input_tokens,
 			color: series_colour(0),
 		},
-		output_tokens: {
+		{
+			key: 'output_tokens',
 			label: usage_copy.output,
+			value: (day: Day) => day.output_tokens,
 			color: series_colour(1),
 		},
-	} satisfies Chart.ChartConfig;
-
-	const token_series = (
-		['input_tokens', 'output_tokens'] as const
-	).map((key) => ({
-		key,
-		label: token_config[key].label,
-		value: (day: Day) => day[key],
-		color: token_config[key].color,
-	}));
-
-	const cost_config = {
-		cost: { label: usage_copy.run_cost, color: series_colour(2) },
-	} satisfies Chart.ChartConfig;
+	];
 
 	const cost_series = [
 		{
 			key: 'cost',
-			label: cost_config.cost.label,
+			label: usage_copy.run_cost,
 			value: (day: Day) => day.cost,
-			color: cost_config.cost.color,
+			color: series_colour(2),
 		},
 	];
-
-	// A label every fifth day, ending today, so they fit on a phone.
-	const ticks = $derived(
-		days
-			.filter((_, index) => (days.length - 1 - index) % 5 === 0)
-			.map((day) => day.date),
-	);
-
-	const tooltip = {
-		...chart_tooltip,
-		header: { format: (value: Date) => short_date(value) },
-	};
 </script>
 
 <div class="grid gap-4">
@@ -133,42 +104,14 @@
 				<Card.Header>
 					<Card.Title>{usage_copy.tokens_chart}</Card.Title>
 					<Card.Description>{usage_copy.chart_note}</Card.Description>
+					<Card.Action><ChartKindToggle /></Card.Action>
 				</Card.Header>
 				<Card.Content>
-					<Chart.Container
-						config={token_config}
-						class="aspect-auto h-56 w-full"
-					>
-						<BarChart
-							data={days}
-							x="date"
-							series={token_series}
-							seriesLayout="stack"
-							bandPadding={0.3}
-							padding={chart_padding}
-							legend
-							props={{
-								bars: { radius: 2, strokeWidth: 0 },
-								xAxis: {
-									rule: true,
-									ticks,
-									format: (value: Date) => short_date(value),
-								},
-								yAxis: {
-									grid: true,
-									rule: true,
-									format: (value: number) => number_crunch(value),
-								},
-								tooltip: {
-									...tooltip,
-									item: {
-										...tooltip.item,
-										format: (value: number) => number_crunch(value),
-									},
-								},
-							}}
-						/>
-					</Chart.Container>
+					<DayChart
+						data={days}
+						series={token_series}
+						format={number_crunch}
+					/>
 				</Card.Content>
 			</Card.Root>
 
@@ -176,41 +119,15 @@
 				<Card.Header>
 					<Card.Title>{usage_copy.cost_chart}</Card.Title>
 					<Card.Description>{usage_copy.chart_note}</Card.Description>
+					<Card.Action><ChartKindToggle /></Card.Action>
 				</Card.Header>
 				<Card.Content>
-					<Chart.Container
-						config={cost_config}
-						class="aspect-auto h-56 w-full"
-					>
-						<BarChart
-							data={days}
-							x="date"
-							series={cost_series}
-							bandPadding={0.3}
-							padding={chart_padding}
-							legend
-							props={{
-								bars: { radius: 2, strokeWidth: 0 },
-								xAxis: {
-									rule: true,
-									ticks,
-									format: (value: Date) => short_date(value),
-								},
-								yAxis: {
-									grid: true,
-									rule: true,
-									format: (value: number) => axis_cost(value),
-								},
-								tooltip: {
-									...tooltip,
-									item: {
-										...tooltip.item,
-										format: (value: number) => money(value),
-									},
-								},
-							}}
-						/>
-					</Chart.Container>
+					<DayChart
+						data={days}
+						series={cost_series}
+						format={axis_cost}
+						value_format={money}
+					/>
 				</Card.Content>
 			</Card.Root>
 		</div>
@@ -225,9 +142,9 @@
 						<Table.Header>
 							<Table.Row>
 								<Table.Head>{usage_copy.model}</Table.Head>
-								<Table.Head class="text-end"
-									>{usage_copy.model_runs}</Table.Head
-								>
+								<Table.Head class="text-end">
+									{usage_copy.model_runs}
+								</Table.Head>
 								<Table.Head class="text-end">
 									{usage_copy.input}
 								</Table.Head>

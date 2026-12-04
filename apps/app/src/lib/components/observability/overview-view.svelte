@@ -1,12 +1,15 @@
 <!-- Ported from my-pi's pi-observability (views/overview-view.svelte). -->
 <script lang="ts">
+	import { series_colour } from '#lib/charts/style.js';
+	import ChartKindToggle from '#lib/components/charts/chart-kind-toggle.svelte';
+	import DayChart from '#lib/components/charts/day-chart.svelte';
 	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
-	import DailyBars from '#lib/components/observability/daily-bars.svelte';
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import ToolLatencyChart from '#lib/components/observability/tool-latency-chart.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
+		day_date,
 		duration,
 		fill_days,
 		money,
@@ -50,6 +53,30 @@
 			cost_usd: 0,
 		})),
 	);
+
+	type Day = (typeof daily)[number] & { date: Date };
+
+	const days = $derived(
+		daily.map((row) => ({ ...row, date: day_date(row.day) })),
+	);
+
+	const cost_series = [
+		{
+			key: 'cost',
+			label: copy.cost,
+			value: (day: Day) => day.cost_usd,
+			color: series_colour(0),
+		},
+	];
+
+	const turn_series = [
+		{
+			key: 'turns',
+			label: copy.turns,
+			value: (day: Day) => day.turns,
+			color: series_colour(0),
+		},
+	];
 
 	const cache_share = $derived(
 		percent(
@@ -122,16 +149,10 @@
 					<Card.Title>{copy.cost_per_day}</Card.Title>
 					<Card.Description>{copy.cost_per_day_note}</Card.Description
 					>
+					<Card.Action><ChartKindToggle /></Card.Action>
 				</Card.Header>
 				<Card.Content>
-					<DailyBars
-						rows={daily.map((row) => ({
-							day: row.day,
-							value: row.cost_usd,
-						}))}
-						label={copy.cost}
-						format={money}
-					/>
+					<DayChart data={days} series={cost_series} format={money} />
 				</Card.Content>
 			</Card.Root>
 			<Card.Root>
@@ -140,14 +161,12 @@
 					<Card.Description
 						>{copy.turns_per_day_note}</Card.Description
 					>
+					<Card.Action><ChartKindToggle /></Card.Action>
 				</Card.Header>
 				<Card.Content>
-					<DailyBars
-						rows={daily.map((row) => ({
-							day: row.day,
-							value: row.turns,
-						}))}
-						label={copy.turns}
+					<DayChart
+						data={days}
+						series={turn_series}
 						format={(value) => number_crunch(value)}
 					/>
 				</Card.Content>

@@ -1,22 +1,20 @@
 <script lang="ts">
-	import { get_analytics } from '#lib/remote/admin.remote.js';
-	import {
-		chart_padding,
-		chart_tooltip,
-		series_colour,
-		short_date,
-	} from '#lib/charts/style.js';
+	import { series_colour } from '#lib/charts/style.js';
+	import ChartKindToggle from '#lib/components/charts/chart-kind-toggle.svelte';
+	import DayChart from '#lib/components/charts/day-chart.svelte';
 	import {
 		DataTable,
 		type Column,
 	} from '#lib/components/data-table/index.js';
 	import { analytics_copy } from '#lib/messaging.js';
-	import { number_crunch } from '#lib/observability/format.js';
+	import {
+		day_date,
+		number_crunch,
+	} from '#lib/observability/format.js';
+	import { get_analytics } from '#lib/remote/admin.remote.js';
 	import type { PageViewCount } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
-	import * as Chart from '@werkerai/ui/chart';
 	import * as Empty from '@werkerai/ui/empty';
-	import { BarChart } from 'layerchart';
 
 	// Days are the viewer's own.
 	const analytics = $derived(
@@ -70,44 +68,28 @@
 
 	// The day as a local date, so the axis labels it in the viewer's zone.
 	const days = $derived(
-		analytics.days.map((day) => {
-			const [year, month, date] = day.date.split('-').map(Number);
-
-			return { ...day, date: new Date(year, month - 1, date) };
-		}),
+		analytics.days.map((day) => ({
+			...day,
+			date: day_date(day.date),
+		})),
 	);
 
 	type Day = (typeof days)[number];
 
-	const chart_config = {
-		views: {
+	const series = [
+		{
+			key: 'views',
 			label: analytics_copy.chart_views,
+			value: (day: Day) => day.views,
 			color: series_colour(0),
 		},
-		visitors: {
+		{
+			key: 'visitors',
 			label: analytics_copy.chart_visitors,
+			value: (day: Day) => day.visitors,
 			color: series_colour(1),
 		},
-	} satisfies Chart.ChartConfig;
-
-	const series = (['views', 'visitors'] as const).map((key) => ({
-		key,
-		label: chart_config[key].label,
-		value: (day: Day) => day[key],
-		color: chart_config[key].color,
-	}));
-
-	// A label every fifth day, ending today, so they fit on a phone.
-	const ticks = $derived(
-		days
-			.filter((_, index) => (days.length - 1 - index) % 5 === 0)
-			.map((day) => day.date),
-	);
-
-	const tooltip = {
-		...chart_tooltip,
-		header: { format: (value: Date) => short_date(value) },
-	};
+	];
 
 	const device_names = new Map<string, string>(
 		Object.entries(analytics_copy.device_names),
@@ -248,42 +230,16 @@
 				<Card.Description
 					>{analytics_copy.chart_note}</Card.Description
 				>
+				<Card.Action><ChartKindToggle /></Card.Action>
 			</Card.Header>
 			<Card.Content>
-				<Chart.Container
-					config={chart_config}
-					class="aspect-auto h-64 w-full"
-				>
-					<BarChart
-						data={days}
-						x="date"
-						{series}
-						seriesLayout="group"
-						bandPadding={0.3}
-						padding={chart_padding}
-						legend
-						props={{
-							bars: { radius: 2, strokeWidth: 0 },
-							xAxis: {
-								rule: true,
-								ticks,
-								format: (value: Date) => short_date(value),
-							},
-							yAxis: {
-								grid: true,
-								rule: true,
-								format: (value: number) => number_crunch(value),
-							},
-							tooltip: {
-								...tooltip,
-								item: {
-									...tooltip.item,
-									format: (value: number) => number_crunch(value),
-								},
-							},
-						}}
-					/>
-				</Chart.Container>
+				<DayChart
+					data={days}
+					{series}
+					layout="group"
+					format={number_crunch}
+					class="h-64"
+				/>
 			</Card.Content>
 		</Card.Root>
 

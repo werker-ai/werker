@@ -45,9 +45,6 @@ export const dashboard_copy = {
 	waiting: 'Waiting for you',
 	activity: 'Activity',
 	activity_description: 'Runs queued per day, last 14 days.',
-	chart_kind: 'Chart type',
-	chart_area: 'Area chart',
-	chart_bars: 'Bar chart',
 	saved: 'Workflows and agents',
 	saved_description: 'Most recently run first.',
 	saved_empty:

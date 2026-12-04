@@ -346,5 +346,5 @@ test('the chart is drawn as an area or as bars, and the choice is kept in this b
 	await bars.click();
 
 	await expect.element(bars).toBeChecked();
-	expect(localStorage.getItem('werker:dashboard-chart')).toBe('bars');
+	expect(localStorage.getItem('werker:chart-kind')).toBe('bars');
 });

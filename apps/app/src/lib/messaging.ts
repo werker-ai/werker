@@ -34,6 +34,8 @@ export * from './messaging/equipment-audit.ts';
 
 export * from './messaging/analytics.ts';
 
+export * from './messaging/charts.ts';
+
 export * from './messaging/admin.ts';
 
 export * from './messaging/creation.ts';
