@@ -130,6 +130,12 @@ export const sandboxes_copy = {
 	stop_waiting: 'Stop sandboxes of runs waiting for input',
 	stop_waiting_hint:
 		'Frees their CPU and memory. Files stay, and the sandbox starts again when the run continues. Off: waiting sandboxes keep running and count towards the limit.',
+	attachments: 'Attached files',
+	attachments_description:
+		'Files people send with a request, on New or from the CLI. Each run puts them in /work/attachments in its sandbox, and they are saved with its project.',
+	attachment_count: 'Files per request',
+	attachment_file_mb: 'Largest file, in MB',
+	attachment_most: (most: number) => `At most ${most}.`,
 	network: 'Network',
 	network_open: 'Open',
 	daytona_network_limits: 'Daytona’s network limits',

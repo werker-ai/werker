@@ -1,11 +1,11 @@
 import { get_run_models } from '#lib/remote/runs.remote.js';
 import { audit, instance_entity } from '#lib/server/audit.js';
-import { auth, db } from '#lib/server/db.js';
 import {
 	checked,
 	instance_admin,
 	membership_for,
 } from '#lib/server/auth/guards.js';
+import { auth, db } from '#lib/server/db.js';
 import {
 	WERKER_SEAL_PUBLIC_KEY,
 	WERKER_SECRET_KEY,
@@ -399,6 +399,8 @@ export const save_instance = command(
 		sandbox_stop_waiting: v.boolean(),
 		sandbox_network: v.picklist(sandbox_networks),
 		sandbox_allowed_hosts: v.array(v.string()),
+		attachment_count: v.pipe(v.number(), v.integer()),
+		attachment_file_mb: v.pipe(v.number(), v.integer()),
 	}),
 	async (change) => {
 		instance_admin();

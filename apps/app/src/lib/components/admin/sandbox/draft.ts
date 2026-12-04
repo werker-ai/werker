@@ -6,6 +6,8 @@
  */
 
 import {
+	attachment_count_limit,
+	attachment_file_mb_limit,
 	docker_cloud_size,
 	docker_cloud_sizes,
 	sandbox_adapter_names,
@@ -32,6 +34,8 @@ export type SandboxDraft = {
 	sandbox_stop_waiting: boolean;
 	sandbox_network: InstanceSettings['sandbox_network'];
 	sandbox_allowed_hosts: string;
+	attachment_count: number | null;
+	attachment_file_mb: number | null;
 };
 
 /** What the status badge says about the saved provider. */
@@ -52,6 +56,8 @@ export function draft_from_saved(
 		sandbox_stop_waiting: saved.sandbox_stop_waiting,
 		sandbox_network: saved.sandbox_network,
 		sandbox_allowed_hosts: saved.sandbox_allowed_hosts.join('\n'),
+		attachment_count: saved.attachment_count,
+		attachment_file_mb: saved.attachment_file_mb,
 	};
 }
 
@@ -85,6 +91,11 @@ export function save_payload(draft: SandboxDraft) {
 		sandbox_stop_waiting: draft.sandbox_stop_waiting,
 		sandbox_network: draft.sandbox_network,
 		sandbox_allowed_hosts: draft.sandbox_allowed_hosts.split('\n'),
+		// Emptied, an attachment limit goes back to its default.
+		attachment_count:
+			draft.attachment_count ?? attachment_count_limit.default,
+		attachment_file_mb:
+			draft.attachment_file_mb ?? attachment_file_mb_limit.default,
 	};
 }
 

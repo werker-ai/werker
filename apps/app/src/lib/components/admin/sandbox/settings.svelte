@@ -1,9 +1,5 @@
 <script lang="ts">
-	import {
-		get_instance,
-		save_instance,
-		save_sandbox_key,
-	} from '#lib/remote/admin.remote.js';
+	import SandboxAttachmentsCard from '#lib/components/admin/sandbox/attachments-card.svelte';
 	import SandboxConcurrencyCard from '#lib/components/admin/sandbox/concurrency-card.svelte';
 	import {
 		draft_changed,
@@ -15,6 +11,11 @@
 	import SandboxProviderCard from '#lib/components/admin/sandbox/provider-card.svelte';
 	import { failure_message } from '#lib/failure-message.js';
 	import { sandboxes_copy } from '#lib/messaging.js';
+	import {
+		get_instance,
+		save_instance,
+		save_sandbox_key,
+	} from '#lib/remote/admin.remote.js';
 	import type { InstanceSettingsView } from '@werkerai/domain';
 	import * as Alert from '@werkerai/ui/alert';
 	import { Button } from '@werkerai/ui/button';
@@ -110,4 +111,6 @@
 	</div>
 
 	<SandboxNetworkCard bind:draft />
+
+	<SandboxAttachmentsCard bind:draft />
 </div>
