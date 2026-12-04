@@ -45,10 +45,13 @@
 		) satisfies Chart.ChartConfig,
 	);
 
-	// A label every fifth day, ending today, so they fit on a phone.
+	// About seven labels, ending today, so they fit on a phone whatever
+	// the range: every fifth day of 30, every thirteenth of 90.
+	const step = $derived(Math.max(1, Math.ceil(data.length / 7)));
+
 	const ticks = $derived(
 		data
-			.filter((_, index) => (data.length - 1 - index) % 5 === 0)
+			.filter((_, index) => (data.length - 1 - index) % step === 0)
 			.map((row) => row.date),
 	);
 
