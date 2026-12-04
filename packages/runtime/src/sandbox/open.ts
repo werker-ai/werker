@@ -2,6 +2,7 @@ import {
 	open_secret,
 	secret_context,
 	type Sandbox,
+	type SandboxChange,
 	type SandboxGrant,
 } from '@werkerai/connections';
 import {
@@ -9,9 +10,9 @@ import {
 	type InstanceSettingsView,
 } from '@werkerai/domain';
 import { audit, sandbox_changed } from '../run/audit.ts';
+import type { RunScope } from '../run/scope.ts';
 import type { RunConnections } from '../run/setup/connections.ts';
 import type { RunModel } from '../run/setup/load.ts';
-import type { RunScope } from '../run/scope.ts';
 import type {
 	GitRoute,
 	RuntimeConnection,
@@ -227,6 +228,12 @@ function run_access(
 	return { gateway_keys: false, git: null, grant: null };
 }
 
+/** What the run's Activity says when its sandbox is ready. */
+const sandbox_said: Partial<Record<SandboxChange, string>> = {
+	created: 'Sandbox ready.',
+	started: 'Sandbox started again.',
+};
+
 /**
  * shell@1: this run's own sandbox on the instance's sandbox host
  * (Admin → Sandboxes), created on its first command from `image`.
@@ -276,7 +283,7 @@ export function open_sandbox(
 
 		opened = target.adapter.open({
 			host: target.host,
-			on_change: (change) =>
+			on_change: (change) => {
 				audit(
 					scope,
 					sandbox_changed(
@@ -285,7 +292,12 @@ export function open_sandbox(
 						opened?.name ?? run_id,
 						facts,
 					),
-				),
+				);
+
+				const said = sandbox_said[change];
+
+				if (said) scope.events.record('sandbox', said);
+			},
 			run_id,
 			workspace_id,
 			settings: {

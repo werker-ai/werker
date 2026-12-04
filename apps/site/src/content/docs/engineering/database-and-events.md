@@ -3,7 +3,7 @@ title: Database, queue and live updates
 description:
   'How runs are queued, claimed, resumed and followed live, on
   Postgres.'
-updated: 2026-12-02
+updated: 2026-12-04
 aliases: [postgres, listen notify, pub sub, job queue, multi-tenant]
 ---
 
@@ -187,6 +187,9 @@ How the runs stream is shared and guarded:
 
 Workflow events carry what they are about in `run_events.data`
 (`RunEventData` in `packages/domain/src/runs.ts`).
+
+A `sandbox` event says when the run's sandbox was created or started
+again (`open_sandbox` in `packages/runtime/src/sandbox/open.ts`).
 
 Limits:
 
