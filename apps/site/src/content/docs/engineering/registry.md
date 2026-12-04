@@ -209,7 +209,8 @@ what the connection can do.
 - `auth.session`: Sign-in state.
 - `auth.account`: Sign-in state.
 - `auth.verification`: Sign-in state.
-- `auth.invitation`: Invitations are switched off.
+- `auth.invitation`: Workspace invitations, their expiry and latest
+  queued email.
 - `durable.runs`: The next id and commit sequence of a run’s durable
   state.
 - `durable.record_ids`: Which record type owns each id of a run’s

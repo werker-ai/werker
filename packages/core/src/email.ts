@@ -33,7 +33,7 @@ const address_characters = /[\p{Cc}<>()[\],;:"\\]/u;
 /** Characters that could end the sender's name early. */
 const name_characters = /[\p{Cc}<>"\\]/u;
 
-function check_address(text: string) {
+export function check_address(text: string) {
 	const address = text.trim();
 
 	if (!is_email_address(address) || address_characters.test(address))

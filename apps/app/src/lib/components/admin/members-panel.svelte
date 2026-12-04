@@ -1,16 +1,20 @@
 <script lang="ts">
 	import {
-		add_member,
-		remove_member,
-		set_member_role,
-	} from '#lib/remote/admin.remote.js';
-	import {
 		DataTable,
 		type Column,
 		type RowAction,
 	} from '#lib/components/data-table/index.js';
 	import { failure_message } from '#lib/failure-message.js';
-	import { admin_copy } from '#lib/messaging.js';
+	import { admin_copy, invite_copy } from '#lib/messaging.js';
+	import {
+		add_member,
+		remove_member,
+		set_member_role,
+	} from '#lib/remote/admin.remote.js';
+	import {
+		get_invitations,
+		send_invitation,
+	} from '#lib/remote/invitations.remote.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import PlusIcon from '@lucide/svelte/icons/plus';
@@ -25,6 +29,7 @@
 	import { Input } from '@werkerai/ui/input';
 	import * as Select from '@werkerai/ui/select';
 	import { toast } from 'svelte-sonner';
+	import PendingInvitations from './pending-invitations.svelte';
 
 	type Props = {
 		/** The workspace's members and what the viewer may do to them. */
@@ -150,6 +155,16 @@
 		role: first_role(),
 	});
 
+	const invitations = $derived(await get_invitations());
+	let inviting = $state(false);
+
+	function open_add(by_email: boolean) {
+		inviting = by_email;
+		problem = null;
+		draft = blank();
+		adding = true;
+	}
+
 	let adding = $state(false);
 	let draft = $state(blank());
 	let problem = $state<string | null>(null);
@@ -159,6 +174,18 @@
 		problem = null;
 
 		try {
+			if (inviting) {
+				await send_invitation({
+					email: draft.email,
+					role: draft.role,
+				});
+				toast.success(invite_copy.queued);
+				adding = false;
+				draft = blank();
+
+				return;
+			}
+
 			const { user_created } = await add_member(draft);
 			const added = draft.email.trim();
 
@@ -186,9 +213,22 @@
 	>
 		{#snippet actions()}
 			{#if can_add && grantable.length}
-				<Button size="sm" onclick={() => (adding = true)}>
+				{#if invitations.email_enabled}
+					<Button
+						size="sm"
+						variant="outline"
+						onclick={() => open_add(false)}
+						>{invite_copy.manual}</Button
+					>
+				{/if}
+				<Button
+					size="sm"
+					onclick={() => open_add(invitations.email_enabled)}
+				>
 					<PlusIcon />
-					{admin_copy.add_member}
+					{invitations.email_enabled
+						? invite_copy.invite
+						: admin_copy.add_member}
 				</Button>
 			{/if}
 		{/snippet}
@@ -214,6 +254,8 @@
 		{/snippet}
 	</DataTable>
 </div>
+
+<PendingInvitations {invitations} {grantable} />
 
 <Card.Root class="gap-3 border-dashed bg-transparent shadow-none">
 	<Card.Header>
@@ -243,9 +285,15 @@
 	<Dialog.Content>
 		<form class="grid gap-4" onsubmit={add}>
 			<Dialog.Header>
-				<Dialog.Title>{admin_copy.add_member}</Dialog.Title>
+				<Dialog.Title
+					>{inviting
+						? invite_copy.invite
+						: admin_copy.add_member}</Dialog.Title
+				>
 				<Dialog.Description>
-					{admin_copy.add_member_description}
+					{inviting
+						? invite_copy.description
+						: admin_copy.add_member_description}
 				</Dialog.Description>
 			</Dialog.Header>
 			<Field.Group>
@@ -261,20 +309,20 @@
 						bind:value={draft.email}
 					/>
 				</Field.Field>
-				<Field.Field>
-					<Field.Label for="member-password">
-						{admin_copy.password}
-					</Field.Label>
-					<Input
-						id="member-password"
-						type="password"
-						autocomplete="new-password"
-						bind:value={draft.password}
-					/>
-					<Field.Description>
-						{admin_copy.password_hint}
-					</Field.Description>
-				</Field.Field>
+				{#if !inviting}<Field.Field>
+						<Field.Label for="member-password">
+							{admin_copy.password}
+						</Field.Label>
+						<Input
+							id="member-password"
+							type="password"
+							autocomplete="new-password"
+							bind:value={draft.password}
+						/>
+						<Field.Description>
+							{admin_copy.password_hint}
+						</Field.Description>
+					</Field.Field>{/if}
 				<Field.Field>
 					<Field.Label for="member-role">
 						{admin_copy.role}
@@ -304,11 +352,11 @@
 				</Button>
 				<Button
 					type="submit"
-					disabled={!draft.email.trim() || add_member.pending > 0}
+					disabled={!draft.email.trim() ||
+						add_member.pending > 0 ||
+						send_invitation.pending > 0}
 				>
-					{add_member.pending > 0
-						? admin_copy.adding
-						: admin_copy.add}
+					{#if add_member.pending > 0}{admin_copy.adding}{:else if inviting}{invite_copy.invite}{:else}{admin_copy.add}{/if}
 				</Button>
 			</Dialog.Footer>
 		</form>

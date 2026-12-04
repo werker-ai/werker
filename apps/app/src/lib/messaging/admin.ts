@@ -42,11 +42,6 @@ export const admin_copy = {
 	planned_description: 'Not built yet. Nothing here works.',
 	planned_list: [
 		{
-			name: 'Invite by email',
-			detail:
-				'Werker emails a sign-in link, so an admin no longer types a password.',
-		},
-		{
 			name: 'Change your own password',
 			detail: 'A member replaces the password an admin gave them.',
 		},

@@ -19,7 +19,7 @@ let auth_connection: ReturnType<typeof connect_auth> | undefined;
  * Better Auth, created on first use: it refuses to start in production
  * without WERKER_AUTH_SECRET, and the build imports this module.
  */
-function connection() {
+export function connection() {
 	auth_connection ??= connect_auth({
 		url: WERKER_AUTH_DATABASE_URL,
 		secret: WERKER_AUTH_SECRET,

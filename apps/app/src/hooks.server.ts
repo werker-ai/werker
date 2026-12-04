@@ -1,5 +1,5 @@
-import { auth, db } from '#lib/server/db.js';
 import { dev_sign_in } from '#lib/server/auth/dev-sign-in.js';
+import { auth, db } from '#lib/server/db.js';
 import { record_visit } from '#lib/server/visits/page-views.js';
 import { dev } from '$app/env';
 import { WERKER_COUNTRY_HEADER } from '$app/env/private';
@@ -39,7 +39,8 @@ const handle_user: Handle = async ({ event, resolve }) => {
 		dev &&
 		!event.locals.user &&
 		event.request.method === 'GET' &&
-		path !== '/sign-in'
+		path !== '/sign-in' &&
+		path !== '/invitation'
 	) {
 		event.locals.user = await dev_sign_in(event);
 	}

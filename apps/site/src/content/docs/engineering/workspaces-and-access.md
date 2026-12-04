@@ -131,6 +131,11 @@ Sign-in and workspaces use [Better Auth](https://www.better-auth.com)
   another workspace, and the owner's role is read again on each
   request. What accepts a key is in
   [API, CLI and MCP](api-and-cli.md).
+- **Invitations:** `packages/core/src/access/invitations.ts` queues
+  each email with its invitation. Acceptance rechecks the inviter’s
+  permissions and consumes the link in the transaction that adds the
+  member. The invitation’s `email_id` identifies the queued message,
+  not an inbox delivery receipt.
 - **Members:** `add_member`, `change_member_role` and `remove_member`
   in `packages/core/src/access/access.ts`, needing `create:member`,
   `update:member` and `delete:member`. `can_grant_role`

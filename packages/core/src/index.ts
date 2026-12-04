@@ -21,6 +21,14 @@ export {
 	type CookieToSet,
 } from './access/access.ts';
 
+export {
+	accept_invitation,
+	cancel_invitation,
+	invitation_admin,
+	issue_invitation,
+	preview_invitation,
+} from './access/invitations.ts';
+
 export { call_capability } from './capabilities.ts';
 
 export {

@@ -154,6 +154,26 @@ async function claim_instance_admin(auth: Auth, user_id: string) {
 	return true;
 }
 
+/** Validates and hashes a new credential using Better Auth's configured policy. */
+export async function hash_new_password(
+	auth: Auth,
+	password: string,
+) {
+	const context = await auth.$context;
+	const limits = context.password.config;
+
+	if (
+		password.length < limits.minPasswordLength ||
+		password.length > limits.maxPasswordLength
+	) {
+		throw new TypeError(
+			`A password of ${limits.minPasswordLength} to ${limits.maxPasswordLength} characters is required.`,
+		);
+	}
+
+	return context.password.hash(password);
+}
+
 /**
  * The user with this email, created with the password if there is
  * none. An existing user's password is left as it is.
@@ -171,16 +191,7 @@ async function ensure_user(
 
 	if (existing) return { user: existing, user_created: false };
 
-	const limits = context.password.config;
-
-	if (
-		input.password.length < limits.minPasswordLength ||
-		input.password.length > limits.maxPasswordLength
-	) {
-		throw new TypeError(
-			`A password of ${limits.minPasswordLength} to ${limits.maxPasswordLength} characters is required.`,
-		);
-	}
+	const password = await hash_new_password(auth, input.password);
 
 	const user = await context.internalAdapter.createUser(
 		{ email, name: email, emailVerified: false },
@@ -191,7 +202,7 @@ async function ensure_user(
 		userId: user.id,
 		providerId: 'credential',
 		accountId: user.id,
-		password: await context.password.hash(input.password),
+		password,
 	});
 
 	return { user, user_created: true };

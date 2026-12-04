@@ -38,10 +38,16 @@ changed.
 
 ## Adding people
 
-In **Admin → Members**, add someone by email and type a password for
-them. Werker sends no invites, so give it to them yourself. They see
-the workspace's work. An email that is already in another workspace is
-refused.
+With email configured in **Admin → Email**, **Invite by email** in
+**Admin → Members** sends a link to join the workspace. New users
+choose a password; existing users sign in with their own. Links expire
+after seven days. Resending or canceling invalidates the old link.
+**Mail server accepted** does not mean the recipient has joined.
+
+Without an email provider, **Add member** adds the person directly.
+With email configured, the same option is **Add with password**. Give
+the new user their password yourself. Someone who already belongs to a
+workspace cannot be added to another.
 
 You can only give a role at or below your own, and you cannot change
 or remove yourself, so a workspace always keeps an owner.
@@ -107,8 +113,10 @@ a long-lived installation.
 
 ## Not built
 
-- Invitations and password recovery
-  ([#32](https://github.com/werker-ai/werker/issues/32)).
+- Password changes
+  ([#33](https://github.com/werker-ai/werker/issues/33)) and
+  forgotten-password recovery
+  ([#140](https://github.com/werker-ai/werker/issues/140)).
 - Provider keys shared from the instance to its workspaces
   ([#10](https://github.com/werker-ai/werker/issues/10)).
 

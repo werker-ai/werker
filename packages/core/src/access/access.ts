@@ -73,6 +73,7 @@ export function connect_auth(settings: {
 
 	return {
 		auth,
+		pool,
 		setup: installation_setup(auth, pool, settings.setup_code),
 		close: () => pool.end(),
 	};

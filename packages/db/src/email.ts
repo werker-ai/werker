@@ -3,7 +3,7 @@ import type {
 	EmailSettings,
 	EmailStatus,
 } from '@werkerai/domain';
-import type { Db } from './client/client.ts';
+import type { Db, Queryable } from './client/client.ts';
 
 /** Channel notified when an email is queued. */
 export const email_queued_channel = 'email_queued';
@@ -60,7 +60,7 @@ export async function remove_email_settings(db: Db) {
 
 /** Queues an email for a worker to send, and returns its ID. */
 export async function queue_email(
-	db: Db,
+	db: Queryable,
 	email: {
 		to: string;
 		subject: string;
@@ -69,7 +69,7 @@ export async function queue_email(
 	},
 ) {
 	const { rows } = await db.query<{ id: string }>(
-		'SELECT queue_email($1, $2, $3, $4) AS id',
+		'SELECT public.queue_email($1, $2, $3, $4) AS id',
 		[email.to, email.subject, email.body, email.max_attempts],
 	);
 

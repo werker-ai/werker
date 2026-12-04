@@ -1296,7 +1296,8 @@ CREATE TABLE auth.invitation (
     status text NOT NULL,
     "expiresAt" timestamp with time zone NOT NULL,
     "createdAt" timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    "inviterId" uuid NOT NULL
+    "inviterId" uuid NOT NULL,
+    email_id uuid
 );
 
 --
@@ -3135,6 +3136,12 @@ CREATE INDEX page_views_at ON analytics.page_views USING btree (at);
 CREATE INDEX "account_userId_idx" ON auth.account USING btree ("userId");
 
 --
+-- Name: invitation_email_id_idx; Type: INDEX; Schema: auth; Owner: -
+--
+
+CREATE INDEX invitation_email_id_idx ON auth.invitation USING btree (email_id) WHERE (email_id IS NOT NULL);
+
+--
 -- Name: invitation_email_idx; Type: INDEX; Schema: auth; Owner: -
 --
 
@@ -3145,6 +3152,12 @@ CREATE INDEX invitation_email_idx ON auth.invitation USING btree (email);
 --
 
 CREATE INDEX "invitation_organizationId_idx" ON auth.invitation USING btree ("organizationId");
+
+--
+-- Name: invitation_pending_idx; Type: INDEX; Schema: auth; Owner: -
+--
+
+CREATE UNIQUE INDEX invitation_pending_idx ON auth.invitation USING btree ("organizationId", lower(email)) WHERE (status = 'pending'::text);
 
 --
 -- Name: member_organizationId_idx; Type: INDEX; Schema: auth; Owner: -
@@ -3843,6 +3856,13 @@ ALTER TABLE ONLY analytics.page_views
 
 ALTER TABLE ONLY auth.account
     ADD CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES auth."user"(id) ON DELETE CASCADE;
+
+--
+-- Name: invitation invitation_email_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
+--
+
+ALTER TABLE ONLY auth.invitation
+    ADD CONSTRAINT invitation_email_id_fkey FOREIGN KEY (email_id) REFERENCES public.emails(id) ON DELETE SET NULL;
 
 --
 -- Name: invitation invitation_inviterId_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: -
@@ -5396,6 +5416,7 @@ GRANT ALL ON FUNCTION public.durable_state_runs() TO werker_app;
 
 REVOKE ALL ON FUNCTION public.email_status(wanted uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.email_status(wanted uuid) TO werker_app;
+GRANT ALL ON FUNCTION public.email_status(wanted uuid) TO werker_auth;
 
 --
 -- Name: FUNCTION find_api_key(hash text); Type: ACL; Schema: public; Owner: -
@@ -5452,6 +5473,7 @@ GRANT ALL ON FUNCTION public.pending_project_removals() TO werker_app;
 
 REVOKE ALL ON FUNCTION public.queue_email(recipient text, email_subject text, email_body text, most_attempts integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.queue_email(recipient text, email_subject text, email_body text, most_attempts integer) TO werker_app;
+GRANT ALL ON FUNCTION public.queue_email(recipient text, email_subject text, email_body text, most_attempts integer) TO werker_auth;
 
 --
 -- Name: FUNCTION record_instance_audit_event(event jsonb); Type: ACL; Schema: public; Owner: -

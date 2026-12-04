@@ -31,6 +31,11 @@ export function auth_options(settings: AuthSettings) {
 		// switch to either.
 		disabledPaths: [
 			'/organization/accept-invitation',
+			'/organization/cancel-invitation',
+			'/organization/reject-invitation',
+			'/organization/get-invitation',
+			'/organization/list-invitations',
+			'/organization/list-user-invitations',
 			'/organization/invite-member',
 			'/organization/leave',
 			'/organization/remove-member',

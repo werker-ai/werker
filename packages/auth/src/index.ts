@@ -22,6 +22,7 @@ export {
 	add_workspace_member,
 	current_user,
 	find_membership,
+	hash_new_password,
 	list_member_ids,
 	list_workspace_members,
 	remove_workspace_member,

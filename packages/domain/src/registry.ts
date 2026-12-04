@@ -884,7 +884,8 @@ export const record_tables = {
 		columns: 'external',
 	},
 	'auth.invitation': {
-		reason: 'Invitations are switched off.',
+		reason:
+			'Workspace invitations, their expiry and latest queued email.',
 		columns: 'external',
 	},
 	// A run's Pi Durable state, deleted once the run has finished. The

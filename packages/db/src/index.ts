@@ -21,6 +21,16 @@ export {
 } from './api-keys.ts';
 
 export {
+	active_invitation,
+	insert_invitation,
+	invitation_recipient,
+	invitation_transaction,
+	join_by_invitation,
+	pending_invitations,
+	retire_invitation,
+} from './workspace/invitations.ts';
+
+export {
 	installation_has_users,
 	with_installation_lock,
 } from './workspace/installation.ts';

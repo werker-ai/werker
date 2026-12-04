@@ -1,5 +1,7 @@
 export * from './messaging/product.ts';
 
+export * from './messaging/invitations.ts';
+
 export * from './messaging/factories.ts';
 
 export * from './messaging/factory-work.ts';

@@ -10,6 +10,8 @@ export const audit_actions = [
 	'connection.saved',
 	'connection.removed',
 	'member.added',
+	'member.invited',
+	'member.invitation_canceled',
 	'member.role_changed',
 	'member.removed',
 	'role.permission_changed',
