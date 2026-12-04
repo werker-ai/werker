@@ -5,6 +5,7 @@ import {
 	image_reference_problem,
 	images_brief,
 	offered_images,
+	only_default_image,
 	picked_image,
 	run_image,
 } from './sandbox-images.ts';
@@ -161,6 +162,22 @@ describe('run_image', () => {
 			image: 'node:22-alpine',
 			replaced: 'python:3.13-slim',
 		});
+	});
+});
+
+describe('only_default_image', () => {
+	it('holds when the default is the only image listed', () => {
+		expect(only_default_image([node], 'node:22-alpine')).toBe(true);
+	});
+
+	it('holds when nothing is listed', () => {
+		expect(only_default_image([], 'node:22-alpine')).toBe(true);
+	});
+
+	it('fails when a plan could pick another image', () => {
+		expect(only_default_image([node, python], 'node:22-alpine')).toBe(
+			false,
+		);
 	});
 });
 

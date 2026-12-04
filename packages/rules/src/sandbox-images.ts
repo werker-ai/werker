@@ -131,6 +131,15 @@ export function run_image(
 }
 
 /**
+ * Whether every run's sandbox starts from the default: no other image
+ * is listed, so `run_image` gives the default whatever a plan picks.
+ */
+export const only_default_image = (
+	listed: readonly Pick<SandboxImage, 'image'>[],
+	default_image: string,
+) => listed.every((image) => image.image === default_image);
+
+/**
  * What a step's agent is told about the sandbox it works in; null
  * when nothing is known about the image.
  */

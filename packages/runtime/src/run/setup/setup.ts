@@ -11,7 +11,11 @@ import {
 	type InstanceSettings,
 } from '@werkerai/db';
 import type { InstanceSettingsView } from '@werkerai/domain';
-import { offered_images, shaping_mode } from '@werkerai/rules';
+import {
+	offered_images,
+	only_default_image,
+	shaping_mode,
+} from '@werkerai/rules';
 import { creation_attachments } from '../../project/attachments.ts';
 import {
 	run_project_files,
@@ -84,11 +88,21 @@ const has_shell = (
 ) => !run.starter_change && connections.permits('shell');
 
 /**
+ * Where a described run's shaping stands: only a stop of creation
+ * itself carries it.
+ */
+const run_shaping = (run: RunModel['run']) =>
+	started_now(
+		run,
+		run.pause?.index === -1 ? run.pause.shaping : undefined,
+	);
+
+/**
  * The run's sandbox and what the run is told about images: the
  * instance's settings when it has a sandbox (else null), the sandbox
  * itself, the images a plan may pick from, how to read the one this
- * run starts from, and the files its project holds for a run that
- * plans.
+ * run starts from, the files its project holds for a run that plans,
+ * and whether to create the sandbox while the run plans.
  */
 async function run_sandbox(
 	scope: RunScope,
@@ -105,10 +119,12 @@ async function run_sandbox(
 		? await sandbox_target(scope.db, settings, scope.master_key)
 		: null;
 
-	// The images a plan may pick from, each with what a probe found.
-	const images = settings.sandbox_host
-		? offered_images(await list_sandbox_images(scope.db))
+	const listed = settings.sandbox_host
+		? await list_sandbox_images(scope.db)
 		: [];
+
+	// The images a plan may pick from, each with what a probe found.
+	const images = offered_images(listed);
 
 	// Which of them this run's sandbox starts from. A run that plans
 	// its own work has no pick until it has planned, so its sandbox
@@ -134,7 +150,25 @@ async function run_sandbox(
 			? await run_project_files(scope)
 			: [];
 
-	return { sandbox_settings, opened, images, image, project };
+	// A run that plans and then builds at once (not one that asks the
+	// person first) creates its sandbox while it plans, when no plan
+	// could pick an image other than the default. Only the sandbox: the
+	// project /work starts from depends on what the plan reuses.
+	const warm_early =
+		!!target &&
+		unplanned &&
+		shaping_mode(model.run.shape, run_shaping(model.run)) ===
+			'start' &&
+		only_default_image(listed, settings.sandbox_image);
+
+	return {
+		sandbox_settings,
+		opened,
+		images,
+		image,
+		project,
+		warm_early,
+	};
 }
 
 /** What step agents can do, as the run's generator is told. */
@@ -172,11 +206,7 @@ function shaping_parts(
 ) {
 	if (!run.generate) return {};
 
-	// Only a stop of creation itself carries where shaping stands.
-	const shaping = started_now(
-		run,
-		run.pause?.index === -1 ? run.pause.shaping : undefined,
-	);
+	const shaping = run_shaping(run);
 
 	return {
 		shaped: { mode: shaping_mode(run.shape, shaping), shaping },
@@ -221,6 +251,23 @@ const step_calls = (scope: RunScope) => ({
 });
 
 /**
+ * Gives `held` the run's sandbox, so a failure later in setup still
+ * removes it, then creates it now when the run warms it early: its
+ * first command creates it. A failure is left for the step's first
+ * command to meet again.
+ */
+function hold_sandbox(
+	held: RunHeld,
+	sandbox: RunHeld['sandbox'],
+	{ opened, warm_early }: Awaited<ReturnType<typeof run_sandbox>>,
+) {
+	held.sandbox = sandbox;
+
+	// Not through the project: /work is filled on the step's first command.
+	if (warm_early) opened.sandbox?.shell('true').catch(() => {});
+}
+
+/**
  * Everything a claimed run needs before it takes a turn, in the order
  * it has to be made: the run and its connections, then its sandbox,
  * then its tools, then the workflow task and the harness that runs
@@ -244,7 +291,7 @@ export async function set_up_run(
 	// The sandbox starts with the run's project in /work.
 	const opened = with_project(scope, made.opened);
 
-	held.sandbox = opened.sandbox;
+	hold_sandbox(held, opened.sandbox, made);
 	claim.renews_with(opened.refresh_git_grants);
 	const tools = await bind_tools(scope, connections, opened);
 	const room = await factory_turn_room(db, workspace_id, run_id);

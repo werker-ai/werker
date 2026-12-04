@@ -161,6 +161,7 @@ export {
 	image_reference_problem,
 	images_brief,
 	offered_images,
+	only_default_image,
 	picked_image,
 	run_image,
 	type OfferedImage,
