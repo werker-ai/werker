@@ -66,17 +66,16 @@ export async function read_run_attachments(
 	});
 }
 
-/**
- * Drops the bytes of a finished run's attachments: by then they are
- * in its project, if it had one.
- */
+/** Keep the original bytes on finish unless this run published a project save. */
 export async function clear_run_attachments(
 	client: Queryable,
 	run_id: string,
+	{ require_save = false } = {},
 ) {
 	await client.query(
 		`UPDATE run_attachments SET content = NULL
-		 WHERE run_id = $1 AND content IS NOT NULL`,
-		[run_id],
+		 WHERE run_id = $1 AND content IS NOT NULL
+		   AND (NOT $2::boolean OR EXISTS (SELECT 1 FROM project_saves WHERE run_id = $1))`,
+		[run_id, require_save],
 	);
 }

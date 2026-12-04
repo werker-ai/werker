@@ -1,5 +1,6 @@
 import {
 	attachment_mb,
+	max_project_bytes,
 	type AttachmentLimits,
 } from '@werkerai/domain';
 
@@ -110,6 +111,12 @@ export function attachment_problem(
 
 	if (large)
 		return `${large.name} is larger than ${limits.file_mb} MB.`;
+
+	if (
+		files.reduce((sum, file) => sum + file.size, 0) >
+		max_project_bytes
+	)
+		return `Attachments together exceed the project limit of ${max_project_bytes / attachment_mb} MB.`;
 
 	return null;
 }

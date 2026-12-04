@@ -172,7 +172,9 @@ export function finish_run(
 		if (updated.rowCount === 1) {
 			const done = outcome.status === 'done';
 
-			await clear_run_attachments(client, run_id);
+			await clear_run_attachments(client, run_id, {
+				require_save: true,
+			});
 
 			// Only an explicit report becomes a room message, never the transcript.
 			await settle_factory_turn(client, workspace_id, run_id, {

@@ -1,6 +1,7 @@
 import {
 	attachment_mb,
 	attachment_request_bytes,
+	max_project_bytes,
 	request_body_limit,
 } from '@werkerai/domain';
 import { expect, test } from 'vitest';
@@ -54,6 +55,17 @@ test('files over the count or size, or empty, are refused', () => {
 	expect(
 		attachment_problem([file('big', attachment_mb + 1)], limits),
 	).toBe('big is larger than 1 MB.');
+});
+
+test('files that fit individually must also fit the project', () => {
+	const files = Array.from({ length: 10 }, () => ({
+		name: 'file',
+		size: 25 * attachment_mb,
+	}));
+
+	expect(
+		attachment_problem(files, { count: 10, file_mb: 25 }),
+	).toContain(`${max_project_bytes / attachment_mb} MB`);
 });
 
 test('only common image types are shown to a model', () => {

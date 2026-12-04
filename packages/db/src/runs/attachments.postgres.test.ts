@@ -75,38 +75,49 @@ pg_test(
 	},
 );
 
-pg_test('finishing a run clears its attachments’ bytes', async () => {
-	const { owner, db, drop } = await test_database();
+for (const saved of [false, true])
+	pg_test(
+		`finishing a run clears attachment bytes only after a save (saved: ${saved})`,
+		async () => {
+			const { owner, db, drop } = await test_database();
 
-	try {
-		const { workspace_id, run_id } = await test_run(owner, {
-			status: 'running',
-			attempts: 1,
-		});
+			try {
+				const { workspace_id, run_id } = await test_run(owner, {
+					status: 'running',
+					attempts: 1,
+				});
 
-		await owner.query(
-			`INSERT INTO run_attachments
+				await owner.query(
+					`INSERT INTO run_attachments
 			   (run_id, workspace_id, position, name, media_type, size, content)
 			 VALUES ($1, $2, 0, 'a.txt', 'text/plain', 1, 'a')`,
-			[run_id, workspace_id],
-		);
+					[run_id, workspace_id],
+				);
 
-		const finished = await finish_run(
-			db,
-			workspace_id,
-			run_id,
-			{ status: 'done', result: 'ok', error: null },
-			1,
-		);
+				if (saved)
+					await owner.query(
+						`WITH project AS (INSERT INTO projects (workspace_id, name) VALUES ($1, 'fixture') RETURNING id)
+			 INSERT INTO project_saves (workspace_id, run_id, project_id, commit_id) SELECT $1, $2, id, 'fixture' FROM project`,
+						[workspace_id, run_id],
+					);
 
-		expect(finished.rowCount).toBe(1);
-		expect(
-			await read_run_attachments(db, workspace_id, run_id),
-		).toEqual([]);
-	} finally {
-		await drop();
-	}
-});
+				const finished = await finish_run(
+					db,
+					workspace_id,
+					run_id,
+					{ status: 'done', result: 'ok', error: null },
+					1,
+				);
+
+				expect(finished.rowCount).toBe(1);
+				expect(
+					await read_run_attachments(db, workspace_id, run_id),
+				).toHaveLength(saved ? 0 : 1);
+			} finally {
+				await drop();
+			}
+		},
+	);
 
 pg_test('a name with a folder in it is refused', async () => {
 	const { owner, drop } = await test_database();

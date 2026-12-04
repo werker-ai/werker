@@ -90,12 +90,14 @@ to `runs.start` as base64 with a name and type.
   (`packages/core/src/runs/attachments.ts`) makes names safe and
   unique (`attachment_names`), names a missing type from the extension
   (`media_type_for`) and refuses too many or too large a file against
-  `instance_settings.attachment_count` and `attachment_file_mb`. Only
-  described work takes them.
+  `instance_settings.attachment_count` and `attachment_file_mb`. The
+  total file size cannot exceed the project size limit. Only described
+  work takes them.
 - **Kept:** in `run_attachments`, in the transaction that inserts the
   run. The web app mounts the projects folder read-only, so the bytes
-  wait in Postgres. `finish_run` and `cancel_run` set `content` to
-  null; the rows stay.
+  wait in Postgres. Finishing clears the bytes only if this run
+  recorded a project save. Cancelling clears them explicitly; the rows
+  stay.
 - **Planning:** the generator's first message is the description, a
   list of the files and their text (`attachments_note` in
   `packages/runtime/src/project/attachments.ts`), followed by the
