@@ -136,6 +136,19 @@ export function read_usage_overview(
 			[time_zone],
 		);
 
+		const day_costs = await client.query<
+			UsageOverview['day_costs'][number]
+		>(
+			`SELECT to_char((r.queued_at AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS date,
+			        u.model, sum(u.cost)::float AS cost
+			 FROM observability.run_usage u JOIN runs r ON r.id = u.run_id
+			 WHERE r.queued_at >= ((now() AT TIME ZONE $1)::date - 29)
+			                      AT TIME ZONE $1
+			 GROUP BY 1, u.model HAVING sum(u.cost) > 0
+			 ORDER BY 1, u.model`,
+			[time_zone],
+		);
+
 		const models = await client.query<
 			UsageOverview['models'][number]
 		>(
@@ -165,6 +178,11 @@ export function read_usage_overview(
 			 LIMIT 10`,
 		);
 
-		return { days: days.rows, models: models.rows, runs: runs.rows };
+		return {
+			days: days.rows,
+			day_costs: day_costs.rows,
+			models: models.rows,
+			runs: runs.rows,
+		};
 	});
 }

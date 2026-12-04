@@ -41,7 +41,7 @@ pg_test(
 			);
 			await save_run_usage(db, workspace_id, rows[0]!.id, spent(2));
 
-			const { days } = await read_usage_overview(
+			const { days, day_costs } = await read_usage_overview(
 				db,
 				workspace_id,
 				'UTC',
@@ -52,6 +52,14 @@ pg_test(
 			expect(
 				days.reduce((sum, day) => sum + day.cost, 0),
 			).toBeCloseTo(0.5);
+			// Only the recent run's model, on the day it was queued.
+			expect(day_costs).toEqual([
+				{
+					date: days.findLast((day) => day.runs > 0)?.date,
+					model: 'fixture',
+					cost: 0.5,
+				},
+			]);
 		} finally {
 			await drop();
 		}

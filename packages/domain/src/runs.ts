@@ -186,6 +186,15 @@ export type UsageOverview = {
 		readonly cost: number;
 		readonly runs: number;
 	}[];
+	/**
+	 * What each model cost on each day, for the days it cost anything;
+	 * oldest first. Days as in `days`.
+	 */
+	readonly day_costs: readonly {
+		readonly date: string;
+		readonly model: string;
+		readonly cost: number;
+	}[];
 	/** Most spent first. */
 	readonly models: readonly {
 		readonly model: string;

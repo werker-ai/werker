@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { series_colour } from '#lib/charts/style.js';
+	import { cost_parts } from '#lib/components/admin/usage-costs.js';
 	import ChartKindToggle from '#lib/components/charts/chart-kind-toggle.svelte';
 	import DayChart from '#lib/components/charts/day-chart.svelte';
 	import RunStatusBadge from '#lib/components/run/run-status-badge.svelte';
@@ -44,7 +45,11 @@
 
 	// The day as a local date, so the axis labels it in the viewer's zone.
 	const days = $derived(
-		usage.days.map((day) => ({ ...day, date: day_date(day.date) })),
+		usage.days.map((day) => ({
+			...day,
+			day: day.date,
+			date: day_date(day.date),
+		})),
 	);
 
 	type Day = (typeof days)[number];
@@ -64,14 +69,27 @@
 		},
 	];
 
-	const cost_series = [
-		{
-			key: 'cost',
-			label: usage_copy.run_cost,
-			value: (day: Day) => day.cost,
-			color: series_colour(2),
-		},
-	];
+	const parts = $derived(cost_parts(usage, usage_copy.other_models));
+
+	// A series per model that cost most; the total when none cost anything.
+	const cost_series = $derived(
+		parts.labels.length
+			? parts.labels.map((label, index) => ({
+					key: `part_${index}`,
+					label,
+					value: (day: Day) =>
+						parts.by_day.get(day.day)?.[index] ?? 0,
+					color: series_colour(index),
+				}))
+			: [
+					{
+						key: 'cost',
+						label: usage_copy.run_cost,
+						value: (day: Day) => day.cost,
+						color: series_colour(0),
+					},
+				],
+	);
 </script>
 
 <div class="grid gap-4">
