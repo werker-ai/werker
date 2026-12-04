@@ -152,7 +152,7 @@ export function read_run_events(
 			Omit<RunEvent, 'id'> & { id: string }
 		>(
 			`SELECT id, at::text, kind, text, data FROM run_events
-			 WHERE run_id = $1 AND id > $2 ORDER BY id`,
+			 WHERE run_id = $1 AND id > $2 AND kind <> 'step-live' ORDER BY id`,
 			[run_id, after],
 		);
 

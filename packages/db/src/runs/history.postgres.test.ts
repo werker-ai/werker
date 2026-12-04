@@ -78,8 +78,9 @@ pg_test(
 
 			await owner.query(
 				`INSERT INTO run_events (id, run_id, workspace_id, kind, text)
-				 VALUES ($1, $2, $3, 'status', 'claimed')`,
-				[big, run_id, workspace_id],
+				 VALUES ($1, $2, $3, 'status', 'claimed'),
+				        ($4, $2, $3, 'step-live', 'obsolete')`,
+				[big, run_id, workspace_id, big + 1],
 			);
 
 			const { events } = await read_run_events(
