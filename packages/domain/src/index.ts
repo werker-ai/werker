@@ -27,6 +27,8 @@ export type {
 	WorkflowSummary,
 } from './agents.ts';
 
+export { media_type_for } from './media-types.ts';
+
 export {
 	api_client_header,
 	api_version,
