@@ -392,7 +392,9 @@ export type ObservabilityOverview = {
 	readonly since: string;
 	readonly totals: StatsTotals;
 	readonly daily: readonly DailyStats[];
-	readonly tools: readonly ToolStats[];
+	/** The newest few, newest first. */
+	readonly failures: readonly FailureRow[];
+	/** The few most recently active. */
 	readonly runs: readonly RunStats[];
 };
 

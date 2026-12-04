@@ -1,4 +1,4 @@
-import type { RunSpan } from '@werkerai/domain';
+import { first_page, type RunSpan } from '@werkerai/domain';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { insert_audit_event } from '../audit.ts';
@@ -13,9 +13,13 @@ import {
 	write_run_totals,
 } from '../totals/write.ts';
 import {
-	read_daily_stats,
 	read_failures,
+	read_failures_page,
 	read_run_stats,
+	read_run_stats_page,
+} from './span-lists.ts';
+import {
+	read_daily_stats,
 	read_stats_totals,
 	read_tool_stats,
 } from './span-stats.ts';
@@ -260,6 +264,40 @@ pg_test(
 			const failures = await read_failures(db, workspace, since, 10);
 
 			expect(failures[0]?.instructions).toHaveLength(200);
+
+			// A page is searched and filtered in the database.
+			const found = await read_run_stats_page(db, workspace, since, {
+				...first_page,
+				search: 'xxx',
+				filters: { run: ['Daily count'] },
+			});
+
+			expect(found.rows.map((row) => row.run_id)).toEqual([run]);
+			expect(found.options['run']).toEqual([
+				{ value: 'Daily count', count: 1 },
+			]);
+			expect(
+				(
+					await read_run_stats_page(db, workspace, since, {
+						...first_page,
+						search: 'nothing like this',
+					})
+				).total,
+			).toBe(0);
+
+			const tool_failures = await read_failures_page(
+				db,
+				workspace,
+				since,
+				{ ...first_page, filters: { kind: ['tool'] } },
+			);
+
+			expect(tool_failures.total).toBeGreaterThan(0);
+			expect(
+				tool_failures.rows.every(
+					(failure) => failure.kind === 'tool',
+				),
+			).toBe(true);
 			await owner.query(
 				'UPDATE runs SET instructions = $2 WHERE id = $1',
 				[run, instructions.rows[0]?.instructions],

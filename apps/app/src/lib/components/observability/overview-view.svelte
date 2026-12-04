@@ -4,9 +4,9 @@
 	import ChartKindToggle from '#lib/components/charts/chart-kind-toggle.svelte';
 	import DayChart from '#lib/components/charts/day-chart.svelte';
 	import WorkMetrics from '#lib/components/metrics/work-metrics.svelte';
+	import FailuresList from '#lib/components/observability/failures-list.svelte';
 	import RunsTable from '#lib/components/observability/runs-table.svelte';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
-	import ToolLatencyChart from '#lib/components/observability/tool-latency-chart.svelte';
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import {
 		day_date,
@@ -174,36 +174,40 @@
 		<section
 			class="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
 		>
-			<Card.Root>
+			<Card.Root class="pb-0">
 				<Card.Header>
-					<Card.Title>{copy.slowest_tools}</Card.Title>
-					<Card.Description>{copy.p95_duration}</Card.Description>
+					<Card.Title>{copy.recent_failures}</Card.Title>
+					<Card.Description>
+						{copy.recent_failures_note}
+					</Card.Description>
 					<Card.Action>
 						<Button
 							variant="ghost"
 							size="sm"
-							href={`/observability/tools${page.url.search}`}
-							>{copy.all_tools}</Button
+							href={`/observability/tools${page.url.search}#failures`}
 						>
+							{copy.all_failures}
+						</Button>
 					</Card.Action>
 				</Card.Header>
-				<Card.Content>
-					<ToolLatencyChart tools={overview.tools} limit={8} />
+				<Card.Content class="border-t px-0">
+					<FailuresList failures={overview.failures} />
 				</Card.Content>
 			</Card.Root>
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{copy.recent_runs}</Card.Title>
-					<Card.Description
-						>{copy.recent_runs_note(range_label)}</Card.Description
-					>
+					<Card.Description>
+						{copy.recent_runs_note(range_label)}
+					</Card.Description>
 					<Card.Action>
 						<Button
 							variant="ghost"
 							size="sm"
 							href={`/observability/runs${page.url.search}`}
-							>{copy.all_runs}</Button
 						>
+							{copy.all_runs}
+						</Button>
 					</Card.Action>
 				</Card.Header>
 				<Card.Content class="px-0">

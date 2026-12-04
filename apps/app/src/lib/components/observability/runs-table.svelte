@@ -3,6 +3,7 @@
 	import {
 		DataTable,
 		type Column,
+		type RemoteList,
 	} from '#lib/components/data-table/index.js';
 	import RunDuration from '#lib/components/run/run-duration.svelte';
 	import { run_elapsed } from '#lib/duration.js';
@@ -23,7 +24,13 @@
 	let {
 		runs,
 		show_model = true,
-	}: { runs: readonly RunStats[]; show_model?: boolean } = $props();
+		remote,
+	}: {
+		runs: readonly RunStats[];
+		show_model?: boolean;
+		/** One page of a list the server searches, filters and sorts. */
+		remote?: RemoteList;
+	} = $props();
 
 	const now = Date.now();
 
@@ -33,12 +40,19 @@
 				key: 'run',
 				label: copy.run,
 				sort: (run) => run_title(run),
+				// By the workflow or agent the run belongs to, on the
+				// whole list; not on a short one.
+				filter: remote
+					? (run) => run.workflow_name ?? run.agent_name
+					: undefined,
+				filter_label: copy.group,
 				cell_class: 'max-w-72',
 			},
 			{
 				key: 'model',
 				label: copy.model,
 				sort: (run) => run.model,
+				filter: remote ? (run) => run.model : undefined,
 				text: (run) => run.model ?? '—',
 				class: 'hidden lg:table-cell',
 				cell_class: 'font-mono text-xs text-muted-foreground',
@@ -104,14 +118,16 @@
 	href={(run) => `/runs/${run.run_id}?tab=trace`}
 	label={copy.runs_table}
 	noun={copy.runs_noun}
+	{remote}
 >
 	{#snippet cell(run, column)}
 		{#if column === 'run'}
 			<span class="block truncate font-medium">{run_title(run)}</span>
 			<span
 				class="block truncate font-mono text-xs text-muted-foreground"
-				>{short_id(run.run_id)}</span
 			>
+				{short_id(run.run_id)}
+			</span>
 		{:else if column === 'tool_errors'}
 			<span
 				class={[

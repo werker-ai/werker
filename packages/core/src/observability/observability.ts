@@ -3,11 +3,13 @@ import {
 	load_run_workflow,
 	read_daily_stats,
 	read_failures,
+	read_failures_page,
 	read_prices,
 	read_run_interventions,
 	read_run_meters,
 	read_run_span,
 	read_run_stats,
+	read_run_stats_page,
 	read_run_usage_total,
 	read_stats_totals,
 	read_tool_stats,
@@ -16,10 +18,14 @@ import {
 } from '@werkerai/db';
 import {
 	observability_ranges,
+	type FailureRow,
+	type ListPage,
+	type ListQuery,
 	type ObservabilityOverview,
 	type ObservabilityRange,
 	type PriceList,
 	type RunSpan,
+	type RunStats,
 	type RunTrace,
 	type SpanText,
 } from '@werkerai/domain';
@@ -140,19 +146,19 @@ export async function get_span_text(
 
 /**
  * The workspace's work over a range, as my-pi's overview: totals with
- * model latency, per day in `time_zone`, per tool, and the runs most
- * recently active.
+ * model latency, per day in `time_zone`, the newest failures and the
+ * runs most recently active.
  */
 export async function get_observability_overview(
 	db: Db,
 	workspace_id: string,
 	range: ObservabilityRange,
 	time_zone: string,
-	run_limit = 8,
+	{ run_limit = 8, failure_limit = 5 } = {},
 ): Promise<ObservabilityOverview> {
 	const since = range_start(range);
 
-	const [totals, daily, tools, runs] = await Promise.all([
+	const [totals, daily, failures, runs] = await Promise.all([
 		read_stats_totals(db, workspace_id, since),
 		read_daily_stats(
 			db,
@@ -160,21 +166,37 @@ export async function get_observability_overview(
 			since,
 			known_time_zone(time_zone),
 		),
-		read_tool_stats(db, workspace_id, since),
+		read_failures(db, workspace_id, since, failure_limit),
 		read_run_stats(db, workspace_id, since, run_limit),
 	]);
 
-	return { since: since.toISOString(), totals, daily, tools, runs };
+	return {
+		since: since.toISOString(),
+		totals,
+		daily,
+		failures,
+		runs,
+	};
 }
 
-/** Runs active over a range, most recently active first. */
-export function get_run_stats(
+/**
+ * A page of the runs active over a range, searched, filtered and
+ * sorted in the database, with what every run in the range cost.
+ */
+export async function get_runs_page(
 	db: Db,
 	workspace_id: string,
 	range: ObservabilityRange,
-	limit = 100,
-) {
-	return read_run_stats(db, workspace_id, range_start(range), limit);
+	query: ListQuery,
+): Promise<ListPage<RunStats> & { readonly cost_usd: number }> {
+	const since = range_start(range);
+
+	const [page, totals] = await Promise.all([
+		read_run_stats_page(db, workspace_id, since, query),
+		read_stats_totals(db, workspace_id, since),
+	]);
+
+	return { ...page, cost_usd: totals.cost_usd };
 }
 
 /** Per tool over a range, most total time first. */
@@ -186,14 +208,22 @@ export function get_tool_stats(
 	return read_tool_stats(db, workspace_id, range_start(range));
 }
 
-/** Failed tool and model calls over a range, newest first. */
-export function get_failures(
+/**
+ * A page of the failed tool and model calls over a range, searched,
+ * filtered and sorted in the database.
+ */
+export function get_failures_page(
 	db: Db,
 	workspace_id: string,
 	range: ObservabilityRange,
-	limit = 30,
-) {
-	return read_failures(db, workspace_id, range_start(range), limit);
+	query: ListQuery,
+): Promise<ListPage<FailureRow>> {
+	return read_failures_page(
+		db,
+		workspace_id,
+		range_start(range),
+		query,
+	);
 }
 
 /**

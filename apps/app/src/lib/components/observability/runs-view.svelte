@@ -4,59 +4,44 @@
 	import { observability_copy as copy } from '#lib/messaging.js';
 	import { money } from '#lib/observability/format.js';
 	import { get_runs } from '#lib/remote/observability.remote.js';
-	import type {
-		ObservabilityRange,
-		RunStats,
+	import {
+		first_page,
+		type ListQuery,
+		type ObservabilityRange,
 	} from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
-	import * as Select from '@werkerai/ui/select';
 
 	let { range }: { range: ObservabilityRange } = $props();
 
-	const all = '__all__';
+	// One page at a time: the database searches, filters and sorts, so
+	// a search finds a run anywhere in the range.
+	let list = $state<ListQuery>(first_page);
 
-	let group = $state(all);
-
-	const runs = $derived(await get_runs(range));
-
-	const group_of = (run: RunStats) =>
-		run.workflow_name ?? run.agent_name ?? '';
-
-	const groups = $derived(
-		[...new Set(runs.map(group_of).filter(Boolean))].sort(),
-	);
-
-	// The table searches what is shown; the group narrows what it is given.
-	const visible = $derived(
-		runs.filter((run) => group === all || group_of(run) === group),
-	);
-
-	const visible_cost = $derived(
-		visible.reduce((sum, run) => sum + run.cost_usd, 0),
-	);
+	const runs = $derived(await get_runs({ range, list }));
 </script>
 
 <div class="grid gap-4">
-	<div class="flex flex-wrap items-center gap-2">
-		<Select.Root type="single" bind:value={group}>
-			<Select.Trigger class="w-56" aria-label={copy.group}>
-				{group === all ? copy.all_groups : group}
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value={all} label={copy.all_groups} />
-				{#each groups as name (name)}
-					<Select.Item value={name} label={name} />
-				{/each}
-			</Select.Content>
-		</Select.Root>
-		<p class="ml-auto text-sm text-muted-foreground">
-			{copy.runs_summary(visible.length, money(visible_cost))}
-		</p>
-	</div>
+	<p class="text-sm text-muted-foreground">
+		{copy.runs_summary(
+			runs.all,
+			money(runs.cost_usd),
+			copy.ranges[range].toLowerCase(),
+		)}
+	</p>
 
 	<Card.Root class="py-0">
 		<Card.Content class="px-0">
-			<RunsTable runs={visible} />
+			<RunsTable
+				runs={runs.rows}
+				remote={{
+					query: list,
+					page: runs.page,
+					total: runs.total,
+					all: runs.all,
+					options: runs.options,
+					onquery: (next) => (list = next),
+				}}
+			/>
 		</Card.Content>
 	</Card.Root>
 </div>

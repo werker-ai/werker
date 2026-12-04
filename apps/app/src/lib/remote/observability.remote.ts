@@ -10,16 +10,17 @@ import { command, query } from '$app/server';
 import {
 	get_cost_detail as core_get_cost_detail,
 	get_cost_rows as core_get_cost_rows,
-	get_failures as core_get_failures,
 	get_prices as core_get_prices,
 	get_room_metrics as core_get_room_metrics,
 	get_run_trace as core_get_run_trace,
 	get_span_text as core_get_span_text,
 	get_work_breakdown as core_get_work_breakdown,
 	get_work_metrics as core_get_work_metrics,
+	get_failures_page,
 	get_observability_overview,
-	get_run_stats,
+	get_runs_page,
 	get_tool_stats,
+	list_query_schema,
 	set_prices,
 	time_zone_schema,
 } from '@werkerai/core';
@@ -79,12 +80,18 @@ export const get_overview = query(
 	},
 );
 
-/** Runs active over a range, most recently active first. */
-export const get_runs = query(range, (chosen) => {
-	const membership = membership_for('view:run');
+/**
+ * A page of the runs active over a range, searched, filtered and
+ * sorted in the database, with what every run in the range cost.
+ */
+export const get_runs = query(
+	v.object({ range, list: list_query_schema }),
+	({ range: chosen, list }) => {
+		const membership = membership_for('view:run');
 
-	return get_run_stats(db, membership.workspace_id, chosen);
-});
+		return get_runs_page(db, membership.workspace_id, chosen, list);
+	},
+);
 
 /** Per tool over a range, most total time first. */
 export const get_tools = query(range, (chosen) => {
@@ -93,12 +100,20 @@ export const get_tools = query(range, (chosen) => {
 	return get_tool_stats(db, membership.workspace_id, chosen);
 });
 
-/** Failed tool and model calls over a range, newest first. */
-export const get_failures = query(range, (chosen) => {
-	const membership = membership_for('view:run');
+/** A page of the failed tool and model calls over a range. */
+export const get_failures = query(
+	v.object({ range, list: list_query_schema }),
+	({ range: chosen, list }) => {
+		const membership = membership_for('view:run');
 
-	return core_get_failures(db, membership.workspace_id, chosen);
-});
+		return get_failures_page(
+			db,
+			membership.workspace_id,
+			chosen,
+			list,
+		);
+	},
+);
 
 /** Cost per workflow, factory and agent over a range. */
 export const get_cost_rows = query(range, (chosen) => {

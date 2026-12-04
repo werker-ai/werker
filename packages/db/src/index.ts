@@ -342,11 +342,16 @@ export {
 
 export {
 	read_daily_stats,
-	read_failures,
-	read_run_stats,
 	read_stats_totals,
 	read_tool_stats,
 } from './observability/span-stats.ts';
+
+export {
+	read_failures,
+	read_failures_page,
+	read_run_stats,
+	read_run_stats_page,
+} from './observability/span-lists.ts';
 
 export {
 	read_run_interventions,

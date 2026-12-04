@@ -58,10 +58,9 @@ export const observability_copy = {
 	p95_series: 'p95 duration',
 
 	// Runs
-	all_groups: 'All workflows and agents',
 	group: 'Workflow or agent',
-	runs_summary: (count: number, cost: string) =>
-		`${count} runs · ${cost}`,
+	runs_summary: (count: number, cost: string, range: string) =>
+		`${count} ${count === 1 ? 'run' : 'runs'} in ${range} · ${cost}`,
 	run: 'Run',
 	runs_table: 'Runs',
 	runs_noun: 'runs',
@@ -78,6 +77,16 @@ export const observability_copy = {
 	no_failed_calls: 'No failed calls',
 	time_in_tools: 'Time in tools',
 	recent_failures: 'Recent failures',
+	all_failures: 'All failures',
+	failures_table: 'Failed tool and model calls',
+	failures_noun: 'failures',
+	when: 'When',
+	tool_or_model: 'Tool or model',
+	kind: 'Kind',
+	kind_label: (kind: string) =>
+		kind === 'model' ? 'Model call' : 'Tool call',
+	tools_table: 'Tools used in this range',
+	tools_noun: 'tools',
 	recent_failures_note:
 		'Newest first. Open one to see its full output in the run’s trace.',
 	sorted_by_time: 'Sorted by total time spent',

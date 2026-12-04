@@ -1,6 +1,6 @@
 <!-- Ported from my-pi's pi-observability (views/tools-view.svelte). -->
 <script lang="ts">
-	import FailuresList from '#lib/components/observability/failures-list.svelte';
+	import FailuresTable from '#lib/components/observability/failures-table.svelte';
 	import StatTile from '#lib/components/observability/stat-tile.svelte';
 	import ToolLatencyChart from '#lib/components/observability/tool-latency-chart.svelte';
 	import ToolsTable from '#lib/components/observability/tools-table.svelte';
@@ -10,18 +10,13 @@
 		number_crunch,
 		percent,
 	} from '#lib/observability/format.js';
-	import {
-		get_failures,
-		get_tools,
-	} from '#lib/remote/observability.remote.js';
+	import { get_tools } from '#lib/remote/observability.remote.js';
 	import type { ObservabilityRange } from '@werkerai/domain';
 	import * as Card from '@werkerai/ui/card';
 
 	let { range }: { range: ObservabilityRange } = $props();
 
-	const [rows, failures] = $derived(
-		await Promise.all([get_tools(range), get_failures(range)]),
-	);
+	const rows = $derived(await get_tools(range));
 
 	const calls = $derived(
 		rows.reduce((sum, tool) => sum + tool.calls, 0),
@@ -60,16 +55,6 @@
 		<StatTile label={copy.time_in_tools} value={duration(total_ms)} />
 	</section>
 
-	<Card.Root class="pb-0">
-		<Card.Header>
-			<Card.Title>{copy.recent_failures}</Card.Title>
-			<Card.Description>{copy.recent_failures_note}</Card.Description>
-		</Card.Header>
-		<Card.Content class="max-h-112 overflow-auto border-t px-0">
-			<FailuresList {failures} />
-		</Card.Content>
-	</Card.Root>
-
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{copy.slowest_tools}</Card.Title>
@@ -77,6 +62,19 @@
 		</Card.Header>
 		<Card.Content>
 			<ToolLatencyChart tools={rows} limit={12} />
+		</Card.Content>
+	</Card.Root>
+
+	<Card.Root id="failures" class="pb-0">
+		<Card.Header>
+			<Card.Title>{copy.all_failures}</Card.Title>
+			<Card.Description>{copy.recent_failures_note}</Card.Description>
+		</Card.Header>
+		<Card.Content class="px-0">
+			<!-- A new range starts the list again from its newest page. -->
+			{#key range}
+				<FailuresTable {range} />
+			{/key}
 		</Card.Content>
 	</Card.Root>
 
