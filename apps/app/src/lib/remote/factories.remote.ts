@@ -11,11 +11,15 @@ import { command, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
 	archive_factory_thread as core_archive_factory_thread,
+	attach_factory_workflow as core_attach_factory_workflow,
 	delete_factory as core_delete_factory,
+	detach_factory_workflow as core_detach_factory_workflow,
 	rename_factory as core_rename_factory,
 	set_factory_settings as core_set_factory_settings,
 	update_factory_member as core_update_factory_member,
+	factory_workflow_attach_input,
 	has_permission,
+	list_query_schema,
 	operate,
 	short,
 } from '@werkerai/core';
@@ -287,3 +291,93 @@ export const delete_factory = command(id, async (factory_id) => {
 
 	return deleted;
 });
+
+/** A factory's attached workflows and the terms each is attached on. */
+export const get_factory_workflows = query(id, (factory_id) =>
+	run(operate.factories_workflows, { factory_id }),
+);
+
+/**
+ * The workspace's saved workflows, to choose from when attaching,
+ * searched and paged where they are stored. A search finds a
+ * workflow on any page, not only the first.
+ */
+export const get_attachable_workflows = query(
+	list_query_schema,
+	(list) => run(operate.workflows_list, list),
+);
+
+/**
+ * Attaches a saved workflow to a factory as available, or required for
+ * a named kind of work. Attaching a workflow the factory already has
+ * changes the terms it is attached on.
+ */
+export const attach_factory_workflow = command(
+	factory_workflow_attach_input,
+	async ({ factory_id, ...input }) => {
+		const membership = membership_for('update:agent');
+
+		found(
+			await checked(() =>
+				core_attach_factory_workflow(
+					db,
+					membership.workspace_id,
+					factory_id,
+					input,
+				),
+			),
+		);
+
+		await audit(membership.workspace_id, {
+			action: 'factory.saved',
+			message: `Changed the workflows of factory ${short(factory_id)}.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: short(factory_id),
+					role: 'primary',
+				},
+			],
+			data: {
+				workflow_id: input.workflow_id,
+				requirement: input.requirement,
+				kind_of_work: input.kind_of_work ?? '',
+				applies_when: input.applies_when ?? '',
+			},
+		});
+		await get_factory_workflows(factory_id).refresh();
+	},
+);
+
+/** Removes a factory's attachment of a workflow. */
+export const detach_factory_workflow = command(
+	v.object({ factory_id: id, attachment_id: id }),
+	async ({ factory_id, attachment_id }) => {
+		const membership = membership_for('update:agent');
+
+		await checked(() =>
+			core_detach_factory_workflow(
+				db,
+				membership.workspace_id,
+				factory_id,
+				attachment_id,
+			),
+		);
+
+		await audit(membership.workspace_id, {
+			action: 'factory.saved',
+			message: `Removed a workflow from factory ${short(factory_id)}.`,
+			entities: [
+				{
+					type: 'factory',
+					id: factory_id,
+					label: short(factory_id),
+					role: 'primary',
+				},
+			],
+			data: { attachment_id },
+		});
+		await get_factory_workflows(factory_id).refresh();
+	},
+);

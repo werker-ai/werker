@@ -129,3 +129,41 @@ export const factory_threads_copy = {
 	message_required:
 		'Address at least one member and enter a message.',
 } as const;
+
+export const factory_workflows_copy = {
+	section: 'Workflows',
+	hint: 'Workflows this team can use, and when one is required. The requirement belongs to this factory: another factory can use the same workflow on different terms.',
+	empty: 'No workflows attached yet.',
+	empty_hint:
+		'Attach a saved workflow the team may use, or one it must use for a named kind of work.',
+	attach: 'Attach workflow',
+	attaching: 'Attaching…',
+	workflow: 'Workflow',
+	search_workflows: 'Search workflows',
+	no_workflows: 'No saved workflow matches that search.',
+	all_attached: 'Every workflow that matches is already attached.',
+	requirement: 'Terms',
+	requirement_options: {
+		available: 'Available',
+		required: 'Required',
+	},
+	kind_of_work: 'Kind of work',
+	kind_of_work_hint:
+		'The kind of work this workflow is required for, in your words, such as "every article it delivers".',
+	kind_of_work_placeholder: 'Every article it delivers',
+	applies_when: 'When it applies',
+	applies_when_hint:
+		'When the requirement applies, in your words. Optional.',
+	applies_when_placeholder: 'Any time, or with a condition',
+	available_line: 'Available to the team',
+	required_line: (kind: string) => `Required for ${kind}`,
+	required_line_generic: 'Required',
+	applies_line: (when: string) => `Applies ${when}`,
+	detach: 'Remove',
+	detached: 'Workflow removed.',
+	attached: 'Workflow attached.',
+	choose_workflow: 'Choose a saved workflow.',
+	kind_required:
+		'A required workflow needs the kind of work it is for.',
+	failed: 'Could not change the workflows. Please try again.',
+} as const;

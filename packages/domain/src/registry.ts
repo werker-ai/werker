@@ -301,6 +301,26 @@ export const things = {
 			],
 		},
 	},
+	factory_workflow: {
+		status: 'built',
+		reason:
+			'Attached by a person from a factory, from the workflows the workspace already saved.',
+		summary:
+			'A workflow a factory can use, marked available or required for a named kind of work.',
+		created_by: ['user'],
+		tables: {
+			factory_workflows: [
+				'id',
+				'workspace_id',
+				'factory_id',
+				'workflow_id',
+				'requirement',
+				'kind_of_work',
+				'applies_when',
+				'created_at',
+			],
+		},
+	},
 	project: {
 		status: 'built',
 		reason:

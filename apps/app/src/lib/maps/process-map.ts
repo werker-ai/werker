@@ -332,6 +332,7 @@ export const process_stages = [
 			'factory_member',
 			'factory_team',
 			'factory_starter',
+			'factory_workflow',
 		],
 		sources: [
 			'apps/site/src/content/docs/engineering/factory-rooms.md',
