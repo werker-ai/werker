@@ -61,6 +61,10 @@ says why.
 - thing `factory_team`: A team inside a factory: a name, one line of
   purpose, a lead and its members. Why: Written with its factory, or
   changed by asking; plans do not make one.
+- thing `factory_workflow`: A workflow a factory can use, marked
+  available or required for a named kind of work. Why: Attached by a
+  person from a factory, from the workflows the workspace already
+  saved.
 - thing `project`: The folder of files a workflow, agent or factory
   keeps between runs, with a version for each save. Why: Every run
   with a sandbox works in its project; the generator has nothing to

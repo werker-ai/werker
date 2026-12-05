@@ -153,6 +153,15 @@ export {
 	stop_factory_room,
 } from './factories/threads.ts';
 
+export {
+	attach_factory_workflow,
+	detach_factory_workflow,
+	factory_workflow_input,
+	factory_workflow_requirement,
+	factory_workflow_text_limit,
+	list_factory_workflows,
+} from './factories/workflows.ts';
+
 export { edit_factory_teams } from './teams/edit.ts';
 
 export {

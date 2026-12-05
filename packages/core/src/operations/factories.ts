@@ -11,6 +11,12 @@ import {
 	send_factory_message,
 	stop_factory_room,
 } from '../factories/threads.ts';
+import {
+	attach_factory_workflow,
+	detach_factory_workflow,
+	factory_workflow_requirement,
+	list_factory_workflows,
+} from '../factories/workflows.ts';
 import { define_operation, found } from './define.ts';
 import { text_schema } from './schemas.ts';
 
@@ -177,5 +183,75 @@ export const factories_stop = define_operation({
 		).length;
 
 		return { here, elsewhere: stopped.length - here };
+	},
+});
+
+export const factories_workflows = define_operation({
+	name: 'factories.workflows',
+	kind: 'read',
+	summary:
+		'A factory\u2019s attached workflows and the terms each is attached on.',
+	permission: 'view:agent',
+	input: v.object({ factory_id: text_schema }),
+	run: ({ db, workspace_id }, { factory_id }) =>
+		list_factory_workflows(db, workspace_id, factory_id),
+});
+
+export const factories_attach_workflow = define_operation({
+	name: 'factories.attach_workflow',
+	kind: 'write',
+	summary:
+		'Attaches a saved workflow to a factory as available, or required for a named kind of work.',
+	permission: 'update:agent',
+	input: v.object({
+		factory_id: text_schema,
+		workflow_id: text_schema,
+		requirement: factory_workflow_requirement,
+		kind_of_work: v.optional(v.string()),
+		applies_when: v.optional(v.string()),
+	}),
+	run: async (
+		context,
+		{
+			factory_id,
+			workflow_id,
+			requirement,
+			kind_of_work,
+			applies_when,
+		},
+	) =>
+		found(
+			await attach_factory_workflow(
+				context.db,
+				context.workspace_id,
+				factory_id,
+				{
+					workflow_id,
+					requirement,
+					kind_of_work,
+					applies_when,
+				},
+			),
+		),
+});
+
+export const factories_detach_workflow = define_operation({
+	name: 'factories.detach_workflow',
+	kind: 'write',
+	summary: 'Removes a factory\u2019s attachment of a workflow.',
+	permission: 'update:agent',
+	input: v.object({
+		factory_id: text_schema,
+		attachment_id: text_schema,
+	}),
+	run: async (context, { factory_id, attachment_id }) => {
+		await detach_factory_workflow(
+			context.db,
+			context.workspace_id,
+			factory_id,
+			attachment_id,
+		);
+
+		return { removed: true };
 	},
 });

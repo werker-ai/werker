@@ -241,7 +241,11 @@
 					{/snippet}
 				</PageColumns>
 			{:else if tab === 'setup'}
-				<FactorySetup {factory} {more} />
+				<FactorySetup
+					{factory}
+					{more}
+					can_edit={page.data.edit_permissions.agent}
+				/>
 			{:else if tab === 'files'}
 				<ItemFiles owner={{ kind: 'factory', id: factory_id }} />
 			{:else}
