@@ -41,7 +41,7 @@ catalog:
   # UI primitives copied from shadcn-svelte (packages/ui/src/components/ui)
   bits-ui: 2.20.6
   '@internationalized/date': 3.12.4
-  '@lucide/svelte': 1.70.0
+  '@lucide/svelte': 1.87.0
   clsx: 2.1.1
   mode-watcher: 1.1.0
   svelte-sonner: 1.2.3
