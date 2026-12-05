@@ -94,6 +94,12 @@ export {
 
 export type { ListeningMember, ListeningTurn } from './factories.ts';
 
+export type {
+	FactoryWorkflowAttachment,
+	FactoryWorkflowAttachmentInput,
+	FactoryWorkflowRequirement,
+} from './factories.ts';
+
 export { most_picks } from './picks.ts';
 
 export { starter_change_statuses } from './starter-changes.ts';

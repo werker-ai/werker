@@ -2037,6 +2037,24 @@ CREATE TABLE public.factory_turns (
 );
 
 --
+-- Name: factory_workflows; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.factory_workflows (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    factory_id uuid NOT NULL,
+    workflow_id uuid NOT NULL,
+    requirement text NOT NULL,
+    kind_of_work text DEFAULT ''::text NOT NULL,
+    applies_when text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT factory_workflows_check CHECK (((requirement <> 'required'::text) OR (btrim(kind_of_work) <> ''::text))),
+    CONSTRAINT factory_workflows_check1 CHECK (((requirement <> 'available'::text) OR (btrim(kind_of_work) = ''::text))),
+    CONSTRAINT factory_workflows_requirement_check CHECK ((requirement = ANY (ARRAY['available'::text, 'required'::text])))
+);
+
+--
 -- Name: instance_prices; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2938,6 +2956,20 @@ ALTER TABLE ONLY public.factory_turns
     ADD CONSTRAINT factory_turns_pkey PRIMARY KEY (run_id);
 
 --
+-- Name: factory_workflows factory_workflows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_workflows
+    ADD CONSTRAINT factory_workflows_pkey PRIMARY KEY (id);
+
+--
+-- Name: factory_workflows factory_workflows_workspace_id_factory_id_workflow_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_workflows
+    ADD CONSTRAINT factory_workflows_workspace_id_factory_id_workflow_id_key UNIQUE (workspace_id, factory_id, workflow_id);
+
+--
 -- Name: instance_prices instance_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3564,6 +3596,24 @@ CREATE INDEX factory_turns_thread ON public.factory_turns USING btree (thread_id
 --
 
 CREATE INDEX factory_turns_wave ON public.factory_turns USING btree (wave_id);
+
+--
+-- Name: factory_workflows_factory_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX factory_workflows_factory_idx ON public.factory_workflows USING btree (factory_id, created_at, id);
+
+--
+-- Name: factory_workflows_scope; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX factory_workflows_scope ON public.factory_workflows USING btree (workspace_id, factory_id, id);
+
+--
+-- Name: factory_workflows_workflow_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX factory_workflows_workflow_idx ON public.factory_workflows USING btree (workflow_id);
 
 --
 -- Name: item_runs_batch; Type: INDEX; Schema: public; Owner: -
@@ -4421,6 +4471,27 @@ ALTER TABLE ONLY public.factory_turns
     ADD CONSTRAINT factory_turns_workspace_id_run_id_fkey FOREIGN KEY (workspace_id, run_id) REFERENCES public.runs(workspace_id, id);
 
 --
+-- Name: factory_workflows factory_workflows_workspace_id_factory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_workflows
+    ADD CONSTRAINT factory_workflows_workspace_id_factory_id_fkey FOREIGN KEY (workspace_id, factory_id) REFERENCES public.factories(workspace_id, id) ON DELETE CASCADE;
+
+--
+-- Name: factory_workflows factory_workflows_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_workflows
+    ADD CONSTRAINT factory_workflows_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES auth.organization(id);
+
+--
+-- Name: factory_workflows factory_workflows_workspace_id_workflow_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factory_workflows
+    ADD CONSTRAINT factory_workflows_workspace_id_workflow_id_fkey FOREIGN KEY (workspace_id, workflow_id) REFERENCES public.workflows(workspace_id, id) ON DELETE RESTRICT;
+
+--
 -- Name: item_runs item_runs_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5052,6 +5123,12 @@ ALTER TABLE public.factory_threads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.factory_turns ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: factory_workflows; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.factory_workflows ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: item_runs; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -5260,6 +5337,12 @@ CREATE POLICY workspace_isolation ON public.factory_threads USING ((workspace_id
 --
 
 CREATE POLICY workspace_isolation ON public.factory_turns USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
+
+--
+-- Name: factory_workflows workspace_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY workspace_isolation ON public.factory_workflows USING ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid)) WITH CHECK ((workspace_id = (NULLIF(current_setting('app.workspace_id'::text, true), ''::text))::uuid));
 
 --
 -- Name: item_runs workspace_isolation; Type: POLICY; Schema: public; Owner: -
@@ -5876,6 +5959,12 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factory_threads TO werker_app;
 --
 
 GRANT SELECT,INSERT ON TABLE public.factory_turns TO werker_app;
+
+--
+-- Name: TABLE factory_workflows; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.factory_workflows TO werker_app;
 
 --
 -- Name: TABLE instance_prices; Type: ACL; Schema: public; Owner: -

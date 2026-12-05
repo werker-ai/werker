@@ -292,3 +292,39 @@ export type FactoryTeamPlan = FactoryRoomSettings & {
 	members: FactoryTeamPlanMember[];
 	removed: string[];
 };
+
+/**
+ * How a factory may use a workflow it attaches. `available`: the team
+ * may use it. `required`: it is expected for the kind of work named on
+ * the attachment.
+ */
+export type FactoryWorkflowRequirement = 'available' | 'required';
+
+/**
+ * A workflow attached to a factory, with the terms it is attached on.
+ * The requirement belongs to the attachment, not the workflow, so two
+ * factories can attach the same workflow differently.
+ */
+export type FactoryWorkflowAttachment = {
+	id: string;
+	factory_id: string;
+	workflow_id: string;
+	/** The attached workflow's name, as it reads in the factory. */
+	workflow_name: string;
+	requirement: FactoryWorkflowRequirement;
+	/** The named kind of work a required workflow is for; empty otherwise. */
+	kind_of_work: string;
+	/** When it applies, in the person's words; empty for none. */
+	applies_when: string;
+	created_at: string;
+};
+
+/** A workflow to attach to a factory: one of the workspace's saved ones. */
+export type FactoryWorkflowAttachmentInput = {
+	workflow_id: string;
+	requirement: FactoryWorkflowRequirement;
+	/** The named kind of work; required for `required`, ignored for `available`. */
+	kind_of_work?: string;
+	/** When it applies; optional. */
+	applies_when?: string;
+};
