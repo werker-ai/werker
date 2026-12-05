@@ -65,7 +65,7 @@ Focused Oxlint RuleTester cases live in
 `../../rules/require-readable-spacing.test.ts`; they test exact fixes,
 JSDoc/trailing comments, same-line statements, semicolon-free code,
 TypeScript exports/overloads, Effect-style generators, and upstream
-removal behavior. `../../rules/require-readable-spacing-cli.test.ts`
+removal behaviour. `../../rules/require-readable-spacing-cli.test.ts`
 verifies the exported plugin through the native Oxlint CLI on multiple
 files, including rejection, autofix, and repeated-fix stability. The
 complete upstream JS/TS test suites have not been ported; this is

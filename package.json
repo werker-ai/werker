@@ -39,6 +39,7 @@
 		"test:postgres": "pnpm --filter @werkerai/db test:postgres",
 		"test": "pnpm test:unit",
 		"docs:index": "pnpx @wiki0/cli@0.1.0 index",
+		"cspell": "pnpx cspell@10.7.0 '**/*.md'",
 		"docs:lint": "pnpx @wiki0/cli@0.1.0 lint",
 		"docs:maps": "WERKER_WRITE_APP_MAP=1 node --test tools/checks/app-map.test.ts && vp fmt apps/app/src/lib/maps/app-map.generated.ts",
 		"docs:glossary": "WERKER_WRITE_GLOSSARY=1 pnpm --filter @werkerai/site exec vp test run --project=server src/lib/server/glossary.test.ts && vp fmt docs/glossary.md",

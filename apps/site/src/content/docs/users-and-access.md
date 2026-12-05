@@ -41,7 +41,7 @@ changed.
 With email configured in **Admin → Email**, **Invite by email** in
 **Admin → Members** sends a link to join the workspace. New users
 choose a password; existing users sign in with their own. Links expire
-after seven days. Resending or canceling invalidates the old link.
+after seven days. Resending or cancelling invalidates the old link.
 **Mail server accepted** does not mean the recipient has joined.
 
 Without an email provider, **Add member** adds the person directly.

@@ -1,0 +1,15 @@
+{
+	"version": "0.2",
+	"language": "en-GB",
+	"useGitignore": true,
+	"ignorePaths": ["pnpm-lock.yaml"],
+	"ignoreRegExpList": ["%[0-9A-Fa-f]{2}"],
+	"dictionaryDefinitions": [
+		{
+			"name": "werker",
+			"path": ".cspell/werker.txt",
+			"addWords": true
+		}
+	],
+	"dictionaries": ["werker"]
+}
