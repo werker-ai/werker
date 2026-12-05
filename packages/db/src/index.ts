@@ -85,6 +85,12 @@ export {
 } from './factories/factories.ts';
 
 export {
+	delete_factory_workflow,
+	insert_factory_workflow,
+	list_factory_workflows,
+} from './factories/factory-workflows.ts';
+
+export {
 	update_factory_teams,
 	type TeamsEdit,
 	type TeamsEditMember,
