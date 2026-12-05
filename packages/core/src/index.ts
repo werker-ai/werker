@@ -156,6 +156,7 @@ export {
 export {
 	attach_factory_workflow,
 	detach_factory_workflow,
+	factory_workflow_attach_input,
 	factory_workflow_input,
 	factory_workflow_requirement,
 	factory_workflow_text_limit,

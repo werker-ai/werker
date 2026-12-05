@@ -139,6 +139,9 @@ export const factory_workflows_copy = {
 	attach: 'Attach workflow',
 	attaching: 'Attaching…',
 	workflow: 'Workflow',
+	search_workflows: 'Search workflows',
+	no_workflows: 'No saved workflow matches that search.',
+	all_attached: 'Every workflow that matches is already attached.',
 	requirement: 'Terms',
 	requirement_options: {
 		available: 'Available',

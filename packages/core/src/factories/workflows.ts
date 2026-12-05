@@ -24,18 +24,51 @@ export const factory_workflow_requirement = v.picklist([
 	'required',
 ]);
 
+/**
+ * The fields of an attachment, as the write path takes them. One
+ * source: the operation and the app's remote command both build their
+ * input from this, so the rule is checked in one place.
+ */
+const factory_workflow_fields = {
+	workflow_id: v.pipe(v.string(), v.minLength(1)),
+	requirement: factory_workflow_requirement,
+	kind_of_work: v.optional(words),
+	applies_when: v.optional(words),
+};
+
+/** The rule: a required attachment must name the kind of work. */
+export function factory_workflow_names_kind<
+	Input extends {
+		requirement: 'available' | 'required';
+		kind_of_work?: string;
+	},
+>(input: Input) {
+	return (
+		input.requirement !== 'required' ||
+		(input.kind_of_work ?? '').trim() !== ''
+	);
+}
+
 /** What the app sends to attach a workflow to a factory. */
 export const factory_workflow_input = v.pipe(
+	v.object(factory_workflow_fields),
+	v.check(
+		factory_workflow_names_kind,
+		'A required workflow needs the kind of work it is for.',
+	),
+);
+
+/**
+ * Attaching a workflow to one factory: the attachment fields and the
+ * factory it belongs to, checked by the same rules.
+ */
+export const factory_workflow_attach_input = v.pipe(
 	v.object({
-		workflow_id: v.pipe(v.string(), v.minLength(1)),
-		requirement: factory_workflow_requirement,
-		kind_of_work: v.optional(words),
-		applies_when: v.optional(words),
+		factory_id: v.pipe(v.string(), v.minLength(1)),
+		...factory_workflow_fields,
 	}),
 	v.check(
-		(input) =>
-			input.requirement !== 'required' ||
-			(input.kind_of_work ?? '').trim() !== '',
+		factory_workflow_names_kind,
 		'A required workflow needs the kind of work it is for.',
 	),
 );

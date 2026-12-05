@@ -1,6 +1,8 @@
 import {
 	attach_factory_workflow,
+	factory_workflow_attach_input,
 	factory_workflow_input,
+	factory_workflow_text_limit,
 	list_factory_workflows,
 } from '@werkerai/core';
 import {
@@ -116,4 +118,100 @@ test("listing a factory's attachments is scoped by workspace and factory", async
 		'every article it delivers',
 	);
 	expect(list).toHaveBeenCalledWith(db, 'workspace', factory_id);
+});
+
+// The write path is the operation's input schema: it is what the app's
+// remote command and the HTTP/MCP operations both validate against.
+const attach_path = factory_workflow_attach_input;
+const long = 'x'.repeat(factory_workflow_text_limit + 1);
+
+test('the write path accepts a valid available attachment', () => {
+	const parsed = v.parse(attach_path, {
+		factory_id,
+		workflow_id,
+		requirement: 'available',
+	});
+
+	expect(parsed.requirement).toBe('available');
+});
+
+test('the write path accepts a valid required attachment', () => {
+	const parsed = v.parse(attach_path, {
+		factory_id,
+		workflow_id,
+		requirement: 'required',
+		kind_of_work: 'every article it delivers',
+		applies_when: 'before delivery',
+	});
+
+	expect(parsed.kind_of_work).toBe('every article it delivers');
+});
+
+test('the write path rejects a required attachment with no kind of work', () => {
+	expect(() =>
+		v.parse(attach_path, {
+			factory_id,
+			workflow_id,
+			requirement: 'required',
+		}),
+	).toThrow();
+
+	expect(() =>
+		v.parse(attach_path, {
+			factory_id,
+			workflow_id,
+			requirement: 'required',
+			kind_of_work: '   ',
+		}),
+	).toThrow();
+});
+
+test('the write path rejects over-limit text before it is saved', () => {
+	expect(() =>
+		v.parse(attach_path, {
+			factory_id,
+			workflow_id,
+			requirement: 'required',
+			kind_of_work: long,
+		}),
+	).toThrow();
+
+	expect(() =>
+		v.parse(attach_path, {
+			factory_id,
+			workflow_id,
+			requirement: 'available',
+			applies_when: long,
+		}),
+	).toThrow();
+});
+
+test('a valid attachment saves through the real write path', async () => {
+	const insert = vi.mocked(insert_factory_workflow);
+
+	insert.mockResolvedValueOnce('attachment');
+
+	const parsed = v.parse(attach_path, {
+		factory_id,
+		workflow_id,
+		requirement: 'required',
+		kind_of_work: 'every article it delivers',
+	});
+
+	const { factory_id: id, ...attachment } = parsed;
+
+	const saved = await attach_factory_workflow(
+		db,
+		'workspace',
+		id,
+		attachment,
+	);
+
+	expect(saved).toBe('attachment');
+	expect(insert).toHaveBeenCalledWith(db, 'workspace', factory_id, {
+		workflow_id,
+		requirement: 'required',
+		kind_of_work: 'every article it delivers',
+		applies_when: undefined,
+	});
 });

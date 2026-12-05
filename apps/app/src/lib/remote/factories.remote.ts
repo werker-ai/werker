@@ -17,7 +17,9 @@ import {
 	rename_factory as core_rename_factory,
 	set_factory_settings as core_set_factory_settings,
 	update_factory_member as core_update_factory_member,
+	factory_workflow_attach_input,
 	has_permission,
+	list_query_schema,
 	operate,
 	short,
 } from '@werkerai/core';
@@ -295,9 +297,14 @@ export const get_factory_workflows = query(id, (factory_id) =>
 	run(operate.factories_workflows, { factory_id }),
 );
 
-/** The workspace's saved workflows, to choose from when attaching. */
-export const get_attachable_workflows = query(() =>
-	run(operate.workflows_list, {}),
+/**
+ * The workspace's saved workflows, to choose from when attaching,
+ * searched and paged where they are stored. A search finds a
+ * workflow on any page, not only the first.
+ */
+export const get_attachable_workflows = query(
+	list_query_schema,
+	(list) => run(operate.workflows_list, list),
 );
 
 /**
@@ -306,13 +313,7 @@ export const get_attachable_workflows = query(() =>
  * changes the terms it is attached on.
  */
 export const attach_factory_workflow = command(
-	v.object({
-		factory_id: id,
-		workflow_id: id,
-		requirement: v.picklist(['available', 'required']),
-		kind_of_work: v.optional(v.string()),
-		applies_when: v.optional(v.string()),
-	}),
+	factory_workflow_attach_input,
 	async ({ factory_id, ...input }) => {
 		const membership = membership_for('update:agent');
 

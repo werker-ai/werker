@@ -2,6 +2,11 @@
      requirement belongs to the attachment, so the same workflow can be
      attached to another factory on different terms. -->
 <script lang="ts">
+	import {
+		offered_workflows,
+		picker_query,
+	} from '#lib/factory/attachable.js';
+	import { slide_open } from '#lib/motion.js';
 	import { factory_workflows_copy } from '#lib/messaging.js';
 	import {
 		attach_factory_workflow,
@@ -15,6 +20,7 @@
 	import * as Field from '@werkerai/ui/field';
 	import { Input } from '@werkerai/ui/input';
 	import * as Select from '@werkerai/ui/select';
+	import { first_page, type ListQuery } from '@werkerai/domain';
 	import { toast } from 'svelte-sonner';
 
 	let {
@@ -29,7 +35,10 @@
 		await get_factory_workflows(factory_id),
 	);
 
-	const saved = $derived(await get_attachable_workflows());
+	// The saved workflows are searched and paged where they are stored,
+	// so a search finds a workflow on any page, not only the first.
+	let saved_query = $state<ListQuery>(first_page);
+	const saved = $derived(await get_attachable_workflows(saved_query));
 
 	let adding = $state(false);
 	let workflow_id = $state('');
@@ -42,12 +51,7 @@
 	// A workflow already attached keeps its terms; choosing another
 	// resets the form.
 	const options = $derived(
-		saved.rows.filter(
-			(workflow) =>
-				!attachments.some(
-					(attachment) => attachment.workflow_id === workflow.id,
-				),
-		),
+		offered_workflows(saved.rows, attachments),
 	);
 
 	const requirement_label = $derived(
@@ -121,7 +125,7 @@
 				<Button
 					variant="outline"
 					size="sm"
-					disabled={pending || options.length === 0}
+					disabled={pending}
 					onclick={() => (adding = !adding)}
 				>
 					{factory_workflows_copy.attach}
@@ -191,6 +195,7 @@
 
 		{#if can_edit && adding}
 			<form
+				in:slide_open
 				class="grid gap-3 rounded-lg border p-4"
 				onsubmit={(event) => {
 					event.preventDefault();
@@ -198,22 +203,46 @@
 				}}
 			>
 				<Field.Field>
-					<Field.Label for="attach-workflow">
-						{factory_workflows_copy.workflow}
+					<Field.Label for="attach-workflow-search">
+						{factory_workflows_copy.search_workflows}
 					</Field.Label>
-					<Select.Root type="single" bind:value={workflow_id}>
-						<Select.Trigger
-							aria-label={factory_workflows_copy.workflow}
-						>
-							{options.find((option) => option.id === workflow_id)
-								?.name ?? factory_workflows_copy.choose_workflow}
-						</Select.Trigger>
-						<Select.Content>
-							{#each options as option (option.id)}
-								<Select.Item value={option.id} label={option.name} />
-							{/each}
-						</Select.Content>
-					</Select.Root>
+					<Input
+						id="attach-workflow-search"
+						value={saved_query.search}
+						oninput={(event) =>
+							(saved_query = picker_query(
+								saved_query,
+								event.currentTarget.value,
+							))}
+						placeholder={factory_workflows_copy.search_workflows}
+					/>
+					{#if saved.rows.length === 0}
+						<p class="text-xs text-muted-foreground" in:slide_open>
+							{factory_workflows_copy.no_workflows}
+						</p>
+					{:else}
+						<Select.Root type="single" bind:value={workflow_id}>
+							<Select.Trigger
+								aria-label={factory_workflows_copy.workflow}
+							>
+								{options.find((option) => option.id === workflow_id)
+									?.name ?? factory_workflows_copy.choose_workflow}
+							</Select.Trigger>
+							<Select.Content>
+								{#each options as option (option.id)}
+									<Select.Item
+										value={option.id}
+										label={option.name}
+									/>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+						{#if options.length === 0}
+							<p class="text-xs text-muted-foreground" in:slide_open>
+								{factory_workflows_copy.all_attached}
+							</p>
+						{/if}
+					{/if}
 				</Field.Field>
 
 				<Field.Field>
@@ -250,7 +279,6 @@
 							id="attach-kind"
 							bind:value={kind_of_work}
 							placeholder={factory_workflows_copy.kind_of_work_placeholder}
-							required
 						/>
 						<Field.Description>
 							{factory_workflows_copy.kind_of_work_hint}

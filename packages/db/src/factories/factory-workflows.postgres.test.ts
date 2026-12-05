@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { first_page } from '@werkerai/domain';
 import { expect } from 'vitest';
 import { pg_test, test_database } from '../testing.ts';
+import { list_workflows_page } from '../workflows.ts';
 import {
 	delete_factory_workflow,
 	insert_factory_workflow,
@@ -218,6 +220,88 @@ pg_test(
 			expect(
 				await list_factory_workflows(db, workspace, factory),
 			).toEqual([]);
+		} finally {
+			await drop();
+		}
+	},
+);
+
+pg_test(
+	'the picker finds a workflow beyond the first page, with page one attached',
+	async () => {
+		const { owner, db, drop } = await test_database();
+
+		try {
+			const workspace = randomUUID();
+
+			await owner.query(
+				`INSERT INTO auth.organization (id, name, slug, "createdAt")
+				 VALUES ($1::uuid, 'One', $1::text, now())`,
+				[workspace],
+			);
+
+			// More workflows than one page holds (the default is 50), so the
+			// one we want sits on a later page.
+			const names = Array.from(
+				{ length: 60 },
+				(_, index) =>
+					`Workflow ${String(index + 1).padStart(2, '0')}`,
+			);
+
+			const ids: string[] = [];
+
+			for (const name of names) {
+				const { rows } = await owner.query<{ id: string }>(
+					"INSERT INTO workflows (workspace_id, name, description) VALUES ($1, $2, '') RETURNING id",
+					[workspace, name],
+				);
+
+				ids.push(rows[0]!.id);
+			}
+
+			const factory = (
+				await owner.query<{ id: string }>(
+					"INSERT INTO factories (workspace_id, name) VALUES ($1, 'Team') RETURNING id",
+					[workspace],
+				)
+			).rows[0]!.id;
+
+			// Attach every workflow on the first page; the picker filters
+			// attached ones out of what it shows.
+			for (const workflow_id of ids.slice(0, 50)) {
+				await insert_factory_workflow(db, workspace, factory, {
+					workflow_id,
+					requirement: 'available',
+				});
+			}
+
+			const attached = await list_factory_workflows(
+				db,
+				workspace,
+				factory,
+			);
+
+			expect(attached).toHaveLength(50);
+
+			// The picker searches where the workflows are stored, so a
+			// search reaches the one on a later page.
+			const target = names[59]!;
+
+			const page = await list_workflows_page(db, workspace, {
+				...first_page,
+				search: target,
+			});
+
+			expect(page.rows.map((row) => row.name)).toEqual([target]);
+
+			const found = page.rows.find((row) => row.name === target);
+			expect(found).toBeDefined();
+			// The one it finds is not among those already attached.
+			expect(
+				attached.some(
+					(attachment) => attachment.workflow_id === found!.id,
+				),
+			).toBe(false);
 		} finally {
 			await drop();
 		}

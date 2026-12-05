@@ -14,7 +14,7 @@ import {
 import {
 	attach_factory_workflow,
 	detach_factory_workflow,
-	factory_workflow_requirement,
+	factory_workflow_attach_input,
 	list_factory_workflows,
 } from '../factories/workflows.ts';
 import { define_operation, found } from './define.ts';
@@ -203,13 +203,7 @@ export const factories_attach_workflow = define_operation({
 	summary:
 		'Attaches a saved workflow to a factory as available, or required for a named kind of work.',
 	permission: 'update:agent',
-	input: v.object({
-		factory_id: text_schema,
-		workflow_id: text_schema,
-		requirement: factory_workflow_requirement,
-		kind_of_work: v.optional(v.string()),
-		applies_when: v.optional(v.string()),
-	}),
+	input: factory_workflow_attach_input,
 	run: async (
 		context,
 		{
