@@ -61,6 +61,10 @@ On the factory's **Team** page:
 - **Ask for a change** in words. Werker shows it as a difference per
   member; apply it or discard it.
 - **Edit a member:** instructions, responsibilities, model and tools.
+  For a workspace MCP server, give the member `connections_list` to
+  find the connection, `mcp_list_tools` to discover its tools and
+  `mcp_call_tool` to call them. The call permission applies to all MCP
+  connections in that workspace, not just one server.
 - **Teams:** up to four, each with its own lead and at most four
   members, under the factory lead. Drag members between them, or use
   the menu.

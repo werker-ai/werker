@@ -99,7 +99,7 @@ beforeEach(() => {
 	vi.mocked(db_api.get_factory_starter).mockResolvedValue(starter);
 	vi.mocked(db_api.get_planning_model).mockResolvedValue(null);
 	vi.mocked(connections.list_workspace_tools).mockResolvedValue({
-		tools: ['shell', 'look_up', 'classify'],
+		tools: ['shell', 'look_up', 'classify', 'mcp_call_tool'],
 		labels: [],
 		abilities: [],
 	});
@@ -166,7 +166,7 @@ test('a change runs on the planning model, with what the workspace offers', asyn
 			model: { model_id: 'a/plan', connection_id: 'c-a/plan' },
 			error: undefined,
 			offered_models: ['a/one', 'a/plan'],
-			offered_tools: ['shell', 'classify'],
+			offered_tools: ['shell', 'classify', 'mcp_call_tool'],
 			base: undefined,
 			auto_apply: false,
 		},

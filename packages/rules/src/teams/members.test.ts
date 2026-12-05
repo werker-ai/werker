@@ -7,6 +7,9 @@ test('member tools are offered only when the workspace has them', () => {
 		'classify',
 	]);
 	expect(
-		member_tools_offered(['classify', 'connection_request'], true),
-	).toEqual(['classify', 'shell']);
+		member_tools_offered(
+			['classify', 'connection_request', 'open_room'],
+			true,
+		),
+	).toEqual(['classify', 'shell', 'connection_request']);
 });

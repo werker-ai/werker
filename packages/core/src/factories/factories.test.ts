@@ -57,7 +57,12 @@ test('resolves the whole team with one read of connections and allowed models', 
 			description: '',
 			members: [
 				{ ...member, model_id },
-				{ ...member, role: 'member', model_id },
+				{
+					...member,
+					role: 'member',
+					model_id,
+					allowed_tools: ['mcp_call_tool'],
+				},
 			],
 		}),
 	).resolves.toBe('factory');

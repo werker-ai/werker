@@ -63,5 +63,7 @@ test('specialists move among themselves, never above the lead', () => {
 });
 
 test('member tools are those the workspace has', () => {
-	expect(member_tools(['shell@1', 'web@2'])).toEqual(['shell']);
+	expect(
+		member_tools(['shell@1', 'web@2', 'mcp_call_tool@1']),
+	).toEqual(['shell', 'mcp_call_tool']);
 });

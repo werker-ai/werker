@@ -190,7 +190,7 @@ pg_test(
 					{
 						responsibilities: 'Ada',
 						model_id: 'model',
-						allowed_tools: ['shell'],
+						allowed_tools: ['mcp_call_tool'],
 					},
 				);
 
@@ -517,6 +517,14 @@ pg_test(
 			// A member waiting on the user shows in Decisions with its room;
 			// stopping it lets the member who asked carry on.
 			const waiting = await claim(ada);
+
+			// Only the edited member has the new grant on the next room turn.
+			expect(
+				await factory_run_allowed_tools(db, workspace, waiting),
+			).toEqual(['mcp_call_tool']);
+			expect(
+				await factory_run_allowed_tools(db, workspace, stale),
+			).toEqual([]);
 
 			await request_factory_ask(db, workspace, waiting, 1, {
 				content: 'Which engine?',

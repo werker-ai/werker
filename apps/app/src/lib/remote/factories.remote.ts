@@ -1,12 +1,12 @@
+import { run } from '#lib/server/api/operations.js';
 import { audit } from '#lib/server/audit.js';
-import { author } from '#lib/server/author.js';
-import { db } from '#lib/server/db.js';
 import {
 	checked,
 	found,
 	membership_for,
 } from '#lib/server/auth/guards.js';
-import { run } from '#lib/server/api/operations.js';
+import { author } from '#lib/server/author.js';
+import { db } from '#lib/server/db.js';
 import { command, query } from '$app/server';
 import { error } from '@sveltejs/kit';
 import {
@@ -23,11 +23,12 @@ import {
 	factory_conversation_prompt,
 	factory_default_turn_limit,
 } from '@werkerai/domain';
+import { member_tool_names } from '@werkerai/rules';
 import * as v from 'valibot';
 
 const id = v.pipe(v.string(), v.minLength(1));
 const thread_key = v.object({ factory_id: id, thread_id: id });
-const tools = v.array(v.picklist(['shell', 'classify']));
+const tools = v.array(v.picklist(member_tool_names));
 
 /**
  * The workspace's factories as the index first shows them. It follows

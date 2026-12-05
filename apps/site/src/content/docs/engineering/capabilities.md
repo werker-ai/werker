@@ -89,16 +89,17 @@ names, such as `shell` and `classify`. A new member's list comes from
 the default team's lead or first specialist (`/factories/teams`): as
 created, none for a lead and `shell` and `classify` for a specialist,
 less any the workspace does not have. Omitted or empty means no
-capability or sandbox tools, not all tools. The worker intersects that
-list with the workspace's bound, implemented capabilities and the
-instance's available sandbox; a preference cannot grant an unavailable
-tool. It applies to every turn a member takes in a room, including
-follow-ups and retries. Standalone agent and workflow runs retain
-their existing availability. Workflow control tools such as
-`finish_step`, `ask_members` and `open_room` are not capability tools
-and are not governed by this list. Factory members are launched
-through factory threads, not as standalone agents or workflow steps,
-so those preferences cannot be bypassed.
+capability, sandbox or service tools, not all tools. The worker
+intersects that list with the workspace's bound, implemented
+capabilities, service connections and the instance's available
+sandbox; a preference cannot grant an unavailable tool. It applies to
+every turn a member takes in a room, including follow-ups and retries.
+Standalone agent and workflow runs retain their existing availability.
+Workflow control tools such as `finish_step`, `ask_members` and
+`open_room` are not capability tools and are not governed by this
+list. Factory members are launched through factory threads, not as
+standalone agents or workflow steps, so those preferences cannot be
+bypassed.
 
 ## Service connections
 

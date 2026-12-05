@@ -1,12 +1,12 @@
 import { get_factory } from '#lib/remote/factories.remote.js';
 import { audit } from '#lib/server/audit.js';
-import { author } from '#lib/server/author.js';
-import { db } from '#lib/server/db.js';
 import {
 	checked,
 	found,
 	membership_for,
 } from '#lib/server/auth/guards.js';
+import { author } from '#lib/server/author.js';
+import { db } from '#lib/server/db.js';
 import { command } from '$app/server';
 import {
 	edit_factory_teams as core_edit_factory_teams,
@@ -15,6 +15,7 @@ import {
 import { factory_max_teams } from '@werkerai/domain';
 import {
 	factory_max_agents,
+	member_tool_names,
 	team_limits,
 	team_text_limits,
 } from '@werkerai/rules';
@@ -51,7 +52,7 @@ const member_schema = v.union([
 		),
 		model_id: v.pipe(v.string(), v.maxLength(200)),
 		allowed_tools: v.pipe(
-			v.array(v.picklist(['shell', 'classify'])),
+			v.array(v.picklist(member_tool_names)),
 			v.maxLength(20),
 		),
 	}),

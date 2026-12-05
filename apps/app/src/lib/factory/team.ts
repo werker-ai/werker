@@ -1,4 +1,5 @@
 import type { FactoryStarterMember } from '@werkerai/domain';
+import { member_tools_offered } from '@werkerai/rules';
 
 /**
  * Changes to who is in a starter's team, made on its page and saved
@@ -99,23 +100,11 @@ export function move_member(
 	return moved;
 }
 
-/** The member tools a workspace has, from its `name@version` capabilities. */
+/** The member tools among the workspace's versioned capability labels. */
 export function member_tools(capabilities: readonly string[]) {
-	return ['shell', 'classify'].filter((tool) =>
-		capabilities.some((capability) =>
-			capability.startsWith(`${tool}@`),
-		),
+	return member_tools_offered(
+		capabilities.map((label) => label.split('@')[0] ?? ''),
 	);
 }
 
-export type MemberTool = 'shell' | 'classify';
-
-/** The names among `tools` that are member tools, as a form sends them. */
-export function as_member_tools(
-	tools: readonly string[],
-): MemberTool[] {
-	return tools.filter(
-		(tool): tool is MemberTool =>
-			tool === 'shell' || tool === 'classify',
-	);
-}
+export { member_tools_offered as as_member_tools };

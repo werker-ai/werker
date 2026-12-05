@@ -16,6 +16,7 @@ import type {
 import {
 	conversation_prompt_limit,
 	factory_text_limits,
+	member_tool_names,
 	team_plan_problems,
 } from '@werkerai/rules';
 import * as v from 'valibot';
@@ -24,9 +25,9 @@ import {
 	model_connection,
 	run_model_connection,
 } from '../connections/connections.ts';
-import { starter_team, with_reason } from '../starters/saved.ts';
-import { is_id } from '../ids.ts';
 import { wakes } from '../feeds/wakes.ts';
+import { is_id } from '../ids.ts';
+import { starter_team, with_reason } from '../starters/saved.ts';
 
 /** What the apps ask for when a factory is created. */
 export type FactoryRequest = {
@@ -111,7 +112,7 @@ function check_member(member: FactoryInput['members'][number]) {
 
 	if (
 		!v.safeParse(
-			v.optional(v.array(v.picklist(['shell', 'classify']))),
+			v.optional(v.array(v.picklist(member_tool_names))),
 			member.allowed_tools,
 		).success
 	)
@@ -213,7 +214,7 @@ export async function update_factory_member(
 
 	if (
 		!v.safeParse(
-			v.array(v.picklist(['shell', 'classify'])),
+			v.array(v.picklist(member_tool_names)),
 			input.allowed_tools,
 		).success
 	)

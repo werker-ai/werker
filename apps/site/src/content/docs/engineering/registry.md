@@ -128,13 +128,17 @@ be met.
 - `classify_rows`: provides classify
 - `shell`: provides shell, files, web, provider_api; a factory member
   can be allowed it
-- `connections_list`: provides http_service, mcp_service; the
-  generator can call it to look at what is connected
-- `connection_request`: provides http_service, web, web_search
-- `mcp_list_tools`: provides mcp_service; the generator can call it to
-  look at what is connected
-- `mcp_call_tool`: provides mcp_service
-- `github_git`: provides github_git
+- `connections_list`: provides http_service, mcp_service; a factory
+  member can be allowed it; the generator can call it to look at what
+  is connected
+- `connection_request`: provides http_service, web, web_search; a
+  factory member can be allowed it
+- `mcp_list_tools`: provides mcp_service; a factory member can be
+  allowed it; the generator can call it to look at what is connected
+- `mcp_call_tool`: provides mcp_service; a factory member can be
+  allowed it
+- `github_git`: provides github_git; a factory member can be allowed
+  it
 
 ## Capabilities
 

@@ -6,6 +6,7 @@ import {
 } from '@werkerai/domain';
 import {
 	member_text_problems,
+	member_tool_names,
 	team_plan_problems,
 } from '@werkerai/rules';
 
@@ -43,8 +44,6 @@ export type FactoryTeamsInput = {
 	members: readonly FactoryTeamsInputMember[];
 };
 
-const member_tools: readonly string[] = ['shell', 'classify'];
-
 /** Why a new member cannot be created, as a sentence; null when it can. */
 function new_member_problem(
 	member: Extract<FactoryTeamsInputMember, { agent_id: null }>,
@@ -64,7 +63,9 @@ function new_member_problem(
 	if (too_long) return too_long;
 
 	if (
-		member.allowed_tools.some((tool) => !member_tools.includes(tool))
+		member.allowed_tools.some(
+			(tool) => !member_tool_names.includes(tool),
+		)
 	)
 		return 'Allowed tools must be supported tool names.';
 

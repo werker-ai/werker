@@ -40,7 +40,7 @@ test('a built ability has a tool and a planned one has none', () => {
 	expect(wrong).toEqual([]);
 });
 
-test('a factory member can be allowed the same tools as before', () => {
+test('members can be granted capability and service tools, not workflow control tools', () => {
 	const selectable = Object.entries(tools)
 		.filter(
 			([, tool]) =>
@@ -48,7 +48,15 @@ test('a factory member can be allowed the same tools as before', () => {
 		)
 		.map(([name]) => name);
 
-	expect(selectable).toEqual(['classify', 'shell']);
+	expect(selectable).toEqual([
+		'classify',
+		'shell',
+		'connections_list',
+		'connection_request',
+		'mcp_list_tools',
+		'mcp_call_tool',
+		'github_git',
+	]);
 });
 
 test('service adapters are the adapters of kind service', () => {

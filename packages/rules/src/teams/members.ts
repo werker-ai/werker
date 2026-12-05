@@ -37,6 +37,13 @@ export function member_text_problems(
 	);
 }
 
+/** Tool names that can be saved in a member's allowed list. */
+export const member_tool_names: readonly string[] = Object.entries(
+	registry_tools,
+)
+	.filter(([, tool]) => 'member_selectable' in tool)
+	.map(([name]) => name);
+
 /**
  * The tools a factory member can be allowed that the workspace's setup
  * really has: the shell with a sandbox, and each other one that a run
@@ -44,12 +51,9 @@ export function member_text_problems(
  */
 export function member_tools_offered(
 	given: readonly string[],
-	sandbox: boolean,
+	sandbox = given.includes('shell'),
 ) {
-	return Object.entries(registry_tools)
-		.filter(([, tool]) => 'member_selectable' in tool)
-		.map(([name]) => name)
-		.filter((name) =>
-			name === 'shell' ? sandbox : given.includes(name),
-		);
+	return member_tool_names.filter((name) =>
+		name === 'shell' ? sandbox : given.includes(name),
+	);
 }

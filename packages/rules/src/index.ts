@@ -142,6 +142,7 @@ export {
 export {
 	factory_text_limits,
 	member_text_problems,
+	member_tool_names,
 	member_tools_offered,
 	team_limits,
 } from './teams/members.ts';

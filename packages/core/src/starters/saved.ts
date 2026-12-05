@@ -16,6 +16,7 @@ import type {
 } from '@werkerai/domain';
 import {
 	factory_text_limits,
+	member_tool_names,
 	resolve_starter_members,
 	starter_content,
 	starter_problems,
@@ -38,9 +39,6 @@ export const with_reason = (
 	reason,
 });
 
-/** The tools a factory member can be allowed, of those a workspace has. */
-const member_tools: readonly string[] = ['shell', 'classify'];
-
 /**
  * What a starter's members may be given in a workspace now: the IDs of
  * the models a run can use, in offered order, and the member tools the
@@ -58,7 +56,7 @@ export async function starter_offer(
 
 	return {
 		models: models.filter(usable_run_model).map((model) => model.id),
-		tools: tools.filter((tool) => member_tools.includes(tool)),
+		tools: tools.filter((tool) => member_tool_names.includes(tool)),
 	};
 }
 

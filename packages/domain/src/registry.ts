@@ -1073,18 +1073,24 @@ export const tools = {
 		member_selectable: true,
 	},
 	connections_list: {
+		member_selectable: true,
 		provides: ['http_service', 'mcp_service'],
 		generator_reads: true,
 	},
 	connection_request: {
+		member_selectable: true,
 		provides: ['http_service', 'web', 'web_search'],
 	},
 	mcp_list_tools: {
+		member_selectable: true,
 		provides: ['mcp_service'],
 		generator_reads: true,
 	},
-	mcp_call_tool: { provides: ['mcp_service'] },
-	github_git: { provides: ['github_git'] },
+	mcp_call_tool: {
+		provides: ['mcp_service'],
+		member_selectable: true,
+	},
+	github_git: { provides: ['github_git'], member_selectable: true },
 } as const satisfies Record<string, ToolEntry>;
 
 export type ToolName = keyof typeof tools;
