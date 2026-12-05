@@ -1,6 +1,7 @@
 <!-- What a factory works on and who is in it, to read; the team is edited on its own page. -->
 <script lang="ts">
 	import FactoryBrief from '#lib/components/factory/factory-brief.svelte';
+	import FactoryWorkflows from '#lib/components/factory/factory-workflows.svelte';
 	import type { get_factory } from '#lib/remote/factories.remote.js';
 	import { item_copy } from '#lib/messaging.js';
 	import UsersIcon from '@lucide/svelte/icons/users';
@@ -11,10 +12,12 @@
 	let {
 		factory,
 		more,
+		can_edit,
 	}: {
 		factory: Awaited<ReturnType<typeof get_factory>>;
 		/** The description, when one line cannot hold it. */
 		more: string;
+		can_edit: boolean;
 	} = $props();
 
 	const members = $derived(
@@ -26,6 +29,7 @@
 
 <div class="grid min-w-0 gap-6">
 	<FactoryBrief brief={factory.brief} {more} open />
+	<FactoryWorkflows factory_id={factory.id} {can_edit} />
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{item_copy.team}</Card.Title>
