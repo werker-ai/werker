@@ -37,7 +37,7 @@ catalog:
   # Sends email over SMTP (packages/connections only)
   nodemailer: 10.6.1
   # Hosted sandboxes (packages/connections only)
-  '@daytona/sdk': 2.1.0
+  '@daytona/sdk': 2.10.0
   # UI primitives copied from shadcn-svelte (packages/ui/src/components/ui)
   bits-ui: 2.20.6
   '@internationalized/date': 3.12.4
