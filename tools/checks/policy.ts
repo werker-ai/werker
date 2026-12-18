@@ -135,6 +135,12 @@ export const external_owners: readonly {
 		reason: 'mail servers are reached through @werkerai/connections',
 	},
 	{
+		package: 'e2b',
+		owners: ['@werkerai/connections'],
+		reason:
+			'sandbox providers are reached through @werkerai/connections',
+	},
+	{
 		package: '@daytona/sdk',
 		owners: ['@werkerai/connections'],
 		reason:

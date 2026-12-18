@@ -38,6 +38,7 @@ catalog:
   nodemailer: 10.6.1
   # Hosted sandboxes (packages/connections only)
   '@daytona/sdk': 2.1.0
+  e2b: 2.66.0
   # UI primitives copied from shadcn-svelte (packages/ui/src/components/ui)
   bits-ui: 2.20.6
   '@internationalized/date': 3.12.4

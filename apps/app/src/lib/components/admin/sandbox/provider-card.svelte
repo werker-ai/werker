@@ -45,6 +45,7 @@
 	const icons = {
 		'docker-gvisor': ServerIcon,
 		daytona: CloudIcon,
+		e2b: CloudIcon,
 		'docker-cloud': ContainerIcon,
 	} satisfies Record<SandboxAdapterName, typeof ServerIcon>;
 
@@ -200,9 +201,13 @@
 						{/if}
 						<Field.Field class="w-80 max-w-full">
 							<Field.Label for="sandbox-key">
-								{adapter === 'docker-cloud'
-									? sandboxes_copy.docker_token
-									: sandboxes_copy.daytona_key}
+								{#if adapter === 'docker-cloud'}
+									{sandboxes_copy.docker_token}
+								{:else if adapter === 'e2b'}
+									{sandboxes_copy.e2b_key}
+								{:else}
+									{sandboxes_copy.daytona_key}
+								{/if}
 							</Field.Label>
 							<Input
 								id="sandbox-key"

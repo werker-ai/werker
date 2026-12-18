@@ -246,6 +246,8 @@ export const sandbox_default_size: Readonly<
 	>
 > = {
 	'docker-gvisor': null,
+	// E2B templates determine the size.
+	e2b: null,
 	// Daytona's documented default sandbox: 1 vCPU, 1 GiB.
 	daytona: { cpus: 1, memory_mb: 1024 },
 	// Docker's smallest size, used when no limits are set.

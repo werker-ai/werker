@@ -45,6 +45,13 @@ pg_test(
 			});
 			expect(await read_sandbox_key(db)).toBe('docker-key');
 
+			await update_instance_settings(db, {
+				sandbox_adapter: 'e2b',
+			});
+			expect(await read_sandbox_key(db)).toBeNull();
+			await update_instance_settings(db, { sandbox_key: 'e2b-key' });
+			expect(await read_sandbox_key(db)).toBe('e2b-key');
+
 			// Switching back uses the key saved for that provider.
 			await update_instance_settings(db, {
 				sandbox_adapter: 'daytona',

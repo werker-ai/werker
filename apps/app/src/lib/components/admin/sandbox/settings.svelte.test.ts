@@ -198,3 +198,21 @@ test('an open network is offered for a hosted provider and not for a Docker host
 		.element(page.getByRole('radio', { name: 'Open', exact: true }))
 		.not.toBeInTheDocument();
 });
+
+test('E2B saves the API key separately from the worker template mapping', async () => {
+	const settings: InstanceSettingsView = {
+		...docker_host,
+		sandbox_adapter: 'e2b',
+		sandbox_host: 'https://api.e2b.app',
+		host_check: {
+			...docker_cloud.host_check,
+			host: 'https://api.e2b.app',
+		},
+	};
+
+	vi.mocked(get_instance).mockResolvedValue(settings);
+	await render(SandboxSettings, { settings });
+	await page.getByLabelText('E2B API key').fill('fixture-key');
+	await page.getByRole('button', { name: 'Save key' }).click();
+	expect(save_sandbox_key).toHaveBeenCalledWith('fixture-key');
+});

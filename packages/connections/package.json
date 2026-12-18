@@ -14,6 +14,7 @@
 		"@earendil-works/pi-ai": "catalog:",
 		"@werkerai/domain": "workspace:*",
 		"@werkerai/rules": "workspace:*",
+		"e2b": "catalog:",
 		"nodemailer": "catalog:",
 		"valibot": "catalog:"
 	},
