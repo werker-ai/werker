@@ -400,7 +400,7 @@ How connections, credentials, the Git gateway and email are built.
 ### How sandboxes work
 
 [How sandboxes work](../apps/site/src/content/docs/engineering/sandboxes.md):
-Where agent code runs: the three sandbox adapters, and one sandbox per
+Where agent code runs: the four sandbox adapters, and one sandbox per
 run.
 
 - **Also:** sandbox adapters, gvisor, daytona, microvm, firecracker,
