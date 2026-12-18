@@ -54,7 +54,7 @@ CREATE DOMAIN public.run_status AS text
 --
 
 CREATE DOMAIN public.sandbox_adapter AS text
-	CONSTRAINT sandbox_adapter_check CHECK ((VALUE = ANY (ARRAY['docker-gvisor'::text, 'daytona'::text, 'docker-cloud'::text])));
+	CONSTRAINT sandbox_adapter_check CHECK ((VALUE = ANY (ARRAY['docker-gvisor'::text, 'daytona'::text, 'docker-cloud'::text, 'e2b'::text])));
 
 --
 -- Name: add_sandbox_image(text); Type: FUNCTION; Schema: public; Owner: -

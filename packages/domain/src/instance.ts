@@ -2,6 +2,7 @@
 export const sandbox_adapter_names = [
 	'docker-gvisor',
 	'daytona',
+	'e2b',
 	'docker-cloud',
 ] as const;
 
@@ -66,6 +67,7 @@ export const sandbox_api_urls: Readonly<
 > = {
 	'docker-gvisor': null,
 	daytona: daytona_api_url,
+	e2b: 'https://api.e2b.app',
 	'docker-cloud': docker_cloud_api_url,
 };
 

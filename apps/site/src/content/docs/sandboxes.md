@@ -16,13 +16,13 @@ in [security](../pages/security.md).
 
 ## Choosing a provider
 
-|                   | Your Docker host (gVisor)      | Daytona                          | Docker Cloud Sandboxes               |
-| ----------------- | ------------------------------ | -------------------------------- | ------------------------------------ |
-| Runs on           | Your own server                | Daytona's service                | Docker's service                     |
-| You need          | gVisor, which the install adds | A Daytona API key                | A Docker ID and access token         |
-| Git               | Through Werker's gateway       | With a GitHub App connection     | With a GitHub App connection         |
-| Run it (previews) | No                             | Yes                              | Yes                                  |
-| CPU and memory    | As set                         | Rounded up to whole CPUs and GiB | The smallest of five sizes that fits |
+|                   | Your Docker host (gVisor)      | Daytona                          | Docker Cloud Sandboxes               | E2B                   |
+| ----------------- | ------------------------------ | -------------------------------- | ------------------------------------ | --------------------- |
+| Runs on           | Your own server                | Daytona's service                | Docker's service                     | E2B’s service         |
+| You need          | gVisor, which the install adds | A Daytona API key                | A Docker ID and access token         | API key and templates |
+| Git               | Through Werker's gateway       | With a GitHub App connection     | With a GitHub App connection         | No saved keys         |
+| Run it (previews) | No                             | Yes                              | Yes                                  | No                    |
+| CPU and memory    | As set                         | Rounded up to whole CPUs and GiB | The smallest of five sizes that fits | Exact template match  |
 
 The install adds gVisor on Debian and Ubuntu; on other distributions
 install it first. To use a hosted provider, choose it under "Sandboxes
@@ -35,10 +35,37 @@ saved and never shown again.
 - **Docker Cloud Sandboxes:** make the token with "Allow Cloud
   Sandboxes access". Werker stops a sandbox 24 hours after it starts.
 
+### E2B templates
+
+Publish the templates in your E2B account. Set `WERKER_E2B_TEMPLATES`
+on every worker to a JSON array like this, then restart the workers.
+
+```json
+[
+	{
+		"image": "python:3.13-slim",
+		"cpus": 2,
+		"memory_mb": 2048,
+		"template": "python-small"
+	}
+]
+```
+
+Use the image name in the plan. Set each unset limit to `null`. Werker
+matches all three fields before creating a sandbox. Missing and
+duplicate matches fail the run. The template sets the actual CPU and
+memory, so check its size when publishing it. E2B ignores the process
+limit. Templates need the default E2B user, a shell and the standard
+file tools. The worker prepares `/work` for that user.
+
+Werker pauses the sandbox at its one-hour timeout. A later command can
+resume it. Use a separate `WERKER_SANDBOX_NAMESPACE` per install when
+sharing an E2B account.
+
 ## Network
 
-Daytona and Docker Cloud Sandboxes default to **Open**. Your Docker
-host defaults to **No network**.
+Hosted providers default to **Open**. Your Docker host defaults to
+**No network**.
 
 ## Images
 

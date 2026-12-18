@@ -19,6 +19,12 @@ export const sandboxes_copy = {
 			summary:
 				'Containers under gVisor on a host you run. The only choice where sandboxes can use saved keys.',
 		},
+		e2b: {
+			name: 'E2B',
+			company: 'E2B',
+			place: 'Hosted',
+			summary: 'Run code in prebuilt templates on your E2B account.',
+		},
 		daytona: {
 			name: 'Daytona',
 			company: 'Daytona',
@@ -45,6 +51,7 @@ export const sandboxes_copy = {
 	key_remove: 'Remove key',
 	key_after_provider:
 		'Save the change of provider before adding its key. Each provider keeps its own key: switching back uses the one saved for it.',
+	e2b_key: 'E2B API key',
 	daytona_key: 'Daytona API key',
 	docker_id: 'Docker ID',
 	docker_id_placeholder: 'your-docker-id',
@@ -60,6 +67,10 @@ export const sandboxes_copy = {
 		'docker-gvisor': [
 			'CPUs are a ceiling, not a reservation: sandboxes are idle while the model thinks, so they share CPUs well.',
 			'Memory is what limits how many sandboxes fit.',
+		],
+		e2b: [
+			'Map each image and size to a published template in WERKER_E2B_TEMPLATES on the worker.',
+			'The template sets CPU and memory. The process limit is not applied.',
 		],
 		daytona: [
 			'CPUs and memory round up to whole CPUs and whole GB.',
@@ -83,6 +94,7 @@ export const sandboxes_copy = {
 	network_descriptions: {
 		'docker-gvisor':
 			'Sandboxes never get keys: the gateway adds them on the way out.',
+		e2b: 'E2B applies the allowed sites. Sandboxes receive no saved keys.',
 		daytona:
 			'Daytona enforces the allowed sites itself. Its lower account tiers have their own limits.',
 		'docker-cloud':
@@ -142,6 +154,7 @@ export const sandboxes_copy = {
 	network_open_hints: {
 		'docker-gvisor': '',
 		daytona: 'Sandboxes reach every site.',
+		e2b: 'Sandboxes reach every site.',
 		'docker-cloud':
 			'Sandboxes reach every site the Docker account’s network policy allows: all of them, unless you changed it.',
 	},

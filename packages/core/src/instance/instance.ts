@@ -97,7 +97,7 @@ export function check_instance_settings(
 		if (api_url) {
 			if (host && host !== api_url)
 				throw new TypeError(
-					`${change.sandbox_adapter === 'daytona' ? 'Daytona' : 'Docker cloud'} sandboxes run at ${api_url}.`,
+					`Hosted sandboxes for this provider run at ${api_url}.`,
 				);
 		} else if (host && !host_pattern.test(host)) {
 			throw new TypeError(

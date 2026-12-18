@@ -73,9 +73,21 @@ test("the schema's run status type lists domain's run statuses", () => {
 });
 
 test("the schema's sandbox adapter type lists domain's providers", () => {
-	expect(sorted(domain_values('sandbox_adapter'))).toBe(
-		sorted(sandbox_adapter_names),
+	const snapshot = readFileSync(
+		new URL('../schema.sql', import.meta.url),
+		'utf8',
 	);
+
+	const check =
+		/CONSTRAINT sandbox_adapter_check CHECK ([^;]+);/.exec(
+			snapshot,
+		)?.[1];
+
+	const providers = [
+		...(check ?? '').matchAll(/'([^']+)'::text/g),
+	].map((match) => match[1] ?? '');
+
+	expect(sorted(providers)).toBe(sorted(sandbox_adapter_names));
 	// Every column of providers uses the one type.
 	expect(schema).not.toMatch(/adapter IN \(/);
 });

@@ -81,6 +81,8 @@ services:
   worker:
     <<: *app
     command: worker
+    environment:
+      WERKER_E2B_TEMPLATES: ${WERKER_E2B_TEMPLATES:-[]}
     restart: unless-stopped
     depends_on:
       migrate:

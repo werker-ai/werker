@@ -1,7 +1,7 @@
 ---
 title: How sandboxes work
 description:
-  'Where agent code runs: the three sandbox adapters, and one sandbox
+  'Where agent code runs: the four sandbox adapters, and one sandbox
   per run.'
 updated: 2026-12-02
 aliases:
@@ -19,17 +19,16 @@ aliases:
 
 # How sandboxes work
 
-Where agent code runs. Three adapters are built: Docker with gVisor on
-the operator's own host, and two that host the sandboxes: Daytona and
-Docker Cloud Sandboxes. Other adapters are not built
-([#21](https://github.com/werker-ai/werker/issues/21)).
+Werker runs code on the operator's Docker host with gVisor or on a
+hosted provider. See
+[choosing a provider](../sandboxes.md#choosing-a-provider).
 
 ## A sandbox is a connection
 
 A sandbox provider is a [connection](capabilities.md) with an adapter,
 like an AI provider. The operator chooses which adapters a server
-uses: hosted (Daytona, Docker Cloud Sandboxes) or local on the server
-(gVisor).
+uses: hosted (Daytona, E2B, Docker Cloud Sandboxes) or local on the
+server (gVisor).
 
 ## Every run gets its own sandbox
 
