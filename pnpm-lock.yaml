@@ -330,8 +330,8 @@ catalogs:
       specifier: 1.1.0
       version: 1.1.0
     nodemailer:
-      specifier: 10.6.1
-      version: 10.6.1
+      specifier: 10.6.11
+      version: 10.6.11
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -763,7 +763,7 @@ importers:
         version: link:../rules
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.11
       valibot:
         specifier: 'catalog:'
         version: 1.5.0(typescript@6.0.3)
@@ -3660,8 +3660,8 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  nodemailer@10.6.1:
-    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
+  nodemailer@10.6.11:
+    resolution: {integrity: sha512-Y5u2wkYQx/PmCG7UdN35eBSbp6SZV4fk59TRmgSWtqDFgoSZyOJI1tbCeCmyTUQGq/tmlS4Wl2an/reKg/g71Q==}
     engines: {node: '>=20.0.0'}
 
   nostics@1.4.0:
@@ -7129,7 +7129,7 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
-  nodemailer@10.6.1: {}
+  nodemailer@10.6.11: {}
 
   nostics@1.4.0: {}
 
