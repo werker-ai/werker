@@ -71,7 +71,7 @@ catalog:
   tmcp: 1.20.1
   '@tmcp/adapter-valibot': 0.1.7
   '@tmcp/session-manager': 0.3.1
-  '@tmcp/transport-http': 0.9.2
+  '@tmcp/transport-http': 0.9.3
   # Versions and publishes the CLI
   '@changesets/cli': 3.1.0
   # The CLI's commands and their help (apps/cli)
