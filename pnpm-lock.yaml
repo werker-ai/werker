@@ -186,8 +186,8 @@ catalogs:
       specifier: 1.5.0
       version: 1.5.0
     '@fontsource-variable/space-grotesk':
-      specifier: 5.3.0
-      version: 5.3.0
+      specifier: 5.3.1
+      version: 5.3.1
     '@internationalized/date':
       specifier: 3.12.4
       version: 3.12.4
@@ -458,7 +458,7 @@ importers:
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
-        version: 5.3.0
+        version: 5.3.1
       '@lucide/svelte':
         specifier: 'catalog:'
         version: 1.96.0(svelte@5.63.0)
@@ -577,7 +577,7 @@ importers:
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
-        version: 5.3.0
+        version: 5.3.1
       '@sveltejs/vite-plugin-svelte':
         specifier: 'catalog:'
         version: 7.4.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0)
@@ -620,7 +620,7 @@ importers:
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
-        version: 5.3.0
+        version: 5.3.1
       '@lucide/svelte':
         specifier: 'catalog:'
         version: 1.96.0(svelte@5.63.0)
@@ -1524,8 +1524,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/space-grotesk@5.3.0':
-    resolution: {integrity: sha512-2IxmvfB08i9vnGB3Ym/AXvhRE+8XOjWMXIyDum03c+tPwH0FUoMNQfGpU8NXPxjbws0Vvss3AH0Zqt4oJBBAdw==}
+  '@fontsource-variable/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-GhwnT6YFaclGwj/9pICM7l1TIXxlV1SH4m2hc0dFkkrmonervA/Hl88sMblYVYMFxfDVLaUQ7Hr4xw8lqM4+Dg==}
 
   '@google/genai@2.21.0':
     resolution: {integrity: sha512-+PDtco2/Z0ONdzCGekCoCT+O1VJS9xJQNN4XzQpXG/t3El/SWWMkCWlFRO1KmivOHPa4Q0VjUYu1HBKCZ/v33Q==}
@@ -5093,7 +5093,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/space-grotesk@5.3.0': {}
+  '@fontsource-variable/space-grotesk@5.3.1': {}
 
   '@google/genai@2.21.0':
     dependencies:
