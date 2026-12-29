@@ -25,7 +25,7 @@
 			</Dialog.Title>
 		</Dialog.Header>
 		{#if open}
-			{@const items = await get_archived(kind)}
+			{const items = $derived(await get_archived(kind))}
 			<div class="max-h-[60vh] overflow-y-auto">
 				{#each items as item (item.id)}
 					<div

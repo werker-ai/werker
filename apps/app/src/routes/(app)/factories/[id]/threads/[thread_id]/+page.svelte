@@ -214,7 +214,7 @@
 						aria-label={factory_threads_copy.in_room}
 					>
 						{#each detail.participants as agent_id (agent_id)}
-							{@const member = marks.get(agent_id)}
+							{const member = $derived(marks.get(agent_id))}
 							<li>
 								<Badge variant="outline" class="gap-1.5 ps-1">
 									<MemberMark {member} size="sm" />

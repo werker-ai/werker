@@ -138,7 +138,7 @@
 					</p>
 				{/if}
 				{#each group.ids as member_id (member_id)}
-					{@const member = by_id.get(member_id)}
+					{const member = $derived(by_id.get(member_id))}
 					<div class="flex items-center gap-2">
 						<Checkbox
 							id="{id}-{member_id}"

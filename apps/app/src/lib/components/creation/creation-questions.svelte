@@ -103,10 +103,12 @@
 			<input {...fields.resumes.as('hidden', String(resumes))} />
 			<Field.Group>
 				{#each questions as question, index (index)}
-					{@const offered = offered_answers(question)}
-					{@const choice = choices[index]!}
-					{@const id = `${base_id}-${index}`}
-					{@const problem = left[index] ? problems[index] : null}
+					{const offered = $derived(offered_answers(question))}
+					{const choice = $derived(choices[index]!)}
+					{const id = $derived(`${base_id}-${index}`)}
+					{const problem = $derived(
+						left[index] ? problems[index] : null,
+					)}
 					<Field.Set>
 						<Field.Legend variant="label">
 							{question.label}
@@ -156,7 +158,7 @@
 							</RadioGroup.Root>
 						{/if}
 						{#if choice.pick === other_pick}
-							{@const text = {
+							{const text = $derived({
 								id: `${id}-text`,
 								'aria-label': shaping_copy.other_label(
 									question.label,
@@ -166,7 +168,7 @@
 									? `${id}-error`
 									: undefined,
 								onblur: () => (left[index] = true),
-							}}
+							})}
 							{#if question.format === 'email'}
 								<Input
 									{...text}

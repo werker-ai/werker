@@ -40,8 +40,8 @@
 {#each groups as group (group.name)}
 	<Command.Group heading={connection_copy.categories[group.name]}>
 		{#each group.entries as entry (entry.id)}
-			{@const text = service_text(entry)}
-			{@const count = connected?.[entry.id] ?? 0}
+			{const text = $derived(service_text(entry))}
+			{const count = $derived(connected?.[entry.id] ?? 0)}
 			<Command.Item
 				value={entry.id}
 				keywords={service_keywords(entry)}

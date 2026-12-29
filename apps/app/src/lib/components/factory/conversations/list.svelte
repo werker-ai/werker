@@ -79,11 +79,13 @@
 			]}
 		>
 			{#each group.threads as thread (thread.id)}
-				{@const room = state_of.get(thread.id)}
-				{@const pill = room_pill(room)}
-				{@const author = room?.last?.author_agent_id
-					? marks.get(room.last.author_agent_id)
-					: undefined}
+				{const room = $derived(state_of.get(thread.id))}
+				{const pill = $derived(room_pill(room))}
+				{const author = $derived(
+					room?.last?.author_agent_id
+						? marks.get(room.last.author_agent_id)
+						: undefined,
+				)}
 				<li in:line_enter>
 					<a
 						class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-lg px-4 py-3 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -91,7 +93,7 @@
 					>
 						<span class="flex min-w-0 items-center gap-2">
 							{#if teams.length > 1}
-								{@const team_id = room_of(thread.team_id)}
+								{const team_id = $derived(room_of(thread.team_id))}
 								<RoomBadge {teams} {team_id} />
 							{/if}
 							<span class="min-w-0 truncate text-sm font-medium">

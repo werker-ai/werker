@@ -220,10 +220,11 @@
 				</Table.Head>
 			{/if}
 			{#each columns as column (column.key)}
-				{@const direction =
+				{const direction = $derived(
 					list.query.sort?.key === column.key
 						? list.query.sort.direction
-						: undefined}
+						: undefined,
+				)}
 				<Table.Head class={column.class} aria-sort={direction}>
 					{#if column.hide_label}
 						<span class="sr-only">{column.label}</span>
@@ -261,7 +262,7 @@
 	<Table.Body>
 		{#each list.shown as row (key(row))}
 			{#if row_actions}
-				{@const menu = row_actions(row)}
+				{const menu = $derived(row_actions(row))}
 				<ContextMenu.Root>
 					<ContextMenu.Trigger>
 						{#snippet child({ props })}

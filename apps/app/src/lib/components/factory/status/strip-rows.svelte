@@ -58,10 +58,10 @@
 				aria-label={team_rooms_copy.members_of(row.name)}
 			>
 				{#each row.members as agent_id, place (agent_id)}
-					{@const member = marks.get(agent_id)}
-					{@const state = status
-						? member_state(agent_id, status).kind
-						: undefined}
+					{const member = $derived(marks.get(agent_id))}
+					{const state = $derived(
+						status ? member_state(agent_id, status).kind : undefined,
+					)}
 					{#if place === 1}
 						<span aria-hidden="true" class="mx-0.5 h-4 w-px bg-border"
 						></span>

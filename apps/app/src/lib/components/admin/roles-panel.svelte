@@ -105,7 +105,7 @@
 					<div class="py-3">{admin_copy.resource}</div>
 				</Table.Head>
 				{#each roles as role (role.role)}
-					{@const reason = lock_reason(role)}
+					{const reason = $derived(lock_reason(role))}
 					<Table.Head
 						class="align-top {role.locked ? 'bg-muted/50' : ''}"
 					>
@@ -156,10 +156,11 @@
 						<Table.Cell class={role.locked ? 'bg-muted/50' : ''}>
 							<div class="flex flex-wrap gap-1">
 								{#each group.permissions as permission (permission)}
-									{@const entry = cell(role, permission)}
+									{const entry = $derived(cell(role, permission))}
 									{#if entry}
-										{@const not_held =
-											!entry.editable && !role.locked}
+										{const not_held = $derived(
+											!entry.editable && !role.locked,
+										)}
 										<Toggle
 											variant="outline"
 											size="sm"

@@ -274,7 +274,7 @@
 						>
 							{#snippet children({ nodes, linkPositions })}
 								{#each linkPositions as position, index (index)}
-									{@const pair = pairs[index]}
+									{const pair = $derived(pairs[index])}
 									<line
 										{...position}
 										class={pair &&

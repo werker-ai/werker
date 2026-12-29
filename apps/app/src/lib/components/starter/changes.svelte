@@ -32,7 +32,7 @@
 </script>
 
 {#snippet badge(name: string)}
-	{@const tone = team_tone_of(teams, name)}
+	{const tone = $derived(team_tone_of(teams, name))}
 	<span
 		class={[
 			'inline-flex items-center gap-1 rounded px-1.5 text-xs font-medium',

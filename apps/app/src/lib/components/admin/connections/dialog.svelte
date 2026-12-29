@@ -37,7 +37,7 @@
 >
 	<Dialog.Content class="max-h-[90dvh] overflow-y-auto">
 		{#if target}
-			{@const text = service_text(target.entry)}
+			{const text = $derived(service_text(target.entry))}
 			<Dialog.Header>
 				<div class="flex items-center gap-3 text-start">
 					<ServiceLogo entry={target.entry} />

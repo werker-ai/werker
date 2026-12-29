@@ -214,7 +214,7 @@
 			</li>
 		{/if}
 		{#each view.members as member (member.key)}
-			{@const moving = ctx.picked?.key === member.key}
+			{const moving = $derived(ctx.picked?.key === member.key)}
 			<li
 				class="grid min-w-0 gap-2"
 				data-place={moving ? undefined : ''}

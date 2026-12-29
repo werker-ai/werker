@@ -107,7 +107,7 @@
 	{/snippet}
 	{#snippet actions()}
 		{#if editable && ctx.props.edit}
-			{@const edit = ctx.props.edit}
+			{const edit = $derived(ctx.props.edit)}
 			<!-- In a team column the icon alone leaves room for the name. -->
 			<Button
 				type="button"
@@ -175,7 +175,7 @@
 						{teams_copy.move_down}
 					</DropdownMenu.Item>
 					{#if ctx.props.kind === 'starter' || ctx.props.remove}
-						{@const remove = ctx.props.remove}
+						{const remove = $derived(ctx.props.remove)}
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item
 							variant="destructive"

@@ -134,8 +134,8 @@
 			class="grid w-full items-stretch sm:grid-cols-3"
 		>
 			{#each sandbox_adapter_names as name (name)}
-				{@const option = sandboxes_copy.providers[name]}
-				{@const Icon = icons[name]}
+				{const option = $derived(sandboxes_copy.providers[name])}
+				{const Icon = $derived(icons[name])}
 				<ToggleGroup.Item
 					value={name}
 					class="h-auto w-full flex-col items-start justify-start gap-2 p-3 text-left font-normal whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-primary/5"

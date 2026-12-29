@@ -35,7 +35,7 @@
 </script>
 
 {#if 'spec' in parsed}
-	{@const spec = parsed.spec}
+	{const spec = $derived(parsed.spec)}
 	<figure class="grid gap-2 rounded-lg border p-3">
 		{#if spec.title}
 			<figcaption class="text-sm font-medium">

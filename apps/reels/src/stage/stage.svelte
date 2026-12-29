@@ -50,8 +50,7 @@
 		<div class="card">{director.card}</div>
 	{/if}
 	<svg
-		class="cursor"
-		class:pressed={director.cursor.pressed}
+		class={['cursor', { pressed: director.cursor.pressed }]}
 		style:translate="{director.cursor.x}px {director.cursor.y}px"
 		viewBox="0 0 24 24"
 		width="26"

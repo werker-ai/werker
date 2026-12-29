@@ -63,7 +63,7 @@
 				>
 					{#snippet extra(stage)}
 						{#if is_package(stage.id)}
-							{@const imports = package_depends_on(stage.id)}
+							{const imports = $derived(package_depends_on(stage.id))}
 							<div>
 								<dt class="text-xs font-medium text-muted-foreground">
 									{copy.depends_on}

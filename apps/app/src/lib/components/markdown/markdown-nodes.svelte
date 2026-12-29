@@ -64,7 +64,7 @@
 {/snippet}
 
 {#each nodes as node (node)}
-	{@const kind = node_kind(doc, node)}
+	{const kind = $derived(node_kind(doc, node))}
 	{#if kind === 'text'}
 		{node_text(doc, node)}
 	{:else if kind === 'soft_break'}
@@ -72,7 +72,7 @@
 	{:else if kind === 'paragraph'}
 		<p><MarkdownNodes {doc} nodes={kids(node)} /></p>
 	{:else if kind === 'heading'}
-		{@const depth = doc.buf.extra_at(node)}
+		{const depth = $derived(doc.buf.extra_at(node))}
 		<svelte:element
 			this={`h${Math.min(depth + 1, 6)}`}
 			class="mt-2 {heading_class.get(depth) ?? 'font-semibold'}"
@@ -80,7 +80,7 @@
 			<MarkdownNodes {doc} nodes={kids(node)} />
 		</svelte:element>
 	{:else if kind === 'emphasis' || kind === 'strong_emphasis'}
-		{@const mark = emphasis(doc, node)}
+		{const mark = $derived(emphasis(doc, node))}
 		{#if mark.strong}
 			<strong class="font-semibold"
 				><MarkdownNodes {doc} nodes={kids(mark.inner)} /></strong
@@ -101,7 +101,9 @@
 	{:else if kind === 'hard_break'}
 		<br />
 	{:else if kind === 'link'}
-		{@const href = safe_href(node_target(doc, node).href ?? '')}
+		{const href = $derived(
+			safe_href(node_target(doc, node).href ?? ''),
+		)}
 		{#if href}
 			<a
 				{href}
@@ -115,8 +117,10 @@
 		{/if}
 	{:else if kind === 'image'}
 		<!-- Not loaded: an image URL from a model could carry data out. -->
-		{@const href = safe_href(node_target(doc, node).src ?? '')}
-		{@const alt = node_plain_text(doc, node)}
+		{const href = $derived(
+			safe_href(node_target(doc, node).src ?? ''),
+		)}
+		{const alt = $derived(node_plain_text(doc, node))}
 		{#if href}
 			<a
 				{href}
@@ -128,7 +132,7 @@
 			{alt}
 		{/if}
 	{:else if kind === 'list'}
-		{@const list = list_info(doc, node)}
+		{const list = $derived(list_info(doc, node))}
 		<svelte:element
 			this={list.ordered ? 'ol' : 'ul'}
 			start={list.ordered ? list.start : undefined}
@@ -139,7 +143,7 @@
 			<MarkdownNodes {doc} nodes={kids(node)} />
 		</svelte:element>
 	{:else if kind === 'list_item'}
-		{@const checked = task_checked(doc, node)}
+		{const checked = $derived(task_checked(doc, node))}
 		<li class="ps-1 {checked === undefined ? '' : 'list-none'}">
 			{#if checked !== undefined}
 				<input
@@ -158,7 +162,7 @@
 			<MarkdownNodes {doc} nodes={kids(node)} />
 		</blockquote>
 	{:else if kind === 'code_fence'}
-		{@const fence = code_fence(doc, node)}
+		{const fence = $derived(code_fence(doc, node))}
 		{#if fence.language === 'csv' || fence.language === 'tsv'}
 			<CsvTable
 				text={fence.text}
@@ -220,8 +224,10 @@
 	{:else if kind === 'definition'}
 		<!-- A link definition: the links that use it carry its URL. -->
 	{:else if kind === 'directive_leaf'}
-		{@const found = directive(doc, node)}
-		{@const Directive = found && leaf_directives.get(found.name)}
+		{const found = $derived(directive(doc, node))}
+		{const Directive = $derived(
+			found && leaf_directives.get(found.name),
+		)}
 		{#if found && Directive}
 			<Directive {...found} />
 		{:else}

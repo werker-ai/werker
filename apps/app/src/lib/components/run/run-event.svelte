@@ -47,7 +47,7 @@
 </script>
 
 {#snippet marker(icon: typeof CircleDotIcon, text: string)}
-	{@const Icon = icon}
+	{const Icon = $derived(icon)}
 	<!-- Padded like an expandable row, so the times line up. -->
 	<div
 		class="flex items-start gap-2 border-x border-transparent px-3 text-xs text-muted-foreground"
@@ -63,7 +63,7 @@
 	title: string,
 	parts: OutputParts,
 )}
-	{@const Icon = icon}
+	{const Icon = $derived(icon)}
 	<Collapsible.Root class="group/event rounded-lg border bg-muted/30">
 		<Collapsible.Trigger
 			class="flex w-full items-center gap-2 px-3 py-2 text-start text-xs text-muted-foreground hover:text-foreground"

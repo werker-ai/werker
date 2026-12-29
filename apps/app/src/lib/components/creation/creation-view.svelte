@@ -264,9 +264,10 @@
 		<ShapingProgress kind={shaping?.kind ?? null} {stage}>
 			{#snippet action()}
 				{#if can_start_now}
-					{@const answering =
-						questions.length > 0 || (!!brief && changing)}
-					{@const submitting = answering || !!brief}
+					{const answering = $derived(
+						questions.length > 0 || (!!brief && changing),
+					)}
+					{const submitting = $derived(answering || !!brief)}
 					<Hint text={shaping_copy.start_now_hint}>
 						{#snippet child(props)}
 							<Button

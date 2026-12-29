@@ -48,7 +48,7 @@
 	class="grid gap-3 sm:grid-cols-3"
 >
 	{#each themes as theme (theme.value)}
-		{@const selected = chosen === theme.value}
+		{const selected = $derived(chosen === theme.value)}
 		<button
 			type="button"
 			role="radio"

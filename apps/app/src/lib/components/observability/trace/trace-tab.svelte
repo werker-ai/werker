@@ -225,8 +225,8 @@
 	</div>
 
 	{#each visible_runs as run (run.id)}
-		{@const open = is_open(run)}
-		{@const run_failures = failure_count(run)}
+		{const open = $derived(is_open(run))}
+		{const run_failures = $derived(failure_count(run))}
 		<div
 			animate:flip={{
 				duration: prefersReducedMotion.current ? 0 : 220,

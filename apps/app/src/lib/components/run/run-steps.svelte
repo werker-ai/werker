@@ -46,7 +46,7 @@
 {/if}
 <ol class="grid gap-3">
 	{#each plan.steps as step (step.index)}
-		{@const Icon = icons[step.state]}
+		{const Icon = $derived(icons[step.state])}
 		<li class="flex gap-3">
 			<Icon
 				class={['mt-0.5 size-4 shrink-0', colours[step.state]]}

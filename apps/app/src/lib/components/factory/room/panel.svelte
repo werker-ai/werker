@@ -143,7 +143,7 @@
 			<h2 class={label}>{team_rooms_copy.other_teams}</h2>
 			<ul class="flex flex-wrap gap-1.5">
 				{#each reach as entry (entry.handle)}
-					{@const member = marks.get(entry.agent_id)}
+					{const member = $derived(marks.get(entry.agent_id))}
 					<li>
 						<Hint text={member?.name}>
 							{#snippet child(props)}

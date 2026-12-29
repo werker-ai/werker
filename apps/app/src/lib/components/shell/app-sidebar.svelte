@@ -102,7 +102,7 @@
 				<Sidebar.GroupContent>
 					<Sidebar.Menu>
 						{#each group.items as item (item.href)}
-							{@const status_label = badge_hint(item.href)}
+							{const status_label = $derived(badge_hint(item.href))}
 							<Sidebar.MenuItem>
 								<Sidebar.MenuButton
 									isActive={is_active(item.href)}

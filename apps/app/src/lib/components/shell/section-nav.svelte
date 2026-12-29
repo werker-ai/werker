@@ -26,8 +26,8 @@
 
 <Sidebar.MenuSub>
 	{#each sections as section (section.href)}
-		{@const badge = badges[section.slug]}
-		{@const current = page.url.pathname === section.href}
+		{const badge = $derived(badges[section.slug])}
+		{const current = $derived(page.url.pathname === section.href)}
 		<Sidebar.MenuSubItem>
 			<Sidebar.MenuSubButton
 				href={`${section.href}${search}`}

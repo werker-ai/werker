@@ -78,7 +78,7 @@
 </script>
 
 {#each working as turn (turn.run_id)}
-	{@const member = marks.get(turn.agent_id)}
+	{const member = $derived(marks.get(turn.agent_id))}
 	<div
 		transition:slide_open
 		role="status"

@@ -64,30 +64,35 @@
 				{markdown_copy.no_preview}
 			</p>
 		{:else}
-			{#await load_text(href)}
-				<p class="px-3 py-3 text-xs text-muted-foreground">
-					{markdown_copy.loading}
-				</p>
-			{:then content}
-				<div class="p-3">
-					{#if kind === 'csv' || kind === 'tsv'}
-						<CsvTable
-							text={content}
-							delimiter={kind === 'tsv' ? '\t' : ','}
-						/>
-					{:else if kind === 'markdown'}
-						<Markdown text={content} {files} {run_id} />
-					{:else}
-						<div class="overflow-hidden rounded-lg border">
-							<RunCode code={content} language={kind} />
-						</div>
-					{/if}
-				</div>
-			{:catch}
-				<p class="px-3 py-3 text-xs text-destructive">
-					{markdown_copy.load_failed}
-				</p>
-			{/await}
+			{#key href}
+				<svelte:boundary>
+					{const content = $derived(await load_text(href))}
+					<div class="p-3">
+						{#if kind === 'csv' || kind === 'tsv'}
+							<CsvTable
+								text={content}
+								delimiter={kind === 'tsv' ? '\t' : ','}
+							/>
+						{:else if kind === 'markdown'}
+							<Markdown text={content} {files} {run_id} />
+						{:else}
+							<div class="overflow-hidden rounded-lg border">
+								<RunCode code={content} language={kind} />
+							</div>
+						{/if}
+					</div>
+					{#snippet pending()}
+						<p class="px-3 py-3 text-xs text-muted-foreground">
+							{markdown_copy.loading}
+						</p>
+					{/snippet}
+					{#snippet failed()}
+						<p class="px-3 py-3 text-xs text-destructive">
+							{markdown_copy.load_failed}
+						</p>
+					{/snippet}
+				</svelte:boundary>
+			{/key}
 		{/if}
 	</div>
 </figure>

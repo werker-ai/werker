@@ -108,10 +108,10 @@
 </script>
 
 <div
-	class:editable
-	class="workflow-canvas relative h-(--canvas-height) w-full overflow-hidden rounded-xl border bg-muted/30 {fill
-		? 'lg:h-full'
-		: ''}"
+	class={[
+		'workflow-canvas relative h-(--canvas-height) w-full overflow-hidden rounded-xl border bg-muted/30',
+		{ editable, 'lg:h-full': fill },
+	]}
 	style:--canvas-height={`${height}px`}
 	role="figure"
 	aria-label={title}

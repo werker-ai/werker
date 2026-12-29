@@ -115,7 +115,7 @@
 		</Sheet.Header>
 		<div class="min-h-0 flex-1 overflow-y-auto p-4">
 			{#if member}
-				{@const chosen = member}
+				{const chosen = $derived(member)}
 				{#key chosen.key}
 					<MemberEditor
 						member={chosen}

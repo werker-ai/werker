@@ -115,7 +115,7 @@
 				</dt>
 				<dd class="mt-1 flex flex-wrap gap-1">
 					{#each stage.sources as source (source)}
-						{@const href = doc_url(source)}
+						{const href = $derived(doc_url(source))}
 						{#if href}
 							<a
 								{href}

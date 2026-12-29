@@ -94,7 +94,7 @@
 
 		<ul class="grid gap-3">
 			{#each images as image (image.image)}
-				{@const state = image_state(image, sandboxes_on)}
+				{const state = $derived(image_state(image, sandboxes_on))}
 				<li
 					class="grid gap-2 rounded-md border p-3"
 					data-image={image.image}

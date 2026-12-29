@@ -54,7 +54,7 @@
 	{:else}
 		<ul class="divide-y rounded-xl border bg-card">
 			{#each drift as factory (factory.factory_id)}
-				{@const open = opened.includes(factory.factory_id)}
+				{const open = $derived(opened.includes(factory.factory_id))}
 				<li class="text-sm">
 					<Collapsible.Root
 						bind:open={
