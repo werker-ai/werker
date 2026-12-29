@@ -64,7 +64,7 @@ catalog:
   # The public site's share cards: SVG to PNG at build time
   '@resvg/resvg-wasm': 2.6.2
   # Workflow canvas
-  '@xyflow/svelte': 1.7.0
+  '@xyflow/svelte': 1.7.1
   # Validates remote function input
   valibot: 1.5.0
   # The MCP server (apps/app)
