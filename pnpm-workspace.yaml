@@ -83,21 +83,21 @@ catalog:
   '@types/d3-shape': 3.2.0
   vaul-svelte: 1.0.0-next.7
   # Code-block syntax highlighting
-  '@twinkleplop/core': 0.3.1
+  '@twinkleplop/core': 0.4.1
   '@twinkleplop/theme-night-owl': 0.1.7
-  '@twinkleplop/bash': 0.1.7
-  '@twinkleplop/css': 0.1.7
-  '@twinkleplop/diff': 0.1.7
-  '@twinkleplop/html': 0.1.7
-  '@twinkleplop/javascript': 0.1.7
-  '@twinkleplop/json': 0.1.7
-  '@twinkleplop/markdown': 0.2.1
-  '@twinkleplop/python': 0.1.7
-  '@twinkleplop/sql': 0.1.7
-  '@twinkleplop/svelte': 0.1.7
-  '@twinkleplop/tsx': 0.1.7
-  '@twinkleplop/typescript': 0.1.7
-  '@twinkleplop/yaml': 0.1.7
+  '@twinkleplop/bash': 0.1.10
+  '@twinkleplop/css': 0.1.10
+  '@twinkleplop/diff': 0.1.10
+  '@twinkleplop/html': 0.1.10
+  '@twinkleplop/javascript': 0.1.10
+  '@twinkleplop/json': 0.1.10
+  '@twinkleplop/markdown': 0.2.4
+  '@twinkleplop/python': 0.1.10
+  '@twinkleplop/sql': 0.1.10
+  '@twinkleplop/svelte': 0.1.10
+  '@twinkleplop/tsx': 0.1.10
+  '@twinkleplop/typescript': 0.1.10
+  '@twinkleplop/yaml': 0.1.10
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@1.5.0
