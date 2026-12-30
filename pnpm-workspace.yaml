@@ -29,11 +29,11 @@ catalog:
   pg: 8.23.1
   '@types/pg': 8.23.1
   better-auth: 1.7.32
-  '@earendil-works/chord': 1.5.0
-  '@earendil-works/pi-ai': 1.5.0
-  '@earendil-works/pi-codemode': 1.5.0
-  '@earendil-works/pi-durable': 1.5.0
-  '@earendil-works/pi-schema': 1.5.0
+  '@earendil-works/chord': 1.12.0
+  '@earendil-works/pi-ai': 1.12.0
+  '@earendil-works/pi-codemode': 1.12.0
+  '@earendil-works/pi-durable': 1.12.0
+  '@earendil-works/pi-schema': 1.12.0
   # Sends email over SMTP (packages/connections only)
   nodemailer: 10.6.1
   # Hosted sandboxes (packages/connections only)
