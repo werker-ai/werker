@@ -1,4 +1,4 @@
-import { copyJson } from '@earendil-works/chord';
+import { copyJson } from '@earendil-works/chord/json';
 import { read_listening_turn } from '@werkerai/db';
 import {
 	listen_gate_request,

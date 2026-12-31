@@ -1,4 +1,4 @@
-import { copyJson } from '@earendil-works/chord';
+import { copyJson } from '@earendil-works/chord/json';
 import type { ClassifyUsage } from '@werkerai/connections';
 import type { JsonValue } from '@werkerai/domain';
 import { classify_rows_limits } from '@werkerai/rules';

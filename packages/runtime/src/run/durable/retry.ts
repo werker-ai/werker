@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { is_transient_db_error } from '@werkerai/db';
 
 /** How many times a durable read or write is tried before its error stands. */

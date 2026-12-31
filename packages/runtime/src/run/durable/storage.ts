@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { Id, Storage } from '@earendil-works/pi-durable';
 import { durable_state, type DurableState } from '@werkerai/db';
 import type { RunScope } from '../scope.ts';
@@ -58,8 +58,12 @@ export async function open_durable_storage(
 				const stored = committed.seqs.length;
 
 				return committed.refused === undefined
-					? { stored }
-					: { stored, refused: committed.refused.error };
+					? { kind: 'stored', stored }
+					: {
+							kind: 'refused',
+							stored,
+							refused: committed.refused.error,
+						};
 			}),
 		async mintId<I extends Id<string>>() {
 			if (closed) throw new Error('Durable storage is closed');

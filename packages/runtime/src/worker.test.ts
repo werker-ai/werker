@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import { Harness } from '@earendil-works/pi-durable';
 import {
 	bind_capabilities,

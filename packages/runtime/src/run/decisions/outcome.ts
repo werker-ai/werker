@@ -1,4 +1,4 @@
-import { copyJson } from '@earendil-works/chord';
+import { copyJson } from '@earendil-works/chord/json';
 import {
 	list_unlabelled_runs,
 	read_outcome_source,

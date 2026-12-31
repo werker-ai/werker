@@ -1,4 +1,4 @@
-import { copyJson } from '@earendil-works/chord';
+import { copyJson } from '@earendil-works/chord/json';
 import { step_decide_result_limit } from '@werkerai/rules';
 import * as v from 'valibot';
 import {
