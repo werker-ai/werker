@@ -46,9 +46,9 @@
 			<li class={heading.depth > 2 ? 'ps-3' : ''}>
 				<a
 					href={`#${heading.id}`}
-					aria-current={active === heading.id
-						? 'location'
-						: undefined}
+					aria-current={
+						active === heading.id ? 'location' : undefined
+					}
 					class="-ms-px block border-s border-transparent py-1 ps-3 text-muted-foreground hover:text-foreground aria-[current=location]:border-primary aria-[current=location]:text-foreground"
 				>
 					{heading.text}

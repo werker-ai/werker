@@ -64,12 +64,16 @@
 			<MetricTile
 				label={copy.success}
 				title={copy.success_title}
-				value={now.finished
-					? percent(now.done, now.finished)
-					: copy.empty_value}
-				detail={now.scored
-					? copy.judged(now.passed, now.scored)
-					: copy.not_judged}
+				value={
+					now.finished
+						? percent(now.done, now.finished)
+						: copy.empty_value
+				}
+				detail={
+					now.scored
+						? copy.judged(now.passed, now.scored)
+						: copy.not_judged
+				}
 				change={shown_change(figures.success.change, {
 					better: 'up',
 					points: true,
@@ -78,15 +82,21 @@
 			/>
 			<MetricTile
 				label={copy.cost}
-				title={now.complete
-					? copy.cost_title
-					: `${copy.cost_title} ${copy.incomplete}`}
-				value={now.cost_typical === null
-					? copy.empty_value
-					: `${money(now.cost_typical)}${now.complete ? '' : '*'}`}
-				detail={now.cost_high === null
-					? copy.in_all(money(now.cost_total))
-					: `${copy.high(money(now.cost_high))} · ${copy.in_all(money(now.cost_total))}`}
+				title={
+					now.complete
+						? copy.cost_title
+						: `${copy.cost_title} ${copy.incomplete}`
+				}
+				value={
+					now.cost_typical === null
+						? copy.empty_value
+						: `${money(now.cost_typical)}${now.complete ? '' : '*'}`
+				}
+				detail={
+					now.cost_high === null
+						? copy.in_all(money(now.cost_total))
+						: `${copy.high(money(now.cost_high))} · ${copy.in_all(money(now.cost_total))}`
+				}
 				change={shown_change(figures.cost.change, {
 					better: 'down',
 					title: against,
@@ -95,12 +105,16 @@
 			<MetricTile
 				label={copy.time}
 				title={copy.time_title}
-				value={now.work_ms_typical === null
-					? copy.empty_value
-					: duration(now.work_ms_typical)}
-				detail={now.work_ms_high === null
-					? undefined
-					: copy.high(duration(now.work_ms_high))}
+				value={
+					now.work_ms_typical === null
+						? copy.empty_value
+						: duration(now.work_ms_typical)
+				}
+				detail={
+					now.work_ms_high === null
+						? undefined
+						: copy.high(duration(now.work_ms_high))
+				}
 				change={shown_change(figures.time.change, {
 					better: 'down',
 					title: against,
@@ -109,9 +123,11 @@
 			<MetricTile
 				label={copy.stepped_in}
 				title={copy.stepped_in_title}
-				value={figures.stepped_in.value === null
-					? copy.empty_value
-					: one_decimal(figures.stepped_in.value)}
+				value={
+					figures.stepped_in.value === null
+						? copy.empty_value
+						: one_decimal(figures.stepped_in.value)
+				}
 				detail={copy.times(now.interventions)}
 				change={shown_change(figures.stepped_in.change, {
 					better: 'down',

@@ -52,7 +52,8 @@
 			data={activity}
 			series={activity_series}
 			format={(value) =>
-				Number.isInteger(value) ? String(value) : ''}
+				Number.isInteger(value) ? String(value) : ''
+			}
 		/>
 	</Card.Content>
 </Card.Root>

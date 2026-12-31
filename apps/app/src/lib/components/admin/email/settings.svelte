@@ -95,13 +95,16 @@
 						type="single"
 						bind:value={provider}
 						onValueChange={(name) =>
-							(draft = use_preset(draft, name))}
+							(draft = use_preset(draft, name))
+						}
 					>
 						<Select.Trigger id="email-provider" class="w-full">
 							{provider_name(provider)}
 						</Select.Trigger>
 						<Select.Content>
-							{#each [...email_preset_names, other_server] as name (name)}
+							{#each
+								[...email_preset_names, other_server] as name (name)
+							}
 								<Select.Item
 									value={name}
 									label={provider_name(name)}

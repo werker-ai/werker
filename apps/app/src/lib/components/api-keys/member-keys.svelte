@@ -51,7 +51,8 @@
 						revoke_member_api_key({
 							user_id: key.user_id,
 							key_id: key.id,
-						})}
+						})
+					}
 				/>
 			</div>
 		{:else}

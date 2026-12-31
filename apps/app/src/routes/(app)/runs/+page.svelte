@@ -285,9 +285,11 @@
 			href={(run) => `/runs/${run.id}`}
 			{row_actions}
 			row_label={(run) => run.instructions.slice(0, 80)}
-			bulk_actions={page.data.run_permissions.archive
-				? archive_actions
-				: undefined}
+			bulk_actions={
+				page.data.run_permissions.archive
+					? archive_actions
+					: undefined
+			}
 		>
 			{#snippet cell(run, column)}
 				{#if column === 'status'}

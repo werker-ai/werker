@@ -63,13 +63,12 @@
 			}
 		}
 	>
-		<ToggleGroup.Item value="time"
-			><ClockIcon />{copy.in_order}</ToggleGroup.Item
-		>
-		<ToggleGroup.Item value="slowest"
-			><ArrowDownWideNarrowIcon
-			/>{copy.slowest_first}</ToggleGroup.Item
-		>
+		<ToggleGroup.Item value="time">
+			<ClockIcon />{copy.in_order}
+		</ToggleGroup.Item>
+		<ToggleGroup.Item value="slowest">
+			<ArrowDownWideNarrowIcon />{copy.slowest_first}
+		</ToggleGroup.Item>
 	</ToggleGroup.Root>
 </div>
 <Table.Root>
@@ -85,13 +84,13 @@
 		{#each rows as tool (tool.span_id)}
 			<Table.Row
 				class="relative"
-				data-state={tool.span_id === selected_id
-					? 'selected'
-					: undefined}
+				data-state={
+					tool.span_id === selected_id ? 'selected' : undefined
+				}
 			>
-				<Table.Cell class="tabular-nums"
-					>{clock(tool.start_ts)}</Table.Cell
-				>
+				<Table.Cell class="tabular-nums">
+					{clock(tool.start_ts)}
+				</Table.Cell>
 				<Table.Cell class="max-w-72 truncate font-mono text-xs">
 					<Hint text={tool.tool_name}>
 						{#snippet child(props)}
@@ -115,9 +114,9 @@
 						{/snippet}
 					</Hint>
 				</Table.Cell>
-				<Table.Cell class="text-right tabular-nums"
-					>{duration(tool.duration_ms)}</Table.Cell
-				>
+				<Table.Cell class="text-right tabular-nums">
+					{duration(tool.duration_ms)}
+				</Table.Cell>
 				<Table.Cell>
 					{#if tool.end_ts === null}
 						<Badge variant="outline">{copy.running}</Badge>

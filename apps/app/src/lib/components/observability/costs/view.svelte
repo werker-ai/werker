@@ -112,9 +112,11 @@
 				total.sandbox_complete,
 				seconds(total),
 			)}
-			detail={total.sandbox_cost > 0
-				? (seconds(total) ?? undefined)
-				: undefined}
+			detail={
+				total.sandbox_cost > 0
+					? (seconds(total) ?? undefined)
+					: undefined
+			}
 		/>
 		<StatTile
 			label={copy.service_calls}
@@ -123,9 +125,11 @@
 				total.service_complete,
 				calls(total),
 			)}
-			detail={total.service_cost > 0
-				? (calls(total) ?? undefined)
-				: undefined}
+			detail={
+				total.service_cost > 0
+					? (calls(total) ?? undefined)
+					: undefined
+			}
 		/>
 	</section>
 

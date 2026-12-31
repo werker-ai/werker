@@ -174,22 +174,25 @@
 									{...text}
 									type="email"
 									autocomplete="email"
-									placeholder={question.example ??
-										shaping_copy.email_placeholder}
+									placeholder={
+										question.example ?? shaping_copy.email_placeholder
+									}
 									bind:value={choice.other}
 								/>
 							{:else}
 								<Textarea
 									{...text}
 									rows={2}
-									placeholder={question.example ??
-										shaping_copy.other_placeholder}
+									placeholder={
+										question.example ?? shaping_copy.other_placeholder
+									}
 									bind:value={choice.other}
 								/>
 							{/if}
 							{#if problem}
-								<Field.Error id={`${id}-error`}>{problem}</Field.Error
-								>
+								<Field.Error id={`${id}-error`}>
+									{problem}
+								</Field.Error>
 							{/if}
 						{/if}
 					</Field.Set>

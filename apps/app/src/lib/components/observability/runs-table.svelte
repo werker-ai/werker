@@ -144,13 +144,13 @@
 			<RunDuration {run} fallback="—" />
 		{:else if run.status === 'running'}
 			<Badge variant="outline" class="gap-1.5">
-				<span class="size-1.5 rounded-full bg-success"
-				></span>{app_copy.live}
+				<span class="size-1.5 rounded-full bg-success"></span
+				>{app_copy.live}
 			</Badge>
 		{:else}
-			<span class="text-muted-foreground"
-				>{relative_time(run.last_ts, now)}</span
-			>
+			<span class="text-muted-foreground">
+				{relative_time(run.last_ts, now)}
+			</span>
 		{/if}
 	{/snippet}
 </DataTable>

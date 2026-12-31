@@ -139,9 +139,11 @@
 			{/if}
 			{#if run.workflow_id || run.agent_id}
 				<a
-					href={run.workflow_id
-						? `/workflows/${run.workflow_id}`
-						: `/agents/${run.agent_id}`}
+					href={
+						run.workflow_id
+							? `/workflows/${run.workflow_id}`
+							: `/agents/${run.agent_id}`
+					}
 					class="underline underline-offset-4 hover:text-foreground"
 				>
 					{run.workflow_id
@@ -197,7 +199,11 @@
 		<Tabs.Content value="activity" class="min-w-0">
 			<PageColumns>
 				<RunInstructions text={run.instructions} />
-				{#if current.status === 'needs_input' && current.needs && current.resumes !== undefined}
+				{#if
+					current.status === 'needs_input' &&
+					current.needs &&
+					current.resumes !== undefined
+				}
 					<NeedsInput
 						run_id={run.id}
 						needs={current.needs}
@@ -257,7 +263,11 @@
 						{/if}
 
 						<!-- A workflow's steps are on its canvas above. -->
-						{#if plan.generating || (plan.steps.length > 0 && !(run.is_workflow && canvas_steps.length > 0))}
+						{#if
+							plan.generating ||
+							(plan.steps.length > 0 &&
+								!(run.is_workflow && canvas_steps.length > 0))
+						}
 							<Card.Root class="gap-3 py-4">
 								<Card.Header class="px-4">
 									<Card.Title class="text-sm">
@@ -270,7 +280,14 @@
 							</Card.Root>
 						{/if}
 
-						{#if report && (report.plan.schedule || report.plan.needs.length > 0 || report.plan.unsupported.length > 0 || report.plan.sandbox_image || report.plan.brief?.done.length)}
+						{#if
+							report &&
+							(report.plan.schedule ||
+								report.plan.needs.length > 0 ||
+								report.plan.unsupported.length > 0 ||
+								report.plan.sandbox_image ||
+								report.plan.brief?.done.length)
+						}
 							<PlanCard plan={report.plan} saved={report.saved} />
 						{/if}
 
@@ -281,7 +298,9 @@
 							{/snippet}
 						</svelte:boundary>
 
-						{#if current.status === 'done' || current.status === 'failed'}
+						{#if
+							current.status === 'done' || current.status === 'failed'
+						}
 							<svelte:boundary>
 								<RunScores run_id={run.id} />
 								{#snippet pending()}
@@ -303,7 +322,8 @@
 						)}
 						{span}
 						on_select={(span_id) =>
-							onnavigate?.({ view: 'trace', span: span_id })}
+							onnavigate?.({ view: 'trace', span: span_id })
+						}
 					/>
 					{#snippet pending()}
 						<Pending class="h-96" />

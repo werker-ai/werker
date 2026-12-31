@@ -43,16 +43,17 @@
 <Dialog.Root bind:open>
 	<Dialog.Trigger>
 		{#snippet child({ props })}
-			<Button {...props} size="sm"><PlusIcon />{copy.new_team}</Button
-			>
+			<Button {...props} size="sm">
+				<PlusIcon />{copy.new_team}
+			</Button>
 		{/snippet}
 	</Dialog.Trigger>
 	<Dialog.Content>
 		<Dialog.Header>
 			<Dialog.Title>{copy.new_team_title}</Dialog.Title>
-			<Dialog.Description
-				>{copy.new_team_description}</Dialog.Description
-			>
+			<Dialog.Description>
+				{copy.new_team_description}
+			</Dialog.Description>
 		</Dialog.Header>
 		<form
 			onsubmit={submit}

@@ -92,9 +92,11 @@
 							</span>
 							<span class="truncate">{step.name}</span>
 							<Badge
-								variant={step.status === 'failed'
-									? 'destructive'
-									: 'secondary'}
+								variant={
+									step.status === 'failed'
+										? 'destructive'
+										: 'secondary'
+								}
 							>
 								{runs_copy.step_result_status[step.status]}
 							</Badge>

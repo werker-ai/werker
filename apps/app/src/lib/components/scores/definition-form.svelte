@@ -162,8 +162,9 @@
 			{/if}
 		</div>
 		<Field.Field class="w-44">
-			<Field.Label for="score-sample">{copy.sample_label}</Field.Label
-			>
+			<Field.Label for="score-sample">
+				{copy.sample_label}
+			</Field.Label>
 			<Input
 				id="score-sample"
 				type="number"

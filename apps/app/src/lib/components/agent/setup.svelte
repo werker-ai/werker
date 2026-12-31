@@ -55,7 +55,9 @@
 							<!-- The name is changed by clicking the title. -->
 							<input {...fields.name.as('hidden', agent.name)} />
 							<Field.Group>
-								{#each fields.allIssues() ?? [] as issue, index (index)}
+								{#each
+									fields.allIssues() ?? [] as issue, index (index)
+								}
 									<Alert.Root variant="destructive">
 										<Alert.Description>
 											{issue.message}

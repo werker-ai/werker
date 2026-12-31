@@ -224,9 +224,9 @@
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>{analytics_copy.chart}</Card.Title>
-				<Card.Description
-					>{analytics_copy.chart_note}</Card.Description
-				>
+				<Card.Description>
+					{analytics_copy.chart_note}
+				</Card.Description>
 				<Card.Action><ChartKindToggle /></Card.Action>
 			</Card.Header>
 			<Card.Content>
@@ -255,9 +255,9 @@
 							{#snippet empty()}
 								<Empty.Root>
 									<Empty.Header>
-										<Empty.Description
-											>{table.empty}</Empty.Description
-										>
+										<Empty.Description>
+											{table.empty}
+										</Empty.Description>
 									</Empty.Header>
 								</Empty.Root>
 							{/snippet}

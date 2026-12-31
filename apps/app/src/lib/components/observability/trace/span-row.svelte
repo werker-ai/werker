@@ -134,7 +134,8 @@
 		{:else}
 			<span
 				class="absolute top-1.5 text-[11px] leading-4 text-muted-foreground tabular-nums"
-				style:left="calc({position.left + position.width}% + 0.375rem)"
+				style:left="calc({position.left +
+				position.width}% + 0.375rem)"
 			>
 				{duration(span.duration_ms)}
 			</span>

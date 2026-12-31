@@ -71,7 +71,11 @@
 						? shaping_copy.looking_up(line.text)
 						: shaping_copy.looked_up(line.text)}
 				</span>
-			{:else if line.kind === 'asked' || line.kind === 'setup' || line.kind === 'brief'}
+			{:else if
+				line.kind === 'asked' ||
+				line.kind === 'setup' ||
+				line.kind === 'brief'
+			}
 				{@render marker('ask')}
 				<div class="grid min-w-0 gap-0.5">
 					<span>{stopped[line.kind]}</span>
@@ -105,7 +109,9 @@
 			{@render marker('live')}
 			<span>{creation_copy.waiting}</span>
 		</li>
-	{:else if view.stage === 'working' && !view.lines.some((line) => line.live)}
+	{:else if
+		view.stage === 'working' && !view.lines.some((line) => line.live)
+	}
 		<li
 			in:line_enter
 			class="flex items-start gap-3 text-muted-foreground"

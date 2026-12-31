@@ -48,6 +48,8 @@ export class RunStream {
 	 * called, and closes the stream on teardown.
 	 */
 	follow = (_node: HTMLElement) => {
+		// Read so that `restart` reruns this attachment.
+		// oxlint-disable-next-line typescript/no-meaningless-void-operator
 		void this.#restarts;
 		const id = this.#run().id;
 		const source = new EventSource(`/runs/${id}/events`);

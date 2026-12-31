@@ -277,11 +277,14 @@
 									{const pair = $derived(pairs[index])}
 									<line
 										{...position}
-										class={pair &&
-										active &&
-										(pair.source === active || pair.target === active)
-											? 'stroke-primary'
-											: 'stroke-foreground/15'}
+										class={
+											pair &&
+											active &&
+											(pair.source === active ||
+												pair.target === active)
+												? 'stroke-primary'
+												: 'stroke-foreground/15'
+										}
 									/>
 								{/each}
 								{#each nodes as node (node.slug)}
@@ -306,7 +309,8 @@
 											r={radius(node)}
 											fill={group_colour(node.group)}
 											onpointerdown={(event) =>
-												on_pointer_down(event, node.slug)}
+												on_pointer_down(event, node.slug)
+											}
 											onpointermove={on_pointer_move}
 											onpointerup={on_pointer_up}
 											onpointercancel={on_pointer_up}

@@ -88,7 +88,11 @@
 						<div
 							class="flex min-h-8 items-center justify-between gap-2 text-xs text-muted-foreground"
 						>
-							{#if item.last_run_id && item.last_run_status && item.last_run_at}
+							{#if
+								item.last_run_id &&
+								item.last_run_status &&
+								item.last_run_at
+							}
 								<span class="flex min-w-0 items-center gap-2">
 									<RunStatusBadge status={item.last_run_status} />
 									<span class="truncate">

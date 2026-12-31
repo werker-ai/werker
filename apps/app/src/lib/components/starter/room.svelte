@@ -147,9 +147,11 @@
 						{form_copy.conversation_prompt}
 					</Field.Label>
 					<Badge
-						variant={value.conversation_prompt === null
-							? 'secondary'
-							: 'default'}
+						variant={
+							value.conversation_prompt === null
+								? 'secondary'
+								: 'default'
+						}
 					>
 						{value.conversation_prompt === null
 							? form_copy.builtin

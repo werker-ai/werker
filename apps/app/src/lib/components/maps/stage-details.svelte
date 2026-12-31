@@ -67,8 +67,9 @@
 									{status_notes[item.status]}
 								</Badge>
 							{/if}
-							<span class="text-muted-foreground">{item.summary}</span
-							>
+							<span class="text-muted-foreground">
+								{item.summary}
+							</span>
 							{#if item.note}
 								<span class="block text-xs text-muted-foreground">
 									{item.note}

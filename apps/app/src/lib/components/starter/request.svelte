@@ -135,7 +135,8 @@
 			disabled={pending}
 			onkeydown={on_keydown}
 			onscroll={(event) =>
-				(scroll_top = event.currentTarget.scrollTop)}
+				(scroll_top = event.currentTarget.scrollTop)
+			}
 			oninput={() => menu.sync()}
 			onkeyup={() => menu.sync()}
 			onclick={() => menu.sync()}

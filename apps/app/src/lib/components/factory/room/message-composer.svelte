@@ -209,9 +209,11 @@
 				size="icon"
 				class="ms-auto size-8 rounded-full"
 				disabled={!can_submit}
-				aria-label={pending
-					? factory_threads_copy.sending
-					: factory_threads_copy.send}
+				aria-label={
+					pending
+						? factory_threads_copy.sending
+						: factory_threads_copy.send
+				}
 			>
 				{#if pending}
 					<LoaderCircleIcon class="animate-spin" />

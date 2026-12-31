@@ -42,7 +42,10 @@
 				<span class="label">{director.tab.title}</span>
 				<span class="address">{director.tab.address}</span>
 			</div>
-			<iframe data-reel-tab title="Browser tab" src={director.tab.src}
+			<iframe
+				data-reel-tab
+				title="Browser tab"
+				src={director.tab.src}
 			></iframe>
 		</div>
 	{/if}

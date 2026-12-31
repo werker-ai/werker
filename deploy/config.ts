@@ -79,13 +79,11 @@ export function prepare_config(
 	try {
 		config = JSON.parse(readFileSync(path, 'utf8'));
 	} catch (failure) {
-		if (
-			!(
-				failure instanceof Error &&
-				'code' in failure &&
-				failure.code === 'ENOENT'
-			)
-		)
+		if (!(
+			failure instanceof Error &&
+			'code' in failure &&
+			failure.code === 'ENOENT'
+		))
 			throw failure;
 		config = {
 			postgres_password: randomBytes(32).toString('hex'),

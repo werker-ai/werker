@@ -28,9 +28,9 @@
 		{#each facts as [label, value] (label)}
 			<dt class="text-muted-foreground">{label}</dt>
 			<dd class="flex min-w-0 items-start gap-1">
-				<span class="font-mono text-xs leading-6 break-all"
-					>{value}</span
-				>
+				<span class="font-mono text-xs leading-6 break-all">
+					{value}
+				</span>
 				<CopyButton {value} label={copy.copy_fact(label)} />
 			</dd>
 		{/each}
@@ -47,8 +47,9 @@
 				{copy.first_prompt}
 				<span
 					class="ml-auto text-xs font-normal text-muted-foreground"
-					>{copy.characters(prompt.length)}</span
 				>
+					{copy.characters(prompt.length)}
+				</span>
 			</Collapsible.Trigger>
 			<Collapsible.Content forceMount>
 				{#snippet child({ props, open })}

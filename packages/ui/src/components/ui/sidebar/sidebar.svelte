@@ -54,9 +54,9 @@
 		>
 			<Sheet.Header class="sr-only">
 				<Sheet.Title>Sidebar</Sheet.Title>
-				<Sheet.Description
-					>Displays the mobile sidebar.</Sheet.Description
-				>
+				<Sheet.Description>
+					Displays the mobile sidebar.
+				</Sheet.Description>
 			</Sheet.Header>
 			<div class="flex h-full w-full flex-col">
 				{@render children?.()}
@@ -68,9 +68,9 @@
 		bind:this={ref}
 		class="group peer hidden text-sidebar-foreground md:block"
 		data-state={sidebar.state}
-		data-collapsible={sidebar.state === 'collapsed'
-			? collapsible
-			: ''}
+		data-collapsible={
+			sidebar.state === 'collapsed' ? collapsible : ''
+		}
 		data-variant={variant}
 		data-side={side}
 		data-slot="sidebar"

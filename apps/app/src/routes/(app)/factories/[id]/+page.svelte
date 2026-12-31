@@ -130,7 +130,8 @@
 				editable={page.data.edit_permissions.agent}
 				required
 				save={(name) =>
-					rename({ name, description: factory.description })}
+					rename({ name, description: factory.description })
+				}
 			/>
 		{/snippet}
 		{#snippet edit_description()}
@@ -139,14 +140,17 @@
 				label={factory_detail_copy.edit_description}
 				class="line-clamp-1"
 				editable={page.data.edit_permissions.agent}
-				placeholder={page.data.edit_permissions.agent
-					? factory_detail_copy.no_description
-					: ''}
+				placeholder={
+					page.data.edit_permissions.agent
+						? factory_detail_copy.no_description
+						: ''
+				}
 				save={(line) =>
 					rename({
 						name: factory.name,
 						description: with_line(factory.description, line),
-					})}
+					})
+				}
 			/>
 		{/snippet}
 		{#snippet facts()}
@@ -200,13 +204,16 @@
 										team_id === undefined
 											? { factory_id, subject }
 											: { factory_id, subject, team_id },
-									)}
+									)
+								}
 								send={(input) =>
-									send_factory_message({ factory_id, ...input })}
+									send_factory_message({ factory_id, ...input })
+								}
 								open={(thread_id) =>
 									goto(
 										`/factories/${factory_id}/threads/${thread_id}`,
-									)}
+									)
+								}
 							/>
 						{/key}
 					{/if}

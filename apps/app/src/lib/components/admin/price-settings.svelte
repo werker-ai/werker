@@ -163,9 +163,9 @@
 							/>
 						</Field.Field>
 					</div>
-					<Field.Description
-						>{size_note(row.adapter)}</Field.Description
-					>
+					<Field.Description>
+						{size_note(row.adapter)}
+					</Field.Description>
 				</Field.Group>
 			{/each}
 		</Field.Set>
@@ -177,9 +177,9 @@
 					class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-3"
 				>
 					<Field.Field>
-						<Field.Label for="service-{index}"
-							>{copy.service_id}</Field.Label
-						>
+						<Field.Label for="service-{index}">
+							{copy.service_id}
+						</Field.Label>
 						<Input
 							id="service-{index}"
 							class="font-mono"
@@ -190,9 +190,9 @@
 					<Field.Field
 						data-invalid={invalid(row.per_call) || undefined}
 					>
-						<Field.Label for="per-call-{index}"
-							>{copy.per_call}</Field.Label
-						>
+						<Field.Label for="per-call-{index}">
+							{copy.per_call}
+						</Field.Label>
 						<Input
 							id="per-call-{index}"
 							inputmode="decimal"
@@ -216,7 +216,8 @@
 					variant="outline"
 					size="sm"
 					onclick={() =>
-						draft.services.push({ service: '', per_call: '' })}
+						draft.services.push({ service: '', per_call: '' })
+					}
 				>
 					{copy.add_service}
 				</Button>
@@ -240,9 +241,9 @@
 				{saving ? copy.saving_prices : copy.save_prices}
 			</Button>
 			{#if done}
-				<span class="text-sm text-muted-foreground"
-					>{copy.prices_saved}</span
-				>
+				<span class="text-sm text-muted-foreground">
+					{copy.prices_saved}
+				</span>
 			{/if}
 		</div>
 	</Card.Content>

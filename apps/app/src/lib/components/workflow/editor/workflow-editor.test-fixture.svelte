@@ -13,9 +13,9 @@
 
 <WorkflowEditor {workflow} {agents}>
 	{#snippet run(dirty)}
-		<span data-testid="run"
-			>{dirty ? 'Run: unsaved' : 'Run: saved'}</span
-		>
+		<span data-testid="run">
+			{dirty ? 'Run: unsaved' : 'Run: saved'}
+		</span>
 	{/snippet}
 </WorkflowEditor>
 

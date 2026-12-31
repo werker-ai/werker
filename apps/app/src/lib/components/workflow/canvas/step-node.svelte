@@ -90,9 +90,9 @@
 	<div
 		class="flex items-center justify-between gap-2 rounded-b-[10px] border-t bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground"
 	>
-		<span class="shrink-0 whitespace-nowrap"
-			>{workflows_copy.step_number(data.index + 1)}</span
-		>
+		<span class="shrink-0 whitespace-nowrap">
+			{workflows_copy.step_number(data.index + 1)}
+		</span>
 		{#if instructions}
 			<span class="truncate">{instructions}</span>
 		{/if}

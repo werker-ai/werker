@@ -172,9 +172,9 @@
 												group.resource,
 												role.role,
 											)}
-											aria-describedby={not_held
-												? not_held_id
-												: undefined}
+											aria-describedby={
+												not_held ? not_held_id : undefined
+											}
 											disabled={!entry.editable || busy}
 											bind:pressed={
 												() => entry.allowed,

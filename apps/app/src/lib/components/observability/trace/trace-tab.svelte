@@ -149,9 +149,9 @@
 			{step_count}
 			{copy.prompts(step_count)} ·
 			<span
-				class={failures.length > 0
-					? 'font-medium text-destructive'
-					: ''}
+				class={
+					failures.length > 0 ? 'font-medium text-destructive' : ''
+				}
 			>
 				{failures.length}
 				{copy.failures(failures.length)}
@@ -161,19 +161,19 @@
 			<span
 				class="mr-2 hidden items-center gap-3 text-xs text-muted-foreground sm:flex"
 			>
-				<span class="flex items-center gap-1.5"
-					><span class="size-2.5 rounded-sm bg-chart-1"
-					></span>{copy.legend_model}</span
-				>
-				<span class="flex items-center gap-1.5"
-					><span class="size-2.5 rounded-sm bg-chart-2"
-					></span>{copy.legend_tool}</span
-				>
-				<span class="flex items-center gap-1.5"
-					><CircleAlertIcon
-						class="size-3.5 text-destructive"
-					/>{copy.legend_failed}</span
-				>
+				<span class="flex items-center gap-1.5">
+					<span class="size-2.5 rounded-sm bg-chart-1"></span
+					>{copy.legend_model}
+				</span>
+				<span class="flex items-center gap-1.5">
+					<span class="size-2.5 rounded-sm bg-chart-2"></span
+					>{copy.legend_tool}
+				</span>
+				<span class="flex items-center gap-1.5">
+					<CircleAlertIcon class="size-3.5 text-destructive" />{
+						copy.legend_failed
+					}
+				</span>
 			</span>
 			<Button
 				variant="outline"
@@ -197,13 +197,12 @@
 					}
 				}
 			>
-				<ToggleGroup.Item value="latest"
-					><ArrowUpNarrowWideIcon
-					/>{copy.latest_first}</ToggleGroup.Item
-				>
-				<ToggleGroup.Item value="time"
-					><ClockIcon />{copy.steps_in_order}</ToggleGroup.Item
-				>
+				<ToggleGroup.Item value="latest">
+					<ArrowUpNarrowWideIcon />{copy.latest_first}
+				</ToggleGroup.Item>
+				<ToggleGroup.Item value="time">
+					<ClockIcon />{copy.steps_in_order}
+				</ToggleGroup.Item>
 			</ToggleGroup.Root>
 			<Toggle
 				variant="outline"
@@ -244,13 +243,13 @@
 					<ChevronRightIcon
 						class="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-90"
 					/>
-					<span class="min-w-0 flex-1 truncate text-sm font-medium"
-						>{run.name}</span
-					>
+					<span class="min-w-0 flex-1 truncate text-sm font-medium">
+						{run.name}
+					</span>
 					{#if run_failures > 0}
-						<Badge variant="destructive"
-							>{copy.failed_badge(run_failures)}</Badge
-						>
+						<Badge variant="destructive">
+							{copy.failed_badge(run_failures)}
+						</Badge>
 					{/if}
 					{#if run.interrupted}
 						<Badge variant="secondary">{copy.interrupted}</Badge>
@@ -300,7 +299,12 @@
 									</div>
 								</div>
 								<ul>
-									{#each trace_rows(run, failures_only) as { span, depth } (span.id)}
+									{#each
+										trace_rows(run, failures_only) as {
+											span,
+											depth,
+										} (span.id)
+									}
 										<li
 											id={row_dom_id(span.id)}
 											{@attach scroll_if_arrival(span.id)}

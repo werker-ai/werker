@@ -123,8 +123,8 @@
 			>
 				<MessagesSquareIcon />
 				<span class="min-w-0 text-start wrap-anywhere">
-					{factory_threads_copy.opened_room}: {message.opened_room
-						.subject}
+					{factory_threads_copy.opened_room}:
+					{message.opened_room.subject}
 				</span>
 			</Button>
 		{/if}

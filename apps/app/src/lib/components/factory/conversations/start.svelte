@@ -189,9 +189,11 @@
 	locked={pending || attempt !== null}
 	{can_submit}
 	oncommand={(_action, lead) => void ask_status(lead)}
-	describedby={failure
-		? `${id}-error${attempt ? ` ${id}-status` : ''}`
-		: undefined}
+	describedby={
+		failure
+			? `${id}-error${attempt ? ` ${id}-status` : ''}`
+			: undefined
+	}
 	form={{
 		onsubmit: start,
 		'aria-label': factory_detail_copy.start,
@@ -270,7 +272,8 @@
 			class="ms-auto"
 			disabled={!can_submit}
 		>
-			{#if pending}<LoaderCircleIcon class="animate-spin" />
+			{#if pending}
+				<LoaderCircleIcon class="animate-spin" />
 			{:else}
 				<ArrowUpIcon />
 			{/if}

@@ -215,7 +215,8 @@
 					>
 						<p class="text-muted-foreground">{copy.told_hint}</p>
 						<pre
-							class="max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">{told}</pre>
+							class="max-h-72 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap"
+							>{told}</pre>
 					</div>
 				{/if}
 			{/snippet}

@@ -90,7 +90,11 @@
 				</p>
 			</div>
 		</div>
-		{#if summary.not_scored > 0 || summary.queued > 0 || summary.cost_usd > 0}
+		{#if
+			summary.not_scored > 0 ||
+			summary.queued > 0 ||
+			summary.cost_usd > 0
+		}
 			<p class="text-xs text-muted-foreground">
 				{[
 					summary.queued > 0 ? copy.waiting(summary.queued) : null,
@@ -132,9 +136,9 @@
 						aria-label={copy.past_runs_label(definition.name)}
 						bind:value={count}
 					/>
-					<span class="text-muted-foreground"
-						>{copy.past_runs_unit}</span
-					>
+					<span class="text-muted-foreground">
+						{copy.past_runs_unit}
+					</span>
 					<Button
 						type="submit"
 						variant="outline"

@@ -130,9 +130,9 @@
 	</p>
 	{#each settings.checks as check (check.connection_id)}
 		<p
-			class={check.error
-				? 'text-destructive'
-				: 'text-muted-foreground'}
+			class={
+				check.error ? 'text-destructive' : 'text-muted-foreground'
+			}
 		>
 			{#if check.error}
 				{admin_copy.check_failed(check.adapter, check.error)}

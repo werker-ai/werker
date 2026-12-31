@@ -142,7 +142,8 @@
 				required
 				class="text-2xl font-semibold tracking-tight"
 				save={(name) =>
-					rename({ name, description: workflow.description })}
+					rename({ name, description: workflow.description })
+				}
 			/>
 			<EditableTitle
 				value={workflow.description}
@@ -150,7 +151,8 @@
 				placeholder={workflows_copy.workflow_description}
 				class="line-clamp-1 text-sm text-muted-foreground"
 				save={(description) =>
-					rename({ name: workflow.name, description })}
+					rename({ name: workflow.name, description })
+				}
 			/>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
@@ -279,7 +281,8 @@
 								onCheckedChange={(on) =>
 									(current.for_each = on
 										? batch_limits.concurrency.default
-										: null)}
+										: null)
+								}
 							/>
 							{workflows_copy.for_each}
 						</label>

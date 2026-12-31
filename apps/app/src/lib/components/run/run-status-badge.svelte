@@ -17,7 +17,9 @@
 
 <Badge
 	variant={variants[status]}
-	class={status === 'needs_input'
-		? 'border-warning/60 text-warning'
-		: ''}>{runs_copy.status_label[status]}</Badge
+	class={
+		status === 'needs_input' ? 'border-warning/60 text-warning' : ''
+	}
 >
+	{runs_copy.status_label[status]}
+</Badge>

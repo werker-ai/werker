@@ -80,10 +80,9 @@
 		type="submit"
 		size="sm"
 		aria-describedby={dirty ? dirty_reason_id : undefined}
-		disabled={dirty ||
-			!model ||
-			step_count === 0 ||
-			run_form.pending > 0}
+		disabled={
+			dirty || !model || step_count === 0 || run_form.pending > 0
+		}
 	>
 		<PlayIcon />
 		{run_form.pending > 0

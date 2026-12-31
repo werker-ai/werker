@@ -54,9 +54,9 @@
 				aria-label={model_picker_copy.model}
 				{...props}
 			>
-				<span class="truncate"
-					>{model?.label ?? none ?? placeholder}</span
-				>
+				<span class="truncate">
+					{model?.label ?? none ?? placeholder}
+				</span>
 				<ChevronDownIcon class="opacity-50" />
 			</Button>
 		{/snippet}
@@ -94,7 +94,11 @@
 				{/if}
 				{#each adapters as adapter (adapter)}
 					<Command.Group heading={adapter}>
-						{#each models.filter((m) => m.adapter === adapter) as item (item.id)}
+						{#each
+							models.filter(
+								(m) => m.adapter === adapter,
+							) as item (item.id)
+						}
 							<Command.Item
 								value={`${item.label} ${item.adapter} ${item.id}`}
 								onSelect={() => {

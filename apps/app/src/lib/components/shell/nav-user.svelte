@@ -83,7 +83,8 @@
 						<DropdownMenu.RadioGroup
 							value={userPrefersMode.current}
 							onValueChange={(value) =>
-								setMode(value as 'light' | 'dark' | 'system')}
+								setMode(value as 'light' | 'dark' | 'system')
+							}
 						>
 							{#each theme_options as option (option.value)}
 								<DropdownMenu.RadioItem value={option.value}>

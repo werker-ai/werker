@@ -47,9 +47,9 @@
 			download={file.name}
 		>
 			<DownloadIcon />
-			<span class="sr-only sm:not-sr-only"
-				>{markdown_copy.download}</span
-			>
+			<span class="sr-only sm:not-sr-only">
+				{markdown_copy.download}
+			</span>
 		</Button>
 	</figcaption>
 	<div class="min-w-0">

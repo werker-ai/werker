@@ -48,7 +48,9 @@
 				/>
 				<Field.Group>
 					<!-- Wrong credentials and other form-level issues. -->
-					{#each sign_in_form.fields.issues() ?? [] as issue, index (index)}
+					{#each
+						sign_in_form.fields.issues() ?? [] as issue, index (index)
+					}
 						<Alert.Root variant="destructive">
 							<Alert.Description>{issue.message}</Alert.Description>
 						</Alert.Root>
@@ -56,14 +58,15 @@
 					<Field.Field
 						data-invalid={email.issues()?.length ? true : undefined}
 					>
-						<Field.Label for="email">{sign_in_copy.email}</Field.Label
-						>
+						<Field.Label for="email">
+							{sign_in_copy.email}
+						</Field.Label>
 						<Input
 							id="email"
 							autocomplete="email"
-							aria-describedby={email.issues()?.length
-								? 'email-error'
-								: undefined}
+							aria-describedby={
+								email.issues()?.length ? 'email-error' : undefined
+							}
 							{...email.as('email')}
 						/>
 						<Field.Error
@@ -72,9 +75,9 @@
 						/>
 					</Field.Field>
 					<Field.Field
-						data-invalid={_password.issues()?.length
-							? true
-							: undefined}
+						data-invalid={
+							_password.issues()?.length ? true : undefined
+						}
 					>
 						<Field.Label for="password">
 							{sign_in_copy.password}
@@ -82,9 +85,11 @@
 						<Input
 							id="password"
 							autocomplete="current-password"
-							aria-describedby={_password.issues()?.length
-								? 'password-error'
-								: undefined}
+							aria-describedby={
+								_password.issues()?.length
+									? 'password-error'
+									: undefined
+							}
 							{..._password.as('password')}
 						/>
 						<Field.Error

@@ -25,7 +25,11 @@
 	aria-label={factory_threads_copy.messages}
 	class="flex min-w-0 flex-col gap-6"
 >
-	{#each feed as item (item.kind === 'fold' ? `fold:${item.id}` : item.message.id)}
+	{#each
+		feed as item (item.kind === 'fold'
+			? `fold:${item.id}`
+			: item.message.id)
+	}
 		<div in:line_enter class="min-w-0">
 			{#if item.kind === 'message'}
 				<MessageBubble message={item.message} {factory_id} />

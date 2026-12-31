@@ -88,10 +88,9 @@
 			>
 				{#each detail.saves as entry (entry.id)}
 					<option value={entry.commit_id}>
-						{date_and_time(entry.created_at)} · {entry.summary.slice(
-							0,
-							80,
-						) || entry.commit_id.slice(0, 8)}{entry.commit_id ===
+						{date_and_time(entry.created_at)} ·
+						{entry.summary.slice(0, 80) ||
+							entry.commit_id.slice(0, 8)}{entry.commit_id ===
 						detail.project.head
 							? ` (${projects_copy.newest})`
 							: ''}
@@ -122,7 +121,8 @@
 	<ProjectPreview {project_id} {version} />
 
 	<p class="pt-4 pb-2 text-xs text-muted-foreground tabular-nums">
-		{projects_copy.file_count(detail.files.length)} · {format_bytes(
+		{projects_copy.file_count(detail.files.length)} ·
+		{format_bytes(
 			detail.files.reduce((sum, entry) => sum + entry.size, 0),
 		)}
 	</p>

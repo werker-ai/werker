@@ -82,19 +82,21 @@
 	<section class="grid grid-cols-2 gap-4 lg:grid-cols-3">
 		<StatTile
 			label={copy.pass_rate}
-			value={passed + failed > 0
-				? percent(passed, passed + failed)
-				: '—'}
-			detail={passed + failed > 0
-				? copy.scored_detail(passed, failed)
-				: copy.no_verdicts}
+			value={
+				passed + failed > 0 ? percent(passed, passed + failed) : '—'
+			}
+			detail={
+				passed + failed > 0
+					? copy.scored_detail(passed, failed)
+					: copy.no_verdicts
+			}
 		/>
 		<StatTile
 			label={copy.scored}
 			value={String(passed + failed)}
-			detail={not_scored > 0
-				? copy.not_scored_count(not_scored)
-				: undefined}
+			detail={
+				not_scored > 0 ? copy.not_scored_count(not_scored) : undefined
+			}
 		/>
 		<StatTile
 			label={copy.judging_cost}

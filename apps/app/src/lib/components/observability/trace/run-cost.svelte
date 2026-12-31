@@ -115,47 +115,50 @@
 						<Table.Row>
 							<Table.Head>{copy.step}</Table.Head>
 							<Table.Head class="text-right">{copy.turns}</Table.Head>
-							<Table.Head class="hidden text-right sm:table-cell"
-								>{copy.tokens}</Table.Head
-							>
-							<Table.Head class="text-right"
-								>{copy.model_time}</Table.Head
-							>
-							<Table.Head class="text-right"
-								>{copy.tool_time}</Table.Head
-							>
+							<Table.Head class="hidden text-right sm:table-cell">
+								{copy.tokens}
+							</Table.Head>
+							<Table.Head class="text-right">
+								{copy.model_time}
+							</Table.Head>
+							<Table.Head class="text-right">
+								{copy.tool_time}
+							</Table.Head>
 							<Table.Head class="text-right">{copy.cost}</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
-						{#each trace.steps as step (`${step.conversation_kind}:${step.step_resume}:${step.step_position}`)}
+						{#each
+							trace.steps as step (`${step.conversation_kind}:${step.step_resume}:${step.step_position}`)
+						}
 							<Table.Row>
-								<Table.Cell class="max-w-64 truncate"
-									>{step_label(step)}</Table.Cell
-								>
+								<Table.Cell class="max-w-64 truncate">
+									{step_label(step)}
+								</Table.Cell>
 								<Table.Cell class="text-right tabular-nums">
 									{step.turns}
 									{#if step.errors > 0}
-										<span class="text-destructive"
-											>· {copy.failed_count(step.errors)}</span
-										>
+										<span class="text-destructive">
+											· {copy.failed_count(step.errors)}
+										</span>
 									{/if}
 								</Table.Cell>
 								<Table.Cell
 									class="hidden text-right tabular-nums sm:table-cell"
-									>{number_crunch(
+								>
+									{number_crunch(
 										step.input_tokens + step.output_tokens,
-									)}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{duration(step.model_ms)}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{duration(step.tool_ms)}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{money(step.cost_usd)}</Table.Cell
-								>
+									)}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{duration(step.model_ms)}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{duration(step.tool_ms)}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{money(step.cost_usd)}
+								</Table.Cell>
 							</Table.Row>
 						{/each}
 					</Table.Body>
@@ -171,34 +174,35 @@
 						<Table.Row>
 							<Table.Head>{copy.model}</Table.Head>
 							<Table.Head class="text-right">{copy.turns}</Table.Head>
-							<Table.Head class="text-right">{copy.tokens}</Table.Head
-							>
-							<Table.Head class="text-right"
-								>{copy.model_time}</Table.Head
-							>
+							<Table.Head class="text-right">
+								{copy.tokens}
+							</Table.Head>
+							<Table.Head class="text-right">
+								{copy.model_time}
+							</Table.Head>
 							<Table.Head class="text-right">{copy.cost}</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
 						{#each trace.models as model (model.model)}
 							<Table.Row>
-								<Table.Cell class="font-mono text-xs"
-									>{model.model}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{model.turns}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{number_crunch(
+								<Table.Cell class="font-mono text-xs">
+									{model.model}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{model.turns}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{number_crunch(
 										model.input_tokens + model.output_tokens,
-									)}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{duration(model.model_ms)}</Table.Cell
-								>
-								<Table.Cell class="text-right tabular-nums"
-									>{money(model.cost_usd)}</Table.Cell
-								>
+									)}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{duration(model.model_ms)}
+								</Table.Cell>
+								<Table.Cell class="text-right tabular-nums">
+									{money(model.cost_usd)}
+								</Table.Cell>
 							</Table.Row>
 						{/each}
 					</Table.Body>

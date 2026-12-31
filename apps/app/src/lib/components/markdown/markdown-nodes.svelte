@@ -82,9 +82,9 @@
 	{:else if kind === 'emphasis' || kind === 'strong_emphasis'}
 		{const mark = $derived(emphasis(doc, node))}
 		{#if mark.strong}
-			<strong class="font-semibold"
-				><MarkdownNodes {doc} nodes={kids(mark.inner)} /></strong
-			>
+			<strong class="font-semibold">
+				<MarkdownNodes {doc} nodes={kids(mark.inner)} />
+			</strong>
 		{:else}
 			<em><MarkdownNodes {doc} nodes={kids(mark.inner)} /></em>
 		{/if}
@@ -95,9 +95,11 @@
 	{:else if kind === 'subscript'}
 		<sub><MarkdownNodes {doc} nodes={kids(node)} /></sub>
 	{:else if kind === 'code_span'}
-		<code class="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]"
-			>{node_text(doc, node)}</code
+		<code
+			class="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]"
 		>
+			{node_text(doc, node)}
+		</code>
 	{:else if kind === 'hard_break'}
 		<br />
 	{:else if kind === 'link'}
@@ -110,8 +112,9 @@
 				class="font-medium underline underline-offset-4"
 				target={href.startsWith('#') ? undefined : '_blank'}
 				rel="noopener noreferrer nofollow"
-				><MarkdownNodes {doc} nodes={kids(node)} /></a
 			>
+				<MarkdownNodes {doc} nodes={kids(node)} />
+			</a>
 		{:else}
 			<MarkdownNodes {doc} nodes={kids(node)} />
 		{/if}
@@ -126,8 +129,10 @@
 				{href}
 				class="underline underline-offset-4"
 				target="_blank"
-				rel="noopener noreferrer nofollow">{alt || href}</a
+				rel="noopener noreferrer nofollow"
 			>
+				{alt || href}
+			</a>
 		{:else}
 			{alt}
 		{/if}

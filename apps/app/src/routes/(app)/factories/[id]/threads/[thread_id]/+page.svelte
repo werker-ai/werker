@@ -247,7 +247,10 @@
 					<div class="p-4">{@render panel()}</div>
 				</Sheet.Content>
 			</Sheet.Root>
-			{#if page.data.run_permissions.run_agent && detail.thread.status === 'open'}
+			{#if
+				page.data.run_permissions.run_agent &&
+				detail.thread.status === 'open'
+			}
 				<Button
 					variant="outline"
 					size="sm"
@@ -294,9 +297,11 @@
 						send={async (input) => {
 							await send_factory_message({ ...key, ...input });
 						}}
-						stop={page.data.run_permissions.stop
-							? () => stop_factory_room(key)
-							: undefined}
+						stop={
+							page.data.run_permissions.stop
+								? () => stop_factory_room(key)
+								: undefined
+						}
 					/>
 				</div>
 			{/key}
@@ -325,10 +330,12 @@
 			started_at: detail.thread.created_at,
 		}}
 		can_run={page.data.run_permissions.run_workflow}
-		stop={page.data.run_permissions.stop &&
-		page.data.run_permissions.run_agent &&
-		detail.thread.status === 'open'
-			? () => stop_factory_room(key)
-			: undefined}
+		stop={
+			page.data.run_permissions.stop &&
+			page.data.run_permissions.run_agent &&
+			detail.thread.status === 'open'
+				? () => stop_factory_room(key)
+				: undefined
+		}
 	/>
 {/snippet}

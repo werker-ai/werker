@@ -32,10 +32,10 @@
 
 {#if invitations.pending.length}
 	<div transition:slide_open>
-		<Card.Root
-			><Card.Header
-				><Card.Title>{copy.pending}</Card.Title></Card.Header
-			>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>{copy.pending}</Card.Title>
+			</Card.Header>
 			<Card.Content class="grid gap-3">
 				{#each invitations.pending as row (row.id)}
 					<div
@@ -44,33 +44,45 @@
 					>
 						<span class="break-all">{row.email}</span><span
 							class="text-muted-foreground"
-							>{row.role} · {#if row.expired}{copy.expired}{:else if row.delivery}{copy
-									.delivery[
-									row.delivery
-								]}{:else}{copy.pending}{/if}</span
 						>
+							{row.role} ·
+							{#if row.expired}
+								{copy.expired}
+							{:else if row.delivery}
+								{copy.delivery[row.delivery]}
+							{:else}
+								{copy.pending}
+							{/if}
+						</span>
 						{#if grantable.includes(row.role)}
-							{#if invitations.email_enabled}<Button
+							{#if invitations.email_enabled}
+								<Button
 									size="sm"
 									variant="outline"
 									disabled={send_invitation.pending > 0}
 									onclick={() => update(row.id, true)}
-									>{copy.resend}</Button
-								>{/if}
+								>
+									{copy.resend}
+								</Button>
+							{/if}
 							<Button
 								size="sm"
 								variant="ghost"
 								disabled={withdraw_invitation.pending > 0}
 								onclick={() => update(row.id, false)}
-								>{copy.cancel}</Button
 							>
+								{copy.cancel}
+							</Button>
 						{/if}
-					</div>{/each}
+					</div>
+				{/each}
 				<Button
 					variant="outline"
 					onclick={() => get_invitations().refresh()}
-					>{copy.refresh}</Button
 				>
-			</Card.Content></Card.Root
-		>
-	</div>{/if}
+					{copy.refresh}
+				</Button>
+			</Card.Content>
+		</Card.Root>
+	</div>
+{/if}

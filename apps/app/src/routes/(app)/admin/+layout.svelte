@@ -19,7 +19,8 @@
 
 <svelte:head>
 	<title>
-		{section ? `${section.title} | ` : ''}{admin_copy.title} | {product.name}
+		{section ? `${section.title} | ` : ''}{admin_copy.title} |
+		{product.name}
 	</title>
 </svelte:head>
 

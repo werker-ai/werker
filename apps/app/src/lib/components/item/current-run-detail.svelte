@@ -12,7 +12,11 @@
 	const detail = $derived(await get_run_detail(run.id));
 </script>
 
-{#if detail.status === 'needs_input' && detail.needs && detail.resumes !== undefined}
+{#if
+	detail.status === 'needs_input' &&
+	detail.needs &&
+	detail.resumes !== undefined
+}
 	<div transition:slide_open>
 		<NeedsInput
 			run_id={detail.id}

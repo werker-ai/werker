@@ -37,9 +37,9 @@
 					{#each body as row, row_index (row_index)}
 						<Table.Row>
 							{#each header as _, cell_index (cell_index)}
-								<Table.Cell class="tabular-nums"
-									>{row[cell_index] ?? ''}</Table.Cell
-								>
+								<Table.Cell class="tabular-nums">
+									{row[cell_index] ?? ''}
+								</Table.Cell>
 							{/each}
 						</Table.Row>
 					{/each}

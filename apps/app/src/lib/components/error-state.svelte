@@ -19,8 +19,11 @@
 <Empty.Root>
 	<Empty.Header>
 		<Empty.Media variant="icon">
-			{#if not_found}<FileQuestionIcon />{:else}<TriangleAlertIcon
-				/>{/if}
+			{#if not_found}
+				<FileQuestionIcon />
+			{:else}
+				<TriangleAlertIcon />
+			{/if}
 		</Empty.Media>
 		<p class="font-mono text-sm text-muted-foreground">{status}</p>
 		<Empty.Title>

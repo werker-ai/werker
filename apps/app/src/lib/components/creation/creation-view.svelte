@@ -8,7 +8,7 @@
 	import CreationEnded from '#lib/components/creation/ended.svelte';
 	import { follow_progress } from '#lib/components/creation/follow-progress.js';
 	import ShapingProgress from '#lib/components/creation/shaping-progress.svelte';
-	import Hint from '#lib/components/hint.svelte';
+	import StartNow from '#lib/components/creation/start-now.svelte';
 	import PageColumns from '#lib/components/page/columns.svelte';
 	import PageFrame from '#lib/components/page/frame.svelte';
 	import PageHeader from '#lib/components/page/header.svelte';
@@ -23,20 +23,15 @@
 		shaping_copy,
 	} from '#lib/messaging.js';
 	import type { RunPermissions } from '#lib/run/actions.js';
-	import {
-		answer_creation,
-		start_creation,
-	} from '#lib/remote/runs.remote.js';
+	import { start_creation } from '#lib/remote/runs.remote.js';
 	import { shaping_stage } from '#lib/creation/shaping.js';
 	import { goto, invalidate } from '$app/navigation';
-	import ZapIcon from '@lucide/svelte/icons/zap';
 	import type {
 		RunDetail,
 		RunEvent,
 		RunOutcome,
 		ShapingDecision,
 	} from '@werkerai/domain';
-	import { Button } from '@werkerai/ui/button';
 
 	let {
 		run,
@@ -97,13 +92,6 @@
 
 	const form_id = $derived(
 		`shaping-${run.id}-${current.resumes ?? 0}`,
-	);
-
-	// The question card's own form field for how the person continued,
-	// so "just do it now" beside the stages can submit that form.
-	const start_field = $derived(
-		answer_creation.for(`${run.id}-${current.resumes ?? 0}`).fields
-			.decision,
 	);
 
 	// "Just do it now" pressed while creation was working: it is sent
@@ -264,35 +252,17 @@
 		<ShapingProgress kind={shaping?.kind ?? null} {stage}>
 			{#snippet action()}
 				{#if can_start_now}
-					{const answering = $derived(
-						questions.length > 0 || (!!brief && changing),
-					)}
-					{const submitting = $derived(answering || !!brief)}
-					<Hint text={shaping_copy.start_now_hint}>
-						{#snippet child(props)}
-							<Button
-								{...props}
-								{...answering
-									? start_field.as('submit', 'start')
-									: {}}
-								type={submitting ? 'submit' : 'button'}
-								form={submitting ? form_id : undefined}
-								formnovalidate={answering}
-								variant="outline"
-								size="sm"
-								aria-pressed={submitting ? undefined : start_queued}
-								onclick={(event) => {
-									props.onclick?.(event);
-									if (submitting) starting = true;
-									else start_queued = !start_queued;
-								}}
-							>
-								<ZapIcon />{!submitting && start_queued
-									? shaping_copy.start_queued
-									: shaping_copy.start_now}
-							</Button>
-						{/snippet}
-					</Hint>
+					<StartNow
+						answering={questions.length > 0 || (!!brief && changing)}
+						briefed={!!brief}
+						card={`${run.id}-${current.resumes ?? 0}`}
+						{form_id}
+						queued={start_queued}
+						onpress={(submits) => {
+							if (submits) starting = true;
+							else start_queued = !start_queued;
+						}}
+					/>
 				{/if}
 			{/snippet}
 		</ShapingProgress>
@@ -316,7 +286,11 @@
 		class="contents"
 		data-needs-you={view.stage === 'asking' || undefined}
 	>
-		{#if view.stage === 'asking' && questions.length > 0 && current.resumes !== undefined}
+		{#if
+			view.stage === 'asking' &&
+			questions.length > 0 &&
+			current.resumes !== undefined
+		}
 			{#if permissions.run_workflow}
 				<CreationQuestions
 					run_id={run.id}
@@ -326,7 +300,11 @@
 					onanswered={() => answered('answered')}
 				/>
 			{/if}
-		{:else if view.stage === 'asking' && brief && current.resumes !== undefined}
+		{:else if
+			view.stage === 'asking' &&
+			brief &&
+			current.resumes !== undefined
+		}
 			{#if changing && shaping?.answered && permissions.run_workflow}
 				<CreationQuestions
 					run_id={run.id}
@@ -344,16 +322,27 @@
 					resumes={current.resumes}
 					{form_id}
 					can_approve={permissions.run_workflow}
-					onchange={shaping?.answered && permissions.run_workflow
-						? () => (changing = true)
-						: undefined}
+					onchange={
+						shaping?.answered && permissions.run_workflow
+							? () => (changing = true)
+							: undefined
+					}
 					{edit_href}
 					onapproved={() => answered('approved')}
 				/>
 			{/if}
-		{:else if view.stage === 'asking' && waiting && current.offers?.length && current.resumes !== undefined}
+		{:else if
+			view.stage === 'asking' &&
+			waiting &&
+			current.offers?.length &&
+			current.resumes !== undefined
+		}
 			<CreationOffers {run} {current} {permissions} {answered} />
-		{:else if view.stage === 'asking' && setup.length > 0 && current.resumes !== undefined}
+		{:else if
+			view.stage === 'asking' &&
+			setup.length > 0 &&
+			current.resumes !== undefined
+		}
 			<CreationSetup
 				run_id={run.id}
 				{setup}
@@ -365,9 +354,11 @@
 			/>
 		{:else if view.stage === 'failed' || view.stage === 'stopped'}
 			<CreationEnded
-				refused={view.stage === 'failed'
-					? (view.refused ?? current.error ?? '')
-					: null}
+				refused={
+					view.stage === 'failed'
+						? (view.refused ?? current.error ?? '')
+						: null
+				}
 				{edit_href}
 			/>
 		{/if}

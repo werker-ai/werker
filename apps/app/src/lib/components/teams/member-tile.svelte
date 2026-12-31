@@ -154,7 +154,8 @@
 											ctx.save(
 												move_member(board, member.key, other.key, 99),
 												copy.moved_to(member.name, other.name),
-											)}
+											)
+										}
 									>
 										{other.name}
 									</DropdownMenu.Item>
@@ -179,15 +180,18 @@
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item
 							variant="destructive"
-							disabled={member.role !== 'member' ||
-								(!ctx.several && mates <= 1)}
+							disabled={
+								member.role !== 'member' ||
+								(!ctx.several && mates <= 1)
+							}
 							onSelect={() =>
 								remove
 									? remove(member)
 									: ctx.save(
 											remove_member(board, member.key),
 											teams_copy.removed(member.name),
-										)}
+										)
+							}
 						>
 							{teams_copy.remove}
 						</DropdownMenu.Item>

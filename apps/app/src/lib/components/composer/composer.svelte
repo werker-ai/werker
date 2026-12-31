@@ -88,8 +88,7 @@
 	// own time. The server does not know it; it is read once mounted.
 	let time_zone = $state('');
 
-	// While words are being heard they are written into the box, so
-	// typing there is off until dictation ends.
+	// Typing is off while dictation writes what it hears into the box.
 	let listening = $state(false);
 
 	// The model last picked in this browser; read once mounted.
@@ -209,16 +208,20 @@
 			onkeydown={on_keydown}
 			onpaste={(event) => attachments.paste(event)}
 			onscroll={(event) =>
-				(scroll_top = event.currentTarget.scrollTop)}
+				(scroll_top = event.currentTarget.scrollTop)
+			}
 			oninput={() => menu.sync()}
 			onkeyup={() => menu.sync()}
 			onclick={() => menu.sync()}
-			onblur={() => menu.close()}></textarea>
+			onblur={() => menu.close()}
+		></textarea>
 		<TriggerMenuList
 			{menu}
-			label={menu.kind === 'command'
-				? picks_copy.command_menu
-				: picks_copy.mention_menu}
+			label={
+				menu.kind === 'command'
+					? picks_copy.command_menu
+					: picks_copy.mention_menu
+			}
 		/>
 	</div>
 	<p id="description-hint" class="sr-only">{picks_copy.hint}</p>

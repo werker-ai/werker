@@ -201,8 +201,9 @@
 					</Button>
 					<Button
 						type="submit"
-						disabled={!draft.name.trim() ||
-							create_api_key.pending > 0}
+						disabled={
+							!draft.name.trim() || create_api_key.pending > 0
+						}
 					>
 						{create_api_key.pending > 0
 							? api_keys_copy.creating

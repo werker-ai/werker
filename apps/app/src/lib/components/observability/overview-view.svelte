@@ -120,10 +120,11 @@
 				label={copy.tool_errors}
 				value={percent(totals.tool_errors, totals.tool_calls)}
 				detail={copy.failed_calls(number_crunch(totals.tool_errors))}
-				tone={totals.tool_errors / Math.max(1, totals.tool_calls) >
-				0.05
-					? 'destructive'
-					: 'default'}
+				tone={
+					totals.tool_errors / Math.max(1, totals.tool_calls) > 0.05
+						? 'destructive'
+						: 'default'
+				}
 			/>
 			<StatTile
 				label={copy.tokens}
@@ -135,9 +136,11 @@
 			<StatTile
 				label={copy.latency_p50}
 				value={duration(totals.provider_p50_ms)}
-				detail={totals.provider_p95_ms === null
-					? copy.no_timed
-					: copy.p95(duration(totals.provider_p95_ms))}
+				detail={
+					totals.provider_p95_ms === null
+						? copy.no_timed
+						: copy.p95(duration(totals.provider_p95_ms))
+				}
 			/>
 		</section>
 
@@ -145,8 +148,9 @@
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{copy.cost_per_day}</Card.Title>
-					<Card.Description>{copy.cost_per_day_note}</Card.Description
-					>
+					<Card.Description>
+						{copy.cost_per_day_note}
+					</Card.Description>
 					<Card.Action><ChartKindToggle /></Card.Action>
 				</Card.Header>
 				<Card.Content>
@@ -156,9 +160,9 @@
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{copy.turns_per_day}</Card.Title>
-					<Card.Description
-						>{copy.turns_per_day_note}</Card.Description
-					>
+					<Card.Description>
+						{copy.turns_per_day_note}
+					</Card.Description>
 					<Card.Action><ChartKindToggle /></Card.Action>
 				</Card.Header>
 				<Card.Content>

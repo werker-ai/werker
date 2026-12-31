@@ -218,8 +218,9 @@
 						size="sm"
 						variant="outline"
 						onclick={() => open_add(false)}
-						>{invite_copy.manual}</Button
 					>
+						{invite_copy.manual}
+					</Button>
 				{/if}
 				<Button
 					size="sm"
@@ -285,11 +286,9 @@
 	<Dialog.Content>
 		<form class="grid gap-4" onsubmit={add}>
 			<Dialog.Header>
-				<Dialog.Title
-					>{inviting
-						? invite_copy.invite
-						: admin_copy.add_member}</Dialog.Title
-				>
+				<Dialog.Title>
+					{inviting ? invite_copy.invite : admin_copy.add_member}
+				</Dialog.Title>
 				<Dialog.Description>
 					{inviting
 						? invite_copy.description
@@ -309,7 +308,8 @@
 						bind:value={draft.email}
 					/>
 				</Field.Field>
-				{#if !inviting}<Field.Field>
+				{#if !inviting}
+					<Field.Field>
 						<Field.Label for="member-password">
 							{admin_copy.password}
 						</Field.Label>
@@ -322,7 +322,8 @@
 						<Field.Description>
 							{admin_copy.password_hint}
 						</Field.Description>
-					</Field.Field>{/if}
+					</Field.Field>
+				{/if}
 				<Field.Field>
 					<Field.Label for="member-role">
 						{admin_copy.role}
@@ -352,11 +353,19 @@
 				</Button>
 				<Button
 					type="submit"
-					disabled={!draft.email.trim() ||
+					disabled={
+						!draft.email.trim() ||
 						add_member.pending > 0 ||
-						send_invitation.pending > 0}
+						send_invitation.pending > 0
+					}
 				>
-					{#if add_member.pending > 0}{admin_copy.adding}{:else if inviting}{invite_copy.invite}{:else}{admin_copy.add}{/if}
+					{#if add_member.pending > 0}
+						{admin_copy.adding}
+					{:else if inviting}
+						{invite_copy.invite}
+					{:else}
+						{admin_copy.add}
+					{/if}
 				</Button>
 			</Dialog.Footer>
 		</form>

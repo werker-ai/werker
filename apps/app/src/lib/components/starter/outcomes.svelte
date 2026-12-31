@@ -21,13 +21,15 @@
 		<p class="flex flex-wrap gap-x-2 tabular-nums">
 			<span>{copy.finished(outcomes.finished)}</span>
 			{#if figures.percent !== null}
-				<span aria-hidden="true" class="text-muted-foreground">·</span
-				>
+				<span aria-hidden="true" class="text-muted-foreground">
+					·
+				</span>
 				<span>{copy.succeeded(figures.percent)}</span>
 			{/if}
 			{#if figures.cost !== null}
-				<span aria-hidden="true" class="text-muted-foreground">·</span
-				>
+				<span aria-hidden="true" class="text-muted-foreground">
+					·
+				</span>
 				<span>{copy.typical_cost(figures.cost)}</span>
 			{/if}
 		</p>

@@ -76,7 +76,8 @@
 			<p class="text-xs text-muted-foreground">
 				{equipment_copy.from_run}
 				{date_and_time(equipment.created_at)}
-				{#if equipment.source_run_id},
+				{#if equipment.source_run_id}
+					,
 					<a
 						class="underline-offset-4 hover:underline"
 						href="/runs/{equipment.source_run_id}"

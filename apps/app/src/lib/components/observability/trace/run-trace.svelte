@@ -106,9 +106,11 @@
 			<StatTile
 				label={copy.tool_calls}
 				value={String(metrics.tool_calls)}
-				detail={metrics.tool_failures > 0
-					? copy.failed_count(metrics.tool_failures)
-					: copy.none_failed}
+				detail={
+					metrics.tool_failures > 0
+						? copy.failed_count(metrics.tool_failures)
+						: copy.none_failed
+				}
 				tone={metrics.tool_failures > 0 ? 'destructive' : 'default'}
 			/>
 			<StatTile
@@ -137,21 +139,24 @@
 			<Tabs.Root bind:value={tab}>
 				<div class="flex flex-wrap items-center gap-2 px-4">
 					<Tabs.List>
-						<Tabs.Trigger value="trace">{copy.tab_trace}</Tabs.Trigger
-						>
+						<Tabs.Trigger value="trace">
+							{copy.tab_trace}
+						</Tabs.Trigger>
 						<Tabs.Trigger value="turns">
 							{copy.tab_turns}
-							<span class="text-muted-foreground">{turns.length}</span
-							>
+							<span class="text-muted-foreground">
+								{turns.length}
+							</span>
 						</Tabs.Trigger>
 						<Tabs.Trigger value="tools">
 							{copy.tab_tools_run}
-							<span class="text-muted-foreground">{tools.length}</span
-							>
+							<span class="text-muted-foreground">
+								{tools.length}
+							</span>
 						</Tabs.Trigger>
-						<Tabs.Trigger value="context"
-							>{copy.tab_context}</Tabs.Trigger
-						>
+						<Tabs.Trigger value="context">
+							{copy.tab_context}
+						</Tabs.Trigger>
 					</Tabs.List>
 				</div>
 				<Tabs.Content value="trace" class="pt-2">

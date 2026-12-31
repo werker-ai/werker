@@ -125,7 +125,8 @@
 									onclick={() =>
 										change(image.image, () =>
 											set_default_sandbox_image(image.image),
-										)}
+										)
+									}
 								>
 									{sandboxes_copy.image_make_default}
 								</Button>
@@ -133,13 +134,16 @@
 							<Button
 								variant="ghost"
 								size="sm"
-								disabled={busy !== null ||
+								disabled={
+									busy !== null ||
 									!sandboxes_on ||
-									state === 'probing'}
+									state === 'probing'
+								}
 								onclick={() =>
 									change(image.image, () =>
 										probe_sandbox_image(image.image),
-									)}
+									)
+								}
 							>
 								{sandboxes_copy.image_probe}
 							</Button>
@@ -151,7 +155,8 @@
 									onclick={() =>
 										change(image.image, () =>
 											remove_sandbox_image(image.image),
-										)}
+										)
+									}
 								>
 									{sandboxes_copy.image_remove}
 								</Button>

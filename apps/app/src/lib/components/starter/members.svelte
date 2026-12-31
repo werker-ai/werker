@@ -86,12 +86,14 @@
 	{editable}
 	change={change_team}
 	edit={(chosen) => (editing = chosen.key)}
-	remove={remove
-		? (chosen) => {
-				remove_failure = '';
-				removing = chosen;
-			}
-		: undefined}
+	remove={
+		remove
+			? (chosen) => {
+					remove_failure = '';
+					removing = chosen;
+				}
+			: undefined
+	}
 />
 
 <Sheet.Root
@@ -104,9 +106,9 @@
 >
 	<Sheet.Content class="w-full gap-0 sm:max-w-xl">
 		<Sheet.Header class="border-b pe-12">
-			<Sheet.Title
-				>{copy.edit_member_title(member?.name ?? '')}</Sheet.Title
-			>
+			<Sheet.Title>
+				{copy.edit_member_title(member?.name ?? '')}
+			</Sheet.Title>
 			<Sheet.Description>
 				{kind === 'starter'
 					? copy.edit_member_description

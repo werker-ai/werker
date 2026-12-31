@@ -110,9 +110,11 @@
 	filter={services ? words_filter : undefined}
 >
 	<Command.Input
-		placeholder={services
-			? connection_copy.pick_placeholder
-			: app_copy.search_placeholder}
+		placeholder={
+			services
+				? connection_copy.pick_placeholder
+				: app_copy.search_placeholder
+		}
 		bind:value={search}
 		onkeydown={on_input_keydown}
 	/>
@@ -210,7 +212,9 @@
 	</Command.Group>
 	{#if can_admin}
 		<Command.Group heading={app_copy.admin}>
-			{#each admin_nav_sections(instance_admin) as section (section.href)}
+			{#each
+				admin_nav_sections(instance_admin) as section (section.href)
+			}
 				<Command.LinkItem
 					href={section.href}
 					value={`${app_copy.admin} ${section.title}`}

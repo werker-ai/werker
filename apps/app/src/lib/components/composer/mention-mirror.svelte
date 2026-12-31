@@ -51,7 +51,9 @@
 				>
 					{segment.text}
 				</span>
-			{:else}{segment.text}{/if}
+			{:else}
+				{segment.text}
+			{/if}
 		{/each}
 		<!-- A last empty line still takes its height, as in the text box. -->
 		{' '}

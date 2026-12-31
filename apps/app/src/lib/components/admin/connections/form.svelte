@@ -119,7 +119,9 @@
 				<Alert.Description>{problem}</Alert.Description>
 			</Alert.Root>
 		{/if}
-		{#each connection_form.fields.issues() ?? [] as issue, index (index)}
+		{#each
+			connection_form.fields.issues() ?? [] as issue, index (index)
+		}
 			<Alert.Root variant="destructive">
 				<Alert.Description>{issue.message}</Alert.Description>
 			</Alert.Root>
@@ -141,9 +143,9 @@
 		</Field.Field>
 		{#if entry.adapter === 'github'}
 			<Field.Field
-				data-invalid={fields.repositories.issues()?.length
-					? true
-					: undefined}
+				data-invalid={
+					fields.repositories.issues()?.length ? true : undefined
+				}
 			>
 				<Field.Label for={`${uid}-repositories`}>
 					{connection_copy.repositories}
@@ -164,9 +166,9 @@
 			</Field.Field>
 		{:else if !preset}
 			<Field.Field
-				data-invalid={fields.base_url.issues()?.length
-					? true
-					: undefined}
+				data-invalid={
+					fields.base_url.issues()?.length ? true : undefined
+				}
 			>
 				<Field.Label for={`${uid}-url`}>
 					{connection_copy.url}
@@ -194,9 +196,9 @@
 		{#if custom}
 			{#if entry.adapter === 'http'}
 				<Field.Field
-					data-invalid={fields.check_path.issues()?.length
-						? true
-						: undefined}
+					data-invalid={
+						fields.check_path.issues()?.length ? true : undefined
+					}
 				>
 					<Field.Label for={`${uid}-check-path`}>
 						{connection_copy.check_path}
@@ -247,9 +249,9 @@
 			</Field.Field>
 			{#if auth === 'header'}
 				<Field.Field
-					data-invalid={fields.header_name.issues()?.length
-						? true
-						: undefined}
+					data-invalid={
+						fields.header_name.issues()?.length ? true : undefined
+					}
 				>
 					<Field.Label for={`${uid}-header`}>
 						{connection_copy.header_name}

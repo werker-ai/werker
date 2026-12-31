@@ -12,9 +12,11 @@
 	<div class="max-w-5xl">
 		<!-- A hosted provider cannot start a sandbox without its key. -->
 		<SandboxImagesCard
-			sandboxes_on={!!instance.sandbox_host &&
+			sandboxes_on={
+				!!instance.sandbox_host &&
 				(instance.sandbox_adapter === 'docker-gvisor' ||
-					instance.sandbox_key_set)}
+					instance.sandbox_key_set)
+			}
 		/>
 	</div>
 	<PriceSettings />

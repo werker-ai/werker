@@ -11,7 +11,9 @@
 </script>
 
 {#each actions as action, index (action.label)}
-	{#if action.destructive && index > 0 && !actions[index - 1].destructive}
+	{#if
+		action.destructive && index > 0 && !actions[index - 1].destructive
+	}
 		<DropdownMenu.Separator />
 	{/if}
 	{#if action.items}

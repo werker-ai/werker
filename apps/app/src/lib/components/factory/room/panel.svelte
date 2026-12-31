@@ -178,9 +178,11 @@
 				<Button
 					variant="outline"
 					size="sm"
-					href={question.thread_id === thread_id
-						? `#answer-${question.run_id}`
-						: `/factories/${factory_id}/threads/${question.thread_id}`}
+					href={
+						question.thread_id === thread_id
+							? `#answer-${question.run_id}`
+							: `/factories/${factory_id}/threads/${question.thread_id}`
+					}
 				>
 					{room_copy.answer_here}
 				</Button>

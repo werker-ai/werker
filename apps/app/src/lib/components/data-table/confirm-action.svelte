@@ -41,9 +41,9 @@
 						$derived(props)}
 					<Button
 						{...action}
-						variant={confirming?.destructive
-							? 'destructive'
-							: 'default'}
+						variant={
+							confirming?.destructive ? 'destructive' : 'default'
+						}
 					>
 						{confirming?.confirm?.action}
 					</Button>

@@ -101,7 +101,15 @@
 		{/if}
 
 		<!-- What was agreed in the brief the work was shaped with. -->
-		{#each [{ title: shaping_copy.done, lines: plan.brief?.done ?? [] }, { title: shaping_copy.assumed, lines: plan.brief?.assumed ?? [] }] as list (list.title)}
+		{#each
+			[
+				{ title: shaping_copy.done, lines: plan.brief?.done ?? [] },
+				{
+					title: shaping_copy.assumed,
+					lines: plan.brief?.assumed ?? [],
+				},
+			] as list (list.title)
+		}
 			{#if list.lines.length > 0}
 				<Collapsible.Root class="group/list">
 					<Collapsible.Trigger

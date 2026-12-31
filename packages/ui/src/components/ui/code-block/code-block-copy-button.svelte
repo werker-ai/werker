@@ -58,6 +58,6 @@
 		<CopyIcon />
 	{/if}
 </Button>
-<span aria-live="polite" class="sr-only"
-	>{copied ? 'Copied' : ''}</span
->
+<span aria-live="polite" class="sr-only">
+	{copied ? 'Copied' : ''}
+</span>

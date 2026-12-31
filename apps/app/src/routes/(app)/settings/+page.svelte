@@ -27,15 +27,15 @@
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>{settings_copy.profile}</Card.Title>
-			<Card.Description
-				>{settings_copy.profile_description}</Card.Description
-			>
+			<Card.Description>
+				{settings_copy.profile_description}
+			</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-wrap items-center gap-4">
 			<Avatar.Root class="size-12 rounded-lg">
-				<Avatar.Fallback class="rounded-lg text-base"
-					>{initials(data.email)}</Avatar.Fallback
-				>
+				<Avatar.Fallback class="rounded-lg text-base">
+					{initials(data.email)}
+				</Avatar.Fallback>
 			</Avatar.Root>
 			<dl class="grid min-w-0 flex-1 gap-1 text-sm">
 				<dt class="sr-only">{settings_copy.email}</dt>

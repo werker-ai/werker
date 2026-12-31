@@ -63,14 +63,18 @@
 						status ? member_state(agent_id, status).kind : undefined,
 					)}
 					{#if place === 1}
-						<span aria-hidden="true" class="mx-0.5 h-4 w-px bg-border"
+						<span
+							aria-hidden="true"
+							class="mx-0.5 h-4 w-px bg-border"
 						></span>
 					{/if}
 					<span role="listitem" class="relative">
 						<Hint
-							text={state && member
-								? `${member.name} · ${team_rooms_copy.state[state]}`
-								: member?.name}
+							text={
+								state && member
+									? `${member.name} · ${team_rooms_copy.state[state]}`
+									: member?.name
+							}
 						>
 							<MemberMarkView {member} />
 							{#if state}
@@ -91,7 +95,9 @@
 				class="grid min-w-0 gap-0.5 text-xs text-muted-foreground"
 			>
 				{#if status}
-					{#each busy_members(row.members, status) as agent_id (agent_id)}
+					{#each
+						busy_members(row.members, status) as agent_id (agent_id)
+					}
 						<span class="flex min-w-0 items-center gap-1.5">
 							<b class="shrink-0 font-semibold text-foreground">
 								{marks.get(agent_id)?.mark}

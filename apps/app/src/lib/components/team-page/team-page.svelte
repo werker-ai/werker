@@ -71,7 +71,8 @@
 			editable={saved.editable}
 			required
 			save={(name) =>
-				saved.rename({ name, description: saved.description })}
+				saved.rename({ name, description: saved.description })
+			}
 		/>
 	{/if}
 {/snippet}
@@ -83,7 +84,8 @@
 		editable={source.editable}
 		required
 		save={(name) =>
-			source.rename({ name, description: source.description })}
+			source.rename({ name, description: source.description })
+		}
 	/>
 {/snippet}
 
@@ -93,14 +95,15 @@
 			value={purpose(saved.description).line}
 			label={factory_detail_copy.edit_description}
 			editable={saved.editable}
-			placeholder={saved.editable
-				? factory_detail_copy.no_description
-				: ''}
+			placeholder={
+				saved.editable ? factory_detail_copy.no_description : ''
+			}
 			save={(line) =>
 				saved.rename({
 					name: saved.name,
 					description: with_line(saved.description, line),
-				})}
+				})
+			}
 		/>
 	{/if}
 {/snippet}
@@ -118,12 +121,16 @@
 		</div>
 	{/if}
 	<PageHeader
-		title={source.kind === 'starter'
-			? source.name
-			: team_page_copy.factory_title}
-		description={source.kind === 'starter'
-			? purpose(source.description).line
-			: source.name}
+		title={
+			source.kind === 'starter'
+				? source.name
+				: team_page_copy.factory_title
+		}
+		description={
+			source.kind === 'starter'
+				? purpose(source.description).line
+				: source.name
+		}
 		one_line
 		edit_title={saved ? starter_name : undefined}
 		edit_description={saved ? starter_description : factory_name}
@@ -131,22 +138,26 @@
 		{#snippet actions()}
 			<Actions
 				starter={source}
-				kind={source.kind === 'starter'
-					? 'factory_starter'
-					: 'factory'}
+				kind={
+					source.kind === 'starter' ? 'factory_starter' : 'factory'
+				}
 				editable={source.editable}
 				deletable={source.deletable}
 				bind:history_open
-				try_href={source.kind === 'starter'
-					? `/factories?new&starter=${encodeURIComponent(source.id)}`
-					: undefined}
+				try_href={
+					source.kind === 'starter'
+						? `/factories?new&starter=${encodeURIComponent(source.id)}`
+						: undefined
+				}
 				{remove}
-				remove_words={source.kind === 'factory'
-					? {
-							title: team_page_copy.delete_title(source.name),
-							description: team_page_copy.delete_description,
-						}
-					: undefined}
+				remove_words={
+					source.kind === 'factory'
+						? {
+								title: team_page_copy.delete_title(source.name),
+								description: team_page_copy.delete_description,
+							}
+						: undefined
+				}
 			/>
 		{/snippet}
 	</PageHeader>
@@ -175,18 +186,20 @@
 				editable={source.editable}
 				save={source.save_member}
 				change_team={source.change_team}
-				remove={source.kind === 'factory'
-					? source.remove_member
-					: undefined}
+				remove={
+					source.kind === 'factory' ? source.remove_member : undefined
+				}
 			/>
 			<Room
 				value={source.room}
 				builtin={source.builtin}
 				editable={source.editable}
 				save={source.save_room}
-				description={source.kind === 'factory'
-					? team_page_copy.room_description
-					: undefined}
+				description={
+					source.kind === 'factory'
+						? team_page_copy.room_description
+						: undefined
+				}
 			/>
 		</div>
 		<aside class="grid min-w-0 gap-6">

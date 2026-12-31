@@ -39,7 +39,9 @@
 			tone ? [tone.text, tone.bubble] : 'bg-muted',
 		]}
 	>
-		<span class="size-1.5 rounded-sm bg-current" aria-hidden="true"
+		<span
+			class="size-1.5 rounded-sm bg-current"
+			aria-hidden="true"
 		></span>
 		{name}
 	</span>

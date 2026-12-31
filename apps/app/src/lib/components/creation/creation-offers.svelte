@@ -81,7 +81,8 @@
 								});
 
 								await goto(`/runs/${queued}`);
-							})}
+							})
+						}
 					>
 						{creation_copy.offer_run}
 					</Button>
@@ -103,7 +104,8 @@
 					act(async () => {
 						await decline_offers({ run_id, resumes });
 						answered();
-					})}
+					})
+				}
 			>
 				{creation_copy.offer_new}
 			</Button>

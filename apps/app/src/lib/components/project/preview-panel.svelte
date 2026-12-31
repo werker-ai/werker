@@ -161,7 +161,9 @@
 				{preview_copy.stops_at(stops_at)}
 				{preview_copy.untrusted}
 			</p>
-		{:else if preview?.status === 'stopped' || preview?.status === 'expired'}
+		{:else if
+			preview?.status === 'stopped' || preview?.status === 'expired'
+		}
 			<p class="text-sm text-muted-foreground">
 				{preview_copy.ended[preview.status]}
 			</p>
@@ -179,7 +181,8 @@
 					{preview_copy.output}
 				</p>
 				<pre
-					class="max-h-64 overflow-auto rounded-md border bg-muted p-3 font-mono text-xs whitespace-pre-wrap">{preview.output.trim()}</pre>
+					class="max-h-64 overflow-auto rounded-md border bg-muted p-3 font-mono text-xs whitespace-pre-wrap"
+					>{preview.output.trim()}</pre>
 			</div>
 		{/if}
 	{/if}

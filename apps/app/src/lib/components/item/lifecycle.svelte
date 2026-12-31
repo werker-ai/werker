@@ -49,7 +49,9 @@
 		onclick={() => {
 			if (action.confirm) confirming = action;
 			else void action.run?.();
-		}}>{action.label}</Button
+		}}
 	>
+		{action.label}
+	</Button>
 {/each}
 <ConfirmAction bind:confirming />

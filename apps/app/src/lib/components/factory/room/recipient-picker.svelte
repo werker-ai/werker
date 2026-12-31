@@ -144,7 +144,8 @@
 							id="{id}-{member_id}"
 							checked={value.includes(member_id)}
 							onCheckedChange={(checked) =>
-								onchange(toggled(member_id, checked))}
+								onchange(toggled(member_id, checked))
+							}
 						/>
 						<label
 							class="flex min-w-0 items-center gap-1.5"
@@ -168,9 +169,8 @@
 				size="sm"
 				class="justify-self-start"
 				onclick={() =>
-					onchange(
-						everyone ? [] : members.map((member) => member.id),
-					)}
+					onchange(everyone ? [] : members.map((member) => member.id))
+				}
 			>
 				{everyone
 					? factory_threads_copy.clear_recipients

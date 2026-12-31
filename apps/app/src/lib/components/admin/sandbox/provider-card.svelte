@@ -164,7 +164,8 @@
 						id="sandbox-on"
 						checked={draft.sandbox_host === api_url}
 						onCheckedChange={(on) =>
-							(draft.sandbox_host = on ? api_url : '')}
+							(draft.sandbox_host = on ? api_url : '')
+						}
 					/>
 					<Field.Content>
 						<Field.Label for="sandbox-on">

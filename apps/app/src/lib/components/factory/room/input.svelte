@@ -177,7 +177,8 @@
 			class="relative max-h-80 min-h-24 resize-none scrollbar-gutter-stable rounded-none border-0 bg-transparent px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent"
 			onkeydown={on_keydown}
 			onscroll={(event) =>
-				(scroll_top = event.currentTarget.scrollTop)}
+				(scroll_top = event.currentTarget.scrollTop)
+			}
 			oninput={() => {
 				menu.sync();
 				sync_mentions();
@@ -189,9 +190,11 @@
 		<TriggerMenuList
 			{menu}
 			side={menu_side}
-			label={menu.kind === 'command'
-				? room_menu_copy.command_menu
-				: room_menu_copy.mention_menu}
+			label={
+				menu.kind === 'command'
+					? room_menu_copy.command_menu
+					: room_menu_copy.mention_menu
+			}
 		/>
 	</div>
 	{@render notes?.()}

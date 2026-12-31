@@ -134,7 +134,9 @@
 							{schedule_copy.weekdays[Number(draft.weekday)]}
 						</Select.Trigger>
 						<Select.Content>
-							{#each schedule_copy.weekdays as weekday, index (weekday)}
+							{#each
+								schedule_copy.weekdays as weekday, index (weekday)
+							}
 								<Select.Item value={String(index)} label={weekday} />
 							{/each}
 						</Select.Content>
@@ -236,7 +238,8 @@
 					size="sm"
 					disabled={pending !== null}
 					onclick={() =>
-						perform('remove', () => delete_schedule(target))}
+						perform('remove', () => delete_schedule(target))
+					}
 				>
 					{pending === 'remove'
 						? schedule_copy.removing

@@ -143,7 +143,9 @@
 	];
 </script>
 
-<svelte:head><title>{runs_copy.decisions}</title></svelte:head>
+<svelte:head>
+	<title>{runs_copy.decisions}</title>
+</svelte:head>
 
 <div class="flex w-full min-w-0 flex-col gap-6 p-4 md:p-6">
 	<PageHeader title={runs_copy.decisions} />
@@ -186,9 +188,9 @@
 						<span
 							class="block truncate text-xs text-muted-foreground md:hidden"
 						>
-							<span class="sm:hidden">
-								{row.action} ·
-							</span>{row.source}
+							<span class="sm:hidden">{row.action} ·</span>{
+								row.source
+							}
 						</span>
 						{#if row.thread}
 							<a

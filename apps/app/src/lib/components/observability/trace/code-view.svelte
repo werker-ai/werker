@@ -29,9 +29,9 @@
 <CodeBlock.Root size="sm" class={cn('min-w-0', class_name)}>
 	{#if label}
 		<div class="flex items-center gap-2 border-b py-1 pr-1 pl-3">
-			<span class="mr-auto text-xs font-medium text-muted-foreground"
-				>{label}</span
-			>
+			<span class="mr-auto text-xs font-medium text-muted-foreground">
+				{label}
+			</span>
 			<CopyButton value={code} label={copy.copy_fact(label)} />
 		</div>
 	{/if}

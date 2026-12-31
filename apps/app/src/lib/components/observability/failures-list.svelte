@@ -44,15 +44,15 @@
 					<Badge variant="outline">{copy.model_call}</Badge>
 				{/if}
 				{#if failure.exit_code !== null}
-					<Badge variant="outline" class="tabular-nums"
-						>{copy.exit(failure.exit_code)}</Badge
-					>
+					<Badge variant="outline" class="tabular-nums">
+						{copy.exit(failure.exit_code)}
+					</Badge>
 				{/if}
 				<span class="text-xs text-muted-foreground">
 					{run_title(failure)}
-					{#if failure.duration_ms !== null}· {duration(
-							failure.duration_ms,
-						)}{/if}
+					{#if failure.duration_ms !== null}
+						· {duration(failure.duration_ms)}
+					{/if}
 				</span>
 				<span class="ml-auto text-xs text-muted-foreground">
 					{relative_time(failure.ts, now)}
@@ -64,7 +64,8 @@
 					failure.error_text
 						? 'text-destructive'
 						: 'text-muted-foreground',
-				]}>{first_lines(failure.error_text)}</pre>
+				]}
+				>{first_lines(failure.error_text)}</pre>
 		</li>
 	{:else}
 		<li class="px-4 py-8 text-center text-sm text-muted-foreground">

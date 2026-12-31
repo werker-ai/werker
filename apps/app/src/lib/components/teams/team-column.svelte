@@ -179,7 +179,8 @@
 									ctx.save(
 										remove_team(board, team.key, kind),
 										copy.removed_team(team.name),
-									)}
+									)
+								}
 							>
 								{copy.remove_team}
 							</DropdownMenu.Item>

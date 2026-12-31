@@ -46,9 +46,9 @@
 		<AuditPages
 			entity={about}
 			label={audit_copy.table_label}
-			empty_text={about
-				? audit_copy.empty_filtered
-				: audit_copy.empty}
+			empty_text={
+				about ? audit_copy.empty_filtered : audit_copy.empty
+			}
 			only={show}
 		/>
 	{/key}

@@ -59,9 +59,9 @@
 									{job.label}
 								</a>
 							</Table.Cell>
-							<Table.Cell
-								><RunStatusBadge status={job.status} /></Table.Cell
-							>
+							<Table.Cell>
+								<RunStatusBadge status={job.status} />
+							</Table.Cell>
 							<Table.Cell
 								class="max-w-md truncate text-muted-foreground"
 								title={job.needs ?? markdown_line(job.result ?? '')}

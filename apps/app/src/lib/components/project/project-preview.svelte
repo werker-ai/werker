@@ -48,8 +48,10 @@
 		{busy}
 		{failure}
 		onstart={() =>
-			ask(() => start_project_preview({ id: project_id, version }))}
+			ask(() => start_project_preview({ id: project_id, version }))
+		}
 		onstop={(preview_id) =>
-			ask(() => stop_project_preview(preview_id))}
+			ask(() => stop_project_preview(preview_id))
+		}
 	/>
 {/if}

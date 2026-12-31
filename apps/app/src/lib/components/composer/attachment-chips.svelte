@@ -37,9 +37,9 @@
 						/>
 					{/if}
 					<span class="min-w-0 truncate">{item.file.name}</span>
-					<span class="text-muted-foreground"
-						>{format_bytes(item.file.size)}</span
-					>
+					<span class="text-muted-foreground">
+						{format_bytes(item.file.size)}
+					</span>
 					<button
 						type="button"
 						class="-me-1 rounded-full p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"

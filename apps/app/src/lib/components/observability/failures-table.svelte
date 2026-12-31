@@ -98,7 +98,8 @@
 	{columns}
 	key={(failure) => `${failure.run_id}:${failure.span_id}`}
 	href={(failure) =>
-		`/runs/${failure.run_id}?tab=trace&span=${encodeURIComponent(failure.span_id)}`}
+		`/runs/${failure.run_id}?tab=trace&span=${encodeURIComponent(failure.span_id)}`
+	}
 	label={copy.failures_table}
 	noun={copy.failures_noun}
 	remote={{
@@ -118,7 +119,8 @@
 					failure.error_text
 						? 'text-destructive'
 						: 'text-muted-foreground',
-				]}>{first_lines(failure.error_text)}</pre>
+				]}
+				>{first_lines(failure.error_text)}</pre>
 		{/if}
 	{/snippet}
 	{#snippet empty()}

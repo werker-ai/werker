@@ -159,9 +159,11 @@
 				type="button"
 				variant={phase === 'live' ? 'secondary' : 'ghost'}
 				size="icon-sm"
-				class={phase === 'live'
-					? 'rounded-full text-destructive'
-					: 'rounded-full text-muted-foreground'}
+				class={
+					phase === 'live'
+						? 'rounded-full text-destructive'
+						: 'rounded-full text-muted-foreground'
+				}
 				disabled={phase === 'starting' || phase === 'stopping'}
 				aria-pressed={phase === 'live'}
 				aria-label={label}

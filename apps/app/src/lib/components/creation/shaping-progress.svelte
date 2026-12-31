@@ -30,8 +30,8 @@
 				class="text-xs text-muted-foreground"
 				data-testid="shaping-step"
 			>
-				{shaping_copy.step(stage, shaping_stages.length)} · {shaping_copy
-					.stages[current]}
+				{shaping_copy.step(stage, shaping_stages.length)} ·
+				{shaping_copy.stages[current]}
 			</p>
 		</div>
 		{@render action?.()}

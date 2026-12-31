@@ -160,19 +160,24 @@
 			class="h-8 pl-8"
 		/>
 	</div>
-	{#each columns.filter((column) => column.filter) as column (column.key)}
+	{#each
+		columns.filter((column) => column.filter) as column (column.key)
+	}
 		<ColumnFilter
 			label={column.filter_label ?? column.label}
-			options={remote
-				? (remote.options[column.key] ?? [])
-				: filter_options(rows, column)}
+			options={
+				remote
+					? (remote.options[column.key] ?? [])
+					: filter_options(rows, column)
+			}
 			chosen={list.query.filters[column.key] ?? []}
 			text={column.filter_text}
 			onchange={(chosen) =>
 				list.change({
 					page: 0,
 					filters: { ...list.query.filters, [column.key]: chosen },
-				})}
+				})
+			}
 		/>
 	{/each}
 	<span role="status" class="text-xs text-muted-foreground">
@@ -208,8 +213,9 @@
 					<Checkbox
 						aria-label={table_copy.select_all(noun)}
 						checked={selection.all(list.shown)}
-						indeterminate={!selection.all(list.shown) &&
-							selection.some(list.shown)}
+						indeterminate={
+							!selection.all(list.shown) && selection.some(list.shown)
+						}
 						onCheckedChange={(on) => selection.set(list.shown, on)}
 					/>
 				</Table.Head>

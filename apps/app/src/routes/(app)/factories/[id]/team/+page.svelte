@@ -220,9 +220,9 @@
 </script>
 
 <svelte:head>
-	<title
-		>{team_page_copy.factory_title} | {factory.name} | {product.name}</title
-	>
+	<title>
+		{team_page_copy.factory_title} | {factory.name} | {product.name}
+	</title>
 </svelte:head>
 
 <TeamPage {source} />

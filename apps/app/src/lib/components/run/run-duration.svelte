@@ -18,6 +18,6 @@
 	);
 </script>
 
-<span class="tabular-nums"
-	>{elapsed === null ? fallback : format_duration(elapsed)}</span
->
+<span class="tabular-nums">
+	{elapsed === null ? fallback : format_duration(elapsed)}
+</span>

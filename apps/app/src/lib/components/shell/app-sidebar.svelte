@@ -106,9 +106,11 @@
 							<Sidebar.MenuItem>
 								<Sidebar.MenuButton
 									isActive={is_active(item.href)}
-									tooltipContent={sidebar.state === 'collapsed'
-										? item.title
-										: (status_label ?? item.title)}
+									tooltipContent={
+										sidebar.state === 'collapsed'
+											? item.title
+											: (status_label ?? item.title)
+									}
 									tooltipContentProps={{
 										hidden:
 											sidebar.isMobile ||
@@ -120,12 +122,16 @@
 										<a
 											{...props}
 											href={item.href}
-											target={item.href === docs_link.href
-												? '_blank'
-												: undefined}
-											aria-current={page.url.pathname === item.href
-												? 'page'
-												: undefined}
+											target={
+												item.href === docs_link.href
+													? '_blank'
+													: undefined
+											}
+											aria-current={
+												page.url.pathname === item.href
+													? 'page'
+													: undefined
+											}
 										>
 											<item.icon />
 											<span>{item.title}</span>
@@ -161,9 +167,14 @@
 									{/if}
 								{/if}
 								<!-- A page's sections, while one of them is open. -->
-								{#if item.href === admin_nav.href && is_active(item.href)}
+								{#if
+									item.href === admin_nav.href && is_active(item.href)
+								}
 									<AdminNav {instance_admin} />
-								{:else if item.href === '/observability' && is_active(item.href)}
+								{:else if
+									item.href === '/observability' &&
+									is_active(item.href)
+								}
 									<!-- Each section keeps the range being looked at. -->
 									<SectionNav
 										sections={observability_sections}

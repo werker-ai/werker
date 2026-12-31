@@ -37,7 +37,9 @@
 				onfocusout={check}
 			>
 				<Field.Group>
-					{#each setup_form.fields.issues() ?? [] as issue, index (index)}
+					{#each
+						setup_form.fields.issues() ?? [] as issue, index (index)
+					}
 						<Alert.Root variant="destructive">
 							<Alert.Description>{issue.message}</Alert.Description>
 						</Alert.Root>
@@ -61,8 +63,9 @@
 					<Field.Field
 						data-invalid={email.issues()?.length ? true : undefined}
 					>
-						<Field.Label for="email">{sign_in_copy.email}</Field.Label
-						>
+						<Field.Label for="email">
+							{sign_in_copy.email}
+						</Field.Label>
 						<Input
 							id="email"
 							autocomplete="email"
@@ -71,9 +74,9 @@
 						<Field.Error errors={email.issues()?.slice(0, 1)} />
 					</Field.Field>
 					<Field.Field
-						data-invalid={_password.issues()?.length
-							? true
-							: undefined}
+						data-invalid={
+							_password.issues()?.length ? true : undefined
+						}
 					>
 						<Field.Label for="password">
 							{sign_in_copy.password}

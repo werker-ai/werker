@@ -18,9 +18,9 @@
 		<PlayIcon class="size-4" />
 	</span>
 	<div class="grid min-w-0">
-		<span class="truncate text-sm font-medium"
-			>{workflows_copy.start}</span
-		>
+		<span class="truncate text-sm font-medium">
+			{workflows_copy.start}
+		</span>
 		<span class="truncate text-xs text-muted-foreground">
 			{workflows_copy.start_detail}
 		</span>

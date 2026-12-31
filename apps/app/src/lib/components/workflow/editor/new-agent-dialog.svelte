@@ -76,9 +76,11 @@
 				</Button>
 				<Button
 					type="submit"
-					disabled={!new_agent.name.trim() ||
+					disabled={
+						!new_agent.name.trim() ||
 						!new_agent.instructions.trim() ||
-						create_agent.pending > 0}
+						create_agent.pending > 0
+					}
 				>
 					{create_agent.pending > 0
 						? workflows_copy.creating_agent

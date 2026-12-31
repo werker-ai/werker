@@ -45,12 +45,14 @@
 		<StatTile
 			label={copy.errors}
 			value={percent(errors, calls)}
-			detail={most_errors && most_errors.errors > 0
-				? copy.most_errors(most_errors.name, most_errors.errors)
-				: copy.no_failed_calls}
-			tone={errors / Math.max(1, calls) > 0.05
-				? 'destructive'
-				: 'default'}
+			detail={
+				most_errors && most_errors.errors > 0
+					? copy.most_errors(most_errors.name, most_errors.errors)
+					: copy.no_failed_calls
+			}
+			tone={
+				errors / Math.max(1, calls) > 0.05 ? 'destructive' : 'default'
+			}
 		/>
 		<StatTile label={copy.time_in_tools} value={duration(total_ms)} />
 	</section>
