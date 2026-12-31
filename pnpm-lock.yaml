@@ -307,8 +307,8 @@ catalogs:
       specifier: 8.23.1
       version: 8.23.1
     '@valibot/to-json-schema':
-      specifier: 1.8.0
-      version: 1.8.0
+      specifier: 1.8.1
+      version: 1.8.1
     '@vitejs/devtools':
       specifier: 0.8.3
       version: 0.8.3
@@ -798,7 +798,7 @@ importers:
     dependencies:
       '@valibot/to-json-schema':
         specifier: 'catalog:'
-        version: 1.8.0(valibot@1.6.0(typescript@6.0.3))
+        version: 1.8.1(valibot@1.6.0(typescript@6.0.3))
       '@werkerai/auth':
         specifier: workspace:*
         version: link:../auth
@@ -2477,8 +2477,8 @@ packages:
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
-  '@valibot/to-json-schema@1.8.0':
-    resolution: {integrity: sha512-a0M+uwCuQZEPAo65NYkFSJ14O5c213KoSZmPdoCfuFvUhfULi4T2Z6Tpjv6lTVMW9RoLm74RpRAjNEa43KcN+g==}
+  '@valibot/to-json-schema@1.8.1':
+    resolution: {integrity: sha512-7/3ZZ22mE29z7Y+TPg0xW5/KhvZtTEhgRDBwA4PfxUKRaJBXH+01UO5yJci7YdSlN4Pkej4sehQPaZgEnoDq+A==}
     peerDependencies:
       valibot: ^1.5.0
 
@@ -5654,7 +5654,7 @@ snapshots:
   '@tmcp/adapter-valibot@0.1.7(tmcp@1.20.1(typescript@6.0.3))(valibot@1.6.0(typescript@6.0.3))':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      '@valibot/to-json-schema': 1.8.0(valibot@1.6.0(typescript@6.0.3))
+      '@valibot/to-json-schema': 1.8.1(valibot@1.6.0(typescript@6.0.3))
       tmcp: 1.20.1(typescript@6.0.3)
       valibot: 1.6.0(typescript@6.0.3)
 
@@ -5866,7 +5866,7 @@ snapshots:
     dependencies:
       '@types/node': 24.19.5
 
-  '@valibot/to-json-schema@1.8.0(valibot@1.6.0(typescript@6.0.3))':
+  '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3))':
     dependencies:
       valibot: 1.6.0(typescript@6.0.3)
 
