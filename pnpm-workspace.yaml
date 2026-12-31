@@ -55,9 +55,9 @@ catalog:
   d3-force: 3.0.1
   '@types/d3-force': 3.0.10
   # Markdown results: the PFM parser only; its nodes render as components
-  '@mdsvex/parse': 1.1.0
+  '@mdsvex/parse': 1.2.0
   # The public site's pages and blog posts (apps/site)
-  mdsvex: 1.1.0
+  mdsvex: 1.2.0
   # The public site's head tags and JSON-LD
   svead: 0.2.0
   schema-dts: 2.1.0

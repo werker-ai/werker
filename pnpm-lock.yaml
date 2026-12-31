@@ -214,8 +214,8 @@ catalogs:
       specifier: 1.96.0
       version: 1.96.0
     '@mdsvex/parse':
-      specifier: 1.1.0
-      version: 1.1.0
+      specifier: 1.2.0
+      version: 1.2.0
     '@oxlint/plugins':
       specifier: 1.91.0
       version: 1.91.0
@@ -343,8 +343,8 @@ catalogs:
       specifier: 2.17.2
       version: 2.17.2
     mdsvex:
-      specifier: 1.1.0
-      version: 1.1.0
+      specifier: 1.2.0
+      version: 1.2.0
     mode-watcher:
       specifier: 1.1.0
       version: 1.1.0
@@ -480,7 +480,7 @@ importers:
         version: 1.96.0(svelte@5.63.0)
       '@mdsvex/parse':
         specifier: 'catalog:'
-        version: 1.1.0
+        version: 1.2.0
       '@sveltejs/adapter-node':
         specifier: 'catalog:'
         version: 6.0.8(@sveltejs/kit@3.7.0(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.4.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))
@@ -678,7 +678,7 @@ importers:
         version: 2.17.2(svelte@5.63.0)
       mdsvex:
         specifier: 'catalog:'
-        version: 1.1.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0)
+        version: 1.2.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0)
       mode-watcher:
         specifier: 'catalog:'
         version: 1.1.0(svelte@5.63.0)
@@ -1581,11 +1581,11 @@ packages:
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
 
-  '@mdsvex/parse@1.1.0':
-    resolution: {integrity: sha512-WDzylNPcaGh5rNiSlwZdkVPLFEbmSXIhzZ1t58qY984jywM/Wy60UC0EOC7znyEBjErPV/aX5aEvKGXZAK8N/A==}
+  '@mdsvex/parse@1.2.0':
+    resolution: {integrity: sha512-I9OrivpH9aGrLVC+Psnb+YURockep6E47LmgHZ+OtPOfujHkt+gmCw25ceuDsn2dfZgZDDOI1NyoZaqJR2bCGA==}
 
-  '@mdsvex/render@1.1.0':
-    resolution: {integrity: sha512-h5pQ0LVa8DmJIsALzhz/VZojnAw9Hu9yjQihpN5gHQH785ypN8ZsJJM7fKeWdI8jdgh+nndPpxVA10Pu5pH3EA==}
+  '@mdsvex/render@1.2.0':
+    resolution: {integrity: sha512-tU2ye1bfQETBWuoUayhvslEp+NwLtCwHvIYmZpHAEcR7Vx/XHQ5MOnJ5hBKx4TPqBcLqeOAtZ1Gvx1AWM7w+eQ==}
     peerDependencies:
       svelte: ^5.7.0
     peerDependenciesMeta:
@@ -3554,12 +3554,13 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  mdsvex@1.1.0:
-    resolution: {integrity: sha512-RoKavy9WViuO5JaxlNWeeLsdMBgDQ7AFKLLmA0UoWLLkKjTi32C8bBwXlMPBoi8eT43Hss5V/ZA3txZMCULA3A==}
+  mdsvex@1.2.0:
+    resolution: {integrity: sha512-zlwLAi5hrc5P623n0R4DLF1L++LXCEye32vmMbjO8NmgfIC2Txm5rpB8gLBNL61u+Ysz9IytRs9zxf+vDl5dDA==}
     peerDependencies:
       '@twinkleplop/twoslash': ^0.3.1
       '@twinkleplop/twoslash-svelte': ^0.3.1
       katex: '>=0.16.0'
+      svelte: ^5.7.0
       vite: '>=6.0.0'
     peerDependenciesMeta:
       '@twinkleplop/twoslash':
@@ -3567,6 +3568,8 @@ packages:
       '@twinkleplop/twoslash-svelte':
         optional: true
       katex:
+        optional: true
+      svelte:
         optional: true
       vite:
         optional: true
@@ -5055,11 +5058,11 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.1
 
-  '@mdsvex/parse@1.1.0': {}
+  '@mdsvex/parse@1.2.0': {}
 
-  '@mdsvex/render@1.1.0(svelte@5.63.0)':
+  '@mdsvex/render@1.2.0(svelte@5.63.0)':
     dependencies:
-      '@mdsvex/parse': 1.1.0
+      '@mdsvex/parse': 1.2.0
     optionalDependencies:
       svelte: 5.63.0
 
@@ -6818,11 +6821,11 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mdsvex@1.1.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0):
+  mdsvex@1.2.0(@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.63.0):
     dependencies:
       '@ampproject/remapping': 2.3.0
-      '@mdsvex/parse': 1.1.0
-      '@mdsvex/render': 1.1.0(svelte@5.63.0)
+      '@mdsvex/parse': 1.2.0
+      '@mdsvex/render': 1.2.0(svelte@5.63.0)
       '@twinkleplop/annotation': 0.1.10
       '@twinkleplop/bash': 0.1.10
       '@twinkleplop/c': 0.2.4
@@ -6855,9 +6858,8 @@ snapshots:
       es-module-lexer: 1.7.0
       temml: 0.14.0
     optionalDependencies:
+      svelte: 5.63.0
       vite: '@voidzero-dev/vite-plus-core@1.5.0(@types/node@24.19.5)(@vitejs/devtools@0.8.3)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1)'
-    transitivePeerDependencies:
-      - svelte
 
   memoize@10.2.0:
     dependencies:
