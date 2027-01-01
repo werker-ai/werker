@@ -47,9 +47,9 @@
 	bind:nodes
 	{edges}
 	nodeTypes={node_types}
-	colorMode={mode.current ?? 'light'}
+	forceColorMode={mode.current ?? 'light'}
 	fitView
-	fitViewOptions={{ padding: 0.1, maxZoom: 1 }}
+	fitViewOptions={{ padding: '4.5%', maxZoom: 1 }}
 	nodeOrigin={[0, 0.5]}
 	minZoom={0.3}
 	maxZoom={1.5}
