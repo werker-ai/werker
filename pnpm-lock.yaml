@@ -187,8 +187,8 @@ catalogs:
       specifier: 3.2.0
       version: 3.2.0
     '@daytona/sdk':
-      specifier: 2.22.0
-      version: 2.22.0
+      specifier: 2.24.0
+      version: 2.24.0
     '@earendil-works/chord':
       specifier: 1.12.0
       version: 1.12.0
@@ -767,7 +767,7 @@ importers:
     dependencies:
       '@daytona/sdk':
         specifier: 'catalog:'
-        version: 2.22.0(debug@4.4.3)
+        version: 2.24.0(debug@4.4.3)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
         version: 1.12.0(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1)(ws@8.23.0)(zod@4.6.7)
@@ -1329,14 +1329,14 @@ packages:
   '@dagrejs/graphlib@3.0.4':
     resolution: {integrity: sha512-HxZ7fCvAwTLCWCO0WjDkzAFQze8LdC6iOpKbetDKHIuDfIgMlIzYzqZ4nxwLlclQX+3ZVeZ1K2OuaOE2WWcyOg==}
 
-  '@daytona/analytics-api-client@0.244.0':
-    resolution: {integrity: sha512-8aUqZc+lRU6J4uRzTYBXD25QBMCpnBvxs/XA4LtiA2guo4srUedC5b/4+5mtwp/fDkwM6e5KzHF9xpUYxpheFA==}
+  '@daytona/analytics-api-client@0.245.0':
+    resolution: {integrity: sha512-MTfMM640Rljzj96ftljfk3q02QaTjt5APlOETJEuQtMeTUYeikKR+o/xT8HNWaAcPgEkIteb3xPn9RRYLgCQ2A==}
 
-  '@daytona/api-client@0.244.0':
-    resolution: {integrity: sha512-7RT+67IY8Mw11B2Lo9EO6VzVACMo+3Fbsx37gQFTweLt5e3J2E5+F/ry03ezZLdgVBXi2Cnl0vT2RxTYgmqpAA==}
+  '@daytona/api-client@0.245.0':
+    resolution: {integrity: sha512-SfFpmjjkv164dfjovrBztVa1HctvbHQkpS2vhBuNfOL2EsiY8GcPTH1K5Poc/uA3jvR0DtnTX99hUC0BO6JmfQ==}
 
-  '@daytona/sdk@2.22.0':
-    resolution: {integrity: sha512-rHgGCZlEJQcqlfsyr0lKvXokknx07SB+M8s0p9q9o3R+o1oghhFy4kcdyxl01/dKIzNULyzP8qrZs+Ilzc1Lgw==}
+  '@daytona/sdk@2.24.0':
+    resolution: {integrity: sha512-wJ+VUWcT7e/NNk7dclxyxqeMgRfqp8evjvZ8RBiNtsfjbuAhHjxpvPoltySuWaH0kp3GsXtXLVfktV/G9M/lMg==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@opentelemetry/api': ^1.10.0
@@ -1344,8 +1344,8 @@ packages:
       '@opentelemetry/api':
         optional: true
 
-  '@daytona/toolbox-api-client@0.244.0':
-    resolution: {integrity: sha512-GgIFrJSVVbcGh+VtkY64oBynAv9FuYyT62N0+zJGIBaAJSXxnWILE0AegTWoK+sD554Q3yfcOIwrVaspuKzRaQ==}
+  '@daytona/toolbox-api-client@0.245.0':
+    resolution: {integrity: sha512-t5piO3t3Lxqf6ZQ/yYZYr30txAkVArGikbzUDHlYkDP78mQ43UHW+4dKqWIzkO+gQZKOEgv4SE6omOPHiQHBfg==}
 
   '@devframes/agentic@1.6.0':
     resolution: {integrity: sha512-p9MPr2sAlxw0JKrLi8CMKBIL2wYxj1KT0ACvHkWvRk13n/BBQoq561rzzwSFMpYartgp/j6Ntbvj5Qi1GTlsWg==}
@@ -4740,27 +4740,27 @@ snapshots:
 
   '@dagrejs/graphlib@3.0.4': {}
 
-  '@daytona/analytics-api-client@0.244.0(debug@4.4.3)':
+  '@daytona/analytics-api-client@0.245.0(debug@4.4.3)':
     dependencies:
       axios: 1.21.1(debug@4.4.3)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@daytona/api-client@0.244.0(debug@4.4.3)':
+  '@daytona/api-client@0.245.0(debug@4.4.3)':
     dependencies:
       axios: 1.21.1(debug@4.4.3)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@daytona/sdk@2.22.0(debug@4.4.3)':
+  '@daytona/sdk@2.24.0(debug@4.4.3)':
     dependencies:
       '@aws-sdk/client-s3': 3.1175.0
       '@aws-sdk/lib-storage': 3.1175.0(@aws-sdk/client-s3@3.1175.0)
-      '@daytona/analytics-api-client': 0.244.0(debug@4.4.3)
-      '@daytona/api-client': 0.244.0(debug@4.4.3)
-      '@daytona/toolbox-api-client': 0.244.0(debug@4.4.3)
+      '@daytona/analytics-api-client': 0.245.0(debug@4.4.3)
+      '@daytona/api-client': 0.245.0(debug@4.4.3)
+      '@daytona/toolbox-api-client': 0.245.0(debug@4.4.3)
       '@iarna/toml': 2.2.5
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/exporter-trace-otlp-http': 0.301.2(@opentelemetry/api@1.10.0)
@@ -4789,7 +4789,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@daytona/toolbox-api-client@0.244.0(debug@4.4.3)':
+  '@daytona/toolbox-api-client@0.245.0(debug@4.4.3)':
     dependencies:
       axios: 1.21.1(debug@4.4.3)
     transitivePeerDependencies:
