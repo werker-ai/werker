@@ -77,10 +77,8 @@
 				</p>
 			</div>
 			<div class="grid justify-items-end gap-0.5 text-right">
-				<p
-					class="text-2xl font-semibold tracking-tight tabular-nums"
-					aria-label={copy.pass_rate}
-				>
+				<p class="text-2xl font-semibold tracking-tight tabular-nums">
+					<span class="sr-only">{copy.pass_rate}</span>
 					{scored > 0 ? percent(summary.passed, scored) : '—'}
 				</p>
 				<p class="text-xs text-muted-foreground">

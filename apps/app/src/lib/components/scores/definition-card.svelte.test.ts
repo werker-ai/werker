@@ -40,8 +40,8 @@ test('a definition shows its pass rate, how many were scored and its failing run
 	await render(DefinitionCard, { summary });
 
 	await expect
-		.element(page.getByLabelText('Pass rate'))
-		.toHaveTextContent('75%');
+		.element(page.getByText('Pass rate 75%'))
+		.toBeInTheDocument();
 	await expect.element(page.getByText('3 of 4 passed')).toBeVisible();
 	await expect
 		.element(page.getByText('Workflow: Daily count · 25% of runs'))

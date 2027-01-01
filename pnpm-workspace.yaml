@@ -22,7 +22,7 @@ catalog:
   # Dev-only Svelte inspection panels and MCP endpoint (apps/app)
   '@sveltejs/vite-devtools-svelte': 0.11.1
   '@vitejs/devtools': 0.9.3
-  svelte: 5.63.0
+  svelte: 5.63.1
   svelte-check: 4.8.2
   '@tailwindcss/vite': 4.3.5
   tailwindcss: 4.3.5
