@@ -187,8 +187,8 @@ catalogs:
       specifier: 3.2.0
       version: 3.2.0
     '@daytona/sdk':
-      specifier: 2.21.0
-      version: 2.21.0
+      specifier: 2.22.0
+      version: 2.22.0
     '@earendil-works/chord':
       specifier: 1.12.0
       version: 1.12.0
@@ -767,7 +767,7 @@ importers:
     dependencies:
       '@daytona/sdk':
         specifier: 'catalog:'
-        version: 2.21.0(debug@4.4.3)
+        version: 2.22.0(debug@4.4.3)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
         version: 1.12.0(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1)(ws@8.23.0)(zod@4.6.7)
@@ -1335,8 +1335,8 @@ packages:
   '@daytona/api-client@0.244.0':
     resolution: {integrity: sha512-7RT+67IY8Mw11B2Lo9EO6VzVACMo+3Fbsx37gQFTweLt5e3J2E5+F/ry03ezZLdgVBXi2Cnl0vT2RxTYgmqpAA==}
 
-  '@daytona/sdk@2.21.0':
-    resolution: {integrity: sha512-Rp0WREAsSOh12xx5/G5rzmzqomQOaxLyduZGnionAtB/SvR2BqCHbSqNrlGumdgL9aRk4y/n7DJSzDm8Do68Rg==}
+  '@daytona/sdk@2.22.0':
+    resolution: {integrity: sha512-rHgGCZlEJQcqlfsyr0lKvXokknx07SB+M8s0p9q9o3R+o1oghhFy4kcdyxl01/dKIzNULyzP8qrZs+Ilzc1Lgw==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@opentelemetry/api': ^1.10.0
@@ -4760,7 +4760,7 @@ snapshots:
       - debug
       - supports-color
 
-  '@daytona/sdk@2.21.0(debug@4.4.3)':
+  '@daytona/sdk@2.22.0(debug@4.4.3)':
     dependencies:
       '@aws-sdk/client-s3': 3.1175.0
       '@aws-sdk/lib-storage': 3.1175.0(@aws-sdk/client-s3@3.1175.0)
