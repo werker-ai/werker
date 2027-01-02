@@ -322,8 +322,8 @@ catalogs:
       specifier: 1.7.32
       version: 1.7.32
     bits-ui:
-      specifier: 2.24.4
-      version: 2.24.4
+      specifier: 2.24.5
+      version: 2.24.5
     citty:
       specifier: 0.2.2
       version: 0.2.2
@@ -977,7 +977,7 @@ importers:
         version: 0.1.10
       bits-ui:
         specifier: 'catalog:'
-        version: 2.24.4(@internationalized/date@3.12.4)(svelte@5.63.1)
+        version: 2.24.5(@internationalized/date@3.12.4)(svelte@5.63.1)
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -2851,8 +2851,8 @@ packages:
   bignumber.js@9.3.1:
     resolution: {integrity: sha512-Ko0uX15oIUS7wJ3Rb30Fs6SkVbLmPBAKdlm7q9+ak9bbIeFf0MwuBsQV6z7+X768/cHsfg+WlysDWJcmthjsjQ==}
 
-  bits-ui@2.24.4:
-    resolution: {integrity: sha512-AYqbpTOMxRPTuxgExCLeVwzJQJTSoiXSqGO6oDpFarc6suKFT0Jc3UngN2tRYfNx8hc/JcAgVicTSCe0/Nf0BQ==}
+  bits-ui@2.24.5:
+    resolution: {integrity: sha512-crhrsqzq8oePDUGDL4Nty5qu3fyepcvh7UwUWlyqhwi6+i9Fd57xdwdkHQy5cS5y7Y35Q+szSE1URwr3W/VZwQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@internationalized/date': ^3.8.1
@@ -6162,7 +6162,7 @@ snapshots:
 
   bignumber.js@9.3.1: {}
 
-  bits-ui@2.24.4(@internationalized/date@3.12.4)(svelte@5.63.1):
+  bits-ui@2.24.5(@internationalized/date@3.12.4)(svelte@5.63.1):
     dependencies:
       '@floating-ui/core': 1.8.0
       '@floating-ui/dom': 1.8.0
